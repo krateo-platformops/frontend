@@ -10,7 +10,7 @@ import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch'
 import { WebTracerProvider, type ReadableSpan, type SpanProcessor } from '@opentelemetry/sdk-trace-web'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchWidgetPage, type WidgetRead } from '../hooks/widgetRequest'
+import { fetchWidgetPage, WidgetReadTimeoutError, type WidgetRead } from '../hooks/widgetRequest'
 
 import { ContractSpanProcessor, fetchSpanHook, SPAN_NAMES } from './spanContract'
 import { WIDGET_IDENTITY_ATTRS } from './widgetIdentity'
@@ -30,10 +30,10 @@ const recorder = (): SpanProcessor => ({
   shutdown: () => Promise.resolve(),
 })
 
-const install = () => {
+const install = (network: typeof fetch = (_input, _init) => Promise.resolve(new Response(JSON.stringify({ kind: 'Table' }), { status: 200 }))) => {
   globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     sent.push({ headers: new Headers(init?.headers), url: input instanceof Request ? input.url : String(input) })
-    return Promise.resolve(new Response(JSON.stringify({ kind: 'Table' }), { status: 200 }))
+    return network(input, init)
   })
   const provider = new WebTracerProvider({ spanProcessors: [new ContractSpanProcessor(recorder(), SNOWPLOW, null)] })
   provider.register({ propagator: new W3CTraceContextPropagator() })
@@ -110,6 +110,24 @@ describe('a widget /call', () => {
     await fetchWidgetPage(read(`${SNOWPLOW}/call?resource=tables&name=Not%20A%20Name&namespace=ns`), {})
     await widgetSpans()
     expect(Object.keys(recorded[0].attributes).filter((key) => key.startsWith('krateo.'))).toEqual([])
+  })
+
+  it('a read that hits the client deadline still ends its span, naming the widget, with the abort recorded', async () => {
+    // A network that never answers but honours the abort, rejecting with the signal's reason as a real fetch does.
+    install((_input, init) => new Promise<Response>((_resolve, reject) => {
+      const signal = init?.signal
+      signal?.addEventListener('abort', () => { reject(signal.reason as Error) })
+    }))
+    await expect(fetchWidgetPage(read(callUrl), {}, undefined, 50)).rejects.toBeInstanceOf(WidgetReadTimeoutError)
+    await widgetSpans()
+    expect(recorded[0].name).toBe(SPAN_NAMES.widgetFetch)
+    expect(recorded[0].attributes).toMatchObject({
+      'krateo.widget.name': 'compositions-table',
+      'krateo.widget.namespace': 'krateo-system',
+      'krateo.widget.resource': 'tables',
+    })
+    // A timeout is an outcome, not the page withdrawing the question: exported as a failure (spanContract wasAborted).
+    expect(recorded[0].status.code).toBe(2)
   })
 })
 

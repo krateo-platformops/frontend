@@ -4,8 +4,9 @@ import Form from '../src/widgets/Form/Form'
 import { ListView } from '../src/widgets/List/ListView'
 
 /**
- * `?fixture=form-guide-lines`: a schema Form with top-level fields, one titled with a different key
- * (imagePullSecrets) and one whose title is its key up to case (name). A top-level object renders as a
+ * `?fixture=form-guide-lines`: a schema Form with top-level fields, one whose title says something else
+ * than its key (imagePullSecrets / "Pull secrets": the key shows) and two whose title just spells it, up to case and
+ * spacing (name / "Name", instanceName / "Instance name": the key is not repeated). A top-level object renders as a
  * section (global); the object inside it (global.mirror) is a nested group.
  * formGuideLines.spec.ts measures the connector rail (invisible at rest, amber on focus, one visible
  * line per nested group) and the key beside a title. UX review round 3, items 22 and 24. Beside it, a
@@ -23,7 +24,8 @@ export const formGuideLines = () => (
           stringSchema: JSON.stringify({
             properties: {
               global: { properties: { imageRegistry: { type: 'string' }, mirror: { properties: { host: { type: 'string' } }, title: 'Mirror', type: 'object' } }, title: 'Global values', type: 'object' },
-              imagePullSecrets: { title: 'Image pull secrets', type: 'string' },
+              imagePullSecrets: { title: 'Pull secrets', type: 'string' },
+              instanceName: { title: 'Instance name', type: 'string' },
               name: { title: 'Name', type: 'string' },
             },
             type: 'object',
