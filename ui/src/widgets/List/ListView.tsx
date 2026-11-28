@@ -16,6 +16,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { getColorCode, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { navigateOrExternal } from '../../utils/navigation'
+import { pagerRange } from '../../utils/pagerRange'
 
 /**
  * The full interactive contract for a row that navigates somewhere — or nothing at all when it
@@ -54,7 +55,7 @@ const rowNavProps = (to: string | undefined, go: (path: string) => void) => {
   }
 }
 
-import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
+import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
 
 interface ListViewProps {
@@ -280,9 +281,10 @@ export const ListView = ({
       itemLayout={itemLayout}
       loading={loading}
       // hideOnSinglePage: when a facet/search filter shrinks the result under one page, a lone
-      // "1" pager is pure noise — chrome is exception-only. undefined keeps the antd default
-      // (no pagination), so existing lists are untouched.
-      pagination={pagination ? { hideOnSinglePage: true, pageSize: pagination.pageSize, position: pagination.position } : undefined}
+      // "1" pager is pure noise — chrome is exception-only. showTotal: the pager says how much there
+      // is, "1–8 of 79" (PAG-1). undefined keeps the antd default (no pagination), so existing lists
+      // are untouched.
+      pagination={pagination ? { hideOnSinglePage: true, pageSize: pagination.pageSize, position: pagination.position, showTotal: pagerRange } : undefined}
       renderItem={(item, index) => {
         const child = renderChild?.(item, index)
         if (child) {
@@ -433,20 +435,30 @@ export const ListView = ({
         // with a kebab. Whole-card click still navigates when the row carries `navigateTo`.
         if (itemTemplate.rowVariant === 'card') {
           const isSpotlit = Boolean(spotlight) && row.primaryText === spotlight
-          const cardActions = (itemTemplate.rowActions ?? []).map((rowAction, actionIndex) => (
-            <Button
-              danger={rowAction.danger}
-              icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
-              key={rowAction.actionId}
-              onClick={(event) => { event.stopPropagation(); void fireRowAction(rowAction.actionId, item) }}
-              // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
-              // undersized in the card footer; `middle` matches the detail-page action buttons.
-              size='middle'
-              type={rowActionButtonType(rowAction, actionIndex)}
-            >
-              {rowAction.label}
-            </Button>
-          ))
+          // A card action's `label` and `icon` may carry `{path}` placeholders, resolved against the
+          // row like the itemTemplate's own slots, so one template can say "Install" on one card and
+          // "Configure" on another (the Marketplace: an installed chart). A static label has no
+          // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
+          // the button: an empty <button> has no name to announce and nothing to say.
+          const cardActions = (itemTemplate.rowActions ?? []).flatMap((rowAction, actionIndex) => {
+            const label = interpolate(rowAction.label, item)
+            const icon = interpolate(rowAction.icon, item)
+            if (!label) { return [] }
+            return [(
+              <Button
+                danger={rowAction.danger}
+                icon={icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined}
+                key={rowAction.actionId}
+                onClick={(event) => { event.stopPropagation(); void fireRowAction(rowAction.actionId, item) }}
+                // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
+                // undersized in the card footer; `middle` matches the detail-page action buttons.
+                size='middle'
+                type={rowActionButtonType(rowAction, actionIndex)}
+              >
+                {label}
+              </Button>
+            )]
+          })
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
           const ctaCue = row.cardCta && row.navigateTo
             ? <span className={styles.cardCta}>{row.cardCta}<span className={styles.cardCtaArrow}>→</span></span>

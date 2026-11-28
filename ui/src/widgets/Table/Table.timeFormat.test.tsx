@@ -22,6 +22,7 @@ import { formatMoment } from '../../utils/dateFormat'
 
 import Table from './Table'
 import type { TableWidgetData } from './Table'
+import { EMPTY_CELL } from './tableSorting'
 
 type Cell = NonNullable<TableWidgetData['dataSource']>[number][number]
 
@@ -74,7 +75,7 @@ describe('Table cell format', () => {
     const { container } = renderCells([{ stringValue: daysAgo(49) }, { format: 'age', stringValue: '49d ago' }, { format: 'age', stringValue: '' }])
     expect(screen.getByText(daysAgo(49)).tagName).toBe('SPAN')
     expect(screen.getByText('49d ago').tagName).toBe('SPAN')
-    expect(screen.getByText('-')).toBeTruthy()
+    expect(screen.getByText(EMPTY_CELL)).toBeTruthy()
     expect(container.querySelectorAll('time')).toHaveLength(0)
   })
 })
