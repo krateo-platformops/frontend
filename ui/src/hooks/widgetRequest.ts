@@ -11,6 +11,7 @@
  * It imports nothing that can reach the token: the transport in hand carries the credential, if any
  * (transport/widgetTransport.ts, tokenReach.test.ts).
  */
+import { widgetIdentityOfUrl, withWidgetIdentity } from '../otel/widgetIdentity'
 import type { TransportFetch, WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
 
@@ -154,8 +155,12 @@ const withDeadline = <T>(run: (signal: AbortSignal) => Promise<T>, outer: AbortS
   let cleanup = () => { /* replaced below */ }
   const ended = new Promise<never>((_resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new WidgetReadTimeoutError(deadlineMs))
-      controller.abort()
+      // The abort carries the timeout error as its REASON, so the fetch rejects with it rather than
+      // with a bare AbortError: the span contract (otel/spanContract.ts wasAborted) drops a read the
+      // page withdrew, and a deadline is an outcome that must be exported as a failure.
+      const timeout = new WidgetReadTimeoutError(deadlineMs)
+      reject(timeout)
+      controller.abort(timeout)
     }, deadlineMs)
     const onOuterAbort = () => {
       const reason: unknown = outer?.reason
@@ -187,9 +192,13 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
     requestUrl.searchParams.set('extras', read.extrasParam)
   }
 
-  const res = read.extrasInBody
-    ? await readWithBodyExtras(read.transport.fetch, requestUrl, read.extrasParam, signal)
-    : await read.transport.fetch(requestUrl.toString(), { signal })
+  // The span this request becomes (`krateo.widget.fetch`) names the widget it reads — its resource,
+  // namespace and name, never the caller (otel/widgetIdentity.ts). A no-op when telemetry is off.
+  // The deadline's combined `signal` rides on the SAME fetch call, so a deadline abort rejects the
+  // fetch and the instrumentation ends the span as it ends any failed fetch.
+  const res = await withWidgetIdentity(widgetIdentityOfUrl(requestUrl), () => (read.extrasInBody
+    ? readWithBodyExtras(read.transport.fetch, requestUrl, read.extrasParam, signal)
+    : read.transport.fetch(requestUrl.toString(), { signal })))
 
   if (!res.ok) {
     // ONE read of the body, shared by the 401 classification and the thrown detail.
