@@ -243,7 +243,8 @@ describe('a sentence wraps inside its cell', () => {
     ]] as unknown as Rows,
     fitContent,
   })
-  const spanOf = (container: HTMLElement, text: string) => [...container.querySelectorAll('.ant-table-tbody span')].find((span) => span.textContent === text)
+  // The innermost span with this text (a `secondaryText` cell nests its value in a line wrapper of the same text).
+  const spanOf = (container: HTMLElement, text: string) => [...container.querySelectorAll('.ant-table-tbody span')].reverse().find((span) => span.textContent === text)
 
   it('a sentence is text past SENTENCE_CHARS with a space in it; a long name is not', () => {
     expect(isSentence(sentence)).toBe(true)
@@ -265,5 +266,48 @@ describe('a sentence wraps inside its cell', () => {
   it('a truncating (fitContent) table keeps its one-line ellipsis', () => {
     const { container } = evidence(true)
     expect(spanOf(container, sentence)?.className ?? '').not.toMatch(/sentence/)
+  })
+
+  // The interactions with main's cell options (frontend 1.8.117): the wrapping sits on the text spans only.
+  const withCell = (extra: Record<string, unknown>, fitContent?: boolean) => renderTable({
+    columns: [{ title: 'Source', valueKey: 'source' }, { title: 'What the model saw', valueKey: 'saw' }],
+    dataSource: [[
+      { kind: 'jsonSchemaType', stringValue: 'kubernetes', type: 'string', valueKey: 'source' },
+      { kind: 'jsonSchemaType', stringValue: sentence, type: 'string', valueKey: 'saw', ...extra },
+    ]] as unknown as Rows,
+    fitContent,
+  })
+
+  it('with secondaryText both lines wrap when each is a sentence; a short second line does not', () => {
+    const second = 'Reported by the controller after the apiserver rejected the patch, twice in a row.'
+    const { container } = withCell({ secondaryText: second })
+    expect(spanOf(container, sentence)?.className).toMatch(/sentence/)
+    expect(spanOf(container, second)?.className).toMatch(/lineSecondary/)
+    expect(spanOf(container, second)?.className).toMatch(/sentence/)
+    cleanup()
+    const short = withCell({ secondaryText: 'k8s-agent' }).container
+    expect(spanOf(short, sentence)?.className).toMatch(/sentence/)
+    expect(spanOf(short, 'k8s-agent')?.className).not.toMatch(/sentence/)
+  })
+
+  it('with secondaryText a truncating table ellipsizes both lines and titles each', () => {
+    const second = 'Reported by the controller after the apiserver rejected the patch, twice in a row.'
+    const { container } = withCell({ secondaryText: second }, true)
+    expect(spanOf(container, sentence)?.className ?? '').not.toMatch(/sentence/)
+    expect(spanOf(container, second)?.className).not.toMatch(/sentence/)
+    expect(spanOf(container, second)?.getAttribute('title')).toBe(second)
+    expect(container.querySelector('[class*="lineMain"]')?.getAttribute('title')).toBe(sentence)
+  })
+
+  it('an indented sentence still wraps, and the indent stays on the td', () => {
+    const { container } = withCell({ indent: 2 })
+    const span = spanOf(container, sentence)
+    expect(span?.className).toMatch(/sentence/)
+    expect(span?.closest('td')?.getAttribute('style') ?? '').toMatch(/padding-inline-start/)
+  })
+
+  it('a span cell carries no sentence class', () => {
+    const { container } = withCell({ kind: 'span', offsetPercent: 5, stringValue: sentence, widthPercent: 10 })
+    expect(container.querySelector('[class*="sentence"]')).toBeNull()
   })
 })
