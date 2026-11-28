@@ -6,7 +6,8 @@
  *   - a top-level field's rail is invisible at rest and lights while the field is focused;
  *   - a nested group draws ONE visible line, and the fields inside it draw none at rest;
  *   - a title that says something else than its key shows the key beside it (aria-hidden); a title
- *     equal to its key up to case ("Name" / name) does not repeat it;
+ *     that just spells its key (up to case, spacing, camelCase: "Name" / name, "Instance name" /
+ *     instanceName) does not repeat it;
  *   - a tree row draws no `└─` branch.
  * The widget screenshots exclude Form (its schema comes from the cluster), so without this nothing
  * in the visual suite would see any of it. Checked in the browser that draws it, light and dark.
@@ -45,11 +46,12 @@ for (const mode of ['light', 'dark'] as const) {
       expect(await railColor(fieldOf(page, 'global_imageRegistry'))).toBe(TRANSPARENT)
     })
 
-    test('the key shows beside a title that differs, and not beside one equal up to case', async ({ page }) => {
+    test('the key shows beside a title that says something else, and not beside one that just spells it', async ({ page }) => {
       const keyOf = (id: string) => fieldOf(page, id).locator('label [aria-hidden="true"]')
       await expect(keyOf('imagePullSecrets')).toHaveText('imagePullSecrets')
       await expect(keyOf('imagePullSecrets')).toBeVisible()
       await expect(keyOf('name')).toHaveCount(0)
+      await expect(keyOf('instanceName')).toHaveCount(0)
     })
 
     test('a Relations tree row draws no branch connector', async ({ page }) => {
