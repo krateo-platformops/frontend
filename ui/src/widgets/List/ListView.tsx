@@ -11,6 +11,7 @@ import { childHealthFromRow, useReportChildHealth } from '../../components/PageH
 import type { ConditionLike } from '../../components/PageHealth'
 import { RowActionControls, rowActionButtonType, useFireRowAction } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { getColorCode, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
@@ -54,7 +55,7 @@ const rowNavProps = (to: string | undefined, go: (path: string) => void) => {
   }
 }
 
-import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
+import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
 
 interface ListViewProps {
@@ -101,17 +102,19 @@ interface ListViewProps {
  */
 const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?: 'secondary') => {
   if (!text) { return undefined }
-  if (!ellipsis) { return text }
-  return <Typography.Text className={styles.oneLine} ellipsis={{ tooltip: text }} type={type}>{text}</Typography.Text>
+  const node = withTimeTokens(text)
+  if (!ellipsis) { return node }
+  return <Typography.Text className={styles.oneLine} ellipsis={{ tooltip: node }} type={type}>{node}</Typography.Text>
 }
 
 /**
  * A slot's text, with the full date on hover and focus when the template wrote it in a time form
- * (`formats`, utils/dateFormat). Any other slot is its text, as before.
+ * (`formats`, utils/dateFormat), or where it holds a time token in a sentence (`Opened {ago:{openedAt}}`,
+ * components/TimeText/withTimeTokens). Text without one is its text, as before.
  */
 const slotNode = (row: ResolvedRow, slot: RowSlot): ReactNode => {
   const time = row.times[slot]
-  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : row[slot]
+  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : withTimeTokens(row[slot])
 }
 
 /** `oneLine` for a slot: a time is short and carries its own tooltip, so it is never ellipsized. */
@@ -432,20 +435,30 @@ export const ListView = ({
         // with a kebab. Whole-card click still navigates when the row carries `navigateTo`.
         if (itemTemplate.rowVariant === 'card') {
           const isSpotlit = Boolean(spotlight) && row.primaryText === spotlight
-          const cardActions = (itemTemplate.rowActions ?? []).map((rowAction, actionIndex) => (
-            <Button
-              danger={rowAction.danger}
-              icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
-              key={rowAction.actionId}
-              onClick={(event) => { event.stopPropagation(); void fireRowAction(rowAction.actionId, item) }}
-              // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
-              // undersized in the card footer; `middle` matches the detail-page action buttons.
-              size='middle'
-              type={rowActionButtonType(rowAction, actionIndex)}
-            >
-              {rowAction.label}
-            </Button>
-          ))
+          // A card action's `label` and `icon` may carry `{path}` placeholders, resolved against the
+          // row like the itemTemplate's own slots, so one template can say "Install" on one card and
+          // "Configure" on another (the Marketplace: an installed chart). A static label has no
+          // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
+          // the button: an empty <button> has no name to announce and nothing to say.
+          const cardActions = (itemTemplate.rowActions ?? []).flatMap((rowAction, actionIndex) => {
+            const label = interpolate(rowAction.label, item)
+            const icon = interpolate(rowAction.icon, item)
+            if (!label) { return [] }
+            return [(
+              <Button
+                danger={rowAction.danger}
+                icon={icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined}
+                key={rowAction.actionId}
+                onClick={(event) => { event.stopPropagation(); void fireRowAction(rowAction.actionId, item) }}
+                // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
+                // undersized in the card footer; `middle` matches the detail-page action buttons.
+                size='middle'
+                type={rowActionButtonType(rowAction, actionIndex)}
+              >
+                {label}
+              </Button>
+            )]
+          })
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
           const ctaCue = row.cardCta && row.navigateTo
             ? <span className={styles.cardCta}>{row.cardCta}<span className={styles.cardCtaArrow}>→</span></span>
@@ -481,7 +494,7 @@ export const ListView = ({
                   )}
                 </div>
                 {/* Always render (even when empty) so the 2-line min-height reserves space → equal-height tiles. */}
-                <div className={styles.cardDesc}>{row.description}</div>
+                <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div>
                 {(cardActions.length > 0 || provider || ctaCue) && (
                   <div className={styles.cardFoot}>
                     {/* Footer-left: provider/ns. Right group: the "Configure →" cue + any action buttons

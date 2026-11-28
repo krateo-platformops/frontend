@@ -22,7 +22,7 @@ import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
 import TableCellTooltip from './TableCellTooltip'
 import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
-import { columnLayout, rowActionsColumnWidth } from './tableColumnWidths'
+import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
 import { buildExportRequest } from './tableExport'
 import TableExportControl from './TableExportControl'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
@@ -543,13 +543,19 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   // explicit `tooltip` stays its only tooltip (withCellTooltip), so it gets the words alone.
                   const textStyle = { color: resolveTextColor(cellColor ?? color) }
                   const timeForm = timeFormOf(format)
+                  // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content: one
+                  // unwrapped sentence (a proposal's evidence, a controller's next step) made the table several
+                  // times its container's width, and the sentence that mattered was the one cut. A truncating
+                  // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
+                  const wrapsAsSentence = (text: string | undefined): boolean => !truncating && isSentence(text ?? '')
                   let main: ReactNode
                   if (!stringValue) {
                     main = <span style={textStyle}>{EMPTY_CELL}</span>
                   } else if (timeForm && !explicitTooltip(cell)) {
                     main = <TimeText form={timeForm} style={textStyle} value={stringValue} />
                   } else {
-                    main = <span style={textStyle}>{timeForm ? formatTime(stringValue, timeForm) : stringValue}</span>
+                    const text = timeForm ? formatTime(stringValue, timeForm) : stringValue
+                    main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{text}</span>
                   }
                   if (!secondaryText) { return main }
                   // `secondaryText`: a second line, muted and small, under the value (the trace waterfall's
@@ -560,7 +566,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   return (
                     <div className={styles.twoLines}>
                       <span className={styles.lineMain} title={titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined}>{main}</span>
-                      <span className={styles.lineSecondary} title={titled ? secondaryText : undefined}>{secondaryText}</span>
+                      <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={titled ? secondaryText : undefined}>{secondaryText}</span>
                     </div>
                   )
                 }
