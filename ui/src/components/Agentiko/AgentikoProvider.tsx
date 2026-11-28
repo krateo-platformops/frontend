@@ -45,6 +45,7 @@ import { blueprintChipRendered, compilePublishOps, heldDraftIdentity, recordBlue
 import { narratedPublishNudge, publishDraft, runPersonPublish } from './publishDraft'
 import { PublishTargetFormHost } from './publishTargetForm'
 import type { ThreadSummary } from './sessionHistoryStore'
+import { toolNotFoundNudge } from './toolNotFound'
 import { createEchoTransport, createKagentTransport } from './transport'
 import type { AgentikoActionChip, AgentikoFrame, AgentikoMessage, AgentikoTransport, EvidenceEntry, PageContextEnvelope, TurnModality } from './types'
 import { buildContextDelta, useAgentikoContext } from './useAgentikoContext'
@@ -480,14 +481,12 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     // re-prompt for the SAME action as a fenced directive. Restricted to the KNOWN portal verbs so a real
     // tool typo is never swallowed. Returns early (an errored turn proposes nothing to tour).
     if (!toRun.length && recoveryCountRef.current < 1) {
-      const toolNotFound = /\bTool ['"`]?(navigate|setExtras|openDrawer|openModal|prefillForm|runAction|previewBlueprint|previewPage|previewRestDef|explainUpgradeImpact|describeResource|patchField|applyResourceSet|publishRestDef|controllerStart|controllerPlace|controllerMapVerb|controllerSetIdentifiers|controllerSetStatusFields|controllerRemoveKind|controllerBindId|controllerSetExcludedFields|controllerSetItemsPath|controllerSetConfigurationFields)['"`]? (?:is |was )?not found/i.exec(cleanedText)
-      if (toolNotFound) {
+      const toolNotFoundRecovery = toolNotFoundNudge(cleanedText)
+      if (toolNotFoundRecovery) {
         recoveryCountRef.current += 1
-        const [, verb] = toolNotFound
         setMessages((prev) => prev.map((message) => (message.id === assistantId ? { ...message, text: '↻ One moment — re-issuing that step correctly…' } : message)))
-        const nudge = `Your previous turn tried to CALL \`${verb}\` as a function — it failed with "tool not found". \`${verb}\` is NOT a tool; it is a portal directive you REQUEST by WRITING a fenced code block in your reply TEXT (per the portal capabilities protocol you were given). Re-issue the SAME action now as a fenced portal directive block — do not call any tool by that name.`
         // Defer so finalize's state (streaming:false) commits before the recovery turn opens its bubble.
-        setTimeout(() => sendRef.current?.(nudge, { modality, recovery: true }), 0)
+        setTimeout(() => sendRef.current?.(toolNotFoundRecovery, { modality, recovery: true }), 0)
         return
       }
 
