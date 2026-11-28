@@ -30,7 +30,7 @@ const recorder = (): SpanProcessor => ({
   shutdown: () => Promise.resolve(),
 })
 
-const install = (network: typeof fetch = (_input, _init) => Promise.resolve(new Response(JSON.stringify({ kind: 'Table' }), { status: 200 }))) => {
+const install = (network: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> = () => Promise.resolve(new Response(JSON.stringify({ kind: 'Table' }), { status: 200 }))) => {
   globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     sent.push({ headers: new Headers(init?.headers), url: input instanceof Request ? input.url : String(input) })
     return network(input, init)
