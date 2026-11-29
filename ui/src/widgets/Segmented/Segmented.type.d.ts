@@ -32,6 +32,10 @@ export interface Segmented {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * a font awesome icon name drawn before the label (eg: `fa-table`)
            */
           icon?: string
@@ -39,6 +43,10 @@ export interface Segmented {
            * a tooltip on the segment (antd option `tooltip`)
            */
           tooltip?: string
+          /**
+           * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+           */
+          tooltipKey?: string
           /**
            * show the segment but do not let it be chosen (antd option `disabled`)
            */
@@ -54,6 +62,10 @@ export interface Segmented {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * a font awesome icon name drawn before the label (eg: `fa-table`)
            */
           icon?: string
@@ -61,6 +73,10 @@ export interface Segmented {
            * a tooltip on the segment (antd option `tooltip`)
            */
           tooltip?: string
+          /**
+           * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+           */
+          tooltipKey?: string
           /**
            * show the segment but do not let it be chosen (antd option `disabled`)
            */
@@ -76,6 +92,10 @@ export interface Segmented {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * a font awesome icon name drawn before the label (eg: `fa-table`)
            */
           icon?: string
@@ -83,6 +103,10 @@ export interface Segmented {
            * a tooltip on the segment (antd option `tooltip`)
            */
           tooltip?: string
+          /**
+           * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+           */
+          tooltipKey?: string
           /**
            * show the segment but do not let it be chosen (antd option `disabled`)
            */
@@ -97,6 +121,10 @@ export interface Segmented {
        * what the group of choices is, for a screen reader (eg: `Time range`): the segments name the options, not the question
        */
       ariaLabel?: string
+      /**
+       * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+       */
+      ariaLabelKey?: string
       /**
        * antd Segmented `size`
        */

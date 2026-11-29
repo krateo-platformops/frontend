@@ -75,12 +75,22 @@
               "description": "render the progress as a discrete number of steps"
             },
             "label": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "optional primary readout rendered below the indicator, tinted in the strokeColor (e.g. a circle gauge's \"Healthy \u00b7 100% converged\" headline)"
             },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+            },
             "description": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "optional secondary readout (muted graphite) rendered under `label` (e.g. \"all conditions True\")"
+            },
+            "descriptionKey": {
+              "type": "string",
+              "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
             }
           },
           "description": "The properties Progress renders. Where Progress wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them."

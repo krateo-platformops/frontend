@@ -80,8 +80,13 @@
               ]
             },
             "ariaLabel": {
+              "x-krateo-translatable": true,
               "description": "accessible name of the Flex element (`aria-label`), e.g. \"Filter incidents\". A `search` or `region` landmark needs one to be told apart from the page's others.",
               "type": "string"
+            },
+            "ariaLabelKey": {
+              "type": "string",
+              "description": "the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it."
             },
             "items": {
               "description": "the child widgets rendered inside the Flex",

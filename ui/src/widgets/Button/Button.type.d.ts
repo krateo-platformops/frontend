@@ -44,9 +44,17 @@ export interface Button {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
              */
             message: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
             /**
              * an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
              */
@@ -59,6 +67,10 @@ export interface Button {
                * the Alert's text, e.g. "1 composition was created from it."
                */
               message: string
+              /**
+               * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+               */
+              messageKey?: string
               /**
                * the objects the Alert is about, one line each under its text
                */
@@ -75,6 +87,10 @@ export interface Button {
                  * a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
                  */
                 tag?: string
+                /**
+                 * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                 */
+                tagKey?: string
               }[]
             }
             /**
@@ -102,11 +118,19 @@ export interface Button {
              * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
              */
             okLabel: string
+            /**
+             * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+             */
+            okLabelKey?: string
           }
           /**
            * a message that will be displayed inside a toast in case of error
            */
           errorMessage?: string
+          /**
+           * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+           */
+          errorMessageKey?: string
           /**
            * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
            */
@@ -144,6 +168,10 @@ export interface Button {
            */
           successMessage?: string
           /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
@@ -171,6 +199,10 @@ export interface Button {
              * message to display while waiting for the event
              */
             loadingMessage?: string
+            /**
+             * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+             */
+            loadingMessageKey?: string
           }
           /**
            * type of action to execute
@@ -274,6 +306,10 @@ export interface Button {
            */
           title?: string
           /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -307,6 +343,10 @@ export interface Button {
            * title shown in the modal header
            */
           title?: string
+          /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
           /**
            * Whether this action shows an in-flight indicator while it runs.
            */
@@ -375,9 +415,17 @@ export interface Button {
        */
       label?: string
       /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
        * WCAG accessible name for icon-only buttons (no visible label). When the button renders only an icon, the browser needs a text alternative for screen readers. Provide a short human-readable description (e.g. "Delete", "Refresh"). Falls back to the action id when omitted.
        */
       ariaLabel?: string
+      /**
+       * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+       */
+      ariaLabelKey?: string
       /**
        * the icon of the button (font awesome icon name eg: `fa-inbox`)
        */

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 
 import HeaderIconButton from '../../components/HeaderIconButton'
 import FailedPart from '../../components/RefChild/FailedPart'
-import { ShellSlotsProvider, useShellSlots } from '../../components/Shell/ShellSlots'
+import { HeaderContextEndpointProvider, ShellSlotsProvider, useShellSlots } from '../../components/Shell/ShellSlots'
 import type { ShellSlots } from '../../components/Shell/ShellSlots'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
@@ -54,7 +54,7 @@ const slot = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs, f
  * beside it (antd's canonical sidebar layout).
  */
 const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWidgetData>) => {
-  const { content, effects, footer, hasSider, header, sider } = widgetData
+  const { content, effects, footer, hasSider, header, headerContext, sider } = widgetData
   // The app shell (loaded via INIT) is the one Layout that reads real slots: regions
   // the CR leaves unset fall back to engine chrome (header → interactive controls,
   // content → the routed <Outlet/>, sider footer → the user block). Every Layout then
@@ -63,6 +63,10 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   const shell = useShellSlots()
   const headerContent = header ? slot(header, resourcesRefs, failedRefs) : shell.header
   const contentBody = content ? slot(content, resourcesRefs, failedRefs) : shell.content
+
+  // The widget of the header's context slot, by endpoint: the shell's header chrome renders it
+  // (components/Shell HeaderContext) wherever the chrome puts that slot.
+  const headerContextEndpoint = headerContext ? getEndpointUrl(headerContext, resourcesRefs) : undefined
 
   // Side-effect widgets (e.g. Theme): always-mounted, produce no UI. Rendered inside a
   // display:none host so an effect widget that accidentally emits markup can't disturb the
@@ -178,9 +182,11 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   // Layout (rendered inside `content`) inherits no header / content / sider-footer chrome.
   return (
     <ShellSlotsProvider value={EMPTY_SHELL_SLOTS}>
-      {effectNodes.length > 0 ? <div style={{ display: 'none' }}>{effectNodes}</div> : null}
-      {layout}
-      {navDrawer}
+      <HeaderContextEndpointProvider value={headerContextEndpoint}>
+        {effectNodes.length > 0 ? <div style={{ display: 'none' }}>{effectNodes}</div> : null}
+        {layout}
+        {navDrawer}
+      </HeaderContextEndpointProvider>
     </ShellSlotsProvider>
   )
 }

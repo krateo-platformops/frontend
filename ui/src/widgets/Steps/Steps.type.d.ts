@@ -36,17 +36,33 @@ export interface Steps {
          */
         title: string
         /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
+        /**
          * a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase
          */
         eyebrow?: string
+        /**
+         * the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `eyebrow` is shown, so keep writing it.
+         */
+        eyebrowKey?: string
         /**
          * the description of the step
          */
         description?: string
         /**
+         * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+         */
+        descriptionKey?: string
+        /**
          * the subtitle of the step
          */
         subTitle?: string
+        /**
+         * the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it.
+         */
+        subTitleKey?: string
         /**
          * the status of this step
          */

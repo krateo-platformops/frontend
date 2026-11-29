@@ -222,6 +222,9 @@ spec:
                           content:
                             description: the body of the node, e.g. the event reason and message (antd item `content`, formerly `children`)
                             type: string
+                          contentKey:
+                            description: the i18n message key for `content`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `content` is shown, so keep writing it.
+                            type: string
                           icon:
                             description: 'a font awesome icon name rendered instead of the dot (eg: `fa-check`) (antd item `icon`, formerly `dot`)'
                             type: string
@@ -239,6 +242,9 @@ spec:
                             type: string
                           title:
                             description: the label on the opposite side of the rail, e.g. a timestamp (antd item `title`, formerly `label`)
+                            type: string
+                          titleKey:
+                            description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                             type: string
                         type: object
                       type: array

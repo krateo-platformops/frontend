@@ -23,18 +23,17 @@ import ThemeToggle from '../ThemeToggle'
 import UserMenu from '../UserMenu'
 import WidgetRenderer from '../WidgetRenderer'
 
-import { headerContextEndpoint } from './headerContextEndpoint'
 import NavRoutesPrefetch from './NavRoutesPrefetch'
 import styles from './Shell.module.css'
-import { ShellSlotsProvider } from './ShellSlots'
-import ShellStaticPrefetch from './ShellStaticPrefetch'
+import { ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
 
-/** The declarative `header-context` flex — the tenant label + project (= namespace) switcher. The
- * shell namespace is read from the INIT endpoint (nothing hardcoded). It sits in the header, and
- * below `md` at the top of the navigation drawer instead (R1: the phone header has no room). */
+/** The widget the app-shell Layout declares for the header's context slot (its `headerContext`
+ * field) — the tenant label + project (= namespace) switcher in the portal. Its endpoint comes from
+ * the Layout's resolved resourcesRefs, nothing built in code. It sits in the header, and below `md`
+ * at the top of the navigation drawer instead (R1: the phone header has no room). */
 const HeaderContext = () => {
-  const { config } = useConfigContext()
-  const headerContext = headerContextEndpoint(config?.api.INIT)
+  const headerContext = useHeaderContextEndpoint()
+  if (!headerContext) { return null }
   return (
     // snowplow#777: chrome is mounted ABOVE the outlet, so react-router hands it the child route's
     // params and the page's query — which header-context, tenant-chip and project-select all declare
@@ -164,8 +163,6 @@ export const ShellRoute = () => {
               <WidgetScopeProvider scope='chrome'>
                 {/* The route map, read in parallel with INIT rather than after the sider renders. */}
                 <NavRoutesPrefetch />
-                {/* The header-context, whose endpoint config alone gives, read at mount too. */}
-                <ShellStaticPrefetch />
                 <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
               </WidgetScopeProvider>
             </AgentikoShell>

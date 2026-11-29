@@ -42,12 +42,22 @@
                     "description": "the `key` of the node this one sits under. Unset, the node is a root"
                   },
                   "title": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the node's label (antd TreeNode `title`)"
                   },
+                  "titleKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                  },
                   "description": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "a short muted note after the title, in the data face (eg: a kind, a version, a count)"
+                  },
+                  "descriptionKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
                   },
                   "icon": {
                     "type": "string",

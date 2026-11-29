@@ -152,11 +152,20 @@ spec:
                     prefix:
                       description: text shown before the value
                       type: string
+                    prefixKey:
+                      description: the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it.
+                      type: string
                     suffix:
                       description: text shown after the value
                       type: string
+                    suffixKey:
+                      description: the i18n message key for `suffix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `suffix` is shown, so keep writing it.
+                      type: string
                     title:
                       description: the statistic label
+                      type: string
+                    titleKey:
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                       type: string
                     value:
                       description: the statistic value

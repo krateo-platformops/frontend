@@ -80,8 +80,13 @@
               }
             },
             "title": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "chart title (G2 `title`)"
+            },
+            "titleKey": {
+              "type": "string",
+              "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
             },
             "height": {
               "type": "integer",

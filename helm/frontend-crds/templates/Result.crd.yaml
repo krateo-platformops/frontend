@@ -149,8 +149,14 @@ spec:
                     subTitle:
                       description: the result detail text
                       type: string
+                    subTitleKey:
+                      description: the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it.
+                      type: string
                     title:
                       description: the result title
+                      type: string
+                    titleKey:
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                       type: string
                   type: object
                 widgetDataTemplate:

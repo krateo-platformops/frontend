@@ -31,8 +31,13 @@
               "description": "form field key \u2014 antd Form.Item `name`"
             },
             "label": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Form.Item `label`"
+            },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
             },
             "defaultChecked": {
               "type": "boolean",
@@ -51,12 +56,22 @@
               "description": "antd Switch `size`"
             },
             "checkedChildren": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Switch `checkedChildren` (on-state label)"
             },
+            "checkedChildrenKey": {
+              "type": "string",
+              "description": "the i18n message key for `checkedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `checkedChildren` is shown, so keep writing it."
+            },
             "unCheckedChildren": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Switch `unCheckedChildren` (off-state label)"
+            },
+            "unCheckedChildrenKey": {
+              "type": "string",
+              "description": "the i18n message key for `unCheckedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `unCheckedChildren` is shown, so keep writing it."
             }
           },
           "description": "The properties Switch renders. Where Switch wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them."

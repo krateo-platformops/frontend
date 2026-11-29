@@ -35,6 +35,9 @@ vi.mock('../Agentiko', () => ({
 }))
 
 const { HeaderChrome } = await import('./Shell')
+const { HeaderContextEndpointProvider } = await import('./ShellSlots')
+
+const HEADER_CONTEXT = '/call?resource=flexes&name=header-context&namespace=krateo-system'
 
 vi.stubGlobal('ResizeObserver', class {
   disconnect = vi.fn()
@@ -47,9 +50,9 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-const renderAt = (width: number) => {
+const renderAt = (width: number, endpoint: string | undefined | null = HEADER_CONTEXT) => {
   setViewportWidth(width)
-  return render(<MemoryRouter><header><HeaderChrome /></header></MemoryRouter>)
+  return render(<MemoryRouter><HeaderContextEndpointProvider value={endpoint ?? undefined}><header><HeaderChrome /></header></HeaderContextEndpointProvider></MemoryRouter>)
 }
 
 const header = () => within(screen.getByRole('banner'))
@@ -80,6 +83,11 @@ describe('R1 — the header at phone widths', () => {
   it('768 px: the tenant tag and project picker sit in the header', () => {
     renderAt(768)
     expect(headerContext()).not.toBeNull()
+  })
+
+  it('768 px: a Layout that declares no headerContext leaves the slot empty (nothing is built from code)', () => {
+    renderAt(768, null)
+    expect(screen.queryByTestId('widget')).toBeNull()
   })
 
   it('767 px: they leave the header (they open at the top of the navigation drawer instead)', () => {

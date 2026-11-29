@@ -42,8 +42,13 @@
                     "description": "antd Collapse item `key`: unique among the panels; what defaultActiveKey names. Absent, the panel's resourceRefId, else its position (\"0\", \"1\", ...)."
                   },
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "antd Collapse item `label`: the panel's title. Absent, the header shows only the count and extra (a panel dropped into a Collapse in the Page Builder starts that way, before it is given a title)."
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
                   "count": {
                     "type": "integer",
@@ -58,8 +63,13 @@
                     "description": "exception-only tint for the count badge (antd Tag status colours): `error` for a panel that holds something broken, `warning` for one that needs attention. Absent, the badge is neutral, as a healthy panel's should be. A panel with a status is also open by default when defaultActiveKey is absent."
                   },
                   "extra": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "antd Collapse item `extra`: muted header meta drawn at the header's end, e.g. \"12 alerts, largest first\"."
+                  },
+                  "extraKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `extra`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `extra` is shown, so keep writing it."
                   },
                   "collapsible": {
                     "type": "string",
@@ -88,8 +98,13 @@
                     "description": "draw only the first `cap` items of dataSource. With cap set, the footer is drawn only when dataSource holds more than cap items; without it, the footer is drawn whenever it is set (a list capped server-side)."
                   },
                   "footer": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "text under the panel's dataSource body, e.g. \"See all 37 →\" (antd List footer)."
+                  },
+                  "footerKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it."
                   },
                   "footerNavigateTo": {
                     "type": "string",
@@ -152,8 +167,13 @@
                   "description": "longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description)"
                 },
                 "cardCta": {
+                  "x-krateo-translatable": true,
                   "type": "string",
                   "description": "card-footer call-to-action cue (e.g. \"Configure\") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)"
+                },
+                "cardCtaKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it."
                 },
                 "icon": {
                   "type": "string",
@@ -360,8 +380,13 @@
                         "description": "id of an action defined in widgetData.actions to fire when this menu item is clicked"
                       },
                       "label": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "menu item label"
+                      },
+                      "labelKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                       },
                       "icon": {
                         "type": "string",
@@ -465,12 +490,22 @@
                         "description": "the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed \"What will be sent\" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).",
                         "properties": {
                           "title": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "the dialog title: a question naming what will happen, e.g. \"Uninstall my-blueprint?\""
                           },
+                          "titleKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                          },
                           "message": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "one or two sentences under the title saying what the action does, e.g. \"This removes the blueprint my-blueprint from the Platform.\""
+                          },
+                          "messageKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                           },
                           "alert": {
                             "type": "object",
@@ -491,8 +526,13 @@
                                 "description": "the Alert's type: warning (amber), info or error"
                               },
                               "message": {
+                                "x-krateo-translatable": true,
                                 "type": "string",
                                 "description": "the Alert's text, e.g. \"1 composition was created from it.\""
+                              },
+                              "messageKey": {
+                                "type": "string",
+                                "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                               },
                               "items": {
                                 "type": "array",
@@ -513,8 +553,13 @@
                                       "description": "where the label links to; it opens in a new tab, so the confirmation stays open"
                                     },
                                     "tag": {
+                                      "x-krateo-translatable": true,
                                       "type": "string",
                                       "description": "a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)"
+                                    },
+                                    "tagKey": {
+                                      "type": "string",
+                                      "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
                                     }
                                   }
                                 }
@@ -552,14 +597,24 @@
                             }
                           },
                           "okLabel": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "the OK button's label: the verb the action performs, e.g. \"Uninstall\". The button is danger-styled when the write deletes, as without a confirmation"
+                          },
+                          "okLabelKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it."
                           }
                         }
                       },
                       "errorMessage": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of error"
+                      },
+                      "errorMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
                       },
                       "fanOutPath": {
                         "type": "string",
@@ -610,8 +665,13 @@
                         }
                       },
                       "successMessage": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of success"
+                      },
+                      "successMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
                       },
                       "onSuccessNavigateTo": {
                         "type": "string",
@@ -644,8 +704,13 @@
                             "description": "Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens."
                           },
                           "loadingMessage": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "message to display while waiting for the event"
+                          },
+                          "loadingMessageKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it."
                           }
                         }
                       },
@@ -800,8 +865,13 @@
                         "description": "drawer size to be displayed"
                       },
                       "title": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "title shown in the drawer header"
+                      },
+                      "titleKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
                       },
                       "loading": {
                         "type": "object",
@@ -852,8 +922,13 @@
                         "description": "whether user confirmation is required before opening"
                       },
                       "title": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "title shown in the modal header"
+                      },
+                      "titleKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
                       },
                       "loading": {
                         "type": "object",

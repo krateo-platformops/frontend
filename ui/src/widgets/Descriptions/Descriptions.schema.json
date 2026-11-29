@@ -56,12 +56,22 @@
                     "description": "makes the value a link: a page of this app (`/blueprints/ns/name`) opens through the router in the same tab; anything else opens in a new tab"
                   },
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the label of the item"
                   },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                  },
                   "section": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "(variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section"
+                  },
+                  "sectionKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it."
                   },
                   "span": {
                     "type": "integer",
@@ -84,8 +94,13 @@
               "description": "the size of the description list"
             },
             "title": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "the title displayed above the description list"
+            },
+            "titleKey": {
+              "type": "string",
+              "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
             },
             "variant": {
               "type": "string",

@@ -28,6 +28,10 @@ export interface FlowChart {
          */
         detail?: string
         /**
+         * the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it.
+         */
+        detailKey?: string
+        /**
          * architecture variant: the one marker a node carries, and only when something needs attention
          */
         exception?: {
@@ -60,6 +64,10 @@ export interface FlowChart {
            * optional tooltip message displayed on hover
            */
           message?: string
+          /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
         }
         /**
          * custom status icon displayed alongside resource info
@@ -77,6 +85,10 @@ export interface FlowChart {
            * optional tooltip message describing the status
            */
           message?: string
+          /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
         }
         /**
          * kubernetes resource type (e.g. Deployment, Service)
@@ -118,6 +130,10 @@ export interface FlowChart {
              * optional tooltip message
              */
             message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
           }
           /**
            * custom status icon for the parent resource
@@ -135,6 +151,10 @@ export interface FlowChart {
              * optional tooltip message
              */
             message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
           }
           /**
            * resource type of the parent

@@ -7,7 +7,7 @@
  *   Card     cover, extraRefId, items (afterCard moves some of them below the card), footer items
  *   Col, Flex, Row   items
  *   Collapse the panels open on first render (collapsePanels.openByDefault)
- *   Layout   header, content, footer, the sider's body and its expanded header (collapsedHeader
+ *   Layout   header, content, footer, headerContext, the sider's body and its expanded header (collapsedHeader
  *            replaces it only once collapsed, which is not known before render), and its `effects`
  *            (always mounted, in a hidden host: the Theme)
  *   Table    the `widget` cells of the rows on its first page; NOTHING in virtual mode, which draws
@@ -50,7 +50,7 @@ const collapse = (data: Data): string[] => {
 const layout = (data: Data): string[] => {
   const sider = asRecord(data.sider)
   const effects = Array.isArray(data.effects) ? data.effects.flatMap((effect) => refId(effect)) : []
-  return [...refId(data.header), ...refId(data.content), ...refId(data.footer), ...refId(sider?.resourceRefId), ...refId(sider?.header), ...effects]
+  return [...refId(data.header), ...refId(data.headerContext), ...refId(data.content), ...refId(data.footer), ...refId(sider?.resourceRefId), ...refId(sider?.header), ...effects]
 }
 
 const table = (data: Data): string[] => {

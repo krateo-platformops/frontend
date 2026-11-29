@@ -82,8 +82,7 @@ const childPages = (read: WidgetRead, onAnswer: (widget: Widget) => void) => asy
 /**
  * Start the reads of `endpoints`, each under the key its widget's own query uses, then the reads of
  * the children each answer draws on first render, level by level. The shared core of prefetchChildren
- * (the endpoints are a widget's drawn children) and of a caller that knows endpoints on its own, as the
- * shell does for its header (components/Shell/ShellStaticPrefetch).
+ * (the endpoints are a widget's drawn children) and of a caller that knows endpoints on its own.
  */
 export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly string[], context: ChildReadContext, optionalEndpoints: ReadonlySet<string> = NO_ENDPOINTS): void => {
   // A prefetched child prefetches ITS first-render children in turn, with the same context: only the

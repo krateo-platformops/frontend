@@ -8,6 +8,8 @@ import { RenderChainProvider, inspectChain, useRenderChain } from '../../context
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
+import { useLocale } from '../../i18n'
+import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
 import { getWidgetModule } from '../../widgets/registry'
@@ -140,6 +142,19 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
   // window of its own; nothing in the SPA has one.
   const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
+  // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
+  // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
+  // each of the 37 doing it (and the next one forgetting). It runs AFTER the fetch, on the data: the
+  // query key and the cache hold the server's widget exactly as it came, and the locale is no part of
+  // either, so a language change re-resolves this memo without a request. The same widget object
+  // comes back when it carries no key, so a widget that has not adopted keys is unchanged.
+  const locale = useLocale()
+  const resolvedWidget = useMemo(
+    // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
+    () => (widget ? resolveWidgetKeys(widget, `${widget.kind} @ ${widgetEndpoint}`) : widget),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [widget, widgetEndpoint, locale],
+  )
   // FailedPart's Try again: re-read this widget, whose status listed the failed child.
   const retryParent = useCallback(() => { void refetch() }, [refetch])
 
@@ -329,7 +344,7 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     <WidgetErrorBoundary resetKey={dataUpdatedAt} widgetId={`${kind} @ ${widgetEndpoint}`}>
       {/* A child snowplow reported as failed is a line in THIS widget's status: retrying it re-reads this widget. */}
       <ParentRefetchContext.Provider value={retryParent}>
-        {parseWidget(widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)}
+        {parseWidget(resolvedWidget ?? widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)}
       </ParentRefetchContext.Provider>
     </WidgetErrorBoundary>
   )
