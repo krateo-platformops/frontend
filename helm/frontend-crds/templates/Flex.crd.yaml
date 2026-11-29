@@ -161,6 +161,7 @@ spec:
                           - cards
                           - checkboxes
                           - collapses
+                          - colorpickers
                           - cols
                           - columns
                           - datagrids
@@ -206,6 +207,7 @@ spec:
                           - tablists
                           - tabs
                           - tags
+                          - themepreviews
                           - timelines
                           - trees
                           - uploads

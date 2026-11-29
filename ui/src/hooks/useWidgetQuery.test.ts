@@ -292,6 +292,24 @@ describe('initial-render retry — transient failures retry, permanent ones do n
   })
 
   /**
+   * An OPTIONAL widget (a Layout effect: the tenant Theme before an admin first saves one) that
+   * answers 404 is final at once: no retry loop. The controls prove the exception is narrow.
+   */
+  it('an optional widget\'s 404 is not retried, at any failure count', () => {
+    expect(shouldRetryWidgetFetch(0, new WidgetFetchError('nope', 404), false, true)).toBe(false)
+    expect(shouldRetryWidgetFetch(1, new WidgetFetchError('nope', 404), false, true)).toBe(false)
+  })
+
+  it('CONTROL: the same 404 on a widget that is not optional is still retried', () => {
+    expect(shouldRetryWidgetFetch(0, new WidgetFetchError('nope', 404), false, false)).toBe(true)
+  })
+
+  it('CONTROL: an optional widget\'s other failures (503, network) keep the retry policy', () => {
+    expect(shouldRetryWidgetFetch(0, new WidgetFetchError('boom', 503), false, true)).toBe(true)
+    expect(shouldRetryWidgetFetch(0, new TypeError('Failed to fetch'), false, true)).toBe(true)
+  })
+
+  /**
    * S11a — REQUIRED GREEN before and after #256. The cold-load 404 path must not regress: this is
    * the "no error flash on first paint" behaviour, and it is why 404 is retryable at all.
    */

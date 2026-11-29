@@ -34,7 +34,7 @@ export const MAX_WIDGET_FETCH_RETRIES = 3
  * The flag is read from the refresh transport through a single exported boolean
  * (`wasRefetchEventTriggered`) so this predicate stays pure and knows nothing about the stream.
  */
-export const shouldRetryWidgetFetch = (failureCount: number, error: unknown, eventTriggered = false): boolean => {
+export const shouldRetryWidgetFetch = (failureCount: number, error: unknown, eventTriggered = false, optional = false): boolean => {
   // The client deadline (WIDGET_READ_DEADLINE_MS, 30 s) is not retried: three more attempts would keep
   // the skeleton about two minutes. The timeout state's Retry button is the retry. A snowplow 504 is a
   // different failure (it arrives in seconds) and keeps the policy below.
@@ -46,6 +46,12 @@ export const shouldRetryWidgetFetch = (failureCount: number, error: unknown, eve
     return false
   }
   if (status === 404 && eventTriggered) {
+    return false
+  }
+  // An OPTIONAL widget (an effect the shell mounts, such as the tenant Theme) may legitimately not
+  // exist: its 404 is the answer, not a cold informer, so there is nothing to wait for. Only a 404 is
+  // special-cased; every other failure of an optional widget keeps the policy above.
+  if (status === 404 && optional) {
     return false
   }
   return failureCount < MAX_WIDGET_FETCH_RETRIES

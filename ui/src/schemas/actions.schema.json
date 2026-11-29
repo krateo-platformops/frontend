@@ -111,6 +111,41 @@
                   }
                 }
               },
+              "changes": {
+                "type": "array",
+                "description": "the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "label"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "the Form field's name: the key the Form collects the value under"
+                    },
+                    "label": {
+                      "x-krateo-translatable": true,
+                      "type": "string",
+                      "description": "what the person calls the field, e.g. \"Primary colour\""
+                    },
+                    "labelKey": {
+                      "type": "string",
+                      "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                    },
+                    "from": {
+                      "type": "string",
+                      "description": "filled in by the Form, not authored: the value the form opened with; empty when the field had none"
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "filled in by the Form, not authored: the value being saved; empty when the field is now empty"
+                    }
+                  }
+                }
+              },
               "okLabel": {
                 "x-krateo-translatable": true,
                 "type": "string",

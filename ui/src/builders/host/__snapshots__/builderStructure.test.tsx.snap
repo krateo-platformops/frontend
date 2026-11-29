@@ -9025,7 +9025,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
           <div style="display: flex; flex-direction: column; gap: var(--spacing-xsm);">
             <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1" style="font-size: var(--krateo-text-label-sm); letter-spacing: 0.4px; text-transform: uppercase;">
               <strong>
-                "New widgets · 35"
+                "New widgets · 37"
             <div style="display: flex; flex-direction: column; gap: var(--spacing-xsm);">
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-Alert" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="Alert · alerts">
                 <span aria-label="warning" class="anticon anticon-warning" role="img">
@@ -9064,6 +9064,12 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
                     <path d="M880 112H144c-17.7 0-32 14.3-32 32v736c0 17.7 14.3 32 32 32h736c17.7 0 32-14.3 32-32V144c0-17.7-14.3-32-32-32zm-40 728H184V184h656v656z">
                 <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   "Checkbox"
+              <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-ColorPicker" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="ColorPicker · colorpickers">
+                <span aria-label="bg-colors" class="anticon anticon-bg-colors" role="img">
+                  <svg aria-hidden="true" data-icon="bg-colors" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                    <path d="M766.4 744.3c43.7 0 79.4-36.2 79.4-80.5 0-53.5-79.4-140.8-79.4-140.8S687 610.3 687 663.8c0 44.3 35.7 80.5 79.4 80.5zm-377.1-44.1c7.1 7.1 18.6 7.1 25.6 0l256.1-256c7.1-7.1 7.1-18.6 0-25.6l-256-256c-.6-.6-1.3-1.2-2-1.7l-78.2-78.2a9.11 9.11 0 00-12.8 0l-48 48a9.11 9.11 0 000 12.8l67.2 67.2-207.8 207.9c-7.1 7.1-7.1 18.6 0 25.6l255.9 256zm12.9-448.6l178.9 178.9H223.4l178.8-178.9zM904 816H120c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8z">
+                <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  "ColorPicker"
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-DatePicker" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="DatePicker · datepickers">
                 <span aria-label="calendar" class="anticon anticon-calendar" role="img">
                   <svg aria-hidden="true" data-icon="calendar" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -9222,6 +9228,12 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: a page hel
                     <path d="M766.4 744.3c43.7 0 79.4-36.2 79.4-80.5 0-53.5-79.4-140.8-79.4-140.8S687 610.3 687 663.8c0 44.3 35.7 80.5 79.4 80.5zm-377.1-44.1c7.1 7.1 18.6 7.1 25.6 0l256.1-256c7.1-7.1 7.1-18.6 0-25.6l-256-256c-.6-.6-1.3-1.2-2-1.7l-78.2-78.2a9.11 9.11 0 00-12.8 0l-48 48a9.11 9.11 0 000 12.8l67.2 67.2-207.8 207.9c-7.1 7.1-7.1 18.6 0 25.6l255.9 256zm12.9-448.6l178.9 178.9H223.4l178.8-178.9zM904 816H120c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8z">
                 <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   "Theme"
+              <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-ThemePreview" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="ThemePreview · themepreviews">
+                <span aria-label="eye" class="anticon anticon-eye" role="img">
+                  <svg aria-hidden="true" data-icon="eye" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                    <path d="M942.2 486.2C847.4 286.5 704.1 186 512 186c-192.2 0-335.4 100.5-430.2 300.3a60.3 60.3 0 000 51.5C176.6 737.5 319.9 838 512 838c192.2 0 335.4-100.5 430.2-300.3 7.7-16.2 7.7-35 0-51.5zM512 766c-161.3 0-279.4-81.8-362.7-254C232.6 339.8 350.7 258 512 258c161.3 0 279.4 81.8 362.7 254C791.5 684.2 673.4 766 512 766zm-4-430c-97.2 0-176 78.8-176 176s78.8 176 176 176 176-78.8 176-176-78.8-176-176-176zm0 288c-61.9 0-112-50.1-112-112s50.1-112 112-112 112 50.1 112 112-50.1 112-112 112z">
+                <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  "ThemePreview"
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-Tree" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="Tree · trees">
                 <span aria-label="apartment" class="anticon anticon-apartment" role="img">
                   <svg aria-hidden="true" data-icon="apartment" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -9890,7 +9902,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
           <div style="display: flex; flex-direction: column; gap: var(--spacing-xsm);">
             <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1" style="font-size: var(--krateo-text-label-sm); letter-spacing: 0.4px; text-transform: uppercase;">
               <strong>
-                "New widgets · 35"
+                "New widgets · 37"
             <div style="display: flex; flex-direction: column; gap: var(--spacing-xsm);">
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-Alert" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="Alert · alerts">
                 <span aria-label="warning" class="anticon anticon-warning" role="img">
@@ -9929,6 +9941,12 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
                     <path d="M880 112H144c-17.7 0-32 14.3-32 32v736c0 17.7 14.3 32 32 32h736c17.7 0 32-14.3 32-32V144c0-17.7-14.3-32-32-32zm-40 728H184V184h656v656z">
                 <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   "Checkbox"
+              <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-ColorPicker" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="ColorPicker · colorpickers">
+                <span aria-label="bg-colors" class="anticon anticon-bg-colors" role="img">
+                  <svg aria-hidden="true" data-icon="bg-colors" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                    <path d="M766.4 744.3c43.7 0 79.4-36.2 79.4-80.5 0-53.5-79.4-140.8-79.4-140.8S687 610.3 687 663.8c0 44.3 35.7 80.5 79.4 80.5zm-377.1-44.1c7.1 7.1 18.6 7.1 25.6 0l256.1-256c7.1-7.1 7.1-18.6 0-25.6l-256-256c-.6-.6-1.3-1.2-2-1.7l-78.2-78.2a9.11 9.11 0 00-12.8 0l-48 48a9.11 9.11 0 000 12.8l67.2 67.2-207.8 207.9c-7.1 7.1-7.1 18.6 0 25.6l255.9 256zm12.9-448.6l178.9 178.9H223.4l178.8-178.9zM904 816H120c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8z">
+                <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  "ColorPicker"
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-DatePicker" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="DatePicker · datepickers">
                 <span aria-label="calendar" class="anticon anticon-calendar" role="img">
                   <svg aria-hidden="true" data-icon="calendar" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -10087,6 +10105,12 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
                     <path d="M766.4 744.3c43.7 0 79.4-36.2 79.4-80.5 0-53.5-79.4-140.8-79.4-140.8S687 610.3 687 663.8c0 44.3 35.7 80.5 79.4 80.5zm-377.1-44.1c7.1 7.1 18.6 7.1 25.6 0l256.1-256c7.1-7.1 7.1-18.6 0-25.6l-256-256c-.6-.6-1.3-1.2-2-1.7l-78.2-78.2a9.11 9.11 0 00-12.8 0l-48 48a9.11 9.11 0 000 12.8l67.2 67.2-207.8 207.9c-7.1 7.1-7.1 18.6 0 25.6l255.9 256zm12.9-448.6l178.9 178.9H223.4l178.8-178.9zM904 816H120c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8z">
                 <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   "Theme"
+              <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-ThemePreview" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="ThemePreview · themepreviews">
+                <span aria-label="eye" class="anticon anticon-eye" role="img">
+                  <svg aria-hidden="true" data-icon="eye" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                    <path d="M942.2 486.2C847.4 286.5 704.1 186 512 186c-192.2 0-335.4 100.5-430.2 300.3a60.3 60.3 0 000 51.5C176.6 737.5 319.9 838 512 838c192.2 0 335.4-100.5 430.2-300.3 7.7-16.2 7.7-35 0-51.5zM512 766c-161.3 0-279.4-81.8-362.7-254C232.6 339.8 350.7 258 512 258c161.3 0 279.4 81.8 362.7 254C791.5 684.2 673.4 766 512 766zm-4-430c-97.2 0-176 78.8-176 176s78.8 176 176 176 176-78.8 176-176-78.8-176-176-176zm0 288c-61.9 0-112-50.1-112-112s50.1-112 112-112 112 50.1 112 112-50.1 112-112 112z">
+                <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  "ThemePreview"
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-Tree" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="Tree · trees">
                 <span aria-label="apartment" class="anticon anticon-apartment" role="img">
                   <svg aria-hidden="true" data-icon="apartment" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -10530,7 +10554,7 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
           <div style="display: flex; flex-direction: column; gap: var(--spacing-xsm);">
             <span class="ant-typography ant-typography-secondary css-dev-only-do-not-override-12q6fii css-var-id1" style="font-size: var(--krateo-text-label-sm); letter-spacing: 0.4px; text-transform: uppercase;">
               <strong>
-                "New widgets · 35"
+                "New widgets · 37"
             <div style="display: flex; flex-direction: column; gap: var(--spacing-xsm);">
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-Alert" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="Alert · alerts">
                 <span aria-label="warning" class="anticon anticon-warning" role="img">
@@ -10569,6 +10593,12 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
                     <path d="M880 112H144c-17.7 0-32 14.3-32 32v736c0 17.7 14.3 32 32 32h736c17.7 0 32-14.3 32-32V144c0-17.7-14.3-32-32-32zm-40 728H184V184h656v656z">
                 <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   "Checkbox"
+              <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-ColorPicker" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="ColorPicker · colorpickers">
+                <span aria-label="bg-colors" class="anticon anticon-bg-colors" role="img">
+                  <svg aria-hidden="true" data-icon="bg-colors" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                    <path d="M766.4 744.3c43.7 0 79.4-36.2 79.4-80.5 0-53.5-79.4-140.8-79.4-140.8S687 610.3 687 663.8c0 44.3 35.7 80.5 79.4 80.5zm-377.1-44.1c7.1 7.1 18.6 7.1 25.6 0l256.1-256c7.1-7.1 7.1-18.6 0-25.6l-256-256c-.6-.6-1.3-1.2-2-1.7l-78.2-78.2a9.11 9.11 0 00-12.8 0l-48 48a9.11 9.11 0 000 12.8l67.2 67.2-207.8 207.9c-7.1 7.1-7.1 18.6 0 25.6l255.9 256zm12.9-448.6l178.9 178.9H223.4l178.8-178.9zM904 816H120c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8z">
+                <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  "ColorPicker"
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-DatePicker" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="DatePicker · datepickers">
                 <span aria-label="calendar" class="anticon anticon-calendar" role="img">
                   <svg aria-hidden="true" data-icon="calendar" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
@@ -10727,6 +10757,12 @@ exports[`Page Builder — DOM structure, unchanged by the host > own: publishing
                     <path d="M766.4 744.3c43.7 0 79.4-36.2 79.4-80.5 0-53.5-79.4-140.8-79.4-140.8S687 610.3 687 663.8c0 44.3 35.7 80.5 79.4 80.5zm-377.1-44.1c7.1 7.1 18.6 7.1 25.6 0l256.1-256c7.1-7.1 7.1-18.6 0-25.6l-256-256c-.6-.6-1.3-1.2-2-1.7l-78.2-78.2a9.11 9.11 0 00-12.8 0l-48 48a9.11 9.11 0 000 12.8l67.2 67.2-207.8 207.9c-7.1 7.1-7.1 18.6 0 25.6l255.9 256zm12.9-448.6l178.9 178.9H223.4l178.8-178.9zM904 816H120c-4.4 0-8 3.6-8 8v80c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-80c0-4.4-3.6-8-8-8z">
                 <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                   "Theme"
+              <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-ThemePreview" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="ThemePreview · themepreviews">
+                <span aria-label="eye" class="anticon anticon-eye" role="img">
+                  <svg aria-hidden="true" data-icon="eye" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">
+                    <path d="M942.2 486.2C847.4 286.5 704.1 186 512 186c-192.2 0-335.4 100.5-430.2 300.3a60.3 60.3 0 000 51.5C176.6 737.5 319.9 838 512 838c192.2 0 335.4-100.5 430.2-300.3 7.7-16.2 7.7-35 0-51.5zM512 766c-161.3 0-279.4-81.8-362.7-254C232.6 339.8 350.7 258 512 258c161.3 0 279.4 81.8 362.7 254C791.5 684.2 673.4 766 512 766zm-4-430c-97.2 0-176 78.8-176 176s78.8 176 176 176 176-78.8 176-176-78.8-176-176-176zm0 288c-61.9 0-112-50.1-112-112s50.1-112 112-112 112 50.1 112 112-50.1 112-112 112z">
+                <span class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1" style="flex-shrink: 1; font-size: var(--krateo-text-caption); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  "ThemePreview"
               <div aria-describedby="id2" aria-disabled="false" aria-roledescription="draggable" data-testid="palette-item-Tree" role="button" style="align-items: center; border: 1px solid var(--krateo-color-border-subtle); border-radius: 6px; cursor: grab; display: flex; gap: var(--spacing-sm); padding: var(--spacing-xsm) var(--spacing-sm);" tabindex="0" title="Tree · trees">
                 <span aria-label="apartment" class="anticon anticon-apartment" role="img">
                   <svg aria-hidden="true" data-icon="apartment" fill="currentColor" focusable="false" height="1em" viewBox="64 64 896 896" width="1em">

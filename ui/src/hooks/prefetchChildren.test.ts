@@ -100,6 +100,39 @@ describe('prefetchChildren', () => {
       expect(fetch).toHaveBeenCalledTimes(3)
     })
 
+    // A Layout's `effects` (the tenant Theme before an admin first saves one) may not exist: their 404
+    // is read once. The control is the same child in a Flex, which is retried until it answers.
+    const layoutWith = (kind: 'Flex' | 'Layout', child: string): Widget => ({
+      apiVersion: 'widgets.templates.krateo.io/v1beta1',
+      kind,
+      metadata: { name: 'parent', namespace: 'krateo-system' },
+      status: { resourcesRefs: { items: [ref(child)] }, widgetData: kind === 'Layout' ? { effects: [child] } : { items: [{ resourceRefId: child }] } },
+    } as unknown as Widget)
+    const runKind = async (kind: 'Flex' | 'Layout', fetch: ReturnType<typeof failing>) => {
+      vi.useFakeTimers()
+      const { context, queryClient } = setup()
+      prefetchChildren(queryClient, layoutWith(kind, 'a'), { ...context, transport: { fetch, onUnauthorized: vi.fn() } })
+      await vi.advanceTimersByTimeAsync(20_000)
+    }
+
+    it('a Layout effect that answers 404 is read once, not retried', async () => {
+      const fetch = failing(404, 99)
+      await runKind('Layout', fetch)
+      expect(fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('CONTROL: the same child under a Flex answering 404 is retried to the cap', async () => {
+      const fetch = failing(404, 99)
+      await runKind('Flex', fetch)
+      expect(fetch).toHaveBeenCalledTimes(1 + MAX_WIDGET_FETCH_RETRIES)
+    })
+
+    it('a Layout effect that fails with 503 is still retried', async () => {
+      const fetch = failing(503, 99)
+      await runKind('Layout', fetch)
+      expect(fetch).toHaveBeenCalledTimes(1 + MAX_WIDGET_FETCH_RETRIES)
+    })
+
     it('gives up after as many tries as the widget’s own query', async () => {
       const fetch = failing(503, 99)
       expect((await run(fetch))?.status).toBe('error')

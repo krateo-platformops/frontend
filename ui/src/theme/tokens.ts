@@ -263,6 +263,9 @@ const KRATEO_BASE: Record<string, string> = {
   // text is light in both. The rail colour itself is emitted in cssVariables().
   'nav-item': sidebarNav.item,
   'nav-item-active': sidebarNav.itemActive,
+  // A hovered item's label. Its own variable so a tenant's custom.menu.itemHoverColor can set it apart
+  // from the selected label; by default it is the same colour the hover always was.
+  'nav-item-hover': sidebarNav.itemActive,
   'nav-item-selected-bar': sidebarNav.selectedBar,
   'nav-group': sidebarNav.group,
   'nav-unchecked': sidebarNav.unchecked,
@@ -483,6 +486,8 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   // controls below did not, so they sat 4px short of their neighbours or landed on fractional px.
   // Checkbox and Switch restate what they already render, so the values are ours to move.
   Checkbox: { borderRadiusSM: radius.md, controlInteractiveSize: 14 },
+  // The ColorPicker's trigger sits in a form row beside Input (32 px, radius md), so it takes the same.
+  ColorPicker: { borderRadius: radius.md, controlHeight: 32 },
   DatePicker: { borderRadius: radius.md, controlHeight: 32 },
   // T2 layout group: Divider and Flex restate what compactAlgorithm already derives (margins 16/8/4,
   // gaps 4/8/16), so the values are ours to move rather than a side effect of the algorithm.
@@ -687,6 +692,10 @@ export const antdTheme = lightTheme
 
 /** Resolve the antd theme for a mode. */
 export const getAntdTheme = (mode: ThemeMode): ThemeConfig => (mode === 'dark' ? darkTheme : lightTheme)
+
+/** The sidebar rail's default colour (cssVariables emits it as both gradient stops) in `mode`. */
+export const navRailBackground = (mode: ThemeMode): string =>
+  (mode === 'dark' ? KRATEO_SEMANTIC_DARK : KRATEO_SEMANTIC_LIGHT)['color-nav-background']
 
 /** Inject every token as a CSS custom property on `:root` for the given mode. */
 export const cssVariables = (mode: ThemeMode = 'light') => {

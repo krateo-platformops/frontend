@@ -73,7 +73,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   // layout, while its React effects (which is where the global state is applied) still run.
   const effectNodes = (effects ?? []).map((refId) => {
     const endpoint = getEndpointUrl(refId, resourcesRefs)
-    return endpoint ? <WidgetRenderer key={refId} widgetEndpoint={endpoint} /> : null
+    return endpoint ? <WidgetRenderer key={refId} optional widgetEndpoint={endpoint} /> : null
   })
 
   // R1 (see DEFAULT_SIDER_BREAKPOINT). `md === false` rather than `!md`: until antd's first

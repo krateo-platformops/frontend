@@ -409,6 +409,31 @@ export interface Collapse {
               }[]
             }
             /**
+             * the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+             */
+            changes?: {
+              /**
+               * the Form field's name: the key the Form collects the value under
+               */
+              name: string
+              /**
+               * what the person calls the field, e.g. "Primary colour"
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * filled in by the Form, not authored: the value the form opened with; empty when the field had none
+               */
+              from?: string
+              /**
+               * filled in by the Form, not authored: the value being saved; empty when the field is now empty
+               */
+              to?: string
+            }[]
+            /**
              * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
              */
             okLabel: string

@@ -1,0 +1,24 @@
+# A colour field in a Form; the stored value is a hex string such as #1668dc.
+kind: ColorPicker
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: primary-colour
+  namespace: krateo-system
+spec:
+  widgetData:
+    label: "Primary colour"
+    name: "colour"
+    allowClear: true
+---
+# A small, read-only-looking swatch with the hex text hidden.
+kind: ColorPicker
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: accent-swatch
+  namespace: krateo-system
+spec:
+  widgetData:
+    defaultValue: "#0b6e99"
+    name: "accent"
+    showText: false
+    size: "small"

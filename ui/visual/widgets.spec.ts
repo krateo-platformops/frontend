@@ -67,6 +67,7 @@ const EXCLUDED: Record<string, string> = {
   BarChart: 'chart: animated drawing, covered by its own unit tests',
   ButtonGroup: 'container: its buttons are child widgets fetched by reference',
   Col: 'container: renders child widgets fetched by reference',
+  ColorPicker: 'form control: its picker opens in a popover, covered by its own unit tests',
   Filters: 'bound to a sibling widget fetched by reference',
   Flex: 'container: renders child widgets fetched by reference',
   FlowChart: 'graph layout is computed at runtime and is not pixel-stable',
@@ -77,6 +78,7 @@ const EXCLUDED: Record<string, string> = {
   Row: 'container: renders child widgets fetched by reference',
   Splitter: 'container: each panel renders a child widget fetched by reference',
   Tabs: 'container: each tab renders a child widget fetched by reference',
+  ThemePreview: 'reads the enclosing Form\'s live values, covered by its own unit tests',
   Upload: 'its picture variants load images from the network',
 }
 

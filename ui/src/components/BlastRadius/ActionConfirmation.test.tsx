@@ -159,3 +159,38 @@ describe('buildConfirmModalProps — without a confirmation, the dialog is uncha
     expect(props.content).toBeUndefined()
   })
 })
+
+describe('ActionConfirmation — changes (old to new)', () => {
+  afterEach(cleanup)
+
+  const withChanges = (changes: NonNullable<RestActionConfirmation['changes']>): RestActionConfirmation => ({ ...uninstall, alert: undefined, changes })
+
+  it('lists each changed value as label: old → new, with "none" for an empty side', () => {
+    const props = buildConfirmModalProps(undefined, noop, noop, withChanges([
+      { from: '#111111', label: 'Primary colour', name: 'a', to: '#222222' },
+      { from: '', label: 'Logo address', name: 'b', to: 'https://x.test/l.svg' },
+      { from: '14', label: 'Font size', name: 'c', to: '' },
+    ]))
+    renderContent(props.content)
+
+    const items = within(screen.getByTestId('action-confirmation-changes')).getAllByRole('listitem').map((li) => li.textContent)
+    expect(items).toEqual(['Primary colour: #111111 → #222222', 'Logo address: none → https://x.test/l.svg', 'Font size: 14 → none'])
+  })
+
+  it('counts the changes past eight instead of listing them', () => {
+    const many = Array.from({ length: 11 }, (_, i) => ({ from: 'a', label: `F${i}`, name: `n${i}`, to: 'b' }))
+    renderContent(buildConfirmModalProps(undefined, noop, noop, withChanges(many)).content)
+
+    const items = within(screen.getByTestId('action-confirmation-changes')).getAllByRole('listitem')
+    expect(items).toHaveLength(9)
+    expect(items[8].textContent).toBe('and 3 more')
+  })
+
+  it('CONTROL: entries the Form did not fill (no `to`), and a confirmation with no changes, draw no list', () => {
+    renderContent(buildConfirmModalProps(undefined, noop, noop, withChanges([{ label: 'Primary colour', name: 'a' }])).content)
+    expect(screen.queryByTestId('action-confirmation-changes')).toBeNull()
+    cleanup()
+    renderContent(buildConfirmModalProps(undefined, noop, noop, { ...uninstall, alert: undefined }).content)
+    expect(screen.queryByTestId('action-confirmation-changes')).toBeNull()
+  })
+})
