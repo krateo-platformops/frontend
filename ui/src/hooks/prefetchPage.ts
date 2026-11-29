@@ -25,7 +25,13 @@ import { prefetchChildren } from './prefetchChildren'
 import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
 import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
 
-const PAGED = /[?&](page|perPage)=/
+/** Whether the endpoint's own parameters ask for a page: read from the params, never from the string's order. */
+const isPaged = (endpoint: string): boolean => {
+  const queryStart = endpoint.indexOf('?')
+  if (queryStart === -1) { return false }
+  const params = new URLSearchParams(endpoint.slice(queryStart + 1))
+  return params.has('page') || params.has('perPage')
+}
 
 export interface PageReadContext {
   readonly baseUrl: string
@@ -43,9 +49,13 @@ export interface PageReadContext {
   readonly isWanted: () => boolean
 }
 
-/** Start the page root's read, and its first-render subtree's as each level answers. No-op for a paged endpoint or a key already known. */
+/**
+ * Start the page root's read, and its first-render subtree's as each level answers. No-op for a paged
+ * endpoint or a key already known; "known" is the canonical widgetQueryKey, so the NAV spelling of a page
+ * and the ref spelling of it are one.
+ */
 export const prefetchPage = (queryClient: QueryClient, endpoint: string, context: PageReadContext): void => {
-  if (PAGED.test(endpoint)) { return }
+  if (isPaged(endpoint)) { return }
   const queryKey = widgetQueryKey(endpoint, context.extrasParam)
   if (queryClient.getQueryState(queryKey)) { return }
   const read: WidgetRead = {

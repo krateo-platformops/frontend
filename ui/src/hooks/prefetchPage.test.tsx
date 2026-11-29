@@ -17,6 +17,7 @@ import { useWidgetTransport } from '../transport/widgetTransport'
 
 import { prefetchPage } from './prefetchPage'
 import { buildExtrasParam, useWidgetQuery } from './useWidgetQuery'
+import { widgetQueryKey } from './widgetRequest'
 
 vi.mock('../context/ConfigContext', () => ({
   useConfigContext: () => ({ config: { api: { SNOWPLOW_API_BASE_URL: 'http://sp.test', SNOWPLOW_IDENTITY_INJECTION: 'true', WIDGET_LIVE_REFRESH_ENABLED: false } } }),
@@ -26,6 +27,7 @@ const api = 'widgets.templates.krateo.io/v1beta1'
 const endpoint = (resource: string, name: string) => `/call?resource=${resource}&apiVersion=${api}&name=${name}&namespace=krateo-system`
 const refTo = (id: string, resource: string, name: string) => ({ allowed: true, id, path: endpoint(resource, name), payload: {}, verb: 'GET' })
 const PAGE = endpoint('flexes', 'page')
+const PAGE_KEY = widgetQueryKey(PAGE, '{"q":"x"}')
 
 const flex = (name: string, child: ReturnType<typeof refTo>) => ({
   kind: 'Flex',
@@ -92,7 +94,7 @@ describe('prefetchPage', () => {
     const page = renderHook(() => useWidgetQuery(PAGE), { wrapper: at(queryClient, '/dashboard?q=x') })
     await waitFor(() => { expect(page.result.current.queryResult.data).toMatchObject({ metadata: { name: 'page' } }) })
     expect(reads, 'the page found its read under its own key: no second one').toEqual(['page', 'mid', 'leaf'])
-    expect(queryClient.getQueryCache().findAll().filter(({ queryKey }) => queryKey[1] === PAGE), 'one entry for the page').toHaveLength(1)
+    expect(queryClient.getQueryCache().findAll().filter(({ queryKey }) => queryKey[1] === PAGE_KEY[1]), 'one entry for the page').toHaveLength(1)
   })
 
   it('stops, without a timer, once the address no longer shows the page', async () => {
@@ -103,7 +105,7 @@ describe('prefetchPage', () => {
     await waitFor(() => { expect(reads).toEqual(['page']) })
     wanted = false
     held.page()
-    await waitFor(() => { expect(queryClient.getQueryState(['widgets', PAGE, '{"q":"x"}'])?.status).toBe('success') })
+    await waitFor(() => { expect(queryClient.getQueryState(PAGE_KEY)?.status).toBe('success') })
     await new Promise((resolve) => { setTimeout(resolve, 50) })
     expect(reads, 'the page answered, and nothing below it was read for a page that is no longer shown').toEqual(['page'])
   })
@@ -114,8 +116,12 @@ describe('prefetchPage', () => {
     const context = { baseUrl: 'http://sp.test', childExtrasParam: () => '', extrasParam: '', fragment: { pairs: new Map() }, isWanted: () => true, liveRefresh: false, search: new URLSearchParams(), transport }
     prefetchPage(queryClient, `${PAGE}&page=1&perPage=10`, context)
     expect(reads).toEqual([])
-    queryClient.setQueryData(['widgets', PAGE, ''], { pageParams: [], pages: [] })
+    queryClient.setQueryData(widgetQueryKey(PAGE, ''), { pageParams: [], pages: [] })
     prefetchPage(queryClient, PAGE, context)
+    expect(reads).toEqual([])
+    // the same page spelled with its parameters in another order is the same key: still known
+    const reordered = `/call?namespace=krateo-system&name=page&apiVersion=${encodeURIComponent(api)}&resource=flexes`
+    prefetchPage(queryClient, reordered, context)
     expect(reads).toEqual([])
   })
 })
