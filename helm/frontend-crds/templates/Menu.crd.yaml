@@ -147,6 +147,9 @@ spec:
                           - navmenuitems
                           - pages
                       type: array
+                    home:
+                      description: 'route path the app opens at `/`: the landing page, already resolved for the viewer by whatever builds the navigation (the page the portal declares as home when the viewer may see it, else the first page of their navigation). The browser follows it as it is. Absent or empty, `/` opens the first route, in `order`.'
+                      type: string
                     items:
                       description: navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention. A label-less item registers a route with no sidebar entry.
                       items:

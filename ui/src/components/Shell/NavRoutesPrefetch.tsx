@@ -36,7 +36,7 @@ import { useWidgetTransport } from '../../transport/widgetTransport'
 import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
 import { getResourceEndpoint } from '../../utils/utils'
-import { buildNavModel, type InlineNavItem } from '../../widgets/Menu/navModel'
+import { buildNavModel, type InlineNavItem, landingPath } from '../../widgets/Menu/navModel'
 
 /** `api.NAV` rebuilt in the exact form a child ref's endpoint takes, or null when it is not a /call read of a named widget. */
 export const navEndpoint = (nav: string | undefined): string | null => {
@@ -63,13 +63,13 @@ const NavRoutesFromMenu = ({ endpoint }: { endpoint: string }) => {
     const { resourcesRefs, widgetData } = widget.status
     // As WidgetRenderer hands the Menu its refs: only the allowed ones.
     const allowedRefs = { ...resourcesRefs, items: resourcesRefs?.items?.filter(({ allowed }) => allowed) ?? [] }
-    const items = ((widgetData as { items?: InlineNavItem[] } | undefined)?.items ?? [])
+    const { home, items = [] } = (widgetData as { home?: string; items?: InlineNavItem[] } | undefined) ?? {}
     const { routes } = buildNavModel(items, allowedRefs, namespace)
     if (routes.length === 0) { return }
     updateMenuRoutes(routes)
     registerRoutes(routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : [])))
     if (pathname === '/') {
-      void navigate(carryScopeParams(routes[0].path))
+      void navigate(carryScopeParams(landingPath(home, routes)))
     }
   }, [widget, namespace, pathname, navigate, registerRoutes, updateMenuRoutes])
 

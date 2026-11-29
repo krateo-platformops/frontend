@@ -15,7 +15,7 @@ import styles from './Menu.module.css'
 import type { Menu as WidgetType } from './Menu.type'
 import { navItemProps, navRootProps } from './navAnchor'
 import { FailedNavIcon, FailedNavLabel, NavUncheckedNotice } from './NavFailure'
-import { buildNavModel, type InlineNavItem, type NavEntry } from './navModel'
+import { buildNavModel, type InlineNavItem, landingPath, type NavEntry } from './navModel'
 
 export type MenuWidgetData = WidgetType['spec']['widgetData']
 
@@ -67,7 +67,7 @@ const toMenuItems = (entries: NavEntry[], explained: string | undefined, explain
 }
 
 export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<MenuWidgetData>) {
-  const { items: navItems = [], mode, theme } = widgetData
+  const { home, items: navItems = [], mode, theme } = widgetData
   const location = useLocation()
   const navigate = useNavigate()
   const { menuRoutes, registerRoutes, updateMenuRoutes } = useRoutesContext()
@@ -102,10 +102,10 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   useEffect(() => {
     if (location.pathname === '/' && menuRoutes.length > 0) {
       // `/?projects=…` is a legitimate landing URL (a shared, project-scoped link), so the
-      // redirect to the first nav page must keep the scope rather than drop it on arrival.
-      void navigate(carryScopeParams(menuRoutes[0].path))
+      // redirect to the landing page must keep the scope rather than drop it on arrival.
+      void navigate(carryScopeParams(landingPath(home, menuRoutes)))
     }
-  }, [location.pathname, menuRoutes, navigate])
+  }, [home, location.pathname, menuRoutes, navigate])
 
   const menuItems: ItemType[] = useMemo(() => toMenuItems(entries, explained, explain), [entries, explained, explain])
 

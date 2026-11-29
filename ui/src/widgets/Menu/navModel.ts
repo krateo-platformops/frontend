@@ -251,3 +251,15 @@ export const buildNavModel = (
 
   return { entries, routes, ...(unchecked ? { unchecked } : {}) }
 }
+
+/**
+ * Where `/` lands. THE RULE LIVES IN ONE PLACE: the sidebar-nav RESTAction, which emits the EFFECTIVE
+ * home as `widgetData.home` (the page root annotated `krateo.io/nav-home: "true"` when the caller may
+ * see it, else the first route of the caller's own navigation). The browser only follows it.
+ *
+ * A Menu without the field, or with it empty (a portal that predates it, or a navigation with no
+ * page), has no declared landing: the first route, which is where `/` has always gone.
+ * Callers pass the routes of a navigation that has at least one.
+ */
+export const landingPath = (home: string | undefined, routes: readonly Pick<AppRoute, 'path'>[]): string =>
+  home || routes[0].path

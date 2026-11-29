@@ -24,6 +24,10 @@ export interface Menu {
        */
       theme?: 'light' | 'dark'
       /**
+       * route path the app opens at `/`: the landing page, already resolved for the viewer by whatever builds the navigation (the page the portal declares as home when the viewer may see it, else the first page of their navigation). The browser follows it as it is. Absent or empty, `/` opens the first route, in `order`.
+       */
+      home?: string
+      /**
        * the list of resources that are allowed to be children of this widget or referenced by it
        */
       allowedResources: string[]

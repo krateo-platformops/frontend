@@ -24,6 +24,10 @@ export interface Layout {
        */
       header?: string
       /**
+       * resourceRefId of the widget rendered in the header's context slot: beside the shell chrome in the header (a tenant label and project switcher, for example), and at the top of the navigation drawer below the `md` breakpoint, where the header has no room. Only the app shell has a context slot; it is not the antd Layout.Header (that is `header`). Listing the widget in resourcesRefs puts it in the declared tree and has it read with the Layout's other children
+       */
+      headerContext?: string
+      /**
        * resourceRefId of the widget rendered in antd Layout.Content
        */
       content?: string

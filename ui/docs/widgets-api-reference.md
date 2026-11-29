@@ -1117,6 +1117,7 @@ Layout wraps the Ant Design Layout component: optional Header, Sider, Content an
 |----------|----------|-------------|------|
 | hasSider | no | antd Layout `hasSider` — declares a Sider child so the flex direction is correct on first paint | boolean |
 | header | no | resourceRefId of the widget rendered in antd Layout.Header | string |
+| headerContext | no | resourceRefId of the widget rendered in the header's context slot: beside the shell chrome in the header (a tenant label and project switcher, for example), and at the top of the navigation drawer below the `md` breakpoint, where the header has no room. Only the app shell has a context slot; it is not the antd Layout.Header (that is `header`). Listing the widget in resourcesRefs puts it in the declared tree and has it read with the Layout's other children | string |
 | content | no | resourceRefId of the widget rendered in antd Layout.Content | string |
 | footer | no | resourceRefId of the widget rendered in antd Layout.Footer | string |
 | effects | no | resourceRefIds of side-effect widgets (e.g. Theme) rendered invisibly: they set global state (CSS custom properties, etc.) and produce no UI. Use for app-wide concerns mounted once on the shell. | array |
@@ -1358,6 +1359,7 @@ antd Menu — navigation. `items` are inline nav entries: a `label`+`path` makes
 |----------|----------|-------------|------|
 | mode | no | antd Menu mode (default inline) | `vertical` \| `horizontal` \| `inline` |
 | theme | no | antd Menu theme | `light` \| `dark` |
+| home | no | route path the app opens at `/`: the landing page, already resolved for the viewer by whatever builds the navigation (the page the portal declares as home when the viewer may see it, else the first page of their navigation). The browser follows it as it is. Absent or empty, `/` opens the first route, in `order`. | string |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | items | yes | navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention. A label-less item registers a route with no sidebar entry. | array |
 | items[].path | no | route path; '{param}' segments become :param and reach the content widget via ?extras. A label-less item registers a route with NO sidebar entry (hidden — e.g. detail/create/search). | string |
