@@ -1,8 +1,10 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { I18nextProvider } from 'react-i18next'
 
 import App from './App.tsx'
 import { ThemeModeProvider } from './context/ThemeModeContext.tsx'
+import { i18n } from './i18n'
 import { tracesEndpointOf, type TelemetryConfig } from './otel/endpoint.ts'
 
 /**
@@ -33,9 +35,11 @@ async function bootstrapTracing(): Promise<void> {
 function mount(): void {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <ThemeModeProvider>
-        <App />
-      </ThemeModeProvider>
+      <I18nextProvider i18n={i18n}>
+        <ThemeModeProvider>
+          <App />
+        </ThemeModeProvider>
+      </I18nextProvider>
     </React.StrictMode>
   )
 }

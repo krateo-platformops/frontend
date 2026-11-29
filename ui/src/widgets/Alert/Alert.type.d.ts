@@ -29,9 +29,17 @@ export interface Alert {
        */
       title: string
       /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
        * the alert detail text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache.
        */
       description?: string
+      /**
+       * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+       */
+      descriptionKey?: string
       /**
        * the alert severity
        */
@@ -53,9 +61,17 @@ export interface Alert {
        */
       tag?: string
       /**
+       * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+       */
+      tagKey?: string
+      /**
        * the full message, folded inside the alert under a collapsed "Details" disclosure; plain text, line breaks kept. Omit it for no disclosure.
        */
       details?: string
+      /**
+       * the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it.
+       */
+      detailsKey?: string
       /**
        * short lines drawn inside the alert's box under the description, as a compact list, one per entry; plain text. The widget has no length limit of its own, the page decides how many to send. Omit it for no list.
        */
@@ -72,6 +88,10 @@ export interface Alert {
          * the disclosure button's text, for example `Show the 14 fields`
          */
         label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
         /**
          * whether the rows start expanded. Default false.
          */

@@ -150,6 +150,9 @@ spec:
                     label:
                       description: antd Form.Item `label`
                       type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                      type: string
                     maxLength:
                       description: antd Input `maxLength`
                       type: integer
@@ -158,6 +161,9 @@ spec:
                       type: string
                     placeholder:
                       description: antd Input `placeholder`
+                      type: string
+                    placeholderKey:
+                      description: the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
                       type: string
                     queryParam:
                       description: 'when set, the Input is a STANDALONE URL-query-bound SEARCH box (antd Input.Search), NOT a Form control: submitting (Enter / search button) writes ?<queryParam>= into the URL → extras, so a data source can filter server-side in its RESTAction jq (e.g. `.q`). Clearing removes the param.'

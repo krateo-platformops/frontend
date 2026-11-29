@@ -29,6 +29,10 @@ export interface Statistic {
        */
       title?: string
       /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
        * the statistic value
        */
       value: number | string
@@ -45,9 +49,17 @@ export interface Statistic {
        */
       prefix?: string
       /**
+       * the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it.
+       */
+      prefixKey?: string
+      /**
        * text shown after the value
        */
       suffix?: string
+      /**
+       * the i18n message key for `suffix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `suffix` is shown, so keep writing it.
+       */
+      suffixKey?: string
       /**
        * antd Statistic `valueStyle` — inline style for the numeral, primarily `color` for a semantic value (e.g. Healthy=cyan, Failed=crimson). Accepts a CSS color incl. theme vars like var(--cyan-color).
        */

@@ -36,6 +36,10 @@ export interface Markdown {
        */
       markdown: string
       /**
+       * the i18n message key for `markdown`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `markdown` is shown, so keep writing it.
+       */
+      markdownKey?: string
+      /**
        * `secondary`: the text in the secondary text colour at the small size, as a muted line (links keep the link colour). Absent: the body text colour and size
        */
       tone?: 'secondary'

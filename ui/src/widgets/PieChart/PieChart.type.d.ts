@@ -64,6 +64,10 @@ export interface PieChart {
        */
       title?: string
       /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
        * fixed height in px (G2 `height`); omit to autofit
        */
       height?: number

@@ -147,8 +147,14 @@ spec:
                     errorMessage:
                       description: message displayed in a toast when an upload fails
                       type: string
+                    errorMessageKey:
+                      description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+                      type: string
                     label:
                       description: the label shown on the upload control
+                      type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                       type: string
                     listType:
                       description: how the uploaded file list is rendered
@@ -172,6 +178,9 @@ spec:
                       type: string
                     successMessage:
                       description: message displayed in a toast after a successful upload
+                      type: string
+                    successMessageKey:
+                      description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
                       type: string
                   required:
                     - resourceRefId

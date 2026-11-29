@@ -150,6 +150,9 @@ spec:
                     label:
                       description: antd Form.Item `label`
                       type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                      type: string
                     mode:
                       description: antd Select `mode`
                       enum:
@@ -172,11 +175,20 @@ spec:
                           group:
                             description: the heading this option is listed under (antd OptGroup). Options of one group are drawn together, groups in the order they first appear; options without one have no heading. One select lists every group's options alike
                             type: string
+                          groupKey:
+                            description: the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
+                            type: string
                           hint:
                             description: 'what the value is called elsewhere, drawn muted at the row''s end and read with the label (a tenant''s namespace: "acme", "tenant-acme")'
                             type: string
+                          hintKey:
+                            description: the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
+                            type: string
                           label:
                             description: option label (defaults to value)
+                            type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                             type: string
                           value:
                             description: option value
@@ -188,11 +200,20 @@ spec:
                     panelFooter:
                       description: 'the footnote under the multi-select panel''s Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher''s own footnote, "scope persists across pages via ?<queryParam>="; an empty string draws no footnote.'
                       type: string
+                    panelFooterKey:
+                      description: the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it.
+                      type: string
                     placeholder:
                       description: antd Select `placeholder`
                       type: string
+                    placeholderKey:
+                      description: the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
+                      type: string
                     prefix:
                       description: 'antd Select `prefix`: text drawn inside the trigger before the value, e.g. the facet name ("Kind"), so a row of filter Selects reads "Kind · All", "Repo · All".'
+                      type: string
+                    prefixKey:
+                      description: the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it.
                       type: string
                     queryParam:
                       description: 'when set, the Select is STANDALONE and URL-query-bound (not a Form.Item control): its value reads from / writes to this URL search param (e.g. ''project''), flowing to server-side `extras` like RangePicker. Omit for the default Form control behavior.'
@@ -209,6 +230,9 @@ spec:
                       type: string
                     summary:
                       description: 'how several picked values read in the closed control, with {count} replaced ("{count} namespaces"); one reads as its label (URL-bound `mode: multiple` only). Absent, each picked value is a removable tag'
+                      type: string
+                    summaryKey:
+                      description: the i18n message key for `summary`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summary` is shown, so keep writing it.
                       type: string
                   required:
                     - name

@@ -44,6 +44,10 @@ export interface Tabs {
          */
         label?: string
         /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
          * the identifier of the k8s custom resource represented by the tab content
          */
         resourceRefId: string
@@ -51,6 +55,10 @@ export interface Tabs {
          * optional title to be displayed inside the tab
          */
         title?: string
+        /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
       }[]
     }
     /**

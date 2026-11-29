@@ -214,6 +214,9 @@ spec:
                     ariaLabel:
                       description: accessible name of the Flex element (`aria-label`), e.g. "Filter incidents". A `search` or `region` landmark needs one to be told apart from the page's others.
                       type: string
+                    ariaLabelKey:
+                      description: the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+                      type: string
                     gap:
                       description: 'antd Flex gap: a SizeType preset string (small/middle/large) or a numeric pixel value'
                       x-kubernetes-int-or-string: true

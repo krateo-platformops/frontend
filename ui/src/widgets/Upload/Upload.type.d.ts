@@ -24,6 +24,10 @@ export interface Upload {
        */
       label?: string
       /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
        * antd Upload `name` — the multipart form field name for the file (defaults to `file`); legacy `fieldName` still accepted
        */
       name?: string
@@ -52,9 +56,17 @@ export interface Upload {
        */
       successMessage?: string
       /**
+       * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+       */
+      successMessageKey?: string
+      /**
        * message displayed in a toast when an upload fails
        */
       errorMessage?: string
+      /**
+       * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+       */
+      errorMessageKey?: string
     }
     /**
      * The resources this widget references by id. Each entry is resolved server-side and its endpoint handed to the widget; entries the caller may not read are removed before the widget renders, so a denied reference reads as absence rather than as an error.
