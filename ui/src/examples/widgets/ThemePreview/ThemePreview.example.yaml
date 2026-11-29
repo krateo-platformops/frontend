@@ -1,0 +1,18 @@
+# A preview inside a Form whose fields are named after the Theme's own paths.
+kind: ThemePreview
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: theme-preview
+  namespace: krateo-system
+spec:
+  widgetData:
+    body: "Card content with body text."
+    brand: "Platform"
+    buttonLabel: "Primary button"
+    heading: "Compositions"
+    menuItems:
+      - "Dashboard"
+      - "Compositions"
+      - "Settings"
+    selectedIndex: 2
+    tag: "Ready"

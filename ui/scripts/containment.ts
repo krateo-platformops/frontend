@@ -27,7 +27,7 @@ export const GENERAL_LAYOUTS: readonly string[] = ['Card', 'Col', 'Collapse', 'F
 export const NOT_A_CHILD: readonly string[] = ['layouts', 'themes']
 
 const INPUT_WIDGETS = [
-  'checkboxes', 'datepickers', 'inputnumbers', 'inputs', 'radios', 'rangepickers', 'selects', 'sliders', 'switches',
+  'checkboxes', 'colorpickers', 'datepickers', 'inputnumbers', 'inputs', 'radios', 'rangepickers', 'selects', 'sliders', 'switches',
 ]
 
 /** Each exists for one job, so its list IS the rule. Every value is checked at generation. */
@@ -36,7 +36,9 @@ export const PURPOSE_BUILT: Readonly<Record<string, readonly string[]>> = {
   // An overflow menu (the "⋯" of a page header): it holds actions and nothing else.
   Dropdown: ['buttons'],
   Filters: INPUT_WIDGETS,
-  Form: [...INPUT_WIDGETS, 'uploads'],
+  // A composable Form lays its fields out: `rows` hold the columns the fields sit in, beside whatever the
+  // page draws from the form's live values (the Settings theme form puts a preview beside its fields).
+  Form: [...INPUT_WIDGETS, 'rows', 'uploads'],
   // `navmenuitems` and `pages` are retired, and stay for the reason above.
   Menu: ['flexes', 'navmenuitems', 'pages'],
   PageHeader: ['buttongroups', 'buttons', 'flexes'],

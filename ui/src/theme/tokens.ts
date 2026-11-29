@@ -688,6 +688,10 @@ export const antdTheme = lightTheme
 /** Resolve the antd theme for a mode. */
 export const getAntdTheme = (mode: ThemeMode): ThemeConfig => (mode === 'dark' ? darkTheme : lightTheme)
 
+/** The sidebar rail's default colour (cssVariables emits it as both gradient stops) in `mode`. */
+export const navRailBackground = (mode: ThemeMode): string =>
+  (mode === 'dark' ? KRATEO_SEMANTIC_DARK : KRATEO_SEMANTIC_LIGHT)['color-nav-background']
+
 /** Inject every token as a CSS custom property on `:root` for the given mode. */
 export const cssVariables = (mode: ThemeMode = 'light') => {
   const root = document.documentElement
