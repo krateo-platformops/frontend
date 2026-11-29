@@ -582,8 +582,13 @@
                                   "description": "the Form field's name: the key the Form collects the value under"
                                 },
                                 "label": {
+                                  "x-krateo-translatable": true,
                                   "type": "string",
                                   "description": "what the person calls the field, e.g. \"Primary colour\""
+                                },
+                                "labelKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                                 },
                                 "from": {
                                   "type": "string",

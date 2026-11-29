@@ -150,6 +150,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
 | actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
 | actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
 | actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
@@ -325,6 +326,7 @@ Card is a container to display information
 | widgetActions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
 | widgetActions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
 | widgetActions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| widgetActions.rest[].confirmation.changes[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | widgetActions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
 | widgetActions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | widgetActions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
@@ -548,6 +550,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
 | actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
 | actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
 | actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
@@ -624,6 +627,7 @@ ColorPicker is a form-control widget wrapping Ant Design ColorPicker. It renders
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule | boolean |
 | defaultValue | no | antd Form.Item `initialValue`: a hex colour such as #1668dc | string |
 | allowClear | no | antd ColorPicker `allowClear`: lets the person remove the colour; the field then holds an empty string | boolean |
@@ -863,6 +867,7 @@ name of the k8s Custom Resource
 | actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
 | actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
 | actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
 | actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
@@ -1451,6 +1456,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
 | actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
 | actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
 | actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
@@ -2069,6 +2075,7 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
 | actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
 | actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
 | actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
@@ -2231,12 +2238,17 @@ ThemePreview draws a small sample of the portal (a sidebar with menu items, a ca
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | brand | no | the name shown at the top of the sample sidebar | string |
+| brandKey | no | the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it. | string |
 | menuItems | no | the labels of the sample sidebar's menu items, in order | array |
 | selectedIndex | no | which menu item (0-based) is drawn selected | integer |
 | heading | no | the sample page's heading | string |
+| headingKey | no | the i18n message key for `heading`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `heading` is shown, so keep writing it. | string |
 | body | no | the text inside the sample card | string |
+| bodyKey | no | the i18n message key for `body`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `body` is shown, so keep writing it. | string |
 | tag | no | the word on the sample status tag | string |
+| tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | buttonLabel | no | the label of the sample primary button | string |
+| buttonLabelKey | no | the i18n message key for `buttonLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `buttonLabel` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/ThemePreview/ThemePreview.example.yaml)

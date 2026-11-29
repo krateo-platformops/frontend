@@ -30,6 +30,10 @@ export interface ColorPicker {
        */
       label?: string
       /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
        * add a required validation rule
        */
       required?: boolean

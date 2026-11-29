@@ -34,8 +34,13 @@
           "type": "object",
           "properties": {
             "brand": {
+              "x-krateo-translatable": true,
               "description": "the name shown at the top of the sample sidebar",
               "type": "string"
+            },
+            "brandKey": {
+              "type": "string",
+              "description": "the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it."
             },
             "menuItems": {
               "description": "the labels of the sample sidebar's menu items, in order",
@@ -49,20 +54,40 @@
               "type": "integer"
             },
             "heading": {
+              "x-krateo-translatable": true,
               "description": "the sample page's heading",
               "type": "string"
             },
+            "headingKey": {
+              "type": "string",
+              "description": "the i18n message key for `heading`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `heading` is shown, so keep writing it."
+            },
             "body": {
+              "x-krateo-translatable": true,
               "description": "the text inside the sample card",
               "type": "string"
             },
+            "bodyKey": {
+              "type": "string",
+              "description": "the i18n message key for `body`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `body` is shown, so keep writing it."
+            },
             "tag": {
+              "x-krateo-translatable": true,
               "description": "the word on the sample status tag",
               "type": "string"
             },
+            "tagKey": {
+              "type": "string",
+              "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
+            },
             "buttonLabel": {
+              "x-krateo-translatable": true,
               "description": "the label of the sample primary button",
               "type": "string"
+            },
+            "buttonLabelKey": {
+              "type": "string",
+              "description": "the i18n message key for `buttonLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `buttonLabel` is shown, so keep writing it."
             }
           }
         },

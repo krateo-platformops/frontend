@@ -328,6 +328,9 @@ spec:
                                         label:
                                           description: what the person calls the field, e.g. "Primary colour"
                                           type: string
+                                        labelKey:
+                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                          type: string
                                         name:
                                           description: 'the Form field''s name: the key the Form collects the value under'
                                           type: string

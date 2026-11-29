@@ -421,6 +421,10 @@ export interface Collapse {
                */
               label: string
               /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
                * filled in by the Form, not authored: the value the form opened with; empty when the field had none
                */
               from?: string

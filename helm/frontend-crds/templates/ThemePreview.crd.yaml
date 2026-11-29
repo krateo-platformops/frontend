@@ -140,14 +140,26 @@ spec:
                     body:
                       description: the text inside the sample card
                       type: string
+                    bodyKey:
+                      description: the i18n message key for `body`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `body` is shown, so keep writing it.
+                      type: string
                     brand:
                       description: the name shown at the top of the sample sidebar
+                      type: string
+                    brandKey:
+                      description: the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it.
                       type: string
                     buttonLabel:
                       description: the label of the sample primary button
                       type: string
+                    buttonLabelKey:
+                      description: the i18n message key for `buttonLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `buttonLabel` is shown, so keep writing it.
+                      type: string
                     heading:
                       description: the sample page's heading
+                      type: string
+                    headingKey:
+                      description: the i18n message key for `heading`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `heading` is shown, so keep writing it.
                       type: string
                     menuItems:
                       description: the labels of the sample sidebar's menu items, in order
@@ -159,6 +171,9 @@ spec:
                       type: integer
                     tag:
                       description: the word on the sample status tag
+                      type: string
+                    tagKey:
+                      description: the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
                       type: string
                   type: object
                 widgetDataTemplate:

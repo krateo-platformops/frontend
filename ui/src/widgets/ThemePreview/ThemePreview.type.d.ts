@@ -26,6 +26,10 @@ export interface ThemePreview {
        */
       brand?: string
       /**
+       * the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it.
+       */
+      brandKey?: string
+      /**
        * the labels of the sample sidebar's menu items, in order
        */
       menuItems?: string[]
@@ -38,17 +42,33 @@ export interface ThemePreview {
        */
       heading?: string
       /**
+       * the i18n message key for `heading`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `heading` is shown, so keep writing it.
+       */
+      headingKey?: string
+      /**
        * the text inside the sample card
        */
       body?: string
+      /**
+       * the i18n message key for `body`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `body` is shown, so keep writing it.
+       */
+      bodyKey?: string
       /**
        * the word on the sample status tag
        */
       tag?: string
       /**
+       * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+       */
+      tagKey?: string
+      /**
        * the label of the sample primary button
        */
       buttonLabel?: string
+      /**
+       * the i18n message key for `buttonLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `buttonLabel` is shown, so keep writing it.
+       */
+      buttonLabelKey?: string
     }
     /**
      * Per-field overrides evaluated against the apiRef response, so one authored widget can render live cluster data. Each entry replaces one value inside widgetData.
