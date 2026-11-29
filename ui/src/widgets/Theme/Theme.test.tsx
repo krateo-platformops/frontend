@@ -6,6 +6,9 @@
  * "Reset to the default theme") stayed on :root until the page was reloaded. It now undoes what it
  * applied and puts the defaults back, so a save in Settings is visible at once.
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { act, render } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -44,6 +47,33 @@ beforeAll(() => {
 })
 
 afterEach(() => { document.documentElement.removeAttribute('style') })
+
+describe('Theme: hover colour', () => {
+  it('sets its own variable, leaving the selected colour alone', () => {
+    mountTheme({ custom: { menu: { itemHoverColor: '#abcdef' } } })
+
+    expect(rootVar('--krateo-nav-item-hover')).toBe('#abcdef')
+    expect(rootVar('--krateo-nav-item-active')).toBe('#FFFFFF')
+  })
+
+  it('CONTROL: unset, the hover colour is what it always was (the selected label colour)', () => {
+    mountTheme({})
+
+    expect(rootVar('--krateo-nav-item-hover')).toBe(rootVar('--krateo-nav-item-active'))
+  })
+
+  it('goes back to the default when the override is removed', () => {
+    const { refetch } = mountTheme({ custom: { menu: { itemHoverColor: '#abcdef' } } })
+    refetch({})
+
+    expect(rootVar('--krateo-nav-item-hover')).toBe('#FFFFFF')
+  })
+
+  it('the sidebar Menu styles a hovered row from that variable', () => {
+    const css = readFileSync(resolve(__dirname, '../Menu/Menu.module.css'), 'utf8')
+    expect(css).toMatch(/ant-menu-item-active:not\(\.ant-menu-item-selected\)[^}]*color: var\(--krateo-nav-item-hover\)/s)
+  })
+})
 
 describe('Theme', () => {
   it('applies the tenant\'s overrides to :root', () => {

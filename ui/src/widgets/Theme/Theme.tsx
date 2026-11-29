@@ -74,6 +74,7 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
     }
     if (custom?.menu) {
       set('--menuitem-color', custom.menu.itemColor); set('--krateo-nav-item', custom.menu.itemColor)
+      set('--krateo-nav-item-hover', custom.menu.itemHoverColor)
       set('--menuitembg-color', custom.menu.itemSelectedBg)
       set('--krateo-nav-item-active', custom.menu.itemSelectedColor)
     }

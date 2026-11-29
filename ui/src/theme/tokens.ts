@@ -263,6 +263,9 @@ const KRATEO_BASE: Record<string, string> = {
   // text is light in both. The rail colour itself is emitted in cssVariables().
   'nav-item': sidebarNav.item,
   'nav-item-active': sidebarNav.itemActive,
+  // A hovered item's label. Its own variable so a tenant's custom.menu.itemHoverColor can set it apart
+  // from the selected label; by default it is the same colour the hover always was.
+  'nav-item-hover': sidebarNav.itemActive,
   'nav-item-selected-bar': sidebarNav.selectedBar,
   'nav-group': sidebarNav.group,
   'nav-unchecked': sidebarNav.unchecked,
