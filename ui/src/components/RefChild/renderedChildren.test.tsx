@@ -25,7 +25,7 @@ import Tabs from '../../widgets/Tabs/Tabs'
 import Timeline from '../../widgets/Timeline/Timeline'
 import { ShellSlotsProvider } from '../Shell/ShellSlots'
 
-import { renderedChildRefIds } from './renderedChildren'
+import { optionalChildRefIds, renderedChildRefIds } from './renderedChildren'
 
 const mounted: string[] = []
 const idOf = (endpoint: string) => new URL(endpoint, 'http://x').searchParams.get('name') ?? endpoint
@@ -109,5 +109,16 @@ describe('renderedChildRefIds names exactly what each container mounts on first 
   it('a virtual Table declares nothing: it draws only the rows in view', () => {
     const rows = Array.from({ length: 400 }, (_, index) => widgetCell(`r${index}`))
     expect(renderedChildRefIds('Table', { dataSource: rows }, new URLSearchParams())).toEqual([])
+  })
+})
+
+describe('optionalChildRefIds', () => {
+  it('names a Layout\'s effects, which may not exist', () => {
+    expect(optionalChildRefIds('Layout', { content: 'body', effects: ['theme'] })).toEqual(['theme'])
+  })
+
+  it('CONTROL: names nothing for any other kind, or for a Layout with no effects', () => {
+    expect(optionalChildRefIds('Flex', { effects: ['theme'], items: [{ resourceRefId: 'a' }] })).toEqual([])
+    expect(optionalChildRefIds('Layout', { content: 'body' })).toEqual([])
   })
 })

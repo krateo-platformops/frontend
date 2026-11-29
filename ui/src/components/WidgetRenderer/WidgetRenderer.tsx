@@ -26,6 +26,12 @@ type WidgetRendererProps = {
    *  of the full error card, which does not fit the column and which the page area explains in full. */
   failureNotice?: 'navigation'
   invisible?: boolean
+  /**
+   * The widget may not exist. A 404 for it means "nothing to apply" and renders nothing: no retry
+   * loop, no not-found card, no console error. Set for a Layout's `effects` (the tenant Theme is
+   * absent until an admin first saves one); every other widget keeps today's 404 handling.
+   */
+  optional?: boolean
   onLoadingChange?: (isLoading: boolean) => void
   prefix?: string
   widgetEndpoint: string
@@ -108,7 +114,7 @@ const parseWidget = (
   return element
 }
 
-const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // X6: widgets render widgets, and nothing bounded that. A CR whose resourcesRefs points back at
   // an ancestor — directly or through a cycle — recursed until the browser's stack gave out. The
   // check runs BEFORE the fetch: a cycle should cost zero requests, not a request per turn of it.
@@ -132,7 +138,7 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, pre
   // params client-side keyed every `tables` widget apart from its seed and missed L1 on every
   // request (portal#235). `useWidgetQuery` still accepts `defaultPageSize` for a caller that has a
   // window of its own; nothing in the SPA has one.
-  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint)
+  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
   // FailedPart's Try again: re-read this widget, whose status listed the failed child.
   const retryParent = useCallback(() => { void refetch() }, [refetch])
@@ -199,6 +205,11 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, pre
   // "red cross" — until retries are exhausted (see useWidgetQuery retry config).
   if (isPending) {
     return <WidgetLoading />
+  }
+
+  // An optional widget that does not exist is not a failure: nothing to apply, nothing to say.
+  if (error && optional && (error as { status?: number } | null)?.status === 404) {
+    return null
   }
 
   if (error) {

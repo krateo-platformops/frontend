@@ -92,6 +92,16 @@ const BY_KIND: Readonly<Record<string, (data: Data, search: URLSearchParams) => 
   Timeline: items,
 }
 
+/**
+ * The children a widget of `kind` draws that MAY NOT EXIST, by resourceRefId: a Layout's `effects`
+ * (the tenant Theme is absent until an admin first saves one). Their 404 is an answer, not a cold
+ * informer: it is not retried and renders nothing (WidgetRenderer `optional`). [] for any other kind.
+ */
+export const optionalChildRefIds = (kind: string, widgetData: unknown): string[] => {
+  const data = asRecord(widgetData)
+  return kind === 'Layout' && data && Array.isArray(data.effects) ? data.effects.flatMap((effect) => refId(effect)) : []
+}
+
 /** The resourceRefIds a widget of `kind` draws on first render, given its widgetData; [] for any other kind. */
 export const renderedChildRefIds = (kind: string, widgetData: unknown, search: URLSearchParams): string[] => {
   const data = asRecord(widgetData)

@@ -165,6 +165,12 @@ export type UseWidgetQueryOptions = {
    * but a changing VALUE is a new cache cell, which is the point when the value is a search term.
    */
   extras?: Readonly<Record<string, unknown>>
+  /**
+   * The widget may not exist, and its absence is not a fault: a 404 for it is not retried (see
+   * shouldRetryWidgetFetch). The renderer then draws nothing instead of a not-found card. Only the
+   * shell's effects (a Layout's `effects`) set it; every other widget keeps the 404 handling it has.
+   */
+  optional?: boolean
 }
 
 /**
@@ -202,7 +208,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const scope = useWidgetScope()
   const routeParams = scope === 'chrome' ? EMPTY_ROUTE_PARAMS : matchedParams
   const widgetSearchParams = scope === 'chrome' ? EMPTY_SEARCH_PARAMS : searchParams
-  const { defaultPageSize, extras: callerExtras } = options
+  const { defaultPageSize, extras: callerExtras, optional = false } = options
   // The page's fragment extras, when this widget is below a page root that declares fragment keys
   // the page was opened with. They must never reach a URL — a fragment exists precisely so they
   // reach no server log — so a widget that carries any reads through POST /call/read, with the
@@ -332,7 +338,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     // error "red cross" on first paint. See shouldRetryWidgetFetch.
     // Evaluated at failure time, not render time: the flag is only true while a frame-triggered
     // refetch is actually in flight, which is exactly the window this decision belongs to.
-    retry: (failureCount: number, error: unknown) => shouldRetryWidgetFetch(failureCount, error, wasRefetchEventTriggered(widgetId)),
+    retry: (failureCount: number, error: unknown) => shouldRetryWidgetFetch(failureCount, error, wasRefetchEventTriggered(widgetId), optional),
     retryDelay: widgetFetchRetryDelay,
     initialPageParam: {
       page: initialPage,

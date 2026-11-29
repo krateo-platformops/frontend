@@ -20,7 +20,7 @@
  */
 import type { QueryClient } from '@tanstack/react-query'
 
-import { renderedChildRefIds } from '../components/RefChild/renderedChildren'
+import { optionalChildRefIds, renderedChildRefIds } from '../components/RefChild/renderedChildren'
 import type { WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
 
@@ -47,6 +47,7 @@ export interface ChildReadContext {
 }
 
 const PAGED = /[?&](page|perPage)=/
+const NO_ENDPOINTS: ReadonlySet<string> = new Set()
 
 /** The endpoints of the children `widget` draws on first render, that a prefetch may read. */
 export const prefetchableChildEndpoints = (widget: Widget, search: URLSearchParams): string[] => {
@@ -58,6 +59,13 @@ export const prefetchableChildEndpoints = (widget: Widget, search: URLSearchPara
     if (!ref || !ref.allowed || ref.error || ref.verb !== 'GET' || !ref.path || PAGED.test(ref.path)) { return [] }
     return [ref.path]
   })
+}
+
+/** The endpoints, among `prefetchableChildEndpoints`, of the children `widget` allows to not exist. */
+const optionalChildEndpoints = (widget: Widget): Set<string> => {
+  const status = typeof widget.status === 'object' ? widget.status : undefined
+  const refs = status?.resourcesRefs?.items ?? []
+  return new Set(optionalChildRefIds(widget.kind, status?.widgetData).flatMap((id) => refs.find((item) => item.id === id)?.path ?? []))
 }
 
 /**
@@ -77,12 +85,12 @@ const childPages = (read: WidgetRead, onAnswer: (widget: Widget) => void) => asy
  * (the endpoints are a widget's drawn children) and of a caller that knows endpoints on its own, as the
  * shell does for its header (components/Shell/ShellStaticPrefetch).
  */
-export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly string[], context: ChildReadContext): void => {
+export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly string[], context: ChildReadContext, optionalEndpoints: ReadonlySet<string> = NO_ENDPOINTS): void => {
   // A prefetched child prefetches ITS first-render children in turn, with the same context: only the
   // page root changes the context it hands down, and the page root is never a prefetched child (the
   // route reads it). Without this the gain stopped one level down (the landing's sider Flex was
   // prefetched; its logo still waited a render).
-  const prefetchAnswer = (parent: Widget): void => { prefetchWidgets(queryClient, prefetchableChildEndpoints(parent, context.search), context) }
+  const prefetchAnswer = (parent: Widget): void => { prefetchWidgets(queryClient, prefetchableChildEndpoints(parent, context.search), context, optionalChildEndpoints(parent)) }
   if (!context.isWanted()) { return }
   for (const endpoint of endpoints) {
     const queryKey = widgetQueryKey(endpoint, context.childExtrasParam)
@@ -92,11 +100,13 @@ export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly st
     const initialPageParam: { page?: number; perPage?: number } = {}
     // The child's own retry policy (widgetRetry.ts): a child that mounts while this read is in flight
     // joins it, and would otherwise show a backend that is not ready yet as a failure at once. Only while the page is displayed, like every other read started here.
-    const retry = (failureCount: number, error: unknown) => context.isWanted() && shouldRetryWidgetFetch(failureCount, error)
+    // An optional child (a Layout's effect) that does not exist answers 404 once and is left at that.
+    const optional = optionalEndpoints.has(endpoint)
+    const retry = (failureCount: number, error: unknown) => context.isWanted() && shouldRetryWidgetFetch(failureCount, error, false, optional)
     void queryClient.prefetchInfiniteQuery({ initialPageParam, queryFn: childPages(read, prefetchAnswer), queryKey, retry, retryDelay: widgetFetchRetryDelay })
   }
 }
 
 export const prefetchChildren = (queryClient: QueryClient, widget: Widget, context: ChildReadContext): void => {
-  prefetchWidgets(queryClient, prefetchableChildEndpoints(widget, context.search), context)
+  prefetchWidgets(queryClient, prefetchableChildEndpoints(widget, context.search), context, optionalChildEndpoints(widget))
 }
