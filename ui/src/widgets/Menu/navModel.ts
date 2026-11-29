@@ -79,6 +79,8 @@ export interface InlineNavItem {
    * none of those arrays declares `minItems`, so empty ones are fine.
    */
   linkOnly?: boolean
+  /** This page is where `/` opens when it is allowed to the viewer (a page's `krateo.io/nav-home`); see `landingOf`. */
+  home?: boolean
 }
 
 /** Antd Menu entry data (icon resolved to JSX by the component). */
@@ -163,6 +165,7 @@ const isNavEntryAllowed = (
   resourcesRefs: ResourcesRefs,
   deniedRefIds: readonly string[],
   failedRefs: Readonly<Record<string, RefFailure>>,
+  quiet = false,
 ): boolean => {
   if (!item.resourceRefId) { return true }
   // ref present == survived WidgetRenderer's allowed-filter == user may GET the page.
@@ -188,13 +191,39 @@ const isNavEntryAllowed = (
     // Loud on purpose: the fallback saved the page, but a nav RESTAction that resolved no refs at
     // all is always a defect upstream — and since portal#225 it also means the prewarm walker got
     // nothing to descend, so the cache is cold for every page below the nav.
-    console.error(
-      `Menu: resourcesRefs resolved EMPTY with nothing denied — showing all nav entries rather than none. `
-      + `The nav RESTAction returned no refs; entries are unfiltered until it does.`,
-    )
+    if (!quiet) {
+      console.error(
+        `Menu: resourcesRefs resolved EMPTY with nothing denied — showing all nav entries rather than none. `
+        + `The nav RESTAction returned no refs; entries are unfiltered until it does.`,
+      )
+    }
     return true
   }
   return false
+}
+
+/**
+ * Where `/` opens, over ONE resolved Menu (the same rule is in Menu.schema.json, `items[].home`).
+ *
+ * The candidates are the items that register a route (`path`, not `linkOnly`), in the order the routes
+ * are registered (`sorted`: a stable sort by `order`). A candidate is ALLOWED by `isNavEntryAllowed`:
+ * with no resourceRefId it is (route-only and convention pages carry no ref to gate on); with one, it is
+ * when the ref survived the allowed filter or snowplow reported it failed (not checked, not denied); and
+ * when nothing was checked or denied at all, every candidate is. A label does not matter.
+ *
+ * `/` opens the first allowed candidate with `home: true`, else the first allowed candidate. With no
+ * allowed candidate there is no landing (undefined) and the caller keeps the first route, as before.
+ * More than one `home` is not an error: the first in order wins.
+ */
+const landingOf = (
+  sorted: readonly InlineNavItem[],
+  resourcesRefs: ResourcesRefs,
+  deniedRefIds: readonly string[],
+  failedRefs: Readonly<Record<string, RefFailure>>,
+): string | undefined => {
+  const allowed = sorted.filter((item): item is InlineNavItem & { path: string } =>
+    !!item.path && !item.linkOnly && isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs, true))
+  return (allowed.find((item) => item.home === true) ?? allowed[0])?.path
 }
 
 /**
@@ -205,6 +234,7 @@ const isNavEntryAllowed = (
  *   so the INIT nav is the single, param-capable route source — no routes-loader.
  *   Routes are NOT RBAC-filtered: a hidden entry's deep-link still resolves, and
  *   the page's own content `/call` returns 403 (defense stays at the content layer).
+ * - LANDING: where `/` opens (landingOf).
  * - ENTRIES: only items with a `label` (the visible sidebar) AND that the user is
  *   `allowed` (isNavEntryAllowed). Both sorted by `order`.
  */
@@ -214,7 +244,7 @@ export const buildNavModel = (
   namespace: string = '',
   deniedRefIds: readonly string[] = [],
   failedRefs: Readonly<Record<string, RefFailure>> = {},
-): { entries: NavEntry[]; routes: AppRoute[]; unchecked?: RefFailure[] } => {
+): { entries: NavEntry[]; landing: string | undefined; routes: AppRoute[]; unchecked?: RefFailure[] } => {
   const sorted = [...items].sort((left, right) => (left.order ?? 100) - (right.order ?? 100))
 
   // `linkOnly` is filtered out here and ONLY here: such an item still reaches `entries` below like
@@ -249,5 +279,5 @@ export const buildNavModel = (
     return []
   })
 
-  return { entries, routes, ...(unchecked ? { unchecked } : {}) }
+  return { entries, landing: landingOf(sorted, resourcesRefs, deniedRefIds, failedRefs), routes, ...(unchecked ? { unchecked } : {}) }
 }

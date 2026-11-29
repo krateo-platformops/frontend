@@ -29,8 +29,6 @@ vi.mock('../../context/RoutesContext', () => ({
 }))
 vi.mock('../../otel/useDocumentLoadSpan', () => ({ useDocumentLoadSpan: vi.fn() }))
 vi.mock('../../builders/clusterBuilders', () => ({ ensureBuildersLoaded: vi.fn() }))
-// The header's read at mount needs a query client and a transport; what it reads is covered in e2e/shellStaticPrefetch.spec.ts.
-vi.mock('./ShellStaticPrefetch', () => ({ default: () => null }))
 vi.mock('../../widgets/Drawer', () => ({ default: () => null }))
 vi.mock('../../widgets/Modal', () => ({ default: () => null }))
 vi.mock('../SessionResume', () => ({ default: () => null }))

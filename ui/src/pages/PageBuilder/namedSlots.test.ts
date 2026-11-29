@@ -2,7 +2,7 @@
  * NAMED SLOTS — the third containment shape, which the builder could not see.
  *
  * A container holds an ordered `items[]`. A Card ALSO has `cover` and `extraRefId`; a Layout holds
- * its children entirely through `content`, `header` and `footer`. Each is one property carrying one
+ * its children through `content`, `header`, `footer` and `headerContext`. Each is one property carrying one
  * `resourceRefId`. So a Card with a cover was drawn as a Card with nothing in it — a view whose
  * stated rule is that it derives everything from the draft's bytes, omitting a whole containment
  * shape.
@@ -29,12 +29,12 @@ const cardWithCover = () => ({
 })
 
 describe('the generated slot table', () => {
-  it('finds exactly the five single-reference slots the CRDs describe', () => {
+  it('finds exactly the six single-reference slots the CRDs describe', () => {
     const withSlots = Object.entries(WIDGET_KINDS)
       .filter(([, kind]) => kind.slots.length)
       .map(([name, kind]) => `${name}:${[...kind.slots].join('+')}`)
       .sort()
-    expect(withSlots).toEqual(['Card:cover+extraRefId', 'Layout:content+footer+header'])
+    expect(withSlots).toEqual(['Card:cover+extraRefId', 'Layout:content+footer+header+headerContext'])
   })
 
   it('does not mistake an ordinary string for a slot', () => {

@@ -64,12 +64,12 @@ const NavRoutesFromMenu = ({ endpoint }: { endpoint: string }) => {
     // As WidgetRenderer hands the Menu its refs: only the allowed ones.
     const allowedRefs = { ...resourcesRefs, items: resourcesRefs?.items?.filter(({ allowed }) => allowed) ?? [] }
     const items = ((widgetData as { items?: InlineNavItem[] } | undefined)?.items ?? [])
-    const { routes } = buildNavModel(items, allowedRefs, namespace)
+    const { landing, routes } = buildNavModel(items, allowedRefs, namespace)
     if (routes.length === 0) { return }
     updateMenuRoutes(routes)
     registerRoutes(routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : [])))
     if (pathname === '/') {
-      void navigate(carryScopeParams(routes[0].path))
+      void navigate(carryScopeParams(landing ?? routes[0].path))
     }
   }, [widget, namespace, pathname, navigate, registerRoutes, updateMenuRoutes])
 

@@ -23,7 +23,8 @@ import Row from '../../widgets/Row/Row'
 import Table from '../../widgets/Table/Table'
 import Tabs from '../../widgets/Tabs/Tabs'
 import Timeline from '../../widgets/Timeline/Timeline'
-import { ShellSlotsProvider } from '../Shell/ShellSlots'
+import { ShellSlotsProvider, useHeaderContextEndpoint } from '../Shell/ShellSlots'
+import WidgetRenderer from '../WidgetRenderer'
 
 import { renderedChildRefIds } from './renderedChildren'
 
@@ -58,11 +59,17 @@ const refsFor = (ids: string[]): ResourcesRefs => ({
 
 type AnyWidget = ComponentType<Record<string, unknown>>
 
+// The shell's header chrome: the Layout hands it the `headerContext` endpoint and it mounts the widget.
+const HeaderContextStandIn = () => {
+  const endpoint = useHeaderContextEndpoint()
+  return endpoint ? <WidgetRenderer widgetEndpoint={endpoint} /> : null
+}
+
 const mount = (Widget: AnyWidget, widgetData: Record<string, unknown>, ids: string[]) => {
   render(
     <MemoryRouter>
       <App>
-        <ShellSlotsProvider value={{ content: null, header: null }}>
+        <ShellSlotsProvider value={{ content: null, header: <HeaderContextStandIn /> }}>
           <Widget resourcesRefs={refsFor(ids)} uid='w1' widget={{}} widgetData={widgetData} />
         </ShellSlotsProvider>
       </App>
@@ -88,6 +95,7 @@ const CASES: Array<{ kind: string; Widget: AnyWidget; data: Record<string, unkno
   { Widget: Table as unknown as AnyWidget, data: { allowedResources: [], columns: [{ title: 'W', valueKey: 'w' }], dataSource: [widgetCell('r1'), widgetCell('r2'), widgetCell('r3')], pagination: { pageSize: 2 } }, ids: ['r1', 'r2', 'r3'], kind: 'Table', want: ['r1', 'r2'] },
   { Widget: Timeline as unknown as AnyWidget, data: { items: [{ content: 'One' }, { content: 'Two', resourceRefId: 'a' }, { content: 'Three', resourceRefId: 'b' }] }, ids: ['a', 'b'], kind: 'Timeline', want: ['a', 'b'] },
   { Widget: Layout as unknown as AnyWidget, data: { content: 'body', hasSider: true, header: 'top', sider: { header: 'logo', resourceRefId: 'nav', width: 236 } }, ids: ['body', 'logo', 'nav', 'top'], kind: 'Layout', want: ['body', 'logo', 'nav', 'top'] },
+  { Widget: Layout as unknown as AnyWidget, data: { content: 'body', hasSider: false, headerContext: 'ctx' }, ids: ['body', 'ctx'], kind: 'Layout', want: ['body', 'ctx'] },
   { Widget: Layout as unknown as AnyWidget, data: { content: 'body', effects: ['theme', 'other-effect'], hasSider: false }, ids: ['body', 'other-effect', 'theme'], kind: 'Layout', want: ['body', 'other-effect', 'theme'] },
 ]
 

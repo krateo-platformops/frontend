@@ -78,7 +78,7 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   // `deniedRefIds` rides along so the gate can tell "this ref was denied" from "no ref was
   // evaluated at all"; without it an upstream failure deletes the whole sidebar (frontend#295).
   // `failedRefs` are the refs snowplow could not check: shown and marked, never hidden (#533).
-  const { entries, routes, unchecked } = useMemo(
+  const { entries, landing, routes, unchecked } = useMemo(
     () => buildNavModel(navItems as InlineNavItem[], resourcesRefs, namespace, deniedRefIds, failedRefs),
     [navItems, resourcesRefs, namespace, deniedRefIds, failedRefs]
   )
@@ -102,10 +102,10 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
   useEffect(() => {
     if (location.pathname === '/' && menuRoutes.length > 0) {
       // `/?projects=…` is a legitimate landing URL (a shared, project-scoped link), so the
-      // redirect to the first nav page must keep the scope rather than drop it on arrival.
-      void navigate(carryScopeParams(menuRoutes[0].path))
+      // redirect to the landing page must keep the scope rather than drop it on arrival.
+      void navigate(carryScopeParams(landing ?? menuRoutes[0].path))
     }
-  }, [location.pathname, menuRoutes, navigate])
+  }, [landing, location.pathname, menuRoutes, navigate])
 
   const menuItems: ItemType[] = useMemo(() => toMenuItems(entries, explained, explain), [entries, explained, explain])
 

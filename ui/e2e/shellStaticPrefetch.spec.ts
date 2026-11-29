@@ -1,10 +1,11 @@
 /**
- * THE SHELL'S STATICALLY KNOWN PARTS ARE READ AT MOUNT (components/Shell/ShellStaticPrefetch.tsx,
- * hooks/prefetchChildren.ts, components/RefChild/renderedChildren.ts).
+ * THE SHELL'S DECLARED PARTS ARE READ THE MOMENT THE APP-SHELL ANSWERS (hooks/prefetchChildren.ts,
+ * components/RefChild/renderedChildren.ts).
  *
  * A real browser against a stubbed snowplow whose answers a test holds and releases.
- *   header-context   its endpoint is config's alone, so it is read while the app-shell (INIT) is still
- *                    unanswered, not after the Layout has rendered the header
+ *   header-context   the Layout's `headerContext`, named by the app-shell's answer and listed in its
+ *                    resourcesRefs: read with the Layout's other children, not after the Layout has
+ *                    rendered the header
  *   app-theme        a Layout `effects` entry, named by the app-shell's answer: read with the Layout's
  *                    other children (the sider's Flex). That it starts before the Layout RENDERS, not
  *                    after, is not observable from a request log without a timing threshold; it is
@@ -30,7 +31,7 @@ const widget = (kind: string, name: string, widgetData: Record<string, unknown>,
 })
 
 const fixtures: Record<string, unknown> = {
-  'app-shell': widget('Layout', 'app-shell', { effects: ['theme'], hasSider: true, sider: { resourceRefId: 'sider' } }, [ref('sider', 'flexes', 'sider-content'), ref('theme', 'themes', 'app-theme')]),
+  'app-shell': widget('Layout', 'app-shell', { effects: ['theme'], hasSider: true, headerContext: 'header-context', sider: { resourceRefId: 'sider' } }, [ref('sider', 'flexes', 'sider-content'), ref('theme', 'themes', 'app-theme'), ref('header-context', 'flexes', 'header-context')]),
   'app-theme': widget('Theme', 'app-theme', {}),
   'header-context': widget('Flex', 'header-context', { allowedResources: [], items: [] }),
   'sider-content': widget('Flex', 'sider-content', { allowedResources: [], items: [], vertical: true }),
@@ -74,12 +75,14 @@ const land = async (page: Page, held: string[]) => {
 
 const reads = (events: Event[], name: string) => events.filter((event) => event === `requested:${name}`).length
 
-test('the header-context is read while the app-shell is still unanswered', async ({ page }) => {
-  const landing = await land(page, ['app-shell'])
+test('the header-context is read once the app-shell names it, and not before', async ({ page }) => {
+  const landing = await land(page, ['app-shell', 'header-context'])
   await landing.requested('app-shell')
-  await landing.requested('header-context')
-  expect(landing.events, 'the header-context is requested before the shell has answered').not.toContain('answered:app-shell')
+  expect(landing.events, 'no endpoint is built in code: it is not requested before the shell answers').not.toContain('requested:header-context')
   landing.release('app-shell')
+  await landing.requested('header-context')
+  expect(landing.events).not.toContain('answered:header-context')
+  landing.release('header-context')
 })
 
 test('the Theme effect is read with the Layout\'s other children, the moment the app-shell answers', async ({ page }) => {
