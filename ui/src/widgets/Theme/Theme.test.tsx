@@ -30,7 +30,10 @@ const mountTheme = (initial: ThemeWidgetData) => {
     return <Theme {...({ widgetData: data } as unknown as WidgetProps<ThemeWidgetData>)} />
   }
   const view = render(<ThemeModeProvider><Harness /></ThemeModeProvider>)
-  return { ...view, refetch: (data: ThemeWidgetData) => { act(() => { setData(data) }) } }
+  const refetch = (data: ThemeWidgetData) => {
+    act(() => { setData(data) })
+  }
+  return { ...view, refetch }
 }
 
 beforeAll(() => {

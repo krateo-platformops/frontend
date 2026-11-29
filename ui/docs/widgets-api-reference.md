@@ -135,6 +135,11 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
+| actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
+| actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
+| actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
@@ -288,6 +293,11 @@ Card is a container to display information
 | widgetActions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | widgetActions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | widgetActions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| widgetActions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
+| widgetActions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
+| widgetActions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| widgetActions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
+| widgetActions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | widgetActions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
 | widgetActions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
 | widgetActions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
@@ -489,6 +499,11 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
+| actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
+| actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
+| actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
@@ -544,6 +559,28 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 
 
 [Examples](../src/examples/widgets/Collapse/Collapse.example.yaml)
+
+---
+
+### ColorPicker
+
+ColorPicker is a form-control widget wrapping Ant Design ColorPicker. It renders inside a Form widget's context and binds its value by `name`, as a hex string (empty when no colour is set).
+
+#### Props
+
+| Property | Required | Description | Type |
+|----------|----------|-------------|------|
+| name | yes | form field key — antd Form.Item `name` | string |
+| label | no | antd Form.Item `label` | string |
+| required | no | add a required validation rule | boolean |
+| defaultValue | no | antd Form.Item `initialValue`: a hex colour such as #1668dc | string |
+| allowClear | no | antd ColorPicker `allowClear`: lets the person remove the colour; the field then holds an empty string | boolean |
+| showText | no | antd ColorPicker `showText`: write the hex value beside the swatch (default true) | boolean |
+| size | no | antd ColorPicker `size` | `small` \| `middle` \| `large` |
+| disabled | no | antd ColorPicker `disabled` | boolean |
+
+
+[Examples](../src/examples/widgets/ColorPicker/ColorPicker.example.yaml)
 
 ---
 
@@ -753,6 +790,11 @@ name of the k8s Custom Resource
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
+| actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
+| actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
+| actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
@@ -1268,6 +1310,11 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
+| actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
+| actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
+| actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
@@ -1830,6 +1877,11 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.changes | no | the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing. | array |
+| actions.rest[].confirmation.changes[].name | yes | the Form field's name: the key the Form collects the value under | string |
+| actions.rest[].confirmation.changes[].label | yes | what the person calls the field, e.g. "Primary colour" | string |
+| actions.rest[].confirmation.changes[].from | no | filled in by the Form, not authored: the value the form opened with; empty when the field had none | string |
+| actions.rest[].confirmation.changes[].to | no | filled in by the Form, not authored: the value being saved; empty when the field is now empty | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
@@ -1968,6 +2020,27 @@ Theme applies tenant brand overrides app-wide (Brand v2, issue #49 §7). It rend
 | custom.menu.itemHoverColor | no | Text colour of a menu item under the pointer. | string |
 | custom.menu.itemSelectedBg | no | Background of the selected menu item. | string |
 | custom.menu.itemSelectedColor | no | Text colour of the selected menu item. | string |
+
+---
+
+### ThemePreview
+
+ThemePreview draws a small sample of the portal (a sidebar with menu items, a card, a status tag and a primary button) in the colours, font and sidebar the surrounding Form currently holds, so a theme can be judged before it is saved. It reads the Form's live values under the Theme's own field paths (token.colorPrimary, token.colorBgContainer, token.colorBgLayout, token.colorBorder, token.colorText, token.fontFamily, token.fontSize, custom.sidebar.bgGradientStart, custom.sidebar.bgGradientEnd, custom.menu.itemColor, custom.menu.itemHoverColor, custom.menu.itemSelectedBg, custom.menu.itemSelectedColor, mode); a value the Form does not hold shows the portal's default for it. It is display-only and submits nothing.
+
+#### Props
+
+| Property | Required | Description | Type |
+|----------|----------|-------------|------|
+| brand | no | the name shown at the top of the sample sidebar | string |
+| menuItems | no | the labels of the sample sidebar's menu items, in order | array |
+| selectedIndex | no | which menu item (0-based) is drawn selected | integer |
+| heading | no | the sample page's heading | string |
+| body | no | the text inside the sample card | string |
+| tag | no | the word on the sample status tag | string |
+| buttonLabel | no | the label of the sample primary button | string |
+
+
+[Examples](../src/examples/widgets/ThemePreview/ThemePreview.example.yaml)
 
 ---
 

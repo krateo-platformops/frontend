@@ -24,7 +24,7 @@
  * WidgetRenderer.formStability.test.tsx) so we can set `timedOut`, `error`, and
  * `data` independently without touching the network.
  */
-import { fireEvent, render } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -109,11 +109,6 @@ vi.mock('../FiltesProvider/FiltersProvider', () => ({
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-const refetchSpy = async () => {
-  const module = await import('../../hooks/useWidgetQuery')
-  return (module as unknown as { __refetch: { mock: { calls: unknown[] }; mockClear: () => void } }).__refetch
-}
 
 const setState = async (partial: Partial<MockState>) => {
   const module = await import('../../hooks/useWidgetQuery')
