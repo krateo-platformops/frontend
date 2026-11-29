@@ -243,7 +243,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // A widget reading with extras in the body does not arm either: the refresh coordinates are built
   // from the request URL's query, which then does not carry the extras the read was made with.
   const refreshEnabled = isWidgetLiveRefreshEnabled(config) && transport.live && !extrasInBody
-  const widgetId = JSON.stringify(['widgets', widgetEndpoint, extrasParam])
+  const widgetId = JSON.stringify(widgetQueryKey(widgetEndpoint, extrasParam))
 
   /* TO DEBUG BEFORE SNOWPLOW RETURNS THESE IN THE widgetEndpoint */
   // if (requestUrl.searchParams.get('resource') === 'datagrids') {

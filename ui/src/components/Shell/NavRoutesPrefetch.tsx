@@ -15,14 +15,25 @@
  * cache and nothing is fetched twice. The Menu still registers its routes too; registerRoutes and
  * updateMenuRoutes ignore content-equal routes, so the second call changes nothing.
  *
+ * The same answer also starts the PAGE's read (PageReadAtNav below): WidgetPage mounts in the Layout's
+ * content slot, after app-shell has answered and rendered, which kept the page read ~320 ms behind the
+ * NAV answer on the bench (run 32). Without `api.NAV` there is no early answer, so neither happens.
+ *
  * Without `api.NAV`, nothing changes: the Menu remains the only route source.
  */
-import { useEffect } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { parseFragment } from '../../context/pageFragment'
+import { usePageParams } from '../../context/PageParamsContext'
 import { createRoute, useRoutesContext } from '../../context/RoutesContext'
-import { useWidgetQuery } from '../../hooks/useWidgetQuery'
+import { prefetchPage } from '../../hooks/prefetchPage'
+import { isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
+import { buildExtrasParam, useWidgetQuery } from '../../hooks/useWidgetQuery'
+import { useWidgetTransport } from '../../transport/widgetTransport'
+import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
 import { getResourceEndpoint } from '../../utils/utils'
 import { buildNavModel, type InlineNavItem } from '../../widgets/Menu/navModel'
@@ -65,10 +76,58 @@ const NavRoutesFromMenu = ({ endpoint }: { endpoint: string }) => {
   return null
 }
 
+/**
+ * Starts the read of the page the address shows, as soon as the routes are registered, concurrently with
+ * the shell. Once per landing: the first address that is not `/` once a route map exists (a landing on `/`
+ * is redirected to the first route and is read then). Later navigations are WidgetPage's own.
+ *
+ * The page is picked the way WidgetPage picks it (the menu route whose path is the pathname), and the read
+ * is keyed the way its query will be (page scope: this location's search and route params, the caller's
+ * identity), so WidgetPage joins it. Whether the cascade below it continues is the route's say
+ * (prefetchPage): it stops once the address is no longer the one this started for.
+ */
+const PageReadAtNav = () => {
+  const { config } = useConfigContext()
+  const { menuRoutes } = useRoutesContext()
+  const { pathname, search } = useLocation()
+  const [searchParams] = useSearchParams()
+  const routeParams = usePageParams()
+  const transport = useWidgetTransport()
+  const queryClient = useQueryClient()
+  const started = useRef(false)
+  const address = useRef<{ pathname: string; search: string } | null>(null)
+
+  useEffect(() => {
+    address.current = { pathname, search }
+    return () => { address.current = null }
+  }, [pathname, search])
+
+  useEffect(() => {
+    if (started.current || !config || menuRoutes.length === 0 || pathname === '/') { return }
+    started.current = true
+    const endpoint = menuRoutes.find((route) => route.path === pathname)?.resourceRef?.path
+    if (!endpoint) { return }
+    const { displayName, username } = getUserInfo()
+    const injectIdentity = !config.api.SNOWPLOW_IDENTITY_INJECTION && transport.identity === 'signed-in'
+    prefetchPage(queryClient, endpoint, {
+      baseUrl: config.api.SNOWPLOW_API_BASE_URL,
+      childExtrasParam: (fragmentExtras) => buildExtrasParam(searchParams, routeParams, displayName, username, injectIdentity, undefined, fragmentExtras),
+      extrasParam: buildExtrasParam(searchParams, routeParams, displayName, username, injectIdentity),
+      fragment: parseFragment(window.location.hash),
+      isWanted: () => address.current?.pathname === pathname && address.current.search === search,
+      liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live,
+      search: searchParams,
+      transport,
+    })
+  }, [config, menuRoutes, pathname, queryClient, routeParams, search, searchParams, transport])
+
+  return null
+}
+
 const NavRoutesPrefetch = () => {
   const { config } = useConfigContext()
   const endpoint = navEndpoint(config?.api.NAV)
-  return endpoint ? <NavRoutesFromMenu endpoint={endpoint} /> : null
+  return endpoint ? <><NavRoutesFromMenu endpoint={endpoint} /><PageReadAtNav /></> : null
 }
 
 export default NavRoutesPrefetch
