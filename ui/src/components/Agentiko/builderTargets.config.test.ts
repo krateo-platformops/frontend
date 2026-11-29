@@ -21,7 +21,7 @@ import { builderTemplateUrl, resolveBuilderTarget, type BuilderTargetKey } from 
 
 const CHART = join(__dirname, '..', '..', '..', '..', 'helm', 'frontend')
 
-interface ConfigSchema { properties: { config: { default: Record<string, unknown>; properties: Record<string, { default?: unknown }> } } }
+interface ConfigSchema { properties: { config: { default?: Record<string, unknown>; properties: Record<string, { default?: unknown }> } } }
 
 const schema = JSON.parse(readFileSync(join(CHART, 'values.schema.json'), 'utf8')) as ConfigSchema
 const valuesText = readFileSync(join(CHART, 'values.yaml'), 'utf8')
@@ -54,8 +54,12 @@ const BUILDER_KEYS: Record<BuilderTargetKey, readonly [deprecated: string, curre
 const DEFAULTED_NAMES = Object.values(BUILDER_KEYS).map(([deprecated]) => deprecated)
 const CURRENT_NAMES = Object.values(BUILDER_KEYS).map(([, current]) => current)
 
-/** What the installer deploys for a key: the config block's default map, which the per-key default must agree with. */
-const deployed = (key: string): unknown => schema.properties.config.default[key]
+/**
+ * What the installer deploys for a key: its own per-key default. The `config` object carries no
+ * default of its own (scripts/gen-config-schema.py): an object default would have to omit the
+ * default-less keys while values.yaml carries them, and the installer would freeze it into the spec.
+ */
+const deployed = (key: string): unknown => schema.properties.config.properties[key]?.default
 
 /**
  * Keys added once core-provider was known to copy schema defaults into the composition spec, where a
@@ -65,12 +69,16 @@ const deployed = (key: string): unknown => schema.properties.config.default[key]
 const UNDEFAULTED = new Set(['AUTOPILOT_KOG_BUILDER_TEMPLATE'])
 
 describe('the builder keys the frontend reads have schema defaults, in step with values.yaml', () => {
+  it('the config object has NO default of its own, so no key can be frozen through it', () => {
+    expect(schema.properties.config).not.toHaveProperty('default')
+  })
+
   it.each([...UNDEFAULTED])('%s is declared and typed, carries NO default, and values.yaml sets it', (key) => {
     const property = schema.properties.config.properties[key] as { default?: unknown; type?: string } | undefined
     expect(property, `${key} is not in values.schema.json — run python3 scripts/gen-config-schema.py`).toBeDefined()
     expect(property?.type).toBe('string')
     expect(property).not.toHaveProperty('default')
-    expect(schema.properties.config.default).not.toHaveProperty(key)
+    expect(schema.properties.config.default ?? {}).not.toHaveProperty(key)
     expect(values.config[key]).toBe('krateo-blueprints/builder-scaffold')
   })
 
@@ -78,7 +86,6 @@ describe('the builder keys the frontend reads have schema defaults, in step with
     const property = schema.properties.config.properties[key]
     expect(property, `${key} is not in values.schema.json — run python3 scripts/gen-config-schema.py`).toBeDefined()
     expect(property.default).toBe(values.config[key])
-    expect(deployed(key)).toBe(values.config[key])
   })
 })
 
@@ -90,7 +97,7 @@ describe('the AGENTIKO_ names of the builder keys are accepted, and never defaul
     expect(property, `${key} is not in values.schema.json — run python3 scripts/gen-config-schema.py`).toBeDefined()
     expect(property?.type).toBe('string')
     expect(property).not.toHaveProperty('default')
-    expect(schema.properties.config.default).not.toHaveProperty(key)
+    expect(schema.properties.config.default ?? {}).not.toHaveProperty(key)
     expect(values.config).not.toHaveProperty(key)
   })
 })
