@@ -44,9 +44,17 @@ export interface Form {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
              */
             message: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
             /**
              * an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
              */
@@ -59,6 +67,10 @@ export interface Form {
                * the Alert's text, e.g. "1 composition was created from it."
                */
               message: string
+              /**
+               * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+               */
+              messageKey?: string
               /**
                * the objects the Alert is about, one line each under its text
                */
@@ -75,17 +87,29 @@ export interface Form {
                  * a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
                  */
                 tag?: string
+                /**
+                 * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                 */
+                tagKey?: string
               }[]
             }
             /**
              * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
              */
             okLabel: string
+            /**
+             * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+             */
+            okLabelKey?: string
           }
           /**
            * a message that will be displayed inside a toast in case of error
            */
           errorMessage?: string
+          /**
+           * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+           */
+          errorMessageKey?: string
           /**
            * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
            */
@@ -123,6 +147,10 @@ export interface Form {
            */
           successMessage?: string
           /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
@@ -150,6 +178,10 @@ export interface Form {
              * message to display while waiting for the event
              */
             loadingMessage?: string
+            /**
+             * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+             */
+            loadingMessageKey?: string
           }
           /**
            * type of action to execute
@@ -253,6 +285,10 @@ export interface Form {
            */
           title?: string
           /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -286,6 +322,10 @@ export interface Form {
            * title shown in the modal header
            */
           title?: string
+          /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
           /**
            * Whether this action shows an in-flight indicator while it runs.
            */
@@ -356,6 +396,10 @@ export interface Form {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * icon name for primary button
            */
           icon?: string
@@ -376,6 +420,10 @@ export interface Form {
            * text label for secondary button
            */
           label?: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
           /**
            * icon name for secondary button
            */
@@ -398,6 +446,10 @@ export interface Form {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * icon name for draft button
            */
           icon?: string
@@ -410,6 +462,10 @@ export interface Form {
            * text label for the Review button
            */
           label?: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
         }
         /**
          * Review-step back button label when reviewBeforeSubmit is set (returns to editing; default '← Back to edit')
@@ -419,6 +475,10 @@ export interface Form {
            * text label for the back-to-edit button
            */
           label?: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
         }
       }
       /**
@@ -438,6 +498,10 @@ export interface Form {
            */
           text: string
           /**
+           * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+           */
+          textKey?: string
+          /**
            * an http(s) or mailto URL, or a path on the portal (`/…`), with no whitespace or control characters; any other is not drawn as a link
            */
           href: string
@@ -446,6 +510,10 @@ export interface Form {
          * the message under a required checkbox left unticked
          */
         requiredMessage?: string
+        /**
+         * the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
+         */
+        requiredMessageKey?: string
         /**
          * `true`: no "(optional)" after this checkbox when it is optional and the form has `requiredMark: optional` — for a box whose sentence already says it is a choice. A required checkbox is unaffected
          */
@@ -547,6 +615,10 @@ export interface Form {
                */
               label?: string
               /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
                * Value of the option. A number or a boolean is compared with type integer or boolean.
                */
               value: string
@@ -618,9 +690,17 @@ export interface Form {
            */
           message?: string
           /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
+          /**
            * the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
            */
           retryAfterMessage?: string
+          /**
+           * the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
+           */
+          retryAfterMessageKey?: string
           /**
            * a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message`
            */
@@ -644,9 +724,17 @@ export interface Form {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
             /**
              * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
              */
@@ -664,6 +752,10 @@ export interface Form {
                */
               label: string
               /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
               href: string
@@ -671,6 +763,10 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
             }[]
           }
         }[]
@@ -704,9 +800,17 @@ export interface Form {
            */
           message?: string
           /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
+          /**
            * the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
            */
           retryAfterMessage?: string
+          /**
+           * the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
+           */
+          retryAfterMessageKey?: string
           /**
            * a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message`
            */
@@ -730,9 +834,17 @@ export interface Form {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
             /**
              * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
              */
@@ -750,6 +862,10 @@ export interface Form {
                */
               label: string
               /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
               href: string
@@ -757,6 +873,10 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
             }[]
           }
         }
@@ -773,6 +893,10 @@ export interface Form {
          * the help text
          */
         text: string
+        /**
+         * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+         */
+        textKey?: string
       }[]
       /**
        * a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored
@@ -834,6 +958,10 @@ export interface Form {
          */
         placeholder?: string
         /**
+         * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
+         */
+        placeholderKey?: string
+        /**
          * the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt
          */
         spellCheck?: boolean
@@ -868,6 +996,10 @@ export interface Form {
        */
       notice?: string
       /**
+       * the i18n message key for `notice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `notice` is shown, so keep writing it.
+       */
+      noticeKey?: string
+      /**
        * how `notice` is drawn: `alert` (absent), an info Alert; `text`, a line of secondary text. Either goes with the form when a Result replaces it
        */
       noticeVariant?: 'alert' | 'text'
@@ -884,9 +1016,17 @@ export interface Form {
          */
         details?: string
         /**
+         * the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it.
+         */
+        detailsKey?: string
+        /**
          * the notice's one-line title
          */
         title: string
+        /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
         /**
          * the notice's tone: `info` (absent), or `warning` for something that will stop the person (e.g. a value the blueprint's served version refuses)
          */
@@ -1013,9 +1153,17 @@ export interface Form {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
             /**
              * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
              */
@@ -1033,6 +1181,10 @@ export interface Form {
                */
               label: string
               /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
               href: string
@@ -1040,6 +1192,10 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
             }[]
           }
           /**
@@ -1074,6 +1230,10 @@ export interface Form {
              * the message for a field with no other
              */
             message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
           }
           /**
            * an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
@@ -1088,13 +1248,25 @@ export interface Form {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * antd Alert `description`
              */
             description?: string
             /**
+             * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+             */
+            descriptionKey?: string
+            /**
              * the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
              */
             retryAfterDescription?: string
+            /**
+             * the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+             */
+            retryAfterDescriptionKey?: string
           }
         }[]
         /**
@@ -1114,9 +1286,17 @@ export interface Form {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
             /**
              * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
              */
@@ -1134,6 +1314,10 @@ export interface Form {
                */
               label: string
               /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
               href: string
@@ -1141,6 +1325,10 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
             }[]
           }
           /**
@@ -1175,6 +1363,10 @@ export interface Form {
              * the message for a field with no other
              */
             message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
           }
           /**
            * an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
@@ -1189,13 +1381,25 @@ export interface Form {
              */
             title: string
             /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
              * antd Alert `description`
              */
             description?: string
             /**
+             * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+             */
+            descriptionKey?: string
+            /**
              * the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
              */
             retryAfterDescription?: string
+            /**
+             * the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+             */
+            retryAfterDescriptionKey?: string
           }
         }
       }
@@ -1220,13 +1424,25 @@ export interface Form {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * a muted second line
            */
           description?: string
           /**
+           * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+           */
+          descriptionKey?: string
+          /**
            * the heading the option is grouped under
            */
           group?: string
+          /**
+           * the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
+           */
+          groupKey?: string
         }[]
       }[]
       /**
@@ -1247,6 +1463,10 @@ export interface Form {
        */
       title?: string
       /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
        * the messages a field's validation shows, in place of the generated ones. A checkbox has its own, in `checkboxes`
        */
       validationMessages?: {
@@ -1258,6 +1478,10 @@ export interface Form {
          * shown when the field is required and left empty, in place of "<Label> is required"
          */
         requiredMessage?: string
+        /**
+         * the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
+         */
+        requiredMessageKey?: string
       }[]
     }
     /**

@@ -48,6 +48,10 @@ export interface Flex {
        */
       ariaLabel?: string
       /**
+       * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+       */
+      ariaLabelKey?: string
+      /**
        * the child widgets rendered inside the Flex
        */
       items: {

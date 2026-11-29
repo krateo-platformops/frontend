@@ -29,9 +29,17 @@ export interface Tree {
          */
         title: string
         /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
+        /**
          * a short muted note after the title, in the data face (eg: a kind, a version, a count)
          */
         description?: string
+        /**
+         * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+         */
+        descriptionKey?: string
         /**
          * a font awesome icon name shown before the title (eg: `fa-folder`) (antd TreeNode `icon`)
          */

@@ -38,8 +38,13 @@
                   "description": "logo image URL"
                 },
                 "alt": {
+                  "x-krateo-translatable": true,
                   "type": "string",
                   "description": "logo alt text"
+                },
+                "altKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it."
                 }
               }
             },

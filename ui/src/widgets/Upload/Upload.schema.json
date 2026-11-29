@@ -27,8 +27,13 @@
               "description": "the id of the resourceRef (in resourcesRefs) describing the upload target endpoint"
             },
             "label": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "the label shown on the upload control"
+            },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
             },
             "name": {
               "type": "string",
@@ -61,12 +66,22 @@
               "description": "the maximum number of files allowed"
             },
             "successMessage": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "message displayed in a toast after a successful upload"
             },
+            "successMessageKey": {
+              "type": "string",
+              "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+            },
             "errorMessage": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "message displayed in a toast when an upload fails"
+            },
+            "errorMessageKey": {
+              "type": "string",
+              "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
             }
           },
           "description": "The properties Upload renders. Where Upload wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them."

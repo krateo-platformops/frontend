@@ -148,6 +148,9 @@ spec:
                     ariaLabel:
                       description: 'What the trigger is called for a screen reader and in its tooltip, for example "More actions". Required: the trigger is an icon with no visible text unless `label` is set.'
                       type: string
+                    ariaLabelKey:
+                      description: the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+                      type: string
                     items:
                       description: The Button widgets the menu holds, in order. Each is rendered as the real Button widget, so its action, confirmation and permission behaviour are unchanged.
                       items:
@@ -161,6 +164,9 @@ spec:
                       type: array
                     label:
                       description: Optional visible text beside the trigger's ellipsis icon. Leave unset for the compact icon-only trigger.
+                      type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                       type: string
                     placement:
                       description: Where the menu opens relative to the trigger (antd Dropdown placement). Default `bottomRight`.

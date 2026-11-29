@@ -72,16 +72,26 @@
                 ],
                 "properties": {
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "text displayed on the tab"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
                   "resourceRefId": {
                     "type": "string",
                     "description": "the identifier of the k8s custom resource represented by the tab content"
                   },
                   "title": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "optional title to be displayed inside the tab"
+                  },
+                  "titleKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
                   }
                 },
                 "additionalProperties": false

@@ -149,6 +149,9 @@ spec:
                     label:
                       description: antd Form.Item `label`
                       type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                      type: string
                     name:
                       description: form field key — antd Form.Item `name`
                       type: string
@@ -161,6 +164,9 @@ spec:
                             type: boolean
                           label:
                             description: option label (defaults to value)
+                            type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                             type: string
                           value:
                             description: option value

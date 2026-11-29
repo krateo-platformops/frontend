@@ -32,12 +32,22 @@
               }
             },
             "ariaLabel": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "What the trigger is called for a screen reader and in its tooltip, for example \"More actions\". Required: the trigger is an icon with no visible text unless `label` is set."
             },
+            "ariaLabelKey": {
+              "type": "string",
+              "description": "the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it."
+            },
             "label": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "Optional visible text beside the trigger's ellipsis icon. Leave unset for the compact icon-only trigger."
+            },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
             },
             "placement": {
               "type": "string",

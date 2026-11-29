@@ -48,20 +48,40 @@
                 ],
                 "properties": {
                   "title": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the title of the step"
                   },
+                  "titleKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                  },
                   "eyebrow": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase"
                   },
+                  "eyebrowKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `eyebrow` is shown, so keep writing it."
+                  },
                   "description": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the description of the step"
                   },
+                  "descriptionKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
+                  },
                   "subTitle": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the subtitle of the step"
+                  },
+                  "subTitleKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it."
                   },
                   "status": {
                     "type": "string",

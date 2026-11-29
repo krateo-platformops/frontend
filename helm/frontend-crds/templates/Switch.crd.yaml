@@ -141,6 +141,9 @@ spec:
                     checkedChildren:
                       description: antd Switch `checkedChildren` (on-state label)
                       type: string
+                    checkedChildrenKey:
+                      description: the i18n message key for `checkedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `checkedChildren` is shown, so keep writing it.
+                      type: string
                     defaultChecked:
                       description: initial checked state — antd Form.Item `initialValue`
                       type: boolean
@@ -149,6 +152,9 @@ spec:
                       type: boolean
                     label:
                       description: antd Form.Item `label`
+                      type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                       type: string
                     name:
                       description: form field key — antd Form.Item `name`
@@ -161,6 +167,9 @@ spec:
                       type: string
                     unCheckedChildren:
                       description: antd Switch `unCheckedChildren` (off-state label)
+                      type: string
+                    unCheckedChildrenKey:
+                      description: the i18n message key for `unCheckedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `unCheckedChildren` is shown, so keep writing it.
                       type: string
                   required:
                     - name

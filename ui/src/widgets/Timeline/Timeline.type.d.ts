@@ -28,9 +28,17 @@ export interface Timeline {
          */
         title?: string
         /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
+        /**
          * the body of the node, e.g. the event reason and message (antd item `content`, formerly `children`)
          */
         content?: string
+        /**
+         * the i18n message key for `content`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `content` is shown, so keep writing it.
+         */
+        contentKey?: string
         /**
          * the dot colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the dot takes the primary colour
          */

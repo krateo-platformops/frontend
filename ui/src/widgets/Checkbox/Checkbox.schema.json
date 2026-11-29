@@ -32,8 +32,13 @@
               "description": "form field key \u2014 antd Form.Item `name`"
             },
             "label": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Form.Item `label`"
+            },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
             },
             "required": {
               "type": "boolean",
@@ -57,8 +62,13 @@
                 ],
                 "properties": {
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "option label (defaults to value)"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
                   "value": {
                     "type": "string",

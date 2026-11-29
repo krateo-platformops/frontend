@@ -33,8 +33,13 @@
           "type": "object",
           "properties": {
             "label": {
+              "x-krateo-translatable": true,
               "description": "optional text shown on the divider",
               "type": "string"
+            },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
             },
             "titlePlacement": {
               "description": "where the label sits (antd Divider `titlePlacement`; antd 6 renamed from `orientation`)",

@@ -154,6 +154,9 @@ spec:
                     counterLabel:
                       description: the noun the counter counts, rendered inside the same brackets (e.g. '23 blueprints'). Use it when WHAT is being counted changes — a bare '(23)' beside a filtered catalog does not say 23 of what
                       type: string
+                    counterLabelKey:
+                      description: the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it.
+                      type: string
                     items:
                       description: 'the page''s actions, rendered on ONE row on the right edge, vertically centred on the title and subtitle together (level with the title when there is no subtitle); never stacked (design rule P26). At most one should be `type: primary`'
                       items:
@@ -171,8 +174,14 @@ spec:
                         text:
                           description: the note, in plain words; an empty string draws nothing
                           type: string
+                        textKey:
+                          description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                          type: string
                         tooltip:
                           description: the longer explanation shown on hover and focus
+                          type: string
+                        tooltipKey:
+                          description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
                           type: string
                       required:
                         - text
@@ -184,8 +193,14 @@ spec:
                         hint:
                           description: one muted line under it while live, e.g. "Usually 2–3 min; longer when the model is rate-limited."
                           type: string
+                        hintKey:
+                          description: the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
+                          type: string
                         label:
                           description: what is happening, as the lead-in to the time, e.g. "Re-analysis since" or "Resolved at"
+                          type: string
+                        labelKey:
+                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                           type: string
                         live:
                           description: 'still running: show the time waited (an age, "12 minutes"), ticking, and a live mark. False or absent: a settled time only, nothing ticks'
@@ -199,6 +214,9 @@ spec:
                       type: object
                     subtitle:
                       description: 'one line of supporting context below the title. Must NOT restate the title — say it once per page. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), e.g. "Composition · ns · created {ago:2026-11-04T10:10:27Z}". Never an age computed in jq: snowplow caches the rendered text with `now` frozen.'
+                      type: string
+                    subtitleKey:
+                      description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
                       type: string
                     tags:
                       description: status pills on the title line, vertically centred with it
@@ -218,12 +236,18 @@ spec:
                           label:
                             description: 'the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss'
                             type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            type: string
                         required:
                           - label
                         type: object
                       type: array
                     title:
                       description: the page title (H1). The one required field — a page header without a title is not a page header
+                      type: string
+                    titleKey:
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                       type: string
                   required:
                     - title
