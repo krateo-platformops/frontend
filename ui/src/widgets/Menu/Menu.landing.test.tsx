@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 /**
- * Where `/` lands: the Menu follows `widgetData.home`, which sidebar-nav resolves for the viewer
- * (the declared home when they may see it, else the first page of their navigation), and keeps
- * today's first-route redirect when the field is absent or empty (an old portal, or none declared).
- * The same rule serves NavRoutesPrefetch, through `landingPath`.
+ * Where `/` lands (navModel `landingOf`, written out at Menu.schema.json items[].home): the first
+ * ALLOWED route item with `home: true`, else the first allowed route item. Allowed is the ref's
+ * (a denied ref is absent from resourcesRefs), and an item with no ref is allowed. The Menu redirects
+ * there; NavRoutesPrefetch reads the same `landing` from buildNavModel.
  */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppRoute } from '../../context/RoutesContext'
 
-import { landingPath } from './navModel'
+import { buildNavModel, type InlineNavItem } from './navModel'
 
 const navigate = vi.fn()
 const menuRoutesRef: { current: AppRoute[] } = { current: [] }
@@ -45,52 +45,72 @@ vi.stubGlobal('matchMedia', (query: string) => ({
   removeListener: vi.fn(),
 }))
 
-const routes: AppRoute[] = [
-  { path: '/compositions', resourceRefId: 'page-compositions' },
-  { path: '/dashboard', resourceRefId: 'page-dashboard' },
-]
-const items = [
-  { label: 'Compositions', order: 2, path: '/compositions' },
-  { label: 'Dashboard', order: 1, path: '/dashboard' },
-]
+const ref = (id: string) => ({ allowed: true, id, path: `/call?resource=flexes&name=${id}`, payload: {}, verb: 'GET' as const })
+const refs = (...ids: string[]) => ({ items: ids.map(ref) })
 
-const renderMenu = (home?: string) =>
-  render(<Menu resourcesRefs={{ items: [] }} uid='nav' widgetData={{ allowedResources: ['flexes'], home, items }} />)
+const comps: InlineNavItem = { label: 'Compositions', order: 2, path: '/compositions', resourceRefId: 'page-compositions' }
+const dash: InlineNavItem = { home: true, label: 'Dashboard', order: 50, path: '/dashboard', resourceRefId: 'page-dashboard' }
+const other: InlineNavItem = { home: true, label: 'Other', order: 60, path: '/other', resourceRefId: 'page-other' }
 
-beforeEach(() => {
-  navigate.mockClear()
-  menuRoutesRef.current = routes
-})
+const landingFor = (items: InlineNavItem[], ids: string[]) => buildNavModel(items, refs(...ids), 'krateo-system').landing
+
+const renderMenu = (items: InlineNavItem[], ids: string[]) => {
+  menuRoutesRef.current = buildNavModel(items, refs(...ids), 'krateo-system').routes
+  return render(<Menu resourcesRefs={refs(...ids)} uid='nav' widgetData={{ allowedResources: ['flexes'], items }} />)
+}
+
+beforeEach(() => { navigate.mockClear() })
 afterEach(cleanup)
 
-describe('the Menu redirects `/` to the home sidebar-nav resolved', () => {
-  it('the declared home, when the viewer may see it: the home, not the first route', () => {
-    renderMenu('/dashboard')
+const ALL = ['page-compositions', 'page-dashboard', 'page-other']
+
+describe('`/` opens the first allowed home, else the first allowed route (the Menu redirect)', () => {
+  it('home allowed: the home, though it sorts after another page', () => {
+    renderMenu([comps, dash], ALL)
     expect(navigate).toHaveBeenCalledWith('/dashboard')
   })
 
-  it('the declared home is not the viewer\'s: sidebar-nav resolved the first route of their navigation, and that is followed', () => {
-    renderMenu('/compositions')
+  it('home denied (its ref was dropped): the first allowed route', () => {
+    renderMenu([comps, dash], ['page-compositions'])
     expect(navigate).toHaveBeenCalledWith('/compositions')
   })
 
-  it('no home declared (empty field): today\'s behaviour, the first route', () => {
-    renderMenu('')
+  it('no home: today\'s behaviour, the first route', () => {
+    renderMenu([comps, { ...dash, home: undefined }], ALL)
     expect(navigate).toHaveBeenCalledWith('/compositions')
   })
 
-  it('an old portal, without the field: the first route', () => {
-    renderMenu(undefined)
-    expect(navigate).toHaveBeenCalledWith('/compositions')
+  it('an old portal, whose items carry no `home` at all: the first route', () => {
+    renderMenu([{ label: 'Compositions', order: 2, path: '/compositions' }, { label: 'Dashboard', order: 1, path: '/dashboard' }], [])
+    expect(navigate).toHaveBeenCalledWith('/dashboard')
+  })
+
+  it('two homes: the first in order wins', () => {
+    renderMenu([other, dash, comps], ALL)
+    expect(navigate).toHaveBeenCalledWith('/dashboard')
   })
 })
 
-describe('landingPath (NavRoutesPrefetch\'s redirect too)', () => {
-  it.each([
-    ['home set', '/dashboard', '/dashboard'],
-    ['home empty', '', '/compositions'],
-    ['home absent', undefined, '/compositions'],
-  ])('%s', (_name, home, expected) => {
-    expect(landingPath(home, routes)).toBe(expected)
+describe('landing, by rule (what NavRoutesPrefetch follows too)', () => {
+  it('two homes, the first denied: the second', () => {
+    expect(landingFor([dash, other], ['page-other'])).toBe('/other')
+  })
+
+  it('every home denied: the first allowed route, not a denied one', () => {
+    expect(landingFor([{ ...comps, order: 1 }, dash], ['page-dashboard'])).toBe('/dashboard')
+    expect(landingFor([{ ...comps, order: 1 }, { ...dash, home: undefined }, other], ['page-other'])).toBe('/other')
+  })
+
+  it('a link-only item registers no route, so it is never the landing, home or not', () => {
+    const link: InlineNavItem = { home: true, label: 'Desk', linkOnly: true, order: 1, path: '/service-desk/team-a' }
+    expect(landingFor([link, comps], ALL)).toBe('/compositions')
+  })
+
+  it('an item with no resourceRefId is allowed (no ref to gate on), a route-only one included', () => {
+    expect(landingFor([{ order: 1, path: '/search' }, comps], ['page-compositions'])).toBe('/search')
+  })
+
+  it('no route item is allowed: undefined, and the caller keeps the first route', () => {
+    expect(landingFor([comps, dash], ['unrelated'])).toBeUndefined()
   })
 })
