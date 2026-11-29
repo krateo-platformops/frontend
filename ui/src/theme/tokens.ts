@@ -486,6 +486,8 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   // controls below did not, so they sat 4px short of their neighbours or landed on fractional px.
   // Checkbox and Switch restate what they already render, so the values are ours to move.
   Checkbox: { borderRadiusSM: radius.md, controlInteractiveSize: 14 },
+  // The ColorPicker's trigger sits in a form row beside Input (32 px, radius md), so it takes the same.
+  ColorPicker: { borderRadius: radius.md, controlHeight: 32 },
   DatePicker: { borderRadius: radius.md, controlHeight: 32 },
   // T2 layout group: Divider and Flex restate what compactAlgorithm already derives (margins 16/8/4,
   // gaps 4/8/16), so the values are ours to move rather than a side effect of the algorithm.
