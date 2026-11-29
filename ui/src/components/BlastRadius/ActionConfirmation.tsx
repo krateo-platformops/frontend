@@ -12,7 +12,7 @@
  * Without a radius (a read-only action that opts into requireConfirmation) there is nothing that
  * will be sent, so there is no disclosure.
  */
-import { Alert, Collapse, Tag } from 'antd'
+import { Alert, Collapse, Tag, Typography } from 'antd'
 
 import type { BlastRadius, BlastRadiusSet } from '../../hooks/blastRadius.types'
 import type { RestActionConfirmation } from '../../types/Widget'
@@ -37,18 +37,49 @@ const AlertItemRow = ({ item }: { item: AlertItem }) => (
   </li>
 )
 
+/** How many changed values the dialog lists before it counts the rest: a long list buries the Confirm. */
+export const MAX_LISTED_CHANGES = 8
+
+/** What an empty value is called in the list. */
+export const NO_VALUE = 'none'
+
+type Change = NonNullable<RestActionConfirmation['changes']>[number]
+
+/**
+ * The values the Form filled in (`from` and `to`): one line each, old to new. An entry the Form did not
+ * fill (no `to`) is not a change anyone made, so it is not listed.
+ */
+const ChangesList = ({ changes }: { changes: readonly Change[] }) => {
+  const listed = changes.filter((change) => change.to !== undefined)
+  if (listed.length === 0) { return null }
+  const shown = listed.slice(0, MAX_LISTED_CHANGES)
+  const more = listed.length - shown.length
+
+  return (
+    <ul className={styles.changes} data-testid='action-confirmation-changes'>
+      {shown.map((change) => (
+        <li key={change.name}>
+          {change.label}: <Typography.Text type='secondary'>{change.from || NO_VALUE}</Typography.Text> → <Typography.Text strong>{change.to || NO_VALUE}</Typography.Text>
+        </li>
+      ))}
+      {more > 0 ? <li><Typography.Text type='secondary'>and {more} more</Typography.Text></li> : null}
+    </ul>
+  )
+}
+
 export interface ActionConfirmationProps {
   confirmation: RestActionConfirmation
   radius?: BlastRadius | BlastRadiusSet
 }
 
 const ActionConfirmation = ({ confirmation, radius }: ActionConfirmationProps) => {
-  const { alert, message } = confirmation
+  const { alert, changes, message } = confirmation
   const items = alert?.items ?? []
 
   return (
     <div className={styles.root} data-testid='action-confirmation'>
       {message ? <p className={styles.message}>{message}</p> : null}
+      {changes ? <ChangesList changes={changes} /> : null}
       {alert ? (
         <Alert
           data-testid='action-confirmation-alert'

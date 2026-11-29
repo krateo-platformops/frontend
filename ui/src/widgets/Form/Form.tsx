@@ -16,6 +16,7 @@ import { maskSecretPaths, omitSecretPaths, secretFieldPaths, type SecretPath } f
 import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
+import { withResolvedChanges } from './confirmationChanges'
 import { FailedFieldsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
 import { applyFieldConfig } from './fieldConfig'
@@ -536,7 +537,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // boundary excludes the user's own confirm time (a gate that can sit open for five minutes
     // would dominate the p95). Reaching antd's onFinish already means validation passed, and a
     // validation failure is correctly unmeasured: the user never waited on us.
-    await handleAction(effectiveAction, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit')
+    // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
+    // the form opened with: only the Form knows both.
+    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit')
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
