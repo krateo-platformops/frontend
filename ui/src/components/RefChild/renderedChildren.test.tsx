@@ -88,6 +88,7 @@ const CASES: Array<{ kind: string; Widget: AnyWidget; data: Record<string, unkno
   { Widget: Table as unknown as AnyWidget, data: { allowedResources: [], columns: [{ title: 'W', valueKey: 'w' }], dataSource: [widgetCell('r1'), widgetCell('r2'), widgetCell('r3')], pagination: { pageSize: 2 } }, ids: ['r1', 'r2', 'r3'], kind: 'Table', want: ['r1', 'r2'] },
   { Widget: Timeline as unknown as AnyWidget, data: { items: [{ content: 'One' }, { content: 'Two', resourceRefId: 'a' }, { content: 'Three', resourceRefId: 'b' }] }, ids: ['a', 'b'], kind: 'Timeline', want: ['a', 'b'] },
   { Widget: Layout as unknown as AnyWidget, data: { content: 'body', hasSider: true, header: 'top', sider: { header: 'logo', resourceRefId: 'nav', width: 236 } }, ids: ['body', 'logo', 'nav', 'top'], kind: 'Layout', want: ['body', 'logo', 'nav', 'top'] },
+  { Widget: Layout as unknown as AnyWidget, data: { content: 'body', effects: ['theme', 'other-effect'], hasSider: false }, ids: ['body', 'other-effect', 'theme'], kind: 'Layout', want: ['body', 'other-effect', 'theme'] },
 ]
 
 describe('renderedChildRefIds names exactly what each container mounts on first render', () => {

@@ -71,24 +71,32 @@ const childPages = (read: WidgetRead, onAnswer: (widget: Widget) => void) => asy
   return widget
 }
 
-export const prefetchChildren = (queryClient: QueryClient, widget: Widget, context: ChildReadContext): void => {
+/**
+ * Start the reads of `endpoints`, each under the key its widget's own query uses, then the reads of
+ * the children each answer draws on first render, level by level. The shared core of prefetchChildren
+ * (the endpoints are a widget's drawn children) and of a caller that knows endpoints on its own, as the
+ * shell does for its header (components/Shell/ShellStaticPrefetch).
+ */
+export const prefetchWidgets = (queryClient: QueryClient, endpoints: readonly string[], context: ChildReadContext): void => {
   // A prefetched child prefetches ITS first-render children in turn, with the same context: only the
   // page root changes the context it hands down, and the page root is never a prefetched child (the
   // route reads it). Without this the gain stopped one level down (the landing's sider Flex was
   // prefetched; its logo still waited a render).
-  const prefetch = (parent: Widget): void => {
-    if (!context.isWanted()) { return }
-    for (const endpoint of prefetchableChildEndpoints(parent, context.search)) {
-      const queryKey = widgetQueryKey(endpoint, context.childExtrasParam)
-      if (queryClient.getQueryState(queryKey)) { continue }
-      const refreshWidgetId = context.liveRefresh ? JSON.stringify(queryKey) : undefined
-      const read: WidgetRead = { extrasInBody: context.extrasInBody, extrasParam: context.childExtrasParam, refreshWidgetId, transport: context.transport, url: `${context.baseUrl}${endpoint}` }
-      const initialPageParam: { page?: number; perPage?: number } = {}
-      // The child's own retry policy (widgetRetry.ts): a child that mounts while this read is in flight
-      // joins it, and would otherwise show a backend that is not ready yet as a failure at once. Only while the page is displayed, like every other read started here.
-      const retry = (failureCount: number, error: unknown) => context.isWanted() && shouldRetryWidgetFetch(failureCount, error)
-      void queryClient.prefetchInfiniteQuery({ initialPageParam, queryFn: childPages(read, prefetch), queryKey, retry, retryDelay: widgetFetchRetryDelay })
-    }
+  const prefetchAnswer = (parent: Widget): void => { prefetchWidgets(queryClient, prefetchableChildEndpoints(parent, context.search), context) }
+  if (!context.isWanted()) { return }
+  for (const endpoint of endpoints) {
+    const queryKey = widgetQueryKey(endpoint, context.childExtrasParam)
+    if (queryClient.getQueryState(queryKey)) { continue }
+    const refreshWidgetId = context.liveRefresh ? JSON.stringify(queryKey) : undefined
+    const read: WidgetRead = { extrasInBody: context.extrasInBody, extrasParam: context.childExtrasParam, refreshWidgetId, transport: context.transport, url: `${context.baseUrl}${endpoint}` }
+    const initialPageParam: { page?: number; perPage?: number } = {}
+    // The child's own retry policy (widgetRetry.ts): a child that mounts while this read is in flight
+    // joins it, and would otherwise show a backend that is not ready yet as a failure at once. Only while the page is displayed, like every other read started here.
+    const retry = (failureCount: number, error: unknown) => context.isWanted() && shouldRetryWidgetFetch(failureCount, error)
+    void queryClient.prefetchInfiniteQuery({ initialPageParam, queryFn: childPages(read, prefetchAnswer), queryKey, retry, retryDelay: widgetFetchRetryDelay })
   }
-  prefetch(widget)
+}
+
+export const prefetchChildren = (queryClient: QueryClient, widget: Widget, context: ChildReadContext): void => {
+  prefetchWidgets(queryClient, prefetchableChildEndpoints(widget, context.search), context)
 }

@@ -23,17 +23,18 @@ import ThemeToggle from '../ThemeToggle'
 import UserMenu from '../UserMenu'
 import WidgetRenderer from '../WidgetRenderer'
 
+import { headerContextEndpoint } from './headerContextEndpoint'
 import NavRoutesPrefetch from './NavRoutesPrefetch'
 import styles from './Shell.module.css'
 import { ShellSlotsProvider } from './ShellSlots'
+import ShellStaticPrefetch from './ShellStaticPrefetch'
 
 /** The declarative `header-context` flex — the tenant label + project (= namespace) switcher. The
  * shell namespace is read from the INIT endpoint (nothing hardcoded). It sits in the header, and
  * below `md` at the top of the navigation drawer instead (R1: the phone header has no room). */
 const HeaderContext = () => {
   const { config } = useConfigContext()
-  const ns = new URLSearchParams((config?.api.INIT ?? '').split('?')[1] ?? '').get('namespace') ?? 'krateo-system'
-  const headerContext = `/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=header-context&namespace=${ns}`
+  const headerContext = headerContextEndpoint(config?.api.INIT)
   return (
     // snowplow#777: chrome is mounted ABOVE the outlet, so react-router hands it the child route's
     // params and the page's query — which header-context, tenant-chip and project-select all declare
@@ -163,6 +164,8 @@ export const ShellRoute = () => {
               <WidgetScopeProvider scope='chrome'>
                 {/* The route map, read in parallel with INIT rather than after the sider renders. */}
                 <NavRoutesPrefetch />
+                {/* The header-context, whose endpoint config alone gives, read at mount too. */}
+                <ShellStaticPrefetch />
                 <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
               </WidgetScopeProvider>
             </AgentikoShell>
