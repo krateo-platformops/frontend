@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Widget } from '../types/Widget'
 
-import { prefetchableChildEndpoints, prefetchChildren } from './prefetchChildren'
+import { prefetchableChildEndpoints, prefetchChildren, prefetchWidgets } from './prefetchChildren'
 import { recordRefreshHeaders } from './refreshSse'
 import { widgetQueryKey } from './widgetRequest'
 import { MAX_WIDGET_FETCH_RETRIES } from './widgetRetry'
@@ -133,6 +133,27 @@ describe('prefetchChildren', () => {
       ref('paged', { path: '/call?resource=x&name=paged&page=1&perPage=50' }),
     ])
     expect(prefetchableChildEndpoints(widget, new URLSearchParams())).toEqual(['/call?resource=x&name=ok'])
+  })
+
+  it('a Layout\'s effects (the Theme) are drawn on first render, so they are prefetched with its other children', () => {
+    const layout = {
+      ...flex([ref('sider'), ref('theme')], []),
+      kind: 'Layout',
+      status: { resourcesRefs: { items: [ref('sider'), ref('theme')] }, widgetData: { effects: ['theme'], hasSider: true, sider: { resourceRefId: 'sider' } } },
+    } as unknown as Widget
+    expect(prefetchableChildEndpoints(layout, new URLSearchParams()).sort()).toEqual(['/call?resource=x&name=sider', '/call?resource=x&name=theme'])
+  })
+
+  it('prefetchWidgets reads endpoints known without a parent, under the key their own query uses, and their children', async () => {
+    const { context, queryClient } = setup()
+    const nested = flex([ref('leaf')])
+    const fetch = vi.fn((url: string) => {
+      const name = new URL(url).searchParams.get('name')
+      return Promise.resolve(new Response(JSON.stringify(name === 'header' ? nested : { kind: 'Paragraph', metadata: { name } }), { headers: { 'content-type': 'application/json' }, status: 200 }))
+    })
+    prefetchWidgets(queryClient, ['/call?resource=x&name=header'], { ...context, transport: { fetch, onUnauthorized: vi.fn() } })
+    await vi.waitFor(() => { expect(fetch.mock.calls.map(([url]) => new URL(url).searchParams.get('name'))).toEqual(['header', 'leaf']) })
+    expect(queryClient.getQueryState(widgetQueryKey('/call?resource=x&name=header', '{"q":"x"}'))).toBeDefined()
   })
 
   it('reads nothing for a child it does not draw, or a kind that is not a container', () => {

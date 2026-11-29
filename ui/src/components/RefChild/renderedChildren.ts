@@ -8,7 +8,8 @@
  *   Col, Flex, Row   items
  *   Collapse the panels open on first render (collapsePanels.openByDefault)
  *   Layout   header, content, footer, the sider's body and its expanded header (collapsedHeader
- *            replaces it only once collapsed, which is not known before render)
+ *            replaces it only once collapsed, which is not known before render), and its `effects`
+ *            (always mounted, in a hidden host: the Theme)
  *   Table    the `widget` cells of the rows on its first page; NOTHING in virtual mode, which draws
  *            only the rows in view
  *   Tabs     the active pane: the item `?tab=` names (by label, case-insensitive), else the first
@@ -48,7 +49,8 @@ const collapse = (data: Data): string[] => {
 
 const layout = (data: Data): string[] => {
   const sider = asRecord(data.sider)
-  return [...refId(data.header), ...refId(data.content), ...refId(data.footer), ...refId(sider?.resourceRefId), ...refId(sider?.header)]
+  const effects = Array.isArray(data.effects) ? data.effects.flatMap((effect) => refId(effect)) : []
+  return [...refId(data.header), ...refId(data.content), ...refId(data.footer), ...refId(sider?.resourceRefId), ...refId(sider?.header), ...effects]
 }
 
 const table = (data: Data): string[] => {
