@@ -24,10 +24,6 @@ export interface Menu {
        */
       theme?: 'light' | 'dark'
       /**
-       * route path the app opens at `/`: the landing page, already resolved for the viewer by whatever builds the navigation (the page the portal declares as home when the viewer may see it, else the first page of their navigation). The browser follows it as it is. Absent or empty, `/` opens the first route, in `order`.
-       */
-      home?: string
-      /**
        * the list of resources that are allowed to be children of this widget or referenced by it
        */
       allowedResources: string[]
@@ -63,6 +59,10 @@ export interface Menu {
          * the namespace the page lives in, used when its address comes from the flexes/page-<slug> convention; omit for the portal's own namespace. A resourceRefId that resolved wins over it
          */
         namespace?: string
+        /**
+         * the page `/` opens, when it is allowed to the viewer (a page's krateo.io/nav-home). THE LANDING RULE, over this one resolved Menu: take the items that register a route (a `path`, and not `linkOnly`) in `order` (a stable sort, as the routes are registered), and call one ALLOWED when it has no resourceRefId, or its resourceRefId names a ref that is present in the resolved resourcesRefs (a ref snowplow answered `allowed: false` is dropped before the Menu sees it), or snowplow reported the ref failed (`failedRefs`: not checked, so not denied); and when no ref was checked or denied at all, every item is allowed. `/` opens the first allowed item with `home: true`; if there is none, the first allowed route item; if no route item is allowed, the first route item. Label-less (route-only) items count like any other route item. Several items with `home: true` are not an error: the first in order wins
+         */
+        home?: boolean
         /**
          * the entry is a link to a path another entry's route serves (a page's krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId
          */
