@@ -43,12 +43,22 @@
               "type": "string"
             },
             "title": {
+              "x-krateo-translatable": true,
               "description": "the result title",
               "type": "string"
             },
+            "titleKey": {
+              "type": "string",
+              "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+            },
             "subTitle": {
+              "x-krateo-translatable": true,
               "description": "the result detail text",
               "type": "string"
+            },
+            "subTitleKey": {
+              "type": "string",
+              "description": "the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it."
             }
           },
           "description": "The properties Result renders. Where Result wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them."

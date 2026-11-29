@@ -33,6 +33,10 @@ export interface Image {
        */
       alt?: string
       /**
+       * the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it.
+       */
+      altKey?: string
+      /**
        * image width in px (number) or any CSS length (string) — antd Image `width`
        */
       width?: number | string
@@ -101,6 +105,10 @@ export interface Image {
        * native title tooltip (native img `title`)
        */
       title?: string
+      /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
     }
     /**
      * Per-field overrides evaluated against the apiRef response, so one authored widget can render live cluster data. Each entry replaces one value inside widgetData.

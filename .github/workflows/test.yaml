@@ -48,6 +48,12 @@ jobs:
       # Nothing checked that, and seven drifted: hand-edited, or left behind when a schema gained a
       # field. This regenerates in memory and fails, naming the file, when a committed type file
       # differs from its schema's output.
+      # Every field a schema marks `x-krateo-translatable` has its generated `<field>Key` sibling
+      # (issue #317). A field marked without regenerating fails here, naming it, rather than reaching
+      # a CRD that does not declare the key (the apiserver would prune it, silently).
+      - name: Translatable fields have their key siblings
+        run: npx tsx scripts/sync-translation-keys.ts --check
+
       - name: Widget types in step with the schemas
         run: npx tsx scripts/generate-types.ts --check
 

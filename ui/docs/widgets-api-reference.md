@@ -24,17 +24,22 @@ Alert displays an inline contextual message
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | title | yes | the alert title. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | description | no | the alert detail text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
+| descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | type | no | the alert severity | `success` \| `info` \| `warning` \| `error` |
 | showIcon | no | whether to show the severity icon | boolean |
 | banner | no | render as a full-width banner | boolean |
 | closable | no | whether the alert can be dismissed | boolean |
 | tag | no | a short reason drawn beside the title as a tag in the alert's own type colour, for example `CrashLoopBackOff`. Omit it for no tag. | string |
+| tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | details | no | the full message, folded inside the alert under a collapsed "Details" disclosure; plain text, line breaks kept. Omit it for no disclosure. | string |
+| detailsKey | no | the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it. | string |
 | rows | no | short lines drawn inside the alert's box under the description, as a compact list, one per entry; plain text. The widget has no length limit of its own, the page decides how many to send. Omit it for no list. | array |
 | rowsMonospace | no | draw the rows in the monospace font, for paths, keys and other identifiers. Default false. | boolean |
 | rowsFold | no | fold the rows under a disclosure button with this label instead of drawing them straight away. Omit it and the rows are always shown, with no disclosure. The page decides when to fold; the widget has no threshold. | object |
 | rowsFold.label | yes | the disclosure button's text, for example `Show the 14 fields` | string |
+| rowsFold.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | rowsFold.open | no | whether the rows start expanded. Default false. | boolean |
 
 
@@ -52,6 +57,7 @@ Badge shows a small count or status dot
 |----------|----------|-------------|------|
 | count | no | the number shown in the badge | integer |
 | text | no | the text shown next to a status dot | string |
+| textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | status | no | the status style | `success` \| `processing` \| `default` \| `error` \| `warning` |
 | showZero | no | whether to show the badge when count is zero | boolean |
 | dot | no | render a dot instead of a count | boolean |
@@ -80,6 +86,7 @@ BarChart wraps the @ant-design/charts Column component (AntV G2 — vertical bar
 | group | no | group series side-by-side at each x value (G2 `group`) | boolean |
 | legend | no | show the legend; false hides it (G2 `legend`) | boolean |
 | title | no | chart title (G2 `title`) | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | height | no | fixed height in px (G2 `height`); omit to autofit | integer |
 | scale | no | G2 per-channel scale config (G2 `scale`), e.g. {"y":{"zero":true,"nice":true,"domainMin":0,"domainMax":3,"tickCount":4}}. domainMax is the top of the axis as written: a value above it is drawn past the top of the plot, so set it from the data (at or above the largest value), e.g. in the widgetDataTemplate. | object |
 | axis | no | G2 per-channel axis config (G2 `axis`), e.g. {"x":{"tickCount":6},"y":{"tickCount":4}} | object |
@@ -104,6 +111,7 @@ Breadcrumb wraps the Ant Design Breadcrumb component: an ordered list of crumbs,
 |----------|----------|-------------|------|
 | items | yes | antd Breadcrumb `items` | array |
 | items[].title | yes | crumb label (antd Breadcrumb ItemType.title) | string |
+| items[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | items[].href | no | optional link target (antd Breadcrumb ItemType.href) | string |
 | separator | no | antd Breadcrumb `separator` (default "/") | string |
 
@@ -127,16 +135,22 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
+| actions.rest[].confirmation.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.message | yes | one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform." | string |
+| actions.rest[].confirmation.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert | no | an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say. | object |
 | actions.rest[].confirmation.alert.type | yes | the Alert's type: warning (amber), info or error | `warning` \| `info` \| `error` |
 | actions.rest[].confirmation.alert.message | yes | the Alert's text, e.g. "1 composition was created from it." | string |
+| actions.rest[].confirmation.alert.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert.items | no | the objects the Alert is about, one line each under its text | array |
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.alert.items[].tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
+| actions.rest[].confirmation.okLabelKey | no | the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it. | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
+| actions.rest[].errorMessageKey | no | the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it. | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
 | actions.rest[].ops | no | ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's) | array |
 | actions.rest[].ops[].resourceRefId | yes | the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base | string |
@@ -145,6 +159,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
+| actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -152,6 +167,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].onEventNavigateTo.timeout | no | the timeout in seconds to wait for the event | integer |
 | actions.rest[].onEventNavigateTo.reloadRoutes | no | Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens. | boolean |
 | actions.rest[].onEventNavigateTo.loadingMessage | no | message to display while waiting for the event | string |
+| actions.rest[].onEventNavigateTo.loadingMessageKey | no | the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it. | string |
 | actions.rest[].type | yes | type of action to execute | `rest` |
 | actions.rest[].headers | yes | array of headers as strings, format 'key: value' | array |
 | actions.rest[].payload | no | static payload sent with the request | object |
@@ -175,6 +191,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.openDrawer[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openDrawer[].size | no | drawer size to be displayed | `default` \| `large` |
 | actions.openDrawer[].title | no | title shown in the drawer header | string |
+| actions.openDrawer[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openDrawer[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openDrawer[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal | no | actions to open modal dialog components | array |
@@ -183,6 +200,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.openModal[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
 | actions.openModal[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openModal[].title | no | title shown in the modal header | string |
+| actions.openModal[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openModal[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openModal[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal[].customWidth | no | the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property | string |
@@ -195,7 +213,9 @@ Button represents an interactive component which, when clicked, triggers a speci
 | block | no | antd Button block (full width) | boolean |
 | ghost | no | antd Button ghost | boolean |
 | label | no | the label of the button | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | ariaLabel | no | WCAG accessible name for icon-only buttons (no visible label). When the button renders only an icon, the browser needs a text alternative for screen readers. Provide a short human-readable description (e.g. "Delete", "Refresh"). Falls back to the action id when omitted. | string |
+| ariaLabelKey | no | the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it. | string |
 | icon | no | the icon of the button (font awesome icon name eg: `fa-inbox`) | string |
 | iconColor | no | palette color name (e.g. green / orange / red / cyan) applied to the icon independently of the button color — e.g. a leading fa-circle status dot on a filter chip | string |
 | shape | no | the shape of the button | `default` \| `circle` \| `round` |
@@ -246,12 +266,14 @@ Card is a container to display information
 | clickActionId | no | the id of the action to be executed when the panel is clicked | string |
 | cover | no | resourceRefId of a widget rendered as the antd Card cover | string |
 | extra | no | antd Card extra — content shown top-right of the card header (renamed from `headerRight`). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
+| extraKey | no | the i18n message key for `extra`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `extra` is shown, so keep writing it. | string |
 | extraRefId | no | resourceRefId of a widget (e.g. a Button) rendered top-right of the card header — a real, independently-actioned slot with its own icon/size/navigation, distinct from the plain-text `extra`. Mirrors the `cover`/`footer` widget slots; renders a nested WidgetRenderer, so it does NOT make the whole card the click target the way `extra` + `clickActionId` does. | string |
 | extraStatus | no | colour token: antd Badge status for `extraVariant: badge`; antd Tag color for `extraVariant: tag` | `success` \| `processing` \| `warning` \| `error` \| `default` \| `green` \| `gold` \| `red` \| `blue` \| `violet` |
 | extraVariant | no | how `extra` renders top-right: `text` (default, plain), `badge` (glow dot + uppercase mono, for CONVERGED/DRIFT/DEGRADED), or `tag` (soft antd Tag pill — for Up to date / status labels) | `text` \| `badge` \| `tag` |
 | footer | no | footer section of the panel containing additional items | array |
 | footer[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented, usually a widget | string |
 | headerLeft | no | optional text to be displayed under the title, on the left side of the Card | string |
+| headerLeftKey | no | the i18n message key for `headerLeft`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `headerLeft` is shown, so keep writing it. | string |
 | icon | no | icon displayed in the panel header | object |
 | icon.name | yes | name of the icon to display (font awesome icon name eg: `fa-inbox`) | string |
 | icon.color | no | color of the icon | string |
@@ -260,13 +282,16 @@ Card is a container to display information
 | legend | no | optional legend key shown top-right of the card header (e.g. the reconciliation-rail actual/drift/target swatches): each item is a small colour swatch + label | array |
 | legend[].color | yes | swatch colour (palette name, e.g. cyan / magenta / amber) | string |
 | legend[].label | yes | swatch label (e.g. actual / drift / target) | string |
+| legend[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | live | no | show a pulsing "Live" badge next to the card title (for cards backed by a live/SSE feed) | boolean |
 | maxWidth | no | the widest the card grows, in pixels; it fills its container up to that width. Absent: it fills its container | integer |
 | size | no | antd Card size | `default` \| `small` |
 | tags | no | list of string tags to be displayed in the footer | array |
 | title | no | text to be displayed as the panel title | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | titleVariant | no | how the panel title is rendered. 'heading' (default) = readable card heading (marketplace tiles, detail headers). 'eyebrow' = small mono uppercase letter-spaced muted caption (flight-deck section/panel labels). | `heading` \| `eyebrow` |
 | tooltip | no | optional tooltip text shown on the top right side of the card to provide additional context | string |
+| tooltipKey | no | the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it. | string |
 | variant | no | antd Card variant | `outlined` \| `borderless` |
 | watch | no | live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget. | array |
 | watch[].apiVersion | yes | group/version, e.g. composition.krateo.io/v1alpha1 | string |
@@ -280,16 +305,22 @@ Card is a container to display information
 | widgetActions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | widgetActions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | widgetActions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
+| widgetActions.rest[].confirmation.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | widgetActions.rest[].confirmation.message | yes | one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform." | string |
+| widgetActions.rest[].confirmation.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | widgetActions.rest[].confirmation.alert | no | an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say. | object |
 | widgetActions.rest[].confirmation.alert.type | yes | the Alert's type: warning (amber), info or error | `warning` \| `info` \| `error` |
 | widgetActions.rest[].confirmation.alert.message | yes | the Alert's text, e.g. "1 composition was created from it." | string |
+| widgetActions.rest[].confirmation.alert.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | widgetActions.rest[].confirmation.alert.items | no | the objects the Alert is about, one line each under its text | array |
 | widgetActions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | widgetActions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | widgetActions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| widgetActions.rest[].confirmation.alert.items[].tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | widgetActions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
+| widgetActions.rest[].confirmation.okLabelKey | no | the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it. | string |
 | widgetActions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
+| widgetActions.rest[].errorMessageKey | no | the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it. | string |
 | widgetActions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
 | widgetActions.rest[].ops | no | ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's) | array |
 | widgetActions.rest[].ops[].resourceRefId | yes | the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base | string |
@@ -298,6 +329,7 @@ Card is a container to display information
 | widgetActions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
 | widgetActions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | widgetActions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
+| widgetActions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | widgetActions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | widgetActions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | widgetActions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -305,6 +337,7 @@ Card is a container to display information
 | widgetActions.rest[].onEventNavigateTo.timeout | no | the timeout in seconds to wait for the event | integer |
 | widgetActions.rest[].onEventNavigateTo.reloadRoutes | no | Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens. | boolean |
 | widgetActions.rest[].onEventNavigateTo.loadingMessage | no | message to display while waiting for the event | string |
+| widgetActions.rest[].onEventNavigateTo.loadingMessageKey | no | the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it. | string |
 | widgetActions.rest[].type | yes | type of action to execute | `rest` |
 | widgetActions.rest[].headers | yes | array of headers as strings, format 'key: value' | array |
 | widgetActions.rest[].payload | no | static payload sent with the request | object |
@@ -328,6 +361,7 @@ Card is a container to display information
 | widgetActions.openDrawer[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | widgetActions.openDrawer[].size | no | drawer size to be displayed | `default` \| `large` |
 | widgetActions.openDrawer[].title | no | title shown in the drawer header | string |
+| widgetActions.openDrawer[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | widgetActions.openDrawer[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | widgetActions.openDrawer[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | widgetActions.openModal | no | actions to open modal dialog components | array |
@@ -336,6 +370,7 @@ Card is a container to display information
 | widgetActions.openModal[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
 | widgetActions.openModal[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | widgetActions.openModal[].title | no | title shown in the modal header | string |
+| widgetActions.openModal[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | widgetActions.openModal[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | widgetActions.openModal[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | widgetActions.openModal[].customWidth | no | the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property | string |
@@ -356,10 +391,12 @@ Checkbox is a form-control widget wrapping Ant Design Checkbox.Group (multi-sele
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule | boolean |
 | defaultValue | no | initially-checked values — antd Form.Item `initialValue` | array |
 | options | yes | antd Checkbox.Group `options` | array |
 | options[].label | no | option label (defaults to value) | string |
+| options[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | options[].value | yes | option value | string |
 | options[].disabled | no | antd option `disabled` | boolean |
 | disabled | no | antd Checkbox.Group `disabled` | boolean |
@@ -408,14 +445,17 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | items | yes | antd Collapse `items`: the panels, in order. | array |
 | items[].key | no | antd Collapse item `key`: unique among the panels; what defaultActiveKey names. Absent, the panel's resourceRefId, else its position ("0", "1", ...). | string |
 | items[].label | no | antd Collapse item `label`: the panel's title. Absent, the header shows only the count and extra (a panel dropped into a Collapse in the Page Builder starts that way, before it is given a title). | string |
+| items[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | items[].count | no | how many items the panel holds, drawn as a count badge after the title and read as part of the header's accessible name. Absent, no badge. | integer |
 | items[].status | no | exception-only tint for the count badge (antd Tag status colours): `error` for a panel that holds something broken, `warning` for one that needs attention. Absent, the badge is neutral, as a healthy panel's should be. A panel with a status is also open by default when defaultActiveKey is absent. | `error` \| `warning` |
 | items[].extra | no | antd Collapse item `extra`: muted header meta drawn at the header's end, e.g. "12 alerts, largest first". | string |
+| items[].extraKey | no | the i18n message key for `extra`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `extra` is shown, so keep writing it. | string |
 | items[].collapsible | no | antd Collapse item `collapsible`: what toggles the panel (the whole header by default). | `header` \| `icon` \| `disabled` |
 | items[].resourceRefId | no | a STATIC body: the child widget to render in the panel, matching an `id` in spec.resourcesRefs. It is fetched the first time the panel opens. Takes precedence over dataSource. | string |
 | items[].dataSource | no | a DATA body: the panel's items, each rendered through widgetData.itemTemplate exactly as a Listy row (or card, chip, statistic) is. | array |
 | items[].cap | no | draw only the first `cap` items of dataSource. With cap set, the footer is drawn only when dataSource holds more than cap items; without it, the footer is drawn whenever it is set (a list capped server-side). | integer |
 | items[].footer | no | text under the panel's dataSource body, e.g. "See all 37 →" (antd List footer). | string |
+| items[].footerKey | no | the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it. | string |
 | items[].footerNavigateTo | no | in-app route the footer opens (e.g. the table view filtered to this group); when set the footer renders as a link. | string |
 | defaultActiveKey | no | antd Collapse `defaultActiveKey`: the keys of the panels open on first render. Absent, every panel with a `status` starts open and the rest start folded (exception groups open, settled ones folded). | array |
 | accordion | no | antd Collapse `accordion`: at most one panel open at a time. | boolean |
@@ -429,6 +469,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | itemTemplate.subSecondaryText | no | {dot.path} to the line beneath the secondary text. | string |
 | itemTemplate.description | no | longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description) | string |
 | itemTemplate.cardCta | no | card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button) | string |
+| itemTemplate.cardCtaKey | no | the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it. | string |
 | itemTemplate.icon | no | {dot.path} to an icon name, or a literal name, shown at the row leading edge. | string |
 | itemTemplate.iconVariant | no | leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo) | `avatar` \| `tile` \| `dot` |
 | itemTemplate.rowVariant | no | row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: connector + status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item's active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name "Remove filter: <primaryText>", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows) | `default` \| `tree` \| `card` \| `chip` \| `statistic` |
@@ -461,6 +502,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | itemTemplate.rowActions | no | per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from widgetData.actions and is fired with the row's data as the action payload (customPayload). Distinct from navigateTo (whole-row click). | array |
 | itemTemplate.rowActions[].actionId | yes | id of an action defined in widgetData.actions to fire when this menu item is clicked | string |
 | itemTemplate.rowActions[].label | yes | menu item label | string |
+| itemTemplate.rowActions[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | itemTemplate.rowActions[].icon | no | optional Font Awesome icon name for the menu item | string |
 | itemTemplate.rowActions[].danger | no | render the menu item in a destructive (red) style | boolean |
 | itemTemplate.rowActions[].type | no | the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu. | `primary` \| `default` |
@@ -481,16 +523,22 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
+| actions.rest[].confirmation.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.message | yes | one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform." | string |
+| actions.rest[].confirmation.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert | no | an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say. | object |
 | actions.rest[].confirmation.alert.type | yes | the Alert's type: warning (amber), info or error | `warning` \| `info` \| `error` |
 | actions.rest[].confirmation.alert.message | yes | the Alert's text, e.g. "1 composition was created from it." | string |
+| actions.rest[].confirmation.alert.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert.items | no | the objects the Alert is about, one line each under its text | array |
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.alert.items[].tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
+| actions.rest[].confirmation.okLabelKey | no | the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it. | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
+| actions.rest[].errorMessageKey | no | the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it. | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
 | actions.rest[].ops | no | ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's) | array |
 | actions.rest[].ops[].resourceRefId | yes | the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base | string |
@@ -499,6 +547,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
+| actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -506,6 +555,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].onEventNavigateTo.timeout | no | the timeout in seconds to wait for the event | integer |
 | actions.rest[].onEventNavigateTo.reloadRoutes | no | Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens. | boolean |
 | actions.rest[].onEventNavigateTo.loadingMessage | no | message to display while waiting for the event | string |
+| actions.rest[].onEventNavigateTo.loadingMessageKey | no | the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it. | string |
 | actions.rest[].type | yes | type of action to execute | `rest` |
 | actions.rest[].headers | yes | array of headers as strings, format 'key: value' | array |
 | actions.rest[].payload | no | static payload sent with the request | object |
@@ -529,6 +579,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.openDrawer[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openDrawer[].size | no | drawer size to be displayed | `default` \| `large` |
 | actions.openDrawer[].title | no | title shown in the drawer header | string |
+| actions.openDrawer[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openDrawer[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openDrawer[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal | no | actions to open modal dialog components | array |
@@ -537,6 +588,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.openModal[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
 | actions.openModal[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openModal[].title | no | title shown in the modal header | string |
+| actions.openModal[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openModal[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openModal[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal[].customWidth | no | the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property | string |
@@ -557,9 +609,11 @@ DatePicker is a form-control widget wrapping Ant Design DatePicker. It renders i
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule | boolean |
 | defaultValue | no | initial date as an ISO string (parsed via Day.js into Form.Item `initialValue`) | string |
 | placeholder | no | antd DatePicker `placeholder` | string |
+| placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
 | picker | no | antd DatePicker `picker` | `date` \| `week` \| `month` \| `quarter` \| `year` |
 | format | no | antd DatePicker `format` (display format) | string |
 | size | no | antd DatePicker `size` | `small` \| `middle` \| `large` |
@@ -584,11 +638,14 @@ Descriptions displays multiple read-only label/value pairs in a definition list 
 | items[].format | no | when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came. | `age` \| `ago` \| `moment` \| `date` |
 | items[].href | no | makes the value a link: a page of this app (`/blueprints/ns/name`) opens through the router in the same tab; anything else opens in a new tab | string |
 | items[].label | yes | the label of the item | string |
+| items[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | items[].section | no | (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section | string |
+| items[].sectionKey | no | the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it. | string |
 | items[].span | no | how many columns this item spans (antd Descriptions item `span`) | integer |
 | items[].value | yes | the value of the item (rendered as the antd Descriptions item children) | string |
 | size | no | the size of the description list | `default` \| `middle` \| `small` |
 | title | no | the title displayed above the description list | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | variant | no | rendering style. 'default' = antd Descriptions definition list; 'form' = read-only mirror of the create Form's property layout — each item a connector-rail field (bold label above a mono value), grouped into sections by the item's `section` (nested objects each become a labelled section) | `default` \| `form` |
 
 
@@ -605,6 +662,7 @@ Divider separates content with a horizontal rule and optional label
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | label | no | optional text shown on the divider | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | titlePlacement | no | where the label sits (antd Divider `titlePlacement`; antd 6 renamed from `orientation`) | `left` \| `right` \| `center` |
 | dashed | no | render a dashed line | boolean |
 | plain | no | render the label in a plain (non-bold) style | boolean |
@@ -624,7 +682,9 @@ name of the k8s Custom Resource
 |----------|----------|-------------|------|
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | ariaLabel | yes | What the trigger is called for a screen reader and in its tooltip, for example "More actions". Required: the trigger is an icon with no visible text unless `label` is set. | string |
+| ariaLabelKey | no | the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it. | string |
 | label | no | Optional visible text beside the trigger's ellipsis icon. Leave unset for the compact icon-only trigger. | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | placement | no | Where the menu opens relative to the trigger (antd Dropdown placement). Default `bottomRight`. | `bottomLeft` \| `bottomRight` \| `topLeft` \| `topRight` |
 | items | yes | The Button widgets the menu holds, in order. Each is rendered as the real Button widget, so its action, confirmation and permission behaviour are unchanged. | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
@@ -665,6 +725,7 @@ name of the k8s Custom Resource
 | wrap | no | antd Flex wrap | boolean |
 | role | no | ARIA role of the Flex element (antd Flex renders a div and passes it through). `search` makes a filter bar a search landmark, `region` a named section, `group` and `toolbar` a set of related controls, and `status` a polite live region, for a result count that should be announced when it changes. Absent, the Flex has no role. | `group` \| `region` \| `search` \| `status` \| `toolbar` |
 | ariaLabel | no | accessible name of the Flex element (`aria-label`), e.g. "Filter incidents". A `search` or `region` landmark needs one to be told apart from the page's others. | string |
+| ariaLabelKey | no | the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it. | string |
 | items | yes | the child widgets rendered inside the Flex | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
 
@@ -684,6 +745,7 @@ FlowChart represents a Kubernetes composition as a directed graph. Each node rep
 | data | yes | list of kubernetes resources and their relationships to render as nodes in the flow chart | array |
 | data[].date | no | optional date value to be shown in the node, formatted as ISO 8601 string | string |
 | data[].detail | no | architecture variant: the one line under the name, such as the readiness field and its value, a count, or what the node waits for | string |
+| data[].detailKey | no | the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it. | string |
 | data[].exception | no | architecture variant: the one marker a node carries, and only when something needs attention | object |
 | data[].exception.label | yes | the Kubernetes condition that is not true | `NotReady` \| `NotSynced` |
 | data[].exception.reason | no | the condition's reason | string |
@@ -692,10 +754,12 @@ FlowChart represents a Kubernetes composition as a directed graph. Each node rep
 | data[].icon.name | no | FontAwesome icon class name (e.g. 'fa-check') | string |
 | data[].icon.color | no | CSS color value for the icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | data[].icon.message | no | optional tooltip message displayed on hover | string |
+| data[].icon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].statusIcon | no | custom status icon displayed alongside resource info | object |
 | data[].statusIcon.name | no | FontAwesome icon class name representing status | string |
 | data[].statusIcon.color | no | CSS color value for the status icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | data[].statusIcon.message | no | optional tooltip message describing the status | string |
+| data[].statusIcon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].kind | yes | kubernetes resource type (e.g. Deployment, Service) | string |
 | data[].name | yes | name of the resource | string |
 | data[].names | no | architecture variant: every object this node stands for, by its FULL name. The node's `name` is a DISPLAY string (the composition's own prefix elided, a range written first … last), so before this field the full name existed nowhere the browser could reach and the hover tooltip could only repeat the short form. Presentation belongs to the renderer: this carries the data. Absent on a chart rendered before portal 1.8.74, where `name` is all there is. | array |
@@ -706,10 +770,12 @@ FlowChart represents a Kubernetes composition as a directed graph. Each node rep
 | data[].parentRefs[].icon.name | no | FontAwesome icon class name | string |
 | data[].parentRefs[].icon.color | no | CSS color value for the icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | data[].parentRefs[].icon.message | no | optional tooltip message | string |
+| data[].parentRefs[].icon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].parentRefs[].statusIcon | no | custom status icon for the parent resource | object |
 | data[].parentRefs[].statusIcon.name | no | FontAwesome icon class name | string |
 | data[].parentRefs[].statusIcon.color | no | CSS color value for the status icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | data[].parentRefs[].statusIcon.message | no | optional tooltip message | string |
+| data[].parentRefs[].statusIcon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].parentRefs[].kind | no | resource type of the parent | string |
 | data[].parentRefs[].name | no | name of the parent resource | string |
 | data[].parentRefs[].namespace | no | namespace of the parent resource | string |
@@ -745,16 +811,22 @@ name of the k8s Custom Resource
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
+| actions.rest[].confirmation.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.message | yes | one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform." | string |
+| actions.rest[].confirmation.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert | no | an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say. | object |
 | actions.rest[].confirmation.alert.type | yes | the Alert's type: warning (amber), info or error | `warning` \| `info` \| `error` |
 | actions.rest[].confirmation.alert.message | yes | the Alert's text, e.g. "1 composition was created from it." | string |
+| actions.rest[].confirmation.alert.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert.items | no | the objects the Alert is about, one line each under its text | array |
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.alert.items[].tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
+| actions.rest[].confirmation.okLabelKey | no | the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it. | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
+| actions.rest[].errorMessageKey | no | the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it. | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
 | actions.rest[].ops | no | ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's) | array |
 | actions.rest[].ops[].resourceRefId | yes | the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base | string |
@@ -763,6 +835,7 @@ name of the k8s Custom Resource
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
+| actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -770,6 +843,7 @@ name of the k8s Custom Resource
 | actions.rest[].onEventNavigateTo.timeout | no | the timeout in seconds to wait for the event | integer |
 | actions.rest[].onEventNavigateTo.reloadRoutes | no | Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens. | boolean |
 | actions.rest[].onEventNavigateTo.loadingMessage | no | message to display while waiting for the event | string |
+| actions.rest[].onEventNavigateTo.loadingMessageKey | no | the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it. | string |
 | actions.rest[].type | yes | type of action to execute | `rest` |
 | actions.rest[].headers | yes | array of headers as strings, format 'key: value' | array |
 | actions.rest[].payload | no | static payload sent with the request | object |
@@ -793,6 +867,7 @@ name of the k8s Custom Resource
 | actions.openDrawer[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openDrawer[].size | no | drawer size to be displayed | `default` \| `large` |
 | actions.openDrawer[].title | no | title shown in the drawer header | string |
+| actions.openDrawer[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openDrawer[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openDrawer[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal | no | actions to open modal dialog components | array |
@@ -801,6 +876,7 @@ name of the k8s Custom Resource
 | actions.openModal[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
 | actions.openModal[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openModal[].title | no | title shown in the modal header | string |
+| actions.openModal[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openModal[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openModal[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal[].customWidth | no | the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property | string |
@@ -817,27 +893,34 @@ name of the k8s Custom Resource
 | buttonConfig | no | custom labels and icons for form buttons | object |
 | buttonConfig.primary | no | primary button configuration | object |
 | buttonConfig.primary.label | no | text label for primary button | string |
+| buttonConfig.primary.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | buttonConfig.primary.icon | no | icon name for primary button | string |
 | buttonConfig.primary.block | no | when true, the primary button spans the whole action bar (antd Button `block`), with any other button stacked above it | boolean |
 | buttonConfig.primary.size | no | antd Button `size` of the primary button | `small` \| `middle` \| `large` |
 | buttonConfig.secondary | no | secondary button configuration | object |
 | buttonConfig.secondary.label | no | text label for secondary button | string |
+| buttonConfig.secondary.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | buttonConfig.secondary.icon | no | icon name for secondary button | string |
 | buttonConfig.secondary.navigateTo | no | when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form | string |
 | buttonConfig.secondary.hidden | no | when true, the secondary button (Reset, or the Cancel of `navigateTo`) is not shown | boolean |
 | buttonConfig.draft | no | draft button configuration — only rendered when widgetData.draftActionId is also set; clicking it persists the current (un-validated) field values via that action | object |
 | buttonConfig.draft.label | no | text label for draft button | string |
+| buttonConfig.draft.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | buttonConfig.draft.icon | no | icon name for draft button | string |
 | buttonConfig.review | no | Configure-step button label when reviewBeforeSubmit is set (the button that opens the in-place Review; default 'Review →') | object |
 | buttonConfig.review.label | no | text label for the Review button | string |
+| buttonConfig.review.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | buttonConfig.reviewBack | no | Review-step back button label when reviewBeforeSubmit is set (returns to editing; default '← Back to edit') | object |
 | buttonConfig.reviewBack.label | no | text label for the back-to-edit button | string |
+| buttonConfig.reviewBack.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | checkboxes | no | boolean fields drawn as a Checkbox whose text is the field's label (its schema `title`, else its key), where a boolean is otherwise a Switch. The label is plain text; one phrase of it can be a link. A REQUIRED checkbox must be ticked to submit | array |
 | checkboxes[].name | yes | the dotted path of a boolean field; an entry naming any other field is ignored | string |
 | checkboxes[].link | no | one link in the label: the first occurrence of `text` in the label becomes a link to `href`, opened in a new tab (when `text` is not in the label, the link follows it) | object |
 | checkboxes[].link.text | yes | the phrase of the label that is the link | string |
+| checkboxes[].link.textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | checkboxes[].link.href | yes | an http(s) or mailto URL, or a path on the portal (`/…`), with no whitespace or control characters; any other is not drawn as a link | string |
 | checkboxes[].requiredMessage | no | the message under a required checkbox left unticked | string |
+| checkboxes[].requiredMessageKey | no | the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it. | string |
 | checkboxes[].hideOptionalMark | no | `true`: no "(optional)" after this checkbox when it is optional and the form has `requiredMark: optional` — for a box whose sentence already says it is a choice. A required checkbox is unaffected | boolean |
 | dependencies | no | Configuration for the form fields who are dependent from other form fields. The field options are set via an API call made using a RESTAction which sould be defined below. The RESTActions shuold contain a `status` field, which is an array of object with the `{ label, value }` format.  | array |
 | dependencies[].dependsOn | yes | the field on which this field depends on | object |
@@ -862,6 +945,7 @@ name of the k8s Custom Resource
 | displayingDependencies[].dependsOn.value.arrayValue | no | Value if type = array | array |
 | displayingDependencies[].dependsOn.value.optionValue | no | Value if type = option: includes a single value or a { label, value } object | object |
 | displayingDependencies[].dependsOn.value.optionValue.label | no | Label of the option | string |
+| displayingDependencies[].dependsOn.value.optionValue.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | displayingDependencies[].dependsOn.value.optionValue.value | yes | Value of the option. A number or a boolean is compared with type integer or boolean. | string |
 | draftActionId | no | optional id of an action fired by a 'Save draft' button that captures the CURRENT field values WITHOUT running form validation (so an incomplete form can be persisted). Pair with buttonConfig.draft to show the button. | string |
 | fieldChecks | no | fields checked against a same-origin endpoint as they are typed: after typing pauses and on blur, the field's value (with `bodyExtras`) is POSTed as JSON and the answer becomes the field's validation status and message. A newer value aborts the check in flight; an answer for an old value is never applied. An empty value, or one failing the field's own rules, is not checked. While a check runs the field shows antd's validating spinner, and a submit waits for that answer | array |
@@ -878,19 +962,25 @@ name of the k8s Custom Resource
 | fieldChecks[].answers[].when.equals | no | the values `bodyField` may hold for this entry to match | array |
 | fieldChecks[].answers[].validateStatus | no | the field's validation status for this answer (`warning` when absent). `error` blocks submitting, `warning` does not; `success` shows `message` as the field's help | `success` \| `warning` \| `error` |
 | fieldChecks[].answers[].message | no | the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}` | string |
+| fieldChecks[].answers[].messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | fieldChecks[].answers[].retryAfterMessage | no | the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown | string |
+| fieldChecks[].answers[].retryAfterMessageKey | no | the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it. | string |
 | fieldChecks[].answers[].ruleFrom | no | a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message` | string |
 | fieldChecks[].answers[].ruleMessages | no | rule → message, for `ruleFrom` | object |
 | fieldChecks[].answers[].result | no | an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup | object |
 | fieldChecks[].answers[].result.status | yes | antd Result `status` | `success` \| `info` \| `warning` \| `error` |
 | fieldChecks[].answers[].result.title | yes | antd Result `title` | string |
+| fieldChecks[].answers[].result.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | fieldChecks[].answers[].result.subtitle | no | antd Result `subTitle` | string |
+| fieldChecks[].answers[].result.subtitleKey | no | the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it. | string |
 | fieldChecks[].answers[].result.icon | no | an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon | string |
 | fieldChecks[].answers[].result.extra | no | the Result's actions, in order | array |
 | fieldChecks[].answers[].result.extra[].kind | yes | `button`: an antd primary Button; `link`: a plain link, after `text` | `button` \| `link` |
 | fieldChecks[].answers[].result.extra[].label | yes | the button's or the link's text | string |
+| fieldChecks[].answers[].result.extra[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | fieldChecks[].answers[].result.extra[].href | yes | an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action | string |
 | fieldChecks[].answers[].result.extra[].text | no | plain text before a `link`, e.g. `Already have an account?` | string |
+| fieldChecks[].answers[].result.extra[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | fieldChecks[].otherwise | no | the answer for anything no entry matched, a network error and the timeout; when absent, a warning "We couldn't check this right now." | object |
 | fieldChecks[].otherwise.when | no | which answers this entry is for. Every condition given must hold; one left out matches anything. Entries are tried in order and the first match wins. An entry with no `when` matches every answer (entries after it are never reached). A request that got no answer (a network error, the client timeout) matches no entry: it is `otherwise` | object |
 | fieldChecks[].otherwise.when.status | no | HTTP statuses, e.g. [429] | array |
@@ -898,27 +988,35 @@ name of the k8s Custom Resource
 | fieldChecks[].otherwise.when.equals | no | the values `bodyField` may hold for this entry to match | array |
 | fieldChecks[].otherwise.validateStatus | no | the field's validation status for this answer (`warning` when absent). `error` blocks submitting, `warning` does not; `success` shows `message` as the field's help | `success` \| `warning` \| `error` |
 | fieldChecks[].otherwise.message | no | the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}` | string |
+| fieldChecks[].otherwise.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | fieldChecks[].otherwise.retryAfterMessage | no | the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown | string |
+| fieldChecks[].otherwise.retryAfterMessageKey | no | the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it. | string |
 | fieldChecks[].otherwise.ruleFrom | no | a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message` | string |
 | fieldChecks[].otherwise.ruleMessages | no | rule → message, for `ruleFrom` | object |
 | fieldChecks[].otherwise.result | no | an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup | object |
 | fieldChecks[].otherwise.result.status | yes | antd Result `status` | `success` \| `info` \| `warning` \| `error` |
 | fieldChecks[].otherwise.result.title | yes | antd Result `title` | string |
+| fieldChecks[].otherwise.result.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | fieldChecks[].otherwise.result.subtitle | no | antd Result `subTitle` | string |
+| fieldChecks[].otherwise.result.subtitleKey | no | the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it. | string |
 | fieldChecks[].otherwise.result.icon | no | an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon | string |
 | fieldChecks[].otherwise.result.extra | no | the Result's actions, in order | array |
 | fieldChecks[].otherwise.result.extra[].kind | yes | `button`: an antd primary Button; `link`: a plain link, after `text` | `button` \| `link` |
 | fieldChecks[].otherwise.result.extra[].label | yes | the button's or the link's text | string |
+| fieldChecks[].otherwise.result.extra[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | fieldChecks[].otherwise.result.extra[].href | yes | an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action | string |
 | fieldChecks[].otherwise.result.extra[].text | no | plain text before a `link`, e.g. `Already have an account?` | string |
+| fieldChecks[].otherwise.result.extra[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | fieldHelp | no | help text shown UNDER a field's input (antd Form.Item `extra`), where it stays in view while a validation message shows above it. Plain text | array |
 | fieldHelp[].name | yes | the dotted path of a field (not an object or a list) | string |
 | fieldHelp[].text | yes | the help text | string |
+| fieldHelp[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | fieldInputs | no | a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored | array |
 | fieldInputs[].autoCapitalize | no | the input's `autocapitalize` attribute: how a phone's keyboard capitalises what is typed. `none` for a username or a code | `none` \| `sentences` \| `words` \| `characters` |
 | fieldInputs[].autoComplete | no | the input's `autocomplete` attribute: one autofill field name of the HTML standard (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill), or `on` / `off`. Credential and payment tokens are not offered: a secret field has its own | `off` \| `on` \| `name` \| `honorific-prefix` \| `given-name` \| `additional-name` \| `family-name` \| `honorific-suffix` \| `nickname` \| `username` \| `organization-title` \| `organization` \| `street-address` \| `address-line1` \| `address-line2` \| `address-line3` \| `address-level4` \| `address-level3` \| `address-level2` \| `address-level1` \| `country` \| `country-name` \| `postal-code` \| `language` \| `bday` \| `bday-day` \| `bday-month` \| `bday-year` \| `sex` \| `url` \| `photo` \| `email` \| `impp` \| `tel` \| `tel-country-code` \| `tel-national` \| `tel-area-code` \| `tel-local` \| `tel-extension` |
 | fieldInputs[].name | yes | the dotted path of a field | string |
 | fieldInputs[].placeholder | no | the text the empty control shows | string |
+| fieldInputs[].placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
 | fieldInputs[].spellCheck | no | the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt | boolean |
 | fieldInputs[].type | no | the text Input's HTML type: the keyboard a phone shows and what the browser offers to fill. The form's own rules still validate the value: with a `type`, the form turns off the browser's constraint validation (`novalidate`), so its errors show under the field like every other | `text` \| `email` \| `tel` \| `url` |
 | hasFeedback | no | which fields of a schema form show antd's validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included | `rules` \| `none` |
@@ -927,11 +1025,14 @@ name of the k8s Custom Resource
 | items[].resourceRefId | yes | the identifier of the form-control widget to render | string |
 | layout | no | antd Form layout | `horizontal` \| `vertical` \| `inline` |
 | notice | no | a message shown above the fields of a schema form (e.g. the blueprint formdef's note that the form was built from the CRD) | string |
+| noticeKey | no | the i18n message key for `notice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `notice` is shown, so keep writing it. | string |
 | noticeVariant | no | how `notice` is drawn: `alert` (absent), an info Alert; `text`, a line of secondary text. Either goes with the form when a Result replaces it | `alert` \| `text` |
 | notices | no | notices shown above the fields of a schema form, after `notice`: each an Alert with a title, optional paragraphs, and optional details text in a collapsed Details section (e.g. the blueprint form's note that its inputs were inferred from the chart's default values, with the provider's condition message as the details) | array |
 | notices[].description | no | paragraphs under the title, in order | array |
 | notices[].details | no | text shown verbatim, in monospace, when the reader opens Details (e.g. a controller's condition message) | string |
+| notices[].detailsKey | no | the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it. | string |
 | notices[].title | yes | the notice's one-line title | string |
+| notices[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | notices[].type | no | the notice's tone: `info` (absent), or `warning` for something that will stop the person (e.g. a value the blueprint's served version refuses) | `info` \| `warning` |
 | objectFields | no | configuration for object fields in the form | array |
 | objectFields[].path | yes | the path of the object field | string |
@@ -961,13 +1062,17 @@ name of the k8s Custom Resource
 | submitPost.responses[].result | no | an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup | object |
 | submitPost.responses[].result.status | yes | antd Result `status` | `success` \| `info` \| `warning` \| `error` |
 | submitPost.responses[].result.title | yes | antd Result `title` | string |
+| submitPost.responses[].result.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | submitPost.responses[].result.subtitle | no | antd Result `subTitle` | string |
+| submitPost.responses[].result.subtitleKey | no | the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it. | string |
 | submitPost.responses[].result.icon | no | an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon | string |
 | submitPost.responses[].result.extra | no | the Result's actions, in order | array |
 | submitPost.responses[].result.extra[].kind | yes | `button`: an antd primary Button; `link`: a plain link, after `text` | `button` \| `link` |
 | submitPost.responses[].result.extra[].label | yes | the button's or the link's text | string |
+| submitPost.responses[].result.extra[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | submitPost.responses[].result.extra[].href | yes | an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action | string |
 | submitPost.responses[].result.extra[].text | no | plain text before a `link`, e.g. `Already have an account?` | string |
+| submitPost.responses[].result.extra[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | submitPost.responses[].fieldErrors | no | errors on the fields the response names. A field's message is `ruleMessages[<the body's ruleFrom>]`, else `fieldMessages[<field>]`, else `message`, else "Check this field.". Names the form does not have are ignored; if none is left, `message` shows as an error Alert | object |
 | submitPost.responses[].fieldErrors.names | no | dotted field paths, always named | array |
 | submitPost.responses[].fieldErrors.namesFrom | no | a dotted path into the response body holding an array of field names, e.g. `fields` | string |
@@ -975,22 +1080,30 @@ name of the k8s Custom Resource
 | submitPost.responses[].fieldErrors.ruleMessages | no | rule → message | object |
 | submitPost.responses[].fieldErrors.fieldMessages | no | field (dotted path) → message | object |
 | submitPost.responses[].fieldErrors.message | no | the message for a field with no other | string |
+| submitPost.responses[].fieldErrors.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | submitPost.responses[].alert | no | an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}` | object |
 | submitPost.responses[].alert.type | yes | antd Alert `type` | `warning` \| `error` \| `info` |
 | submitPost.responses[].alert.title | yes | antd Alert `title` | string |
+| submitPost.responses[].alert.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | submitPost.responses[].alert.description | no | antd Alert `description` | string |
+| submitPost.responses[].alert.descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | submitPost.responses[].alert.retryAfterDescription | no | the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown | string |
+| submitPost.responses[].alert.retryAfterDescriptionKey | no | the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it. | string |
 | submitPost.otherwise | no | the outcome for anything no entry matched, a network error and the timeout; when absent, an error Alert "We couldn't send this form." | object |
 | submitPost.otherwise.result | no | an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup | object |
 | submitPost.otherwise.result.status | yes | antd Result `status` | `success` \| `info` \| `warning` \| `error` |
 | submitPost.otherwise.result.title | yes | antd Result `title` | string |
+| submitPost.otherwise.result.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | submitPost.otherwise.result.subtitle | no | antd Result `subTitle` | string |
+| submitPost.otherwise.result.subtitleKey | no | the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it. | string |
 | submitPost.otherwise.result.icon | no | an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon | string |
 | submitPost.otherwise.result.extra | no | the Result's actions, in order | array |
 | submitPost.otherwise.result.extra[].kind | yes | `button`: an antd primary Button; `link`: a plain link, after `text` | `button` \| `link` |
 | submitPost.otherwise.result.extra[].label | yes | the button's or the link's text | string |
+| submitPost.otherwise.result.extra[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | submitPost.otherwise.result.extra[].href | yes | an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action | string |
 | submitPost.otherwise.result.extra[].text | no | plain text before a `link`, e.g. `Already have an account?` | string |
+| submitPost.otherwise.result.extra[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | submitPost.otherwise.fieldErrors | no | errors on the fields the response names. A field's message is `ruleMessages[<the body's ruleFrom>]`, else `fieldMessages[<field>]`, else `message`, else "Check this field.". Names the form does not have are ignored; if none is left, `message` shows as an error Alert | object |
 | submitPost.otherwise.fieldErrors.names | no | dotted field paths, always named | array |
 | submitPost.otherwise.fieldErrors.namesFrom | no | a dotted path into the response body holding an array of field names, e.g. `fields` | string |
@@ -998,25 +1111,34 @@ name of the k8s Custom Resource
 | submitPost.otherwise.fieldErrors.ruleMessages | no | rule → message | object |
 | submitPost.otherwise.fieldErrors.fieldMessages | no | field (dotted path) → message | object |
 | submitPost.otherwise.fieldErrors.message | no | the message for a field with no other | string |
+| submitPost.otherwise.fieldErrors.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | submitPost.otherwise.alert | no | an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}` | object |
 | submitPost.otherwise.alert.type | yes | antd Alert `type` | `warning` \| `error` \| `info` |
 | submitPost.otherwise.alert.title | yes | antd Alert `title` | string |
+| submitPost.otherwise.alert.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | submitPost.otherwise.alert.description | no | antd Alert `description` | string |
+| submitPost.otherwise.alert.descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | submitPost.otherwise.alert.retryAfterDescription | no | the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown | string |
+| submitPost.otherwise.alert.retryAfterDescriptionKey | no | the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it. | string |
 | suggestions | no | a static, open catalogue for a field: the options are offered, and any typed value is kept | array |
 | suggestions[].name | yes | the name of the field | string |
 | suggestions[].options | yes | the catalogue, in the order it is shown | array |
 | suggestions[].options[].value | yes | the value written into the field | string |
 | suggestions[].options[].label | no | shown instead of the value | string |
+| suggestions[].options[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | suggestions[].options[].description | no | a muted second line | string |
+| suggestions[].options[].descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | suggestions[].options[].group | no | the heading the option is grouped under | string |
+| suggestions[].options[].groupKey | no | the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it. | string |
 | textareas | no | string fields drawn as a multi-line TextArea instead of a one-line Input. An entry naming a field that is not a string, or that has an `enum` or a `oneOf`, is ignored | array |
 | textareas[].name | yes | the dotted path of a string field | string |
 | textareas[].rows | no | the TextArea's height in rows; 3 when absent | integer |
 | title | no | a heading above the form's fields. It goes with the form when a `submitPost` or `fieldChecks` result replaces it, so a page's heading can live in the Form | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | validationMessages | no | the messages a field's validation shows, in place of the generated ones. A checkbox has its own, in `checkboxes` | array |
 | validationMessages[].name | yes | the dotted path of a field | string |
 | validationMessages[].requiredMessage | no | shown when the field is required and left empty, in place of "<Label> is required" | string |
+| validationMessages[].requiredMessageKey | no | the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Form/Form.example.yaml)
@@ -1040,6 +1162,7 @@ Image renders the antd Image component (a single image with optional preview/zoo
 |----------|----------|-------------|------|
 | src | yes | the image source URL (antd Image `src`) | string |
 | alt | no | alternative text (antd Image `alt`) | string |
+| altKey | no | the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it. | string |
 | width | no | image width in px (number) or any CSS length (string) — antd Image `width` | integer | string |
 | height | no | image height in px (number) or any CSS length (string) — antd Image `height` | integer | string |
 | preview | no | whether clicking the image opens the zoom/preview overlay (antd Image `preview`); set false for decorative images such as logos | boolean |
@@ -1055,6 +1178,7 @@ Image renders the antd Image component (a single image with optional preview/zoo
 | useMap | no | name of an image map (native img `useMap`) | string |
 | draggable | no | whether the image is draggable (native img `draggable`) | boolean |
 | title | no | native title tooltip (native img `title`) | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 
 ---
 
@@ -1068,9 +1192,11 @@ Input is a form-control widget wrapping Ant Design Input. It renders inside a Fo
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` (collected on submit) | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule to the field | boolean |
 | defaultValue | no | antd Form.Item `initialValue` | string |
 | placeholder | no | antd Input `placeholder` | string |
+| placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
 | type | no | antd Input `type` | `text` \| `password` \| `email` \| `number` \| `tel` \| `url` |
 | size | no | antd Input `size` | `small` \| `middle` \| `large` |
 | disabled | no | antd Input `disabled` | boolean |
@@ -1093,9 +1219,11 @@ InputNumber is a form-control widget wrapping Ant Design InputNumber. It renders
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule | boolean |
 | defaultValue | no | antd Form.Item `initialValue` | integer |
 | placeholder | no | antd InputNumber `placeholder` | string |
+| placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
 | min | no | antd InputNumber `min` | integer |
 | max | no | antd InputNumber `max` | integer |
 | step | no | antd InputNumber `step` | integer |
@@ -1154,6 +1282,7 @@ LineChart wraps the @ant-design/charts Line component (AntV G2). It mirrors that
 | area | no | render a gradient area fill under the line (G2 `area`); defaults to false | boolean |
 | legend | no | show the legend; false hides it (G2 `legend`) | boolean |
 | title | no | chart title (G2 `title`) | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | height | no | fixed height in px (G2 `height`); omit to autofit | integer |
 | annotations | no | G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate | array |
 | point | no | render a default circle marker at each data point (G2 composed `point` mark). Improves legibility of sparse series. | boolean |
@@ -1197,7 +1326,9 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | loading | no | antd List loading | boolean |
 | hideWhenEmpty | no | When there are no items, render nothing (null) instead of the antd Empty 'No data' placeholder. Enables a server-driven conditional section: the RA emits items only when a condition holds (e.g. compositions count == 0), so the section appears/disappears with the data without any client-side logic. | boolean |
 | header | no | antd List header (ReactNode in antd; string here) | string |
+| headerKey | no | the i18n message key for `header`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `header` is shown, so keep writing it. | string |
 | footer | no | antd List footer (ReactNode in antd; string here) | string |
+| footerKey | no | the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it. | string |
 | footerNavigateTo | no | in-app route the footer opens (e.g. /incidents); when set the footer renders as a link. Not an antd prop: antd's footer is a ReactNode, and a CR can only say where it goes. | string |
 | pagination | no | antd List pagination (serializable subset); presence enables client-side paging of the delivered dataSource (e.g. the ~400-card Marketplace grid). Server-side facet/search filters (?extras) shrink the array BEFORE it reaches the widget, so paging composes with them: antd clamps the current page into the filtered range, and a single-page result hides the pager entirely (exception-only chrome). Absent = antd default (no pagination). | object |
 | pagination.pageSize | yes | antd pagination.pageSize — items per page | integer |
@@ -1210,6 +1341,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.subSecondaryText | no | {dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written. | string |
 | itemTemplate.description | no | longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written. | string |
 | itemTemplate.cardCta | no | card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button) | string |
+| itemTemplate.cardCtaKey | no | the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it. | string |
 | itemTemplate.icon | no | {dot.path} to an icon name, or a literal name, shown at the row leading edge. | string |
 | itemTemplate.iconVariant | no | leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo) | `avatar` \| `tile` \| `dot` |
 | itemTemplate.tileVariant | no | statistic rowVariant: the tile's antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card | `outlined` \| `borderless` |
@@ -1245,6 +1377,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.rowActions | no | per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from widgetData.actions and is fired with the row's data as the action payload (customPayload). Distinct from navigateTo (whole-row click). | array |
 | itemTemplate.rowActions[].actionId | yes | id of an action defined in widgetData.actions to fire when this menu item is clicked | string |
 | itemTemplate.rowActions[].label | yes | menu item label. On a card row (rowVariant: card) it may carry {path} placeholders resolved against the row's data like the itemTemplate's own slots (e.g. '{actionLabel}'), so rows can name different verbs; a card action whose label resolves empty is not rendered on that row. A label without placeholders is shown as written, and so is every label outside the card rowVariant. | string |
+| itemTemplate.rowActions[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | itemTemplate.rowActions[].icon | no | optional Font Awesome icon name for the menu item; on a card row, {path} placeholders resolve against the row's data like the label's | string |
 | itemTemplate.rowActions[].danger | no | render the menu item in a destructive (red) style | boolean |
 | itemTemplate.rowActions[].type | no | the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu. | `primary` \| `default` |
@@ -1260,16 +1393,22 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
+| actions.rest[].confirmation.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.message | yes | one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform." | string |
+| actions.rest[].confirmation.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert | no | an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say. | object |
 | actions.rest[].confirmation.alert.type | yes | the Alert's type: warning (amber), info or error | `warning` \| `info` \| `error` |
 | actions.rest[].confirmation.alert.message | yes | the Alert's text, e.g. "1 composition was created from it." | string |
+| actions.rest[].confirmation.alert.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert.items | no | the objects the Alert is about, one line each under its text | array |
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.alert.items[].tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
+| actions.rest[].confirmation.okLabelKey | no | the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it. | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
+| actions.rest[].errorMessageKey | no | the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it. | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
 | actions.rest[].ops | no | ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's) | array |
 | actions.rest[].ops[].resourceRefId | yes | the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base | string |
@@ -1278,6 +1417,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
+| actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -1285,6 +1425,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].onEventNavigateTo.timeout | no | the timeout in seconds to wait for the event | integer |
 | actions.rest[].onEventNavigateTo.reloadRoutes | no | Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens. | boolean |
 | actions.rest[].onEventNavigateTo.loadingMessage | no | message to display while waiting for the event | string |
+| actions.rest[].onEventNavigateTo.loadingMessageKey | no | the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it. | string |
 | actions.rest[].type | yes | type of action to execute | `rest` |
 | actions.rest[].headers | yes | array of headers as strings, format 'key: value' | array |
 | actions.rest[].payload | no | static payload sent with the request | object |
@@ -1308,6 +1449,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.openDrawer[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openDrawer[].size | no | drawer size to be displayed | `default` \| `large` |
 | actions.openDrawer[].title | no | title shown in the drawer header | string |
+| actions.openDrawer[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openDrawer[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openDrawer[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal | no | actions to open modal dialog components | array |
@@ -1316,6 +1458,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.openModal[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
 | actions.openModal[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openModal[].title | no | title shown in the modal header | string |
+| actions.openModal[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openModal[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openModal[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal[].customWidth | no | the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property | string |
@@ -1341,6 +1484,7 @@ Markdown receives markdown in string format and renders it gracefully
 | allowDownload | no | displays a download button on top of the widget to allow download of the text | boolean |
 | downloadFileExtension | no | if 'allowDownload' is set, this property allows to set an extension for the downloaded file. Default is .txt | string |
 | markdown | yes | markdown string to be displayed, GitHub-flavoured (pipe tables, strikethrough, task lists, bare URLs as links). Raw HTML is shown as text, except an `<a href="…">…</a>` anchor whose href is a quoted absolute http, https or mailto URL: it renders as a link, like `[text](url)`, and its other attributes are dropped A time in the text is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}`, `{moment:…}` ("4 Nov, 11:10") or `{date:…}`; inside `code` it is shown as written; a copy or download of the whole text carries every token as its words, code included. Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
+| markdownKey | no | the i18n message key for `markdown`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `markdown` is shown, so keep writing it. | string |
 | tone | no | `secondary`: the text in the secondary text colour at the small size, as a muted line (links keep the link colour). Absent: the body text colour and size | `secondary` |
 
 
@@ -1362,6 +1506,7 @@ antd Menu — navigation. `items` are inline nav entries: a `label`+`path` makes
 | items | yes | navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention. A label-less item registers a route with no sidebar entry. | array |
 | items[].path | no | route path; '{param}' segments become :param and reach the content widget via ?extras. A label-less item registers a route with NO sidebar entry (hidden — e.g. detail/create/search). | string |
 | items[].label | no | menu entry label; omit for a route-only (hidden) item | string |
+| items[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | items[].icon | no | FontAwesome icon name shown beside the label (e.g. 'fa-inbox') | string |
 | items[].order | no | sort weight for the entry | integer |
 | items[].resourceRefId | no | id of the content widget (resolved via resourcesRefs, RBAC-aware). Optional — omit to use the path → flexes/page-<slug> convention. | string |
@@ -1382,15 +1527,21 @@ name of the k8s Custom Resource
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | title | yes | the page title (H1). The one required field — a page header without a title is not a page header | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | counter | no | an optional count rendered in brackets beside the title, on the title's own type step (e.g. '(397)'). Use for 'how many of these are there', never for a status | integer |
 | counterLabel | no | the noun the counter counts, rendered inside the same brackets (e.g. '23 blueprints'). Use it when WHAT is being counted changes — a bare '(23)' beside a filtered catalog does not say 23 of what | string |
+| counterLabelKey | no | the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it. | string |
 | subtitle | no | one line of supporting context below the title. Must NOT restate the title — say it once per page. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), e.g. "Composition · ns · created {ago:2026-11-04T10:10:27Z}". Never an age computed in jq: snowplow caches the rendered text with `now` frozen. | string |
+| subtitleKey | no | the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it. | string |
 | tags | no | status pills on the title line, vertically centred with it | array |
 | tags[].label | yes | the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss | string |
+| tags[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | tags[].color | no | a palette colour NAME (resolved through the shared palette, never an antd preset or a hex) | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | note | no | a quiet line of muted text after the pills on the title line, e.g. "about the previous version · updating": what the pills say is true but about to change. Absent or empty text, nothing is drawn | object |
 | note.text | yes | the note, in plain words; an empty string draws nothing | string |
+| note.textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | note.tooltip | no | the longer explanation shown on hover and focus | string |
+| note.tooltipKey | no | the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it. | string |
 | progress | no | something on this page is in progress (an analysis, a check): one line under the title saying since when, with the time waited ticking in the browser while `live` is true ("Re-analysis since 21 Nov, 12:54 · 12 minutes"). No ETA. The page itself updates when the state changes; this line only keeps the wait visible. null means no progress line: a RESTAction that has nothing in progress sends null, because a widgetDataTemplate cannot leave the path unset (snowplow writes "" for no output) and the CRD must admit what it then writes. | object | null |
 | allowedResources | no | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | items | no | the page's actions, rendered on ONE row on the right edge, vertically centred on the title and subtitle together (level with the title when there is no subtitle); never stacked (design rule P26). At most one should be `type: primary` | array |
@@ -1407,6 +1558,7 @@ Paragraph is a simple component used to display a block of text
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | text | yes | the content of the paragraph (the antd Typography children, as text). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
+| textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
 | level | no | when set, render as an antd Typography.Title heading of this level (h1-h5) instead of a body paragraph | `1` \| `2` \| `3` \| `4` \| `5` |
 | type | no | antd Typography type | `secondary` \| `success` \| `warning` \| `danger` |
 | variant | no | render style variant. eyebrow renders a small uppercase mono section caption (IBM Plex Mono letter-spaced muted) for page-header / panel eyebrows | `eyebrow` |
@@ -1448,6 +1600,7 @@ PieChart wraps the @ant-design/charts Pie component (AntV G2). It mirrors that l
 | label | no | per-slice label config passed through to G2 (e.g. {"text":"count","position":"inside"}); omit for no slice labels | object |
 | annotations | no | G2 annotations passed through (e.g. a donut center `text` annotation positioned at x/y 50%) | array |
 | title | no | chart title (G2 `title`) | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | height | no | fixed height in px (G2 `height`); omit to autofit | integer |
 | watch | no | live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget. | array |
 | watch[].apiVersion | yes | group/version, e.g. composition.krateo.io/v1alpha1 | string |
@@ -1476,7 +1629,9 @@ Progress displays the completion status of an operation as a line, circle or das
 | size | no | the size of the progress indicator | `default` \| `small` |
 | steps | no | render the progress as a discrete number of steps | integer |
 | label | no | optional primary readout rendered below the indicator, tinted in the strokeColor (e.g. a circle gauge's "Healthy · 100% converged" headline) | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | description | no | optional secondary readout (muted graphite) rendered under `label` (e.g. "all conditions True") | string |
+| descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Progress/Progress.example.yaml)
@@ -1510,10 +1665,12 @@ Radio is a form-control widget wrapping Ant Design Radio.Group. It renders insid
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule | boolean |
 | defaultValue | no | antd Form.Item `initialValue` | string |
 | options | yes | antd Radio.Group `options` | array |
 | options[].label | no | option label (defaults to value) | string |
+| options[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | options[].value | yes | option value | string |
 | options[].disabled | no | antd option `disabled` | boolean |
 | optionType | no | antd Radio.Group `optionType` | `default` \| `button` |
@@ -1552,7 +1709,9 @@ Result shows the outcome of an operation with a status icon
 |----------|----------|-------------|------|
 | status | no | the result status | `success` \| `error` \| `info` \| `warning` |
 | title | no | the result title | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | subTitle | no | the result detail text | string |
+| subTitleKey | no | the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Result/Result.example.yaml)
@@ -1597,11 +1756,14 @@ Segmented renders an antd Segmented: a row of mutually exclusive choices that sw
 | options | yes | the choices, in order (antd Segmented `options`) | array |
 | options[].value | yes | what is written to `?<queryParam>=` | string |
 | options[].label | no | the text drawn in the segment. Unset, the value; set to an empty string with an `icon`, an icon-only segment (then give it a `tooltip`, which is also its accessible name) | string |
+| options[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | options[].icon | no | a font awesome icon name drawn before the label (eg: `fa-table`) | string |
 | options[].tooltip | no | a tooltip on the segment (antd option `tooltip`) | string |
+| options[].tooltipKey | no | the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it. | string |
 | options[].disabled | no | show the segment but do not let it be chosen (antd option `disabled`) | boolean |
 | defaultValue | no | the choice shown while the URL has no `?<queryParam>=`. Choosing it removes the param, so the page's plain address stays its default. Unset, the first option | string |
 | ariaLabel | no | what the group of choices is, for a screen reader (eg: `Time range`): the segments name the options, not the question | string |
+| ariaLabelKey | no | the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it. | string |
 | size | no | antd Segmented `size` | `small` \| `middle` \| `large` |
 | shape | no | antd Segmented `shape`: `round` draws pill-shaped segments | `default` \| `round` |
 | block | no | fill the container's width, the segments sharing it equally (antd Segmented `block`) | boolean |
@@ -1628,24 +1790,32 @@ Select is a form-control widget wrapping Ant Design Select. It renders inside a 
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule | boolean |
 | defaultValue | no | antd Form.Item `initialValue` | string |
 | options | yes | antd Select `options` | array |
 | options[].label | no | option label (defaults to value) | string |
+| options[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | options[].value | yes | option value | string |
 | options[].disabled | no | antd option `disabled` | boolean |
 | options[].group | no | the heading this option is listed under (antd OptGroup). Options of one group are drawn together, groups in the order they first appear; options without one have no heading. One select lists every group's options alike | string |
+| options[].groupKey | no | the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it. | string |
 | options[].hint | no | what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: "acme", "tenant-acme") | string |
+| options[].hintKey | no | the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it. | string |
 | options[].count | no | how many items carry this value (a facet count), shown beside the label and read as part of the option's accessible name ("Alert, 47"). When options carry counts, the multi-select panel's master row shows their sum instead of the number of options. | integer |
 | mode | no | antd Select `mode` | `multiple` \| `tags` |
 | placeholder | no | antd Select `placeholder` | string |
+| placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
 | prefix | no | antd Select `prefix`: text drawn inside the trigger before the value, e.g. the facet name ("Kind"), so a row of filter Selects reads "Kind · All", "Repo · All". | string |
+| prefixKey | no | the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it. | string |
 | size | no | antd Select `size` | `small` \| `middle` \| `large` |
 | disabled | no | antd Select `disabled` | boolean |
 | allowClear | no | antd Select `allowClear` | boolean |
 | queryParam | no | when set, the Select is STANDALONE and URL-query-bound (not a Form.Item control): its value reads from / writes to this URL search param (e.g. 'project'), flowing to server-side `extras` like RangePicker. Omit for the default Form control behavior. | string |
 | summary | no | how several picked values read in the closed control, with {count} replaced ("{count} namespaces"); one reads as its label (URL-bound `mode: multiple` only). Absent, each picked value is a removable tag | string |
+| summaryKey | no | the i18n message key for `summary`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summary` is shown, so keep writing it. | string |
 | panelFooter | no | the footnote under the multi-select panel's Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher's own footnote, "scope persists across pages via ?<queryParam>="; an empty string draws no footnote. | string |
+| panelFooterKey | no | the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Select/Select.example.yaml)
@@ -1662,6 +1832,7 @@ Slider is a form-control widget wrapping Ant Design Slider. It renders inside a 
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | defaultValue | no | antd Form.Item `initialValue` | integer |
 | min | no | antd Slider `min` | integer |
 | max | no | antd Slider `max` | integer |
@@ -1707,11 +1878,14 @@ Statistic highlights a single numeric value
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | title | no | the statistic label | string |
+| titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | value | yes | the statistic value | integer | string |
 | format | no | when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Written in the browser, so it is never stale in snowplow's cache as a jq-computed "5m ago" is. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came. | `age` \| `ago` \| `moment` \| `date` |
 | precision | no | the number of decimal places | integer |
 | prefix | no | text shown before the value | string |
+| prefixKey | no | the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it. | string |
 | suffix | no | text shown after the value | string |
+| suffixKey | no | the i18n message key for `suffix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `suffix` is shown, so keep writing it. | string |
 | valueStyle | no | antd Statistic `valueStyle` — inline style for the numeral, primarily `color` for a semantic value (e.g. Healthy=cyan, Failed=crimson). Accepts a CSS color incl. theme vars like var(--cyan-color). | object |
 | valueStyle.color | no | CSS color (hex or var(--token)) | string |
 | watch | no | live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget. | array |
@@ -1738,9 +1912,13 @@ Steps displays a sequence of numbered steps that guide the user through a proces
 | reviewCurrent | no | the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes. | integer |
 | items | yes | the steps to display | array |
 | items[].title | yes | the title of the step | string |
+| items[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | items[].eyebrow | no | a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase | string |
+| items[].eyebrowKey | no | the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `eyebrow` is shown, so keep writing it. | string |
 | items[].description | no | the description of the step | string |
+| items[].descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | items[].subTitle | no | the subtitle of the step | string |
+| items[].subTitleKey | no | the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it. | string |
 | items[].status | no | the status of this step | `wait` \| `process` \| `finish` \| `error` |
 | items[].icon | no | a font awesome icon name for the step (eg: `fa-user`) | string |
 | items[].resourceRefId | no | optional id of a widget to render inline below this step's description (e.g. an action button for the active step) | string |
@@ -1765,11 +1943,14 @@ Switch is a form-control widget wrapping Ant Design Switch. It renders inside a 
 |----------|----------|-------------|------|
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | defaultChecked | no | initial checked state — antd Form.Item `initialValue` | boolean |
 | disabled | no | antd Switch `disabled` | boolean |
 | size | no | antd Switch `size` | `default` \| `small` |
 | checkedChildren | no | antd Switch `checkedChildren` (on-state label) | string |
+| checkedChildrenKey | no | the i18n message key for `checkedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `checkedChildren` is shown, so keep writing it. | string |
 | unCheckedChildren | no | antd Switch `unCheckedChildren` (off-state label) | string |
+| unCheckedChildrenKey | no | the i18n message key for `unCheckedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `unCheckedChildren` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Switch/Switch.example.yaml)
@@ -1788,6 +1969,7 @@ Table displays structured data with customizable columns and pagination
 | columns | yes | configuration of the table's columns | array |
 | columns[].color | no | the color of the value (or the icon) to be represented. These are KRATEO PALETTE names resolved through the shared palette — not antd presets. The same name on a Button takes antd's vocabulary instead and renders a different shade. | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | columns[].title | yes | column header label | string |
+| columns[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | columns[].valueKey | yes | key used to extract the value from row data | string |
 | columns[].width | no | antd Table column width — a pixel number, or any CSS length string. Mirrors antd ColumnType.width. Optional: omitted, antd sizes the column as it does today. | integer | string |
 | columns[].minWidth | no | antd Table column minWidth in px. Mirrors antd ColumnType.minWidth. Usually the better lever under fitContent: a fixed width re-creates the overflow it was meant to fix, while a floor keeps a column readable and lets the others flex. | integer |
@@ -1811,6 +1993,7 @@ Table displays structured data with customizable columns and pagination
 | rowActions | no | per-row action controls, rendered in a trailing column of each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay) — the same field List takes as itemTemplate.rowActions. Each entry references an action id from widgetData.actions and is fired with the row's values as the action payload (customPayload): an object of each cell's valueKey to its value, so a navigate path of /x/${name} goes to that row's `name` cell. A click or key on a control never fires the row's rowNavigateTo, which keeps working everywhere else on the row. | array |
 | rowActions[].actionId | yes | id of an action defined in widgetData.actions to fire when this menu item is clicked | string |
 | rowActions[].label | yes | menu item label | string |
+| rowActions[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | rowActions[].icon | no | optional Font Awesome icon name for the menu item | string |
 | rowActions[].danger | no | render the menu item in a destructive (red) style | boolean |
 | rowActions[].type | no | the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu. | `primary` \| `default` |
@@ -1822,16 +2005,22 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
+| actions.rest[].confirmation.titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.message | yes | one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform." | string |
+| actions.rest[].confirmation.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert | no | an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say. | object |
 | actions.rest[].confirmation.alert.type | yes | the Alert's type: warning (amber), info or error | `warning` \| `info` \| `error` |
 | actions.rest[].confirmation.alert.message | yes | the Alert's text, e.g. "1 composition was created from it." | string |
+| actions.rest[].confirmation.alert.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.alert.items | no | the objects the Alert is about, one line each under its text | array |
 | actions.rest[].confirmation.alert.items[].label | yes | the object's name | string |
 | actions.rest[].confirmation.alert.items[].href | no | where the label links to; it opens in a new tab, so the confirmation stays open | string |
 | actions.rest[].confirmation.alert.items[].tag | no | a short neutral tag after the label, e.g. the object's own state word (Ready, Paused) | string |
+| actions.rest[].confirmation.alert.items[].tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
 | actions.rest[].confirmation.okLabel | yes | the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation | string |
+| actions.rest[].confirmation.okLabelKey | no | the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it. | string |
 | actions.rest[].errorMessage | no | a message that will be displayed inside a toast in case of error | string |
+| actions.rest[].errorMessageKey | no | the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it. | string |
 | actions.rest[].fanOutPath | no | name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action | string |
 | actions.rest[].ops | no | ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's) | array |
 | actions.rest[].ops[].resourceRefId | yes | the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base | string |
@@ -1840,6 +2029,7 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
+| actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -1847,6 +2037,7 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].onEventNavigateTo.timeout | no | the timeout in seconds to wait for the event | integer |
 | actions.rest[].onEventNavigateTo.reloadRoutes | no | Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens. | boolean |
 | actions.rest[].onEventNavigateTo.loadingMessage | no | message to display while waiting for the event | string |
+| actions.rest[].onEventNavigateTo.loadingMessageKey | no | the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it. | string |
 | actions.rest[].type | yes | type of action to execute | `rest` |
 | actions.rest[].headers | yes | array of headers as strings, format 'key: value' | array |
 | actions.rest[].payload | no | static payload sent with the request | object |
@@ -1870,6 +2061,7 @@ Table displays structured data with customizable columns and pagination
 | actions.openDrawer[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openDrawer[].size | no | drawer size to be displayed | `default` \| `large` |
 | actions.openDrawer[].title | no | title shown in the drawer header | string |
+| actions.openDrawer[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openDrawer[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openDrawer[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal | no | actions to open modal dialog components | array |
@@ -1878,6 +2070,7 @@ Table displays structured data with customizable columns and pagination
 | actions.openModal[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
 | actions.openModal[].requireConfirmation | no | whether user confirmation is required before opening | boolean |
 | actions.openModal[].title | no | title shown in the modal header | string |
+| actions.openModal[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | actions.openModal[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.openModal[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.openModal[].customWidth | no | the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property | string |
@@ -1908,8 +2101,10 @@ Tabs display a set of tab items for navigation or content grouping
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | items | yes | the items of the tab list | array |
 | items[].label | no | text displayed on the tab | string |
+| items[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | items[].resourceRefId | yes | the identifier of the k8s custom resource represented by the tab content | string |
 | items[].title | no | optional title to be displayed inside the tab | string |
+| items[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Tabs/Tabs.example.yaml)
@@ -1925,6 +2120,7 @@ Tag displays a small categorical label
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | label | yes | the tag text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | color | no | the tag color (preset name or hex) | string |
 | variant | no | antd Tag variant | `filled` \| `solid` \| `outlined` |
 | style | no | inline CSS style object passed through to the antd Tag (e.g. {"fontSize":"15px"}) | object |
@@ -1951,6 +2147,7 @@ Theme applies tenant brand overrides app-wide (Brand v2, issue #49 §7). It rend
 | logo | no | tenant brand logo (used on the login panel; sider brand is chart-driven) | object |
 | logo.url | no | logo image URL | string |
 | logo.alt | no | logo alt text | string |
+| logo.altKey | no | the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it. | string |
 | token | no | overridable Tier-1 design tokens. Applied as CSS custom properties (--krateo-* / legacy --*-color) at runtime, so CSS-module and index.css styling re-tint. Only these named tokens are overridable. | object |
 | token.colorPrimary | no | brand/interaction colour → --primary-color + --krateo-color-action-primary | string |
 | token.colorBgLayout | no | page background → --background-color + --krateo-color-background-base | string |
@@ -1982,7 +2179,9 @@ Timeline displays a vertical (or horizontal) sequence of events in chronological
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | items | yes | the timeline nodes, in display order (antd Timeline `items`) | array |
 | items[].title | no | the label on the opposite side of the rail, e.g. a timestamp (antd item `title`, formerly `label`) | string |
+| items[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | items[].content | no | the body of the node, e.g. the event reason and message (antd item `content`, formerly `children`) | string |
+| items[].contentKey | no | the i18n message key for `content`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `content` is shown, so keep writing it. | string |
 | items[].color | no | the dot colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the dot takes the primary colour | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | items[].icon | no | a font awesome icon name rendered instead of the dot (eg: `fa-check`) (antd item `icon`, formerly `dot`) | string |
 | items[].placement | no | which side of the rail the content sits on when `mode` is `alternate` (antd item `placement`, formerly `position`) | `start` \| `end` |
@@ -2016,7 +2215,9 @@ Tree renders a hierarchy as an antd Tree: resources and what they own, a catalog
 | items[].key | yes | unique among the nodes: what `parentKey`, `defaultExpandedKeys` and `selectedKey` name (antd TreeNode `key`). When two nodes share a key, the first wins | string |
 | items[].parentKey | no | the `key` of the node this one sits under. Unset, the node is a root | string |
 | items[].title | yes | the node's label (antd TreeNode `title`) | string |
+| items[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | items[].description | no | a short muted note after the title, in the data face (eg: a kind, a version, a count) | string |
+| items[].descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | items[].icon | no | a font awesome icon name shown before the title (eg: `fa-folder`) (antd TreeNode `icon`) | string |
 | items[].color | no | the icon colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the icon takes the muted text colour | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
 | items[].navigateTo | no | the page selecting this node opens: an app path (eg: `/compositions/demo/my-app`) or an absolute URL. Unset, the node is not selectable | string |
@@ -2047,6 +2248,7 @@ Upload lets the user select files and uploads them to a resolved backend endpoin
 |----------|----------|-------------|------|
 | resourceRefId | yes | the id of the resourceRef (in resourcesRefs) describing the upload target endpoint | string |
 | label | no | the label shown on the upload control | string |
+| labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | name | no | antd Upload `name` — the multipart form field name for the file (defaults to `file`); legacy `fieldName` still accepted | string |
 | listType | no | how the uploaded file list is rendered | `text` \| `picture` \| `picture-card` \| `picture-circle` |
 | accept | no | the accepted file types (the input `accept` attribute, eg: `.json,.yaml`) | string |
@@ -2054,7 +2256,9 @@ Upload lets the user select files and uploads them to a resolved backend endpoin
 | directory | no | whether to allow selecting an entire directory | boolean |
 | maxCount | no | the maximum number of files allowed | integer |
 | successMessage | no | message displayed in a toast after a successful upload | string |
+| successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
 | errorMessage | no | message displayed in a toast when an upload fails | string |
+| errorMessageKey | no | the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it. | string |
 
 
 [Examples](../src/examples/widgets/Upload/Upload.example.yaml)

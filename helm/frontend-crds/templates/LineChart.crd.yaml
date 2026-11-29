@@ -190,6 +190,9 @@ spec:
                     title:
                       description: chart title (G2 `title`)
                       type: string
+                    titleKey:
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                      type: string
                     watch:
                       description: 'live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget.'
                       items:

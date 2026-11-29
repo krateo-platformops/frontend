@@ -57,8 +57,13 @@
                     "description": "route path; '{param}' segments become :param and reach the content widget via ?extras. A label-less item registers a route with NO sidebar entry (hidden — e.g. detail/create/search)."
                   },
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "menu entry label; omit for a route-only (hidden) item"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
                   "icon": {
                     "type": "string",

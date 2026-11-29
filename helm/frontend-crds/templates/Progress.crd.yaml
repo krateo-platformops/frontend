@@ -141,8 +141,14 @@ spec:
                     description:
                       description: optional secondary readout (muted graphite) rendered under `label` (e.g. "all conditions True")
                       type: string
+                    descriptionKey:
+                      description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                      type: string
                     label:
                       description: optional primary readout rendered below the indicator, tinted in the strokeColor (e.g. a circle gauge's "Healthy · 100% converged" headline)
+                      type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                       type: string
                     percent:
                       description: the completion percentage (0-100)

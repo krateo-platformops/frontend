@@ -63,8 +63,13 @@
               "description": "resourceRefId of a widget rendered as the antd Card cover"
             },
             "extra": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Card extra — content shown top-right of the card header (renamed from `headerRight`). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` (\"3 weeks ago\"), `{age:…}` (\"3 weeks\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache."
+            },
+            "extraKey": {
+              "type": "string",
+              "description": "the i18n message key for `extra`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `extra` is shown, so keep writing it."
             },
             "extraRefId": {
               "type": "string",
@@ -113,8 +118,13 @@
               }
             },
             "headerLeft": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "optional text to be displayed under the title, on the left side of the Card"
+            },
+            "headerLeftKey": {
+              "type": "string",
+              "description": "the i18n message key for `headerLeft`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `headerLeft` is shown, so keep writing it."
             },
             "icon": {
               "type": "object",
@@ -166,8 +176,13 @@
                     "description": "swatch colour (palette name, e.g. cyan / magenta / amber)"
                   },
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "swatch label (e.g. actual / drift / target)"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   }
                 },
                 "additionalProperties": false
@@ -198,8 +213,13 @@
               }
             },
             "title": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "text to be displayed as the panel title"
+            },
+            "titleKey": {
+              "type": "string",
+              "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
             },
             "titleVariant": {
               "type": "string",
@@ -210,8 +230,13 @@
               "description": "how the panel title is rendered. 'heading' (default) = readable card heading (marketplace tiles, detail headers). 'eyebrow' = small mono uppercase letter-spaced muted caption (flight-deck section/panel labels)."
             },
             "tooltip": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "optional tooltip text shown on the top right side of the card to provide additional context"
+            },
+            "tooltipKey": {
+              "type": "string",
+              "description": "the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it."
             },
             "variant": {
               "type": "string",
@@ -285,12 +310,22 @@
                         "description": "the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed \"What will be sent\" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).",
                         "properties": {
                           "title": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "the dialog title: a question naming what will happen, e.g. \"Uninstall my-blueprint?\""
                           },
+                          "titleKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                          },
                           "message": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "one or two sentences under the title saying what the action does, e.g. \"This removes the blueprint my-blueprint from the Platform.\""
+                          },
+                          "messageKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                           },
                           "alert": {
                             "type": "object",
@@ -311,8 +346,13 @@
                                 "description": "the Alert's type: warning (amber), info or error"
                               },
                               "message": {
+                                "x-krateo-translatable": true,
                                 "type": "string",
                                 "description": "the Alert's text, e.g. \"1 composition was created from it.\""
+                              },
+                              "messageKey": {
+                                "type": "string",
+                                "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                               },
                               "items": {
                                 "type": "array",
@@ -333,8 +373,13 @@
                                       "description": "where the label links to; it opens in a new tab, so the confirmation stays open"
                                     },
                                     "tag": {
+                                      "x-krateo-translatable": true,
                                       "type": "string",
                                       "description": "a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)"
+                                    },
+                                    "tagKey": {
+                                      "type": "string",
+                                      "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
                                     }
                                   }
                                 }
@@ -342,14 +387,24 @@
                             }
                           },
                           "okLabel": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "the OK button's label: the verb the action performs, e.g. \"Uninstall\". The button is danger-styled when the write deletes, as without a confirmation"
+                          },
+                          "okLabelKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it."
                           }
                         }
                       },
                       "errorMessage": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of error"
+                      },
+                      "errorMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
                       },
                       "fanOutPath": {
                         "type": "string",
@@ -400,8 +455,13 @@
                         }
                       },
                       "successMessage": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of success"
+                      },
+                      "successMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
                       },
                       "onSuccessNavigateTo": {
                         "type": "string",
@@ -434,8 +494,13 @@
                             "description": "Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens."
                           },
                           "loadingMessage": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "message to display while waiting for the event"
+                          },
+                          "loadingMessageKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it."
                           }
                         }
                       },
@@ -590,8 +655,13 @@
                         "description": "drawer size to be displayed"
                       },
                       "title": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "title shown in the drawer header"
+                      },
+                      "titleKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
                       },
                       "loading": {
                         "type": "object",
@@ -642,8 +712,13 @@
                         "description": "whether user confirmation is required before opening"
                       },
                       "title": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "title shown in the modal header"
+                      },
+                      "titleKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
                       },
                       "loading": {
                         "type": "object",

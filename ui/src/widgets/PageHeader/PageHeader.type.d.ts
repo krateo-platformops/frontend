@@ -20,6 +20,10 @@ export interface PageHeader {
        */
       title: string
       /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
        * an optional count rendered in brackets beside the title, on the title's own type step (e.g. '(397)'). Use for 'how many of these are there', never for a status
        */
       counter?: number
@@ -28,9 +32,17 @@ export interface PageHeader {
        */
       counterLabel?: string
       /**
+       * the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it.
+       */
+      counterLabelKey?: string
+      /**
        * one line of supporting context below the title. Must NOT restate the title — say it once per page. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), e.g. "Composition · ns · created {ago:2026-11-04T10:10:27Z}". Never an age computed in jq: snowplow caches the rendered text with `now` frozen.
        */
       subtitle?: string
+      /**
+       * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+       */
+      subtitleKey?: string
       /**
        * status pills on the title line, vertically centred with it
        */
@@ -39,6 +51,10 @@ export interface PageHeader {
          * the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss
          */
         label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
         /**
          * a palette colour NAME (resolved through the shared palette, never an antd preset or a hex)
          */
@@ -53,9 +69,17 @@ export interface PageHeader {
          */
         text: string
         /**
+         * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+         */
+        textKey?: string
+        /**
          * the longer explanation shown on hover and focus
          */
         tooltip?: string
+        /**
+         * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+         */
+        tooltipKey?: string
       }
       /**
        * something on this page is in progress (an analysis, a check): one line under the title saying since when, with the time waited ticking in the browser while `live` is true ("Re-analysis since 21 Nov, 12:54 · 12 minutes"). No ETA. The page itself updates when the state changes; this line only keeps the wait visible. null means no progress line: a RESTAction that has nothing in progress sends null, because a widgetDataTemplate cannot leave the path unset (snowplow writes "" for no output) and the CRD must admit what it then writes.
@@ -65,6 +89,10 @@ export interface PageHeader {
          * what is happening, as the lead-in to the time, e.g. "Re-analysis since" or "Resolved at"
          */
         label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
         /**
          * RFC 3339 timestamp it started (or settled); shown as a moment in the viewer's time zone ("21 Nov, 12:54"), the full date on hover
          */
@@ -77,6 +105,10 @@ export interface PageHeader {
          * one muted line under it while live, e.g. "Usually 2–3 min; longer when the model is rate-limited."
          */
         hint?: string
+        /**
+         * the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
+         */
+        hintKey?: string
       } | null
       /**
        * the list of resources that are allowed to be children of this widget or referenced by it

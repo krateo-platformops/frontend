@@ -210,6 +210,9 @@ spec:
                               title:
                                 description: title shown in the drawer header
                                 type: string
+                              titleKey:
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of drawer action
                                 enum:
@@ -257,6 +260,9 @@ spec:
                               title:
                                 description: title shown in the modal header
                                 type: string
+                              titleKey:
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of modal action
                                 enum:
@@ -291,12 +297,18 @@ spec:
                                             tag:
                                               description: a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
                                               type: string
+                                            tagKey:
+                                              description: the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                                              type: string
                                           required:
                                             - label
                                           type: object
                                         type: array
                                       message:
                                         description: the Alert's text, e.g. "1 composition was created from it."
+                                        type: string
+                                      messageKey:
+                                        description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                         type: string
                                       type:
                                         description: 'the Alert''s type: warning (amber), info or error'
@@ -312,11 +324,20 @@ spec:
                                   message:
                                     description: one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
                                     type: string
+                                  messageKey:
+                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                    type: string
                                   okLabel:
                                     description: 'the OK button''s label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation'
                                     type: string
+                                  okLabelKey:
+                                    description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+                                    type: string
                                   title:
                                     description: 'the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"'
+                                    type: string
+                                  titleKey:
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                                     type: string
                                 required:
                                   - message
@@ -325,6 +346,9 @@ spec:
                                 type: object
                               errorMessage:
                                 description: a message that will be displayed inside a toast in case of error
+                                type: string
+                              errorMessageKey:
+                                description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
                                 type: string
                               fanOutPath:
                                 description: 'name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action'
@@ -355,6 +379,9 @@ spec:
                                     type: string
                                   loadingMessage:
                                     description: message to display while waiting for the event
+                                    type: string
+                                  loadingMessageKey:
+                                    description: the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
                                     type: string
                                   reloadRoutes:
                                     description: Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens.
@@ -430,6 +457,9 @@ spec:
                                 type: string
                               successMessage:
                                 description: a message that will be displayed inside a toast in case of success
+                                type: string
+                              successMessageKey:
+                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
                                 type: string
                               type:
                                 description: type of action to execute
@@ -587,6 +617,9 @@ spec:
                         cardCta:
                           description: card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
                           type: string
+                        cardCtaKey:
+                          description: the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it.
+                          type: string
                         color:
                           description: Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author.
                           properties:
@@ -688,6 +721,9 @@ spec:
                               label:
                                 description: menu item label
                                 type: string
+                              labelKey:
+                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: 'the button''s emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu.'
                                 enum:
@@ -770,8 +806,14 @@ spec:
                           extra:
                             description: 'antd Collapse item `extra`: muted header meta drawn at the header''s end, e.g. "12 alerts, largest first".'
                             type: string
+                          extraKey:
+                            description: the i18n message key for `extra`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `extra` is shown, so keep writing it.
+                            type: string
                           footer:
                             description: text under the panel's dataSource body, e.g. "See all 37 →" (antd List footer).
+                            type: string
+                          footerKey:
+                            description: the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it.
                             type: string
                           footerNavigateTo:
                             description: in-app route the footer opens (e.g. the table view filtered to this group); when set the footer renders as a link.
@@ -781,6 +823,9 @@ spec:
                             type: string
                           label:
                             description: 'antd Collapse item `label`: the panel''s title. Absent, the header shows only the count and extra (a panel dropped into a Collapse in the Page Builder starts that way, before it is given a title).'
+                            type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                             type: string
                           resourceRefId:
                             description: 'a STATIC body: the child widget to render in the panel, matching an `id` in spec.resourcesRefs. It is fetched the first time the panel opens. Takes precedence over dataSource.'

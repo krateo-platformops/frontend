@@ -24,9 +24,17 @@ export interface Dropdown {
        */
       ariaLabel: string
       /**
+       * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+       */
+      ariaLabelKey?: string
+      /**
        * Optional visible text beside the trigger's ellipsis icon. Leave unset for the compact icon-only trigger.
        */
       label?: string
+      /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
       /**
        * Where the menu opens relative to the trigger (antd Dropdown placement). Default `bottomRight`.
        */

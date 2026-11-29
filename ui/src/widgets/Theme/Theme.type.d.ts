@@ -31,6 +31,10 @@ export interface Theme {
          * logo alt text
          */
         alt?: string
+        /**
+         * the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it.
+         */
+        altKey?: string
       }
       /**
        * overridable Tier-1 design tokens. Applied as CSS custom properties (--krateo-* / legacy --*-color) at runtime, so CSS-module and index.css styling re-tint. Only these named tokens are overridable.

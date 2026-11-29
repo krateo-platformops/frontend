@@ -147,6 +147,9 @@ spec:
                     label:
                       description: antd Form.Item `label`
                       type: string
+                    labelKey:
+                      description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                      type: string
                     max:
                       description: antd InputNumber `max`
                       type: integer
@@ -158,6 +161,9 @@ spec:
                       type: string
                     placeholder:
                       description: antd InputNumber `placeholder`
+                      type: string
+                    placeholderKey:
+                      description: the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
                       type: string
                     required:
                       description: add a required validation rule

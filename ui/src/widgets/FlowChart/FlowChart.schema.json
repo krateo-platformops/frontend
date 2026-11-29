@@ -38,8 +38,13 @@
                     "description": "optional date value to be shown in the node, formatted as ISO 8601 string"
                   },
                   "detail": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "architecture variant: the one line under the name, such as the readiness field and its value, a count, or what the node waits for"
+                  },
+                  "detailKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it."
                   },
                   "exception": {
                     "type": "object",
@@ -90,8 +95,13 @@
                         ]
                       },
                       "message": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "optional tooltip message displayed on hover"
+                      },
+                      "messageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                       }
                     }
                   },
@@ -118,8 +128,13 @@
                         ]
                       },
                       "message": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "optional tooltip message describing the status"
+                      },
+                      "messageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                       }
                     }
                   },
@@ -175,8 +190,13 @@
                               ]
                             },
                             "message": {
+                              "x-krateo-translatable": true,
                               "type": "string",
                               "description": "optional tooltip message"
+                            },
+                            "messageKey": {
+                              "type": "string",
+                              "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                             }
                           }
                         },
@@ -203,8 +223,13 @@
                               ]
                             },
                             "message": {
+                              "x-krateo-translatable": true,
                               "type": "string",
                               "description": "optional tooltip message"
+                            },
+                            "messageKey": {
+                              "type": "string",
+                              "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                             }
                           }
                         },

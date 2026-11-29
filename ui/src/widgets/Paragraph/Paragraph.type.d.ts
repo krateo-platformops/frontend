@@ -20,6 +20,10 @@ export interface Paragraph {
        */
       text: string
       /**
+       * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+       */
+      textKey?: string
+      /**
        * when set, render as an antd Typography.Title heading of this level (h1-h5) instead of a body paragraph
        */
       level?: 1 | 2 | 3 | 4 | 5

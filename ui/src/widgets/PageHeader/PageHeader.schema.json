@@ -28,8 +28,13 @@
           "additionalProperties": false,
           "properties": {
             "title": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "the page title (H1). The one required field \u2014 a page header without a title is not a page header"
+            },
+            "titleKey": {
+              "type": "string",
+              "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
             },
             "counter": {
               "type": "integer",
@@ -37,12 +42,22 @@
               "format": "int32"
             },
             "counterLabel": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "the noun the counter counts, rendered inside the same brackets (e.g. '23 blueprints'). Use it when WHAT is being counted changes \u2014 a bare '(23)' beside a filtered catalog does not say 23 of what"
             },
+            "counterLabelKey": {
+              "type": "string",
+              "description": "the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it."
+            },
             "subtitle": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "one line of supporting context below the title. Must NOT restate the title \u2014 say it once per page. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` (\"3 weeks ago\"), `{age:…}` (\"3 weeks\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), e.g. \"Composition \u00b7 ns \u00b7 created {ago:2026-11-04T10:10:27Z}\". Never an age computed in jq: snowplow caches the rendered text with `now` frozen."
+            },
+            "subtitleKey": {
+              "type": "string",
+              "description": "the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it."
             },
             "tags": {
               "type": "array",
@@ -55,8 +70,13 @@
                 "additionalProperties": false,
                 "properties": {
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
                   "color": {
                     "type": "string",
@@ -83,12 +103,22 @@
               ],
               "properties": {
                 "text": {
+                  "x-krateo-translatable": true,
                   "type": "string",
                   "description": "the note, in plain words; an empty string draws nothing"
                 },
+                "textKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                },
                 "tooltip": {
+                  "x-krateo-translatable": true,
                   "type": "string",
                   "description": "the longer explanation shown on hover and focus"
+                },
+                "tooltipKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it."
                 }
               }
             },
@@ -105,8 +135,13 @@
               "additionalProperties": false,
               "properties": {
                 "label": {
+                  "x-krateo-translatable": true,
                   "type": "string",
                   "description": "what is happening, as the lead-in to the time, e.g. \"Re-analysis since\" or \"Resolved at\""
+                },
+                "labelKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                 },
                 "since": {
                   "type": "string",
@@ -117,8 +152,13 @@
                   "description": "still running: show the time waited (an age, \"12 minutes\"), ticking, and a live mark. False or absent: a settled time only, nothing ticks"
                 },
                 "hint": {
+                  "x-krateo-translatable": true,
                   "type": "string",
                   "description": "one muted line under it while live, e.g. \"Usually 2\u20133 min; longer when the model is rate-limited.\""
+                },
+                "hintKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it."
                 }
               }
             },

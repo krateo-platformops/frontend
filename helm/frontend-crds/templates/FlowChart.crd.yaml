@@ -148,6 +148,9 @@ spec:
                           detail:
                             description: 'architecture variant: the one line under the name, such as the readiness field and its value, a count, or what the node waits for'
                             type: string
+                          detailKey:
+                            description: the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it.
+                            type: string
                           exception:
                             description: 'architecture variant: the one marker a node carries, and only when something needs attention'
                             properties:
@@ -182,6 +185,9 @@ spec:
                                 type: string
                               message:
                                 description: optional tooltip message displayed on hover
+                                type: string
+                              messageKey:
+                                description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                 type: string
                               name:
                                 description: FontAwesome icon class name (e.g. 'fa-check')
@@ -225,6 +231,9 @@ spec:
                                     message:
                                       description: optional tooltip message
                                       type: string
+                                    messageKey:
+                                      description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                      type: string
                                     name:
                                       description: FontAwesome icon class name
                                       type: string
@@ -263,6 +272,9 @@ spec:
                                       type: string
                                     message:
                                       description: optional tooltip message
+                                      type: string
+                                    messageKey:
+                                      description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                       type: string
                                     name:
                                       description: FontAwesome icon class name
@@ -305,6 +317,9 @@ spec:
                                 type: string
                               message:
                                 description: optional tooltip message describing the status
+                                type: string
+                              messageKey:
+                                description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                 type: string
                               name:
                                 description: FontAwesome icon class name representing status

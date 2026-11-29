@@ -141,6 +141,9 @@ spec:
                     alt:
                       description: alternative text (antd Image `alt`)
                       type: string
+                    altKey:
+                      description: the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it.
+                      type: string
                     crossOrigin:
                       description: CORS setting for the request (native img `crossOrigin`)
                       enum:
@@ -203,6 +206,9 @@ spec:
                       type: string
                     title:
                       description: native title tooltip (native img `title`)
+                      type: string
+                    titleKey:
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                       type: string
                     useMap:
                       description: name of an image map (native img `useMap`)
