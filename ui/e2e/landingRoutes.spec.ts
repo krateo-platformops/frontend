@@ -19,8 +19,10 @@ import { expect, test, type Page } from '@playwright/test'
 
 const TOKEN = 'SYNTHETIC-TOKEN-never-leaves'
 const api = 'widgets.templates.krateo.io/v1beta1'
+// A resourcesRefs path as snowplow emits it: apiVersion first, its `/` encoded. Not the order of the
+// shell's own api.NAV below (the chart default): the same widget is named two ways, as on a real install.
 const ref = (id: string, resource: string, name: string) => ({
-  allowed: true, id, path: `/call?resource=${resource}&apiVersion=${api}&name=${name}&namespace=krateo-system`, payload: {}, verb: 'GET',
+  allowed: true, id, path: `/call?apiVersion=${encodeURIComponent(api)}&resource=${resource}&name=${name}&namespace=krateo-system`, payload: {}, verb: 'GET',
 })
 const INIT = `/call?resource=layouts&apiVersion=${api}&name=app-shell&namespace=krateo-system`
 const NAV = `/call?resource=menus&apiVersion=${api}&name=sidebar-nav&namespace=krateo-system`
@@ -112,6 +114,8 @@ test('with NAV, the page is requested while the shell\'s own children are still 
   expect(landing.events, 'the page is requested while the sider\'s Flex is unanswered').not.toContain('answered:sider-content')
   landing.release('sider-content')
   await landing.settled()
+  // The sider's Menu has rendered (its own item), so its read, if it made one, has been issued.
+  await expect(page.getByRole('menuitem', { name: 'Dashboard' })).toBeVisible()
   expect(reads(landing.events, 'sidebar-nav'), 'the Menu is read once; the sider renders it from that read').toBe(1)
 })
 
