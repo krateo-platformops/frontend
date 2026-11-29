@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+/**
+ * Theme — what the tenant's overrides do to :root, and what happens when they change or go.
+ *
+ * The widget used to only SET properties, so an override an admin removed (or the whole theme, on
+ * "Reset to the default theme") stayed on :root until the page was reloaded. It now undoes what it
+ * applied and puts the defaults back, so a save in Settings is visible at once.
+ */
+import { act, render } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+
+import { ThemeModeProvider } from '../../context/ThemeModeContext'
+import type { WidgetProps } from '../../types/Widget'
+
+import Theme, { type ThemeWidgetData } from './Theme'
+
+const rootVar = (name: string) => document.documentElement.style.getPropertyValue(name)
+
+/**
+ * The Theme under a ThemeModeProvider that is mounted ONCE, with `setData` standing for a refetch of the
+ * Theme CR. The provider re-emits the defaults whenever IT renders, which a refetch of the Theme does not
+ * cause, so re-rendering the provider with the new data would hide the very bug under test.
+ */
+const mountTheme = (initial: ThemeWidgetData) => {
+  let setData: (data: ThemeWidgetData) => void = () => undefined
+  const Harness = () => {
+    const [data, set] = useState(initial)
+    setData = set
+    return <Theme {...({ widgetData: data } as unknown as WidgetProps<ThemeWidgetData>)} />
+  }
+  const view = render(<ThemeModeProvider><Harness /></ThemeModeProvider>)
+  return { ...view, refetch: (data: ThemeWidgetData) => { act(() => { setData(data) }) } }
+}
+
+beforeAll(() => {
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({ addEventListener: () => undefined, addListener: () => undefined, dispatchEvent: () => false, matches: false, media: query, onchange: null, removeEventListener: () => undefined, removeListener: () => undefined }),
+    writable: true,
+  })
+})
+
+afterEach(() => { document.documentElement.removeAttribute('style') })
+
+describe('Theme', () => {
+  it('applies the tenant\'s overrides to :root', () => {
+    mountTheme({ custom: { menu: { itemColor: '#112233' } }, token: { colorPrimary: '#ff0000', fontSize: 15 } })
+
+    expect(rootVar('--primary-color')).toBe('#ff0000')
+    expect(rootVar('--krateo-text-body')).toBe('15px')
+    expect(rootVar('--menuitem-color')).toBe('#112233')
+  })
+
+  it('stops applying an override that is removed, restoring the default, without a reload', () => {
+    const { refetch } = mountTheme({})
+    const defaultPrimary = rootVar('--primary-color')
+    expect(defaultPrimary).not.toBe('')
+
+    refetch({ token: { colorPrimary: '#ff0000' } })
+    expect(rootVar('--primary-color')).toBe('#ff0000')
+
+    refetch({})
+    expect(rootVar('--primary-color')).toBe(defaultPrimary)
+  })
+
+  it('keeps the overrides that remain when one of two is removed', () => {
+    const { refetch } = mountTheme({ token: { colorBorder: '#00ff00', colorPrimary: '#ff0000' } })
+    expect(rootVar('--border-color')).toBe('#00ff00')
+    refetch({ token: { colorPrimary: '#ff0000' } })
+
+    expect(rootVar('--primary-color')).toBe('#ff0000')
+    expect(rootVar('--border-color')).not.toBe('#00ff00')
+  })
+
+  it('leaves the defaults on :root when the widget goes away', () => {
+    const { refetch, unmount } = mountTheme({})
+    const defaultPrimary = rootVar('--primary-color')
+    refetch({ token: { colorPrimary: '#ff0000' } })
+    unmount()
+
+    expect(rootVar('--primary-color')).toBe(defaultPrimary)
+  })
+})
