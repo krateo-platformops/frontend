@@ -55,7 +55,7 @@ const items = [
 ]
 
 const renderMenu = (home?: string) =>
-  render(<Menu resourcesRefs={{ items: [] }} uid='nav' widgetData={{ allowedResources: ['flexes'], home, items } as never} />)
+  render(<Menu resourcesRefs={{ items: [] }} uid='nav' widgetData={{ allowedResources: ['flexes'], home, items }} />)
 
 beforeEach(() => {
   navigate.mockClear()

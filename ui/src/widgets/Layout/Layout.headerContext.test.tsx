@@ -36,7 +36,7 @@ const renderLayout = (data: LayoutWidgetData, refs = resourcesRefs) => {
 
 // The Layout renders the shell's content slot; the probe is placed there through a nested widget stand-in.
 vi.mock('../../components/Shell/ShellSlots', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../components/Shell/ShellSlots')>()
+  const actual = await importOriginal<Record<string, unknown>>()
   return { ...actual, useShellSlots: () => ({ content: <Chrome /> }) }
 })
 
