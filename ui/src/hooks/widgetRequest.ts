@@ -14,6 +14,7 @@
 import { widgetIdentityOfUrl, withWidgetIdentity } from '../otel/widgetIdentity'
 import type { TransportFetch, WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
+import { SNOWPLOW_CALL_PATH } from '../utils/utils'
 
 import { recordRefreshHeaders } from './refreshSse'
 
@@ -88,11 +89,31 @@ export const readWithBodyExtras = (read: TransportFetch, requestUrl: URL, extras
 }
 
 /**
- * A widget's react-query key. The stable 3-tuple, or with the server page for a classic-pager
- * widget, whose every page is its own entry (see useWidgetQuery).
+ * A `/call` endpoint in ONE spelling per widget: its parameters sorted by name and re-encoded, so the
+ * same read is the same string however it was written. The shell's startup read of the navigation Menu
+ * (config `api.NAV`) and the sider's ref to that Menu (a path snowplow emitted) name one widget in
+ * different parameter orders and with the apiVersion's `/` encoded or not; as raw strings they were two
+ * query keys, and the Menu was read twice per load. Only the KEY is normalised: the request itself goes
+ * out on the endpoint as given. Anything that is not a `/call` read is returned untouched.
  */
-export const widgetQueryKey = (widgetEndpoint: string, extrasParam: string, serverPage?: number): readonly unknown[] =>
-  (serverPage === undefined ? ['widgets', widgetEndpoint, extrasParam] : ['widgets', widgetEndpoint, extrasParam, serverPage])
+export const canonicalWidgetEndpoint = (endpoint: string): string => {
+  const queryStart = endpoint.indexOf('?')
+  if (queryStart === -1 || endpoint.slice(0, queryStart) !== SNOWPLOW_CALL_PATH) { return endpoint }
+  const pairs = [...new URLSearchParams(endpoint.slice(queryStart + 1))]
+  // Array.prototype.sort is stable: repeated parameters keep their relative order.
+  pairs.sort(([first], [second]) => first.localeCompare(second, 'en'))
+  return `${endpoint.slice(0, queryStart)}?${new URLSearchParams(pairs).toString()}`
+}
+
+/**
+ * A widget's react-query key. The stable 3-tuple, or with the server page for a classic-pager
+ * widget, whose every page is its own entry (see useWidgetQuery). The endpoint is canonical
+ * (canonicalWidgetEndpoint), so every path to one widget lands on one entry.
+ */
+export const widgetQueryKey = (widgetEndpoint: string, extrasParam: string, serverPage?: number): readonly unknown[] => {
+  const endpoint = canonicalWidgetEndpoint(widgetEndpoint)
+  return serverPage === undefined ? ['widgets', endpoint, extrasParam] : ['widgets', endpoint, extrasParam, serverPage]
+}
 
 /** Everything one widget read needs, beyond the page. */
 export interface WidgetRead {
