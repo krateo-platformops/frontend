@@ -70,10 +70,10 @@ const installFetchMock = (
 }
 
 /*
- * No stored social-login state, so Auth takes its `else if (code && methodData)` branch and
- * exchanges the code — which is the path under test. `state` is deliberately absent.
+ * A first callback: `beforeEach` records the state this browser sent and the entry returns it, so
+ * Auth exchanges the code — which is the path under test.
  */
-const renderCallback = (entry = '/auth?code=the-code&kind=oidc') => {
+const renderCallback = (entry = '/auth?code=the-code&state=the-state&kind=oidc') => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <MemoryRouter initialEntries={[entry]}>
@@ -88,6 +88,7 @@ const renderCallback = (entry = '/auth?code=the-code&kind=oidc') => {
 beforeEach(() => {
   catchError.mockClear()
   localStorage.clear()
+  localStorage.setItem('KrateoSL', 'the-state')
 })
 
 afterEach(() => {
@@ -348,30 +349,71 @@ describe('Auth callback failures', () => {
     expect(fetchMock.mock.calls.some(([input]) => toUrl(input).includes('/oidc/'))).toBe(false)
   })
 
-  it('a reloaded callback (state in the URL, none recorded) is refused without any exchange', async () => {
-    // The first run took the state and verifier (take-once); a reload finds neither.
-    const fetchMock = installFetchMock(200, '{}')
-    renderCallback('/auth?code=the-code&state=the-state&kind=oidc')
+  describe.each([
+    { kind: 'oidc', name: 'github', path: '/oidc/github' },
+    { kind: 'oauth', name: 'github-oauth', path: '/oauth/github' },
+  ])('$kind callback requires a recorded, matching state', ({ kind, name, path }) => {
+    const strategy = { ...GITHUB_OIDC, kind, name, path }
+    const install = () => installFetchMock(200, JSON.stringify({ accessToken: 't' }), () => Promise.resolve(new Response(JSON.stringify([strategy]), { status: 200 })))
+    const exchanged = (fetchMock: ReturnType<typeof install>) => fetchMock.mock.calls.some(([input]) => toUrl(input).includes(path))
+    const expectRefused = async (fetchMock: ReturnType<typeof install>) => {
+      await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
+      expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+      expect(catchError).not.toHaveBeenCalled()
+      expect(localStorage.getItem('KrateoSL')).toBeNull()
+      expect(localStorage.getItem('KrateoSLV')).toBeNull()
+      await new Promise((resolve) => { setTimeout(resolve, 50) })
+      expect(exchanged(fetchMock)).toBe(false)
+    }
 
-    await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
-    expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
-    expect(screen.queryByText(/authentication in progress/i)).toBeNull()
-    expect(catchError).not.toHaveBeenCalled()
-    await new Promise((resolve) => { setTimeout(resolve, 50) })
-    expect(fetchMock.mock.calls.some(([input]) => /\/(oidc|oauth)\//.test(toUrl(input)))).toBe(false)
-  })
+    it('the first callback exchanges the code with the recorded verifier and spends both keys', async () => {
+      const fetchMock = install()
+      localStorage.setItem('KrateoSLV', 'the-verifier')
+      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
 
-  it('the normal first callback still exchanges the code with the recorded verifier', async () => {
-    const fetchMock = installFetchMock(200, JSON.stringify({ accessToken: 't' }))
-    localStorage.setItem('KrateoSL', 'the-state')
-    localStorage.setItem('KrateoSLV', 'the-verifier')
-    renderCallback('/auth?code=the-code&state=the-state&kind=oidc')
+      await waitFor(() => expect(exchanged(fetchMock)).toBe(true))
+      const call = fetchMock.mock.calls.find(([input]) => toUrl(input).includes(path))!
+      expect((call[1]?.headers as Record<string, string> | undefined)?.['X-Code-Verifier']).toBe('the-verifier')
+      expect(localStorage.getItem('KrateoSL')).toBeNull()
+      expect(localStorage.getItem('KrateoSLV')).toBeNull()
+    })
 
-    await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => toUrl(input).includes('/oidc/'))).toBe(true))
-    const call = fetchMock.mock.calls.find(([input]) => toUrl(input).includes('/oidc/'))!
-    expect((call[1]?.headers as Record<string, string> | undefined)?.['X-Code-Verifier']).toBe('the-verifier')
-    expect(localStorage.getItem('KrateoSL')).toBeNull()
-    expect(localStorage.getItem('KrateoSLV')).toBeNull()
+    it('a reloaded callback (nothing recorded) is refused without an exchange', async () => {
+      const fetchMock = install()
+      localStorage.clear()
+      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
+      await expectRefused(fetchMock)
+    })
+
+    it('a second tab, after the first spent the keys, is refused without an exchange', async () => {
+      const fetchMock = install()
+      localStorage.setItem('KrateoSLV', 'the-verifier')
+      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
+      await waitFor(() => expect(exchanged(fetchMock)).toBe(true))
+      cleanup()
+      fetchMock.mockClear()
+      renderCallback(`/auth?code=the-code&state=the-state&kind=${kind}`)
+      await expectRefused(fetchMock)
+    })
+
+    it('a callback with no state parameter is refused without an exchange', async () => {
+      const fetchMock = install()
+      renderCallback(`/auth?code=the-code&kind=${kind}`)
+      await expectRefused(fetchMock)
+    })
+
+    it('a callback with no state parameter and nothing recorded is refused without an exchange', async () => {
+      const fetchMock = install()
+      localStorage.clear()
+      renderCallback(`/auth?code=the-code&kind=${kind}`)
+      await expectRefused(fetchMock)
+    })
+
+    it('a mismatched state is refused without an exchange', async () => {
+      const fetchMock = install()
+      renderCallback(`/auth?code=the-code&state=another-state&kind=${kind}`)
+      await expectRefused(fetchMock)
+    })
   })
 
   it('a refused code stays refused when /strategies refetches and the effect runs again', async () => {
@@ -396,7 +438,7 @@ describe('Auth callback failures', () => {
   it('a code with no matching strategy escalates with the platform-fault copy and its cause', async () => {
     // /strategies offers only an oidc method; the callback says oauth.
     const fetchMock = installFetchMock(200, '{}')
-    renderCallback('/auth?code=the-code&kind=oauth')
+    renderCallback('/auth?code=the-code&state=the-state&kind=oauth')
 
     await waitFor(() => expect(screen.getByText('Sign-in unavailable')).toBeTruthy())
     expect(screen.getByText(/retrying will not help/i)).toBeTruthy()
