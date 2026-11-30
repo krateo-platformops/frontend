@@ -348,6 +348,32 @@ describe('Auth callback failures', () => {
     expect(fetchMock.mock.calls.some(([input]) => toUrl(input).includes('/oidc/'))).toBe(false)
   })
 
+  it('a reloaded callback (state in the URL, none recorded) is refused without any exchange', async () => {
+    // The first run took the state and verifier (take-once); a reload finds neither.
+    const fetchMock = installFetchMock(200, '{}')
+    renderCallback('/auth?code=the-code&state=the-state&kind=oidc')
+
+    await waitFor(() => expect(screen.getByText('Sign-in not completed')).toBeTruthy())
+    expect(screen.getByText(/does not belong to a sign-in started in this browser/i)).toBeTruthy()
+    expect(screen.queryByText(/authentication in progress/i)).toBeNull()
+    expect(catchError).not.toHaveBeenCalled()
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(fetchMock.mock.calls.some(([input]) => /\/(oidc|oauth)\//.test(toUrl(input)))).toBe(false)
+  })
+
+  it('the normal first callback still exchanges the code with the recorded verifier', async () => {
+    const fetchMock = installFetchMock(200, JSON.stringify({ accessToken: 't' }))
+    localStorage.setItem('KrateoSL', 'the-state')
+    localStorage.setItem('KrateoSLV', 'the-verifier')
+    renderCallback('/auth?code=the-code&state=the-state&kind=oidc')
+
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => toUrl(input).includes('/oidc/'))).toBe(true))
+    const call = fetchMock.mock.calls.find(([input]) => toUrl(input).includes('/oidc/'))!
+    expect((call[1]?.headers as Record<string, string>)['X-Code-Verifier']).toBe('the-verifier')
+    expect(localStorage.getItem('KrateoSL')).toBeNull()
+    expect(localStorage.getItem('KrateoSLV')).toBeNull()
+  })
+
   it('a refused code stays refused when /strategies refetches and the effect runs again', async () => {
     // The first run spends the stored state and refuses the mismatch. Anything that re-runs the
     // effect afterwards — here a /strategies refetch that returns a changed list, as a focus refetch
