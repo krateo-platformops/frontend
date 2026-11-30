@@ -83,15 +83,28 @@
                       },
                       "color": {
                         "type": "string",
-                        "description": "CSS color value for the icon background",
+                        "description": "the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                         "enum": [
-                          "blue",
-                          "darkBlue",
-                          "orange",
+                          "success",
+                          "warning",
+                          "error",
+                          "info",
+                          "primary",
                           "gray",
-                          "red",
+                          "faint",
                           "green",
-                          "violet"
+                          "orange",
+                          "red",
+                          "blue",
+                          "violet",
+                          "cyan",
+                          "magenta",
+                          "olive",
+                          "slate",
+                          "gold",
+                          "amber",
+                          "teal",
+                          "darkBlue"
                         ]
                       },
                       "message": {
@@ -116,15 +129,28 @@
                       },
                       "color": {
                         "type": "string",
-                        "description": "CSS color value for the status icon background",
+                        "description": "the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                         "enum": [
-                          "blue",
-                          "darkBlue",
-                          "orange",
+                          "success",
+                          "warning",
+                          "error",
+                          "info",
+                          "primary",
                           "gray",
-                          "red",
+                          "faint",
                           "green",
-                          "violet"
+                          "orange",
+                          "red",
+                          "blue",
+                          "violet",
+                          "cyan",
+                          "magenta",
+                          "olive",
+                          "slate",
+                          "gold",
+                          "amber",
+                          "teal",
+                          "darkBlue"
                         ]
                       },
                       "message": {
@@ -178,15 +204,28 @@
                             },
                             "color": {
                               "type": "string",
-                              "description": "CSS color value for the icon background",
+                              "description": "the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                               "enum": [
-                                "blue",
-                                "darkBlue",
-                                "orange",
+                                "success",
+                                "warning",
+                                "error",
+                                "info",
+                                "primary",
                                 "gray",
-                                "red",
+                                "faint",
                                 "green",
-                                "violet"
+                                "orange",
+                                "red",
+                                "blue",
+                                "violet",
+                                "cyan",
+                                "magenta",
+                                "olive",
+                                "slate",
+                                "gold",
+                                "amber",
+                                "teal",
+                                "darkBlue"
                               ]
                             },
                             "message": {
@@ -211,15 +250,28 @@
                             },
                             "color": {
                               "type": "string",
-                              "description": "CSS color value for the status icon background",
+                              "description": "the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                               "enum": [
-                                "blue",
-                                "darkBlue",
-                                "orange",
+                                "success",
+                                "warning",
+                                "error",
+                                "info",
+                                "primary",
                                 "gray",
-                                "red",
+                                "faint",
                                 "green",
-                                "violet"
+                                "orange",
+                                "red",
+                                "blue",
+                                "violet",
+                                "cyan",
+                                "magenta",
+                                "olive",
+                                "slate",
+                                "gold",
+                                "amber",
+                                "teal",
+                                "darkBlue"
                               ]
                             },
                             "message": {

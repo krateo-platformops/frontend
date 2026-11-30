@@ -82,13 +82,26 @@
                     "type": "string",
                     "description": "a palette colour NAME (resolved through the shared palette, never an antd preset or a hex)",
                     "enum": [
-                      "blue",
-                      "darkBlue",
-                      "orange",
+                      "success",
+                      "warning",
+                      "error",
+                      "info",
+                      "primary",
                       "gray",
-                      "red",
+                      "faint",
                       "green",
-                      "violet"
+                      "orange",
+                      "red",
+                      "blue",
+                      "violet",
+                      "cyan",
+                      "magenta",
+                      "olive",
+                      "slate",
+                      "gold",
+                      "amber",
+                      "teal",
+                      "darkBlue"
                     ]
                   }
                 }

@@ -823,12 +823,12 @@ FlowChart represents a Kubernetes composition as a directed graph. Each node rep
 | data[].exception.message | no | the condition's message | string |
 | data[].icon | no | custom icon displayed for the resource node | object |
 | data[].icon.name | no | FontAwesome icon class name (e.g. 'fa-check') | string |
-| data[].icon.color | no | CSS color value for the icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| data[].icon.color | no | the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | data[].icon.message | no | optional tooltip message displayed on hover | string |
 | data[].icon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].statusIcon | no | custom status icon displayed alongside resource info | object |
 | data[].statusIcon.name | no | FontAwesome icon class name representing status | string |
-| data[].statusIcon.color | no | CSS color value for the status icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| data[].statusIcon.color | no | the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | data[].statusIcon.message | no | optional tooltip message describing the status | string |
 | data[].statusIcon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].kind | yes | kubernetes resource type (e.g. Deployment, Service) | string |
@@ -839,12 +839,12 @@ FlowChart represents a Kubernetes composition as a directed graph. Each node rep
 | data[].parentRefs[].date | no | optional date value to be shown in the node, formatted as ISO 8601 string | string |
 | data[].parentRefs[].icon | no | custom icon for the parent resource | object |
 | data[].parentRefs[].icon.name | no | FontAwesome icon class name | string |
-| data[].parentRefs[].icon.color | no | CSS color value for the icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| data[].parentRefs[].icon.color | no | the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | data[].parentRefs[].icon.message | no | optional tooltip message | string |
 | data[].parentRefs[].icon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].parentRefs[].statusIcon | no | custom status icon for the parent resource | object |
 | data[].parentRefs[].statusIcon.name | no | FontAwesome icon class name | string |
-| data[].parentRefs[].statusIcon.color | no | CSS color value for the status icon background | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| data[].parentRefs[].statusIcon.color | no | the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | data[].parentRefs[].statusIcon.message | no | optional tooltip message | string |
 | data[].parentRefs[].statusIcon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
 | data[].parentRefs[].kind | no | resource type of the parent | string |
@@ -1638,7 +1638,7 @@ name of the k8s Custom Resource
 | tags | no | status pills on the title line, vertically centred with it | array |
 | tags[].label | yes | the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss | string |
 | tags[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
-| tags[].color | no | a palette colour NAME (resolved through the shared palette, never an antd preset or a hex) | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| tags[].color | no | a palette colour NAME (resolved through the shared palette, never an antd preset or a hex) | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | note | no | a quiet line of muted text after the pills on the title line, e.g. "about the previous version · updating": what the pills say is true but about to change. Absent or empty text, nothing is drawn | object |
 | note.text | yes | the note, in plain words; an empty string draws nothing | string |
 | note.textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
@@ -1726,7 +1726,7 @@ Progress displays the completion status of an operation as a line, circle or das
 | percent | yes | the completion percentage (0-100) | integer |
 | type | no | the visual type of the progress indicator | `line` \| `circle` \| `dashboard` |
 | status | no | the status of the progress indicator | `success` \| `exception` \| `normal` \| `active` |
-| strokeColor | no | the color of the progress stroke | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| strokeColor | no | the colour of the progress stroke: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | showInfo | no | whether to display the progress value text | boolean |
 | size | no | the size of the progress indicator | `default` \| `small` |
 | steps | no | render the progress as a discrete number of steps | integer |
@@ -2069,7 +2069,7 @@ Table displays structured data with customizable columns and pagination
 |----------|----------|-------------|------|
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | columns | yes | configuration of the table's columns | array |
-| columns[].color | no | the color of the value (or the icon) to be represented. These are KRATEO PALETTE names resolved through the shared palette — not antd presets. The same name on a Button takes antd's vocabulary instead and renders a different shade. | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| columns[].color | no | the color of the value (or the icon) to be represented. These are KRATEO PALETTE names resolved through the shared palette — not antd presets. The same name on a Button takes antd's vocabulary instead and renders a different shade. | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | columns[].title | yes | column header label | string |
 | columns[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | columns[].valueKey | yes | key used to extract the value from row data | string |
@@ -2236,7 +2236,7 @@ Tag displays a small categorical label
 |----------|----------|-------------|------|
 | label | yes | the tag text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
-| color | no | the tag color (preset name or hex) | string |
+| color | no | the pill's colour: a palette colour NAME (src/schemas/color.schema.json: success, warning, error, info, primary, gray, faint, green, orange, red, blue, violet, cyan, magenta, olive, slate), resolved for the light or dark mode and drawn as a soft-tint pill. Not an antd preset and not a hex: an unknown name draws gray and logs a warning. Free text until the portal has moved off `var(--…)` values (frontend#805) | string |
 | variant | no | antd Tag variant | `filled` \| `solid` \| `outlined` |
 | style | no | inline CSS style object passed through to the antd Tag (e.g. {"fontSize":"15px"}) | object |
 | watch | no | live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget. | array |
@@ -2323,7 +2323,7 @@ Timeline displays a vertical (or horizontal) sequence of events in chronological
 | items[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | items[].content | no | the body of the node, e.g. the event reason and message (antd item `content`, formerly `children`) | string |
 | items[].contentKey | no | the i18n message key for `content`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `content` is shown, so keep writing it. | string |
-| items[].color | no | the dot colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the dot takes the primary colour | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| items[].color | no | the dot colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the dot takes the primary colour | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | items[].icon | no | a font awesome icon name rendered instead of the dot (eg: `fa-check`) (antd item `icon`, formerly `dot`) | string |
 | items[].placement | no | which side of the rail the content sits on when `mode` is `alternate` (antd item `placement`, formerly `position`) | `start` \| `end` |
 | items[].loading | no | render this node as in-progress (a spinning dot). Replaces antd's deprecated `pending` prop | boolean |
@@ -2360,7 +2360,7 @@ Tree renders a hierarchy as an antd Tree: resources and what they own, a catalog
 | items[].description | no | a short muted note after the title, in the data face (eg: a kind, a version, a count) | string |
 | items[].descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | items[].icon | no | a font awesome icon name shown before the title (eg: `fa-folder`) (antd TreeNode `icon`) | string |
-| items[].color | no | the icon colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the icon takes the muted text colour | `blue` \| `darkBlue` \| `orange` \| `gray` \| `red` \| `green` \| `violet` |
+| items[].color | no | the icon colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the icon takes the muted text colour | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
 | items[].navigateTo | no | the page selecting this node opens: an app path (eg: `/compositions/demo/my-app`) or an absolute URL. Unset, the node is not selectable | string |
 | items[].disabled | no | show the node greyed out and not selectable (antd TreeNode `disabled`) | boolean |
 | defaultExpandAll | no | open every node on first render (antd Tree `defaultExpandAll`) | boolean |

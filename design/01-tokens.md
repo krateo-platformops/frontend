@@ -306,6 +306,22 @@ It passes at large sizes, so the fix is either darkening the token or restrictin
 
 **Status:** ungoverned → **both halves closed** — the silent fallback is lint-enforced, and `info` is no longer the interaction blue
 
+> **2026-11-30 — one CR colour vocabulary (frontend#805).** A CR names a colour from
+> `ui/src/schemas/color.schema.json`, which every colour enum copies verbatim (`validate-schemas`):
+> the roles `success warning error info primary`, the neutrals `gray faint`, and the categories
+> `green orange red blue violet cyan magenta olive slate`. A role and a hue may share a value
+> (`green`/`success`, `orange`/`warning`, `red`/`error`, `slate`/`info`): one names a meaning, the
+> other a category, and that is this rule's documented reason. `gold`, `amber`, `teal` and
+> `darkBlue` are retired, accepted until the portal moves off them; `darkBlue` now resolves as
+> `blue` in each mode, so the trap described below is closed. An unknown name draws `gray` with a
+> console warning, no longer the near-black ink. Every vocabulary name is pinned at 4.5:1 as text
+> on the panel, the page ground and a Tag pill's tint (now 7%), in both modes: light `cyan`
+> `#0C7C72` and `olive` `#697400`, dark `violet` `#A167E0` moved to pass. The
+> `--krateo-color-status-info*` tokens, still the brand blue, now follow this rule's slate. Chart
+> series 01 is `blue` (the Agentiko blue), so a `colorMap` naming it agrees with an auto-assigned
+> first series; series 04 takes the retired Krateo blue, which keeps the first five series as far
+> apart as before.
+
 > **The consequential half is fixed.** `info` was `#05629A` light / `#2FBFE6` dark — **identical to
 > `primary` in both modes** — so an informational Alert was pixel-identical to a primary Button and
 > colour alone could not separate "status" from "interactive". Users learn blue means clickable; an

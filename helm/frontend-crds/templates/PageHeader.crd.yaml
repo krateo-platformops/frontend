@@ -225,13 +225,26 @@ spec:
                           color:
                             description: a palette colour NAME (resolved through the shared palette, never an antd preset or a hex)
                             enum:
-                              - blue
-                              - darkBlue
-                              - orange
+                              - success
+                              - warning
+                              - error
+                              - info
+                              - primary
                               - gray
-                              - red
+                              - faint
                               - green
+                              - orange
+                              - red
+                              - blue
                               - violet
+                              - cyan
+                              - magenta
+                              - olive
+                              - slate
+                              - gold
+                              - amber
+                              - teal
+                              - darkBlue
                             type: string
                           label:
                             description: 'the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss'

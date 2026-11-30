@@ -33,7 +33,7 @@ export interface Tag {
        */
       labelKey?: string
       /**
-       * the tag color (preset name or hex)
+       * the pill's colour: a palette colour NAME (src/schemas/color.schema.json: success, warning, error, info, primary, gray, faint, green, orange, red, blue, violet, cyan, magenta, olive, slate), resolved for the light or dark mode and drawn as a soft-tint pill. Not an antd preset and not a hex: an unknown name draws gray and logs a warning. Free text until the portal has moved off `var(--…)` values (frontend#805)
        */
       color?: string
       /**

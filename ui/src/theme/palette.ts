@@ -40,20 +40,30 @@ const subscribeThemeMode = (onChange: () => void): (() => void) => {
  */
 export const useDocumentThemeMode = (): ThemeMode => useSyncExternalStore(subscribeThemeMode, activeThemeMode, () => 'light')
 
+const warnedNames = new Set<string>()
+
 /**
  * Resolve a brand/semantic color name to a hex code for the active color mode
  * (`activeThemeMode`), so inline-style/canvas callers follow the light/dark toggle.
  * Components re-render on toggle (the antd `ConfigProvider` theme changes), so this
  * re-evaluates with the new mode.
+ *
+ * No name is the ink (`dark`), as it always was. A name the palette does not have — a typo, a
+ * retired key, a jq expression's output or an `{itemTemplate}` value the CRD could not check — is
+ * `gray`, with a console warning once per name: near-black there read as a styling choice, and
+ * hid the mistake (frontend#805).
  */
 export const getColorCode = (colorName: string | undefined) => {
   const palette = themeColors(activeThemeMode())
 
-  if (colorName && colorName in palette) {
-    return palette[colorName as PaletteColor]
-  }
+  if (!colorName) { return palette.dark }
+  if (colorName in palette) { return palette[colorName as PaletteColor] }
 
-  return palette.dark
+  if (!warnedNames.has(colorName)) {
+    warnedNames.add(colorName)
+    console.warn(`[palette] "${colorName}" is not a palette colour name (src/schemas/color.schema.json); drawn as gray`)
+  }
+  return palette.gray
 }
 
 /** The two inks a glyph on a solid colour fill is drawn in: antd's white, and the theme's dark ink
@@ -68,7 +78,7 @@ export const ICON_CONTRAST_MIN = 3
  * colour name resolved by getColorCode): white, as antd draws it, wherever white reaches 3:1 on the
  * fill as it paints; the dark ink only where white falls short. A translucent fill is composited
  * over the mode's surface first. Chosen per fill because no one ink suits every colour a CR can
- * name: white on the dark theme's `gray` is 2.61:1, the dark ink on `darkBlue` is 2.92:1. Where
+ * name: white on the dark theme's `gray` is 2.61:1, the dark ink on `menubgend` is 1.87:1. Where
  * white fails the fill is light, and the two inks span 19:1, so the dark ink then clears 3:1
  * (tokens.contrast.test.ts sweeps every palette colour in both modes).
  */
@@ -97,10 +107,17 @@ export const resolveTextColor = (colorName: string | undefined): string | undefi
   return colorName in palette ? palette[colorName as PaletteColor] : colorName
 }
 
+/**
+ * The pill's tint share. 7%, was 15%: the pill's label is the colour itself, and on a 15% tint the
+ * brand-locked primary and info fell to 4.1:1 in light; at 7% every vocabulary name clears 4.5:1
+ * (tokens.contrast.test.ts). The 38% border still draws the pill's edge.
+ */
+export const TAG_TINT_SHARE = 7
+
 export const getTagStyle = (colorName: string | undefined): CSSProperties => {
   const hex = getColorCode(colorName)
   return {
-    backgroundColor: `color-mix(in srgb, ${hex} 15%, transparent)`,
+    backgroundColor: `color-mix(in srgb, ${hex} ${TAG_TINT_SHARE}%, transparent)`,
     borderColor: `color-mix(in srgb, ${hex} 38%, transparent)`,
     color: hex,
   }
