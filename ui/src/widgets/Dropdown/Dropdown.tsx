@@ -22,7 +22,7 @@ export type DropdownWidgetData = WidgetType['spec']['widgetData']
  * whose action is still running is not unmounted under it.
  */
 const Dropdown = ({ resourcesRefs, uid, widgetData }: WidgetProps<DropdownWidgetData>) => {
-  const { ariaLabel, items, label, placement } = widgetData
+  const { ariaLabel, items, keepMounted, label, placement } = widgetData
   const [open, setOpen] = useState(false)
 
   const children = items
@@ -38,6 +38,7 @@ const Dropdown = ({ resourcesRefs, uid, widgetData }: WidgetProps<DropdownWidget
 
   return (
     <AntdDropdown
+      forceRender={keepMounted}
       onOpenChange={setOpen}
       open={open}
       placement={placement ?? 'bottomRight'}

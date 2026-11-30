@@ -166,6 +166,13 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.rest[].confirmAgentOnly | no | for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting. | boolean |
+| actions.rest[].undo | no | makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation. | object |
+| actions.rest[].undo.label | no | the Undo button's text. Absent, "Undo". | string |
+| actions.rest[].undo.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| actions.rest[].undo.restore | yes | the payload fields the undo puts back, each as it was before the action | array |
+| actions.rest[].undo.restore[].name | yes | path of the field in the request body | string |
+| actions.rest[].undo.restore[].value | yes | the field's value as it was, as literal text | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -227,6 +234,8 @@ Button represents an interactive component which, when clicked, triggers a speci
 | shape | no | the shape of the button | `default` \| `circle` \| `round` |
 | size | no | the size of the button | `small` \| `middle` \| `large` |
 | type | no | the visual style of the button | `default` \| `text` \| `link` \| `primary` \| `dashed` |
+| tooltip | no | a short note shown on hover and focus, and read as the button's description. Its main use is a disabled button, to say why it cannot be used ("Personalization isn't enabled on this installation"): a disabled control gets no hover of its own, so the note rides on a wrapper that keeps it. | string |
+| tooltipKey | no | the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it. | string |
 | clickActionId | yes | the id of the action to be executed when the button is clicked | string |
 
 
@@ -342,6 +351,13 @@ Card is a container to display information
 | widgetActions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | widgetActions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | widgetActions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| widgetActions.rest[].confirmAgentOnly | no | for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting. | boolean |
+| widgetActions.rest[].undo | no | makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation. | object |
+| widgetActions.rest[].undo.label | no | the Undo button's text. Absent, "Undo". | string |
+| widgetActions.rest[].undo.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| widgetActions.rest[].undo.restore | yes | the payload fields the undo puts back, each as it was before the action | array |
+| widgetActions.rest[].undo.restore[].name | yes | path of the field in the request body | string |
+| widgetActions.rest[].undo.restore[].value | yes | the field's value as it was, as literal text | string |
 | widgetActions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | widgetActions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | widgetActions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -463,6 +479,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | items[].extra | no | antd Collapse item `extra`: muted header meta drawn at the header's end, e.g. "12 alerts, largest first". | string |
 | items[].extraKey | no | the i18n message key for `extra`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `extra` is shown, so keep writing it. | string |
 | items[].collapsible | no | antd Collapse item `collapsible`: what toggles the panel (the whole header by default). | `header` \| `icon` \| `disabled` |
+| items[].extraRefId | no | a widget drawn at the end of the panel's header, beside the title: a Dropdown of the panel's own actions, say. It is a child like a body, matching an `id` in spec.resourcesRefs, and a click on it does not open or fold the panel. It shows even when the panel is folded; a child the caller may not use draws nothing. | string |
 | items[].resourceRefId | no | a STATIC body: the child widget to render in the panel, matching an `id` in spec.resourcesRefs. It is fetched the first time the panel opens. Takes precedence over dataSource. | string |
 | items[].dataSource | no | a DATA body: the panel's items, each rendered through widgetData.itemTemplate exactly as a Listy row (or card, chip, statistic) is. | array |
 | items[].cap | no | draw only the first `cap` items of dataSource. With cap set, the footer is drawn only when dataSource holds more than cap items; without it, the footer is drawn whenever it is set (a list capped server-side). | integer |
@@ -566,6 +583,13 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.rest[].confirmAgentOnly | no | for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting. | boolean |
+| actions.rest[].undo | no | makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation. | object |
+| actions.rest[].undo.label | no | the Undo button's text. Absent, "Undo". | string |
+| actions.rest[].undo.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| actions.rest[].undo.restore | yes | the payload fields the undo puts back, each as it was before the action | array |
+| actions.rest[].undo.restore[].name | yes | path of the field in the request body | string |
+| actions.rest[].undo.restore[].value | yes | the field's value as it was, as literal text | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -727,6 +751,7 @@ name of the k8s Custom Resource
 | label | no | Optional visible text beside the trigger's ellipsis icon. Leave unset for the compact icon-only trigger. | string |
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | placement | no | Where the menu opens relative to the trigger (antd Dropdown placement). Default `bottomRight`. | `bottomLeft` \| `bottomRight` \| `topLeft` \| `topRight` |
+| keepMounted | no | Draw the held Buttons from the start, out of sight, instead of when the menu is first opened. Set it when something other than a click on the menu has to be able to press one: a Button is only a control the page can be driven through (Agentiko presses it on the person's behalf) while it is mounted. It costs one widget read per item at page load, so leave it unset for a menu nothing else presses. | boolean |
 | items | yes | The Button widgets the menu holds, in order. Each is rendered as the real Button widget, so its action, confirmation and permission behaviour are unchanged. | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
 
@@ -767,6 +792,9 @@ name of the k8s Custom Resource
 | role | no | ARIA role of the Flex element (antd Flex renders a div and passes it through). `search` makes a filter bar a search landmark, `region` a named section, `group` and `toolbar` a set of related controls, and `status` a polite live region, for a result count that should be announced when it changes. Absent, the Flex has no role. | `group` \| `region` \| `search` \| `status` \| `toolbar` |
 | ariaLabel | no | accessible name of the Flex element (`aria-label`), e.g. "Filter incidents". A `search` or `region` landmark needs one to be told apart from the page's others. | string |
 | ariaLabelKey | no | the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it. | string |
+| queryDefaults | no | address parameters this Flex puts in the address when the page is opened without them, once per browser session: a person's own default Namespace (`projects`), say, filled from their saved settings by a widgetDataTemplate. A parameter the address already carries is left alone, and so is one the person has since cleared: the default applies on the first landing of the session only, never again after a change they made. Meant for the Flex that is a page's root. | array |
+| queryDefaults[].name | yes | the address parameter, as the page's widgets read it (`projects`) | string |
+| queryDefaults[].value | yes | the value to put there, comma-joined for a list (`team-a,team-b`). Empty: nothing is applied. | string |
 | items | yes | the child widgets rendered inside the Flex | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
 
@@ -883,6 +911,13 @@ name of the k8s Custom Resource
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.rest[].confirmAgentOnly | no | for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting. | boolean |
+| actions.rest[].undo | no | makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation. | object |
+| actions.rest[].undo.label | no | the Undo button's text. Absent, "Undo". | string |
+| actions.rest[].undo.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| actions.rest[].undo.restore | yes | the payload fields the undo puts back, each as it was before the action | array |
+| actions.rest[].undo.restore[].name | yes | path of the field in the request body | string |
+| actions.rest[].undo.restore[].value | yes | the field's value as it was, as literal text | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -1084,6 +1119,9 @@ name of the k8s Custom Resource
 | objectFields | no | configuration for object fields in the form | array |
 | objectFields[].path | yes | the path of the object field | string |
 | objectFields[].displayField | yes | the field to display in the objects list | string |
+| objectFields[].reorderable | no | draws Move up and Move down on each row, and opens every row, so the order of the list is the person's to set and they can see it. The rows come out of the form in the order shown. | boolean |
+| objectFields[].fixedRows | no | the list has exactly the rows it started with: no Add and no Remove. For a list whose rows are known to the page (the sections of a dashboard) and are only to be set, not made or deleted. | boolean |
+| objectFields[].hiddenFields | no | names of fields of each row that go with the row but are not drawn: its identifier, or the field `displayField` already shows as the row's title. Their values are submitted as they were loaded. | array |
 | propertiesToHide | no | top-level schema property names to omit from the schema-driven form | array |
 | requiredMark | no | antd Form requiredMark. `optional`: required fields carry no mark and every other field reads "(optional)"; in a schema form the optional fields then render in place, in schema order, instead of in the "Advanced" collapse. Absent: required fields are marked with an asterisk. `hidden`: no field carries a mark, required or not (antd `requiredMark={false}`) | `optional` \| `hidden` |
 | reviewBeforeSubmit | no | when true (inline render only), the primary button validates and reveals an in-place read-only Review of the entered values before the real submit — the form stays mounted so 'Back to edit' preserves every value. Pair with buttonConfig.review / buttonConfig.reviewBack for custom labels. | boolean |
@@ -1472,6 +1510,13 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.rest[].confirmAgentOnly | no | for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting. | boolean |
+| actions.rest[].undo | no | makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation. | object |
+| actions.rest[].undo.label | no | the Undo button's text. Absent, "Undo". | string |
+| actions.rest[].undo.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| actions.rest[].undo.restore | yes | the payload fields the undo puts back, each as it was before the action | array |
+| actions.rest[].undo.restore[].name | yes | path of the field in the request body | string |
+| actions.rest[].undo.restore[].value | yes | the field's value as it was, as literal text | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |
@@ -2091,6 +2136,13 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.rest[].confirmAgentOnly | no | for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting. | boolean |
+| actions.rest[].undo | no | makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation. | object |
+| actions.rest[].undo.label | no | the Undo button's text. Absent, "Undo". | string |
+| actions.rest[].undo.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| actions.rest[].undo.restore | yes | the payload fields the undo puts back, each as it was before the action | array |
+| actions.rest[].undo.restore[].name | yes | path of the field in the request body | string |
+| actions.rest[].undo.restore[].value | yes | the field's value as it was, as literal text | string |
 | actions.rest[].onSuccessNavigateTo | no | url to navigate to after successful execution | string |
 | actions.rest[].onEventNavigateTo | no | conditional navigation triggered by a specific event | object |
 | actions.rest[].onEventNavigateTo.eventReason | yes | identifier of the awaited event reason | string |

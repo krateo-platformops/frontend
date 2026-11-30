@@ -34,3 +34,16 @@
 .collapse :global(.ant-collapse-title) {
   min-width: 0;
 }
+
+/* The panel's header end: the muted `extra` text, then the `extraRefId` widget. A header menu stays
+   put at the end of the header, whatever the title does. */
+.extras {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--spacing-sm);
+  margin-inline-start: auto;
+}
+
+.extraWidget {
+  display: inline-flex;
+}

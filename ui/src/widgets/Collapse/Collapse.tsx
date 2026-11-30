@@ -2,7 +2,9 @@ import { Collapse as AntdCollapse, Tag, Typography } from 'antd'
 import type { CollapseProps } from 'antd'
 
 import RefChild from '../../components/RefChild'
+import WidgetRenderer from '../../components/WidgetRenderer'
 import type { WidgetProps } from '../../types/Widget'
+import { getEndpointUrl } from '../../utils/utils'
 import { ListView } from '../List/ListView'
 
 import styles from './Collapse.module.css'
@@ -73,10 +75,29 @@ const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widget
     )
   }
 
+  // The end of a panel's header: its muted `extra` text, then its `extraRefId` widget (a Dropdown of
+  // the panel's own actions). The widget is a control in a header that is itself a button, so a click
+  // or a key on it must not reach the header, which would open or fold the panel.
+  const headerExtra = (panel: Panel) => {
+    const endpoint = panel.extraRefId ? getEndpointUrl(panel.extraRefId, resourcesRefs) : undefined
+    if (!panel.extra && !endpoint) { return undefined }
+    return (
+      <span className={styles.extras}>
+        {panel.extra ? <Typography.Text className={styles.extra} type='secondary'>{panel.extra}</Typography.Text> : null}
+        {endpoint ? (
+          // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only stops the header from taking the click; the control inside is the interactive element
+          <span className={styles.extraWidget} onClick={(event) => { event.stopPropagation() }} onKeyDown={(event) => { event.stopPropagation() }}>
+            <WidgetRenderer widgetEndpoint={endpoint} />
+          </span>
+        ) : null}
+      </span>
+    )
+  }
+
   const panels: CollapseProps['items'] = items.map((panel, index) => ({
     children: body(panel, panelKey(panel, index)),
     collapsible: panel.collapsible,
-    extra: panel.extra ? <Typography.Text className={styles.extra} type='secondary'>{panel.extra}</Typography.Text> : undefined,
+    extra: headerExtra(panel),
     key: panelKey(panel, index),
     label: (
       <span className={styles.header}>

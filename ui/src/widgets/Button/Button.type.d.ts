@@ -176,6 +176,36 @@ export interface Button {
            */
           successMessageKey?: string
           /**
+           * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
+           */
+          confirmAgentOnly?: boolean
+          /**
+           * makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.
+           */
+          undo?: {
+            /**
+             * the Undo button's text. Absent, "Undo".
+             */
+            label?: string
+            /**
+             * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+             */
+            labelKey?: string
+            /**
+             * the payload fields the undo puts back, each as it was before the action
+             */
+            restore: {
+              /**
+               * path of the field in the request body
+               */
+              name: string
+              /**
+               * the field's value as it was, as literal text
+               */
+              value: string
+            }[]
+          }
+          /**
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
@@ -450,6 +480,14 @@ export interface Button {
        * the visual style of the button
        */
       type?: 'default' | 'text' | 'link' | 'primary' | 'dashed'
+      /**
+       * a short note shown on hover and focus, and read as the button's description. Its main use is a disabled button, to say why it cannot be used ("Personalization isn't enabled on this installation"): a disabled control gets no hover of its own, so the note rides on a wrapper that keeps it.
+       */
+      tooltip?: string
+      /**
+       * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+       */
+      tooltipKey?: string
       /**
        * the id of the action to be executed when the button is clicked
        */

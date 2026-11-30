@@ -275,6 +275,9 @@ spec:
                           description: rest api call actions triggered by the widget
                           items:
                             properties:
+                              confirmAgentOnly:
+                                description: 'for a write to the person''s OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person''s own setting.'
+                                type: boolean
                               confirmation:
                                 description: 'the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).'
                                 properties:
@@ -487,6 +490,33 @@ spec:
                                 enum:
                                   - rest
                                 type: string
+                              undo:
+                                description: 'makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.'
+                                properties:
+                                  label:
+                                    description: the Undo button's text. Absent, "Undo".
+                                    type: string
+                                  labelKey:
+                                    description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                    type: string
+                                  restore:
+                                    description: the payload fields the undo puts back, each as it was before the action
+                                    items:
+                                      properties:
+                                        name:
+                                          description: path of the field in the request body
+                                          type: string
+                                        value:
+                                          description: the field's value as it was, as literal text
+                                          type: string
+                                      required:
+                                        - name
+                                        - value
+                                      type: object
+                                    type: array
+                                required:
+                                  - restore
+                                type: object
                             required:
                               - headers
                               - id
@@ -1221,9 +1251,20 @@ spec:
                           displayField:
                             description: the field to display in the objects list
                             type: string
+                          fixedRows:
+                            description: 'the list has exactly the rows it started with: no Add and no Remove. For a list whose rows are known to the page (the sections of a dashboard) and are only to be set, not made or deleted.'
+                            type: boolean
+                          hiddenFields:
+                            description: 'names of fields of each row that go with the row but are not drawn: its identifier, or the field `displayField` already shows as the row''s title. Their values are submitted as they were loaded.'
+                            items:
+                              type: string
+                            type: array
                           path:
                             description: the path of the object field
                             type: string
+                          reorderable:
+                            description: draws Move up and Move down on each row, and opens every row, so the order of the list is the person's to set and they can see it. The rows come out of the form in the order shown.
+                            type: boolean
                         required:
                           - displayField
                           - path

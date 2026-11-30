@@ -9,6 +9,7 @@
 export const OPTIONS_KEY = '__krateoOptions'
 export const VISIBLE_WHEN_KEY = '__krateoVisibleWhen'
 export const ROW_TITLE_KEY = '__krateoRowTitle'
+export const LIST_ROWS_KEY = '__krateoListRows'
 export const SUGGESTIONS_KEY = '__krateoSuggestions'
 export const CHECKBOX_KEY = '__krateoCheckbox'
 export const CHECK_KEY = '__krateoCheck'
@@ -17,4 +18,4 @@ export const TEXTAREA_KEY = '__krateoTextarea'
 export const REQUIRED_MESSAGE_KEY = '__krateoRequiredMessage'
 export const INPUT_KEY = '__krateoInput'
 
-export const INTERNAL_KEYS = [OPTIONS_KEY, VISIBLE_WHEN_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, CHECKBOX_KEY, CHECK_KEY, HELP_KEY, TEXTAREA_KEY, REQUIRED_MESSAGE_KEY, INPUT_KEY]
+export const INTERNAL_KEYS = [OPTIONS_KEY, VISIBLE_WHEN_KEY, ROW_TITLE_KEY, LIST_ROWS_KEY, SUGGESTIONS_KEY, CHECKBOX_KEY, CHECK_KEY, HELP_KEY, TEXTAREA_KEY, REQUIRED_MESSAGE_KEY, INPUT_KEY]
