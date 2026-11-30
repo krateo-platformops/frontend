@@ -18,6 +18,8 @@
  * after every write and every gate change; memoising on the files object would rebuild the graph
  * — a full re-layout, the person's pan and zoom thrown away — each time Preview armed the chart.
  */
+import { t } from '../../i18n'
+
 import {
   deriveStates,
   parseArchitecture,
@@ -27,7 +29,6 @@ import {
 } from './architecture'
 import { toArchitectureGraph, type ArchitectureGraph } from './architectureGraph'
 import type { DerivedMachine, LeaveCondition, StepperModel } from './stepperModel'
-import { t } from '../../i18n'
 
 export type ArchitectureView =
   | { status: 'absent' }

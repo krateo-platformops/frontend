@@ -46,6 +46,7 @@ import { emitFileAdd } from '../../components/Agentiko/previewFileAdd'
 import { emitFilesBatch } from '../../components/Agentiko/previewFilesBatch'
 import type { FileHighlight } from '../../components/Agentiko/previewSurface'
 import { configValueByName } from '../../context/agentikoConfig'
+import { t } from '../../i18n'
 
 import {
   ARCHITECTURE_API_VERSION,
@@ -76,7 +77,6 @@ import { useConditions } from './useConditions'
 import { useCrdSchema } from './useCrdSchema'
 import { useEdgeEditing } from './useEdgeEditing'
 import { useStatusFields } from './useStatusFields'
-import { t } from '../../i18n'
 
 const NOTHING: Record<string, string> = {}
 const NO_RESOURCES: ResourceNode[] = []

@@ -27,12 +27,12 @@
  */
 import { CHART_YAML_PATH, chartYamlName } from '../../components/Agentiko/blueprintDraft'
 import type { CrdSpecExtract } from '../../components/Agentiko/describeResource'
+import { t } from '../../i18n'
 
 import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, rewrapDescriptor, serializeArchitecture, unwrapFromConfigMapTemplate, type ChartArchitecture } from './architecture'
 import { compositionKind } from './chartIdentity'
 import { placedNameExpression, placedNodeId } from './naming'
 import { PLACED_MARKER, placedTemplate, rangeLine } from './templateGen'
-import { t } from '../../i18n'
 
 /** One palette row, activated. */
 export type PalettePick =

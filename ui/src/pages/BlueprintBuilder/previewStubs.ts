@@ -18,10 +18,11 @@
  * STAND-INS, AND SAID TO BE. The Source tab lists which lookups were stood in for
  * (`standInSummary`); nothing is read from or written to the cluster.
  */
+import { t } from '../../i18n'
+
 import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, unwrapFromConfigMapTemplate, type ResourceNode } from './architecture'
 import { nativeKindOf, type NativeReadiness } from './nativeKinds'
 import { parseReadyWhen } from './readyWhen'
-import { t } from '../../i18n'
 
 /** helm-render-service's LookupStub. */
 export interface LookupStub {

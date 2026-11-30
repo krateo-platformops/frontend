@@ -22,8 +22,8 @@
  */
 import { useCallback, useRef } from 'react'
 
-import { getAccessToken } from '../../utils/getAccessToken'
 import { t } from '../../i18n'
+import { getAccessToken } from '../../utils/getAccessToken'
 
 /** How long a CRD read may take before it is abandoned. */
 export const CRD_READ_MS = 15_000

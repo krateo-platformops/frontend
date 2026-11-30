@@ -14,8 +14,8 @@
  * and a failure of the RESTAction itself (not installed on an older portal chart, not runnable,
  * snowplow down) is one sentence for the whole pane, with the native kinds still placeable.
  */
-import { getAccessToken } from '../../utils/getAccessToken'
 import { type AppMessageKey, t } from '../../i18n'
+import { getAccessToken } from '../../utils/getAccessToken'
 
 /** One placeable custom-resource kind, as the RESTAction projects its CRD. */
 export interface CustomKind {
@@ -131,7 +131,6 @@ const shapeBlueprint = (runningPartialNullsZero: boolean, partial: boolean) => (
     running,
   }
 }
-
 
 /** The RESTAction's resolved `.status`, as the pane reads it. Pure. */
 export const shapePaletteStatus = (status: unknown, runningPartialNullsZero = true): PaletteRead => {

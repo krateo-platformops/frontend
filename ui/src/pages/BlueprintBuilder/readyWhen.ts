@@ -21,9 +21,10 @@
  * written with `$.` throughout: a gate may sit inside the dependent's own `range`, where `.` is the
  * item. The lookup's name is the caller's, already scoped the same way.
  */
+import { t } from '../../i18n'
+
 import type { ResourceNode } from './architecture'
 import { nativeKindOf, type NativeReadiness } from './nativeKinds'
-import { t } from '../../i18n'
 
 /** `path` is every key from the object's root: `.status.a.b` is `['status', 'a', 'b']`. */
 export type ReadyWhenForm = { kind: 'field'; path: string[] } | { kind: 'condition'; type: string }

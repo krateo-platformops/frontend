@@ -13,13 +13,14 @@
  * may place — the same list a node was placed from — so the CRD is found there, never by pluralising
  * a Kind. A kind the palette does not list is said, in words.
  */
+import { t } from '../../i18n'
+
 import type { ResourceNode } from './architecture'
 import { apiGroup } from './architectureView'
 import type { PaletteRead } from './blueprintPalette'
 import type { CrdStatusFields } from './crdStatusFields'
 import { knownReadyField } from './paletteModel'
 import { conditionReadyWhen, defaultReadiness } from './readyWhen'
-import { t } from '../../i18n'
 
 /** The CRD a node's status schema is read from — or null when it has none to read (a native kind). */
 export type CrdOf = { name: string; version: string } | { missing: string } | { pending: true } | null

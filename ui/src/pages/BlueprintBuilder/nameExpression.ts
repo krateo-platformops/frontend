@@ -21,9 +21,10 @@
  * name, an edge's `when` — becomes `$.…`, and a bare `.` argument becomes `$`. Text inside quotes is
  * left alone.
  */
+import { t } from '../../i18n'
+
 import { extractNameExpression } from './gateExtract'
 import { scanBlocks, stripComments } from './helmBlocks'
-import { t } from '../../i18n'
 
 const ROOT_FIELDS = /(^|[^\w$.)\]])\.(Values|Release|Chart|Capabilities|Files|Template)\b/g
 const BARE_DOT = /(^|[\s(|,])\.(?=$|[\s)|,])/g

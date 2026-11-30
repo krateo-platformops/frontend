@@ -32,6 +32,8 @@
  * A HAND-WRITTEN GATE IS NEVER TOUCHED: a template carrying a `lookup` outside a marked block is
  * refused, with its line — the builder will not add a second gate beside a person's.
  */
+import { t } from '../../i18n'
+
 import {
   ARCHITECTURE_TEMPLATE_PATH,
   lifecycleRefusal,
@@ -46,7 +48,6 @@ import { applyGate, removeGate, renderGatePreamble, unmanagedLookups, type Apply
 import { nameExpressionOf } from './nameExpression'
 import { readDescriptor, setForEach, type DescriptorRead } from './planPlace'
 import { parseReadyWhen, readinessGuard } from './readyWhen'
-import { t } from '../../i18n'
 
 export type EdgeOp =
   | { op: 'add'; from: string; to: string; ready?: boolean; readyWhen?: string | null; when?: string }

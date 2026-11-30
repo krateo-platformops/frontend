@@ -23,12 +23,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { emitFilesBatch, type FilesBatchDetail } from '../../components/Agentiko/previewFilesBatch'
 import type { EdgeDraw } from '../../components/DependencyGraph'
+import { t } from '../../i18n'
 
 import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, serializeResource, unwrapFromConfigMapTemplate, type ChartArchitecture, type ResourceNode } from './architecture'
 import type { DrawingStates } from './architectureView'
 import { legalEdgeTargets, planEdge, planReadyWhen, planRemoveNode, type EdgeOp, type EdgePlan } from './planEdge'
 import { defaultReadiness, readyWhenLabel } from './readyWhen'
-import { t } from '../../i18n'
 
 export interface PendingEdge { from: string; to: string }
 

@@ -20,9 +20,9 @@
  * came from, so the canvas can say what it did not draw instead of silently drawing less.
  */
 import type { GraphEdge, GraphNode } from '../../components/DependencyGraph'
+import { t } from '../../i18n'
 
 import { levelOf, type ChartArchitecture, type DeriveResult, type ResourceNode } from './architecture'
-import { t } from '../../i18n'
 
 export interface ArchitectureNodeData {
   resource: ResourceNode

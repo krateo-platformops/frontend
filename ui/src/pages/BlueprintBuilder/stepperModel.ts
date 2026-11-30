@@ -21,9 +21,10 @@
  * nothing entering, nothing withheld, no way out (`initial: true`, `total: 1`). The page renders it
  * as "S1 · initial" over an empty canvas. It is the same shape the first real resource then fills.
  */
+import { t } from '../../i18n'
+
 import { levelOf, type ChartArchitecture, type DeriveResult, type ResourceNode } from './architecture'
 import { defaultReadiness, readyWhenPredicate } from './readyWhen'
-import { t } from '../../i18n'
 
 /** The name the stepper shows for the one state a chart with no sequenced resources has. */
 export const INITIAL_STATE_NAME = 'initial'

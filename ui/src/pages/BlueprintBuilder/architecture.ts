@@ -19,12 +19,13 @@
  * object names for the composition. `wrap`/`unwrap` below are that packaging; everything else here
  * works on the plain descriptor text.
  */
-/* eslint-disable no-template-curly-in-string -- the status section's messages quote the ${ jq } syntax an expression must use. */
+
 import { dump, load } from 'js-yaml'
+
+import { t } from '../../i18n'
 
 import { compileGraphBlock, graphBlockIn } from './graphCompile'
 import { parseReadyWhen, readyWhenExpected } from './readyWhen'
-import { t } from '../../i18n'
 
 export const ARCHITECTURE_API_VERSION = 'architecture.krateo.io/v1alpha1'
 export const ARCHITECTURE_KIND = 'ChartArchitecture'

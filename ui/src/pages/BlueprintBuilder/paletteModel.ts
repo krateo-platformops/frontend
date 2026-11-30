@@ -26,12 +26,13 @@
  * that status field, so the hint is never a guess the schema contradicts. Composition: the count
  * of running instances, when it could be counted.
  */
+import { t } from '../../i18n'
+
 import type { ResourceNode } from './architecture'
 import type { ClassRead, CustomKind, InstalledBlueprint, PaletteRead } from './blueprintPalette'
 import { compositionKind } from './chartIdentity'
 import { NATIVE_KINDS } from './nativeKinds'
 import type { PalettePick } from './planPlace'
-import { t } from '../../i18n'
 
 export interface PaletteRow {
   key: string

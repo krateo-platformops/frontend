@@ -8,8 +8,6 @@
  * RENDER (the blueprint-render RESTAction's answer), so the outcome says exactly those.
  */
 import type { DraftRenderResultDetail } from '../../components/Agentiko/previewDraftRender'
-
-import { counted } from './architectureView'
 import { t } from '../../i18n'
 
 export interface OutcomeCopy {
