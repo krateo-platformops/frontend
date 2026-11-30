@@ -22,11 +22,11 @@ import { Alert, Form, Input, Modal, Select, Typography } from 'antd'
 import { useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useTranslation } from '../../i18n'
 
 import { dataPathFor, generateBinding, validateBinding } from './generateBinding'
 import type { BindingResult } from './generateBinding'
 import { WIDGET_KINDS } from './widgetKinds.generated'
-import { useTranslation } from '../../i18n'
 
 const PLACEHOLDER = `{
   "Name":   ".metadata.name",

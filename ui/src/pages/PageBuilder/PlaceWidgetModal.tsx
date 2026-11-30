@@ -18,11 +18,10 @@ import { Alert, Modal, Select, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
 
 import { listPlaceableWidgets } from './placeableWidgets'
 import type { PlaceableWidget } from './placeableWidgets'
-import { t } from '../../i18n'
-import { useTranslation } from '../../i18n'
 
 export const PlaceWidgetModal = ({ into, namespace, onCancel, onPlace, open, snowplowBaseUrl }: {
   /** Display name of the container the widget lands in — so the title says where. */

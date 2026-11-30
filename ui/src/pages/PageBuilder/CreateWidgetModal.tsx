@@ -26,12 +26,12 @@ import type { JSONSchema4 } from 'json-schema'
 import { useEffect, useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
 import { color } from '../../theme/tokens'
 import { SchemaForm } from '../../widgets/Form/SchemaFields'
 
 import { DNS_1123 } from './composeAuthoring'
 import { WIDGET_KINDS } from './widgetKinds.generated'
-import { t, useTranslation } from '../../i18n'
 
 // The name rule lives with the authoring ops, so a person's drop form and an agent's addWidget
 // cannot disagree about what a legal name is.
@@ -138,7 +138,7 @@ const incompleteRow = (widgetKind: string, widgetData: Record<string, unknown>):
         return present === undefined || present === null || present === ''
       })
       if (missing.length) {
-        return t('app.page.create.row-missing', { fields: missing.join(', '), field, index: index + 1 })
+        return t('app.page.create.row-missing', { field, fields: missing.join(', '), index: index + 1 })
       }
     }
   }

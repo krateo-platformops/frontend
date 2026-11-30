@@ -31,6 +31,7 @@ import { emitDraftStart } from '../../components/Agentiko/previewDraftStart'
 import { emitFileAdd } from '../../components/Agentiko/previewFileAdd'
 import { emitFileEdit } from '../../components/Agentiko/previewFileEdit'
 import { LIVE_PREVIEW_CAPTION_INLINE } from '../../components/Agentiko/previewPageV2'
+import { t } from '../../i18n'
 
 import { announce, onAnnounce } from './builderAnnounce'
 import { BuilderEmptyState } from './BuilderEmptyState'
@@ -50,7 +51,6 @@ import { planMove } from './planMove'
 import StartDraftModal from './StartDraftModal'
 import { LAYOUT_KINDS } from './structureEdit'
 import { WIDGET_KINDS } from './widgetKinds.generated'
-import { t } from '../../i18n'
 
 /**
  * Where a newly started page is created.

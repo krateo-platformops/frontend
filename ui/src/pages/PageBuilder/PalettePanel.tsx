@@ -26,6 +26,8 @@ import { useDraggable } from '@dnd-kit/core'
 import { Alert, Collapse, Empty, Input, Spin, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
+import { t, useTranslation } from '../../i18n'
+
 import { paletteDragId } from './dndIds'
 import type { DragPayload } from './dndIds'
 import { listPlaceableWidgets } from './placeableWidgets'
@@ -33,8 +35,6 @@ import type { PlaceableWidget } from './placeableWidgets'
 import { LAYOUT_KINDS } from './structureEdit'
 import { iconForResource } from './widgetIcons'
 import { WIDGET_KINDS } from './widgetKinds.generated'
-import { t } from '../../i18n'
-import { useTranslation } from '../../i18n'
 
 const { Text } = Typography
 

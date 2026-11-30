@@ -13,11 +13,10 @@ import { Alert, Form, Input, Modal, Typography } from 'antd'
 import { useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
 
 import { SLUG_PATTERN, startDraft, validateStartDraft } from './startDraft'
 import type { StartDraftResult } from './startDraft'
-import { t } from '../../i18n'
-import { useTranslation } from '../../i18n'
 
 export const StartDraftModal = ({ namespace, onCancel, onStart, open }: {
   /** Namespace the seeded CRs are created in — the widget CRDs require one and default it nowhere. */

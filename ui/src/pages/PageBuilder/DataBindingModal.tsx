@@ -30,6 +30,7 @@ import { Alert, AutoComplete, Button, Form, Input, Modal, Radio, Select, Space, 
 import { useEffect, useMemo, useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useTranslation } from '../../i18n'
 
 import { draftActions } from './objectTree'
 import { listPlaceableActions } from './placeableWidgets'
@@ -39,7 +40,6 @@ import {
   validateDataTemplate, validateRefsTemplate, widgetKindOf,
 } from './restActionDraft'
 import type { ActionStep, DataTemplateEntry, RefsTemplateEntry } from './restActionDraft'
-import { useTranslation } from '../../i18n'
 
 export interface DataBindingResult {
   /** The widget's YAML with apiRef / templates written. */

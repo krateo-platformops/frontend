@@ -21,6 +21,7 @@ import { emitFileAdd } from '../../components/Agentiko/previewFileAdd'
 import { emitFileEdit } from '../../components/Agentiko/previewFileEdit'
 import { emitFileRemove } from '../../components/Agentiko/previewFileRemove'
 import { dismissButtonProps } from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
 
 import BindDataModal from './BindDataModal'
 import { announce } from './builderAnnounce'
@@ -35,7 +36,6 @@ import PlaceWidgetModal from './PlaceWidgetModal'
 import { planMove } from './planMove'
 import { containerPath, LAYOUT_KINDS, moveChild, newContainerYaml, placeChild, removeChild, wrapChild } from './structureEdit'
 import type { LayoutKind } from './structureEdit'
-import { t, useTranslation } from '../../i18n'
 
 /**
  * Kinds that can HOLD another widget — exactly the kinds this panel can insert.

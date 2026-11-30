@@ -20,10 +20,10 @@ import { Alert, Modal, Select, Typography } from 'antd'
 import { useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useTranslation } from '../../i18n'
 
 import { legalTargets } from './dropTargets'
 import type { TreeNode } from './objectTree'
-import { useTranslation } from '../../i18n'
 
 const { Text } = Typography
 

@@ -12,12 +12,12 @@
 import { Typography } from 'antd'
 
 import type { CanvasPlugin, SlotPlugin, SlotProps } from '../../builders/host/hostTypes'
+import { t } from '../../i18n'
 
 import CanvasPanel from './CanvasPanel'
 import ObjectTreePanel from './ObjectTreePanel'
 import PalettePanel from './PalettePanel'
 import type { PageSlots } from './usePageWorkbench'
-import { t } from '../../i18n'
 
 /** The workbench's slots — the host has already checked that this plugin's kind is the workbench's. */
 const slotsOf = ({ workbench }: SlotProps): PageSlots => workbench.slots as PageSlots

@@ -42,6 +42,8 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { Empty, Tag, Tooltip, Typography } from 'antd'
 import { Fragment, useMemo } from 'react'
 
+import { useTranslation } from '../../i18n'
+
 import { containerTag } from './containerTag'
 import { gapDropId, nodeDragId, wellDropId } from './dndIds'
 import type { DragPayload, DropPayload } from './dndIds'
@@ -49,7 +51,6 @@ import { legalTargets } from './dropTargets'
 import { buildObjectTree } from './objectTree'
 import type { TreeNode } from './objectTree'
 import { LAYOUT_KINDS } from './structureEdit'
-import { useTranslation } from '../../i18n'
 
 const { Text } = Typography
 

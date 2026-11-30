@@ -20,8 +20,9 @@
  */
 import { useCallback, useRef } from 'react'
 
-import styles from './PageBuilder.module.css'
 import { t } from '../../i18n'
+
+import styles from './PageBuilder.module.css'
 
 /** Kept off the extremes so neither pane can be dragged to nothing by accident. */
 export const MIN_SPLIT = 20
