@@ -21,7 +21,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AuthModeType } from '../Login.types'
 
-import SocialLogin, { __resetOauthVerifierSupport, codeChallengeOf, SOCIAL_LOGIN_VERIFIER_KEY } from './SocialLogin'
+import SocialLogin, { __resetOauthVerifierSupport, codeChallengeOf, OIDC_NEEDS_SECURE_CONTEXT, SOCIAL_LOGIN_VERIFIER_KEY } from './SocialLogin'
 
 vi.mock('../../../context/ConfigContext', () => ({
   useConfigContext: () => ({
@@ -197,5 +197,42 @@ describe('SocialLogin PKCE gate', () => {
     const url = await clickAndSettle('oauth')
     expect(url.searchParams.has('code_challenge')).toBe(false)
     expect(localStorage.getItem(SOCIAL_LOGIN_VERIFIER_KEY)).toBeNull()
+  })
+
+  describe('without crypto.subtle (a portal not on HTTPS or localhost)', () => {
+    const realSubtle = crypto.subtle
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      Object.defineProperty(crypto, 'subtle', { configurable: true, value: undefined })
+    })
+    afterEach(() => {
+      Object.defineProperty(crypto, 'subtle', { configurable: true, value: realSubtle })
+      vi.restoreAllMocks()
+    })
+
+    it('the OIDC button is disabled with the reason, and clicking starts no redirect', async () => {
+      render(<SocialLogin method={method('oidc')} />)
+      const button = screen.getByRole('button', { name: /sign in with oidc/i })
+      expect((button as HTMLButtonElement).disabled).toBe(true)
+      expect(screen.getByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeTruthy()
+      fireEvent.click(button)
+      await new Promise((resolve) => { setTimeout(resolve, 50) })
+      expect(navigatedTo).toBe('')
+      expect(localStorage.getItem(SOCIAL_LOGIN_VERIFIER_KEY)).toBeNull()
+    })
+
+    it('an OAuth button is unaffected: enabled, no reason, and it redirects', async () => {
+      const url = await clickAndSettle('oauth')
+      expect(url.searchParams.get('state')).not.toBeNull()
+      expect((screen.getByRole('button', { name: /sign in with oauth/i })).disabled).toBe(false)
+      expect(screen.queryByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeNull()
+    })
+  })
+
+  it('with crypto.subtle the OIDC button is enabled, shows no reason, and the flow is unchanged', async () => {
+    const url = await clickAndSettle('oidc')
+    expect((screen.getByRole('button', { name: /sign in with oidc/i })).disabled).toBe(false)
+    expect(screen.queryByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeNull()
+    expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/)
   })
 })
