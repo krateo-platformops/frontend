@@ -28,6 +28,7 @@ import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, serializeResource, unwra
 import type { DrawingStates } from './architectureView'
 import { legalEdgeTargets, planEdge, planReadyWhen, planRemoveNode, type EdgeOp, type EdgePlan } from './planEdge'
 import { defaultReadiness, readyWhenLabel } from './readyWhen'
+import { t } from '../../i18n'
 
 export interface PendingEdge { from: string; to: string }
 
@@ -48,9 +49,9 @@ type Files = Readonly<Record<string, string>>
 
 /** What the dependent's gate waits for, in words (07:115). */
 const guardWords = (target: ResourceNode | undefined, ready: boolean): string => {
-  if (!ready || !target) { return 'its existence' }
+  if (!ready || !target) { return t('app.blueprint.edge-edit.existence') }
   if (target.readyWhen) { return readyWhenLabel(target.readyWhen).replace(/^\./, '').replace(/ is set$/, '') }
-  return defaultReadiness(target) ?? 'its readiness'
+  return defaultReadiness(target) ?? t('app.blueprint.edge-edit.readiness')
 }
 
 const archOf = (template: string | undefined): ChartArchitecture | null => {
@@ -61,7 +62,7 @@ const archOf = (template: string | undefined): ChartArchitecture | null => {
 
 const nothingWritten = (outcome: ReturnType<typeof emitFilesBatch>): string | null => {
   if (outcome?.ok) { return null }
-  return `Nothing was written — ${outcome ? outcome.error : 'no provider answered, so the draft did not change'}`
+  return t('app.blueprint.edge-edit.nothing-written', { reason: outcome ? outcome.error : t('app.blueprint.drift.no-provider') })
 }
 
 /** The account of an accepted edge (screen 7), from the plan and the descriptor it wrote. */
@@ -73,10 +74,10 @@ const acceptedOf = (plan: Extract<EdgePlan, { ok: true }>, op: EdgeOp): Accepted
   const templates = Object.keys(plan.edit).filter((path) => path !== ARCHITECTURE_TEMPLATE_PATH)
   const lines = templates.map((path) => {
     if (path === from?.template) {
-      return { path, text: `Wrapped in a krateo:gate block: a lookup on the ${to?.kind ?? op.to}, guarded on ${guardWords(to, ready)}. Regenerated whenever the edge changes; deleted when the edge is.` }
+      return { path, text: t('app.blueprint.edge-edit.wrapped', { guard: guardWords(to, ready), target: to?.kind ?? op.to }) }
     }
     const who = after?.resources.find((node) => node.template === path)?.id ?? path
-    return { path, text: `Its gate regenerated: ${who} now waits for ${op.to} by ${guardWords(to, true)} — readyWhen belongs to ${op.to}, not to one edge.` }
+    return { path, text: t('app.blueprint.edge-edit.regenerated', { guard: guardWords(to, true), to: op.to, who }) }
   })
   const wrote = Object.fromEntries(templates.map((path) => [path, plan.edit[path]]))
   return { entry: from ? serializeResource(from) : '', from: op.from, lines, rewritten: Object.keys(plan.edit).length, to: op.to, wrote }

@@ -23,12 +23,13 @@
  */
 import { levelOf, type ChartArchitecture, type DeriveResult, type ResourceNode } from './architecture'
 import { defaultReadiness, readyWhenPredicate } from './readyWhen'
+import { t } from '../../i18n'
 
 /** The name the stepper shows for the one state a chart with no sequenced resources has. */
 export const INITIAL_STATE_NAME = 'initial'
 
 /** Shown in place of a predicate when a node has no readyWhen and no class default (a custom resource). */
-export const MISSING_READINESS = 'no readyWhen — declare one'
+export const MISSING_READINESS = t('app.blueprint.stepper.missing-readiness')
 
 export interface LeaveCondition {
   /** The dependency whose readiness is awaited. */

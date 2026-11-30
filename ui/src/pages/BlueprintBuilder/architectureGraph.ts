@@ -22,6 +22,7 @@
 import type { GraphEdge, GraphNode } from '../../components/DependencyGraph'
 
 import { levelOf, type ChartArchitecture, type DeriveResult, type ResourceNode } from './architecture'
+import { t } from '../../i18n'
 
 export interface ArchitectureNodeData {
   resource: ResourceNode
@@ -76,7 +77,7 @@ export const toArchitectureGraph = (arch: ChartArchitecture, derived: DeriveResu
   const drawn: { resource: ResourceNode; index: number }[] = []
   arch.resources.forEach((resource, index) => {
     if (seen.has(resource.id)) {
-      dropped.push({ path: `resources[${index}]`, reason: `duplicate id "${resource.id}" — only the first is drawn` })
+      dropped.push({ path: `resources[${index}]`, reason: t('app.blueprint.descriptor.duplicate-drawn', { id: resource.id }) })
       return
     }
     seen.add(resource.id)
@@ -95,11 +96,11 @@ export const toArchitectureGraph = (arch: ChartArchitecture, derived: DeriveResu
       const path = `resources[${index}].dependsOn[${depIndex}]`
       const pair = JSON.stringify([dep.ref, resource.id])
       if (!seen.has(dep.ref)) {
-        dropped.push({ path, reason: `"${dep.ref}" is not a resource of this chart` })
+        dropped.push({ path, reason: t('app.blueprint.descriptor.not-a-resource', { ref: dep.ref }) })
       } else if (dep.ref === resource.id) {
-        dropped.push({ path, reason: 'a resource cannot depend on itself' })
+        dropped.push({ path, reason: t('app.blueprint.descriptor.self-dependency') })
       } else if (pairs.has(pair)) {
-        dropped.push({ path, reason: `"${resource.id}" already depends on "${dep.ref}"` })
+        dropped.push({ path, reason: t('app.blueprint.descriptor.already-depends', { id: resource.id, ref: dep.ref }) })
       } else {
         pairs.add(pair)
         const from = levelIn(dep.ref)

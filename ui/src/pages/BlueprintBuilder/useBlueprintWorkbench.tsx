@@ -76,13 +76,15 @@ import { useConditions } from './useConditions'
 import { useCrdSchema } from './useCrdSchema'
 import { useEdgeEditing } from './useEdgeEditing'
 import { useStatusFields } from './useStatusFields'
+import { t } from '../../i18n'
 
 const NOTHING: Record<string, string> = {}
 const NO_RESOURCES: ResourceNode[] = []
 
-export const CHART_CHANGED = 'The chart changed while its CRD was read — nothing was placed.'
+/** The English values, for callers that compare against them; the workbench reads the catalog when it speaks. */
+export const CHART_CHANGED = t('app.blueprint.workbench.chart-changed')
 
-export const GATE_CAPTION = `Generated from ${ARCHITECTURE_TEMPLATE_PATH} — edit the descriptor, not this block.`
+export const GATE_CAPTION = t('app.blueprint.workbench.gate-caption', { path: ARCHITECTURE_TEMPLATE_PATH })
 
 /** The chart a broadcast holds, by its Chart.yaml name ('' when it has none) — or null for no chart. */
 const chartOf = (files: Readonly<Record<string, string>>): string | null =>
@@ -271,16 +273,16 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
       // Another chart is held now (the agent's, a rename in Chart.yaml): said under the row — unless
       // no chart is, and there is no palette to say it in.
       if (heldChart.current !== chart) {
-        if (heldChart.current !== null) { setPlaceRefusal({ key: row.key, reason: CHART_CHANGED }) }
+        if (heldChart.current !== null) { setPlaceRefusal({ key: row.key, reason: t('app.blueprint.workbench.chart-changed') }) }
         return
       }
       spec = 'crd' in read ? extractCrdSpecFields(read.crd, crd.version) : null
       // Two different things, never one sentence: a read that failed, and a read that answered with
       // no spec schema at the pick's version.
       if ('error' in read) {
-        specNote = `Its CRD could not be read (${read.error})`
+        specNote = t('app.blueprint.workbench.crd-unreadable', { error: read.error })
       } else if (!spec) {
-        specNote = `Its CRD declares no spec schema at ${crd.version}`
+        specNote = t('app.blueprint.workbench.crd-no-spec', { version: crd.version })
       }
     }
     const plan = planPlace(filesRef.current, row.pick, spec, specNote)
@@ -290,7 +292,7 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
     }
     const outcome = emitFilesBatch({ add: plan.add, edit: plan.edit, expect: plan.expect, kind: 'blueprint' })
     if (!outcome?.ok) {
-      setPlaceRefusal({ key: row.key, reason: `Nothing was placed — ${outcome ? outcome.error : 'no provider answered, so the draft did not change'}` })
+      setPlaceRefusal({ key: row.key, reason: t('app.blueprint.workbench.not-placed', { reason: outcome ? outcome.error : t('app.blueprint.drift.no-provider') }) })
       return
     }
     setSelected(plan.id)
@@ -306,7 +308,7 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
       return plan.reason
     }
     const outcome = emitFilesBatch({ edit: plan.edit, expect: plan.expect, kind: 'blueprint' })
-    return outcome?.ok ? null : `Nothing was changed — ${outcome ? outcome.error : 'no provider answered'}`
+    return outcome?.ok ? null : t('app.blueprint.workbench.not-changed', { reason: outcome ? outcome.error : t('app.blueprint.workbench.no-provider-short') })
   }
 
   const openFormEditor = (addType: FormFieldType | null) =>

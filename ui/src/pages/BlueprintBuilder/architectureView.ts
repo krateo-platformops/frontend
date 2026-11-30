@@ -27,6 +27,7 @@ import {
 } from './architecture'
 import { toArchitectureGraph, type ArchitectureGraph } from './architectureGraph'
 import type { DerivedMachine, LeaveCondition, StepperModel } from './stepperModel'
+import { t } from '../../i18n'
 
 export type ArchitectureView =
   | { status: 'absent' }
@@ -150,16 +151,16 @@ export const apiGroup = (apiVersion: string): string => {
  * sentence says so, because a default ("exists (no readyWhen)") read as a jq path would mislead.
  */
 export const describeLeave = (condition: LeaveCondition): string => {
-  const who = condition.all ? `every ${condition.from}` : condition.from
+  const who = condition.all ? t('app.blueprint.leave.every', { from: condition.from }) : condition.from
   let what: string
   if (condition.source === 'missing') {
-    what = `${who} — no readyWhen is declared, so this edge can never be satisfied; declare one`
+    what = t('app.blueprint.leave.missing', { who })
   } else if (condition.source === 'default') {
-    what = `${who} is ready by its class default (${condition.predicate})`
+    what = t('app.blueprint.leave.default', { predicate: condition.predicate, who })
   } else {
-    what = `${who} has ${condition.predicate}`
+    what = t('app.blueprint.leave.has', { predicate: condition.predicate, who })
   }
-  return condition.when ? `${what} — only when ${condition.when} is set` : what
+  return condition.when ? t('app.blueprint.leave.only-when', { what, when: condition.when }) : what
 }
 
 /** "1 resource", "4 resources" — the counts on the pane head and the file pill. */

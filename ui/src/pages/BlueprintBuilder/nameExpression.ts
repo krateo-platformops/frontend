@@ -23,6 +23,7 @@
  */
 import { extractNameExpression } from './gateExtract'
 import { scanBlocks, stripComments } from './helmBlocks'
+import { t } from '../../i18n'
 
 const ROOT_FIELDS = /(^|[^\w$.)\]])\.(Values|Release|Chart|Capabilities|Files|Template)\b/g
 const BARE_DOT = /(^|[\s(|,])\.(?=$|[\s)|,])/g
@@ -77,6 +78,5 @@ export const nameExpressionOf = (template: string, { id, path }: { id: string; p
   if (expr) {
     return { expr, ok: true }
   }
-  const sets = line ? `sets metadata.name with ${line.value}` : 'sets no metadata.name'
-  return { ok: false, reason: `The builder cannot tell what ${id} is named: ${path} ${sets}. Name it with one expression over $.Release.Name or $.Values, and try again.` }
+  return { ok: false, reason: t('app.blueprint.name-expression.unknown', { hasLine: line ? 'yes' : 'no', id, path, value: line?.value ?? '' }) }
 }

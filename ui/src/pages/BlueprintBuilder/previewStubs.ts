@@ -21,6 +21,7 @@
 import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, unwrapFromConfigMapTemplate, type ResourceNode } from './architecture'
 import { nativeKindOf, type NativeReadiness } from './nativeKinds'
 import { parseReadyWhen } from './readyWhen'
+import { t } from '../../i18n'
 
 /** helm-render-service's LookupStub. */
 export interface LookupStub {
@@ -142,10 +143,10 @@ export const standInSummary = (lookups: readonly LookupCall[] | undefined): stri
   const unanswered = lookups.filter((call) => !call.stubbed)
   return [
     ...(stood.length
-      ? [`Gates opened for this preview: the render stood in for ${stood.map(describe).join(', ')}, so what waits on them is shown. Stand-ins only — nothing was read from or applied to the cluster.`]
+      ? [t('app.blueprint.stubs.opened', { names: stood.map(describe).join(', ') })]
       : []),
     ...(unanswered.length
-      ? [`Still gated: nothing stood in for ${unanswered.map(describe).join(', ')}, so what waits on them is not shown.`]
+      ? [t('app.blueprint.stubs.gated', { names: unanswered.map(describe).join(', ') })]
       : []),
   ]
 }

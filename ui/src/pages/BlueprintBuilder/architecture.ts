@@ -23,7 +23,8 @@
 import { dump, load } from 'js-yaml'
 
 import { compileGraphBlock, graphBlockIn } from './graphCompile'
-import { parseReadyWhen, READY_WHEN_EXPECTED } from './readyWhen'
+import { parseReadyWhen, readyWhenExpected } from './readyWhen'
+import { t } from '../../i18n'
 
 export const ARCHITECTURE_API_VERSION = 'architecture.krateo.io/v1alpha1'
 export const ARCHITECTURE_KIND = 'ChartArchitecture'
@@ -149,9 +150,9 @@ interface FieldRule {
 }
 
 const PATH_FIELDS: Record<'when' | 'forEach' | 'readyWhen', FieldRule> = {
-  forEach: { expected: 'a bare path (.Values.files) or a named helper (builder-publish.files)', shape: (value) => VALUES_PATH.test(value) || HELPER_NAME.test(value) },
-  readyWhen: { expected: READY_WHEN_EXPECTED, shape: (value) => parseReadyWhen(value).ok },
-  when: { expected: 'a bare path, e.g. .Values.a.b', shape: (value) => VALUES_PATH.test(value) },
+  forEach: { get expected() { return t('app.blueprint.descriptor.expect.for-each') }, shape: (value) => VALUES_PATH.test(value) || HELPER_NAME.test(value) },
+  readyWhen: { get expected() { return readyWhenExpected() }, shape: (value) => parseReadyWhen(value).ok },
+  when: { get expected() { return t('app.blueprint.descriptor.expect.when') }, shape: (value) => VALUES_PATH.test(value) },
 }
 
 /**
@@ -159,7 +160,7 @@ const PATH_FIELDS: Record<'when' | 'forEach' | 'readyWhen', FieldRule> = {
  * evaluates in the descriptor, and the graph block splices it into an action of its own, where a
  * brace pair or a line break would end that action early. Those are refused with the same message.
  */
-const NAME_FIELD: FieldRule = { expected: 'a bare Helm pipeline, e.g. printf "%s-repo" .Values.name | trunc 63 | trimSuffix "-"' }
+const NAME_FIELD: FieldRule = { get expected() { return t('app.blueprint.descriptor.expect.name') } }
 
 const HELM_ACTION = /\{\{|\}\}|\n/
 
@@ -174,9 +175,9 @@ const TEMPLATE_ACTION = /^template\s/
 const pathProblem = (value: unknown, { expected, shape }: FieldRule): string | null => {
   if (value === undefined) { return null }
   if (typeof value !== 'string' || HELM_ACTION.test(value)) {
-    return `must be ${expected} — the descriptor takes only bare paths such as .Values.a.b, never a Helm action ({{ … }})`
+    return t('app.blueprint.descriptor.must-be-bare', { expected })
   }
-  return !shape || shape(value) ? null : `must be ${expected}`
+  return !shape || shape(value) ? null : t('app.blueprint.descriptor.must-be', { expected })
 }
 
 /** Faults inside one resource's own fields that do not need the other resources to judge. */
@@ -187,7 +188,7 @@ const fieldProblems = (entry: Record<string, unknown>, at: string): Architecture
     if (message) { problems.push({ message, path: `${at}.${field}` }) }
   }
   if (typeof entry.name === 'string' && TEMPLATE_ACTION.test(entry.name)) {
-    problems.push({ message: 'must name the object with include, not template — include "x" . is the same object; template is an action, and Helm refuses one where the graph block evaluates the name', path: `${at}.name` })
+    problems.push({ message: t('app.blueprint.descriptor.name-include'), path: `${at}.name` })
   }
   if (Array.isArray(entry.dependsOn)) {
     const firstAt = new Map<string, number>()
@@ -198,7 +199,7 @@ const fieldProblems = (entry: Record<string, unknown>, at: string): Architecture
       // One edge per dependency: a repeat is either a mistake or a second, conflicting `ready`.
       const first = firstAt.get(dep.ref)
       if (first !== undefined) {
-        problems.push({ message: `"${dep.ref}" is already listed at dependsOn[${first}] — one entry per dependency`, path: `${at}.dependsOn[${depIdx}]` })
+        problems.push({ message: t('app.blueprint.descriptor.dep-duplicate', { first, ref: dep.ref }), path: `${at}.dependsOn[${depIdx}]` })
       } else {
         firstAt.set(dep.ref, depIdx)
       }
@@ -209,7 +210,7 @@ const fieldProblems = (entry: Record<string, unknown>, at: string): Architecture
 
 /** Why nothing can wait on a lifecycle node — the parser's words, and planEdge's. */
 export const lifecycleRefusal = (id: string, lifecycle: string): string =>
-  `"${id}" is lifecycle: ${lifecycle} — orthogonal to the sequence, so nothing can wait on it`
+  t('app.blueprint.descriptor.lifecycle-refusal', { id, lifecycle })
 
 /** A DNS-1123 label: what the apiserver serves a resource's plural as. */
 const PLURAL = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/
@@ -242,36 +243,36 @@ const parseStatus = (raw: unknown, problems: ArchitectureProblem[]): StatusProje
   const out: StatusProjection = {}
   if (raw.extras !== undefined) {
     if (!isRecord(raw.extras) || Object.values(raw.extras).some((value) => typeof value !== 'string')) {
-      problems.push({ message: 'must map names to strings — the static extras the RESTAction reads', path: 'status.extras' })
+      problems.push({ message: t('app.blueprint.descriptor.extras'), path: 'status.extras' })
     } else {
       out.extras = raw.extras as Record<string, string>
     }
   }
   if (raw.project !== undefined) {
     if (!Array.isArray(raw.project)) {
-      problems.push({ message: 'must be a list of { forPath, expression }', path: 'status.project' })
+      problems.push({ message: t('app.blueprint.descriptor.project-list'), path: 'status.project' })
     } else {
       const rows: ProjectionRow[] = []
       raw.project.forEach((row, idx) => {
         const at = `status.project[${idx}]`
         if (!isRecord(row)) {
-          problems.push({ message: 'must be a mapping', path: at })
+          problems.push({ message: t('app.blueprint.descriptor.mapping'), path: at })
           return
         }
         if (typeof row.forPath !== 'string' || !STATUS_PATH.test(row.forPath)) {
-          problems.push({ message: 'must be dotted keys under .status, written without it — e.g. endpoint or network.host', path: `${at}.forPath` })
+          problems.push({ message: t('app.blueprint.descriptor.for-path'), path: `${at}.forPath` })
         } else if (GENERATED_STATUS_PATHS.includes(row.forPath)) {
-          problems.push({ message: `${row.forPath} is generated from the architecture — project another field`, path: `${at}.forPath` })
+          problems.push({ message: t('app.blueprint.descriptor.generated-path', { path: row.forPath }), path: `${at}.forPath` })
         } else if (RESERVED_STATUS.includes(row.forPath.split('.')[0])) {
-          problems.push({ message: `${row.forPath.split('.')[0]} is the controller's own status field — core-provider refuses the CompositionDefinition`, path: `${at}.forPath` })
+          problems.push({ message: t('app.blueprint.descriptor.reserved-status', { field: row.forPath.split('.')[0] }), path: `${at}.forPath` })
         } else if (rows.some((taken) => taken.forPath === row.forPath)) {
-          problems.push({ message: `${row.forPath} is already projected — one row per field`, path: `${at}.forPath` })
+          problems.push({ message: t('app.blueprint.descriptor.already-projected', { path: row.forPath }), path: `${at}.forPath` })
         }
         if (row.type !== undefined && !PROJECTION_TYPES.includes(row.type as ProjectionType)) {
-          problems.push({ message: `one of ${PROJECTION_TYPES.join(' | ')}`, path: `${at}.type` })
+          problems.push({ message: t('app.blueprint.descriptor.one-of', { values: PROJECTION_TYPES.join(' | ') }), path: `${at}.type` })
         }
         if (typeof row.expression !== 'string' || !JQ_SUBSTITUTION.test(row.expression.trim())) {
-          problems.push({ message: 'must be one ${ jq } substitution — e.g. ${ .api.nodes | length }', path: `${at}.expression` })
+          problems.push({ message: t('app.blueprint.descriptor.expression'), path: `${at}.expression` })
         }
         if (typeof row.forPath === 'string' && typeof row.expression === 'string') {
           rows.push({ expression: row.expression.trim(), forPath: row.forPath, ...(PROJECTION_TYPES.includes(row.type as ProjectionType) ? { type: row.type as ProjectionType } : {}) })
@@ -289,23 +290,23 @@ export const parseArchitecture = (text: string): ParseResult => {
   try {
     raw = load(text)
   } catch (err) {
-    return { ok: false, problems: [{ message: `not YAML: ${err instanceof Error ? err.message : String(err)}`, path: '' }] }
+    return { ok: false, problems: [{ message: t('app.blueprint.descriptor.not-yaml', { reason: err instanceof Error ? err.message : String(err) }), path: '' }] }
   }
   const problems: ArchitectureProblem[] = []
   if (!isRecord(raw)) {
-    return { ok: false, problems: [{ message: 'the descriptor must be a mapping', path: '' }] }
+    return { ok: false, problems: [{ message: t('app.blueprint.descriptor.root-mapping'), path: '' }] }
   }
   if (raw.apiVersion !== ARCHITECTURE_API_VERSION) {
-    problems.push({ message: `expected ${ARCHITECTURE_API_VERSION}`, path: 'apiVersion' })
+    problems.push({ message: t('app.blueprint.descriptor.expected', { value: ARCHITECTURE_API_VERSION }), path: 'apiVersion' })
   }
   if (raw.kind !== ARCHITECTURE_KIND) {
-    problems.push({ message: `expected ${ARCHITECTURE_KIND}`, path: 'kind' })
+    problems.push({ message: t('app.blueprint.descriptor.expected', { value: ARCHITECTURE_KIND }), path: 'kind' })
   }
   if (typeof raw.chart !== 'string' || !raw.chart) {
-    problems.push({ message: 'chart name is required', path: 'chart' })
+    problems.push({ message: t('app.blueprint.descriptor.chart-required'), path: 'chart' })
   }
   if (!Array.isArray(raw.resources)) {
-    problems.push({ message: 'resources must be a list', path: 'resources' })
+    problems.push({ message: t('app.blueprint.descriptor.resources-list'), path: 'resources' })
     return { ok: false, problems }
   }
   const ids = new Set<string>()
@@ -316,42 +317,42 @@ export const parseArchitecture = (text: string): ParseResult => {
   raw.resources.forEach((entry, idx) => {
     const at = `resources[${idx}]`
     if (!isRecord(entry)) {
-      problems.push({ message: 'must be a mapping', path: at })
+      problems.push({ message: t('app.blueprint.descriptor.mapping'), path: at })
       return
     }
     for (const key of ['id', 'apiVersion', 'kind', 'template'] as const) {
       if (typeof entry[key] !== 'string' || !entry[key]) {
-        problems.push({ message: 'required', path: `${at}.${key}` })
+        problems.push({ message: t('app.blueprint.descriptor.required'), path: `${at}.${key}` })
       }
     }
     if (!CLASSES.includes(entry.class as ResourceClass)) {
-      problems.push({ message: `one of ${CLASSES.join(' | ')}`, path: `${at}.class` })
+      problems.push({ message: t('app.blueprint.descriptor.one-of', { values: CLASSES.join(' | ') }), path: `${at}.class` })
     }
     if (typeof entry.id === 'string') {
       if (ids.has(entry.id)) {
-        problems.push({ message: `duplicate id "${entry.id}"`, path: `${at}.id` })
+        problems.push({ message: t('app.blueprint.descriptor.duplicate-id', { id: entry.id }), path: `${at}.id` })
       }
       if (entry.id === RESERVED_ID) {
-        problems.push({ message: `"${RESERVED_ID}" is reserved — any other name`, path: `${at}.id` })
+        problems.push({ message: t('app.blueprint.descriptor.reserved-id', { id: RESERVED_ID }), path: `${at}.id` })
       }
       ids.add(entry.id)
     }
     if (entry.dependsOn !== undefined) {
       if (!Array.isArray(entry.dependsOn)) {
-        problems.push({ message: 'must be a list', path: `${at}.dependsOn` })
+        problems.push({ message: t('app.blueprint.descriptor.list'), path: `${at}.dependsOn` })
       } else {
         entry.dependsOn.forEach((dep, depIdx) => {
           if (!isRecord(dep) || typeof dep.ref !== 'string') {
-            problems.push({ message: 'needs a ref', path: `${at}.dependsOn[${depIdx}]` })
+            problems.push({ message: t('app.blueprint.descriptor.needs-ref'), path: `${at}.dependsOn[${depIdx}]` })
           }
         })
       }
     }
     if (entry.resource !== undefined && (typeof entry.resource !== 'string' || !PLURAL.test(entry.resource))) {
-      problems.push({ message: 'must be the plural the apiserver serves, lowercase — e.g. repositories', path: `${at}.resource` })
+      problems.push({ message: t('app.blueprint.descriptor.plural'), path: `${at}.resource` })
     }
     if (entry.lifecycle !== undefined && entry.lifecycle !== 'shim' && entry.lifecycle !== 'descriptor') {
-      problems.push({ message: 'shim | descriptor', path: `${at}.lifecycle` })
+      problems.push({ message: t('app.blueprint.descriptor.lifecycle-values'), path: `${at}.lifecycle` })
     }
     problems.push(...fieldProblems(entry, at))
     resources.push(entry as unknown as ResourceNode)
@@ -367,16 +368,16 @@ export const parseArchitecture = (text: string): ParseResult => {
       const target = resources.find((candidate) => candidate.id === dep.ref)
       const at = `resources[${positions[nodeIdx]}].dependsOn[${depIdx}]`
       if (!target) {
-        problems.push({ message: `"${dep.ref}" is not a resource of this chart`, path: at })
+        problems.push({ message: t('app.blueprint.descriptor.not-a-resource', { ref: dep.ref }), path: at })
       } else if (target.lifecycle && target !== node) {
         // A lifecycle node is outside the sequence (deriveStates skips it), so an edge onto it
         // would order nothing while reading as if it did.
         problems.push({ message: lifecycleRefusal(dep.ref, target.lifecycle), path: at })
       } else if (dep.ready && !target.readyWhen && target.class === 'custom') {
-        problems.push({ message: `ready: true needs a readyWhen on "${dep.ref}" — a custom resource has no default`, path: at })
+        problems.push({ message: t('app.blueprint.descriptor.ready-needs', { ref: dep.ref }), path: at })
       }
       if (dep.ref === node.id) {
-        problems.push({ message: 'a resource cannot depend on itself', path: at })
+        problems.push({ message: t('app.blueprint.descriptor.self-dependency'), path: at })
       }
     }
   }

@@ -23,6 +23,7 @@
 import { useCallback, useRef } from 'react'
 
 import { getAccessToken } from '../../utils/getAccessToken'
+import { t } from '../../i18n'
 
 /** How long a CRD read may take before it is abandoned. */
 export const CRD_READ_MS = 15_000
@@ -30,7 +31,7 @@ export const CRD_READ_MS = 15_000
 /** The CRD, or why not — `transient` when the read timed out, so it is not cached. */
 export type CrdRead = { crd: Record<string, unknown> } | { error: string; transient?: true }
 
-const TIMED_OUT: CrdRead = { error: `snowplow did not answer within ${CRD_READ_MS / 1000}s`, transient: true }
+const timedOut = (): CrdRead => ({ error: t('app.blueprint.crd.timed-out', { seconds: CRD_READ_MS / 1000 }), transient: true })
 
 const authHeader = (): Record<string, string> => {
   try {
@@ -43,12 +44,12 @@ const authHeader = (): Record<string, string> => {
 /** Read one CRD by name through snowplow. Never throws. */
 export const readCrd = async (base: string | undefined, name: string): Promise<CrdRead> => {
   if (!base) {
-    return { error: 'this portal has no snowplow URL configured' }
+    return { error: t('app.blueprint.crd.no-url') }
   }
   const abort = new AbortController()
   // A `TimeoutError` reason, not a bare abort: a timeout is an outcome, and browser telemetry
   // drops an aborted request but exports a timed-out one (see fetchWithTimeout).
-  const timer = setTimeout(() => { abort.abort(new DOMException('The CRD read timed out', 'TimeoutError')) }, CRD_READ_MS)
+  const timer = setTimeout(() => { abort.abort(new DOMException(t('app.blueprint.crd.read-timed-out'), 'TimeoutError')) }, CRD_READ_MS)
   try {
     const url = new URL(`${base.replace(/\/+$/, '')}/call`)
     url.searchParams.set('resource', 'customresourcedefinitions')
@@ -56,20 +57,20 @@ export const readCrd = async (base: string | undefined, name: string): Promise<C
     url.searchParams.set('name', name)
     const response = await fetch(url.toString(), { headers: { ...authHeader() }, signal: abort.signal })
     if (!response.ok) {
-      return { error: `snowplow answered ${response.status}` }
+      return { error: t('app.blueprint.crd.answered', { status: response.status }) }
     }
     const body: unknown = await response.json().catch(() => null)
     if (abort.signal.aborted) {
-      return TIMED_OUT
+      return timedOut()
     }
     return typeof body === 'object' && body !== null && !Array.isArray(body)
       ? { crd: body as Record<string, unknown> }
-      : { error: 'no object came back' }
+      : { error: t('app.blueprint.crd.no-object') }
   } catch (error) {
     if (abort.signal.aborted) {
-      return TIMED_OUT
+      return timedOut()
     }
-    return { error: `could not reach snowplow — ${error instanceof Error ? error.message : String(error)}` }
+    return { error: t('app.blueprint.crd.unreachable', { reason: error instanceof Error ? error.message : String(error) }) }
   } finally {
     clearTimeout(timer)
   }

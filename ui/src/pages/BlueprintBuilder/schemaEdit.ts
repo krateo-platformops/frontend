@@ -19,6 +19,7 @@
  * constraint it expresses belongs in the templates, and only a person can move it there.
  */
 import { VALUES_SCHEMA_PATH, schemaDefaultsFindings, type SchemaFinding } from '../../components/Agentiko/blueprintDraft'
+import { t } from '../../i18n'
 
 export interface SchemaProblemAt {
   code: 'CRDGEN-DEFAULTS' | 'CRDGEN-COMBINATOR' | 'JSON'
@@ -218,13 +219,12 @@ const fieldOf = (segments: readonly (string | number)[]): string => {
 }
 
 const findingMessage = (finding: SchemaFinding, field: string): string => {
-  const wedge = 'breaks Krateo\'s CRD generation: the CompositionDefinition would wedge at Ready=False.'
   if (finding.code === 'CRDGEN-COMBINATOR') {
-    return `${field} — \`${finding.keyword ?? ''}\` is valid JSON Schema but ${wedge} Express the constraint in the chart's templates instead.`
+    return t('app.blueprint.schema.combinator', { field, keyword: finding.keyword ?? '' })
   }
   return finding.shape === 'array'
-    ? `${field} — a populated array default ${wedge} Keep the array default empty and put the items in values.yaml.`
-    : `${field} — a populated object default ${wedge} Keep the object default empty and put the values on the scalars inside it.`
+    ? t('app.blueprint.schema.array-default', { field })
+    : t('app.blueprint.schema.object-default', { field })
 }
 
 /** Where JSON.parse gave up, when the tokenizer did not — its own "position N", or the first line. */
@@ -242,7 +242,7 @@ export const schemaProblemsAt = (text: string): SchemaProblemAt[] => {
       if (syntax instanceof JsonSyntax) { ({ position } = syntax) }
     }
     const line = lineOf(text, position)
-    return [{ code: 'JSON', endLine: line, field: '', fixable: false, message: `${VALUES_SCHEMA_PATH} is not valid JSON — ${native}`, path: '', startLine: line }]
+    return [{ code: 'JSON', endLine: line, field: '', fixable: false, message: t('app.blueprint.form-editor.invalid-json', { path: VALUES_SCHEMA_PATH, reason: native }), path: '', startLine: line }]
   }
   const root = parseSpans(text)
   return schemaDefaultsFindings(text).map((finding) => {
@@ -297,15 +297,15 @@ const moves = (text: string, root: JsonNode, owner: unknown, ownerSegments: (str
 export const fixPopulatedDefault = (text: string, path: string): SchemaEditResult => {
   const finding = schemaDefaultsFindings(text).find((entry) => entry.path === path)
   if (!finding) {
-    return { ok: false, reason: `There is no problem at ${path} to fix — the schema has changed since it was read.` }
+    return { ok: false, reason: t('app.blueprint.schema.no-problem', { path }) }
   }
   if (finding.code !== 'CRDGEN-DEFAULTS') {
-    return { ok: false, reason: `${fieldOf(finding.segments)} cannot be fixed for you: the constraint a combinator expresses belongs in the chart's templates.` }
+    return { ok: false, reason: t('app.blueprint.schema.cannot-fix', { field: fieldOf(finding.segments) }) }
   }
   const root = parseSpans(text)
   const target = nodeAt(root, finding.segments)
   if (!target) {
-    return { ok: false, reason: `${path} could not be found in the text.` }
+    return { ok: false, reason: t('app.blueprint.schema.not-found', { path }) }
   }
   if (finding.shape === 'array') {
     return { ok: true, text: applySplices(text, [{ end: target.node.end, start: target.node.start, text: '[]' }]) }
@@ -334,9 +334,9 @@ const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
  * no globals) and then fails Helm's schema check for every composition of the published chart.
  */
 const RESERVED: Readonly<Record<string, string>> = {
-  global: '"global" is reserved — composition-dynamic-controller adds a global block of its own to the values of every render, so a field by that name would fail every composition.',
-  name: '"name" is reserved — the create form always asks for the composition\'s name and namespace itself.',
-  namespace: '"namespace" is reserved — the create form always asks for the composition\'s name and namespace itself.',
+  get global() { return t('app.blueprint.schema.reserved-global') },
+  get name() { return t('app.blueprint.schema.reserved-name') },
+  get namespace() { return t('app.blueprint.schema.reserved-namespace') },
 }
 
 const FIELD_SCHEMA: Record<FormFieldType, string> = {
@@ -349,7 +349,7 @@ const FIELD_SCHEMA: Record<FormFieldType, string> = {
 export const addFormField = (text: string, field: { name: string; type: FormFieldType }): SchemaEditResult => {
   const name = field.name.trim()
   if (!FIELD_NAME.test(name)) {
-    return { ok: false, reason: `"${name}" is not a field name — letters, digits and underscores, starting with a letter or an underscore.` }
+    return { ok: false, reason: t('app.blueprint.schema.bad-field-name', { name }) }
   }
   if (own(RESERVED, name)) {
     return { ok: false, reason: RESERVED[name] }
@@ -360,15 +360,15 @@ export const addFormField = (text: string, field: { name: string; type: FormFiel
     parsed = JSON.parse(text)
     root = parseSpans(text)
   } catch {
-    return { ok: false, reason: `${VALUES_SCHEMA_PATH} is not valid JSON — fix it before adding a field.` }
+    return { ok: false, reason: t('app.blueprint.schema.invalid-json-add', { path: VALUES_SCHEMA_PATH }) }
   }
   const schema = asRecord(parsed)
   if (!schema || root.type !== 'object') {
-    return { ok: false, reason: `${VALUES_SCHEMA_PATH} is not an object schema, so it has no fields to add to.` }
+    return { ok: false, reason: t('app.blueprint.schema.not-object', { path: VALUES_SCHEMA_PATH }) }
   }
   const properties = own(schema, 'properties') ? asRecord(schema.properties) : null
   if (properties && own(properties, name)) {
-    return { ok: false, reason: `"${name}" is already a field of this form.` }
+    return { ok: false, reason: t('app.blueprint.schema.already-field', { name }) }
   }
   const multiline = text.slice(root.start, root.end).includes('\n')
   const found = nodeAt(root, ['properties'])
@@ -376,7 +376,7 @@ export const addFormField = (text: string, field: { name: string; type: FormFiel
     return { ok: true, text: applySplices(text, [insertMember(text, found.node, name, FIELD_SCHEMA[field.type], multiline)]) }
   }
   if (own(schema, 'properties')) {
-    return { ok: false, reason: `${VALUES_SCHEMA_PATH}'s "properties" is not an object, so it has no fields to add to.` }
+    return { ok: false, reason: t('app.blueprint.schema.properties-not-object', { path: VALUES_SCHEMA_PATH }) }
   }
   return { ok: true, text: applySplices(text, [insertMember(text, root, 'properties', `{ ${JSON.stringify(name)}: ${FIELD_SCHEMA[field.type]} }`, multiline)]) }
 }
