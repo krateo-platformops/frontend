@@ -32,9 +32,9 @@ import { Alert, Input } from 'antd'
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { ConfigContext } from '../../context/ConfigContext'
+import { useTranslation } from '../../i18n'
 
 import type { ResourceNode } from './architecture'
-import { counted } from './architectureView'
 import styles from './BlueprintBuilder.module.css'
 import { readBlueprintPalette, type PaletteRead } from './blueprintPalette'
 import { paletteModel, rowLabel, type PaletteRow } from './paletteModel'
@@ -53,22 +53,25 @@ const Section = ({ busy, children, count, title }: { busy?: boolean; children: R
   )
 }
 
-const Row = ({ busy, nested, onPlace, row }: { busy: boolean; nested?: boolean; onPlace: (row: PaletteRow) => void; row: PaletteRow }) => (
-  <button
-    aria-busy={busy ? 'true' : undefined}
-    aria-label={busy ? `${rowLabel(row)} · placing` : rowLabel(row)}
-    className={nested ? `${styles.paletteRow} ${styles.paletteNested}` : styles.paletteRow}
-    data-row={row.key}
-    onClick={() => onPlace(row)}
-    type='button'
-  >
-    <span className={styles.paletteKind}>{row.primary}</span>
-    <span className={styles.paletteDetail}>
-      {busy ? 'Placing…' : row.secondary}
-      {row.placed ? <span className={styles.placedMark}>{' ✓ placed'}</span> : null}
-    </span>
-  </button>
-)
+const Row = ({ busy, nested, onPlace, row }: { busy: boolean; nested?: boolean; onPlace: (row: PaletteRow) => void; row: PaletteRow }) => {
+  const { t } = useTranslation()
+  return (
+    <button
+      aria-busy={busy ? 'true' : undefined}
+      aria-label={busy ? t('app.blueprint.palette.row-placing', { label: rowLabel(row) }) : rowLabel(row)}
+      className={nested ? `${styles.paletteRow} ${styles.paletteNested}` : styles.paletteRow}
+      data-row={row.key}
+      onClick={() => onPlace(row)}
+      type='button'
+    >
+      <span className={styles.paletteKind}>{row.primary}</span>
+      <span className={styles.paletteDetail}>
+        {busy ? t('app.blueprint.palette.placing') : row.secondary}
+        {row.placed ? <span className={styles.placedMark}>{t('app.blueprint.palette.placed-mark')}</span> : null}
+      </span>
+    </button>
+  )
+}
 
 /** Why a placement did not happen — and the row it is said under. */
 export interface PlaceRefusal {
@@ -97,6 +100,7 @@ export interface ArchitecturePaletteProps {
 export const ArchitecturePalette = ({ chart, dimmed, onDismissRefusal, onFormField, onPlace, onRead, placing, refusal, resources }: ArchitecturePaletteProps) => {
   // `useContext`, not a throwing hook: the page mounts bare in tests, and a portal with no config
   // still places native kinds.
+  const { t } = useTranslation()
   const config = useContext(ConfigContext)?.config
   const base = config?.api?.SNOWPLOW_API_BASE_URL
   const namespace = config?.params?.FRONTEND_NAMESPACE
@@ -144,39 +148,39 @@ export const ArchitecturePalette = ({ chart, dimmed, onDismissRefusal, onFormFie
   // `custom.groups` is empty unless the custom read answered, so this is also the read's check.
   const groupsMatch = filtering ? custom.groups.length : 0
   return (
-    <section aria-label='Add' className={`${styles.pane} ${styles.palettePane}`}>
+    <section aria-label={t('app.blueprint.palette.title')} className={`${styles.pane} ${styles.palettePane}`}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>Add</span>
+        <span className={styles.paneTitle}>{t('app.blueprint.palette.title')}</span>
       </div>
-      {dimmed ? <p className={styles.paletteDimmed}>Palette dims while an edge is being drawn.</p> : null}
+      {dimmed ? <p className={styles.paletteDimmed}>{t('app.blueprint.palette.dimmed')}</p> : null}
       {/* A group, so it can be aria-disabled — a region cannot. */}
       <div
         aria-disabled={dimmed ? 'true' : undefined}
-        aria-label='Palette'
+        aria-label={t('app.blueprint.palette.group-aria')}
         className={dimmed ? `${styles.paletteBody} ${styles.paletteBodyDimmed}` : styles.paletteBody}
         role='group'
       >
         <Input
           allowClear
-          aria-label='Filter by kind or group'
+          aria-label={t('app.blueprint.palette.filter')}
           onChange={(event) => changeFilter(event.target.value)}
-          placeholder='Filter by kind or group'
+          placeholder={t('app.blueprint.palette.filter')}
           size='small'
-          suffix={groupsMatch ? <span className={styles.paletteMatches}>{`${counted(groupsMatch, 'group')} ${groupsMatch === 1 ? 'matches' : 'match'}`}</span> : undefined}
+          suffix={groupsMatch ? <span className={styles.paletteMatches}>{t('app.blueprint.palette.groups-match', { count: groupsMatch })}</span> : undefined}
           value={filter}
         />
         {read?.unavailable ? <p className={styles.paletteNote}>{read.unavailable}</p> : null}
-        {model.nothingMatches ? <p className={styles.fieldText}>{`Nothing matches “${model.filter}”.`}</p> : null}
+        {model.nothingMatches ? <p className={styles.fieldText}>{t('app.blueprint.palette.nothing-matches', { filter: model.filter })}</p> : null}
 
-        <Section count={String(model.native.length)} title='Kubernetes native'>
+        <Section count={String(model.native.length)} title={t('app.blueprint.palette.native')}>
           {model.native.map((entry) => row(entry))}
         </Section>
 
         {read?.unavailable ? null : (
-          <Section busy={custom.state === 'loading'} count={custom.state === 'ok' ? `${custom.kinds} kinds · ${counted(custom.providerCount, 'provider')}` : undefined} title='Custom resources'>
-            {custom.state === 'loading' ? <p className={styles.fieldText}>Listing what you may place…</p> : null}
+          <Section busy={custom.state === 'loading'} count={custom.state === 'ok' ? t('app.blueprint.palette.custom-count', { kinds: custom.kinds, providers: custom.providerCount }) : undefined} title={t('app.blueprint.palette.custom')}>
+            {custom.state === 'loading' ? <p className={styles.fieldText}>{t('app.blueprint.palette.listing')}</p> : null}
             {custom.sentence ? <p className={styles.paletteNote}>{custom.sentence}</p> : null}
-            {custom.state === 'ok' && !custom.kinds ? <p className={styles.fieldText}>No custom resources are installed here that a composition can place.</p> : null}
+            {custom.state === 'ok' && !custom.kinds ? <p className={styles.fieldText}>{t('app.blueprint.palette.no-custom')}</p> : null}
             {/* Provider → group → kind (approved mockup): 137 group rows on krateo-057 became 13 provider
                 rows. Both levels start closed; a filter opens every provider and group it matches. */}
             {custom.providers.map((provider) => (
@@ -189,7 +193,7 @@ export const ArchitecturePalette = ({ chart, dimmed, onDismissRefusal, onFormFie
                 >
                   <span aria-hidden='true'>{expanded(`provider:${provider.provider}`) ? '▾' : '▸'}</span>
                   <span className={styles.paletteGroupName}>{provider.provider}</span>
-                  <span className={styles.countPill}>{`${counted(provider.groupCount, 'group')} · ${provider.total}`}</span>
+                  <span className={styles.countPill}>{t('app.blueprint.palette.provider-count', { groups: provider.groupCount, total: provider.total })}</span>
                 </button>
                 {expanded(`provider:${provider.provider}`) ? provider.groups.map((group) => (
                   <div className={`${styles.paletteGroup} ${styles.paletteGroupNested}`} key={group.group}>
@@ -211,30 +215,30 @@ export const ArchitecturePalette = ({ chart, dimmed, onDismissRefusal, onFormFie
             ))}
             {custom.clusterScoped ? (
               <p className={styles.fieldText}>
-                {`${counted(custom.clusterScoped, 'cluster-scoped kind')} ${custom.clusterScoped === 1 ? 'is' : 'are'} not listed: a composition's resources live in its own namespace.`}
+                {t('app.blueprint.palette.cluster-scoped', { count: custom.clusterScoped })}
               </p>
             ) : null}
           </Section>
         )}
 
         {read?.unavailable ? null : (
-          <Section busy={compositions.state === 'loading'} count={compositions.state === 'ok' ? `${compositions.installed} installed` : undefined} title='Krateo compositions'>
-            {compositions.state === 'loading' ? <p className={styles.fieldText}>Listing what you may place…</p> : null}
+          <Section busy={compositions.state === 'loading'} count={compositions.state === 'ok' ? t('app.blueprint.palette.installed', { count: compositions.installed }) : undefined} title={t('app.blueprint.palette.compositions')}>
+            {compositions.state === 'loading' ? <p className={styles.fieldText}>{t('app.blueprint.palette.listing')}</p> : null}
             {compositions.sentence ? <p className={styles.paletteNote}>{compositions.sentence}</p> : null}
             {compositions.state === 'ok' && !compositions.installed ? (
-              <p className={styles.fieldText}>No blueprints are installed here yet. Publish and register one, and it can be nested here.</p>
+              <p className={styles.fieldText}>{t('app.blueprint.palette.no-blueprints')}</p>
             ) : null}
             {compositions.rows.map((entry) => row(entry))}
             {compositions.selfNesting ? (
               <p className={styles.note}>
-                {`Nesting the chart you are composing (${compositions.selfNesting} into ${compositions.selfNesting}) is refused as a cycle when you try it — the same kernel that refuses a cyclic edge.`}
+                {t('app.blueprint.palette.self-nesting', { name: compositions.selfNesting })}
               </p>
             ) : null}
           </Section>
         )}
 
         <div className={styles.paletteSecondary}>
-          <Section title='Form fields'>
+          <Section title={t('app.blueprint.palette.form-fields')}>
             <div className={styles.paletteFields}>
               {FORM_FIELD_TYPES.map((field) => (
                 <button className={styles.paletteField} disabled={dimmed} key={field.type} onClick={() => onFormField(field.type)} type='button'>{field.label}</button>
