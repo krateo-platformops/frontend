@@ -95,6 +95,8 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   const box = useRef<HTMLDivElement>(null)
   // The box's [clientWidth, clientHeight]; null until it has been measured once.
   const [boxSize, setBoxSize] = useState<[number, number] | null>(null)
+  // The drawing's [width, height] on screen as the layout made it; null until the first placement.
+  const [drawn, setDrawn] = useState<[number, number] | null>(null)
   // EVERY NAME IN FULL (see above): the tallest card, what every regular card is drawn and laid out at.
   const { height: cardHeight, measured, probe } = useArchitectureCardHeight(graphData.nodes)
 
@@ -136,6 +138,16 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   // margin above and below — so `placeAtNaturalSize` centres it, and no fixed height leaves it floating.
   const height = direction === 'TB' ? undefined : { '--architecture-height': `${Math.ceil(fit.size[1] + 2 * NATURAL_PADDING)}px` } as CSSProperties
 
+  // A drawing wider than its box scrolls inside it (the design system's rule), at true size: the
+  // canvas is made as wide as the drawing and the box scrolls to it, so no card is cut. Only once
+  // the box is measured: an unmeasured box decides nothing.
+  const overflowing = fit.overflows || (drawn !== null && drawn[0] + 2 * NATURAL_PADDING > (boxSize?.[0] ?? 0))
+  const scrolls = overflowing && fit.step !== 'unmeasured'
+  // The canvas is as wide as the drawing the LAYOUT made (`drawn`, reported after each placement),
+  // not architectureFit's arithmetic, which is under by a lane where an edge skips a rank.
+  const scrollWidth = Math.ceil((drawn ? drawn[0] : fit.size[0]) + 2 * NATURAL_PADDING)
+  const scrollProps = scrolls ? { 'aria-label': 'Diagram, scrolls horizontally', role: 'region', tabIndex: 0 } : {}
+
   if (empty) {
     return <WidgetEmpty description='Nothing to graph' />
   }
@@ -143,14 +155,13 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   return (
     <div
       className={styles.architecture}
-      // The fade is decorative: it repeats what the clipped card already shows, for people who read
-      // the clip as damage. The content is reachable without it — drag, or Tab, which pans a focused
-      // card into view — so it carries no accessible name and announces nothing (G12 is about colour
-      // never being the ONLY signal; here the signal is the clipped card itself).
-      data-overflows={fit.overflows ? 'true' : undefined}
+      // `data-overflows` turns the box's horizontal scroll on (FlowChart.module.css). The bottom
+      // fade (`data-overflows-below`) is decorative: TB's rows past the box are dragged or Tabbed into view.
+      data-overflows={overflowing ? 'true' : undefined}
       data-overflows-below={fit.overflowsBelow ? 'true' : undefined}
       data-testid='architecture-graph-box'
       key={uid}
+      {...scrollProps}
       ref={box}
       style={height}
     >
@@ -164,8 +175,10 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
             edgeAppearance={architectureEdgeAppearance}
             edges={graphData.edges}
             fit='natural'
+            minWidth={scrolls ? scrollWidth : undefined}
             nodeSize={architectureNodeSize(fit.density, cardHeight)}
             nodes={graphData.nodes}
+            onExtent={setDrawn}
             renderNode={fit.density === 'compact' ? renderCompactNode : renderRegularNode}
             spacing={fit.spacing}
             zoom={fit.scale}

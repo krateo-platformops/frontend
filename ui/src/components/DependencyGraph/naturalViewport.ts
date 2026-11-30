@@ -30,9 +30,9 @@ export type NaturalViewportGraph = Pick<G6.Graph, 'fitCenter' | 'getCanvas' | 'g
  * Place the drawn graph at `zoom` (1 unless the caller asks for less) in its box. No animation: this
  * follows a layout or a resize, and a glide from where G6 left it would be motion that means nothing.
  * The bounds are in canvas coordinates, which the camera's zoom leaves alone, so the size on screen
- * is theirs times the zoom.
+ * is theirs times the zoom. Resolves to the drawing's [width, height] on screen, as laid out.
  */
-export const placeAtNaturalSize = async (graph: NaturalViewportGraph, padding = NATURAL_PADDING, zoom = 1): Promise<void> => {
+export const placeAtNaturalSize = async (graph: NaturalViewportGraph, padding = NATURAL_PADDING, zoom = 1): Promise<[number, number]> => {
   const scale = zoom > 0 ? Math.min(1, zoom) : 1
   await graph.zoomTo(scale, false)
   await graph.fitCenter(false)
@@ -46,6 +46,8 @@ export const placeAtNaturalSize = async (graph: NaturalViewportGraph, padding = 
   if (offset[0] || offset[1]) {
     await graph.translateBy(offset, false)
   }
+  // The drawing's real extent on screen, from the layout's own result — what a caller sizes a scroll to.
+  return [(bounds.max[0] - bounds.min[0]) * scale, (bounds.max[1] - bounds.min[1]) * scale]
 }
 
 type Edges = Pick<DOMRect, 'bottom' | 'left' | 'right' | 'top'>
