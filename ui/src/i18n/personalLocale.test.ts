@@ -32,18 +32,18 @@ describe('the read', () => {
     expect(() => parseLocaleRead({ state: 'mystery' })).toThrow(/shape/)
   })
   it('carries the username as the lookup key and nothing else', () => {
-    const url = new URL(localeReadUrl('https://snowplow.test/', '/call?resource=restactions&name=user-locale&namespace=krateo-system', 'dana'))
+    const url = new URL(localeReadUrl('https://snowplow.test/', '/call?resource=restactions&name=user-locale&namespace=krateo-system', 'test-user'))
     expect(url.pathname).toBe('/call')
     expect(url.searchParams.get('name')).toBe('user-locale')
-    expect(JSON.parse(url.searchParams.get('extras') ?? '')).toEqual({ username: 'dana' })
+    expect(JSON.parse(url.searchParams.get('extras') ?? '')).toEqual({ username: 'test-user' })
   })
   it('reads through the given fetch and returns the parsed answer', async () => {
     const fetchImpl = respond(answer({ personal: 'it' }))
-    await expect(readLocale(fetchImpl, 'https://snowplow.test', '/call?x=1', 'dana')).resolves.toMatchObject({ personal: 'it' })
+    await expect(readLocale(fetchImpl, 'https://snowplow.test', '/call?x=1', 'test-user')).resolves.toMatchObject({ personal: 'it' })
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
   it('throws on a refusal, so the caller can fall back', async () => {
-    await expect(readLocale(respond({}, 403), 'https://snowplow.test', '/call?x=1', 'dana')).rejects.toThrow(/403/)
+    await expect(readLocale(respond({}, 403), 'https://snowplow.test', '/call?x=1', 'test-user')).rejects.toThrow(/403/)
   })
 })
 

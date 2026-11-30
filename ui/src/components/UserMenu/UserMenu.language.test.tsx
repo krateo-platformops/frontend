@@ -72,7 +72,7 @@ const choice = (name: string): HTMLElement => {
 }
 
 beforeEach(async () => {
-  localStorage.setItem('K_user', JSON.stringify({ user: { displayName: 'Ada Lovelace', username: 'ada' } }))
+  localStorage.setItem('K_user', JSON.stringify({ user: { displayName: 'Test User', username: 'test-user' } }))
   store.available = true
   store.save = vi.fn(() => Promise.resolve())
   await setLocale('en')
