@@ -171,7 +171,7 @@ export class WidgetReadTimeoutError extends WidgetFetchError {
  * cancel is never reported as a timeout. The race also settles when the transport ignores the
  * signal, which is the case that hangs.
  */
-const withDeadline = <T>(run: (signal: AbortSignal) => Promise<T>, outer: AbortSignal | undefined, deadlineMs: number): Promise<T> => {
+export const withDeadline = <T>(run: (signal: AbortSignal) => Promise<T>, outer: AbortSignal | undefined, deadlineMs: number): Promise<T> => {
   const controller = new AbortController()
   let cleanup = () => { /* replaced below */ }
   const ended = new Promise<never>((_resolve, reject) => {

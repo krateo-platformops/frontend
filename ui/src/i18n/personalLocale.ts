@@ -1,4 +1,5 @@
 import { buildCallWritePath } from '../hooks/callPath'
+import { WIDGET_READ_DEADLINE_MS, withDeadline } from '../hooks/widgetRequest'
 import { contentTypeOf } from '../hooks/writeContentType'
 import type { TransportFetch } from '../transport/widgetTransport'
 
@@ -41,9 +42,6 @@ export interface LocaleRead {
 export const chooseLocale = (read: Pick<LocaleRead, 'personal' | 'orgDefault'> | null): Locale =>
   read?.personal ?? read?.orgDefault ?? DEFAULT_LOCALE
 
-/** How long the boot read may take before it is a failure: the shell does not wait on a snowplow that never answers. */
-export const LOCALE_READ_TIMEOUT_MS = 8_000
-
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   ((typeof value === 'object' && value !== null && !Array.isArray(value)) ? value as Record<string, unknown> : null)
 
@@ -76,20 +74,25 @@ export const localeReadUrl = (snowplowBaseUrl: string, endpoint: string, usernam
 }
 
 /** One read. Throws, with a sentence, on any failure: the caller decides what a failed read means (boot: the Platform's default, logged). */
-export const readLocale = async (
+export const readLocale = (
   fetchImpl: TransportFetch,
   snowplowBaseUrl: string,
   endpoint: string,
   username: string,
 ): Promise<LocaleRead> => {
-  const response = await fetchImpl(localeReadUrl(snowplowBaseUrl, endpoint, username), {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(LOCALE_READ_TIMEOUT_MS),
-  })
-  if (!response.ok) {
-    throw new Error(`the language read answered ${response.status}`)
-  }
-  return parseLocaleRead(await response.json())
+  // The widget path's own deadline and race (hooks/widgetRequest.ts): the read settles within
+  // WIDGET_READ_DEADLINE_MS even when the transport ignores the abort signal, so the shell's gate on it
+  // is never held longer than the shell's own first widget read.
+  return withDeadline(async (signal) => {
+    const response = await fetchImpl(localeReadUrl(snowplowBaseUrl, endpoint, username), {
+      headers: { Accept: 'application/json' },
+      signal,
+    })
+    if (!response.ok) {
+      throw new Error(`the language read answered ${response.status}`)
+    }
+    return parseLocaleRead(await response.json())
+  }, undefined, WIDGET_READ_DEADLINE_MS)
 }
 
 /**
@@ -107,18 +110,21 @@ export const writePersonalLocale = async (
     throw new Error('personal settings are not enabled on this platform')
   }
   const path = buildCallWritePath({ group: '', name: read.cmName, namespace: read.namespace, resource: 'configmaps', version: 'v1' })
-  const response = await fetchImpl(`${snowplowBaseUrl.replace(/\/+$/, '')}${path}`, {
-    body: JSON.stringify({ data: { locale } }),
-    headers: { Accept: 'application/json', 'Content-Type': contentTypeOf('PATCH') },
-    method: 'PATCH',
-    signal: AbortSignal.timeout(LOCALE_READ_TIMEOUT_MS),
-  })
-  if (!response.ok) {
-    let message = ''
-    try {
-      const said = asRecord(await response.json())?.message
-      message = typeof said === 'string' ? said : ''
-    } catch { /* the body is a courtesy */ }
-    throw new Error(`the language was not saved (${response.status})${message ? `: ${message}` : ''}`)
-  }
+  const url = `${snowplowBaseUrl.replace(/\/+$/, '')}${path}`
+  await withDeadline(async (signal) => {
+    const response = await fetchImpl(url, {
+      body: JSON.stringify({ data: { locale } }),
+      headers: { Accept: 'application/json', 'Content-Type': contentTypeOf('PATCH') },
+      method: 'PATCH',
+      signal,
+    })
+    if (!response.ok) {
+      let message = ''
+      try {
+        const said = asRecord(await response.json())?.message
+        message = typeof said === 'string' ? said : ''
+      } catch { /* the body is a courtesy */ }
+      throw new Error(`the language was not saved (${response.status})${message ? `: ${message}` : ''}`)
+    }
+  }, undefined, WIDGET_READ_DEADLINE_MS)
 }

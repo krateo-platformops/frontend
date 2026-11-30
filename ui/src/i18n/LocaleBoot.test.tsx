@@ -5,10 +5,13 @@
  * choice, else the Platform's default, else English. A failed read falls back and is logged. There is no
  * cache of the language in the browser to be wrong about it.
  */
+import { library } from '@fortawesome/fontawesome-svg-core'
+import { fas } from '@fortawesome/free-solid-svg-icons'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { WIDGET_READ_DEADLINE_MS } from '../hooks/widgetRequest'
 import type { WidgetTransport } from '../transport/widgetTransport'
 import { WidgetTransportProvider } from '../transport/widgetTransport'
 
@@ -20,6 +23,8 @@ vi.mock('../context/ConfigContext', () => ({
 
 import { getLocale, setLocale } from './locale'
 import { bootLocale, LocaleBoot, resetLocaleBoot } from './LocaleBoot'
+
+library.add(fas)
 
 const answer = (over: Record<string, unknown> = {}) => ({
   available: true, cmName: 'dashboard-x', namespace: 'krateo-user-layouts', orgDefault: '', personal: '', state: 'ready', ...over,
@@ -70,6 +75,10 @@ describe('first paint waits for the language read, which runs alongside the shel
     await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(1) })
     expect(mounted).toHaveBeenCalled()
     expect(shown()).toEqual({ hidden: true, inert: true })
+    // Not a blank page: the app's own boot spinner (App.tsx AppInitializer's Spin) is up for the whole wait.
+    const spinner = screen.getByTestId('locale-boot-loading')
+    expect(spinner.querySelector('.ant-spin')).not.toBeNull()
+    expect(spinner.closest('[inert]')).toBeNull()
     expect(getLocale()).toBe('en')
 
     await act(() => {
@@ -80,6 +89,7 @@ describe('first paint waits for the language read, which runs alongside the shel
     // At the moment it is shown the language is already the person's: no flash of another one.
     expect(getLocale()).toBe('it')
     expect(document.documentElement.lang).toBe('it')
+    expect(screen.queryByTestId('locale-boot-loading')).toBeNull()
   })
 
   it('asks as the person: their username is the lookup key', async () => {
@@ -107,6 +117,28 @@ describe('first paint waits for the language read, which runs alongside the shel
     render(<WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>)
     expect(shown()).toEqual({ hidden: false, inert: false })
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a hung read', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('settles at the widget path\'s deadline even when the transport ignores the abort signal, then shows the shell in English and logs', async () => {
+    vi.useFakeTimers()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    // Never answers and never looks at `signal`: the case that hangs.
+    const fetchImpl = vi.fn(() => new Promise<Response>(() => undefined))
+    const transport = { fetch: fetchImpl, identity: 'signed-in', live: false, onUnauthorized: vi.fn(), writes: true } as unknown as WidgetTransport
+    render(<WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>)
+    await act(async () => { await vi.advanceTimersByTimeAsync(WIDGET_READ_DEADLINE_MS - 1) })
+    expect(shown()).toEqual({ hidden: true, inert: true })
+    expect(screen.getByTestId('locale-boot-loading')).toBeTruthy()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(2) })
+    expect(shown()).toEqual({ hidden: false, inert: false })
+    expect(screen.queryByTestId('locale-boot-loading')).toBeNull()
+    expect(getLocale()).toBe('en')
+    expect(log).toHaveBeenCalled()
   })
 })
 

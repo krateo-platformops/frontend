@@ -1,6 +1,9 @@
+import type { IconProp } from '@fortawesome/fontawesome-svg-core'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Spin } from 'antd'
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react'
 
+import appStyles from '../App.module.css'
 import { useConfigContext } from '../context/ConfigContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
@@ -18,9 +21,15 @@ import { chooseLocale, type LocaleRead, readLocale } from './personalLocale'
  * not shown until the read has settled and `setLocale` has run. So there is no flash of another
  * language, and no cache of the language in the browser to be wrong about it.
  *
- * A FAILED READ is not fatal and not silent: the person gets the Platform's default if the read gave
- * one, else English, and the error is logged. The switcher is then disabled (there is no store to
- * write). A read that hangs gives up after LOCALE_READ_TIMEOUT_MS.
+ * WHAT THE PERSON SEES WHILE IT WAITS is the app's own boot indicator, the spinner AppInitializer
+ * (App.tsx) shows before the shell exists today (same Spin, same icon, App.module.css `.loading`),
+ * over the hidden shell.
+ *
+ * A FAILED READ is not fatal and not silent: nothing is known (the Platform's default comes from the
+ * same read), so the shell shows in English and the error is logged. The switcher is then disabled
+ * (there is no store to write). A read that hangs gives up at the widget path's own deadline and race
+ * (WIDGET_READ_DEADLINE_MS, hooks/widgetRequest.ts), so it never holds the shell longer than the
+ * shell's first widget read, even when the transport ignores the abort signal.
  *
  * ONCE PER SIGN-IN, not per mount: a remount with the same person (the shell remounts) shows at once,
  * and a different person signing in reads again. The sign-in page never reaches this: it stays English.
@@ -120,7 +129,9 @@ export const LocaleBoot = ({ children }: { children: ReactNode }) => {
   const waiting = boot.status !== 'ready' || boot.identity !== username
   return (
     <>
-      {waiting ? <div className={styles.loading}><Spin size='large' /></div> : null}
+      {waiting ? <div className={`${appStyles.loading} ${styles.loading}`} data-testid='locale-boot-loading'>
+        <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
+      </div> : null}
       <div className={styles.shell} inert={waiting || undefined} style={waiting ? { visibility: 'hidden' } : undefined}>{children}</div>
     </>
   )
