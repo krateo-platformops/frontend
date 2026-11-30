@@ -19,6 +19,7 @@
  * does not serve `/list`) and a 5xx all end as a string the surface shows, because an empty picker
  * that does not say why is the failure mode worth avoiding here.
  */
+import { type AppMessageKey, t } from '../../i18n'
 import { getAccessToken } from '../../utils/getAccessToken'
 
 import { WIDGET_KINDS } from './widgetKinds.generated'
@@ -71,7 +72,7 @@ const listPlaceableByCategory = async (
   snowplowBaseUrl: string,
   namespace: string,
   category: string,
-  noun: string,
+  noun: AppMessageKey,
   /**
    * The PLURAL for a listed object's kind — and the reason this is a parameter rather than a
    * lookup. It was `WIDGET_KINDS[kind]?.plural`, which is the generated table of the forty-four
@@ -91,15 +92,15 @@ const listPlaceableByCategory = async (
     if (response.status === 403) {
       // The user may not list these. Said plainly, because an empty picker that does not explain
       // itself is the failure this module exists to avoid.
-      return { error: `you may not list ${noun} in this namespace`, ok: false }
+      return { error: t('app.page.logic.list.forbidden', { noun: t(noun) }), ok: false }
     }
     if (!response.ok) {
-      return { error: `could not list ${noun} — snowplow responded ${response.status}`, ok: false }
+      return { error: t('app.page.logic.list.failed', { noun: t(noun), status: response.status }), ok: false }
     }
     // /list encodes a bare ARRAY of unstructured objects — not an envelope, and not a k8s List.
     const items = await response.json().catch(() => null) as unknown
     if (!Array.isArray(items)) {
-      return { error: `the ${noun} list came back in a shape this build does not understand`, ok: false }
+      return { error: t('app.page.logic.list.shape', { noun: t(noun) }), ok: false }
     }
     const widgets: PlaceableWidget[] = []
     for (const entry of items) {
@@ -118,7 +119,7 @@ const listPlaceableByCategory = async (
     }
     return { ok: true, widgets }
   } catch (error) {
-    return { error: `could not reach snowplow — ${error instanceof Error ? error.message : String(error)}`, ok: false }
+    return { error: t('app.blueprint.crd.unreachable', { reason: error instanceof Error ? error.message : String(error) }), ok: false }
   }
 }
 
@@ -133,7 +134,7 @@ export const listPlaceableWidgets = async (
   snowplowBaseUrl: string,
   namespace: string,
 ): Promise<PlaceableResult> =>
-  listPlaceableByCategory(snowplowBaseUrl, namespace, WIDGET_CATEGORY, 'widgets',
+  listPlaceableByCategory(snowplowBaseUrl, namespace, WIDGET_CATEGORY, 'app.page.logic.list.noun-widgets',
     (kind) => WIDGET_KINDS[kind]?.plural)
 
 /**
@@ -153,7 +154,7 @@ export const listPlaceableActions = async (
 ): Promise<PlaceableResult> =>
   // One kind in this category, and its plural is fixed by snowplow's CRD rather than discovered:
   // `restactions`. Looking it up in the widget table is what emptied the picker.
-  listPlaceableByCategory(snowplowBaseUrl, namespace, ACTION_CATEGORY, 'RESTActions',
+  listPlaceableByCategory(snowplowBaseUrl, namespace, ACTION_CATEGORY, 'app.page.logic.list.noun-actions',
     (kind) => (kind === 'RESTAction' ? 'restactions' : undefined))
 
 /** What a targeted existence probe can conclude about one named widget. */
@@ -203,8 +204,8 @@ export const widgetExists = async (
     if (response.status === 401 || response.status === 403) {
       return { presence: 'forbidden' }
     }
-    return { error: `the cluster answered ${response.status}`, presence: 'unknown' }
+    return { error: t('app.page.logic.list.cluster-answered', { status: response.status }), presence: 'unknown' }
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'the request failed', presence: 'unknown' }
+    return { error: error instanceof Error ? error.message : t('app.page.logic.list.request-failed'), presence: 'unknown' }
   }
 }

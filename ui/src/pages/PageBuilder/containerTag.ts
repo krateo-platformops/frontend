@@ -17,11 +17,13 @@
  *     may be ADDED, not a description of what is there (a hand-written list can sit beside children
  *     outside it). Hence "accepts … only", never "… only".
  */
+import { t } from '../../i18n'
+
 import type { TreeNode } from './objectTree'
 
 export const containerTag = (node: Pick<TreeNode, 'allowedDerived' | 'allowedResources'>): string | null => {
   if (node.allowedDerived || !node.allowedResources?.length) {
     return null
   }
-  return `accepts ${node.allowedResources.join(', ')} only`
+  return t('app.page.logic.accepts-only', { names: node.allowedResources.join(', ') })
 }
