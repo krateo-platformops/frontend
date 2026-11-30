@@ -9,12 +9,13 @@ import { Button } from 'antd'
 import { useMemo, useState } from 'react'
 
 import { emitFilesBatch } from '../../components/Agentiko/previewFilesBatch'
+import { useTranslation } from '../../i18n'
 
-import { counted } from './architectureView'
 import styles from './BlueprintBuilder.module.css'
 import { gateDrift, regenerateGates } from './planEdge'
 
 export const GateDriftAction = ({ files }: { files: Readonly<Record<string, string>> }) => {
+  const { t } = useTranslation()
   const drifted = useMemo(() => gateDrift(files), [files])
   const [refusal, setRefusal] = useState<string | null>(null)
   if (!drifted.length) {
@@ -27,12 +28,12 @@ export const GateDriftAction = ({ files }: { files: Readonly<Record<string, stri
       expect: Object.fromEntries(drifted.map((path) => [path, files[path]])),
       kind: 'blueprint',
     })
-    setRefusal(outcome?.ok ? null : `Nothing was written — ${outcome ? outcome.error : 'no provider answered, so the draft did not change'}`)
+    setRefusal(outcome?.ok ? null : t('app.blueprint.drift.refusal', { reason: outcome ? outcome.error : t('app.blueprint.drift.no-provider') }))
   }
   return (
     <div className={styles.driftRow}>
-      <Button onClick={regenerate} size='small'>{`Regenerate gates (${counted(drifted.length, 'template')})`}</Button>
-      <span className={styles.fieldText}>Rewrites each gate from templates/architecture.yaml; the rest of each template is left as it is.</span>
+      <Button onClick={regenerate} size='small'>{t('app.blueprint.drift.regenerate', { count: drifted.length })}</Button>
+      <span className={styles.fieldText}>{t('app.blueprint.drift.note')}</span>
       {refusal ? <span className={styles.fieldText} role='alert'>{refusal}</span> : null}
     </div>
   )

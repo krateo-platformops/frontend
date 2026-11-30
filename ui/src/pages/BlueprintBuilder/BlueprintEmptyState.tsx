@@ -18,6 +18,7 @@ import { Link } from 'react-router'
 
 import { dismissButtonProps } from '../../components/DismissButton'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { useTranslation } from '../../i18n'
 
 export const PORTAL_BUILDER_COMPOSE_PATH = '/portal-builder/compose'
 
@@ -26,22 +27,23 @@ export const BlueprintEmptyState = ({ onDiscard, onStart, parkedPage }: {
   onStart: () => void
   parkedPage: boolean
 }) => {
+  const { t } = useTranslation()
   if (parkedPage) {
     return (
       <WidgetEmpty
-        description='A portal page draft is open in this thread. This builder edits blueprints — finish or publish the page in the Portal Builder, or discard it to start a chart here.'
+        description={t('app.blueprint.empty.parked')}
       >
         <Space wrap>
           {/* A client-side navigation: the held draft lives in this tab's memory, and a full page
               load would drop the very draft it is sending the person to. */}
-          <Link to={PORTAL_BUILDER_COMPOSE_PATH}>Open the page in the Portal Builder</Link>
-          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep it'
+          <Link to={PORTAL_BUILDER_COMPOSE_PATH}>{t('app.blueprint.empty.open-portal-builder')}</Link>
+          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.blueprint.empty.keep')}
             okButtonProps={{ danger: true }}
-            okText='Discard'
+            okText={t('app.blueprint.empty.discard')}
             onConfirm={onDiscard}
-            title='Discard the page draft? Its unpublished files are deleted.'
+            title={t('app.blueprint.empty.discard-title')}
           >
-            <Button danger>Discard page draft</Button>
+            <Button danger>{t('app.blueprint.empty.discard-page')}</Button>
           </Popconfirm>
         </Space>
       </WidgetEmpty>
@@ -49,9 +51,9 @@ export const BlueprintEmptyState = ({ onDiscard, onStart, parkedPage }: {
   }
   return (
     <WidgetEmpty
-      description='No chart open. Start one here, or ask Agentiko to draft one — either way you review every file before anything is published.'
+      description={t('app.blueprint.empty.none')}
     >
-      <Button onClick={onStart} type='primary'>Start a chart</Button>
+      <Button onClick={onStart} type='primary'>{t('app.blueprint.empty.start')}</Button>
     </WidgetEmpty>
   )
 }
