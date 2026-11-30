@@ -42,6 +42,7 @@ import { treeHash } from './draftRecord'
 import { emitDraftReapply, emitDraftResumeResult, emitLegacyDiscardResult, onDraftResume, onLegacyDiscard } from './previewDraftResume'
 import { heldDraftIdentity } from './publishCompile'
 import type { DraftAutosave } from './useDraftAutosave'
+import { t } from '../../i18n'
 
 /**
  * The name a person knows the held draft by — a chart's or a controller's Chart.yaml name, a page's
@@ -183,14 +184,14 @@ export const useDraftResumeBus = (
       return
     }
     if (!sandboxWriter) {
-      finish('The old draft could not be removed from the sandbox — this portal has no sandbox writer.')
+      finish(t('app.agentiko.draft-bus.no-writer-old'))
       return
     }
     void (async () => {
       // Silent and confirm-free: only the sandbox is touched, and the person already chose to adopt.
       const { failed } = await deleteSandboxObjects(sandboxWriter, retire, { silent: true, skipConfirmForSandbox: sandboxWriter.sandboxNamespace })
       finish(failed.length
-        ? `The page is yours now, but its old objects could not all be removed from the sandbox: ${failed.join(', ')}.`
+        ? t('app.agentiko.draft-bus.partly-removed', { objects: failed.join(', ') })
         : undefined)
     })()
   }), [gate, store])
@@ -201,17 +202,17 @@ export const useDraftResumeBus = (
   useEffect(() => onLegacyDiscard(({ id, root, targets }) => {
     const { sandboxWriter } = depsRef.current
     if (!sandboxWriter) {
-      emitLegacyDiscardResult({ id, message: `${root} was not deleted — this portal has no sandbox writer.`, outcome: 'failed' })
+      emitLegacyDiscardResult({ id, message: t('app.agentiko.draft-bus.no-writer', { root }), outcome: 'failed' })
       return
     }
     void (async () => {
       const { declined, deleted, failed } = await deleteSandboxObjects(sandboxWriter, targets, {})
       if (declined && deleted === 0) {
-        emitLegacyDiscardResult({ id, message: `Nothing was deleted — ${root} is still in Unowned drafts.`, outcome: 'cancelled' })
+        emitLegacyDiscardResult({ id, message: t('app.agentiko.draft-bus.nothing-deleted', { root }), outcome: 'cancelled' })
       } else if (failed.length) {
-        emitLegacyDiscardResult({ id, message: `${root} was not deleted completely; still in the sandbox: ${failed.join(', ')}.`, outcome: 'failed' })
+        emitLegacyDiscardResult({ id, message: t('app.agentiko.draft-bus.partly-deleted', { objects: failed.join(', '), root }), outcome: 'failed' })
       } else {
-        emitLegacyDiscardResult({ id, message: `Deleted ${root} and everything it held (${targets.length} ${targets.length === 1 ? 'object' : 'objects'}).`, outcome: 'deleted' })
+        emitLegacyDiscardResult({ id, message: t('app.agentiko.draft-bus.deleted', { count: targets.length, root }), outcome: 'deleted' })
       }
     })()
   }), [])

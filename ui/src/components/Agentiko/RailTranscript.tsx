@@ -9,6 +9,8 @@
 
 import { default as ReactMarkdown } from 'react-markdown'
 
+import { useTranslation } from '../../i18n'
+
 import { isRefusedChip } from './actionBridge'
 import styles from './AgentikoRail.module.css'
 import { ClaimNotice } from './ClaimNotice'
@@ -16,7 +18,6 @@ import { CheckIcon, RefusedIcon } from './icons'
 import type { RunApproval } from './RunTimeline'
 import { RunTimeline } from './RunTimeline'
 import type { AgentikoMessage } from './types'
-import { useTranslation } from '../../i18n'
 
 export interface MessageBubbleProps {
   message: AgentikoMessage

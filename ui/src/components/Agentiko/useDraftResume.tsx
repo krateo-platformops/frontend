@@ -15,7 +15,6 @@
 import { Alert, App, Descriptions, Modal, Typography } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { countNoun } from '../../utils/utils'
 import { dismissButtonProps } from '../DismissButton'
 
 import { adoptRootFrom, ADOPT_PARAM, DISCARD_LEGACY_PARAM, readLegacyPageSet, type SandboxTarget } from './adoptLegacyPage'
@@ -23,6 +22,7 @@ import type { DraftKind } from './blueprintDraftStore'
 import { treeHash, type DraftRecordBody } from './draftRecord'
 import { readDraftRecordByName, readiness, restoredBannerCopy, RESUME_PARAM, resumeRecordNameFrom, savedWhen, wrongBuilderMessage } from './draftResume'
 import { emitDraftResume, emitLegacyDiscard, onDraftResumeResult, onLegacyDiscardResult } from './previewDraftResume'
+import { t, useTranslation } from '../../i18n'
 
 type Notice =
   | { type: 'reading'; text: string }
@@ -75,6 +75,8 @@ export const returnToPortalBuilder = (): void => {
 const newId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 export const useDraftResume = ({ allowAdopt, kind, onResumed, sandboxNamespace, snowplowBaseUrl }: DraftResumeOptions) => {
+  // Subscribes to the locale; the callbacks below use the module `t`, so they need no dependency on it.
+  useTranslation()
   const [notice, setNotice] = useState<Notice | null>(null)
   const [asking, setAsking] = useState<Asking | null>(null)
   /** The request in flight, by id — the answer to anyone else's is not ours. */
@@ -138,7 +140,7 @@ export const useDraftResume = ({ allowAdopt, kind, onResumed, sandboxNamespace, 
     })
     setNotice({
       body: copy.body,
-      title: asked.adopted ? `Adopted ${asked.record.name} into your drafts — last changed ${savedWhen(asked.record.updatedAt)}.` : copy.title,
+      title: asked.adopted ? t('app.agentiko.draft-resume.adopted', { name: asked.record.name, when: savedWhen(asked.record.updatedAt) }) : copy.title,
       type: 'restored',
       ...(result.retireError || result.updated ? { warning: [result.updated, result.retireError].filter(Boolean).join(' ') } : {}),
     })
@@ -162,19 +164,19 @@ export const useDraftResume = ({ allowAdopt, kind, onResumed, sandboxNamespace, 
       if (discardRoot) {
         // The same walk as Adopt, so the confirm lists the WHOLE set — not the root alone, which is
         // all a list row could delete, orphaning the rest.
-        setNotice({ text: `Reading ${discardRoot} from the sandbox…`, type: 'reading' })
+        setNotice({ text: t('app.agentiko.draft-resume.reading-sandbox', { name: discardRoot }), type: 'reading' })
         const read = await readLegacyPageSet(snowplowBaseUrl, sandboxNamespace, discardRoot, 'discard')
         if (!read.ok) {
           setNotice({ text: read.message, type: 'error' })
           return
         }
-        setNotice({ text: `Confirm to delete ${discardRoot} and the ${countNoun(read.retire.length, 'object')} it holds…`, type: 'reading' })
+        setNotice({ text: t('app.agentiko.draft-resume.confirm-delete', { count: read.retire.length, name: discardRoot }), type: 'reading' })
         discardId.current = newId()
         emitLegacyDiscard({ id: discardId.current, root: discardRoot, targets: read.retire })
         return
       }
       if (recordName) {
-        setNotice({ text: `Reading ${recordName} from your drafts…`, type: 'reading' })
+        setNotice({ text: t('app.agentiko.draft-resume.reading-drafts', { name: recordName }), type: 'reading' })
         const read = await readDraftRecordByName(snowplowBaseUrl, sandboxNamespace, recordName)
         if (!read.ok) {
           setNotice({ text: read.message, type: 'error' })
@@ -187,7 +189,7 @@ export const useDraftResume = ({ allowAdopt, kind, onResumed, sandboxNamespace, 
         request(read.record, false, false)
         return
       }
-      setNotice({ text: `Reading ${adoptRoot} from the sandbox…`, type: 'reading' })
+      setNotice({ text: t('app.agentiko.draft-resume.reading-sandbox', { name: adoptRoot }), type: 'reading' })
       const read = await readLegacyPageSet(snowplowBaseUrl, sandboxNamespace, adoptRoot as string)
       if (!read.ok) {
         setNotice({ text: read.message, type: 'error' })
@@ -219,24 +221,23 @@ export const useDraftResume = ({ allowAdopt, kind, onResumed, sandboxNamespace, 
   // Screen 4. antd's Modal: focus is trapped and Escape is Cancel, which is the safe answer.
   const prompt = (
     <Modal cancelButtonProps={dismissButtonProps}
-      cancelText='Cancel'
-      okText='Close and resume'
+      cancelText={t('app.common.action.cancel')}
+      okText={t('app.agentiko.draft-resume.close-and-resume')}
       onCancel={cancel}
       onOk={confirm}
       open={!!asking}
-      title={asking ? `Close ${asking.held.name} to resume ${asking.record.name}?` : undefined}
+      title={asking ? t('app.agentiko.draft-resume.close-title', { held: asking.held.name, resumed: asking.record.name }) : undefined}
     >
       {asking ? (
         <>
           <Typography.Paragraph>
-            You can have one draft open at a time. {asking.held.name} is saved in Your drafts, so closing it loses
-            nothing, and you can resume it later.
+            {t('app.agentiko.draft-resume.close-body', { name: asking.held.name })}
           </Typography.Paragraph>
           <Descriptions
             column={1}
             items={[
-              { children: `${asking.held.name} · ${readiness(asking.held.previewed)}`, key: 'open', label: 'Open now' },
-              { children: `${asking.record.name} · ${readiness(resuming)}`, key: 'resuming', label: 'Resuming' },
+              { children: t('app.agentiko.draft-resume.name-readiness', { name: asking.held.name, state: readiness(asking.held.previewed) }), key: 'open', label: t('app.agentiko.draft-resume.open-now') },
+              { children: t('app.agentiko.draft-resume.name-readiness', { name: asking.record.name, state: readiness(resuming) }), key: 'resuming', label: t('app.agentiko.draft-resume.resuming') },
             ]}
             size='small'
           />

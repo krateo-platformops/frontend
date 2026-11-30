@@ -9,12 +9,12 @@
  */
 
 import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
+import { type AppMessageKey, useTranslation } from '../../i18n'
 
 import styles from './AgentikoRail.module.css'
 import { CheckIcon, CloseIcon, CollapseIcon, LockIcon } from './icons'
 import { AGENTIKO_LICENCE_URL } from './licence'
 import { railRef } from './railFocus'
-import { type AppMessageKey, useTranslation } from '../../i18n'
 
 const CAPABILITIES: AppMessageKey[] = [
   'app.agentiko.locked-rail.capability.explains',
@@ -27,38 +27,38 @@ const CAPABILITIES: AppMessageKey[] = [
 const AgentikoLockedRail = ({ onClose, open, sheet, width }: { onClose: () => void; open: boolean; sheet: boolean; width: number | string }) => {
   const { t } = useTranslation()
   return (
-  <aside
-    aria-label={t('app.agentiko.name')}
-    className={`${styles.apRail} ${styles.apLockedRail} ${open ? styles.open : ''} ${open && sheet ? styles.sheet : ''}`}
-    data-testid='agentiko-locked-rail'
-    inert={!open}
-    ref={railRef}
-    style={open ? { width } : undefined}
-  >
-    <div className={styles.apRailInner}>
-      <div className={styles.apHead}>
-        <span className={styles.apTitle}><LockIcon className={styles.apLockedIcon} size={16} />{t('app.agentiko.name')}</span>
-        <span className={styles.apSpacer} />
-        <button aria-label={sheet ? t('app.agentiko.rail.close') : t('app.agentiko.rail.collapse')} className={styles.apIc} onClick={onClose} title={sheet ? t('app.agentiko.rail.close') : t('app.agentiko.rail.collapse')} type='button'>
-          {sheet ? <CloseIcon /> : <CollapseIcon />}
-        </button>
+    <aside
+      aria-label={t('app.agentiko.name')}
+      className={`${styles.apRail} ${styles.apLockedRail} ${open ? styles.open : ''} ${open && sheet ? styles.sheet : ''}`}
+      data-testid='agentiko-locked-rail'
+      inert={!open}
+      ref={railRef}
+      style={open ? { width } : undefined}
+    >
+      <div className={styles.apRailInner}>
+        <div className={styles.apHead}>
+          <span className={styles.apTitle}><LockIcon className={styles.apLockedIcon} size={16} />{t('app.agentiko.name')}</span>
+          <span className={styles.apSpacer} />
+          <button aria-label={sheet ? t('app.agentiko.rail.close') : t('app.agentiko.rail.collapse')} className={styles.apIc} onClick={onClose} title={sheet ? t('app.agentiko.rail.close') : t('app.agentiko.rail.collapse')} type='button'>
+            {sheet ? <CloseIcon /> : <CollapseIcon />}
+          </button>
+        </div>
+        <div className={styles.apLocked}>
+          <img alt='' className={styles.apLockedMascot} decoding='async' height={110} src={gekoThinking} width={92} />
+          <div className={styles.apLockedTitle}>{t('app.agentiko.locked-rail.title')}</div>
+          <p className={styles.apLockedText}>{t('app.agentiko.locked-rail.text')}</p>
+          <ul className={styles.apLockedList}>
+            {CAPABILITIES.map((capability) => (
+              <li key={capability}><CheckIcon className={styles.apLockedCheck} size={14} />{t(capability)}</li>
+            ))}
+          </ul>
+          <a className={styles.apLockedCta} href={AGENTIKO_LICENCE_URL} rel='noopener noreferrer' target='_blank'>
+            {t('app.agentiko.locked-rail.activate')}
+          </a>
+          <p className={styles.apLockedNote}>{t('app.agentiko.locked-rail.note')}</p>
+        </div>
       </div>
-      <div className={styles.apLocked}>
-        <img alt='' className={styles.apLockedMascot} decoding='async' height={110} src={gekoThinking} width={92} />
-        <div className={styles.apLockedTitle}>{t('app.agentiko.locked-rail.title')}</div>
-        <p className={styles.apLockedText}>{t('app.agentiko.locked-rail.text')}</p>
-        <ul className={styles.apLockedList}>
-          {CAPABILITIES.map((capability) => (
-            <li key={capability}><CheckIcon className={styles.apLockedCheck} size={14} />{t(capability)}</li>
-          ))}
-        </ul>
-        <a className={styles.apLockedCta} href={AGENTIKO_LICENCE_URL} rel='noopener noreferrer' target='_blank'>
-          {t('app.agentiko.locked-rail.activate')}
-        </a>
-        <p className={styles.apLockedNote}>{t('app.agentiko.locked-rail.note')}</p>
-      </div>
-    </div>
-  </aside>
+    </aside>
   )
 }
 

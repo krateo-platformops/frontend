@@ -14,11 +14,12 @@
 
 import { Grid, Tooltip } from 'antd'
 
+import { useTranslation } from '../../i18n'
+
 import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoToggle.module.css'
 import { AgentikoMark, LockIcon } from './icons'
 import { railOpenerRef } from './railFocus'
-import { useTranslation } from '../../i18n'
 
 // ⌘ on Mac, Ctrl elsewhere — for the visible hint only; AgentikoProvider's global handler
 // accepts both. Mirrors CommandPalette's own ⌘K hint.

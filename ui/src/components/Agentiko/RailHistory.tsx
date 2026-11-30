@@ -9,12 +9,12 @@
 
 import { useEffect, useState } from 'react'
 
+import { useTranslation } from '../../i18n'
 import { formatFull } from '../../utils/dateFormat'
 
 import styles from './AgentikoRail.module.css'
 import { EvidenceIcon } from './icons'
 import { relativeTime, type ThreadSummary } from './sessionHistoryStore'
-import { useTranslation } from '../../i18n'
 
 /**
  * Session history (item P, split-view iteration). A persistent column docked beside

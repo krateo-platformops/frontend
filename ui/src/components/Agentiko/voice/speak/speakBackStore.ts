@@ -44,6 +44,7 @@ import type { AgentikoActionChip, TurnModality } from '../../types'
 
 import { speakableForMessage } from './speakable'
 import { browserSpeechDeps, createSpeaker, type SpeakBackUnavailableReason, type SpeechDeps, type Speaker } from './speechEngine'
+import { t } from '../../../../i18n'
 
 /** FR 79: the one console line, per reason — no local voice is the interesting case, since
  *  it is the machine's voice inventory rather than the browser or the operator saying no. */
@@ -55,7 +56,7 @@ const UNAVAILABLE_COPY: Readonly<Record<SpeakBackUnavailableReason, string>> = O
 
 /** FR 31/78: what the live region says when the browser refuses to start audio — the only
  *  announcement speak-back produces on its own (the dictation strings arrive with capture). */
-export const REFUSAL_ANNOUNCEMENT = 'The answer was not read aloud: the browser would not start audio on its own. A Play answer button is available above the message box.'
+export const REFUSAL_ANNOUNCEMENT = t('app.agentiko.voice.speak.refusal-announcement')
 
 // FR 76 (the per-user preference) and FR 77 (the first-use line is offered once, then never
 // again). Both KEYS live in `storageKeys.ts` and are re-exported here, so existing importers

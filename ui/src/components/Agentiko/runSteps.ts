@@ -5,6 +5,7 @@
  */
 import { labelStep } from './stepLabels'
 import type { AgentikoMessage, EvidenceEntry } from './types'
+import { t } from '../../i18n'
 
 /**
  * - running: in flight, on a turn that is still streaming.
@@ -193,13 +194,13 @@ export const formatDuration = (ms: number): string =>
 export const formatAgo = (ms: number): string => {
   const minutes = Math.floor(ms / 60_000)
   if (minutes < 1) {
-    return 'just now'
+    return t('app.common.time.just-now')
   }
   if (minutes < 60) {
-    return `${minutes}m ago`
+    return t('app.common.time.minutes-ago', { count: minutes })
   }
   const hours = Math.floor(minutes / 60)
-  return hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`
+  return hours < 24 ? t('app.common.time.hours-ago', { count: hours }) : t('app.common.time.days-ago', { count: Math.floor(hours / 24) })
 }
 
 export const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`

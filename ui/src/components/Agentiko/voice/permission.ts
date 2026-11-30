@@ -1,3 +1,5 @@
+import { t } from '../../../i18n'
+
 /**
  * MICROPHONE PERMISSION — the three-state watcher behind the control's `blocked` state.
  * Voice spec FR 16–20.
@@ -93,5 +95,4 @@ export const watchMicrophonePermission = (
 }
 
 /** FR 18: the instruction attached to the denied control, since the fix is not in the page. */
-export const MICROPHONE_BLOCKED_HINT
-  = 'Microphone access is blocked for this site. Allow it from the lock icon in the address bar, then try again.'
+export const MICROPHONE_BLOCKED_HINT = t('app.agentiko.voice.permission.blocked-hint')

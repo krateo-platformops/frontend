@@ -10,10 +10,10 @@
  */
 import { Form as AntdForm, Typography } from 'antd'
 
+import { t, useTranslation } from '../../i18n'
 import { SchemaForm } from '../../widgets/Form/SchemaFields'
 
 import { buildFormPreviewModel } from './blueprintDraft'
-import { t, useTranslation } from '../../i18n'
 
 /** The default heading. Components read it through `t` so it follows the locale; this is the English value for callers that compare against it. */
 export const FORM_PREVIEW_TITLE = t('app.agentiko.form-preview.title')

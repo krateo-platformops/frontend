@@ -28,6 +28,7 @@ import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 
 import { agentikoConfig } from '../../context/agentikoConfig'
 import { useConfigContext } from '../../context/ConfigContext'
+import { type AppMessageKey, t, useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
 
 import railStyles from './AgentikoRail.module.css'
@@ -42,7 +43,6 @@ import { approvalIntent } from './stepLabels'
 import { a2aAuthHeader } from './transport'
 import type { AgentikoMessage, EvidenceEntry } from './types'
 import { useLiveDelegations } from './useLiveDelegations'
-import { type AppMessageKey, t, useTranslation } from '../../i18n'
 
 type Tone = 'running' | 'ok' | 'bad' | 'warn' | 'idle'
 

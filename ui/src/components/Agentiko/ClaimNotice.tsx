@@ -12,10 +12,11 @@
  */
 import { Alert, Button } from 'antd'
 
+import { useTranslation } from '../../i18n'
+
 import styles from './AgentikoRail.module.css'
 import { claimNotice, isRetryable } from './claimCheck'
 import type { AgentikoMessage } from './types'
-import { useTranslation } from '../../i18n'
 
 export const ClaimNotice = ({ disabled, message, onRetry }: { disabled: boolean; message: AgentikoMessage; onRetry: (messageId: string) => void }) => {
   const { t } = useTranslation()

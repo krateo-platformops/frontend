@@ -16,8 +16,9 @@
 import { Alert } from 'antd'
 import { useEffect, useState } from 'react'
 
-import { onDraftChanged, requestDraftReplay } from './previewDraftChanged'
 import { useTranslation } from '../../i18n'
+
+import { onDraftChanged, requestDraftReplay } from './previewDraftChanged'
 
 export const DraftProblemsAlert = ({ problems: given }: { problems?: string[] } = {}) => {
   const { t } = useTranslation()

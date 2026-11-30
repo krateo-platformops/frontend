@@ -20,6 +20,7 @@ import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPoin
 import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
 import { agentikoConfig } from '../../context/agentikoConfig'
 import { useConfigContext } from '../../context/ConfigContext'
+import { type AppMessageKey, useTranslation } from '../../i18n'
 import { inertOutside } from '../../utils/focus'
 
 import AgentikoBrandScope from './AgentikoBrandScope'
@@ -44,7 +45,6 @@ import { agentikoSpeakBackStore } from './voice/speak/speakBackStore'
 import { useVoiceBusy, VoiceButton, VoiceStatus } from './voice/VoiceControl'
 import { agentikoVoiceStore } from './voice/voiceStore'
 import { escapeInterruptsVoice, useVoiceWiring } from './voiceWiring'
-import { type AppMessageKey, useTranslation } from '../../i18n'
 
 // Curated starter prompts shown in the empty rail (before turn 1), so a zero-knowledge user
 // has an obvious first move instead of a blank box. These are universal conversation openers —

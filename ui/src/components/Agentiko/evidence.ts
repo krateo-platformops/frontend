@@ -12,6 +12,7 @@ import { readPartMetadata } from './approval'
 import { isPortalTool } from './portalTools'
 import { redactValue } from './redact'
 import type { AgentikoFrame, EvidenceEntry, EvidenceKind, EvidenceSource } from './types'
+import { t } from '../../i18n'
 
 const asRecord = (value: unknown): Record<string, unknown> | undefined =>
   (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined)
@@ -308,8 +309,7 @@ const TRACE_FETCH_FAILURES: Record<number, string> = {
  *  five tool calls and was traced in the same trace as the turn, but its A2A reply carried no session
  *  id (no `invoke_agent` span either). A missing id is a missing LINK; what the specialist did is not
  *  visible from here, so the sentence does not guess. */
-export const NO_DELEGATION_SESSION
-  = 'the delegation returned no session id, so its steps cannot be read from here — the specialist may still have run'
+export const NO_DELEGATION_SESSION = t('app.agentiko.evidence.no-delegation-session')
 
 /** The request never completed: DNS, TLS, a dead gateway, an offline browser, a blocked origin. The
  *  browser's own wording for this is `TypeError: Failed to fetch`, which the panel used to render

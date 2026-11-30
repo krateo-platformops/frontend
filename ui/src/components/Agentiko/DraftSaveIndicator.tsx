@@ -13,12 +13,12 @@ import { CheckOutlined } from '@ant-design/icons'
 
 import { findBuilderOf } from '../../builders/builderRegistry'
 import { findDraftKindPlugin } from '../../builders/draftKinds'
+import { t } from '../../i18n'
 import { formatClock } from '../../utils/dateFormat'
 
 import type { DraftKind } from './blueprintDraftStore'
 import styles from './DraftSaveIndicator.module.css'
 import { draftKeptOnClose, type DraftSaveStatus, useDraftSaveStatus } from './draftSaveStatus'
-import { t } from '../../i18n'
 
 /** HH:MM, 24-hour, the viewer's zone — the mockup's format (utils/dateFormat). */
 export const savedClock = (iso: string): string => formatClock(iso)

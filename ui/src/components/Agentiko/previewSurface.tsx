@@ -26,6 +26,7 @@ import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-
 import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
+import { useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
 import DismissButton from '../DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
@@ -40,7 +41,6 @@ import { onDraftClose } from './previewDraftClose'
 import { emitFileEdit } from './previewFileEdit'
 import { PreviewFormSection } from './previewFormSection'
 import styles from './previewSurface.module.css'
-import { useTranslation } from '../../i18n'
 
 /** How far to inset the preview so it sits LEFT of the chat instead of covering it.
  *

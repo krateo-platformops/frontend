@@ -1,3 +1,5 @@
+import { t } from '../../../i18n'
+
 /**
  * DICTATION ERROR VOCABULARY — the closed set of things that can go wrong between the
  * microphone and the composer, and the exact words the user is shown for each (voice
@@ -48,23 +50,23 @@ export type VoiceErrorCode
  * A2A path already shows. Both arrive through `VoiceError`'s explicit `message`.
  */
 export const VOICE_ERROR_COPY: Readonly<Record<VoiceErrorCode, string>> = Object.freeze({
-  blocked: 'The gateway\'s content filter blocked this transcript — type it instead.',
-  denied: 'Microphone access was denied. Allow it when the browser asks to dictate.',
-  engine: 'Transcription failed — try again.',
-  network: 'Speech service unreachable — check your connection.',
-  'no-audio': 'The recording didn\'t reach the transcriber — nothing was added. Try again.',
-  'no-mic': 'No microphone found.',
-  'no-speech': 'No speech detected — nothing was added. Try again.',
-  'rate-limited': 'Agentiko is temporarily rate-limited by the AI provider. Please retry in a moment.',
-  session: 'Agentiko rejected the request — your session is not valid. Sign in again.',
-  timeout: 'Transcription took too long — try a shorter dictation.',
-  'too-large': 'Recording too large to send — keep it under a minute.',
+  get blocked() { return t('app.agentiko.voice.error.blocked') },
+  get denied() { return t('app.agentiko.voice.error.denied') },
+  get engine() { return t('app.agentiko.voice.error.engine') },
+  get network() { return t('app.agentiko.voice.error.network') },
+  get 'no-audio'() { return t('app.agentiko.voice.error.no-audio') },
+  get 'no-mic'() { return t('app.agentiko.voice.error.no-mic') },
+  get 'no-speech'() { return t('app.agentiko.voice.error.no-speech') },
+  get 'rate-limited'() { return t('app.agentiko.transport.rate-limited') },
+  get session() { return t('app.agentiko.voice.error.session') },
+  get timeout() { return t('app.agentiko.voice.error.timeout') },
+  get 'too-large'() { return t('app.agentiko.voice.error.too-large') },
 })
 
 /** The 401 / 403 lines, kept identical to the A2A turn path's `describeHttpFailure`. */
 export const SESSION_COPY: Readonly<Record<401 | 403, string>> = Object.freeze({
-  401: 'Agentiko rejected the request (401) — your session is not valid. Sign in again.',
-  403: 'Agentiko denied the request (403) — your user is not allowed to use this agent.',
+  get 401() { return t('app.agentiko.transport.http-401') },
+  get 403() { return t('app.agentiko.transport.http-403') },
 })
 
 /** A dictation failure with a code the UI can branch on and copy it can render as-is. */
@@ -75,7 +77,7 @@ export class VoiceError extends Error {
 
   constructor(code: VoiceErrorCode, options: { message?: string; status?: number } = {}) {
     super(options.message ?? (code === 'engine' && options.status
-      ? `Transcription failed (HTTP ${options.status}) — try again.`
+      ? t('app.agentiko.voice.error.engine-status', { status: options.status })
       : VOICE_ERROR_COPY[code]))
     this.code = code
     this.name = 'VoiceError'
