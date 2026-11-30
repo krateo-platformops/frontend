@@ -44,8 +44,7 @@
    DependencyGraph the drawing's width, so the canvas is as wide as the drawing. Off when the drawing
    fits, so a box that fits shows no scrollbar. */
 .architecture[data-overflows='true'] {
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: auto hidden;
 }
 
 /* At the BOTTOM, for a `direction: TB` graph deeper than the box: the placement pins its

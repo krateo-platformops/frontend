@@ -23,7 +23,7 @@ import { NATURAL_PADDING } from '../../components/DependencyGraph'
 import { graphDouble } from '../../components/DependencyGraph/flowGraphDouble'
 
 import { architectureFit, architectureShape, toArchitectureGraphData } from './architectureVariant'
-import FlowChart, { type FlowChartData, type FlowChartWidgetData } from './FlowChart'
+import FlowChart, { type FlowChartData } from './FlowChart'
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
 vi.mock('@antv/g6-extension-react', () => ({ ReactNode: vi.fn() }))
