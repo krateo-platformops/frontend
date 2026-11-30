@@ -58,7 +58,7 @@ const installFetchMock = (
   loginBody: string,
   strategies: () => Promise<Response> = () => Promise.resolve(new Response(JSON.stringify([GITHUB_OIDC]), { status: 200 })),
 ) => {
-  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+  const fetchMock = vi.fn((input: RequestInfo | URL, _init?: RequestInit) => {
     const url = toUrl(input)
     if (url.endsWith('/strategies')) {
       return strategies()
@@ -369,7 +369,7 @@ describe('Auth callback failures', () => {
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => toUrl(input).includes('/oidc/'))).toBe(true))
     const call = fetchMock.mock.calls.find(([input]) => toUrl(input).includes('/oidc/'))!
-    expect((call[1]?.headers as Record<string, string>)['X-Code-Verifier']).toBe('the-verifier')
+    expect((call[1]?.headers as Record<string, string> | undefined)?.['X-Code-Verifier']).toBe('the-verifier')
     expect(localStorage.getItem('KrateoSL')).toBeNull()
     expect(localStorage.getItem('KrateoSLV')).toBeNull()
   })
