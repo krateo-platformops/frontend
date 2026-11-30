@@ -88,6 +88,8 @@ const liveStates = new Map<string, string[]>()
 const stateListeners = new Set<() => void>()
 
 export const graphDouble = {
+  /** The width of the laid-out elements' bounds, canvas px: what the real layout would report (300 unless a test sets it). */
+  boundsWidth: 300,
   /** The canvas layers G6 would have made, each FOCUSABLE the way G6 leaves it (tabIndex 1). */
   canvases: [] as HTMLCanvasElement[],
   /** Fire G6's `node:click` for a node id, as a pointer click on its card would. */
@@ -142,6 +144,7 @@ export const graphDouble = {
     graphDouble.draws = 0
     graphDouble.graph = null
     graphDouble.viewport.length = 0
+    graphDouble.boundsWidth = 300
     graphDouble.canvases.length = 0
     handlers.clear()
   },
@@ -189,7 +192,7 @@ const createGraph = (options: () => Options): FakeGraph => {
     // A graph that fits its 800×360 box: placing it is a zoom and a centring, never a translate.
     fitCenter: () => logged('fitCenter'),
     getCanvas: () => ({
-      getBounds: () => ({ max: [300, 100, 0], min: [0, 0, 0] }),
+      getBounds: () => ({ max: [graphDouble.boundsWidth, 100, 0], min: [0, 0, 0] }),
       getLayers: () => Object.fromEntries(graphDouble.canvases.map((element, index) => [String(index), { getContextService: () => ({ getDomElement: () => element }) }])),
     }),
     getOptions: () => {

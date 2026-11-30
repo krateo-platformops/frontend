@@ -226,6 +226,11 @@ export interface DependencyGraphProps<N, E> {
    * wide as the drawing and the BOX scrolls to it — instead of the canvas being cut at the box's edge.
    */
   minWidth?: number
+  /**
+   * `natural` only: told the drawing's [width, height] on screen, as laid out, after every placement
+   * (the layout's own bounds, not an estimate). Read through a ref: an inline arrow is not a changed input.
+   */
+  onExtent?: (size: [number, number]) => void
 }
 
 interface CanvasProps {
@@ -245,9 +250,11 @@ const GraphCanvas = memo(({ onInit, onReady, options }: CanvasProps) => (
 GraphCanvas.displayName = 'GraphCanvas'
 
 /** Place a live graph at its true size (or `zoom`); a graph torn down mid-placement has nothing left to place. */
-const placeNatural = (graph: G6.Graph, zoom: number): void => {
+const placeNatural = (graph: G6.Graph, zoom: number, onExtent?: (size: [number, number]) => void): void => {
   if (!graph.destroyed) {
-    placeAtNaturalSize(graph, NATURAL_PADDING, zoom).catch(() => undefined)
+    placeAtNaturalSize(graph, NATURAL_PADDING, zoom)
+      .then((size) => { if (!graph.destroyed) { onExtent?.(size) } })
+      .catch(() => undefined)
   }
 }
 
@@ -263,6 +270,7 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
   minWidth,
   nodeSize,
   nodes,
+  onExtent,
   onNodeClick,
   renderNode,
   spacing,
@@ -414,13 +422,18 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
   // NATURAL: the zoom every placement uses, read through a ref so `onReady` stays one function (a new
   // one would be a new FlowGraph prop) and a new zoom re-places the live graph without a re-layout.
   const zoomRef = useRef(zoom)
-  const onReady = useCallback((graph: G6.Graph) => { placeNatural(graph, zoomRef.current) }, [])
+  const extentRef = useRef(onExtent)
+  useEffect(() => {
+    extentRef.current = onExtent
+  }, [onExtent])
+  const reportExtent = useCallback((size: [number, number]) => { extentRef.current?.(size) }, [])
+  const onReady = useCallback((graph: G6.Graph) => { placeNatural(graph, zoomRef.current, reportExtent) }, [reportExtent])
   useEffect(() => {
     if (zoomRef.current === zoom) { return }
     zoomRef.current = zoom
     const graph = liveGraph.current
-    if (natural && graph) { placeNatural(graph, zoom) }
-  }, [natural, zoom])
+    if (natural && graph) { placeNatural(graph, zoom, reportExtent) }
+  }, [natural, reportExtent, zoom])
 
   // NATURAL: the box, observed. A new size is a canvas resize (no layout) and a new placement; the
   // first report — the size the graph was created at — resizes nothing and places what is drawn.
@@ -438,11 +451,11 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
       }
       seen = size
       graph.resize()
-      placeNatural(graph, zoomRef.current)
+      placeNatural(graph, zoomRef.current, reportExtent)
     })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [natural])
+  }, [natural, reportExtent])
 
   // NATURAL: a graph at true size can be wider than its box, and its cards are DOM (G6's HTML layer,
   // over the <canvas> the edges are painted on). Focusing a card past the edge — Tab — makes the

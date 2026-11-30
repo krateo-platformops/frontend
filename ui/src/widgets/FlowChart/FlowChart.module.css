@@ -20,6 +20,12 @@
    sits inside the page's own Card, so it paints no surface of its own. */
 .architecture {
   height: var(--architecture-height, 360px);
+
+  /* Never wider than the parent: a flex or grid item's `min-width: auto` is its content's width, and
+     the canvas is as wide as the drawing, so without this the box would grow to the drawing and an
+     ancestor's `overflow-x: hidden` (Row, Col, Card) would clip it before this box could scroll. */
+  max-width: 100%;
+  min-width: 0;
   position: relative;
 }
 
