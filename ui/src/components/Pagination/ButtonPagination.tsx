@@ -1,5 +1,7 @@
 import { Button } from 'antd'
 
+import { useTranslation } from '../../i18n'
+
 export const ButtonPagination = ({
   children,
   fetchNextPage,
@@ -13,6 +15,7 @@ export const ButtonPagination = ({
   isFetchingNextPage: boolean
   isFetchingResourcesRefs: boolean
 }) => {
+  const { t } = useTranslation()
   return (
     <>
       {children}
@@ -20,7 +23,7 @@ export const ButtonPagination = ({
       <div>
         {hasNextPage && (
           <Button disabled={isFetchingNextPage || isFetchingResourcesRefs} onClick={() => { void fetchNextPage() }}>
-            Load more
+            {t('app.common.pagination.load-more')}
           </Button>
         )}
       </div>

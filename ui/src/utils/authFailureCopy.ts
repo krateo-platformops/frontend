@@ -4,6 +4,8 @@
  * Split out from the modal so the decision that matters — whether to offer a sign-in form at all —
  * is a pure function with its own tests, rather than a conditional buried in JSX.
  */
+import { t } from '../i18n'
+
 import type { AuthFailureCause } from './authFailureCause'
 import { AUTH_FAILURE_REASONS } from './authFailureCause'
 
@@ -30,42 +32,42 @@ export const authFailurePresentation = (cause: AuthFailureCause): AuthFailurePre
       // administrator reads them in snowplow's audit record).
       if (cause.reason === AUTH_FAILURE_REASONS.tokenAudienceMismatch) {
         return {
-          description: 'This installation sent a credential issued for another service, so the request was refused before anything was read or changed. Signing in again will not help. An administrator must fix the sign-in configuration.',
+          description: t('app.auth.failure.misconfigured.description'),
           showAuthForm: false,
-          title: 'Sign-in is misconfigured',
+          title: t('app.auth.failure.misconfigured.title'),
         }
       }
       return {
-        description: 'This resource requires elevated authentication, but it is not set up on this cluster. Signing in again will not help. Ask an administrator to configure step-up authentication.',
+        description: t('app.auth.failure.step-up-not-configured.description'),
         showAuthForm: false,
-        title: 'Elevated access is not configured',
+        title: t('app.auth.failure.step-up-not-configured.title'),
       }
     case 'server-fault':
       return {
-        description: 'The server could not issue the credential this resource needs. This is not a problem with your account. Try again in a moment; if it keeps happening, report it to an administrator.',
+        description: t('app.auth.failure.server-fault.description'),
         showAuthForm: false,
-        title: 'Could not verify your access',
+        title: t('app.auth.failure.server-fault.title'),
       }
     case 'step-up':
       return {
-        description: 'This resource needs additional verification. Sign in again to confirm your identity and continue where you left off.',
+        description: t('app.auth.failure.step-up.description'),
         showAuthForm: true,
-        title: 'Additional verification required',
+        title: t('app.auth.failure.step-up.title'),
       }
     default:
       // The session did not run out: the key that signed it was retired, so it was cut short.
       // Saying "expired" would point the person at a clock that is fine.
       if (cause.reason === AUTH_FAILURE_REASONS.keyNotPublished) {
         return {
-          description: 'Your sign-in was revoked, so this session can no longer be used. Sign in again to continue right where you left off.',
+          description: t('app.auth.failure.revoked.description'),
           showAuthForm: true,
-          title: 'Sign-in revoked',
+          title: t('app.auth.failure.revoked.title'),
         }
       }
       return {
-        description: 'Your session has expired. Sign in to continue right where you left off.',
+        description: t('app.auth.failure.expired.description'),
         showAuthForm: true,
-        title: 'Session expired',
+        title: t('app.auth.failure.expired.title'),
       }
   }
 }

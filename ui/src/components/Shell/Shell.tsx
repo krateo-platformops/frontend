@@ -10,6 +10,7 @@ import { useRoutesContext } from '../../context/RoutesContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
 import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { LiveRefreshFirehose } from '../../hooks/useLiveRefresh'
+import { useTranslation } from '../../i18n'
 import { useDocumentLoadSpan } from '../../otel/useDocumentLoadSpan'
 import { SignedInTransportProvider } from '../../transport/signedInTransport'
 import Drawer from '../../widgets/Drawer'
@@ -75,8 +76,10 @@ export const HeaderChrome = () => {
  * build/version marker. The version is `package.json`'s `version` and the build is the
  * git short-SHA, both inlined at build time (vite.config.ts `define`) — nothing hardcoded. */
 export const SiderFooter = () => {
+  const { t } = useTranslation()
   const { user } = JSON.parse(localStorage.getItem('K_user') || '{}') as { user?: { avatarURL?: string; displayName?: string; username?: string } }
   const name = user?.displayName || user?.username || ''
+  const build = t('app.shell.sider-footer.build', { build: __APP_BUILD__, version: __APP_VERSION__ })
   // An empty avatarURL (a user without a photo) is no image: antd would render an empty <img> for it.
   return (
     <div className={styles.siderFooter}>
@@ -84,8 +87,8 @@ export const SiderFooter = () => {
         <Avatar size={30} src={user?.avatarURL || undefined}>{name.slice(0, 1).toUpperCase()}</Avatar>
         <span className={styles.siderFooterName}>{name}</span>
       </div>
-      <div className={styles.siderBuild} title={`build ${__APP_VERSION__} · ${__APP_BUILD__}`}>
-        build {__APP_VERSION__} · {__APP_BUILD__}
+      <div className={styles.siderBuild} title={build}>
+        {build}
       </div>
     </div>
   )

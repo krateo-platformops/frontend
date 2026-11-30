@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import type { SlotLegendKeys } from '../../utils/chartSlots'
 import { SO_FAR } from '../../utils/chartSlots'
 
@@ -9,11 +10,12 @@ import styles from './ChartSlotLegend.module.css'
  * these two, which are not series, are written beneath it. Nothing at all when neither is drawn.
  */
 const ChartSlotLegend = ({ keys }: { keys: SlotLegendKeys }) => {
+  const { t } = useTranslation()
   if (!keys.partial && !keys.missing) { return null }
   return (
-    <ul aria-label='Chart marks' className={styles.legend}>
+    <ul aria-label={t('app.common.chart-legend.aria')} className={styles.legend}>
       {keys.partial ? <li className={styles.item}><span aria-hidden className={`${styles.swatch} ${styles.partial}`} />{SO_FAR}</li> : null}
-      {keys.missing ? <li className={styles.item}><span aria-hidden className={`${styles.swatch} ${styles.missing}`} />no data</li> : null}
+      {keys.missing ? <li className={styles.item}><span aria-hidden className={`${styles.swatch} ${styles.missing}`} />{t('app.common.chart-legend.no-data')}</li> : null}
     </ul>
   )
 }

@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
+import { t, useTranslation } from '../../../i18n'
 import type { AuthModeType } from '../Login.types'
 
 import styles from './SocialLogin.module.css'
@@ -109,7 +110,7 @@ export const newCodeVerifier = (): string => randomBase64Url(32)
 export const hasWebCrypto = (): boolean => typeof crypto.subtle?.digest === 'function'
 
 /** Why an OIDC sign-in is unavailable without WebCrypto; shown beside the disabled button. */
-export const OIDC_NEEDS_SECURE_CONTEXT = 'OIDC sign-in needs the portal on HTTPS or localhost.'
+export const OIDC_NEEDS_SECURE_CONTEXT = t('app.auth.social-login.needs-secure-context')
 
 export const codeChallengeOf = async (verifier: string): Promise<string | null> => {
   if (!hasWebCrypto()) {
@@ -232,6 +233,7 @@ type SocialLoginType = {
   method: AuthModeType
 }
 const SocialLogin = ({ method }: SocialLoginType) => {
+  const { t } = useTranslation()
   // BEFORE the early return below: a hook called after one runs conditionally, which React
   // forbids and eslint catches.
   const { config } = useConfigContext()
@@ -326,7 +328,7 @@ const SocialLogin = ({ method }: SocialLoginType) => {
       >
         {method.graphics?.displayName}
       </Button>
-      {oidcUnavailable && <Typography.Text type='secondary'>{OIDC_NEEDS_SECURE_CONTEXT}</Typography.Text>}
+      {oidcUnavailable && <Typography.Text type='secondary'>{t('app.auth.social-login.needs-secure-context')}</Typography.Text>}
     </>
   )
 }

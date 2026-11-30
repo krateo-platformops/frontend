@@ -12,9 +12,9 @@ import { createElement, type ReactElement } from 'react'
 import ActionConfirmation from '../components/BlastRadius/ActionConfirmation'
 import BlastRadiusConfirm, { VERB_INTENT } from '../components/BlastRadius/BlastRadiusConfirm'
 import { dismissButtonProps } from '../components/DismissButton'
+import { t } from '../i18n'
 import { LAYER } from '../theme/layers'
 import type { RestActionConfirmation } from '../types/Widget'
-import { countNoun } from '../utils/utils'
 
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 
@@ -66,9 +66,9 @@ export const buildConfirmModalProps = (
   const isSet = radius !== undefined && 'ops' in radius
   const irreversible = radius !== undefined
     && (isSet ? radius.ops.some((op) => op.irreversible) : radius.verb === 'DELETE')
-  let title = radius ? 'Confirm write' : 'Are you sure?'
+  let title = radius ? t('app.common.confirm-modal.title-write') : t('app.common.confirm-modal.title-default')
   if (isSet) {
-    title = `Confirm ${countNoun(radius.count, 'write')}`
+    title = t('app.common.confirm-modal.title-set', { count: radius.count })
   }
 
   // P18: the button names the outcome it confirms. This is the ONE gate every mutating write
@@ -76,11 +76,11 @@ export const buildConfirmModalProps = (
   // — so a button reading "Confirm" makes the reader carry the verb in their head from the body
   // to the button. VERB_INTENT is the same map the body renders, imported rather than restated so
   // the two cannot drift: the body says "delete", the button says "Confirm delete".
-  let okText = 'Confirm'
+  let okText = t('app.common.confirm-modal.ok')
   if (isSet) {
-    okText = `Confirm ${countNoun(radius.count, 'write')}`
+    okText = t('app.common.confirm-modal.title-set', { count: radius.count })
   } else if (radius) {
-    okText = `Confirm ${VERB_INTENT[radius.verb]}`
+    okText = t('app.common.confirm-modal.ok-verb', { verb: VERB_INTENT[radius.verb] })
   }
 
   let content: ReactElement | undefined = radius ? createElement(BlastRadiusConfirm, { radius }) : undefined
@@ -94,7 +94,7 @@ export const buildConfirmModalProps = (
 
   return {
     cancelButtonProps: dismissButtonProps,
-    cancelText: 'Cancel',
+    cancelText: t('app.common.action.cancel'),
     content,
     okButtonProps: irreversible ? { danger: true } : undefined,
     okText,

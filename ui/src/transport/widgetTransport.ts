@@ -28,6 +28,7 @@ import { createContext, useContext } from 'react'
 
 // A TYPE import: erased at build, so it adds no runtime edge to the SSE client (or its token read).
 import type { SseSubscriber } from '../hooks/sseClient'
+import { t } from '../i18n'
 import { createAnonymousTransport } from '../public/anonymousTransport'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
@@ -94,7 +95,7 @@ export interface WidgetTransport {
  * What a page without a signed-in session says when something on it would write — a snowplow
  * `rest` action, an action set, an upload. Nothing is sent; the person is told to sign in.
  */
-export const SIGN_IN_TO_ACT = 'This page is open to visitors who are not signed in, and it cannot make changes for them. Sign in to do this.'
+export const SIGN_IN_TO_ACT = t('app.common.actions.sign-in.description')
 
 /**
  * The context DEFAULT is anonymous, with an empty POST allowlist and nothing listening for a 401.

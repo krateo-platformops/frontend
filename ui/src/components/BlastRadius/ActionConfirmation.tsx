@@ -15,13 +15,14 @@
 import { Alert, Collapse, Tag, Typography } from 'antd'
 
 import type { BlastRadius, BlastRadiusSet } from '../../hooks/blastRadius.types'
+import { t, useTranslation } from '../../i18n'
 import type { RestActionConfirmation } from '../../types/Widget'
 
 import styles from './ActionConfirmation.module.css'
 import BlastRadiusConfirm from './BlastRadiusConfirm'
 
 /** The disclosure's label: what the folded facts are, in the person's words. */
-export const WHAT_WILL_BE_SENT = 'What will be sent'
+export const WHAT_WILL_BE_SENT = t('app.common.action-confirmation.what-will-be-sent')
 
 type AlertItem = NonNullable<NonNullable<RestActionConfirmation['alert']>['items']>[number]
 
@@ -41,7 +42,7 @@ const AlertItemRow = ({ item }: { item: AlertItem }) => (
 export const MAX_LISTED_CHANGES = 8
 
 /** What an empty value is called in the list. */
-export const NO_VALUE = 'none'
+export const NO_VALUE = t('app.common.action-confirmation.no-value')
 
 type Change = NonNullable<RestActionConfirmation['changes']>[number]
 
@@ -50,6 +51,7 @@ type Change = NonNullable<RestActionConfirmation['changes']>[number]
  * fill (no `to`) is not a change anyone made, so it is not listed.
  */
 const ChangesList = ({ changes }: { changes: readonly Change[] }) => {
+  const { t } = useTranslation()
   const listed = changes.filter((change) => change.to !== undefined)
   if (listed.length === 0) { return null }
   const shown = listed.slice(0, MAX_LISTED_CHANGES)
@@ -59,10 +61,10 @@ const ChangesList = ({ changes }: { changes: readonly Change[] }) => {
     <ul className={styles.changes} data-testid='action-confirmation-changes'>
       {shown.map((change) => (
         <li key={change.name}>
-          {change.label}: <Typography.Text type='secondary'>{change.from || NO_VALUE}</Typography.Text> → <Typography.Text strong>{change.to || NO_VALUE}</Typography.Text>
+          {change.label}: <Typography.Text type='secondary'>{change.from || t('app.common.action-confirmation.no-value')}</Typography.Text> → <Typography.Text strong>{change.to || t('app.common.action-confirmation.no-value')}</Typography.Text>
         </li>
       ))}
-      {more > 0 ? <li><Typography.Text type='secondary'>and {more} more</Typography.Text></li> : null}
+      {more > 0 ? <li><Typography.Text type='secondary'>{t('app.common.action-confirmation.and-more', { count: more })}</Typography.Text></li> : null}
     </ul>
   )
 }
@@ -73,6 +75,7 @@ export interface ActionConfirmationProps {
 }
 
 const ActionConfirmation = ({ confirmation, radius }: ActionConfirmationProps) => {
+  const { t } = useTranslation()
   const { alert, changes, message } = confirmation
   const items = alert?.items ?? []
 
@@ -96,7 +99,7 @@ const ActionConfirmation = ({ confirmation, radius }: ActionConfirmationProps) =
       {radius ? (
         <Collapse
           ghost
-          items={[{ children: <BlastRadiusConfirm radius={radius} />, key: 'sent', label: WHAT_WILL_BE_SENT }]}
+          items={[{ children: <BlastRadiusConfirm radius={radius} />, key: 'sent', label: t('app.common.action-confirmation.what-will-be-sent') }]}
           size='small'
         />
       ) : null}

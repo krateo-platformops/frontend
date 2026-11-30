@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
+import { useTranslation } from '../../i18n'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CREDENTIALS_REQUIRED,
@@ -34,7 +35,7 @@ import StartSignInAgain from './StartSignInAgain'
  * for an unknown user and a wrong password on purpose (no username enumeration), so the copy names
  * both and asks for both to be checked.
  */
-const WRONG_CREDENTIALS = { text: 'Check both and try again.', title: 'Wrong username or password.' }
+const WRONG_CREDENTIALS = { text: 'app.auth.login.wrong-credentials.text', title: 'app.auth.login.wrong-credentials.title' } as const
 
 /**
  * The optional marketing copy, as one short paragraph, or null when an install sets none. Nothing
@@ -63,6 +64,7 @@ const isLoginResponse = (body: unknown): body is AuthResponseType => (
 )
 
 const Login = () => {
+  const { t, tRich } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -78,10 +80,10 @@ const Login = () => {
       method,
       reason: cause.reason,
       retype,
-      text: retype ? WRONG_CREDENTIALS.text : cause.text,
-      title: retype ? WRONG_CREDENTIALS.title : LOGIN_FAILURE_TITLE[cause.action],
+      text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
+      title: retype ? t(WRONG_CREDENTIALS.title) : LOGIN_FAILURE_TITLE[cause.action],
     })
-  }, [])
+  }, [t])
 
   // A fresh visit to the login page is NOT a mid-session resume: drop any route the
   // SessionResume modal stashed for a social/OIDC round-trip, so a plain social sign-in here
@@ -226,7 +228,7 @@ const Login = () => {
             ? <StartSignInAgain onClick={resetLogin} to={{ pathname: location.pathname, search: location.search }} />
             : undefined}
           status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
-          subTitle={pageFailure.reason === null ? pageFailure.text : `${pageFailure.text} (${pageFailure.reason})`}
+          subTitle={pageFailure.reason === null ? pageFailure.text : t('app.auth.login-failure.with-reason', { reason: pageFailure.reason, text: pageFailure.text })}
           title={LOGIN_FAILURE_TITLE[pageFailure.action]}
         />
       )
@@ -237,8 +239,8 @@ const Login = () => {
         return (
           <Result
             status='warning'
-            subTitle='Please create some authentication methods and try again'
-            title='There are no authentication methods'
+            subTitle={t('app.auth.login.no-methods.subtitle')}
+            title={t('app.auth.login.no-methods.title')}
           />
         )
       }
@@ -252,7 +254,7 @@ const Login = () => {
         />
       )
     }
-  }, [isMethodLoading, pageFailure, location.pathname, location.search, resetLogin, methods, alert, isLoginLoading, onFormSubmit])
+  }, [isMethodLoading, pageFailure, location.pathname, location.search, resetLogin, methods, alert, isLoginLoading, onFormSubmit, t])
 
   /*
    * One card, form first (2026-11 redesign). The brand gradient is a 64px band at the top of the
@@ -266,13 +268,13 @@ const Login = () => {
       <main className={styles.card}>
         <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
         <div className={styles.body}>
-          <h1 className={brandTitleClass}>Sign in</h1>
+          <h1 className={brandTitleClass}>{t('app.auth.login.title')}</h1>
           <InstallationLine installationName={installationName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {content}
           {requestAccountUrl && (
             <p className={styles.requestAccount}>
-              Need access? <a href={requestAccountUrl}>Request an account</a>
+              {tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })}
             </p>
           )}
         </div>

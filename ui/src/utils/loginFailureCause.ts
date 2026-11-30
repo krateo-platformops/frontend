@@ -26,6 +26,8 @@
  * IdP's own error text: authn keeps that in its log precisely because it names internal endpoints.
  */
 
+import { type AppMessageKey, t } from '../i18n'
+
 import type { StrategiesFailure } from './strategies'
 
 /** The failure body authn sends: a Kubernetes `Status`. Only the fields this reads. */
@@ -84,10 +86,11 @@ export type LoginFailureAction = 'escalate' | 'request-access' | 'restart' | 're
  * them is an authentication that failed.
  */
 export const LOGIN_FAILURE_TITLE: Record<LoginFailureAction, string> = {
-  escalate: 'Sign-in unavailable',
-  'request-access': 'Access not granted',
-  restart: 'Sign-in not completed',
-  retype: 'Authentication error',
+  // Getters, so the text is read when it is shown, in the locale then in force, not once at import.
+  get escalate() { return t('app.auth.login-failure.title.escalate') },
+  get 'request-access'() { return t('app.auth.login-failure.title.request-access') },
+  get restart() { return t('app.auth.login-failure.title.restart') },
+  get retype() { return t('app.auth.login-failure.title.retype') },
 }
 
 export interface LoginFailureCause {
@@ -408,25 +411,20 @@ const causeOf = (body: unknown): string | null => {
   return typeof reason === 'string' && reason !== '' ? reason : null
 }
 
-const REFUSED = 'Those credentials were not accepted. Check them and try again.'
-const PLATFORM = 'Sign-in is unavailable: the platform could not check your credentials. '
-  + 'This is not a problem with what you typed — retry shortly, and tell an administrator if it persists.'
+const REFUSED: AppMessageKey = 'app.auth.login-failure.refused'
+const PLATFORM: AppMessageKey = 'app.auth.login-failure.platform'
 /*
  * For the 4xx that are ours (PLATFORM_FAULT_REASONS). Keeps PLATFORM's "not a problem with what you
  * typed" and drops its "retry shortly", which is false for every cause that reaches it.
  */
-const PLATFORM_FAULT = 'Sign-in could not be completed because of a fault on the platform\'s side. '
-  + 'This is not a problem with what you typed, and retrying will not help — tell an administrator.'
-const MISCONFIGURED = 'Sign-in could not be completed: the platform rejected the response from your '
-  + 'identity provider. Retrying will not help — an administrator needs to check how this sign-in '
-  + 'method is configured.'
+const PLATFORM_FAULT: AppMessageKey = 'app.auth.login-failure.platform-fault'
+const MISCONFIGURED: AppMessageKey = 'app.auth.login-failure.misconfigured'
 /*
  * Says what DID happen (the identity provider signed them in) so that it cannot be read as a
  * credential problem, and names the one person who can change the answer. No "retry": retrying
  * returns the same refusal until someone grants access.
  */
-const NOT_ADMITTED = 'Your identity provider signed you in, but your account is not allowed into '
-  + 'this control plane. Ask its owner to give you access.'
+const NOT_ADMITTED: AppMessageKey = 'app.auth.login-failure.not-admitted'
 /*
  * For ACCOUNT_REFUSED_REASONS. "Your sign-in worked" — the identity WAS proven, on whichever route,
  * so this cannot be read as a password problem; it says "you", not "your identity provider", because
@@ -434,19 +432,10 @@ const NOT_ADMITTED = 'Your identity provider signed you in, but your account is 
  * rule fired (authn keeps that to its log), and the one person who can change it. No "retry", no
  * "check": neither changes the answer.
  */
-const ACCOUNT_REFUSED = 'Your sign-in worked, but this account cannot be admitted as it is set up: '
-  + 'its username, or a group it belongs to, is one this platform will not accept for it. This is not '
-  + 'a problem with what you typed, and retrying will not help — tell an administrator, who has to '
-  + 'change how the account is set up.'
-const RESTART_HERE = 'That sign-in could not be finished in this browser. Start the sign-in again '
-  + 'from here — and if it keeps happening, tell an administrator, because the sign-in may be '
-  + 'misconfigured.'
-const STALE_ID_TOKEN = 'That sign-in did not complete: the answer from your identity provider had '
-  + 'already expired when it arrived here. Start the sign-in again — and if it keeps happening, tell '
-  + 'an administrator: a repeat means the clocks of this platform and your identity provider disagree.'
-const RESTART = 'That sign-in did not complete: the code from your identity provider was refused, '
-  + 'usually because it expired or had already been used. Start the sign-in again — and if it happens '
-  + 'a second time, tell an administrator, because the sign-in may be misconfigured rather than stale.'
+const ACCOUNT_REFUSED: AppMessageKey = 'app.auth.login-failure.account-refused'
+const RESTART_HERE: AppMessageKey = 'app.auth.login-failure.restart-here'
+const STALE_ID_TOKEN: AppMessageKey = 'app.auth.login-failure.stale-id-token'
+const RESTART: AppMessageKey = 'app.auth.login-failure.restart'
 
 /**
  * Classify a failed login.
@@ -482,51 +471,50 @@ export const loginFailureCauseOf = (
   const reason = causeOf(body)
 
   if (reason !== null && RESTART_REASONS.has(reason)) {
-    return { action: 'restart', reason, text: RESTART }
+    return { action: 'restart', reason, text: t(RESTART) }
   }
   if (reason !== null && RESTART_HERE_REASONS.has(reason)) {
-    return { action: 'restart', reason, text: RESTART_HERE }
+    return { action: 'restart', reason, text: t(RESTART_HERE) }
   }
   if (reason !== null && RESTART_CLOCK_REASONS.has(reason)) {
-    return { action: 'restart', reason, text: STALE_ID_TOKEN }
+    return { action: 'restart', reason, text: t(STALE_ID_TOKEN) }
   }
   if (reason !== null && REQUEST_ACCESS_REASONS.has(reason)) {
-    return { action: 'request-access', reason, text: NOT_ADMITTED }
+    return { action: 'request-access', reason, text: t(NOT_ADMITTED) }
   }
   // Before the status fall-through, which on the password form reads these 403s as "retype".
   if (reason !== null && ACCOUNT_REFUSED_REASONS.has(reason)) {
-    return { action: 'escalate', reason, text: ACCOUNT_REFUSED }
+    return { action: 'escalate', reason, text: t(ACCOUNT_REFUSED) }
   }
   // Before ESCALATE_REASONS: these escalate too, but with copy that does not promise a retry.
   if (reason !== null && PLATFORM_REFUSAL_REASONS.has(reason)) {
-    return { action: 'escalate', reason, text: MISCONFIGURED }
+    return { action: 'escalate', reason, text: t(MISCONFIGURED) }
   }
   if (reason !== null && RETYPE_REASONS.has(reason)) {
-    return { action: 'retype', reason, text: REFUSED }
+    return { action: 'retype', reason, text: t(REFUSED) }
   }
   if (reason !== null && PLATFORM_FAULT_REASONS.has(reason)) {
-    return { action: 'escalate', reason, text: PLATFORM_FAULT }
+    return { action: 'escalate', reason, text: t(PLATFORM_FAULT) }
   }
   if (reason !== null && ESCALATE_REASONS.has(reason)) {
-    return { action: 'escalate', reason, text: PLATFORM }
+    return { action: 'escalate', reason, text: t(PLATFORM) }
   }
   if (reason === 'AmbiguousUser') {
     return {
       action: 'escalate',
       reason,
-      text: 'More than one directory entry matches that username, so sign-in cannot tell which is '
-        + 'yours. An administrator needs to resolve the duplicate.',
+      text: t('app.auth.login-failure.ambiguous-user'),
     }
   }
 
   // Unknown or absent cause: fall through to the code, which authn guarantees carries the split —
   // but read it for the flow that produced it. See the note above.
   if (status >= 500) {
-    return { action: 'escalate', reason, text: PLATFORM }
+    return { action: 'escalate', reason, text: t(PLATFORM) }
   }
   return flow === 'redirect'
-    ? { action: 'escalate', reason, text: PLATFORM_FAULT }
-    : { action: 'retype', reason, text: REFUSED }
+    ? { action: 'escalate', reason, text: t(PLATFORM_FAULT) }
+    : { action: 'retype', reason, text: t(REFUSED) }
 }
 
 /*
@@ -572,17 +560,10 @@ const IDP_TRANSIENT_ERRORS = new Set([
  */
 const ERROR_CODE_SHAPE = /^[a-z_]{1,40}$/
 
-const NO_SIGN_IN = 'There is no sign-in to finish here: this page was opened without an answer from '
-  + 'your identity provider. Start the sign-in again.'
-const DECLINED = 'The sign-in was cancelled or declined at your identity provider, so you were not '
-  + 'signed in. Start the sign-in again to continue. If you did not cancel it, your identity provider '
-  + 'declined this account — ask an administrator.'
-const IDP_BUSY = 'Your identity provider could not complete the sign-in just now. This is not a '
-  + 'problem with anything you did — start the sign-in again in a moment, and tell an administrator '
-  + 'if it keeps happening.'
-const IDP_REFUSED = 'Your identity provider refused the sign-in request, which means this sign-in '
-  + 'method is not set up correctly. This is not a problem with anything you did, and retrying will '
-  + 'not help — tell an administrator.'
+const NO_SIGN_IN: AppMessageKey = 'app.auth.login-failure.no-sign-in'
+const DECLINED: AppMessageKey = 'app.auth.login-failure.declined'
+const IDP_BUSY: AppMessageKey = 'app.auth.login-failure.idp-busy'
+const IDP_REFUSED: AppMessageKey = 'app.auth.login-failure.idp-refused'
 
 /**
  * Classify an oidc/oauth callback that arrived WITHOUT an authorization code, from its `?error=`.
@@ -597,19 +578,19 @@ const IDP_REFUSED = 'Your identity provider refused the sign-in request, which m
  */
 export const callbackFailureOf = (error: string | null): LoginFailureCause => {
   if (error === null || error === '') {
-    return { action: 'restart', reason: null, text: NO_SIGN_IN }
+    return { action: 'restart', reason: null, text: t(NO_SIGN_IN) }
   }
   const reason = ERROR_CODE_SHAPE.test(error) ? error : null
   if (error === 'access_denied') {
-    return { action: 'restart', reason, text: DECLINED }
+    return { action: 'restart', reason, text: t(DECLINED) }
   }
   if (IDP_TRANSIENT_ERRORS.has(error)) {
-    return { action: 'restart', reason, text: IDP_BUSY }
+    return { action: 'restart', reason, text: t(IDP_BUSY) }
   }
   if (IDP_CONFIG_ERRORS.has(error)) {
-    return { action: 'escalate', reason, text: IDP_REFUSED }
+    return { action: 'escalate', reason, text: t(IDP_REFUSED) }
   }
-  return { action: 'escalate', reason, text: IDP_REFUSED }
+  return { action: 'escalate', reason, text: t(IDP_REFUSED) }
 }
 
 /*
@@ -631,14 +612,13 @@ export const callbackFailureOf = (error: string | null): LoginFailureCause => {
 export const CALLBACK_STATE_MISMATCH: LoginFailureCause = {
   action: 'restart',
   reason: null,
-  text: 'This page does not belong to a sign-in started in this browser — it may be from an older tab, '
-    + 'or a link that was already used — so it was not completed. Start the sign-in again.',
+  get text() { return t('app.auth.login-failure.callback-state-mismatch') },
 }
 
 export const CALLBACK_NO_STRATEGY: LoginFailureCause = {
   action: 'escalate',
   reason: 'NoMatchingStrategy',
-  text: PLATFORM_FAULT,
+  get text() { return t(PLATFORM_FAULT) },
 }
 
 /*
@@ -662,12 +642,8 @@ export const CALLBACK_NO_STRATEGY: LoginFailureCause = {
  */
 const STRATEGIES_TRANSIENT_STATUSES = new Set([502, 503, 504])
 
-const STRATEGIES_BUSY_CALLBACK = 'The sign-in could not be finished because the platform\'s sign-in '
-  + 'service did not answer just now. This is not a problem with anything you did — start the sign-in '
-  + 'again in a moment, and tell an administrator if it keeps happening.'
-const STRATEGIES_BUSY_LOGIN = 'The platform\'s sign-in service did not answer just now, so the '
-  + 'sign-in methods could not be shown. Try again in a moment, and tell an administrator if it keeps '
-  + 'happening.'
+const STRATEGIES_BUSY_CALLBACK: AppMessageKey = 'app.auth.login-failure.strategies-busy-callback'
+const STRATEGIES_BUSY_LOGIN: AppMessageKey = 'app.auth.login-failure.strategies-busy-login'
 
 const strategiesReasonOf = (failure: StrategiesFailure | null): string => {
   if (failure === null) { return 'StrategiesFailed' }
@@ -685,11 +661,11 @@ export const strategiesFailureOf = (
     || (failure.kind === 'status' && STRATEGIES_TRANSIENT_STATUSES.has(failure.status))
   )
   if (!transient) {
-    return { action: 'escalate', reason, text: PLATFORM_FAULT }
+    return { action: 'escalate', reason, text: t(PLATFORM_FAULT) }
   }
   return page === 'callback'
-    ? { action: 'restart', reason, text: STRATEGIES_BUSY_CALLBACK }
-    : { action: 'escalate', reason, text: STRATEGIES_BUSY_LOGIN }
+    ? { action: 'restart', reason, text: t(STRATEGIES_BUSY_CALLBACK) }
+    : { action: 'escalate', reason, text: t(STRATEGIES_BUSY_LOGIN) }
 }
 
 /*
@@ -700,7 +676,7 @@ export const strategiesFailureOf = (
 export const STRATEGY_WITHOUT_PATH: LoginFailureCause = {
   action: 'escalate',
   reason: 'StrategyWithoutPath',
-  text: PLATFORM_FAULT,
+  get text() { return t(PLATFORM_FAULT) },
 }
 
 /*
@@ -712,7 +688,7 @@ export const STRATEGY_WITHOUT_PATH: LoginFailureCause = {
 export const LDAP_STRATEGY_WITHOUT_NAME: LoginFailureCause = {
   action: 'escalate',
   reason: 'LdapStrategyWithoutName',
-  text: PLATFORM_FAULT,
+  get text() { return t(PLATFORM_FAULT) },
 }
 
 /** The cause for a credential URL that could not be built — see credentialLoginUrlOf. */
@@ -732,7 +708,7 @@ export const credentialUrlFailureOf = (
 export const CREDENTIALS_REQUIRED: LoginFailureCause = {
   action: 'retype',
   reason: null,
-  text: 'A username and a password are both required.',
+  get text() { return t('app.auth.login-failure.credentials-required') },
 }
 
 /*
@@ -746,5 +722,5 @@ export const CREDENTIALS_REQUIRED: LoginFailureCause = {
 export const LOGIN_NO_ANSWER: LoginFailureCause = {
   action: 'escalate',
   reason: 'LoginNoAnswer',
-  text: PLATFORM,
+  get text() { return t(PLATFORM) },
 }

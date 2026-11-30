@@ -1,3 +1,5 @@
+import { type AppMessageKey, useTranslation } from '../../i18n'
+
 import styles from './NavigationNotice.module.css'
 import type { RouteSourceFailure } from './routeSource'
 
@@ -7,11 +9,11 @@ import type { RouteSourceFailure } from './routeSource'
  * not fit there and repeats what the page area now says in full (NavigationUnavailable). One muted
  * line names the state; the page beside it explains and offers the way out.
  */
-const LINE: Record<RouteSourceFailure['kind'], string> = {
-  dependency: 'Navigation unavailable',
-  error: 'Navigation failed to load',
-  forbidden: 'Navigation not available to you',
-  timeout: 'Navigation still loading',
+const LINE: Record<RouteSourceFailure['kind'], AppMessageKey> = {
+  dependency: 'app.shell.navigation-notice.dependency',
+  error: 'app.shell.navigation-notice.error',
+  forbidden: 'app.shell.navigation-notice.forbidden',
+  timeout: 'app.shell.navigation-notice.timeout',
 }
 
 const ICON: Record<RouteSourceFailure['kind'], string> = {
@@ -21,14 +23,17 @@ const ICON: Record<RouteSourceFailure['kind'], string> = {
   timeout: 'M12 7v5l3 2',
 }
 
-export const NavigationNotice = ({ failure }: { failure: RouteSourceFailure }) => (
-  <div className={styles.notice} data-testid={`navigation-notice-${failure.kind}`} role='status'>
-    <svg aria-hidden='true' className={failure.kind === 'error' ? `${styles.icon} ${styles.iconError}` : styles.icon} fill='none' height='16' strokeLinecap='round' strokeWidth='2' viewBox='0 0 24 24' width='16'>
-      <circle cx='12' cy='12' r='9' />
-      <path d={ICON[failure.kind]} />
-    </svg>
-    <span>{LINE[failure.kind]}</span>
-  </div>
-)
+export const NavigationNotice = ({ failure }: { failure: RouteSourceFailure }) => {
+  const { t } = useTranslation()
+  return (
+    <div className={styles.notice} data-testid={`navigation-notice-${failure.kind}`} role='status'>
+      <svg aria-hidden='true' className={failure.kind === 'error' ? `${styles.icon} ${styles.iconError}` : styles.icon} fill='none' height='16' strokeLinecap='round' strokeWidth='2' viewBox='0 0 24 24' width='16'>
+        <circle cx='12' cy='12' r='9' />
+        <path d={ICON[failure.kind]} />
+      </svg>
+      <span>{t(LINE[failure.kind])}</span>
+    </div>
+  )
+}
 
 export default NavigationNotice

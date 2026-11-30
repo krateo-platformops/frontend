@@ -1,6 +1,7 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 
+import { t } from '../../i18n'
 import { reloadOnceOnStaleChunk } from '../../utils/staleChunkReload'
 
 import { WidgetError } from './WidgetStates'
@@ -71,7 +72,7 @@ class WidgetErrorBoundary extends Component<Props, State> {
     if (error) {
       return (
         <WidgetError
-          subtitle={`This widget could not be displayed: ${error.message || 'unknown render error'}`}
+          subtitle={t('app.common.widget-states.render-error', { reason: error.message || t('app.common.widget-states.render-error.unknown') })}
         />
       )
     }

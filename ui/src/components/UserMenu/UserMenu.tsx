@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
 import { useThemeMode } from '../../context/ThemeModeContext'
+import { useTranslation } from '../../i18n'
 import type { AuthResponseType } from '../../pages/Login/Login.types'
 import { clearClientSession } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
@@ -20,6 +21,7 @@ interface Props {
 }
 
 const UserMenu = ({ withPageUtilities = false }: Props) => {
+  const { t } = useTranslation()
   const { refetch } = useConfigContext()
   const { mode, toggle } = useThemeMode()
   const { notifications, setOpen: setNotificationsOpen } = useNotifications()
@@ -65,13 +67,13 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
       {
         icon: <FontAwesomeIcon icon={['fas', 'bell'] as IconProp} />,
         key: 'notifications',
-        label: hasWarning ? <Badge dot offset={[6, 0]} status='warning'>Notifications</Badge> : 'Notifications',
+        label: hasWarning ? <Badge dot offset={[6, 0]} status='warning'>{t('app.shell.user-menu.notifications')}</Badge> : t('app.shell.user-menu.notifications'),
         onClick: () => { setOpen(false); setNotificationsOpen(true) },
       },
       {
         icon: <FontAwesomeIcon icon={['fas', 'circle-half-stroke'] as IconProp} />,
         key: 'theme',
-        label: mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+        label: mode === 'dark' ? t('app.shell.user-menu.switch-to-light') : t('app.shell.user-menu.switch-to-dark'),
         onClick: toggle,
       },
       { key: 'page-utilities-divider', type: 'divider' },
@@ -82,11 +84,11 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
     ...pageUtilities,
     {
       key: '1',
-      label: <Link to='/profile'>Profile</Link>,
+      label: <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link>,
     },
     {
       key: '2',
-      label: <Link to=''>Logout</Link>,
+      label: <Link to=''>{t('app.shell.user-menu.logout')}</Link>,
       onClick: () => { void onLogout() },
     },
   ]
@@ -138,7 +140,7 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
       <button
         aria-expanded={open}
         aria-haspopup='menu'
-        aria-label='Account menu'
+        aria-label={t('app.shell.user-menu.account-menu')}
         className={styles.trigger}
         type='button'
       >

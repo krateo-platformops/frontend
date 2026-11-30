@@ -18,6 +18,7 @@ import { Button, Tooltip, Typography } from 'antd'
 import { useContext } from 'react'
 
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
+import { type AppMessageKey, t, useTranslation } from '../../i18n'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { RefFailure } from '../../types/Widget'
 
@@ -47,22 +48,23 @@ export const failureKind = (failure: RefFailure): FailureKind => {
 
 /** Who can act on a permanent failure, in the reader's words. */
 const whoFixes = (failure: RefFailure): string => {
-  if (failure.code === 403) { return 'you don\u2019t have access to look this up: ask a platform admin' }
+  if (failure.code === 403) { return t('app.common.failed-part.who-fixes.no-access') }
   return failure.code === 424 || failure.details?.causes?.some((cause) => cause.reason === 'TypeNotInstalled')
-    ? 'ask a platform admin to install it'
-    : 'the page\'s author can fix it'
+    ? t('app.common.failed-part.who-fixes.install')
+    : t('app.common.failed-part.who-fixes.author')
 }
 
-const HEADS: Record<FailureKind, string> = {
-  permanent: 'Couldn\u2019t load this part',
-  signin: 'Your sign-in wasn\u2019t accepted for this part',
-  transient: 'Couldn\u2019t load this part',
+const HEADS: Record<FailureKind, AppMessageKey> = {
+  permanent: 'app.common.failed-part.head.load',
+  signin: 'app.common.failed-part.head.sign-in',
+  transient: 'app.common.failed-part.head.load',
 }
 
 const FailedPart = ({ density = 'block', failure, title }: { density?: 'block' | 'inline'; failure: RefFailure; title?: string }) => {
+  const { t } = useTranslation()
   const refetch = useContext(ParentRefetchContext)
   const kind = failureKind(failure)
-  const message = failure.message || 'This part could not be loaded.'
+  const message = failure.message || t('app.common.failed-part.message-fallback')
   // A 401 on the part: the in-place session resume, then re-read the parent once resumed. Taken from
   // the transport in context, NEVER imported: FailedPart renders on public pages too, and the resume
   // must stay unreachable from them (transport/tokenReach.test.ts). The anonymous transport has no
@@ -89,18 +91,18 @@ const FailedPart = ({ density = 'block', failure, title }: { density?: 'block' |
       <Typography.Text className={styles.head} strong type={kind === 'permanent' ? 'danger' : 'warning'}>
         {kind === 'permanent' ? <ExclamationCircleOutlined /> : <WarningOutlined />}
         {' '}
-        {title ?? HEADS[kind]}
+        {title ?? t(HEADS[kind])}
       </Typography.Text>
       <Typography.Text type='secondary'>{message}</Typography.Text>
       {kind === 'permanent' && <Typography.Text className={styles.facts} type='secondary'>{[failure.code, whoFixes(failure)].filter(Boolean).join(' · ')}</Typography.Text>}
-      {kind === 'transient' && refetch && <Button icon={<ReloadOutlined />} onClick={() => { refetch() }} size='small'>Try again</Button>}
+      {kind === 'transient' && refetch && <Button icon={<ReloadOutlined />} onClick={() => { refetch() }} size='small'>{t('app.common.failed-part.try-again')}</Button>}
       {kind === 'signin' && session && (
         <Button
           icon={<LoginOutlined />}
           onClick={() => { void signInAgain() }}
           size='small'
         >
-          Sign in again
+          {t('app.common.failed-part.sign-in-again')}
         </Button>
       )}
     </div>

@@ -22,6 +22,7 @@
  */
 
 import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { t } from '../i18n'
 import type { WidgetAction } from '../types/Widget'
 import { omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 import { getResourceRef } from '../utils/utils'
@@ -43,25 +44,25 @@ export const runRestOps = async (
 
   const fail = (description: string): void => {
     ctx.message.destroy()
-    ctx.notification.error({ description, message: 'Error while executing the action', placement: 'bottomLeft' })
+    ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
     ctx.setLoading(false)
   }
 
   // `ops` composes N distinct payload templates; `fanOutPath` expands ONE template over
   // an array — combining them has no defined per-op values shape. Config error.
   if (fanOutPath) {
-    fail('A multi-op action (`ops`) cannot also set `fanOutPath` — they are mutually exclusive.')
+    fail(t('app.common.actions.ops.exclusive-fan-out'))
 
     return
   }
   // The awaited-event redirect is single-resource by design (one uid) — meaningless for a set.
   if (onEventNavigateTo) {
-    fail('A multi-op action (`ops`) does not support "onEventNavigateTo".')
+    fail(t('app.common.actions.ops.no-event-navigate'))
 
     return
   }
   if (ops.length === 0) {
-    fail('A multi-op action requires a non-empty `ops` array.')
+    fail(t('app.common.actions.ops.empty'))
 
     return
   }
@@ -72,12 +73,12 @@ export const runRestOps = async (
   for (const op of ops) {
     const ref = getResourceRef(op.resourceRefId, runtime.resourcesRefs)
     if (!ref) {
-      fail(`The widget definition does not include a resource reference for op (ID: ${op.resourceRefId}).`)
+      fail(t('app.common.actions.ops.missing-ref', { id: op.resourceRefId }))
 
       return
     }
     if (!isMutatingVerb(ref.verb)) {
-      fail(`A multi-op action requires mutating resource refs (op "${op.resourceRefId}" got ${ref.verb}).`)
+      fail(t('app.common.actions.ops.not-mutating', { id: op.resourceRefId, verb: ref.verb }))
 
       return
     }

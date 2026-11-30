@@ -29,6 +29,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import logo from '../../assets/images/logo_big.svg'
 import { useConfigContext } from '../../context/ConfigContext'
 import { useModalFocus } from '../../hooks/useModalFocus'
+import { useTranslation } from '../../i18n'
 import AuthMethods from '../../pages/Login/AuthMethods'
 import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '../../pages/Login/Login.types'
 import type { AuthFailureCause } from '../../utils/authFailureCause'
@@ -39,8 +40,10 @@ import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { credentialLoginUrlOf } from '../../utils/strategies'
+import { DEFAULT_LOGO_ALT } from '../BrandFrame'
 
 const SessionResumeModal = () => {
+  const { t } = useTranslation()
   const { config } = useConfigContext()
   const queryClient = useQueryClient()
   const { token } = theme.useToken()
@@ -66,7 +69,7 @@ const SessionResumeModal = () => {
   const authBaseUrl = config?.api.AUTHN_API_BASE_URL
   // Config-driven branding, mirroring the real Login page (falls back to the built-in logo).
   const logoSrc = config?.login?.logoUrl || logo
-  const logoAlt = config?.login?.logoAlt ?? 'Krateo | PlatformOps'
+  const logoAlt = config?.login?.logoAlt ?? DEFAULT_LOGO_ALT
 
   // Single app-level mount: open on the module-level event, and register this surface so
   // raiseSessionExpired knows an in-place resume is possible (otherwise it falls back).
@@ -142,7 +145,7 @@ const SessionResumeModal = () => {
     const target = credentialLoginUrlOf(authBaseUrl, method)
     if (!target.ok) {
       const cause = credentialUrlFailureOf(target.reason)
-      setSubmitError(`${cause.text} (${cause.reason})`)
+      setSubmitError(t('app.auth.login-failure.with-reason', { reason: cause.reason, text: cause.text }))
       return
     }
     setSubmitting(true)
@@ -156,8 +159,8 @@ const SessionResumeModal = () => {
       })
       if (!res.ok) {
         setSubmitError(res.status === 401 || res.status === 403
-          ? 'Wrong username or password, try again.'
-          : `Sign-in failed (${res.status}: ${res.statusText}), please retry.`)
+          ? t('app.shell.session-resume.wrong-credentials')
+          : t('app.shell.session-resume.sign-in-failed', { detail: `${res.status}: ${res.statusText}` }))
         return
       }
       const data = await res.json() as AuthResponseType
@@ -173,11 +176,11 @@ const SessionResumeModal = () => {
       // widget queries on screen) refetch with the fresh token; no navigation, no state loss.
       await queryClient.invalidateQueries()
     } catch {
-      setSubmitError('Could not reach the authentication service, please retry.')
+      setSubmitError(t('app.shell.session-resume.unreachable-retry'))
     } finally {
       setSubmitting(false)
     }
-  }, [authBaseUrl, queryClient])
+  }, [authBaseUrl, queryClient, t])
 
   const presentation = authFailurePresentation(cause)
   // A modal dialog over the whole app (audit X4 K1): focus moves in, Tab stays in, the app behind
@@ -231,7 +234,7 @@ const SessionResumeModal = () => {
           // The raw reason, so the person can quote it to whoever administers the cluster.
           // Without it, "ask an administrator" sends them to ask about nothing in particular.
           <Alert
-            message={`Reported by the server as: ${cause.reason}`}
+            message={t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
             showIcon
             style={{ marginBottom: 'var(--spacing-md)' }}
             type='warning'
@@ -239,7 +242,7 @@ const SessionResumeModal = () => {
         )}
         {presentation.showAuthForm && strategiesError && (
           <Alert
-            message='Unable to reach the authentication service. Retry in a moment, or log out.'
+            message={t('app.shell.session-resume.unreachable-log-out')}
             showIcon
             style={{ marginBottom: 'var(--spacing-md)' }}
             type='error'
@@ -256,7 +259,7 @@ const SessionResumeModal = () => {
           />
         )}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
-          <Button onClick={onLogout} type='text'>Log out</Button>
+          <Button onClick={onLogout} type='text'>{t('app.shell.session-resume.log-out')}</Button>
         </div>
       </div>
     </div>

@@ -1,6 +1,8 @@
 import type { To } from 'react-router'
 import { Link } from 'react-router'
 
+import { useTranslation } from '../../../i18n'
+
 type StartSignInAgainProps = {
   /*
    * What else starting over takes on the page that renders this. The callback page needs nothing:
@@ -18,8 +20,9 @@ type StartSignInAgainProps = {
  * and the login page (Login.tsx, when its sign-in call got no answer) offer the same action in the
  * same words.
  */
-const StartSignInAgain = ({ onClick, to = '/login' }: StartSignInAgainProps) => (
-  <Link onClick={onClick} to={to}>Start the sign-in again</Link>
-)
+const StartSignInAgain = ({ onClick, to = '/login' }: StartSignInAgainProps) => {
+  const { t } = useTranslation()
+  return <Link onClick={onClick} to={to}>{t('app.auth.login.start-again')}</Link>
+}
 
 export default StartSignInAgain

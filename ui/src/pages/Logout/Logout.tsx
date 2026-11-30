@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Space, Spin, Typography } from 'antd'
 import { useEffect } from 'react'
 
+import { useTranslation } from '../../i18n'
 import { forceLogout } from '../../utils/logout'
 
 // Standalone recovery route, registered outside the app shell (like /login and /auth) so it
@@ -10,6 +11,7 @@ import { forceLogout } from '../../utils/logout'
 // leaving widgets stuck on "401 Unauthorized"). Hitting /logout force-clears the client session
 // and hard-redirects to /login. Chrome-less by design: it renders only the spinner.
 const Logout = () => {
+  const { t } = useTranslation()
   useEffect(() => {
     void forceLogout()
   }, [])
@@ -21,7 +23,7 @@ const Logout = () => {
       style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', width: '100%' }}
     >
       <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
-      <Typography.Text>Signing out...</Typography.Text>
+      <Typography.Text>{t('app.auth.logout.in-progress')}</Typography.Text>
     </Space>
   )
 }

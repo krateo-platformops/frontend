@@ -6,6 +6,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
 
 import styles from './CommandPalette.module.css'
@@ -30,6 +31,7 @@ const shortcutHint = isMac ? '⌘K' : 'Ctrl K'
  * HeaderChrome.
  */
 const CommandPalette = () => {
+  const { t, tRich } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')
@@ -99,9 +101,9 @@ const CommandPalette = () => {
 
   return (
     <>
-      <button aria-label={`Search (${shortcutHint})`} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
+      <button aria-label={t('app.shell.search.trigger-aria', { shortcut: shortcutHint })} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
         <FontAwesomeIcon className={styles.triggerIcon} icon={['fas', 'magnifying-glass'] as IconProp}/>
-        <span className={styles.triggerLabel}>Search resources, blueprints…</span>
+        <span className={styles.triggerLabel}>{t('app.shell.search.placeholder')}</span>
         <kbd className={styles.kbd}>{shortcutHint}</kbd>
       </button>
 
@@ -122,14 +124,14 @@ const CommandPalette = () => {
           }}
           onKeyDown={onInputKeyDown}
           onPressEnter={submit}
-          placeholder='Search resources, blueprints…'
+          placeholder={t('app.shell.search.placeholder')}
           prefix={<FontAwesomeIcon className={styles.modalIcon} icon={['fas', 'magnifying-glass'] as IconProp}/>}
           ref={inputRef}
           size='large'
           value={term}
         />
         {hits.length > 0 && (
-          <div aria-label='Search results' className={styles.results} role='listbox'>
+          <div aria-label={t('app.shell.search.results-aria')} className={styles.results} role='listbox'>
             {hits.map((hit, index) => (
               <button
                 aria-selected={index === selectedIndex}
@@ -151,12 +153,12 @@ const CommandPalette = () => {
             ))}
           </div>
         )}
-        {isEmpty && <div className={styles.noMatches}>No quick matches — press Enter for the full search</div>}
+        {isEmpty && <div className={styles.noMatches}>{t('app.shell.search.no-matches')}</div>}
         <div className={styles.hintRow}>
-          <span><kbd className={styles.kbdInline}>Enter</kbd> to search</span>
-          {hits.length > 0 && <span><kbd className={styles.kbdInline}>↑↓</kbd> to select</span>}
-          <span><kbd className={styles.kbdInline}>Esc</kbd> to close</span>
-          {isFetching && <span className={styles.searching}>Searching…</span>}
+          <span>{tRich('app.shell.search.hint-enter', { key: <kbd className={styles.kbdInline}>Enter</kbd> })}</span>
+          {hits.length > 0 && <span>{tRich('app.shell.search.hint-select', { key: <kbd className={styles.kbdInline}>↑↓</kbd> })}</span>}
+          <span>{tRich('app.shell.search.hint-close', { key: <kbd className={styles.kbdInline}>Esc</kbd> })}</span>
+          {isFetching && <span className={styles.searching}>{t('app.shell.search.searching')}</span>}
         </div>
       </Modal>
     </>

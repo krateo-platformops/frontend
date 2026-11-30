@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 import { buildBlastRadius, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
 import { useRoutesContext } from '../context/RoutesContext'
+import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
 import { SIGN_IN_TO_ACT, useWidgetTransport } from '../transport/widgetTransport'
 import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, WidgetAction } from '../types/Widget'
@@ -188,8 +189,8 @@ const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime:
     // `?widgetEndpoint=` content-swap bypass is removed.
     ctx.message.destroy()
     ctx.notification.error({
-      description: 'A navigate action must specify a `path` (the route to navigate to).',
-      message: 'Error while executing the action',
+      description: t('app.common.actions.navigate.no-path'),
+      message: t('app.common.actions.error-title'),
       placement: 'bottomLeft',
     })
 
@@ -269,8 +270,8 @@ const runRest = async (
   if (onSuccessNavigateTo && onEventNavigateTo) {
     ctx.message.destroy()
     ctx.notification.error({
-      description: 'Action has defined both the "onSuccessNavigateTo" and "onEventNavigateTo" properties',
-      message: 'Warning while executing the action',
+      description: t('app.common.actions.both-navigate'),
+      message: t('app.common.actions.warning-title'),
       placement: 'bottomLeft',
     })
     ctx.setLoading(false)
@@ -375,7 +376,7 @@ const runRest = async (
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
 
-    let description = `Timeout waiting for event ${onEventNavigateTo.eventReason}`
+    let description = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
     if (errorMessage) {
       description = errorMessage.startsWith('${')
         ? jqText(await ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
@@ -386,7 +387,7 @@ const runRest = async (
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        ctx.notification.error({ description, message: 'Error while executing the action', placement: 'bottomLeft' })
+        ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
         // reads "ERROR with no code" as the failure anyway.
@@ -409,7 +410,7 @@ const runRest = async (
     // plain message would abort the very action it was announcing.
     const loadingMessage = onEventNavigateTo.loadingMessage?.startsWith('${')
       ? jqText(await ctx.resolveJq(onEventNavigateTo.loadingMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
-      : onEventNavigateTo.loadingMessage || 'Waiting for resource and redirecting...'
+      : onEventNavigateTo.loadingMessage || t('app.common.actions.waiting-redirect')
 
     ctx.message.loading(loadingMessage, eventTimeoutSeconds)
 
@@ -446,8 +447,8 @@ const runRest = async (
         if (!redirectUrl) {
           ctx.message.destroy()
           ctx.notification.error({
-            description: 'Impossible to redirect, the route contains an undefined value',
-            message: 'Error while redirecting',
+            description: t('app.common.actions.redirect.undefined-route'),
+            message: t('app.common.actions.redirect.error-title'),
             placement: 'bottomLeft',
           })
           held.span?.failed('the awaited event resolved no redirect target')
@@ -455,7 +456,7 @@ const runRest = async (
           return
         }
 
-        let successDescription = 'The action has been executed successfully'
+        let successDescription = t('app.common.actions.success.description')
         if (successMessage) {
           successDescription = successMessage.startsWith('${')
             ? jqText(await ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)))
@@ -463,7 +464,7 @@ const runRest = async (
         }
 
         ctx.message.destroy()
-        ctx.notification.success({ description: successDescription, message: 'Successfully executed action', placement: 'bottomLeft' })
+        ctx.notification.success({ description: successDescription, message: t('app.common.actions.success.title'), placement: 'bottomLeft' })
         // X5: the outcome is on screen, so the interaction ends HERE — before the detach check
         // below, which decides only whether to also REDIRECT. The toast is raised app-wide whether
         // or not the widget is still mounted, so this is never an abandonment: what ended the span
@@ -487,7 +488,7 @@ const runRest = async (
   const headersObject = getHeadersObject(headers)
   if (!headersObject) {
     ctx.message.destroy()
-    ctx.notification.error({ description: 'Headers are not in the key: value format', message: 'Error while executing the action', placement: 'bottomLeft' })
+    ctx.notification.error({ description: t('app.common.actions.headers-format'), message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
     held.span?.failed('the action\'s headers are not in the key: value format')
 
     return
@@ -687,9 +688,9 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
     const denied = !!action.resourceRefId && !!runtime.deniedRefIds?.includes(action.resourceRefId)
     ctx.notification[denied ? 'warning' : 'error']({
       description: denied
-        ? 'You do not have permission to perform this action.'
-        : `The widget definition does not include a resource reference for resource (ID: ${action.resourceRefId})`,
-      message: denied ? 'Action not permitted' : 'Error while executing the action',
+        ? t('app.common.actions.denied.description')
+        : t('app.common.actions.missing-ref', { id: action.resourceRefId ?? '' }),
+      message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
       placement: 'bottomLeft',
     })
 
@@ -703,7 +704,7 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
   if (action.type === 'rest' && ctx.writes === false) {
     ctx.setLoading(false)
     ctx.message.destroy()
-    ctx.notification.info({ description: SIGN_IN_TO_ACT, message: 'Sign in to do this', placement: 'bottomLeft' })
+    ctx.notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
 
     return
   }
@@ -730,10 +731,10 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
     held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
     // A refused secret-bearing override is a definition problem, stated as such — nothing was sent.
     ctx.notification.error(error instanceof SecretExpressionError
-      ? { description: error.message, message: 'Not submitted — a secret field would have left the browser', placement: 'bottomLeft' }
+      ? { description: error.message, message: t('app.common.actions.secret-refused'), placement: 'bottomLeft' }
       : {
-        description: `Unhandled error: ${error instanceof Error ? error.message : String(error)}`,
-        message: 'Error while executing the action',
+        description: t('app.common.actions.unhandled', { reason: error instanceof Error ? error.message : String(error) }),
+        message: t('app.common.actions.error-title'),
         placement: 'bottomLeft',
       })
   } finally {
@@ -874,7 +875,7 @@ export const useHandleAction = () => {
   const handleActionSet = async (ops: readonly WriteOp[], origin?: WriteOrigin, options?: SetDispatchOptions): Promise<WriteOpResult[] | null> => {
     // A write-set is writes; on a transport that makes none it is refused unsent, like a scalar `rest`.
     if (!writes || !session) {
-      notification.info({ description: SIGN_IN_TO_ACT, message: 'Sign in to do this', placement: 'bottomLeft' })
+      notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
       return null
     }
     return runRestSet(ops, buildCtx(), origin, options)

@@ -1,6 +1,7 @@
 import { WarningOutlined } from '@ant-design/icons'
 import { Result, Tooltip, Typography } from 'antd'
 
+import { useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 import WidgetRenderer from '../WidgetRenderer'
@@ -64,7 +65,9 @@ export const refChildState = (
   return deniedRefIds?.includes(resourceRefId) ? 'denied' : 'dangling'
 }
 
-const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label = 'widget', resourceRefId, resourcesRefs }: RefChildProps) => {
+const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resourceRefId, resourcesRefs }: RefChildProps) => {
+  const { t } = useTranslation()
+  const noun = label ?? t('app.common.ref-child.default-label')
   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
 
   if (endpoint) {
@@ -82,7 +85,7 @@ const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label = 'widget
     return null
   }
 
-  const message = `The ${label} references an invalid resource with resourceRefId: ${resourceRefId}`
+  const message = t('app.common.ref-child.invalid-ref', { label: noun, resourceRefId })
 
   if (density === 'inline') {
     return (
@@ -92,7 +95,7 @@ const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label = 'widget
     )
   }
 
-  return <Result status='error' subTitle={message} title={`Error while rendering ${label}`} />
+  return <Result status='error' subTitle={message} title={t('app.common.ref-child.render-error', { label: noun })} />
 }
 
 export default RefChild

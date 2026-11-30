@@ -2,6 +2,7 @@ import type { InputRef } from 'antd'
 import { Alert, Button, Form, Input } from 'antd'
 import { useEffect, useRef } from 'react'
 
+import { useTranslation } from '../../../i18n'
 import type { AuthModeType, LoginFormAlert, LoginFormType } from '../Login.types'
 
 import styles from './LoginForm.module.css'
@@ -38,6 +39,7 @@ const loginFormNameOf = ({ kind, name }: AuthModeType): string => (
 )
 
 const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: LoginType) => {
+  const { t } = useTranslation()
   const [form] = Form.useForm<LoginFormType>()
   const passwordRef = useRef<InputRef>(null)
   const handledAttempt = useRef<number | null>(null)
@@ -66,9 +68,9 @@ const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: Lo
         requiredMark={false}
       >
         <Form.Item
-          label='Username'
+          label={t('app.auth.login-form.username')}
           name='username'
-          rules={[{ message: 'Insert a username', required: true }]}
+          rules={[{ message: t('app.auth.login-form.username-required'), required: true }]}
         >
           {/* `username` / `current-password` let a password manager fill the pair, and let the
               browser offer to save it. The form used to set autoComplete='off', which most
@@ -77,9 +79,9 @@ const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: Lo
         </Form.Item>
 
         <Form.Item
-          label='Password'
+          label={t('app.auth.login-form.password')}
           name='password'
-          rules={[{ message: 'Insert a password', required: true }]}
+          rules={[{ message: t('app.auth.login-form.password-required'), required: true }]}
         >
           <Input.Password autoComplete='current-password' ref={passwordRef} size='large' />
         </Form.Item>
@@ -103,7 +105,7 @@ const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: Lo
           { method.kind === 'basic'
             ? (
               <Button className={styles.button} htmlType='submit' size='large' type='primary'>
-                Sign in
+                {t('app.auth.login.title')}
               </Button>
             ) : (
               <Button
@@ -116,7 +118,7 @@ const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: Lo
                     : undefined
                 }
               >
-                {method.graphics?.displayName || 'LDAP sign in'}
+                {method.graphics?.displayName || t('app.auth.login-form.ldap-sign-in')}
               </Button>
             )
           }

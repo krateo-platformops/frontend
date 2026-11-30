@@ -21,6 +21,7 @@
  */
 
 import { buildBlastRadiusSet, parseTargetFromPath, type WriteOp } from '../components/BlastRadius/buildBlastRadius'
+import { t } from '../i18n'
 import type { RestActionConfirmation } from '../types/Widget'
 import { redactSecretValues } from '../utils/secretFields'
 import { countNoun } from '../utils/utils'
@@ -208,8 +209,8 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
     ctx.message.destroy()
     if (!failed) {
       ctx.notification.success({
-        description: `All ${ops.length} write${ops.length === 1 ? '' : 's'} applied in order.`,
-        message: 'Write set applied',
+        description: t('app.common.actions.set.all-applied', { count: ops.length }),
+        message: t('app.common.actions.set.applied'),
         placement: 'bottomLeft',
       })
     } else {
@@ -217,15 +218,9 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       // (NOT rolled back), and state that the remaining ops were NOT executed.
       const applied = failed.index
       const remaining = ops.length - failed.index - 1
-      const appliedText = applied > 0
-        ? `The first ${applied} op${applied === 1 ? ' was' : 's were'} already applied (not rolled back).`
-        : 'No ops were applied.'
-      const remainingText = remaining > 0
-        ? ` The remaining ${remaining} op${remaining === 1 ? ' was' : 's were'} NOT executed.`
-        : ''
       ctx.notification.error({
-        description: `Op ${failed.index + 1} of ${ops.length} (${opLabel(radius.ops[failed.index])}) failed: ${failed.message}. ${appliedText}${remainingText}`,
-        message: applied > 0 ? 'Write set partially applied' : 'Write set not applied',
+        description: t('app.common.actions.set.failed', { applied, index: failed.index + 1, label: opLabel(radius.ops[failed.index]), reason: failed.message, remaining, total: ops.length }),
+        message: applied > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })
     }

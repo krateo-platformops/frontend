@@ -1,10 +1,12 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
+import { useTranslation } from '../../i18n'
 import HeaderIconButton from '../HeaderIconButton'
 
 /** Header control that toggles the app between light and dark color modes. */
 const ThemeToggle = () => {
+  const { t } = useTranslation()
   const { mode, toggle } = useThemeMode()
   const isDark = mode === 'dark'
 
@@ -14,10 +16,10 @@ const ThemeToggle = () => {
     // #80 §0.7: geometry now comes from HeaderIconButton, not an inline 36×36 that happened to
     // match the bell's CSS-module 36×36 by coincidence.
     <HeaderIconButton
-      ariaLabel='Toggle color theme'
+      ariaLabel={t('app.shell.theme-toggle.aria')}
       icon={['fas', 'circle-half-stroke'] as IconProp}
       onClick={toggle}
-      tooltip={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      tooltip={isDark ? t('app.shell.user-menu.switch-to-light') : t('app.shell.user-menu.switch-to-dark')}
     />
   )
 }
