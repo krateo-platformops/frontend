@@ -12,7 +12,8 @@
 # value that is not a namespace name, and FRONTEND_NAMESPACE stays the release namespace.
 #
 # scripts/test_chart_service.py covers the Service: no `annotations` key at all (not null) with the
-# default values, and the annotations present when service.annotations is set.
+# default values, and the annotations present when service.annotations is set; the same for the
+# <fullname> ConfigMap's `data` and `env`.
 name: chart-render
 
 on:
