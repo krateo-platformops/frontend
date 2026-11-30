@@ -46,6 +46,14 @@ export interface ColorPicker {
        */
       allowClear?: boolean
       /**
+       * the text written beside the swatch while no colour is set, for example "Default" when an empty field means the default. antd writes "Transparent" for no value, which is wrong for a field that is empty rather than clear; with no placeholder an empty field writes nothing. Not used once a colour is set.
+       */
+      placeholder?: string
+      /**
+       * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
+       */
+      placeholderKey?: string
+      /**
        * antd ColorPicker `showText`: write the hex value beside the swatch (default true)
        */
       showText?: boolean
