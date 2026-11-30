@@ -224,14 +224,14 @@ describe('SocialLogin PKCE gate', () => {
     it('an OAuth button is unaffected: enabled, no reason, and it redirects', async () => {
       const url = await clickAndSettle('oauth')
       expect(url.searchParams.get('state')).not.toBeNull()
-      expect((screen.getByRole('button', { name: /sign in with oauth/i })).disabled).toBe(false)
+      expect((screen.getByRole<HTMLButtonElement>('button', { name: /sign in with oauth/i })).disabled).toBe(false)
       expect(screen.queryByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeNull()
     })
   })
 
   it('with crypto.subtle the OIDC button is enabled, shows no reason, and the flow is unchanged', async () => {
     const url = await clickAndSettle('oidc')
-    expect((screen.getByRole('button', { name: /sign in with oidc/i })).disabled).toBe(false)
+    expect((screen.getByRole<HTMLButtonElement>('button', { name: /sign in with oidc/i })).disabled).toBe(false)
     expect(screen.queryByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeNull()
     expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/)
   })
