@@ -11,33 +11,35 @@ import { Button, Popconfirm } from 'antd'
 
 import { dismissButtonProps } from '../../components/DismissButton'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { useTranslation } from '../../i18n'
 
 export const BuilderEmptyState = ({ onDiscard, onStart, parkedBlueprint }: {
   onDiscard: () => void
   onStart: () => void
   parkedBlueprint: boolean
 }) => {
+  const { t } = useTranslation()
   if (parkedBlueprint) {
     return (
       <WidgetEmpty
-        description='A blueprint draft is open in this thread. This builder edits pages — discard that draft to start a page here.'
+        description={t('app.page.empty.parked')}
       >
-        <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep it'
+        <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.blueprint.empty.keep')}
           okButtonProps={{ danger: true }}
-          okText='Discard'
+          okText={t('app.blueprint.empty.discard')}
           onConfirm={onDiscard}
-          title='Discard the blueprint draft? Its unpublished files are deleted.'
+          title={t('app.page.empty.discard-title')}
         >
-          <Button danger>Discard blueprint draft</Button>
+          <Button danger>{t('app.page.empty.discard-blueprint')}</Button>
         </Popconfirm>
       </WidgetEmpty>
     )
   }
   return (
     <WidgetEmpty
-      description='No draft open. Start a page here, or ask Agentiko to draft one — either way you review every file before anything is published.'
+      description={t('app.page.empty.none')}
     >
-      <Button onClick={onStart} type='primary'>Start a page</Button>
+      <Button onClick={onStart} type='primary'>{t('app.page.empty.start')}</Button>
     </WidgetEmpty>
   )
 }

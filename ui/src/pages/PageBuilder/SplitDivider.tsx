@@ -20,6 +20,8 @@
  */
 import { useCallback, useRef } from 'react'
 
+import { t } from '../../i18n'
+
 import styles from './PageBuilder.module.css'
 
 /** Kept off the extremes so neither pane can be dragged to nothing by accident. */
@@ -76,7 +78,7 @@ export const SplitDivider = ({ onChange, value }: {
     // C8 exception: a focusable `separator` with aria-value* is an ARIA window-splitter widget, operable by arrow keys.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
-      aria-label='Resize the preview'
+      aria-label={t('app.page.split.resize')}
       aria-orientation='horizontal'
       aria-valuemax={MAX_SPLIT}
       aria-valuemin={MIN_SPLIT}

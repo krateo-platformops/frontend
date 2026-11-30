@@ -26,6 +26,8 @@ import { useDraggable } from '@dnd-kit/core'
 import { Alert, Collapse, Empty, Input, Spin, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
+import { t, useTranslation } from '../../i18n'
+
 import { paletteDragId } from './dndIds'
 import type { DragPayload } from './dndIds'
 import { listPlaceableWidgets } from './placeableWidgets'
@@ -140,6 +142,7 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
   namespace: string | null
   snowplowBaseUrl?: string
 }) => {
+  useTranslation()
   const [existing, setExisting] = useState<PlaceableWidget[] | null>(null)
   // A string, not a boolean: the reason is the content when the list cannot be had. An empty picker
   // that does not say why is the failure worth avoiding, as placeableWidgets' own header argues.
@@ -197,9 +200,9 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
     <div data-testid='palette-panel' style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
       <Input
         allowClear
-        aria-label='Filter the palette'
+        aria-label={t('app.page.palette.filter-aria')}
         onChange={(event) => setFilter(event.target.value)}
-        placeholder='Filter by name or plural'
+        placeholder={t('app.page.palette.filter')}
         size='small'
         value={filter}
       />
@@ -211,7 +214,7 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
         a container the builder has always treated as a leaf, is offered as one.
       */}
       {containers.length ? (
-        <Section title={`Containers · ${containers.length}`}>
+        <Section title={t('app.page.palette.containers', { count: containers.length })}>
           {containers.map((kind) => (
             <Item
               key={kind}
@@ -227,7 +230,7 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
 
       {/* CREATE, as opposed to PLACE — dropping one opens the form that asks what its CRD requires. */}
       {leaves.length ? (
-        <Section title={`New widgets · ${leaves.length}`}>
+        <Section title={t('app.page.palette.new-widgets', { count: leaves.length })}>
           {leaves.map((kind) => (
             <Item
               key={kind}
@@ -239,11 +242,11 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
         </Section>
       ) : null}
 
-      <Section title={`Existing widgets${instances.length ? ` · ${instances.length}` : ''}`}>
+      <Section title={t('app.page.palette.existing', { count: instances.length, hasCount: instances.length ? 'yes' : 'no' })}>
         {error ? <Alert message={error} showIcon type='warning' /> : null}
         {!error && existing === null ? <Spin size='small' /> : null}
         {!error && existing?.length === 0
-          ? <Empty description='Nothing placeable here yet.' image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          ? <Empty description={t('app.page.palette.nothing')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
           : null}
         {/*
           Open when the filter has narrowed them, closed otherwise. A search that found something

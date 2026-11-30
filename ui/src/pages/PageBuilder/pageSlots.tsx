@@ -12,6 +12,7 @@
 import { Typography } from 'antd'
 
 import type { CanvasPlugin, SlotPlugin, SlotProps } from '../../builders/host/hostTypes'
+import { t } from '../../i18n'
 
 import CanvasPanel from './CanvasPanel'
 import ObjectTreePanel from './ObjectTreePanel'
@@ -23,14 +24,14 @@ const slotsOf = ({ workbench }: SlotProps): PageSlots => workbench.slots as Page
 
 const WidgetsPalette = (props: SlotProps) => (
   <>
-    <Typography.Text strong>Add</Typography.Text>
+    <Typography.Text strong>{t('app.blueprint.palette.title')}</Typography.Text>
     <PalettePanel {...slotsOf(props).palette} />
   </>
 )
 
 const PageGridCanvas = (props: SlotProps) => (
   <>
-    <Typography.Text strong>Layout</Typography.Text>
+    <Typography.Text strong>{t('app.page.slots.layout')}</Typography.Text>
     <CanvasPanel {...slotsOf(props).canvas} />
   </>
 )
