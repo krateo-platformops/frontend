@@ -10,6 +10,10 @@
 # scripts/test_chart_params.py covers the "params" object: PUBLIC_NAMESPACE is `publicNamespace`
 # (krateo-public by default, "" and still valid JSON when values remove it), the schema refuses a
 # value that is not a namespace name, and FRONTEND_NAMESPACE stays the release namespace.
+#
+# scripts/test_chart_service.py covers the Service: no `annotations` key at all (not null) with the
+# default values, and the annotations present when service.annotations is set; the same for the
+# <fullname> ConfigMap's `data` and `env`.
 name: chart-render
 
 on:
@@ -35,3 +39,4 @@ jobs:
           python3 -m pip install --quiet pyyaml
           python3 scripts/test_chart_login.py
           python3 scripts/test_chart_params.py
+          python3 scripts/test_chart_service.py

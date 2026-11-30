@@ -95,7 +95,9 @@ metadata:
   name: {{ include "frontend.fullname" . }}
   labels:
     {{- include "frontend.labels" . | nindent 4 }}
+{{- with .Values.env }}
 data:
-  {{- range $key, $value := .Values.env }}
+  {{- range $key, $value := . }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
+{{- end }}
