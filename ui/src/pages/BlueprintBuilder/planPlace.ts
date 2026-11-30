@@ -27,6 +27,7 @@
  */
 import { CHART_YAML_PATH, chartYamlName } from '../../components/Agentiko/blueprintDraft'
 import type { CrdSpecExtract } from '../../components/Agentiko/describeResource'
+import { t } from '../../i18n'
 
 import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, rewrapDescriptor, serializeArchitecture, unwrapFromConfigMapTemplate, type ChartArchitecture } from './architecture'
 import { compositionKind } from './chartIdentity'
@@ -43,8 +44,9 @@ export type PlacePlan =
   | { ok: true; id: string; add: Record<string, string>; edit: Record<string, string>; expect: Record<string, string> }
   | { ok: false; reason: string }
 
-export const NO_DESCRIPTOR = `Add ${ARCHITECTURE_TEMPLATE_PATH} first — the canvas has the button.`
-export const DESCRIPTOR_REFUSED = 'The architecture file has problems — fix them in Chart files before placing.'
+/** The English values, for callers that compare against them; the plans below read the catalog when they refuse. */
+export const NO_DESCRIPTOR = t('app.blueprint.place.no-descriptor', { path: ARCHITECTURE_TEMPLATE_PATH })
+export const DESCRIPTOR_REFUSED = t('app.blueprint.place.descriptor-refused')
 
 /** Own keys only: a template path named `constructor` is not a file the chart holds. */
 const holds = (files: Readonly<Record<string, string>>, path: string): boolean => Object.prototype.hasOwnProperty.call(files, path)
@@ -69,18 +71,18 @@ export type DescriptorRead = { ok: true; architecture: ChartArchitecture; templa
 /** The held descriptor, readable, or the sentence that refuses the change — placing's, and planEdge's. */
 export const readDescriptor = (files: Readonly<Record<string, string>>): DescriptorRead => {
   if (!holds(files, ARCHITECTURE_TEMPLATE_PATH)) {
-    return { ok: false, reason: NO_DESCRIPTOR }
+    return { ok: false, reason: t('app.blueprint.place.no-descriptor', { path: ARCHITECTURE_TEMPLATE_PATH }) }
   }
   const template = files[ARCHITECTURE_TEMPLATE_PATH]
   const descriptor = unwrapFromConfigMapTemplate(template)
   if (descriptor === null) {
-    return { ok: false, reason: DESCRIPTOR_REFUSED }
+    return { ok: false, reason: t('app.blueprint.place.descriptor-refused') }
   }
   try {
     const parsed = parseArchitecture(descriptor)
-    return parsed.ok ? { architecture: parsed.architecture, ok: true, template } : { ok: false, reason: DESCRIPTOR_REFUSED }
+    return parsed.ok ? { architecture: parsed.architecture, ok: true, template } : { ok: false, reason: t('app.blueprint.place.descriptor-refused') }
   } catch {
-    return { ok: false, reason: DESCRIPTOR_REFUSED }
+    return { ok: false, reason: t('app.blueprint.place.descriptor-refused') }
   }
 }
 
@@ -112,7 +114,7 @@ export const planPlace = (
   }
   const chart = chartYamlName(files[CHART_YAML_PATH])
   if (pick.cls === 'composition' && chart && pick.kind === compositionKind(chart)) {
-    return { ok: false, reason: `Nesting ${chart} into ${chart} is refused as a cycle — a blueprint cannot contain itself.` }
+    return { ok: false, reason: t('app.blueprint.place.self-nesting', { chart }) }
   }
   const { architecture, template } = read
   const id = placedNodeId(pick.kind, takenIds(files, architecture))
@@ -123,7 +125,7 @@ export const planPlace = (
   }
   const rewrapped = rewrapDescriptor(template, serializeArchitecture(next))
   if (rewrapped === null) {
-    return { ok: false, reason: DESCRIPTOR_REFUSED }
+    return { ok: false, reason: t('app.blueprint.place.descriptor-refused') }
   }
   const node = { apiVersion: pick.apiVersion, class: pick.cls, id, kind: pick.kind }
   return {
@@ -144,7 +146,7 @@ export const planPlace = (
 const FOR_EACH = /^(?:\.Values(?:\.[A-Za-z_]\w*)+|[A-Za-z_][\w.-]*)$/
 
 const reshaped = (path: string): string =>
-  `${path} has changed shape since it was placed — set forEach in Chart files.`
+  t('app.blueprint.place.reshaped', { path })
 
 /** A line that is nothing but one Helm comment — the placed header's lines. */
 const COMMENT_LINE = /^\{\{-?\s*\/\*[\s\S]*?\*\/\s*-?\}\}$/
@@ -191,17 +193,17 @@ export const setForEach = (files: Readonly<Record<string, string>>, id: string, 
   const { architecture, template } = read
   const node = architecture.resources.find((resource) => resource.id === id)
   if (!node) {
-    return { ok: false, reason: `"${id}" is not a resource of this chart.` }
+    return { ok: false, reason: t('app.blueprint.place.not-a-resource', { id }) }
   }
   const wanted = forEach?.trim() || null
   if (wanted !== null && !FOR_EACH.test(wanted)) {
-    return { ok: false, reason: 'One per item of takes a bare path (.Values.files) or a named helper (builder-publish.files).' }
+    return { ok: false, reason: t('app.blueprint.node.per-item-takes') }
   }
   if (wanted === (node.forEach ?? null)) {
-    return { ok: false, reason: wanted ? `${id} is already one per item of ${wanted}.` : `${id} is not ranged over anything.` }
+    return { ok: false, reason: wanted ? t('app.blueprint.place.already-ranged', { id, wanted }) : t('app.blueprint.place.not-ranged', { id }) }
   }
   if (!holds(files, node.template)) {
-    return { ok: false, reason: `${node.template} is not in the chart — there is nothing to range.` }
+    return { ok: false, reason: t('app.blueprint.place.template-missing', { template: node.template }) }
   }
   const parts = pristineParts(files[node.template], id, node.forEach)
   if (!parts) {
@@ -225,7 +227,7 @@ export const setForEach = (files: Readonly<Record<string, string>>, id: string, 
   }
   const rewrapped = rewrapDescriptor(template, serializeArchitecture(next))
   if (rewrapped === null) {
-    return { ok: false, reason: DESCRIPTOR_REFUSED }
+    return { ok: false, reason: t('app.blueprint.place.descriptor-refused') }
   }
   return {
     add: {},

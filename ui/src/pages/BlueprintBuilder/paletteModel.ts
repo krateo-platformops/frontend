@@ -26,6 +26,8 @@
  * that status field, so the hint is never a guess the schema contradicts. Composition: the count
  * of running instances, when it could be counted.
  */
+import { t } from '../../i18n'
+
 import type { ResourceNode } from './architecture'
 import type { ClassRead, CustomKind, InstalledBlueprint, PaletteRead } from './blueprintPalette'
 import { compositionKind } from './chartIdentity'
@@ -215,14 +217,14 @@ const compositionRows = (items: readonly InstalledBlueprint[], query: string, co
     pick: { apiVersion: item.apiVersion, blueprint: item.name, cls: 'composition', kind: item.kind, plural: item.plural },
     placed: counts.get(`${item.apiVersion}|${item.kind}`) ?? 0,
     primary: item.name,
-    secondary: `→ ${item.kind} · ${versionOf(item.apiVersion)}${item.running === null ? '' : ` · ${item.running} running`}`,
+    secondary: t('app.blueprint.palette-model.composition-secondary', { hasRunning: item.running === null ? 'no' : 'yes', kind: item.kind, running: item.running ?? 0, version: versionOf(item.apiVersion) }),
     ...(item.kind === selfKind ? { selfNesting: true } : {}),
   }))
 
 /** The accessible name of a row: everything it shows, in reading order. */
 export const rowLabel = (row: PaletteRow): string => {
-  const shown = row.key.startsWith('composition:') ? `${row.primary} ${row.secondary}` : `${row.primary} · ${row.secondary}`
-  return row.placed ? `${shown} · placed` : shown
+  const shown = row.key.startsWith('composition:') ? t('app.blueprint.palette-model.label-composition', { primary: row.primary, secondary: row.secondary }) : t('app.blueprint.palette-model.label', { primary: row.primary, secondary: row.secondary })
+  return row.placed ? t('app.blueprint.palette-model.label-placed', { shown }) : shown
 }
 
 export const paletteModel = (

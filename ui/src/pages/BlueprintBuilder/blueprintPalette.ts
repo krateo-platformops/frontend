@@ -14,6 +14,7 @@
  * and a failure of the RESTAction itself (not installed on an older portal chart, not runnable,
  * snowplow down) is one sentence for the whole pane, with the native kinds still placeable.
  */
+import { type AppMessageKey, t } from '../../i18n'
 import { getAccessToken } from '../../utils/getAccessToken'
 
 /** One placeable custom-resource kind, as the RESTAction projects its CRD. */
@@ -57,11 +58,12 @@ export interface PaletteRead {
   unavailable?: string
 }
 
-export const PALETTE_NOT_CONFIGURED = 'This portal has no snowplow URL or frontend namespace configured, so only Kubernetes native kinds can be placed.'
-export const PALETTE_RA_MISSING = 'This portal has no blueprint-palette RESTAction (404) — its portal chart predates this builder. Kubernetes native kinds still work.'
-export const PALETTE_RA_DENIED = 'You may not run the blueprint-palette RESTAction (403) — ask a platform admin for access to it. Kubernetes native kinds still work.'
-export const CUSTOM_DENIED = 'This portal may not list custom resource kinds for your user (403). Ask a platform admin for read access to CustomResourceDefinitions to place them — nothing here is hidden silently.'
-export const COMPOSITIONS_DENIED = 'You may not list installed blueprints across namespaces (403 on CompositionDefinitions). Ask a platform admin for access to place one — nothing here is hidden silently.'
+/** The English values, for callers that compare against them; the reads below take the catalog's text when they answer. */
+export const PALETTE_NOT_CONFIGURED = t('app.blueprint.palette-read.not-configured')
+export const PALETTE_RA_MISSING = t('app.blueprint.palette-read.ra-missing')
+export const PALETTE_RA_DENIED = t('app.blueprint.palette-read.ra-denied')
+export const CUSTOM_DENIED = t('app.blueprint.palette-read.custom-denied')
+export const COMPOSITIONS_DENIED = t('app.blueprint.palette-read.compositions-denied')
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   ((typeof value === 'object' && value !== null && !Array.isArray(value)) ? value as Record<string, unknown> : null)
@@ -78,16 +80,16 @@ const unavailable = (sentence: string): PaletteRead => ({
 })
 
 /** A class's error record, as the RESTAction's `firstErr` shapes it, in words. */
-const classFailure = <T >(error: unknown, noun: string, denied: string): ClassRead<T> => {
+const classFailure = <T >(error: unknown, noun: AppMessageKey, denied: AppMessageKey): ClassRead<T> => {
   const record = asRecord(error) ?? {}
   const code = typeof record.code === 'number' ? record.code : 0
   const reason = isString(record.reason) ? record.reason : ''
   const message = isString(record.message) ? record.message : ''
   if (code === 403 || reason === 'Forbidden') {
-    return { sentence: denied, state: 'denied' }
+    return { sentence: t(denied), state: 'denied' }
   }
-  const answered = [code || null, reason || null].filter(Boolean).join(' ') || message || 'an error with no code'
-  return { sentence: `Could not list ${noun} — the cluster answered ${answered}.`, state: 'error' }
+  const answered = [code || null, reason || null].filter(Boolean).join(' ') || message || t('app.blueprint.palette-read.no-code')
+  return { sentence: t('app.blueprint.palette-read.list-failed', { answered, noun: t(noun) }), state: 'error' }
 }
 
 const shapeCustom = (entry: unknown): CustomKind | null => {
@@ -130,27 +132,24 @@ const shapeBlueprint = (runningPartialNullsZero: boolean, partial: boolean) => (
   }
 }
 
-const SHAPE_UNKNOWN = 'the blueprint-palette RESTAction answered in a shape this build does not understand'
-const PALETTE_SHAPE_UNKNOWN = 'The blueprint-palette RESTAction answered in a shape this build does not understand. Kubernetes native kinds still work.'
-
 /** The RESTAction's resolved `.status`, as the pane reads it. Pure. */
 export const shapePaletteStatus = (status: unknown, runningPartialNullsZero = true): PaletteRead => {
   const record = asRecord(status)
   if (!record) {
-    return unavailable(PALETTE_SHAPE_UNKNOWN)
+    return unavailable(t('app.blueprint.palette-read.shape-unknown'))
   }
   const custom = asRecord(record.custom)
   const compositions = asRecord(record.compositions)
   const partial = record.runningPartial === true
-  let customRead: ClassRead<CustomKind> = { sentence: `Could not list custom resource kinds — ${SHAPE_UNKNOWN}.`, state: 'error' }
+  let customRead: ClassRead<CustomKind> = { sentence: t('app.blueprint.palette-read.list-shape', { noun: t('app.blueprint.palette-read.noun-custom') }), state: 'error' }
   if (custom?.error !== undefined) {
-    customRead = classFailure(custom.error, 'custom resource kinds', CUSTOM_DENIED)
+    customRead = classFailure(custom.error, 'app.blueprint.palette-read.noun-custom', 'app.blueprint.palette-read.custom-denied')
   } else if (Array.isArray(custom?.kinds)) {
     customRead = { items: custom.kinds.map(shapeCustom).filter((kind): kind is CustomKind => kind !== null), state: 'ok' }
   }
-  let compositionsRead: ClassRead<InstalledBlueprint> = { sentence: `Could not list installed blueprints — ${SHAPE_UNKNOWN}.`, state: 'error' }
+  let compositionsRead: ClassRead<InstalledBlueprint> = { sentence: t('app.blueprint.palette-read.list-shape', { noun: t('app.blueprint.palette-read.noun-blueprints') }), state: 'error' }
   if (compositions?.error !== undefined) {
-    compositionsRead = classFailure(compositions.error, 'installed blueprints', COMPOSITIONS_DENIED)
+    compositionsRead = classFailure(compositions.error, 'app.blueprint.palette-read.noun-blueprints', 'app.blueprint.palette-read.compositions-denied')
   } else if (Array.isArray(compositions?.items)) {
     const shape = shapeBlueprint(runningPartialNullsZero, partial)
     compositionsRead = { items: compositions.items.map(shape).filter((item): item is InstalledBlueprint => item !== null), state: 'ok' }
@@ -170,7 +169,7 @@ const authHeader = (): Record<string, string> => {
 /** Read the palette. Never throws: every failure is a PaletteRead that says why. */
 export const readBlueprintPalette = async (base?: string, ns?: string): Promise<PaletteRead> => {
   if (!base || !ns) {
-    return unavailable(PALETTE_NOT_CONFIGURED)
+    return unavailable(t('app.blueprint.palette-read.not-configured'))
   }
   try {
     const url = new URL(`${base.replace(/\/+$/, '')}/call`)
@@ -180,17 +179,17 @@ export const readBlueprintPalette = async (base?: string, ns?: string): Promise<
     url.searchParams.set('namespace', ns)
     const response = await fetch(url.toString(), { headers: { ...authHeader() } })
     if (response.status === 404) {
-      return unavailable(PALETTE_RA_MISSING)
+      return unavailable(t('app.blueprint.palette-read.ra-missing'))
     }
     if (response.status === 403) {
-      return unavailable(PALETTE_RA_DENIED)
+      return unavailable(t('app.blueprint.palette-read.ra-denied'))
     }
     if (!response.ok) {
-      return unavailable(`The blueprint-palette RESTAction could not run — snowplow answered ${response.status}. Kubernetes native kinds still work.`)
+      return unavailable(t('app.blueprint.palette-read.ra-failed', { status: response.status }))
     }
     const cr = asRecord(await response.json().catch(() => null))
     return shapePaletteStatus(cr?.status)
   } catch (error) {
-    return unavailable(`Could not reach snowplow — ${error instanceof Error ? error.message : String(error)}. Kubernetes native kinds still work.`)
+    return unavailable(t('app.blueprint.palette-read.unreachable', { reason: error instanceof Error ? error.message : String(error) }))
   }
 }

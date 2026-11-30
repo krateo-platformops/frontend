@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+
 /**
  * A blueprint chart's IDENTITY — its Chart.yaml name and version — and whether every name
  * core-provider derives from it can exist. Pure. ONE rule, run in two places:
@@ -109,7 +111,7 @@ export const publishNameProblem = (raw: string): string | null => {
   if (name.length <= PUBLISH_NAME_MAX) {
     return null
   }
-  return `at most ${PUBLISH_NAME_MAX} characters to publish (it has ${name.length}) — publishing creates the claim ${PUBLISH_CLAIM_PREFIX}${name}, and core-provider refuses a composition name longer than ${COMPOSITION_NAME_MAX}`
+  return t('app.blueprint.identity.publish-too-long', { claim: `${PUBLISH_CLAIM_PREFIX}${name}`, composition: COMPOSITION_NAME_MAX, length: name.length, max: PUBLISH_NAME_MAX })
 }
 
 export interface ChartIdentity {
@@ -226,19 +228,19 @@ export const metricsKindBudget = (version: string, kind: string): number => budg
 export const chartNameProblem = (raw: string): string | null => {
   const name = raw.trim()
   if (!DNS_LABEL.test(name)) {
-    return 'not a valid chart name — lower-case letters, digits and dashes, starting and ending with a letter or digit; it names the chart, its releases, its repository and the generated resource'
+    return t('app.blueprint.identity.invalid-name')
   }
   if (name.length > CHART_NAME_MAX) {
-    return `not a valid chart name — at most ${CHART_NAME_MAX} characters (it has ${name.length}); it becomes Kubernetes resource names`
+    return t('app.blueprint.identity.name-too-long', { length: name.length, max: CHART_NAME_MAX })
   }
   // Version-independent, so a page set obeys them too: it is registered by a CompositionDefinition
   // (pageCompositionDefinition), whose Kind comes from this name.
   const kind = compositionKind(name)
   if (/^\d/.test(name)) {
-    return `must start with a letter — the generated Kind (${kind}) cannot begin with a digit`
+    return t('app.blueprint.identity.starts-with-digit', { kind })
   }
   if (kind.length > KIND_MAX) {
-    return `the Kind (the name without dashes) can be at most ${KIND_MAX} characters — ${kind} has ${kind.length}, and the CRD's list type ${kind}List must fit in a ${CHART_NAME_MAX}-character DNS label`
+    return t('app.blueprint.identity.kind-too-long', { kind, label: CHART_NAME_MAX, length: kind.length, max: KIND_MAX })
   }
   return null
 }
@@ -253,21 +255,21 @@ const nameProblem = (name: string, version: string, versionOk: boolean): string 
   // and its own refusal says so. The name is checked again the moment the version reads.
   const budget = kindBudget(version, kind)
   if (versionOk && kind.length > budget) {
-    return `at version ${version} the Kind (the name without dashes) can be at most ${budget} characters — ${kind} has ${kind.length}. core-provider names the controller's container <plural>-${compositionVersion(version)}${CDC_CONTAINER_SUFFIX}, a container name is at most ${CHART_NAME_MAX}, and the plural of ${kind} can run ${pluralGrowthBound(kind)} longer than the Kind. A release can lengthen the version (0.9.0 → 0.10.0), so leave room.`
+    return t('app.blueprint.identity.kind-budget', { budget, container: `<plural>-${compositionVersion(version)}${CDC_CONTAINER_SUFFIX}`, growth: pluralGrowthBound(kind), kind, length: kind.length, max: CHART_NAME_MAX, version })
   }
   return null
 }
 
 const versionProblem = (version: string): string | null => {
   if (!SEMVER.test(version)) {
-    return 'a semantic version such as 0.1.0 (MAJOR.MINOR.PATCH)'
+    return t('app.blueprint.identity.semver')
   }
   const apiVersion = compositionVersion(version)
   if (!API_VERSION_LABEL.test(apiVersion)) {
-    return `becomes the API version ${apiVersion}, which Kubernetes refuses — no build metadata (+…) and a lower-case pre-release tag`
+    return t('app.blueprint.identity.api-version-refused', { apiVersion })
   }
   if (budgetFor(CDC_CONTAINER_SUFFIX, version, PLURAL_GROWTH_MIN) < 1) {
-    return `becomes the API version ${apiVersion} (${apiVersion.length} characters), which leaves no room for any Kind in the controller container core-provider names <plural>-${apiVersion}${CDC_CONTAINER_SUFFIX} — at most ${CHART_NAME_MAX}`
+    return t('app.blueprint.identity.api-version-no-room', { apiVersion, container: `<plural>-${apiVersion}${CDC_CONTAINER_SUFFIX}`, length: apiVersion.length, max: CHART_NAME_MAX })
   }
   return null
 }
@@ -311,6 +313,6 @@ export const chartIdentityWarnings = (identity: ChartIdentity): ChartIdentityPro
   }
   return [{
     field: 'name',
-    message: `fits every install — but may not fit one that runs core-provider with CDC metrics on (cdc.metrics.enabled): its Service <plural>-${compositionVersion(version)}${CDC_SERVICE_SUFFIX} leaves the Kind at most ${budget} characters (the plural of ${kind} can run ${pluralGrowthBound(kind)} longer), and ${kind} has ${kind.length}. A shorter name leaves that room.`,
+    message: t('app.blueprint.identity.metrics-budget', { budget, growth: pluralGrowthBound(kind), kind, length: kind.length, service: `<plural>-${compositionVersion(version)}${CDC_SERVICE_SUFFIX}` }),
   }]
 }

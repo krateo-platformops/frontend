@@ -19,15 +19,17 @@ import { draftDisplayName } from '../../components/Agentiko/blueprintDraft'
 import { buildBlueprintPreviewPayload } from '../../components/Agentiko/blueprintPreviewPayload'
 import type { HelmRenderResult } from '../../components/Agentiko/previewBridge'
 import type { AgentikoPreviewPayload, PreviewObjectEntry } from '../../components/Agentiko/previewBus'
+import { t } from '../../i18n'
 
 /** Before any Preview: what the two tabs are, and that Source fills only on request. */
-export const UNRENDERED_CAPTION = 'Chart files is the tree the change request commits — edit a file in place. Source fills when you press Preview: the chart rendered by helm as a dry run, nothing applied to the cluster.'
+/** The English values, for callers that compare against them; the payload below reads the catalog. */
+export const UNRENDERED_CAPTION = t('app.blueprint.held.unrendered')
 
 /** A render that no longer describes the files: kept on screen, and said to be old. */
-export const STALE_RENDER_CAPTION = 'Source shows the last preview. The chart has changed since, so press Preview to render it as it is now.'
+export const STALE_RENDER_CAPTION = t('app.blueprint.held.stale')
 
 /** A render whose chart failed — kept on screen with its error, and said to have failed. */
-export const FAILED_RENDER_CAPTION = 'The last preview did not render — its error is in Source. Fix the chart in Chart files and preview again.'
+export const FAILED_RENDER_CAPTION = t('app.blueprint.held.failed')
 
 /** The render as the builder keeps it: its objects or its error, and the files it rendered. */
 export interface LastRender {
@@ -66,13 +68,13 @@ export const sameFiles = (left: Record<string, string>, right: Record<string, st
  */
 export const renderCaption = (files: Record<string, string>, render: LastRender | null): string | undefined => {
   if (!render) {
-    return UNRENDERED_CAPTION
+    return t('app.blueprint.held.unrendered')
   }
   if (render.files && !sameFiles(render.files, files)) {
-    return STALE_RENDER_CAPTION
+    return t('app.blueprint.held.stale')
   }
   // undefined: the builder's own caption — what a blueprint preview is, and that nothing was applied.
-  return render.error ? FAILED_RENDER_CAPTION : undefined
+  return render.error ? t('app.blueprint.held.failed') : undefined
 }
 
 export const heldBlueprintPayload = (
