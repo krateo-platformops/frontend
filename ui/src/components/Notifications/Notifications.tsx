@@ -8,6 +8,7 @@ import { useConfigContext } from '../../context/ConfigContext'
 import { LAYER } from '../../theme/layers'
 import { getAccessToken } from '../../utils/getAccessToken'
 import { carryScopeParams } from '../../utils/navigation'
+import { resourceDetailUrl } from '../../utils/resourceUrl'
 import type { SSEK8sEvent } from '../../utils/types'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
 import HeaderIconButton from '../HeaderIconButton'
@@ -107,16 +108,7 @@ export async function resolvePlural(baseUrl: string, apiVersion: string, kind: s
 function toResourceUrl(event: SSEK8sEvent, plural: string): string | null {
   const obj = event.involvedObject
   if (!obj.kind || !obj.name) { return null }
-  const ns = obj.namespace || 'cluster'
-  const apiVer = obj.apiVersion ?? 'v1'
-  let group = ''
-  let version = apiVer
-  if (apiVer.includes('/')) {
-    const idx = apiVer.indexOf('/')
-    group = apiVer.slice(0, idx)
-    version = apiVer.slice(idx + 1)
-  }
-  return `/resources/${ns}/${group}/${version}/${plural}/${obj.name}`
+  return resourceDetailUrl(obj.apiVersion ?? 'v1', plural, obj.name, obj.namespace)
 }
 
 // Memoized so a single new SSE event (which prepends one item to the list) re-renders only the
