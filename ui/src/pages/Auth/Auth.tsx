@@ -216,7 +216,7 @@ const Auth = () => {
       const methodData = methods
         ?.find((el) => (el.kind === kind) && el.extensions?.redirectURL && (el.extensions.redirectURL.indexOf(window.location.protocol) > -1))
 
-      // Validate the returned state iff WE SENT ONE, which is exactly when SocialLogin recorded it.
+      // Require a recorded state that matches the returned one (see the refusal below).
       // This used to key off `authCodeURL.indexOf('&state=')` — a substring search of authn's URL —
       // which answers a different question: whether authn's URL mentioned state, not whether the
       // portal issued one. Those came apart in both directions. authn now always sends a state, so
@@ -241,7 +241,15 @@ const Auth = () => {
        * wrong, and the <Result> says all there is. The missing strategy does, because it carries a
        * cause an administrator needs to see.
        */
-      if (sentState !== null && state !== sentState) {
+      /*
+       * The code is exchanged ONLY when a state was recorded by this browser AND the returned
+       * `state` equals it. Anything else is refused as a state mismatch: nothing recorded (a
+       * reload, back-navigation, or a second tab after the first run spent the take-once keys), no
+       * `state` parameter, or a different one. SocialLogin records a state for every strategy kind
+       * before redirecting, so a callback without a recorded, matching state is not one this
+       * browser started.
+       */
+      if (sentState === null || state !== sentState) {
         setFailure(CALLBACK_STATE_MISMATCH)
         setShowError(true)
       } else if (!methodData) {
