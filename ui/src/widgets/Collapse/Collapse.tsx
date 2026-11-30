@@ -94,6 +94,11 @@ const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widget
     )
   }
 
+  // No panel, nothing drawn: not an empty bordered box. A widget whose data says "nothing to show"
+  // (a section with no source in view, no Namespace picked) answers with no items, and a parent's `gap`
+  // would otherwise open a space around an empty frame, as it did for an empty Flex.
+  if (!items.length) { return null }
+
   const panels: CollapseProps['items'] = items.map((panel, index) => ({
     children: body(panel, panelKey(panel, index)),
     collapsible: panel.collapsible,

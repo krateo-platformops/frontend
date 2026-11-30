@@ -76,3 +76,16 @@ describe('Collapse extraRefId', () => {
     expect(screen.getByTestId('menu')).toBeTruthy()
   })
 })
+
+describe('Collapse with no panel', () => {
+  it('draws nothing at all', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <App>
+          <Collapse resourcesRefs={refs} uid='empty' widgetData={{ items: [] }} />
+        </App>
+      </MemoryRouter>,
+    )
+    expect(container.querySelector('.ant-collapse')).toBeNull()
+  })
+})
