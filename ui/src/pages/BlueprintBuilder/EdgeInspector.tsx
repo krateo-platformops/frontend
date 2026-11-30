@@ -24,9 +24,9 @@ import { Button, Radio, Switch } from 'antd'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import DismissButton from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
 
 import type { ResourceNode } from './architecture'
-import { counted } from './architectureView'
 import styles from './BlueprintBuilder.module.css'
 import type { EdgeOp, EdgePlan } from './planEdge'
 import { readinessOptions, type StatusRead } from './readinessOptions'
@@ -62,6 +62,7 @@ export interface PendingEdgeInspectorProps {
 }
 
 export const PendingEdgeInspector = ({ onAccept, onCancel, pending, plan, status, target }: PendingEdgeInspectorProps) => {
+  const { t } = useTranslation()
   // The keyboard's route here unmounts the Select it came from: focus lands on the first question.
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => { first.current?.focus() }, [])
@@ -83,28 +84,28 @@ export const PendingEdgeInspector = ({ onAccept, onCancel, pending, plan, status
   const regated = planned.ok ? planned.regated : []
   const accept = () => setProviderError(onAccept(op))
   return (
-    <section aria-label='Inspector' className={styles.pane}>
+    <section aria-label={t('app.blueprint.inspector.title')} className={styles.pane}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>Inspector</span>
-        <span className={styles.countPill}>edge</span>
+        <span className={styles.paneTitle}>{t('app.blueprint.inspector.title')}</span>
+        <span className={styles.countPill}>{t('app.blueprint.edge.pill')}</span>
       </div>
       <div className={styles.section} data-testid='edge-inspector'>
-        <Field label='Dependency'>
-          <span className={styles.fieldValue}>{`${pending.from} → ${pending.to}`}</span>
+        <Field label={t('app.blueprint.edge.dependency')}>
+          <span className={styles.fieldValue}>{t('app.blueprint.edge.arrow', { from: pending.from, to: pending.to })}</span>
         </Field>
         <div className={styles.switchRow}>
           <div>
-            <div className={styles.switchLabel}>Wait for readiness</div>
-            <div className={styles.fieldText}>off = it only has to exist</div>
+            <div className={styles.switchLabel}>{t('app.blueprint.edge.wait-ready')}</div>
+            <div className={styles.fieldText}>{t('app.blueprint.edge.wait-ready-off')}</div>
           </div>
-          <Switch aria-label='Wait for readiness' checked={ready} onChange={(next) => { setReady(next); setProviderError(null) }} ref={first} />
+          <Switch aria-label={t('app.blueprint.edge.wait-ready')} checked={ready} onChange={(next) => { setReady(next); setProviderError(null) }} ref={first} />
         </div>
-        {target.forEach ? <p className={styles.fieldText}>{`Waits for every item — ${target.id} is one per item of ${target.forEach}.`}</p> : null}
+        {target.forEach ? <p className={styles.fieldText}>{t('app.blueprint.edge.every-item', { each: target.forEach, id: target.id })}</p> : null}
         {ready ? (
-          <Field label={`Ready when · from ${target.kind}'s ${target.class === 'native' ? 'kind' : 'status schema'}`}>
+          <Field label={t('app.blueprint.edge.ready-when-from', { from: target.class === 'native' ? t('app.blueprint.edge.from-kind') : t('app.blueprint.edge.from-status'), kind: target.kind })}>
             {choices.options.length ? (
               <Radio.Group
-                aria-label='Ready when'
+                aria-label={t('app.blueprint.edge.ready-when')}
                 className={styles.readyOptions}
                 onChange={(event) => { setPicked(String(event.target.value)); setProviderError(null) }}
                 value={choice ?? undefined}
@@ -123,20 +124,20 @@ export const PendingEdgeInspector = ({ onAccept, onCancel, pending, plan, status
         ) : null}
         {regated.length ? (
           <p className={styles.note} data-testid='regate-warning'>
-            {`This also changes what ${regated.join(', ')} ${regated.length === 1 ? 'waits' : 'wait'} for — readyWhen belongs to ${pending.to}, not to one edge.`}
+            {t('app.blueprint.edge.regate', { count: regated.length, names: regated.join(', '), to: pending.to })}
           </p>
         ) : null}
         {refusal && quiet ? (
           <p className={styles.fieldText} data-testid='edge-waiting' id={refusalId}>
-            {status.state === 'loading' ? `Reading what ${target.kind} reports in its status…` : refusal}
+            {status.state === 'loading' ? t('app.blueprint.edge.reading-status', { kind: target.kind }) : refusal}
           </p>
         ) : null}
         {refusal && !quiet ? (
           <div className={styles.schemaRefusal} id={refusalId} role='alert'>{refusal}</div>
         ) : null}
         <div className={styles.edgeActions}>
-          <Button aria-describedby={refusal ? refusalId : undefined} disabled={!planned.ok} onClick={accept} type='primary'>Accept edge</Button>
-          <DismissButton onClick={onCancel} type='link'>Cancel</DismissButton>
+          <Button aria-describedby={refusal ? refusalId : undefined} disabled={!planned.ok} onClick={accept} type='primary'>{t('app.blueprint.edge.accept')}</Button>
+          <DismissButton onClick={onCancel} type='link'>{t('app.common.action.cancel')}</DismissButton>
         </div>
       </div>
     </section>
@@ -146,35 +147,39 @@ export const PendingEdgeInspector = ({ onAccept, onCancel, pending, plan, status
 /** The canvas head while an edge is drawn (06:60), or once one is accepted — a NEUTRAL count (D7). */
 export const edgeHead = ({ accepted, drawing, pending }: { accepted: AcceptedEdge | null; drawing: { source: string } | null; pending: PendingEdge | null }): React.ReactNode => {
   if (pending || drawing) {
-    return <span className={`${styles.eyebrow} ${styles.eyebrowActive}`}>{`Drawing: ${pending?.from ?? drawing?.source} → ${pending?.to ?? '…'}`}</span>
+    return <span className={`${styles.eyebrow} ${styles.eyebrowActive}`}>{t('app.blueprint.edge.drawing', { from: pending?.from ?? drawing?.source, to: pending?.to ?? '…' })}</span>
   }
   return accepted ? (
     <>
-      <span className={styles.eyebrow}>Edge accepted</span>
-      <span className={styles.countPill}>{`${counted(accepted.rewritten, 'file')} rewritten`}</span>
+      <span className={styles.eyebrow}>{t('app.blueprint.edge.accepted')}</span>
+      <span className={styles.countPill}>{t('app.blueprint.edge.rewritten', { count: accepted.rewritten })}</span>
     </>
   ) : null
 }
 
 /** A drop the kernel refused — said where the person looks next, until they move on. */
-export const RefusedMoment = ({ onDismiss, reason }: { reason: string; onDismiss: () => void }) => (
-  <div className={styles.schemaRefusal} data-testid='refused-moment' role='alert'>
-    <strong>Refused a moment ago</strong>
-    <div>{reason}</div>
-    <DismissButton className={styles.inlineAction} onClick={onDismiss} size='small' type='link'>Dismiss</DismissButton>
-  </div>
-)
+export const RefusedMoment = ({ onDismiss, reason }: { reason: string; onDismiss: () => void }) => {
+  const { t } = useTranslation()
+  return (
+    <div className={styles.schemaRefusal} data-testid='refused-moment' role='alert'>
+      <strong>{t('app.blueprint.edge.refused-ago')}</strong>
+      <div>{reason}</div>
+      <DismissButton className={styles.inlineAction} onClick={onDismiss} size='small' type='link'>{t('app.blueprint.edge.dismiss')}</DismissButton>
+    </div>
+  )
+}
 
 export const WhatJustHappened = ({ edge, onDone }: { edge: AcceptedEdge; onDone: () => void }) => {
+  const { t, tRich } = useTranslation()
   // Accept unmounted the pending inspector it was pressed in: focus lands on the account of it.
   const done = useRef<HTMLButtonElement>(null)
   useEffect(() => { done.current?.focus() }, [])
   return (
-    <section aria-label='What just happened' className={styles.pane}>
+    <section aria-label={t('app.blueprint.edge.what-happened')} className={styles.pane}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>What just happened</span>
+        <span className={styles.paneTitle}>{t('app.blueprint.edge.what-happened')}</span>
         <span className={styles.spacer} />
-        <Button onClick={onDone} ref={done} size='small' type='link'>Done</Button>
+        <Button onClick={onDone} ref={done} size='small' type='link'>{t('app.blueprint.edge.done')}</Button>
       </div>
       <div className={styles.section} data-testid='what-just-happened'>
         <Field label='templates/architecture.yaml'>
@@ -186,8 +191,7 @@ export const WhatJustHappened = ({ edge, onDone }: { edge: AcceptedEdge; onDone:
           </Field>
         ))}
         <p className={styles.note}>
-          A hand-written <code>lookup</code> outside a marked block is left alone and flagged in the Source tab as an
-          unmanaged gate, so a migrated chart keeps working while it is being described.
+          {tRich('app.blueprint.edge.lookup-note', { lookup: <code>lookup</code> })}
         </p>
       </div>
     </section>

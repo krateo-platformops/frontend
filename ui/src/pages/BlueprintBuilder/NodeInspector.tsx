@@ -33,9 +33,10 @@ import { useEffect, useId, useState } from 'react'
 
 import { PreviewFormSection } from '../../components/Agentiko/previewFormSection'
 import { dismissButtonProps } from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
 
 import { levelOf, type ResourceNode } from './architecture'
-import { apiGroup, counted } from './architectureView'
+import { apiGroup } from './architectureView'
 import styles from './BlueprintBuilder.module.css'
 import { formPreviewGap } from './formPreview'
 import type { ReadinessChoices } from './readinessOptions'
@@ -53,17 +54,17 @@ const Field = ({ children, label }: { children: React.ReactNode; label: string }
 
 const readiness = (node: ResourceNode): { label: string; note?: string; kstatus?: boolean } => {
   if (node.readyWhen) {
-    return { label: 'Ready when' }
+    return { label: t('app.blueprint.node.ready-when') }
   }
   if (defaultReadiness(node)) {
     // A native kind the palette knows is ready by its OWN kstatus meaning — "available", "bound" —
     // and that is what the gate waits for.
-    return { kstatus: node.class === 'native', label: 'Ready when · default for this class' }
+    return { kstatus: node.class === 'native', label: t('app.blueprint.node.ready-when-default') }
   }
   const note = node.class === 'custom'
-    ? 'A custom resource has no default, so nothing can wait on its readiness until one is declared.'
-    : `${node.kind} has no readiness the builder knows, so nothing can wait on it until one is declared.`
-  return { label: 'Ready when', note }
+    ? t('app.blueprint.node.no-default-custom')
+    : t('app.blueprint.node.no-default-kind', { kind: node.kind })
+  return { label: t('app.blueprint.node.ready-when'), note }
 }
 
 /** What the node's editing asks of the builder — each answers null when written, else why not. */
@@ -82,11 +83,12 @@ export interface NodeEditing {
 }
 
 const DependsOn = ({ editing, node, onRefusal }: { editing: NodeEditing; node: ResourceNode; onRefusal: (reason: string | null) => void }) => {
+  const { t } = useTranslation()
   // Every other node, in the descriptor's order — the ones an edge may not reach disabled, with why.
   const listed = new Set([...editing.targets.legal, ...Object.keys(editing.targets.refused)])
   const others = editing.order.filter((id) => listed.has(id))
   return (
-    <Field label='Depends on'>
+    <Field label={t('app.blueprint.node.depends-on')}>
       {node.dependsOn?.length ? (
         <ul className={styles.plainList}>
           {node.dependsOn.map((dep) => (
@@ -95,27 +97,27 @@ const DependsOn = ({ editing, node, onRefusal }: { editing: NodeEditing; node: R
                 <span className={styles.fieldValue}>{dep.ref}</span>
                 <span className={styles.fieldText}>
                   {[
-                    dep.ready ? ' — waits until it is ready' : ' — waits until it exists',
-                    dep.all ? ', every instance' : '',
-                    dep.when ? `, only when ${dep.when} is set` : '',
+                    dep.ready ? t('app.blueprint.node.dep-ready') : t('app.blueprint.node.dep-exists'),
+                    dep.all ? t('app.blueprint.node.dep-all') : '',
+                    dep.when ? t('app.blueprint.node.dep-when', { when: dep.when }) : '',
                   ].join('')}
                 </span>
               </span>
               <Switch
-                aria-label={`Wait for ${dep.ref} to be ready`}
+                aria-label={t('app.blueprint.node.dep-wait-aria', { ref: dep.ref })}
                 checked={!!dep.ready}
                 disabled={!!node.lifecycle}
                 onChange={(ready) => onRefusal(editing.onSetEdgeReady(dep.ref, ready))}
                 size='small'
               />
-              <Button aria-label={`Remove the dependency on ${dep.ref}`} onClick={() => onRefusal(editing.onRemoveEdge(dep.ref))} size='small' type='text'>✕</Button>
+              <Button aria-label={t('app.blueprint.node.dep-remove-aria', { ref: dep.ref })} onClick={() => onRefusal(editing.onRemoveEdge(dep.ref))} size='small' type='text'>✕</Button>
             </li>
           ))}
         </ul>
-      ) : <span className={styles.fieldText}>nothing — it does not wait for anything</span>}
+      ) : <span className={styles.fieldText}>{t('app.blueprint.node.dep-none')}</span>}
       {others.length && !node.lifecycle ? (
         <Select
-          aria-label='Add dependency'
+          aria-label={t('app.blueprint.node.add-dependency')}
           className={styles.addDependency}
           onChange={(to: string) => editing.onAddDependency(to)}
           optionLabelProp='value'
@@ -129,7 +131,7 @@ const DependsOn = ({ editing, node, onRefusal }: { editing: NodeEditing; node: R
             ),
             value: id,
           }))}
-          placeholder='Add dependency'
+          placeholder={t('app.blueprint.node.add-dependency')}
           size='small'
         />
       ) : null}
@@ -145,30 +147,30 @@ const NodeFields = ({ editing, hasFile, levels, node, onOpenFile, onRefusal }: {
   onOpenFile: (path: string) => void
   onRefusal: (reason: string | null) => void
 }) => {
+  const { t } = useTranslation()
   const ready = readiness(node)
   const level = levels ? levelOf(levels, node.id) : undefined
-  let enters = 'unknown while the dependencies form a cycle'
+  let enters = t('app.blueprint.node.enters-unknown')
   if (node.lifecycle) {
-    enters = 'outside the sequence'
+    enters = t('app.blueprint.node.outside-sequence')
   } else if (level !== undefined) {
     enters = `S${level + 1}`
   }
   const current = node.readyWhen ?? (defaultReadiness(node) ? '' : null)
   return (
     <>
-      <Field label='Kind'>
-        <span className={styles.fieldValue}>{`${node.kind} · ${node.apiVersion}`}</span>
-        <span className={styles.fieldText}>{`API group ${apiGroup(node.apiVersion)}`}</span>
+      <Field label={t('app.blueprint.node.kind')}>
+        <span className={styles.fieldValue}>{t('app.blueprint.node.kind-version', { apiVersion: node.apiVersion, kind: node.kind })}</span>
+        <span className={styles.fieldText}>{t('app.blueprint.node.api-group', { group: apiGroup(node.apiVersion) })}</span>
       </Field>
-      <Field label='Template'>
+      <Field label={t('app.blueprint.node.template')}>
         {hasFile(node.template) ? (
           <button className={styles.pathLink} onClick={() => onOpenFile(node.template)} type='button'>{node.template}</button>
         ) : (
           <>
             <span className={styles.fieldValue}>{node.template}</span>
             <span className={styles.fieldText}>
-              not in the chart yet — nothing renders this resource until the file exists. Write it in Chart files, or
-              ask Agentiko to.
+              {t('app.blueprint.node.template-missing')}
             </span>
           </>
         )}
@@ -176,7 +178,7 @@ const NodeFields = ({ editing, hasFile, levels, node, onOpenFile, onRefusal }: {
       <DependsOn editing={editing} node={node} onRefusal={onRefusal} />
       <Field label={ready.label}>
         <Select
-          aria-label='Ready when'
+          aria-label={t('app.blueprint.node.ready-when')}
           onChange={(value: string) => onRefusal(editing.onSetReadyWhen(value === '' ? null : value))}
           options={editing.readyWhen.options.map((option) => ({ label: option.label, value: option.value }))}
           placeholder={MISSING_READINESS}
@@ -185,29 +187,29 @@ const NodeFields = ({ editing, hasFile, levels, node, onOpenFile, onRefusal }: {
         />
         {editing.readyWhen.sentence ? <span className={styles.fieldText}>{editing.readyWhen.sentence}</span> : null}
         {ready.note ? <span className={styles.fieldText}>{ready.note}</span> : null}
-        {ready.kstatus ? <span className={styles.fieldText}>this kind&apos;s own readiness — what a gate on it waits for</span> : null}
+        {ready.kstatus ? <span className={styles.fieldText}>{t('app.blueprint.node.kstatus')}</span> : null}
       </Field>
       {node.when ? (
-        <Field label='When'>
+        <Field label={t('app.blueprint.node.when')}>
           <span className={styles.fieldValue}>{node.when}</span>
-          <span className={styles.fieldText}>renders only when this value is set</span>
+          <span className={styles.fieldText}>{t('app.blueprint.node.when-note')}</span>
         </Field>
       ) : null}
       {node.forEach ? (
-        <Field label='For each'>
+        <Field label={t('app.blueprint.node.for-each')}>
           <span className={styles.fieldValue}>{node.forEach}</span>
-          <span className={styles.fieldText}>one object per item</span>
+          <span className={styles.fieldText}>{t('app.blueprint.node.for-each-note')}</span>
         </Field>
       ) : null}
       {node.lifecycle ? (
-        <Field label='Lifecycle'>
+        <Field label={t('app.blueprint.node.lifecycle')}>
           <span className={styles.fieldValue}>{node.lifecycle}</span>
           <span className={styles.fieldText}>
-            {node.lifecycle === 'shim' ? 'renders while a legacy reference exists — not part of the sequence' : 'the descriptor itself — not part of the sequence'}
+            {node.lifecycle === 'shim' ? t('app.blueprint.node.lifecycle-shim') : t('app.blueprint.node.lifecycle-descriptor')}
           </span>
         </Field>
       ) : null}
-      <Field label='Enters'>
+      <Field label={t('app.blueprint.node.enters')}>
         <span className={styles.fieldValue}>{enters}</span>
       </Field>
     </>
@@ -220,6 +222,7 @@ const NodeFields = ({ editing, hasFile, levels, node, onOpenFile, onRefusal }: {
  * redrawn with ×N.
  */
 const ForEachField = ({ node, onSetForEach }: { node: ResourceNode; onSetForEach: (id: string, forEach: string | null) => string | null }) => {
+  const { t } = useTranslation()
   const [value, setValue] = useState(node.forEach ?? '')
   const [refusal, setRefusal] = useState<string | null>(null)
   const refusalId = useId()
@@ -236,22 +239,22 @@ const ForEachField = ({ node, onSetForEach }: { node: ResourceNode; onSetForEach
     }
   }
   return (
-    <Field label='One per item of'>
+    <Field label={t('app.blueprint.node.per-item')}>
       <div className={styles.addFieldRow}>
         <Input
           aria-describedby={refusal ? refusalId : undefined}
-          aria-label='One per item of'
+          aria-label={t('app.blueprint.node.per-item')}
           onChange={(event) => { setValue(event.target.value); setRefusal(null) }}
           onPressEnter={apply}
           placeholder='.Values.files'
           size='small'
           value={value}
         />
-        <Button disabled={unchanged} onClick={apply} size='small'>Set</Button>
+        <Button disabled={unchanged} onClick={apply} size='small'>{t('app.blueprint.node.set')}</Button>
       </div>
       {refusal
         ? <span className={styles.refusalText} id={refusalId} role='alert'>{refusal}</span>
-        : <span className={styles.fieldText}>A bare path (.Values.files) or a named helper (builder-publish.files). Empty: one object.</span>}
+        : <span className={styles.fieldText}>{t('app.blueprint.node.per-item-help')}</span>}
     </Field>
   )
 }
@@ -295,23 +298,24 @@ export const NodeInspector = ({
   /** The selected node's template, when the chart holds it — whether it was placed decides "One per item of". */
   templateText: string | undefined
 }) => {
+  const { t, tRich } = useTranslation()
   const formGap = formPreviewGap(schemaText)
   const placed = !!templateText?.includes(PLACED_MARKER)
   // Why the last edit here was not written — said under the node, until the next one.
   const [refusal, setRefusal] = useState<string | null>(null)
   useEffect(() => { setRefusal(null) }, [node?.id])
   return (
-    <section aria-label='Inspector' className={styles.pane} tabIndex={-1}>
+    <section aria-label={t('app.blueprint.inspector.title')} className={styles.pane} tabIndex={-1}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>Inspector</span>
+        <span className={styles.paneTitle}>{t('app.blueprint.inspector.title')}</span>
         {node ? <span className={styles.countPill}>{node.class}</span> : null}
         <span className={styles.spacer} />
-        {node ? <Button onClick={onClear} size='small' type='link'>Clear</Button> : null}
+        {node ? <Button onClick={onClear} size='small' type='link'>{t('app.blueprint.node.clear')}</Button> : null}
       </div>
       <div className={styles.section} data-testid='inspector'>
         {node ? (
           <>
-            <Field label='Node'>
+            <Field label={t('app.blueprint.node.node')}>
               <span className={styles.fieldValue}>{node.id}</span>
             </Field>
             {editing ? <NodeFields editing={editing} hasFile={hasFile} levels={levels} node={node} onOpenFile={onOpenFile} onRefusal={setRefusal} /> : null}
@@ -319,27 +323,26 @@ export const NodeInspector = ({
             {placed && !node.lifecycle ? <ForEachField node={node} onSetForEach={onSetForEach} /> : null}
             {placedNote ? (
               <p className={styles.note} data-testid='placed-note'>
-                Placing this node changed the chart, so publishing is off until <strong>Preview</strong> renders it again. The
-                chart has <strong>{counted(fileCount, 'file')}</strong>, and there is no cap on how many it can have.
-                {placedNote.specNote ? ` ${placedNote.specNote}, so spec is empty — fill it in Chart files.` : null}
+                {tRich('app.blueprint.node.placed-note', { files: <strong>{t('app.common.count.file', { count: fileCount })}</strong>, preview: <strong>{t('app.blueprint.node.preview')}</strong> })}
+                {placedNote.specNote ? t('app.blueprint.node.spec-note', { note: placedNote.specNote }) : null}
               </p>
             ) : null}
             {editing ? (
-              <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep it'
+              <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.blueprint.empty.keep')}
                 okButtonProps={{ danger: true }}
-                okText='Remove'
+                okText={t('app.blueprint.node.remove')}
                 onConfirm={() => setRefusal(editing.onRemoveNode())}
-                title={`Remove ${node.id} from the chart? Its template and every edge onto it go with it.`}
+                title={t('app.blueprint.node.remove-title', { id: node.id })}
               >
-                <Button danger size='small'>Remove from chart</Button>
+                <Button danger size='small'>{t('app.blueprint.node.remove-from-chart')}</Button>
               </Popconfirm>
             ) : null}
           </>
         ) : (
-          <p className={styles.fieldText}>Select a node to see what it is, what it waits for and when it is ready. Below: the create form this chart would generate.</p>
+          <p className={styles.fieldText}>{t('app.blueprint.node.select-hint')}</p>
         )}
         <div className={styles.formHead}>
-          <Button onClick={onOpenFormEditor} size='small'>Open form editor</Button>
+          <Button onClick={onOpenFormEditor} size='small'>{t('app.blueprint.node.open-form-editor')}</Button>
         </div>
         {formGap
           ? <p className={styles.dashedNote}>{formGap}</p>

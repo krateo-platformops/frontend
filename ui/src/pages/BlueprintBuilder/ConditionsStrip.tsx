@@ -6,6 +6,8 @@
  */
 import { Button, Segmented } from 'antd'
 
+import { useTranslation, t } from '../../i18n'
+
 import canvas from './ArchitectureCanvas.module.css'
 import styles from './BlueprintBuilder.module.css'
 import type { Condition } from './conditions'
@@ -18,25 +20,26 @@ export interface ConditionsStripProps {
 }
 
 const defaultNote = (condition: Condition): string => {
-  if (!condition.inValues) { return 'not in values.yaml — an install supplies it' }
-  return condition.byDefault ? 'values.yaml sets it' : 'values.yaml leaves it empty'
+  if (!condition.inValues) { return t('app.blueprint.conditions.not-in-values') }
+  return condition.byDefault ? t('app.blueprint.conditions.values-sets') : t('app.blueprint.conditions.values-empty')
 }
 
 export const ConditionsStrip = ({ conditions, onChange, onReset, positions }: ConditionsStripProps) => {
+  const { t } = useTranslation()
   if (!conditions.length) {
     return null
   }
   const changed = conditions.some((condition) => positions[condition.path] !== condition.byDefault)
   return (
-    <div aria-label='Conditions' className={canvas.conditions} role='group'>
-      <span className={styles.eyebrow}>Conditions</span>
+    <div aria-label={t('app.blueprint.conditions.title')} className={canvas.conditions} role='group'>
+      <span className={styles.eyebrow}>{t('app.blueprint.conditions.title')}</span>
       {conditions.map((condition) => (
         <span className={canvas.condition} key={condition.path}>
           <code>{condition.path}</code>
           <Segmented
             aria-label={condition.path}
             onChange={(value) => onChange(condition.path, value === 'set')}
-            options={[{ label: 'set', value: 'set' }, { label: 'empty', value: 'empty' }]}
+            options={[{ label: t('app.blueprint.conditions.set'), value: 'set' }, { label: t('app.blueprint.conditions.empty'), value: 'empty' }]}
             size='small'
             value={positions[condition.path] === false ? 'empty' : 'set'}
           />
@@ -45,7 +48,7 @@ export const ConditionsStrip = ({ conditions, onChange, onReset, positions }: Co
           </span>
         </span>
       ))}
-      {changed ? <Button onClick={onReset} size='small'>Back to the default</Button> : null}
+      {changed ? <Button onClick={onReset} size='small'>{t('app.blueprint.conditions.reset')}</Button> : null}
     </div>
   )
 }

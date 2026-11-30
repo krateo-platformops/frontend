@@ -10,29 +10,31 @@
  * reference exists, whatever the state — so it is listed apart rather than counted as rendering
  * in S1 or withheld until S4, either of which would be a claim about the machine that is false.
  */
+import { type AppMessageKey, t, useTranslation } from '../../i18n'
+
 import type { ChartArchitecture } from './architecture'
-import { counted, describeLeave, type ArchitectureView } from './architectureView'
+import { describeLeave, type ArchitectureView } from './architectureView'
 import styles from './BlueprintBuilder.module.css'
 import type { StepperModel } from './stepperModel'
 
 /** Why there is no machine to show, per shape of the architecture file. */
-const NO_MACHINE: Record<Exclude<ArchitectureView['status'], 'ok'>, string> = {
-  absent: 'No states to step — the chart has no architecture file.',
-  cycle: 'No states to step — the dependencies form a cycle, and a chart with a cycle never leaves its first state.',
-  invalid: 'No states to step — the architecture file has problems to fix first.',
-  unreadable: 'No states to step — the architecture file carries no descriptor.',
+const NO_MACHINE: Record<Exclude<ArchitectureView['status'], 'ok'>, AppMessageKey> = {
+  absent: 'app.blueprint.state.no-machine.absent',
+  cycle: 'app.blueprint.state.no-machine.cycle',
+  invalid: 'app.blueprint.state.no-machine.invalid',
+  unreadable: 'app.blueprint.state.no-machine.unreadable',
 }
 
 /** A resource as a list names it: its id, and ×N when one card stands for every item of a forEach. */
 const named = (architecture: ChartArchitecture, ids: string[]): string =>
-  ids.map((id) => (architecture.resources.find((node) => node.id === id)?.forEach ? `${id} ×N` : id)).join(' · ')
+  ids.map((id) => (architecture.resources.find((node) => node.id === id)?.forEach ? t('app.blueprint.state.each', { id }) : id)).join(' · ')
 
 /** "nothing — everything renders" is true of a last state, and a strange thing to say of an empty chart. */
 const withheldText = (architecture: ChartArchitecture, model: StepperModel): string => {
   if (model.withheld.length) {
     return named(architecture, model.withheld)
   }
-  return model.initial ? 'nothing' : 'nothing — everything renders'
+  return model.initial ? t('app.blueprint.state.nothing') : t('app.blueprint.state.nothing-renders')
 }
 
 const Field = ({ children, label }: { children: React.ReactNode; label: string }) => (
@@ -49,12 +51,13 @@ export interface StateVariant {
 }
 
 export const StatePanel = ({ model, variant, view }: { model: StepperModel | null; variant?: StateVariant | null; view: ArchitectureView }) => {
+  const { t } = useTranslation()
   if (view.status !== 'ok' || !model) {
     return (
-      <section aria-label='State' className={styles.pane}>
-        <div className={styles.paneHead}><span className={styles.paneTitle}>State</span></div>
+      <section aria-label={t('app.blueprint.state.title')} className={styles.pane}>
+        <div className={styles.paneHead}><span className={styles.paneTitle}>{t('app.blueprint.state.title')}</span></div>
         <div className={styles.section}>
-          <p className={styles.fieldText}>{view.status === 'ok' ? NO_MACHINE.invalid : NO_MACHINE[view.status]}</p>
+          <p className={styles.fieldText}>{t(view.status === 'ok' ? NO_MACHINE.invalid : NO_MACHINE[view.status])}</p>
         </div>
       </section>
     )
@@ -63,13 +66,13 @@ export const StatePanel = ({ model, variant, view }: { model: StepperModel | nul
   const shims = architecture.resources.filter((node) => node.lifecycle)
   let leaves: React.ReactNode
   if (model.initial) {
-    leaves = <span className={styles.fieldText}>Nothing yet — the chart has no resources in its sequence.</span>
+    leaves = <span className={styles.fieldText}>{t('app.blueprint.state.nothing-yet')}</span>
   } else if (model.level === model.total - 1) {
-    leaves = <span className={styles.fieldText}>This is the last state: nothing waits on it.</span>
+    leaves = <span className={styles.fieldText}>{t('app.blueprint.state.last')}</span>
   } else if (!model.leavesWhen.length) {
     leaves = (
       <span className={styles.fieldText}>
-        {`On the next reconcile once these exist — the edges into S${model.level + 2} wait for existence, not readiness.`}
+        {t('app.blueprint.state.next-reconcile', { next: model.level + 2 })}
       </span>
     )
   } else {
@@ -83,45 +86,45 @@ export const StatePanel = ({ model, variant, view }: { model: StepperModel | nul
   }
 
   return (
-    <section aria-label='State' className={styles.pane}>
+    <section aria-label={t('app.blueprint.state.title')} className={styles.pane}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>{`State ${model.label}`}</span>
+        <span className={styles.paneTitle}>{t('app.blueprint.state.named', { label: model.label })}</span>
         {model.name ? <span className={styles.countPill}>{model.name}</span> : null}
         <span className={styles.spacer} />
-        <span className={styles.fieldText}>{`of ${counted(model.total, 'state')}`}</span>
+        <span className={styles.fieldText}>{t('app.blueprint.state.of', { count: model.total })}</span>
       </div>
       <div className={styles.section} data-testid='state-panel'>
         {variant ? (
-          <Field label='Variant'>
+          <Field label={t('app.blueprint.state.variant')}>
             <span className={styles.fieldValue}>{variant.label}</span>
           </Field>
         ) : null}
-        <Field label='Renders'>
-          <span className={styles.fieldValue}>{model.lit.length ? named(architecture, model.lit) : 'nothing yet'}</span>
+        <Field label={t('app.blueprint.state.renders')}>
+          <span className={styles.fieldValue}>{model.lit.length ? named(architecture, model.lit) : t('app.blueprint.state.nothing-yet-short')}</span>
         </Field>
         {model.frontier.length && !model.initial ? (
-          <Field label='Enters in this state'>
+          <Field label={t('app.blueprint.state.enters')}>
             <span className={styles.fieldValue}>{named(architecture, model.frontier)}</span>
           </Field>
         ) : null}
         {variant?.absent.length ? (
-          <Field label='Not rendered'>
+          <Field label={t('app.blueprint.state.not-rendered')}>
             <span className={styles.fieldValue}>{variant.absent.join(' · ')}</span>
           </Field>
         ) : null}
-        <Field label='Withheld'>
+        <Field label={t('app.blueprint.state.withheld')}>
           <span className={styles.fieldValue}>{withheldText(architecture, model)}</span>
         </Field>
-        <Field label='Leaves when'>{leaves}</Field>
+        <Field label={t('app.blueprint.state.leaves')}>{leaves}</Field>
         {shims.length ? (
-          <Field label='Outside the sequence'>
+          <Field label={t('app.blueprint.state.outside')}>
             <ul className={styles.plainList}>
               {shims.map((node) => (
                 <li className={styles.fieldText} key={node.id}>
                   <span className={styles.fieldValue}>{node.id}</span>
                   {node.lifecycle === 'shim'
-                    ? ' — a shim: renders while a legacy reference exists, then goes on its own.'
-                    : ' — the descriptor itself, in no state.'}
+                    ? t('app.blueprint.state.shim')
+                    : t('app.blueprint.state.descriptor')}
                 </li>
               ))}
             </ul>
