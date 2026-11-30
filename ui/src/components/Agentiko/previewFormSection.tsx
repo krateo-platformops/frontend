@@ -10,15 +10,15 @@
  */
 import { Form as AntdForm, Typography } from 'antd'
 
+import { t, useTranslation } from '../../i18n'
 import { SchemaForm } from '../../widgets/Form/SchemaFields'
 
 import { buildFormPreviewModel } from './blueprintDraft'
 
-export const FORM_PREVIEW_TITLE = 'Create form preview'
+/** The default heading. Components read it through `t` so it follows the locale; this is the English value for callers that compare against it. */
+export const FORM_PREVIEW_TITLE = t('app.agentiko.form-preview.title')
 
 /** The two honest fidelity deltas vs the production form (spec §3.2), stated up front. */
-export const FORM_PREVIEW_CAPTION
-  = 'Read-only preview generated client-side from the draft values.schema.json — nothing is submitted. In production, namespace is an RBAC-scoped select and defaults/enums come from this draft, not a live CRD.'
 
 /** What a suppressed field is called in its line — the form's own label: its title, else its key. */
 const fieldLabel = (schema: unknown, key: string): string => {
@@ -36,7 +36,7 @@ const fieldLabel = (schema: unknown, key: string): string => {
  * consumer would get for them — the chart would not register — so each is left out of the form and
  * named on a disabled line of its own instead of being drawn as if it were fine (mockup 10:87).
  */
-export const PreviewFormSection = ({ caption = FORM_PREVIEW_CAPTION, formSchema, suppressed = [], title = FORM_PREVIEW_TITLE }: {
+export const PreviewFormSection = ({ caption, formSchema, suppressed = [], title }: {
   formSchema: string
   suppressed?: string[]
   /** The heading — a controller's names the Kind the form creates. */
@@ -44,6 +44,7 @@ export const PreviewFormSection = ({ caption = FORM_PREVIEW_CAPTION, formSchema,
   /** What the form is generated from — a controller's is a generated CRD, not a values.schema.json. */
   caption?: string
 }) => {
+  const { t } = useTranslation()
   const model = buildFormPreviewModel(formSchema)
   if (!model) {
     return null
@@ -51,14 +52,14 @@ export const PreviewFormSection = ({ caption = FORM_PREVIEW_CAPTION, formSchema,
   const withheld = suppressed.filter((key) => key !== 'name' && key !== 'namespace')
   return (
     <section data-testid='agentiko-form-preview'>
-      <Typography.Title level={5}>{title}</Typography.Title>
-      <Typography.Paragraph type='secondary'>{caption}</Typography.Paragraph>
+      <Typography.Title level={5}>{title ?? t('app.agentiko.form-preview.title')}</Typography.Title>
+      <Typography.Paragraph type='secondary'>{caption ?? t('app.agentiko.form-preview.caption')}</Typography.Paragraph>
       <AntdForm disabled layout='vertical'>
         <SchemaForm hide={[...model.hidden, ...withheld]} schema={model.schema} />
       </AntdForm>
       {withheld.map((key) => (
         <Typography.Paragraph aria-disabled='true' data-suppressed={key} disabled key={key}>
-          {`${fieldLabel(model.schema, key)} — not rendered while the schema has a problem`}
+          {t('app.agentiko.form-preview.suppressed', { field: fieldLabel(model.schema, key) })}
         </Typography.Paragraph>
       ))}
     </section>

@@ -23,6 +23,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 
+import { useTranslation } from '../../../../i18n'
 import styles from '../../AgentikoRail.module.css'
 import { SpeakerIcon, SpeakerOffIcon } from '../../icons'
 
@@ -36,13 +37,14 @@ export const SPEAK_BACK_TOGGLE_ID = 'agentiko-speakback-toggle'
 /** The header preference. Absent entirely when speak-back is unavailable (FR 79) — no
  *  control and no copy, exactly as the capture half does when the context is insecure. */
 export const SpeakBackToggle = () => {
+  const { t } = useTranslation()
   const { available, enabled } = useSpeakBack()
   if (!available) {
     return null
   }
   const label = enabled
-    ? 'Reading answers aloud is on — answers to spoken questions are read back'
-    : 'Reading answers aloud is off'
+    ? t('app.agentiko.voice.speak.toggle-on')
+    : t('app.agentiko.voice.speak.toggle-off')
   return (
     <button
       aria-label={label}
@@ -70,6 +72,7 @@ export const SpeakBackToggle = () => {
  * does not hear the answer twice.
  */
 export const SpeakBackStatus = () => {
+  const { t } = useTranslation()
   const { announcement, available, enabled, noticeVisible, refusedMessageId, speaking } = useSpeakBack()
   const stopRef = useRef<HTMLButtonElement>(null)
   // Set only by the Play-answer click below. Speech that starts on its own must NEVER move
@@ -109,8 +112,8 @@ export const SpeakBackStatus = () => {
       {speaking ? (
         <div className={styles.apSpeak} data-testid='agentiko-speaking'>
           <span aria-hidden='true' className={styles.apSpeakPulse} />
-          <span>Reading the answer aloud</span>
-          <button className={styles.apSpeakBtn} onClick={() => agentikoSpeakBackStore.cancel()} ref={stopRef} type='button'>Stop</button>
+          <span>{t('app.agentiko.voice.speak.reading')}</span>
+          <button className={styles.apSpeakBtn} onClick={() => agentikoSpeakBackStore.cancel()} ref={stopRef} type='button'>{t('app.agentiko.voice.speak.stop')}</button>
         </div>
       ) : null}
       {/* The replay is gated on the SAME capability + preference as the first attempt: an
@@ -118,17 +121,17 @@ export const SpeakBackStatus = () => {
           not still be on screen. */}
       {!speaking && refusedMessageId && available && enabled ? (
         <div className={styles.apSpeak} data-testid='agentiko-speak-refused'>
-          <span>The browser would not start audio on its own.</span>
+          <span>{t('app.agentiko.voice.speak.refused')}</span>
           <button
             className={styles.apSpeakBtn}
             onClick={() => { claimStopFocus.current = agentikoSpeakBackStore.replayRefused() }}
             type='button'
-          >Play answer</button>
+          >{t('app.agentiko.voice.speak.play')}</button>
         </div>
       ) : null}
       {noticeVisible && enabled ? (
         <div className={styles.apSpeakNote} data-testid='agentiko-speak-notice'>
-          <span>Answers to questions you ask by voice are read aloud.</span>
+          <span>{t('app.agentiko.voice.speak.notice')}</span>
           {/* Turn off also unmounts its own button, so focus moves to the header control that
               now reflects the choice rather than being dropped on <body>. */}
           <button
@@ -138,8 +141,8 @@ export const SpeakBackStatus = () => {
               document.getElementById(SPEAK_BACK_TOGGLE_ID)?.focus()
             }}
             type='button'
-          >Turn off</button>
-          <button aria-label='Dismiss' className={styles.apIc} onClick={() => agentikoSpeakBackStore.dismissNotice()} title='Dismiss' type='button'>×</button>
+          >{t('app.agentiko.voice.speak.turn-off')}</button>
+          <button aria-label={t('app.agentiko.voice.speak.dismiss')} className={styles.apIc} onClick={() => agentikoSpeakBackStore.dismissNotice()} title={t('app.agentiko.voice.speak.dismiss')} type='button'>×</button>
         </div>
       ) : null}
     </>

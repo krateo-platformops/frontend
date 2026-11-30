@@ -15,6 +15,7 @@ import { Form, Input, Modal, Radio, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { ABOVE_PREVIEW_DRAWER_Z_INDEX } from '../../hooks/confirmModalProps'
+import { type AppMessageKey, t, useTranslation } from '../../i18n'
 import { dismissButtonProps } from '../DismissButton'
 
 import { seededRepoProblem } from './builderPublishClaim'
@@ -65,17 +66,17 @@ export interface PublishArtifact {
 }
 
 /** Human noun for the artifact kind (form title). Keep in sync with the kind union. */
-const KIND_NOUN: Record<PublishTargetRequest['kind'], string> = {
-  blueprint: 'blueprint',
-  controller: 'controller',
-  page: 'page',
+const KIND_NOUN: Record<PublishTargetRequest['kind'], AppMessageKey> = {
+  blueprint: 'app.agentiko.publish.noun.blueprint',
+  controller: 'app.agentiko.publish.noun.controller',
+  page: 'app.agentiko.publish.noun.page',
 }
 
 /** The write-gate blurb for the artifact kind — what a publish of THIS kind actually commits. */
-const KIND_BLURB: Record<PublishTargetRequest['kind'], string> = {
-  blueprint: 'The Helm chart tree (Chart.yaml, values.schema.json, templates/) is pushed to a branch and opened as a change request into the base branch — once merged, CI publishes it as a versioned OCI chart. Nothing merges without your review.',
-  controller: 'The controller chart (Chart.yaml, its RestDefinitions and the OpenAPI ConfigMap they read, and the CompositionDefinition that registers it) is pushed to a branch and opened as a change request into the base branch — once merged, CI publishes it as a versioned OCI chart, and registering it lets a composition install the Kinds. Nothing merges without your review.',
-  page: 'Krateo pushes the page to a branch and opens a change request into the base branch. Nothing merges without your review.',
+const KIND_BLURB: Record<PublishTargetRequest['kind'], AppMessageKey> = {
+  blueprint: 'app.agentiko.publish.blurb.blueprint',
+  controller: 'app.agentiko.publish.blurb.controller',
+  page: 'app.agentiko.publish.blurb.page',
 }
 
 /**
@@ -85,7 +86,7 @@ const KIND_BLURB: Record<PublishTargetRequest['kind'], string> = {
  */
 export const initiatorLine = (req: Pick<PublishTargetRequest, 'initiator' | 'kind'>): string | null =>
   (req.initiator === 'autopilot'
-    ? `Agentiko asked to publish this ${KIND_NOUN[req.kind]}. Nothing is written until you confirm the destination.`
+    ? t('app.agentiko.publish.initiator', { noun: t(KIND_NOUN[req.kind]) })
     : null)
 
 type PendingResolve = (target: PublishTarget | null) => void
@@ -175,6 +176,7 @@ export const resetPublishTargetForTests = (): void => {
 }
 
 export const PublishTargetFormHost = () => {
+  const { t, tRich } = useTranslation()
   const [form] = Form.useForm<PublishTarget>()
   const [pending, setPending] = useState<{ req: PublishTargetRequest; resolve: PendingResolve } | null>(null)
 
@@ -221,7 +223,7 @@ export const PublishTargetFormHost = () => {
 
   return (
     <Modal cancelButtonProps={dismissButtonProps}
-      cancelText='Cancel publish'
+      cancelText={t('app.agentiko.publish.cancel')}
       // AN IN-FLIGHT PUBLISH IS NOT DISCARDED BY AN INCIDENTAL CLICK (frontend#279).
       //
       // antd fires `onCancel` for the mask and for Escape as well as for the Cancel button, and
@@ -235,13 +237,13 @@ export const PublishTargetFormHost = () => {
       // requires saying so, via "Cancel publish".
       keyboard={false}
       maskClosable={false}
-      okText='Confirm destination'
+      okText={t('app.agentiko.publish.confirm')}
       onCancel={() => close(null)}
       onOk={() => {
         void form.validateFields().then((values) => close(values)).catch(() => { /* invalid — stay open */ })
       }}
       open={pending !== null}
-      title={`Where should this ${pending ? KIND_NOUN[pending.req.kind] : 'page'} be committed?`}
+      title={t('app.agentiko.publish.title', { noun: t(pending ? KIND_NOUN[pending.req.kind] : 'app.agentiko.publish.noun.page') })}
       // ABOVE THE PREVIEW DRAWER. This form is opened BY a publish the user started from
       // the preview, so the drawer is always up behind it. In antd 6 both surfaces default
       // to `token.zIndexPopupBase` (1000) and the drawer pins itself there explicitly, so a
@@ -257,7 +259,7 @@ export const PublishTargetFormHost = () => {
         ) : null}
         <Typography.Paragraph type='secondary'>
           {/* Name the artifact at the write gate: what a publish of THIS kind actually commits. */}
-          {pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page}
+          {t(pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page)}
         </Typography.Paragraph>
         <Typography.Paragraph data-testid='publish-repo-precondition' type='secondary'>
           {/* THIS TEXT WAS WRONG AND SENT PEOPLE TO DO WORK THE PLATFORM ALREADY DOES. It used to say
@@ -270,20 +272,20 @@ export const PublishTargetFormHost = () => {
 
               ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change
               request, "nothing merges without your review" — so the form said each of those twice. */}
-          The repository is <strong>created if it doesn&rsquo;t exist</strong>.
+          {tRich('app.agentiko.publish.repo-precondition', { emphasis: <strong>{t('app.agentiko.publish.created-if-missing')}</strong> })}
         </Typography.Paragraph>
         <Form form={form} layout='vertical'>
-          <Form.Item label='Repository owner' name='owner' rules={[{ message: 'the owner/org (or GitLab group) is required', required: true }]}>
-            <Input placeholder='krateo-blueprints' />
+          <Form.Item label={t('app.agentiko.publish.owner.label')} name='owner' rules={[{ message: t('app.agentiko.publish.owner.required'), required: true }]}>
+            <Input placeholder={t('app.agentiko.publish.owner.placeholder')} />
           </Form.Item>
           <Form.Item
             extra={pending?.req.requiredRepo
-              ? `Named for this ${KIND_NOUN[pending.req.kind]}: the repository is seeded with a release workflow for exactly one chart.`
+              ? t('app.agentiko.publish.repo.named-for', { noun: t(KIND_NOUN[pending.req.kind]) })
               : undefined}
-            label='Repository'
+            label={t('app.agentiko.publish.repo.label')}
             name='repo'
             rules={[
-              { message: 'the repository is required', required: true },
+              { message: t('app.agentiko.publish.repo.required'), required: true },
               {
                 validator: (_rule, value) => {
                   const problem = repositoryProblem(pending?.req, value)
@@ -292,25 +294,25 @@ export const PublishTargetFormHost = () => {
               },
             ]}
           >
-            <Input placeholder='portal' />
+            <Input placeholder={t('app.agentiko.publish.repo.placeholder')} />
           </Form.Item>
-          <Form.Item label='Base branch (the change-request target)' name='base' rules={[{ message: 'the base branch is required', required: true }]}>
-            <Input placeholder='main' />
+          <Form.Item label={t('app.agentiko.publish.base.label')} name='base' rules={[{ message: t('app.agentiko.publish.base.required'), required: true }]}>
+            <Input placeholder={t('app.agentiko.publish.base.placeholder')} />
           </Form.Item>
           {/* Only meaningful when the repository does not exist yet — an existing one keeps its
               visibility, because a create call cannot change one. Said in the help text rather
               than by disabling the control: whether the repo exists is not known here, and a
               disabled control with no explanation is worse than an honest caveat. */}
           <Form.Item
-            extra='Only applies if the repository is created now. A private one publishes a chart nobody outside the org can install — a package inherits its repository&rsquo;s visibility and cannot be changed afterwards.'
-            label='Repository visibility'
+            extra={t('app.agentiko.publish.visibility.extra')}
+            label={t('app.agentiko.publish.visibility.label')}
             name='visibility'
           >
             <Radio.Group
               optionType='button'
               options={[
-                { label: 'Public — anyone can install it', value: 'public' },
-                { label: 'Private — internal only', value: 'private' },
+                { label: t('app.agentiko.publish.visibility.public'), value: 'public' },
+                { label: t('app.agentiko.publish.visibility.private'), value: 'private' },
               ]}
             />
           </Form.Item>

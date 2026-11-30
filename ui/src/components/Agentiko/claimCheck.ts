@@ -36,6 +36,8 @@
  * Pure: no React, no I/O. The provider collects the turn's actions; the rail renders the notice;
  * `claimTelemetry.ts` makes it countable.
  */
+import { type AppMessageKey, t } from '../../i18n'
+
 import type { AgentikoActionChip, EvidenceEntry } from './types'
 
 /**
@@ -430,31 +432,31 @@ export const attemptOf = (proposal: { verb: string; restAction?: unknown; omit?:
     return undefined
   }
   if (proposal.omit === true) {
-    return typeof proposal.kind === 'string' ? `left ${proposal.restAction} out of ${proposal.kind}` : undefined
+    return typeof proposal.kind === 'string' ? t('app.agentiko.claim.attempt.left-out', { action: proposal.restAction, kind: proposal.kind }) : undefined
   }
   const method = typeof proposal.method === 'string' ? proposal.method.trim().toUpperCase() : ''
   const path = typeof proposal.path === 'string' ? proposal.path.trim() : ''
-  return method && path ? `mapped ${proposal.restAction} → ${method} ${path}` : undefined
+  return method && path ? t('app.agentiko.claim.attempt.mapped', { action: proposal.restAction, method, path }) : undefined
 }
 
 /** A denial string from the publish compile path — a cancelled destination form is the person's decision. */
 export const denialOutcome = (denial: string): ActionOutcome => (/\bcancel/i.test(denial) ? 'declined' : 'refused')
 
 /** Per family: what the reply said it did, and the truth for each way it can be unbacked. */
-const COPY: Record<ClaimFamily, { said: string; missing: string; unsuccessful: string; declined: string }> = {
-  apply: { declined: 'the change was not confirmed, so nothing was applied', missing: 'no change was applied', said: 'applied this change', unsuccessful: 'the change did not go through' },
-  chart: { declined: 'no chart file was changed', missing: 'no chart file was changed', said: 'edited the chart', unsuccessful: 'the file edit was refused' },
-  compose: { declined: 'the draft was not changed', missing: 'the draft was not changed', said: 'changed the page draft', unsuccessful: 'the draft edit was refused' },
-  controller: { declined: 'the controller draft was not changed', missing: 'the controller draft was not changed', said: 'changed the controller draft', unsuccessful: 'the portal refused the edit' },
-  preview: { declined: 'no preview was produced', missing: 'no preview was produced', said: 'previewed this', unsuccessful: 'the preview did not succeed' },
-  publish: { declined: 'the publish was not confirmed, so nothing was published', missing: 'nothing was published', said: 'published this', unsuccessful: 'the publish did not go through' },
+const COPY: Record<ClaimFamily, { said: AppMessageKey; missing: AppMessageKey; unsuccessful: AppMessageKey; declined: AppMessageKey }> = {
+  apply: { declined: 'app.agentiko.claim.apply.declined', missing: 'app.agentiko.claim.apply.missing', said: 'app.agentiko.claim.apply.said', unsuccessful: 'app.agentiko.claim.apply.unsuccessful' },
+  chart: { declined: 'app.agentiko.claim.chart.declined', missing: 'app.agentiko.claim.chart.missing', said: 'app.agentiko.claim.chart.said', unsuccessful: 'app.agentiko.claim.chart.unsuccessful' },
+  compose: { declined: 'app.agentiko.claim.compose.declined', missing: 'app.agentiko.claim.compose.missing', said: 'app.agentiko.claim.compose.said', unsuccessful: 'app.agentiko.claim.compose.unsuccessful' },
+  controller: { declined: 'app.agentiko.claim.controller.declined', missing: 'app.agentiko.claim.controller.missing', said: 'app.agentiko.claim.controller.said', unsuccessful: 'app.agentiko.claim.controller.unsuccessful' },
+  preview: { declined: 'app.agentiko.claim.preview.declined', missing: 'app.agentiko.claim.preview.missing', said: 'app.agentiko.claim.preview.said', unsuccessful: 'app.agentiko.claim.preview.unsuccessful' },
+  publish: { declined: 'app.agentiko.claim.publish.declined', missing: 'app.agentiko.claim.publish.missing', said: 'app.agentiko.claim.publish.said', unsuccessful: 'app.agentiko.claim.publish.unsuccessful' },
 }
 
 /** The notice line under the reply. Says what was claimed and what is true — never more. */
 export const claimNotice = (claim: UnbackedClaim): string => {
   const copy = COPY[claim.family]
   if (claim.outcome === 'refused' && claim.reason) {
-    return `The reply says it ${claim.attempt ?? copy.said}, but the portal refused it: ${claim.reason}.`
+    return t('app.agentiko.claim.refused', { reason: claim.reason, said: claim.attempt ?? t(copy.said) })
   }
   let truth = copy.unsuccessful
   if (claim.outcome === 'missing') {
@@ -462,7 +464,7 @@ export const claimNotice = (claim: UnbackedClaim): string => {
   } else if (claim.outcome === 'declined') {
     truth = copy.declined
   }
-  return `Agentiko said it ${copy.said}, but ${truth}.`
+  return t('app.agentiko.claim.unbacked', { said: t(copy.said), truth: t(truth) })
 }
 
 /** Only a claim with NOTHING behind it is worth re-asking; a refused or declined action has its answer. */

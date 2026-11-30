@@ -18,6 +18,7 @@
  */
 import { builderOf } from '../../builders/builderRegistry'
 import { draftKindOf } from '../../builders/draftKinds'
+import { t } from '../../i18n'
 import { formatClock, formatDate } from '../../utils/dateFormat'
 import { getAccessToken } from '../../utils/getAccessToken'
 
@@ -54,7 +55,7 @@ export type RecordRead =
   | { ok: true; record: DraftRecordBody }
   | { ok: false; message: string }
 
-export const RESUME_NOT_CONFIGURED = 'Drafts cannot be resumed here — this portal has no preview sandbox configured, so there is nowhere a draft could have been saved.'
+export const RESUME_NOT_CONFIGURED = t('app.agentiko.draft-resume.not-configured')
 
 /** The logged-in session's Bearer. Best-effort — no token (or no storage in tests) is no header. */
 const authHeader = (): Record<string, string> => {
@@ -78,7 +79,7 @@ export const readDraftRecordByName = async (
     return { message: RESUME_NOT_CONFIGURED, ok: false }
   }
   if (!isDraftRecordName(name)) {
-    return { message: `"${String(name)}" is not the name of a draft.`, ok: false }
+    return { message: t('app.agentiko.draft-resume.not-a-name', { name: String(name) }), ok: false }
   }
   try {
     const url = new URL(`${snowplowBaseUrl.replace(/\/+$/, '')}/call`)
@@ -88,20 +89,20 @@ export const readDraftRecordByName = async (
     url.searchParams.set('namespace', sandboxNamespace)
     const response = await fetch(url.toString(), { headers: { ...authHeader() } })
     if (response.status === 404) {
-      return { message: `The draft ${name} is not in your drafts any more — it was discarded, or it was never saved.`, ok: false }
+      return { message: t('app.agentiko.draft-resume.gone', { name }), ok: false }
     }
     if (response.status === 403) {
-      return { message: `You are not allowed to read the draft ${name} — your role does not grant reading drafts in the preview sandbox.`, ok: false }
+      return { message: t('app.agentiko.draft-resume.forbidden', { name }), ok: false }
     }
     if (!response.ok) {
-      return { message: `The draft ${name} could not be read — snowplow answered ${response.status}.`, ok: false }
+      return { message: t('app.agentiko.draft-resume.read-failed', { name, status: response.status }), ok: false }
     }
     const record = readDraftRecord(await response.json().catch(() => null))
     return record
       ? { ok: true, record }
-      : { message: `The draft ${name} cannot be restored — its record is damaged, or was written by a newer version of the portal.`, ok: false }
+      : { message: t('app.agentiko.draft-resume.damaged', { name }), ok: false }
   } catch (error) {
-    return { message: `Could not reach snowplow to read the draft ${name} — ${error instanceof Error ? error.message : String(error)}.`, ok: false }
+    return { message: t('app.agentiko.draft-resume.unreachable', { name, reason: error instanceof Error ? error.message : String(error) }), ok: false }
   }
 }
 
@@ -114,7 +115,7 @@ export const readDraftRecordByName = async (
  */
 export const wrongBuilderMessage = (record: Pick<DraftRecordBody, 'kind' | 'name'>): string => {
   const builder = builderOf(record.kind)
-  return `${record.name} is ${draftKindOf(record.kind).nouns.artifact} draft — resume it from the ${builder.label}, at ${builder.route}.`
+  return t('app.agentiko.draft-resume.wrong-builder', { artifact: draftKindOf(record.kind).nouns.artifact, builder: builder.label, name: record.name, route: builder.route })
 }
 
 /**
@@ -126,14 +127,14 @@ export const wrongBuilderMessage = (record: Pick<DraftRecordBody, 'kind' | 'name
 export const savedWhen = (iso: string, now: Date = new Date()): string => {
   const saved = new Date(iso)
   if (Number.isNaN(saved.getTime())) {
-    return 'at an unknown time'
+    return t('app.agentiko.draft-resume.when.unknown')
   }
   const at = formatClock(saved)
   const day = (date: Date): number => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
   const days = Math.round((day(now) - day(saved)) / 86_400_000)
-  if (days === 0) { return `today at ${at}` }
-  if (days === 1) { return `yesterday at ${at}` }
-  return `on ${formatDate(saved, { now: now.getTime() })} at ${at}`
+  if (days === 0) { return t('app.agentiko.draft-resume.when.today', { time: at }) }
+  if (days === 1) { return t('app.agentiko.draft-resume.when.yesterday', { time: at }) }
+  return t('app.agentiko.draft-resume.when.on', { date: formatDate(saved, { now: now.getTime() }), time: at })
 }
 
 /** What the restored banner says (screen 3), from what the provider answered. */
@@ -141,19 +142,19 @@ export const restoredBannerCopy = (
   resumed: { kind: DraftKind; updatedAt: string; previewed: boolean; everPreviewed: boolean; relinked: boolean },
   now?: Date,
 ): { title: string; body: string } => {
-  const sentences = [`The ${draftKindOf(resumed.kind).nouns.short} is exactly as you left it, and Undo starts here.`]
+  const sentences = [t('app.agentiko.draft-resume.banner.as-left', { noun: draftKindOf(resumed.kind).nouns.short })]
   if (!resumed.previewed) {
     sentences.push(resumed.everPreviewed
-      ? 'It changed after its last Preview, so preview it again before publishing.'
-      : 'It has not been previewed yet, so preview it before publishing.')
+      ? t('app.agentiko.draft-resume.banner.changed')
+      : t('app.agentiko.draft-resume.banner.not-previewed'))
   }
   // Only when a conversation was actually found and switched to: a sentence about a thread that no
   // longer exists would send the person looking for it.
   if (resumed.relinked) {
-    sentences.push('Agentiko\'s thread is re-linked.')
+    sentences.push(t('app.agentiko.draft-resume.banner.relinked'))
   }
-  return { body: sentences.join(' '), title: `Restored from your drafts — last saved ${savedWhen(resumed.updatedAt, now)}.` }
+  return { body: sentences.join(' '), title: t('app.agentiko.draft-resume.banner.title', { when: savedWhen(resumed.updatedAt, now) }) }
 }
 
 /** "ready to publish" or "Preview needed" — one row of the replace prompt's summary (screen 4). */
-export const readiness = (previewed: boolean): string => (previewed ? 'ready to publish' : 'Preview needed')
+export const readiness = (previewed: boolean): string => (previewed ? t('app.agentiko.draft-resume.ready') : t('app.agentiko.draft-resume.preview-needed'))

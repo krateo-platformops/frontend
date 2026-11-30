@@ -20,6 +20,7 @@ import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPoin
 import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
 import { agentikoConfig } from '../../context/agentikoConfig'
 import { useConfigContext } from '../../context/ConfigContext'
+import { type AppMessageKey, useTranslation } from '../../i18n'
 import { inertOutside } from '../../utils/focus'
 
 import AgentikoBrandScope from './AgentikoBrandScope'
@@ -28,7 +29,6 @@ import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoRail.module.css'
 import AgentikoTour from './AgentikoTour'
 import { agentikoComposerDraftStore } from './composerDraftStore'
-import { AGENTIKO_CHECKING, AGENTIKO_UNAVAILABLE } from './copy'
 import { useRailFocusTrap } from './focusTrap'
 import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, EyeIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
 import { looksLikeOpenApiDocument } from './oasAttachment'
@@ -50,13 +50,14 @@ import { escapeInterruptsVoice, useVoiceWiring } from './voiceWiring'
 // has an obvious first move instead of a blank box. These are universal conversation openers —
 // the model answers each grounded on the live page context. Deliberately generic (not data), so
 // they're valid on any route; per-turn suggestions (from the model) take over after the first reply.
-const STARTER_PROMPTS = [
-  'Show me around',
-  'How do I create my first resource?',
-  "What's on this page?",
+const STARTER_PROMPTS: AppMessageKey[] = [
+  'app.agentiko.rail.starter.tour',
+  'app.agentiko.rail.starter.first-resource',
+  'app.agentiko.rail.starter.this-page',
 ]
 
 const AgentikoRail = () => {
+  const { t, tRich } = useTranslation()
   const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
   // The run timeline's stall state: stop the turn and send its question again.
   const askAgain = useAskAgain({ send, stop, streaming })
@@ -359,53 +360,53 @@ const AgentikoRail = () => {
       ) : null}
       <div className={styles.apRailInner}>
         <div className={styles.apHead}>
-          <span className={styles.apTitle}><AgentikoMark className={styles.apSpark} gradient size={20} />Agentiko</span>
+          <span className={styles.apTitle}><AgentikoMark className={styles.apSpark} gradient size={20} />{t('app.agentiko.brand.name')}</span>
           {/* AGENTIKO_RAIL_BADGE: the install's label for this rail replaces the live pill. */}
           {railBadge ? (
             <Tag className={styles.apBadge} title={railBadge}>{railBadge}</Tag>
           ) : (
             // On a narrow header the word is visually hidden and the pill shows its dot alone
             // (.apLiveWord); the word stays its text, so the title repeats it for the eye.
-            <span className={`${styles.apLive} ${streaming ? '' : styles.idle}`} title={streaming ? 'streaming' : 'live'}>
-              <span className={styles.apLiveDot} /><span className={styles.apLiveWord}>{streaming ? 'streaming' : 'live'}</span>
+            <span className={`${styles.apLive} ${streaming ? '' : styles.idle}`} title={streaming ? t('app.agentiko.rail.streaming') : t('app.agentiko.rail.live')}>
+              <span className={styles.apLiveDot} /><span className={styles.apLiveWord}>{streaming ? t('app.agentiko.rail.streaming') : t('app.agentiko.rail.live')}</span>
             </span>
           )}
           <span className={styles.apSpacer} />
           <button
-            aria-label='Conversation history'
+            aria-label={t('app.agentiko.rail.history')}
             aria-pressed={historyOpen}
             className={`${styles.apIc} ${historyOpen ? styles.apIcActive : ''}`}
             data-testid='agentiko-history-toggle'
             onClick={() => setHistoryOpen((prev) => !prev)}
-            title='Conversation history'
+            title={t('app.agentiko.rail.history')}
             type='button'
           >
             <HistoryIcon />
           </button>
-          <button aria-label='New thread' className={styles.apIc} onClick={newThread} title='New thread' type='button'>
+          <button aria-label={t('app.agentiko.rail.new-thread')} className={styles.apIc} onClick={newThread} title={t('app.agentiko.rail.new-thread')} type='button'>
             <PlusIcon />
           </button>
           <SpeakBackToggle />
           {/* On a phone the rail is always full width, so there is nothing to toggle. */}
           {phone ? null : (
             <button
-              aria-label={fullWidth ? 'Restore width' : 'Expand to full width'}
+              aria-label={fullWidth ? t('app.agentiko.rail.restore-width') : t('app.agentiko.rail.expand-width')}
               aria-pressed={fullWidth}
               className={`${styles.apIc} ${fullWidth ? styles.apIcActive : ''}`}
               data-testid='agentiko-fullwidth-toggle'
               onClick={() => setFullWidth((prev) => !prev)}
-              title={fullWidth ? 'Restore width' : 'Expand to full width'}
+              title={fullWidth ? t('app.agentiko.rail.restore-width') : t('app.agentiko.rail.expand-width')}
               type='button'
             >
               {fullWidth ? <ShrinkIcon /> : <ExpandIcon />}
             </button>
           )}
           {sheet ? (
-            <button aria-label='Close Agentiko' className={styles.apIc} onClick={collapse} title='Close Agentiko' type='button'>
+            <button aria-label={t('app.agentiko.rail.close')} className={styles.apIc} onClick={collapse} title={t('app.agentiko.rail.close')} type='button'>
               <CloseIcon />
             </button>
           ) : (
-            <button aria-label='Collapse rail' className={styles.apIc} onClick={collapse} title='Collapse rail' type='button'>
+            <button aria-label={t('app.agentiko.rail.collapse')} className={styles.apIc} onClick={collapse} title={t('app.agentiko.rail.collapse')} type='button'>
               <CollapseIcon />
             </button>
           )}
@@ -419,15 +420,15 @@ const AgentikoRail = () => {
             <div className={styles.apBody} onScroll={onBodyScroll} ref={bodyRef}>
               {restored ? (
                 <div className={styles.apRestored} data-testid='agentiko-restored-hint'>
-                  Viewing a past conversation. You can read it here; sending a new message continues in a fresh session.
+                  {t('app.agentiko.rail.restored')}
                 </div>
               ) : null}
               {context ? (
                 <div className={styles.apCtx}>
                   <EyeIcon className={styles.apCtxIcon} />
-                  seeing&nbsp;·&nbsp;<b>{context.focus}</b>&nbsp;· {context.widgets.length} widgets
-                  {ctxStatus ? <>&nbsp;· {ctxStatus}</> : null}
-                  {context.identity?.username ? <>&nbsp;· {context.identity.username}</> : null}
+                  {tRich('app.agentiko.rail.context.seeing', { focus: <b>{context.focus}</b>, widgets: context.widgets.length })}
+                  {ctxStatus ? t('app.agentiko.rail.context.item', { value: ctxStatus }) : null}
+                  {context.identity?.username ? t('app.agentiko.rail.context.item', { value: context.identity.username }) : null}
                 </div>
               ) : null}
 
@@ -436,13 +437,12 @@ const AgentikoRail = () => {
                   {/* Agentiko's mascot, the gecko (the agent's surfaces, see AgentikoBrandScope).
                       Decorative: the title below already says what this state is. */}
                   <img alt='' className={styles.apMascot} decoding='async' height={120} src={gekoThinking} width={101} />
-                  <div className={styles.apEmptyTitle}>Ask Agentiko</div>
-                  It can see what&apos;s on your screen and answer questions about your
-                  compositions, blueprints, and platform — grounded on the live page.
+                  <div className={styles.apEmptyTitle}>{t('app.agentiko.rail.empty.title')}</div>
+                  {t('app.agentiko.rail.empty.text')}
                   <div className={styles.apSuggest}>
                     {STARTER_PROMPTS.map((prompt, index) => (
-                      <button className={styles.apSg} disabled={!reachable} key={`starter-${index}`} onClick={() => send(prompt)} type='button'>
-                        {prompt}
+                      <button className={styles.apSg} disabled={!reachable} key={`starter-${index}`} onClick={() => send(t(prompt))} type='button'>
+                        {t(prompt)}
                       </button>
                     ))}
                   </div>
@@ -478,19 +478,19 @@ const AgentikoRail = () => {
                   than an explanation, so the rail says it in text. Same sentence as the
                   toggle, from one constant. */}
               {reachable ? null : (
-                <div className={styles.apNote} data-testid='agentiko-unavailable'>{checking ? AGENTIKO_CHECKING : AGENTIKO_UNAVAILABLE}</div>
+                <div className={styles.apNote} data-testid='agentiko-unavailable'>{checking ? t('app.agentiko.availability.checking') : t('app.agentiko.availability.unavailable')}</div>
               )}
               {oasAttachment ? (
                 <div className={styles.apOas} data-testid='agentiko-oas-attachment'>
-                  <span>OpenAPI attached · {Math.max(1, Math.ceil(oasAttachment.bytes / 1024))} KiB — held in the portal, substituted at publish</span>
+                  <span>{t('app.agentiko.rail.oas.attached', { kib: Math.max(1, Math.ceil(oasAttachment.bytes / 1024)) })}</span>
                   <button
-                    aria-label='Remove the OpenAPI attachment'
+                    aria-label={t('app.agentiko.rail.oas.remove')}
                     className={styles.apIc}
                     onClick={() => {
                       clearOasAttachment()
                       setOasError(null)
                     }}
-                    title='Remove the OpenAPI attachment'
+                    title={t('app.agentiko.rail.oas.remove')}
                     type='button'
                   >×</button>
                 </div>
@@ -513,27 +513,27 @@ const AgentikoRail = () => {
                   }}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
-                  placeholder='Ask Agentiko to do something…'
+                  placeholder={t('app.agentiko.rail.chat-input.placeholder')}
                   ref={textareaRef}
                   rows={1}
                   value={draft}
                 />
                 <VoiceButton />
                 {streaming ? (
-                  <button aria-label='Stop' className={styles.apSend} onClick={stop} title='Stop generating' type='button'>
+                  <button aria-label={t('app.agentiko.rail.chat-input.stop')} className={styles.apSend} onClick={stop} title={t('app.agentiko.rail.chat-input.stop-title')} type='button'>
                     <StopIcon />
                   </button>
                 ) : (
                   // FR 25: Send is held while a transcription is in flight — the words that
                   // are about to arrive belong in the question being sent.
-                  <button aria-busy={voiceBusy} aria-label='Send' className={styles.apSend} disabled={!reachable || !draft.trim() || voiceBusy} onClick={submit} type='button'>
+                  <button aria-busy={voiceBusy} aria-label={t('app.agentiko.rail.chat-input.send')} className={styles.apSend} disabled={!reachable || !draft.trim() || voiceBusy} onClick={submit} type='button'>
                     <SendIcon />
                   </button>
                 )}
               </div>
               <div className={styles.apNote}>
                 <LinkIcon className={styles.apNoteIcon} />
-                Agentiko drives the portal — it never bypasses the UI.{railLayout === 'dock' ? ' Docked & collapsible, not an overlay.' : null}
+                {t('app.agentiko.rail.chat-input.note', { docked: railLayout === 'dock' ? 'yes' : 'no' })}
               </div>
             </div>
           </div>

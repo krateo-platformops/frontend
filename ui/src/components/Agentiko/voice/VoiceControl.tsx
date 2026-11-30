@@ -31,13 +31,13 @@
 import { Tooltip } from 'antd'
 import { useSyncExternalStore } from 'react'
 
+import { t, useTranslation } from '../../../i18n'
 import styles from '../AgentikoRail.module.css'
 import { MicIcon, MicOffIcon, SpinnerIcon } from '../icons'
 
 import type { VoiceCapability } from './capability'
 import { VOICE_UNAVAILABLE_COPY } from './capability'
 import type { MicrophonePermission } from './permission'
-import { MICROPHONE_BLOCKED_HINT } from './permission'
 import { MAX_RECORDING_MS } from './recorder'
 import { agentikoVoiceStore } from './voiceStore'
 
@@ -56,8 +56,8 @@ export interface VoiceDisabledCopy {
 }
 
 const BLOCKED_COPY: VoiceDisabledCopy = Object.freeze({
-  hint: MICROPHONE_BLOCKED_HINT,
-  label: 'Dictate — microphone blocked',
+  get hint() { return t('app.agentiko.voice.permission.blocked-hint') },
+  get label() { return t('app.agentiko.voice.blocked-label') },
 })
 
 /**
@@ -96,11 +96,12 @@ const mmss = (elapsedMs: number): string => {
  * currently has (FR 30).
  */
 export const VoiceButton = () => {
+  const { t } = useTranslation()
   const { capability, permission, phase } = useVoice()
   const disabled = voiceDisabledCopy(capability, permission)
   const listening = phase === 'listening'
   const busy = phase === 'transcribing'
-  const label = disabled?.label ?? (listening ? 'Stop dictating' : 'Dictate')
+  const label = disabled?.label ?? (listening ? t('app.agentiko.voice.stop-dictating') : t('app.agentiko.voice.dictate'))
   const className = [
     styles.apVoice,
     listening ? styles.listening : '',
@@ -160,9 +161,9 @@ export const VoiceButton = () => {
 /** The pill's word. "Still transcribing…" only after five seconds (FR 25). */
 const phasePill = (listening: boolean, slow: boolean): string => {
   if (listening) {
-    return 'listening'
+    return t('app.agentiko.voice.pill.listening')
   }
-  return slow ? 'still transcribing…' : 'transcribing'
+  return slow ? t('app.agentiko.voice.pill.slow') : t('app.agentiko.voice.pill.transcribing')
 }
 
 /**
@@ -174,6 +175,7 @@ const phasePill = (listening: boolean, slow: boolean): string => {
  * what a silent failure and a successful one have in common.
  */
 export const VoiceStatus = () => {
+  const { t } = useTranslation()
   const { capability, elapsedMs, error, info, level, phase, slow } = useVoice()
   if (!capability.available) {
     return null
@@ -203,7 +205,7 @@ export const VoiceStatus = () => {
             data-testid='agentiko-voice-cancel'
             onClick={() => agentikoVoiceStore.cancel()}
             type='button'
-          >Cancel</button>
+          >{t('app.common.action.cancel')}</button>
         </div>
       ) : null}
       {info ? <div className={styles.apVoiceInfo} data-testid='agentiko-voice-info'>{info}</div> : null}

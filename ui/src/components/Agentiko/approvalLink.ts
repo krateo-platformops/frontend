@@ -20,6 +20,8 @@
  * another agent owns, so an approve sent to the wrong one could never land. `agent_id` is stored in
  * kagent's Python-identifier form (`krateo_system__NS__agentiko`, utils.ConvertToPythonIdentifier).
  */
+import { t } from '../../i18n'
+
 import { parseApprovalPause, type ApprovalPause } from './approval'
 
 /** The query parameter. Consumed once and stripped, like `?ask=`. */
@@ -111,18 +113,18 @@ export const loadLinkedApproval = async (
 }
 
 /** The note the approval card hangs on, so the reader knows where the decision came from. */
-export const LINKED_APPROVAL_NOTE = 'A task you started from your own agent is waiting for your decision.'
+export const LINKED_APPROVAL_NOTE = t('app.agentiko.approval-link.waiting')
 
 /** What the rail says when a link opens no decision: every outcome is said, never silently dropped. */
 export const linkedApprovalNotice = (result: Exclude<LinkedApproval, { kind: 'paused' }>): string => {
   switch (result.kind) {
     case 'nothing-pending':
-      return 'Nothing is waiting for a decision in this conversation any more: the task was already decided, or it has finished.'
+      return t('app.agentiko.approval-link.nothing-pending')
     case 'not-found':
-      return "This approval link doesn't open a conversation of yours. It may belong to someone else, or it was removed."
+      return t('app.agentiko.approval-link.not-found')
     case 'other-agent':
-      return `This approval belongs to ${result.agent}, not to Agentiko in this portal.`
+      return t('app.agentiko.approval-link.other-agent', { agent: result.agent })
     default:
-      return `Couldn't load this approval${result.status ? ` (HTTP ${result.status})` : ''}. Open the link again in a moment.`
+      return t('app.agentiko.approval-link.load-failed', { hasStatus: result.status ? 'yes' : 'no', status: result.status ?? 0 })
   }
 }

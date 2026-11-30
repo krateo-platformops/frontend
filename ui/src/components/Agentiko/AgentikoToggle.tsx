@@ -14,9 +14,10 @@
 
 import { Grid, Tooltip } from 'antd'
 
+import { useTranslation } from '../../i18n'
+
 import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoToggle.module.css'
-import { AGENTIKO_CHECKING, AGENTIKO_UNAVAILABLE } from './copy'
 import { AgentikoMark, LockIcon } from './icons'
 import { railOpenerRef } from './railFocus'
 
@@ -28,11 +29,12 @@ const shortcutHint = isMac ? '⌘G' : 'Ctrl G'
 const AgentikoToggle = () => {
   const { checking, licensed, open, reachable, streaming, toggle } = useAgentiko()
   const compact = Grid.useBreakpoint().sm === false
+  const { t } = useTranslation()
 
   if (!licensed) {
     return (
       <button
-        aria-label='Agentiko — locked, opens the licence panel'
+        aria-label={t('app.agentiko.toggle.locked-aria')}
         aria-pressed={open}
         className={`${styles.apToggle} ${styles.locked} ${open ? styles.active : ''}`}
         data-testid='agentiko-toggle-locked'
@@ -41,7 +43,7 @@ const AgentikoToggle = () => {
         type='button'
       >
         <LockIcon size={13} />
-        Agentiko
+        {t('app.agentiko.brand.name')}
       </button>
     )
   }
@@ -58,7 +60,7 @@ const AgentikoToggle = () => {
       type='button'
     >
       <AgentikoMark size={15} />
-      Agentiko
+      {t('app.agentiko.brand.name')}
       {/* A8: the one permanently-visible entry point could not show that a turn was in flight —
           the in-rail caret did it correctly, with three separate comments guarding the token, and
           the toggle never consumed `streaming` at all. So a user who collapsed the rail mid-answer
@@ -86,7 +88,7 @@ const AgentikoToggle = () => {
 
   // A disabled <button> swallows pointer events, so wrap it in a span the Tooltip can hover over.
   return (
-    <Tooltip title={checking ? AGENTIKO_CHECKING : AGENTIKO_UNAVAILABLE}>
+    <Tooltip title={checking ? t('app.agentiko.availability.checking') : t('app.agentiko.availability.unavailable')}>
       <span className={styles.disabledWrap}>{button}</span>
     </Tooltip>
   )
