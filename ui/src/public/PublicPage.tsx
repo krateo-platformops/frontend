@@ -36,6 +36,7 @@ import { PublicPageNotShared, PublicPageUnavailable, PublicServingOff } from '..
 import { useConfigContext } from '../context/ConfigContext'
 import { PageRootProvider } from '../context/PageRootContext'
 import { WidgetScopeProvider } from '../context/WidgetScopeContext'
+import { t } from '../i18n'
 import { WidgetTransportProvider } from '../transport/widgetTransport'
 import { getResourceEndpoint } from '../utils/utils'
 import Drawer from '../widgets/Drawer'
@@ -128,7 +129,7 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
 }
 
 /** What a short address says when the config names no public-pages namespace. */
-export const NO_PUBLIC_NAMESPACE = "This installation has no namespace set for public pages (PUBLIC_NAMESPACE), so a short address like this one can't open one."
+export const NO_PUBLIC_NAMESPACE = t('app.common.public.no-namespace')
 
 /**
  * The route element: the address → the page root, one PublicPage per address.

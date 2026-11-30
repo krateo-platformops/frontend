@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { App, Button, Dropdown, Space } from 'antd'
 
 import { useHandleAction } from '../../hooks/useHandleActions'
+import { useTranslation } from '../../i18n'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 
 /**
@@ -59,6 +60,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
   // `App.useApp()`, not `antd/es/app/useApp`: the same hook in the app's bundle, and the one that
   // reads the `<App>` a test renders (the `es` path resolves to a second copy of its context there).
   const { notification } = App.useApp()
+  const { t } = useTranslation()
   const { handleAction } = useHandleAction()
 
   return async (actionId: string, row: unknown) => {
@@ -66,8 +68,8 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
     const action = allActions.find((candidate) => candidate.id === actionId)
     if (!action) {
       notification.error({
-        description: `The ${noun} does not define an action (ID: ${actionId})`,
-        message: 'Error while executing the action',
+        description: t('app.common.row-actions.no-action', { actionId, noun: noun === 'list' ? t('app.common.row-actions.noun-list') : t('app.common.row-actions.noun-table') }),
+        message: t('app.common.row-actions.error'),
         placement: 'bottomLeft',
       })
       return
@@ -92,6 +94,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   rowActions: RowAction[]
   size?: 'small' | 'middle'
 }) => {
+  const { t } = useTranslation()
   if (!rowActions.length) { return null }
 
   if (display === 'buttons') {
@@ -134,7 +137,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
       trigger={['click']}
     >
       <Button
-        aria-label='Row actions'
+        aria-label={t('app.common.row-actions.aria')}
         icon={<FontAwesomeIcon icon={'fa-ellipsis-vertical' as IconProp} />}
         onClick={(event) => { event.stopPropagation() }}
         size='small'

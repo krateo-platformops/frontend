@@ -1,6 +1,8 @@
 import { Button, Result, Typography } from 'antd'
 import { Link } from 'react-router'
 
+import { type AppMessageKey, useTranslation } from '../../i18n'
+
 import styles from './NavigationUnavailable.module.css'
 import type { RouteSourceFailure } from './routeSource'
 
@@ -19,40 +21,41 @@ import type { RouteSourceFailure } from './routeSource'
  * progress. Profile and Sign out are static routes that never depended on the menu, so every state
  * offers them as the way out.
  */
-const COPY: Record<RouteSourceFailure['kind'], { title: string; body: string; action?: string; busy?: string; status: 'info' | 'error' }> = {
+const COPY: Record<RouteSourceFailure['kind'], { title: AppMessageKey; body: AppMessageKey; action?: AppMessageKey; busy?: AppMessageKey; status: 'info' | 'error' }> = {
   dependency: {
-    action: 'Check again',
-    body: "Pages open through the sidebar navigation, so this page can't open until it loads. Something the navigation needs is not available on this cluster:",
-    busy: 'Checking…',
+    action: 'app.shell.navigation-unavailable.dependency.action',
+    body: 'app.shell.navigation-unavailable.dependency.body',
+    busy: 'app.shell.navigation-unavailable.dependency.busy',
     status: 'info',
-    title: 'The navigation could not load',
+    title: 'app.shell.navigation-unavailable.dependency.title',
   },
   error: {
-    action: 'Retry',
-    body: "Pages open through the sidebar navigation, so this page can't open until it loads. The server answered with an error; trying again may work.",
-    busy: 'Retrying…',
+    action: 'app.common.action.retry',
+    body: 'app.shell.navigation-unavailable.error.body',
+    busy: 'app.shell.navigation-unavailable.retrying',
     status: 'error',
-    title: 'The navigation failed to load',
+    title: 'app.shell.navigation-unavailable.error.title',
   },
   forbidden: {
-    body: "Pages open through the sidebar navigation, and your account may not read it. Ask an administrator for access to the portal's navigation.",
+    body: 'app.shell.navigation-unavailable.forbidden.body',
     status: 'info',
-    title: "The navigation isn't available to you",
+    title: 'app.shell.navigation-unavailable.forbidden.title',
   },
   timeout: {
-    action: 'Retry',
-    body: 'Pages open through the sidebar navigation, and the server is taking longer than expected to send it. This can happen while it warms up or under load.',
-    busy: 'Retrying…',
+    action: 'app.common.action.retry',
+    body: 'app.shell.navigation-unavailable.timeout.body',
+    busy: 'app.shell.navigation-unavailable.retrying',
     status: 'info',
-    title: 'Still waiting for the navigation',
+    title: 'app.shell.navigation-unavailable.timeout.title',
   },
 }
 
 export const NavigationUnavailable = ({ failure, onRetry, retrying }: { failure: RouteSourceFailure; onRetry: () => void; retrying: boolean }) => {
+  const { t } = useTranslation()
   const copy = COPY[failure.kind]
   // The timeout state says what happened in its body; the others show the server's own words.
   const detail = failure.kind === 'timeout' || failure.kind === 'forbidden' ? undefined : failure.detail
-  const reference = ['menus', failure.object, failure.status ? `HTTP ${failure.status}` : undefined].filter(Boolean).join(' · ')
+  const reference = ['menus', failure.object, failure.status ? t('app.shell.navigation-unavailable.http-status', { status: failure.status }) : undefined].filter(Boolean).join(' · ')
   return (
     <div className={styles.frame} data-testid={`navigation-unavailable-${failure.kind}`}>
       <Result
@@ -60,16 +63,16 @@ export const NavigationUnavailable = ({ failure, onRetry, retrying }: { failure:
           <div className={styles.actions}>
             {copy.action ? (
               <Button disabled={retrying} loading={retrying} onClick={onRetry} type='primary'>
-                {retrying ? copy.busy : copy.action}
+                {retrying && copy.busy ? t(copy.busy) : t(copy.action)}
               </Button>
             ) : null}
-            <Link to='/profile'>Profile</Link>
-            <Link to='/logout'>Sign out</Link>
+            <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link>
+            <Link to='/logout'>{t('app.shell.navigation-unavailable.sign-out')}</Link>
           </div>
         )}
         status={copy.status}
-        subTitle={copy.body}
-        title={copy.title}
+        subTitle={t(copy.body)}
+        title={t(copy.title)}
       >
         {detail ? (
           <div className={failure.kind === 'error' ? `${styles.detail} ${styles.detailError}` : styles.detail}>

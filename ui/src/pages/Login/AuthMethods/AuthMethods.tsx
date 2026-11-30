@@ -1,5 +1,6 @@
 import { Divider } from 'antd'
 
+import { useTranslation } from '../../../i18n'
 import type { AuthModeType, FormType, LoginFormAlert, LoginFormType } from '../Login.types'
 import LoginForm from '../LoginForm'
 import SocialLogin from '../SocialLogin'
@@ -34,6 +35,7 @@ const isSameStrategy = (one: AuthModeType, other: AuthModeType): boolean => one.
 const isCredentialKind = (kind: string): kind is FormType => kind === 'basic' || kind === 'ldap'
 
 const AuthMethods = ({ alert, isLoading, methods, onCredentialSubmit }: AuthMethodsProps) => {
+  const { t } = useTranslation()
   // The first credential form takes the cursor (#652); a social method before it has no field to fill.
   const firstCredentialIndex = methods.findIndex(({ kind }) => isCredentialKind(kind))
   return (
@@ -56,7 +58,7 @@ const AuthMethods = ({ alert, isLoading, methods, onCredentialSubmit }: AuthMeth
                 method={method}
                 onSubmit={(values) => { onCredentialSubmit(values, kind, method) }}
               />
-              {showDivider && <Divider plain>or</Divider>}
+              {showDivider && <Divider plain>{t('app.auth.login.or')}</Divider>}
             </div>
           )
         }

@@ -7,6 +7,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
 import useCatchError from '../../hooks/useCatchError'
+import { useTranslation } from '../../i18n'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -24,6 +25,7 @@ import { takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLo
 import StartSignInAgain from '../Login/StartSignInAgain'
 
 const Auth = () => {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { catchError } = useCatchError()
 
@@ -304,14 +306,14 @@ const Auth = () => {
            */
           extra={failure?.action === 'restart'
             ? <StartSignInAgain />
-            : <Link to='/login'>Return to the Login page</Link>}
+            : <Link to='/login'>{t('app.auth.callback.return-to-login')}</Link>}
           status={failure?.action === 'escalate' ? 'error' : 'warning'}
           /*
            * Every failure path now sets `failure` before `showError`. The generic fallback stays only
            * so the page can never render an empty subtitle if a future path forgets to.
            */
-          subTitle={failure?.text ?? 'There seems to be an authentication problem using this method'}
-          title={failure === null ? 'Authentication error' : LOGIN_FAILURE_TITLE[failure.action]}
+          subTitle={failure?.text ?? t('app.auth.callback.generic-problem')}
+          title={failure === null ? t('app.auth.login-failure.title.retype') : LOGIN_FAILURE_TITLE[failure.action]}
         />
       )
       : (
@@ -321,7 +323,7 @@ const Auth = () => {
           style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', width: '100%' }}
         >
           <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
-          <Typography.Text>Authentication in progress...</Typography.Text>
+          <Typography.Text>{t('app.auth.callback.in-progress')}</Typography.Text>
         </Space>
       )
   )

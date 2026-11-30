@@ -123,7 +123,8 @@ export const baseConfig = {
     'id-length': [
       'error',
       {
-        exceptions: ['_', 'i', 'j', 'x', 'y', 'z'],
+        // `t` is the i18n translate function (src/i18n), named `t` by every i18n library.
+        exceptions: ['_', 'i', 'j', 't', 'x', 'y', 'z'],
         min: 2,
         properties: 'never',
       },

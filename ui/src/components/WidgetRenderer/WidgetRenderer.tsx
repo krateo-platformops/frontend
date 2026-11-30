@@ -8,7 +8,7 @@ import { RenderChainProvider, inspectChain, useRenderChain } from '../../context
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
-import { useLocale } from '../../i18n'
+import { useLocale, useTranslation } from '../../i18n'
 import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
@@ -149,6 +149,7 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
   // either, so a language change re-resolves this memo without a request. The same widget object
   // comes back when it carries no key, so a widget that has not adopted keys is unchanged.
   const locale = useLocale()
+  const { t } = useTranslation()
   const resolvedWidget = useMemo(
     // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
     () => (widget ? resolveWidgetKeys(widget, `${widget.kind} @ ${widgetEndpoint}`) : widget),
@@ -265,21 +266,21 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     // Prefer the backend's OWN words when the failure response carried them; `res.statusText`
     // alone is a generic HTTP phrase that says nothing about the cause.
     const subtitle = failedToFetch
-      ? "Couldn't reach the server. It may still be starting up."
-      : detail ?? `There has been an error while fetching the widget: ${error instanceof Error ? error.message : 'unknown error'}`
+      ? t('app.common.widget-renderer.unreachable')
+      : detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
     return <WidgetError onRetry={() => { void refetch() }} subtitle={subtitle} />
   }
 
   if (!widget) {
     // P17: "widget" is our word, not the reader's. They are looking at a page that is missing
     // a piece; say that.
-    return invisible ? null : <WidgetError subtitle={'This part of the page could not be loaded'} />
+    return invisible ? null : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
   }
 
   const { code, kind, message, status } = widget
 
   if (!status) {
-    return <WidgetError subtitle={`Widget ${kind} does not have a status specification`} />
+    return <WidgetError subtitle={t('app.common.widget-renderer.no-status', { kind })} />
   }
 
   if (typeof status === 'string') {
@@ -291,7 +292,7 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
         showError(
           {
             data: { message },
-            message: `Credentials error (code: ${code})`,
+            message: t('app.common.widget-renderer.credentials-error', { code: code ?? '' }),
             status: code,
           },
           'notification',
@@ -307,19 +308,19 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
       const params = new URLSearchParams(widgetEndpoint)
 
       return (
-        <WidgetError subtitle={`There has been an error while rendering a widget with the following specification:`}>
+        <WidgetError subtitle={t('app.common.widget-renderer.spec-error')}>
           <div className={styles.content}>
             <pre className={styles.pre}>
-              <b>Name:</b> {params.get('name')}
+              <b>{t('app.common.widget-renderer.spec.name')}</b> {params.get('name')}
               {'\n'}
-              <b>Namespace:</b> {params.get('namespace')}
+              <b>{t('app.common.widget-renderer.spec.namespace')}</b> {params.get('namespace')}
               {'\n'}
-              <b>Version:</b> {params.get('apiVersion')}
+              <b>{t('app.common.widget-renderer.spec.version')}</b> {params.get('apiVersion')}
               {'\n'}
-              <b>Endpoint:</b> {widgetEndpoint}
+              <b>{t('app.common.widget-renderer.spec.endpoint')}</b> {widgetEndpoint}
               {'\n'}
               {'\n'}
-              <b>Widget:</b> {JSON.stringify(widget, null, 2)}
+              <b>{t('app.common.widget-renderer.spec.widget')}</b> {JSON.stringify(widget, null, 2)}
               {'\n'}
             </pre>
           </div>
@@ -327,7 +328,7 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
       )
     }
 
-    return <WidgetError subtitle={`Status for ${kind} widget is in string format: ${status}`} />
+    return <WidgetError subtitle={t('app.common.widget-renderer.status-string', { kind, status })} />
   }
 
   if (prefix && isWidgetFilteredByProps(status.widgetData, prefix)) {

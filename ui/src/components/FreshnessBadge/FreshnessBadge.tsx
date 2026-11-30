@@ -18,6 +18,7 @@
  * widget looks stale, without waiting for the next live signal.
  */
 
+import { t, useTranslation } from '../../i18n'
 import { formatAgo } from '../../utils/dateFormat'
 
 import styles from './FreshnessBadge.module.css'
@@ -55,7 +56,7 @@ export interface FreshnessBadgeProps {
  * FreshnessBadge stays trivially testable. `updatedAt <= 0` (never fetched) → 'never'.
  */
 export const formatRelative = (updatedAt: number, nowMs: number): string => {
-  if (!updatedAt || updatedAt <= 0) { return 'never' }
+  if (!updatedAt || updatedAt <= 0) { return t('app.common.freshness.never') }
   return formatAgo(Math.min(updatedAt, nowMs), { now: nowMs })
 }
 
@@ -71,15 +72,15 @@ export const deriveFreshnessState = (
   nowMs: number
 ): FreshnessState => {
   if (isFetching && dataUpdatedAt > 0) {
-    return { label: 'Refreshing…', showDot: false, tone: 'refreshing' }
+    return { label: t('app.common.freshness.refreshing'), showDot: false, tone: 'refreshing' }
   }
   if (liveArmed && !isStale && !isFetching) {
-    return { label: 'Live', showDot: true, tone: 'live' }
+    return { label: t('app.common.freshness.live'), showDot: true, tone: 'live' }
   }
   if (isStale && !isFetching) {
-    return { label: `Stale · ${formatRelative(dataUpdatedAt, nowMs)}`, showDot: false, tone: 'stale' }
+    return { label: t('app.common.freshness.stale', { age: formatRelative(dataUpdatedAt, nowMs) }), showDot: false, tone: 'stale' }
   }
-  return { label: `Updated ${formatRelative(dataUpdatedAt, nowMs)}`, showDot: false, tone: 'stale' }
+  return { label: t('app.common.freshness.updated', { age: formatRelative(dataUpdatedAt, nowMs) }), showDot: false, tone: 'stale' }
 }
 
 const TONE_CLASS: Record<FreshnessTone, string> = {
@@ -89,6 +90,7 @@ const TONE_CLASS: Record<FreshnessTone, string> = {
 }
 
 export const FreshnessBadge = ({ dataUpdatedAt, isFetching, isStale, liveArmed, now = Date.now, onRefresh }: FreshnessBadgeProps) => {
+  const { t } = useTranslation()
   const { label, tone } = deriveFreshnessState({ dataUpdatedAt, isFetching, isStale, liveArmed }, now())
 
   // A quiet, color-coded dot — no text. The full label ("Stale · 2m ago" / "Refreshing…")
@@ -99,12 +101,12 @@ export const FreshnessBadge = ({ dataUpdatedAt, isFetching, isStale, liveArmed, 
   if (onRefresh && tone === 'stale') {
     return (
       <button
-        aria-label={`${label} — refresh`}
+        aria-label={t('app.common.freshness.refresh-aria', { label })}
         className={`${styles.badge} ${styles.clickable}`}
         data-freshness={tone}
         data-testid='freshness-badge'
         onClick={onRefresh}
-        title={`${label} · click to refresh`}
+        title={t('app.common.freshness.refresh-title', { label })}
         type='button'
       >
         {dot}

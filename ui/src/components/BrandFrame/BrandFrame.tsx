@@ -15,6 +15,7 @@ import { createContext, useContext } from 'react'
 
 import logo from '../../assets/images/logo_big.svg'
 import { type Config, ConfigContext } from '../../context/ConfigContext'
+import { useTranslation } from '../../i18n'
 
 import styles from './BrandFrame.module.css'
 
@@ -45,12 +46,15 @@ export const BrandBand = ({ logoAlt, logoSrc }: Pick<Brand, 'logoAlt' | 'logoSrc
 )
 
 /** "to Krateo PlatformOps", followed by the installation's name when the install sets one. */
-export const InstallationLine = ({ installationName }: Pick<Brand, 'installationName'>) => (
-  <p className={styles.to}>
-    to Krateo PlatformOps
-    {installationName && <> · <span className={styles.installation}>{installationName}</span></>}
-  </p>
-)
+export const InstallationLine = ({ installationName }: Pick<Brand, 'installationName'>) => {
+  const { t } = useTranslation()
+  return (
+    <p className={styles.to}>
+      {t('app.auth.brand.to-product')}
+      {installationName && <> · <span className={styles.installation}>{installationName}</span></>}
+    </p>
+  )
+}
 
 /**
  * The band and the line with the brand read from the config above, for a widget. Components, not a
