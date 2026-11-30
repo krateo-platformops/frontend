@@ -26,7 +26,27 @@ export interface Table {
         /**
          * the color of the value (or the icon) to be represented. These are KRATEO PALETTE names resolved through the shared palette — not antd presets. The same name on a Button takes antd's vocabulary instead and renders a different shade.
          */
-        color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+        color?:
+          | 'success'
+          | 'warning'
+          | 'error'
+          | 'info'
+          | 'primary'
+          | 'gray'
+          | 'faint'
+          | 'green'
+          | 'orange'
+          | 'red'
+          | 'blue'
+          | 'violet'
+          | 'cyan'
+          | 'magenta'
+          | 'olive'
+          | 'slate'
+          | 'gold'
+          | 'amber'
+          | 'teal'
+          | 'darkBlue'
         /**
          * column header label
          */

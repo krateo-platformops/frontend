@@ -42,7 +42,27 @@ export interface Timeline {
         /**
          * the dot colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the dot takes the primary colour
          */
-        color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+        color?:
+          | 'success'
+          | 'warning'
+          | 'error'
+          | 'info'
+          | 'primary'
+          | 'gray'
+          | 'faint'
+          | 'green'
+          | 'orange'
+          | 'red'
+          | 'blue'
+          | 'violet'
+          | 'cyan'
+          | 'magenta'
+          | 'olive'
+          | 'slate'
+          | 'gold'
+          | 'amber'
+          | 'teal'
+          | 'darkBlue'
         /**
          * a font awesome icon name rendered instead of the dot (eg: `fa-check`) (antd item `icon`, formerly `dot`)
          */

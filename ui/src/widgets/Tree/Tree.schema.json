@@ -66,13 +66,26 @@
                   "color": {
                     "type": "string",
                     "enum": [
-                      "blue",
-                      "darkBlue",
-                      "orange",
+                      "success",
+                      "warning",
+                      "error",
+                      "info",
+                      "primary",
                       "gray",
-                      "red",
+                      "faint",
                       "green",
-                      "violet"
+                      "orange",
+                      "red",
+                      "blue",
+                      "violet",
+                      "cyan",
+                      "magenta",
+                      "olive",
+                      "slate",
+                      "gold",
+                      "amber",
+                      "teal",
+                      "darkBlue"
                     ],
                     "description": "the icon colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the icon takes the muted text colour"
                   },

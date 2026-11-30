@@ -57,9 +57,29 @@ export interface FlowChart {
            */
           name?: string
           /**
-           * CSS color value for the icon background
+           * the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
            */
-          color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+          color?:
+            | 'success'
+            | 'warning'
+            | 'error'
+            | 'info'
+            | 'primary'
+            | 'gray'
+            | 'faint'
+            | 'green'
+            | 'orange'
+            | 'red'
+            | 'blue'
+            | 'violet'
+            | 'cyan'
+            | 'magenta'
+            | 'olive'
+            | 'slate'
+            | 'gold'
+            | 'amber'
+            | 'teal'
+            | 'darkBlue'
           /**
            * optional tooltip message displayed on hover
            */
@@ -78,9 +98,29 @@ export interface FlowChart {
            */
           name?: string
           /**
-           * CSS color value for the status icon background
+           * the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
            */
-          color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+          color?:
+            | 'success'
+            | 'warning'
+            | 'error'
+            | 'info'
+            | 'primary'
+            | 'gray'
+            | 'faint'
+            | 'green'
+            | 'orange'
+            | 'red'
+            | 'blue'
+            | 'violet'
+            | 'cyan'
+            | 'magenta'
+            | 'olive'
+            | 'slate'
+            | 'gold'
+            | 'amber'
+            | 'teal'
+            | 'darkBlue'
           /**
            * optional tooltip message describing the status
            */
@@ -123,9 +163,29 @@ export interface FlowChart {
              */
             name?: string
             /**
-             * CSS color value for the icon background
+             * the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
              */
-            color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+            color?:
+              | 'success'
+              | 'warning'
+              | 'error'
+              | 'info'
+              | 'primary'
+              | 'gray'
+              | 'faint'
+              | 'green'
+              | 'orange'
+              | 'red'
+              | 'blue'
+              | 'violet'
+              | 'cyan'
+              | 'magenta'
+              | 'olive'
+              | 'slate'
+              | 'gold'
+              | 'amber'
+              | 'teal'
+              | 'darkBlue'
             /**
              * optional tooltip message
              */
@@ -144,9 +204,29 @@ export interface FlowChart {
              */
             name?: string
             /**
-             * CSS color value for the status icon background
+             * the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
              */
-            color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+            color?:
+              | 'success'
+              | 'warning'
+              | 'error'
+              | 'info'
+              | 'primary'
+              | 'gray'
+              | 'faint'
+              | 'green'
+              | 'orange'
+              | 'red'
+              | 'blue'
+              | 'violet'
+              | 'cyan'
+              | 'magenta'
+              | 'olive'
+              | 'slate'
+              | 'gold'
+              | 'amber'
+              | 'teal'
+              | 'darkBlue'
             /**
              * optional tooltip message
              */

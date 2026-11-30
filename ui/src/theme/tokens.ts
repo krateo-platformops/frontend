@@ -48,7 +48,9 @@ export const color = {
   blue: '#2213CF',
   border: '#E5E2F0',
   dark: '#141414',
-  darkBlue: '#05629A',
+  // Retired (frontend#805): the Sovereign blue did not follow dark mode (T8). Kept as an alias of
+  // `blue` until no CR names it.
+  darkBlue: '#2213CF',
   // Status keys double as widget-CR Tag INK (getTagStyle), so in light mode they use the v2
   // AA-safe `-text` variants (≥4.5:1 as text), not the brighter fill/dot base (#DE3B3B/#009765/
   // #FFAA00, which are 3:1 non-text). Dark mode keeps the bright bases (they pass on the void).
@@ -91,12 +93,14 @@ export const color = {
   warning: '#8A5C00',
   warningSoft: '#FFF6E0',
   // v2 status/chart language (explicit aliases for widget CR `color:` refs).
-  cyan: '#0E9488',
+  // cyan and olive are drawn as TEXT by Tag pills and Table cells: darkened from #0E9488 and
+  // #879500 (3.7 and 3.3:1 on white) to clear 4.5:1 on the panel, the page and a pill's tint.
+  cyan: '#0C7C72',
   magenta: '#C13B7E',
   amber: '#8A5C00',
   gold: '#8A5C00',
-  teal: '#0E9488',
-  olive: '#879500',
+  teal: '#0C7C72',
+  olive: '#697400',
   slate: '#5F7285',
 } as const
 
@@ -114,7 +118,7 @@ export const colorDark: Record<keyof typeof color, string> = {
   blue: '#9C8FFF',
   border: '#3A3148',
   dark: '#FFFFFF',
-  darkBlue: '#05629A',
+  darkBlue: '#9C8FFF',
   error: '#F84C4C',
   errorSoft: '#401010',
   faint: '#8C86A0',
@@ -141,7 +145,8 @@ export const colorDark: Record<keyof typeof color, string> = {
   success: '#00D690',
   successSoft: '#003323',
   text: '#FFFFFF',
-  violet: '#9350DB',
+  // Lightened from #9350DB (4.0:1 on the panel) to clear 4.5:1 as text.
+  violet: '#A167E0',
   warning: '#FFAA00',
   warningSoft: '#3D2900',
   cyan: '#2CC5B9',
@@ -350,10 +355,11 @@ const KRATEO_SEMANTIC_DARK: Record<string, string> = {
   'color-status-error-subtle': '#401010',
   'color-status-error-border': '#8F2424',
   'color-status-error-text': '#F97A7A',
-  'color-status-info': '#9C8FFF',
-  'color-status-info-subtle': '#1A1544',
-  'color-status-info-border': '#3A2FB0',
-  'color-status-info-text': '#B3AAFF',
+  // Info is the desaturated slate (T8), not the brand blue: information must not look clickable.
+  'color-status-info': '#8496AD',
+  'color-status-info-subtle': '#151A22',
+  'color-status-info-border': '#45546A',
+  'color-status-info-text': '#A9B6C7',
   ...agentikoSemantic('dark'),
 }
 
@@ -392,18 +398,23 @@ const KRATEO_SEMANTIC_LIGHT: Record<string, string> = {
   'color-status-error-subtle': '#FEECEC',
   'color-status-error-border': '#FBA6A6',
   'color-status-error-text': '#B92F2F',
-  'color-status-info': '#2213CF',
-  'color-status-info-subtle': '#ECEAFE',
-  'color-status-info-border': '#A8A0F5',
-  'color-status-info-text': '#2213CF',
+  // Info is the desaturated slate (T8), not the brand blue: information must not look clickable.
+  'color-status-info': '#5F7285',
+  'color-status-info-subtle': '#EEF1F5',
+  'color-status-info-border': '#B4C0CC',
+  'color-status-info-text': '#52647A',
   ...agentikoSemantic('light'),
 }
 
-const KRATEO_CHART_DARK: Record<string, string> = {
-  'chart-cat-01': '#11B2E2',
+// Series 01 is `blue`, the Agentiko blue (tint in dark), so a colorMap naming `blue` and an
+// auto-assigned first series agree (frontend#805). Series 04 takes the retired Krateo blue: the
+// violet it held sat 20 to 29 ΔE from the new series 01 (13 to 21 under protanopia); the Krateo
+// blue keeps the first five series as far apart as before in light.
+export const KRATEO_CHART_DARK: Record<string, string> = {
+  'chart-cat-01': '#9C8FFF',
   'chart-cat-02': '#FFAA00',
   'chart-cat-03': '#00D690',
-  'chart-cat-04': '#9350DB',
+  'chart-cat-04': '#11B2E2',
   'chart-cat-05': '#F84C4C',
   'chart-cat-06': '#2CC5B9',
   'chart-cat-07': '#E060A8',
@@ -426,11 +437,11 @@ const KRATEO_CHART_DARK: Record<string, string> = {
   'chart-div-7': '#11B2E2',
 }
 
-const KRATEO_CHART_LIGHT: Record<string, string> = {
-  'chart-cat-01': '#0E93BB',
+export const KRATEO_CHART_LIGHT: Record<string, string> = {
+  'chart-cat-01': '#2213CF',
   'chart-cat-02': '#DB9200',
   'chart-cat-03': '#009765',
-  'chart-cat-04': '#722ED1',
+  'chart-cat-04': '#0E93BB',
   'chart-cat-05': '#DE3B3B',
   'chart-cat-06': '#0E9488',
   'chart-cat-07': '#C13B7E',

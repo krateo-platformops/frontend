@@ -1,5 +1,6 @@
 /**
- * v2 categorical chart palette (Brand v2, issue #49 §1.5 / §6.1 — CVD-audited, DO NOT reorder).
+ * Categorical chart palette (Brand v2, issue #49 §1.5 / §6.1, CVD-audited; series 01 is the Agentiko
+ * `blue` and 04 the Krateo blue since frontend#805, see tokens.ts). DO NOT reorder.
  * Reads the canonical `--krateo-chart-cat-NN` CSS custom properties (emitted mode-aware by
  * cssVariables), so a tenant Theme override or a theme toggle is honoured with no code change.
  * The inlined arrays are the fallback when getComputedStyle can't resolve the var (SSR / a var
@@ -10,16 +11,16 @@
  * through getColorCode(name) — intentional control, not overridden.
  */
 import { activeThemeMode, getColorCode } from './palette'
+import { KRATEO_CHART_DARK, KRATEO_CHART_LIGHT } from './tokens'
 
-const CHART_CAT_DARK = [
-  '#11B2E2', '#FFAA00', '#00D690', '#9350DB', '#F84C4C',
-  '#2CC5B9', '#E060A8', '#AEC000', '#8496AD', '#A0A0A0',
-] as const
+/** The ten `chart-cat-NN` values of a token table, in series order. Derived, not restated: the
+ * fallback used to be a hand-copied list, and a second copy of a palette drifts from the first. */
+const categorical = (table: Record<string, string>): readonly string[] =>
+  Object.keys(table).filter((key) => key.startsWith('chart-cat-')).sort()
+    .map((key) => table[key])
 
-const CHART_CAT_LIGHT = [
-  '#0E93BB', '#DB9200', '#009765', '#722ED1', '#DE3B3B',
-  '#0E9488', '#C13B7E', '#879500', '#5F7285', '#7A7A7A',
-] as const
+const CHART_CAT_DARK = categorical(KRATEO_CHART_DARK)
+const CHART_CAT_LIGHT = categorical(KRATEO_CHART_LIGHT)
 
 /** Read one `--krateo-chart-cat-NN` CSS var (1-based, zero-padded); '' if unavailable. */
 const readChartCatVar = (index: number): string => {

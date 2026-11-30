@@ -48,15 +48,28 @@
             "strokeColor": {
               "type": "string",
               "enum": [
-                "blue",
-                "darkBlue",
-                "orange",
+                "success",
+                "warning",
+                "error",
+                "info",
+                "primary",
                 "gray",
-                "red",
+                "faint",
                 "green",
-                "violet"
+                "orange",
+                "red",
+                "blue",
+                "violet",
+                "cyan",
+                "magenta",
+                "olive",
+                "slate",
+                "gold",
+                "amber",
+                "teal",
+                "darkBlue"
               ],
-              "description": "the color of the progress stroke"
+              "description": "the colour of the progress stroke: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode"
             },
             "showInfo": {
               "type": "boolean",

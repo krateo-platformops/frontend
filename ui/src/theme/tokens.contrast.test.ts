@@ -14,8 +14,10 @@ import { join } from 'node:path'
 import { theme as antdTheme } from 'antd'
 import { describe, expect, it } from 'vitest'
 
-import { opaqueOver } from './contrast'
-import { ICON_CONTRAST_MIN, inkOnFill, ON_FILL_INKS } from './palette'
+import colorVocabulary from '../schemas/color.schema.json'
+
+import { opaqueOver, tintOf } from './contrast'
+import { ICON_CONTRAST_MIN, inkOnFill, ON_FILL_INKS, TAG_TINT_SHARE } from './palette'
 import { sidebarNav } from './sidebarNav'
 import { agentikoAntdTheme, agentikoBrand, color, colorDark, lightTheme, darkTheme } from './tokens'
 
@@ -598,7 +600,7 @@ describe('Coloured fills — the ink each component paints on its fill, in both 
  * the mode; an unknown name falls back to `dark`), so its glyph ink is chosen per fill by
  * `inkOnFill`: white, antd's look, wherever white reaches 3:1, and the dark ink only where white
  * fails. A single ink failed somewhere in each direction: white on the dark `gray` is 2.61:1, the
- * dark ink on `darkBlue` 2.92:1 and on `menubgend` 1.87:1.
+ * dark ink on `menubgend` 1.87:1.
  *
  * Swept over EVERY palette colour in both modes, from the palettes themselves, so a colour added
  * later is covered the moment it exists. The ratio is computed here, independently of the module
@@ -638,12 +640,11 @@ describe('List row icons — white where it reads, the dark ink where it does no
     expect(ON_FILL_INKS).toEqual({ dark: colorDark.panelbg, white: '#FFFFFF' })
   })
 
-  it('no single ink would do: white fails on the dark `gray`, the dark ink on the dark `darkBlue` and `menubgend`', () => {
+  it('no single ink would do: white fails on the dark `gray`, the dark ink on `menubgend`', () => {
     expect(contrastRatio(ON_FILL_INKS.white, colorDark.gray)).toBeLessThan(NON_TEXT_MIN)
-    expect(contrastRatio(ON_FILL_INKS.dark, colorDark.darkBlue)).toBeLessThan(NON_TEXT_MIN)
     expect(contrastRatio(ON_FILL_INKS.dark, colorDark.menubgend)).toBeLessThan(NON_TEXT_MIN)
     expect(inkOnFill(colorDark.gray, 'dark')).toBe(colorDark.panelbg)
-    expect(inkOnFill(colorDark.darkBlue, 'dark')).toBe('#FFFFFF')
+    expect(inkOnFill(colorDark.menubgend, 'dark')).toBe('#FFFFFF')
   })
 })
 
@@ -700,5 +701,32 @@ describe('Focus ring — WCAG 1.4.11 >= 3:1 on every surface it is drawn over', 
       const antdRing = String((antdTheme.getDesignToken(theme) as unknown as Record<string, unknown>).colorPrimaryBorder)
       expect(contrastRatio(antdRing, palette.panelbg)).toBeLessThan(NON_TEXT_MIN)
     })
+  })
+})
+
+/**
+ * T7 for the CR colour vocabulary (frontend#805). A CR names a colour and a widget draws it as TEXT:
+ * a Tag pill's label (on its own tint), a Table cell, a Statistic. So every name in the shared
+ * schema clears AA for body text on the panel, on the page ground and on a pill's tint, in both
+ * modes. Swept from the schema itself, so a name added there is measured the moment it exists.
+ * `cyan` and `olive` (light) and `violet` (dark) were moved to pass; the pill's tint went from 15%
+ * to 7%, where the brand-locked `primary` and `info` fell to 4.1:1.
+ */
+describe('CR colour vocabulary — every name reads as text, in both modes (T7, #805)', () => {
+  ([['light', color], ['dark', colorDark]] as const).forEach(([mode, palette]) => {
+    for (const name of colorVocabulary.enum as (keyof typeof color)[]) {
+      const ink = palette[name]
+      const grounds = {
+        'a pill\'s tint': tintOf(ink, TAG_TINT_SHARE / 100, palette.panelbg),
+        'the page ground': palette.background,
+        'the panel': palette.panelbg,
+      }
+      for (const [groundName, ground] of Object.entries(grounds)) {
+        it(`${mode}: \`${name}\` on ${groundName} passes AA >= 4.5:1`, () => {
+          const ratio = contrastRatio(ink, ground)
+          expect(ratio, `${mode} ${name} ${ink} on ${ground} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)
+        })
+      }
+    }
   })
 })

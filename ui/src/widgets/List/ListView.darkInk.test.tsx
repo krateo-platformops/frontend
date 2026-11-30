@@ -3,8 +3,8 @@
  * A list row's icon avatar: a solid disc in the row's colour under a glyph whose ink is chosen per
  * fill (palette.ts inkOnFill). The disc follows the mode: `gray`, the default row colour, resolves
  * to #A39DB5 in dark, where a white glyph measured 2.61:1, under the 3:1 a meaningful icon needs;
- * it now takes the dark ink (7.29:1). A dark fill keeps white: the dark ink on `darkBlue` would be
- * 2.92:1. Every palette colour is swept in tokens.contrast.test.ts.
+ * it now takes the dark ink (7.29:1). A fill white reads on keeps white, antd's look: the dark
+ * `violet`. Every palette colour is swept in tokens.contrast.test.ts.
  */
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
@@ -67,9 +67,9 @@ describe('ListView — a row icon avatar\'s ink is chosen per fill', () => {
     expect(paintedInk(disc)).toBe(toHex(colorDark.panelbg))
   })
 
-  it('dark: the glyph stays white on the `darkBlue` disc, where the dark ink would fail', () => {
-    const disc = avatar(renderRow('dark', 'darkBlue').container)
-    expect(paintedFill(disc)).toBe(toHex(colorDark.darkBlue))
+  it('dark: the glyph stays white on the `violet` disc, where white reads', () => {
+    const disc = avatar(renderRow('dark', 'violet').container)
+    expect(paintedFill(disc)).toBe(toHex(colorDark.violet))
     expect(paintedInk(disc)).toBe('#ffffff')
   })
 

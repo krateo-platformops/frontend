@@ -61,6 +61,29 @@ const canonicalActionMap = actionMapCore(actionsFragment)
 const watchFragment = JSON.parse(await readFile('src/schemas/watch.schema.json', 'utf-8')) as Record<string, unknown>
 const canonicalWatch = stable({ items: watchFragment.items, type: watchFragment.type })
 
+// Single source of truth for the CR colour vocabulary (frontend#805): every colour field that is an
+// enum copies the fragment's enum verbatim, so a name valid on one widget is valid on all of them.
+const colorFragment = JSON.parse(await readFile('src/schemas/color.schema.json', 'utf-8')) as Record<string, unknown>
+const canonicalColor = stable({ enum: colorFragment.enum, type: colorFragment.type })
+
+// Colour enums that are deliberately NOT the palette: Button `color` takes antd's own presets,
+// paired with `variant` (documented in its schema). Keyed `<Kind>:<path>`.
+const NOT_PALETTE_COLORS = new Set(['Button:widgetData.color'])
+
+/** Every enum-typed property named like a colour (`color`, `iconColor`, `strokeColor`, …), by path. */
+const collectColorEnums = (node: unknown, at: string, acc: [string, Record<string, unknown>][] = []): [string, Record<string, unknown>][] => {
+  if (!node || typeof node !== 'object') { return acc }
+  const { additionalProperties, items, properties } = node as { additionalProperties?: unknown; items?: unknown; properties?: Record<string, unknown> }
+  for (const [key, child] of Object.entries(properties ?? {})) {
+    const path = at ? `${at}.${key}` : key
+    if (/color$/i.test(key) && Array.isArray((child as { enum?: unknown } | null)?.enum)) { acc.push([path, child as Record<string, unknown>]) }
+    collectColorEnums(child, path, acc)
+  }
+  collectColorEnums(items, `${at}[]`, acc)
+  collectColorEnums(additionalProperties, `${at}{}`, acc)
+  return acc
+}
+
 // Validate all schemas in parallel
 await Promise.all(
   files.map(async (file) => {
@@ -81,6 +104,18 @@ await Promise.all(
             throw new Error(
               'widgetData.actions drifted from the canonical action map '
               + '(src/schemas/actions.schema.json). Re-sync it to the fragment verbatim.'
+            )
+          }
+        }
+
+        // Drift guard: a colour enum must copy the canonical colour vocabulary verbatim.
+        const kind = path.basename(file).replace('.schema.json', '')
+        const widgetData = (schema as JSONSchema).properties?.spec?.properties?.widgetData
+        for (const [at, field] of collectColorEnums(widgetData, 'widgetData')) {
+          if (!NOT_PALETTE_COLORS.has(`${kind}:${at}`) && stable({ enum: field.enum, type: field.type }) !== canonicalColor) {
+            throw new Error(
+              `${at} drifted from the canonical colour vocabulary (src/schemas/color.schema.json). `
+              + 'Copy its type and enum verbatim.'
             )
           }
         }

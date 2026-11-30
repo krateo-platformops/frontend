@@ -47,7 +47,27 @@ export interface Tree {
         /**
          * the icon colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the icon takes the muted text colour
          */
-        color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+        color?:
+          | 'success'
+          | 'warning'
+          | 'error'
+          | 'info'
+          | 'primary'
+          | 'gray'
+          | 'faint'
+          | 'green'
+          | 'orange'
+          | 'red'
+          | 'blue'
+          | 'violet'
+          | 'cyan'
+          | 'magenta'
+          | 'olive'
+          | 'slate'
+          | 'gold'
+          | 'amber'
+          | 'teal'
+          | 'darkBlue'
         /**
          * the page selecting this node opens: an app path (eg: `/compositions/demo/my-app`) or an absolute URL. Unset, the node is not selectable
          */

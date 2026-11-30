@@ -6,9 +6,10 @@
  * the readers follow it, and that the move onto it changed no colour.
  */
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { graphPalette } from '../components/DependencyGraph/graphConfig'
+import colorVocabulary from '../schemas/color.schema.json'
 
 import { getChartCatPalette } from './chart-utils'
 import { activeThemeMode, getColorCode, resolveTextColor, themeColors, useDocumentThemeMode } from './palette'
@@ -43,9 +44,36 @@ describe('the readers agree, and no colour moved', () => {
     for (const name of Object.keys(color)) {
       expect(getColorCode(name)).toBe(tokens[name as keyof typeof color])
     }
-    expect(getColorCode('not-a-colour')).toBe(tokens.dark)
+    expect(getColorCode(undefined)).toBe(tokens.dark)
     expect(graphPalette(activeThemeMode())).toEqual({ edge: tokens.faint, label: tokens.gray, labelBackground: tokens.panelbg })
-    expect(getChartCatPalette()[0]).toBe(mode === 'dark' ? '#11B2E2' : '#0E93BB')
+    expect(getChartCatPalette()[0]).toBe(tokens.blue)
+  })
+})
+
+describe('getColorCode — a name the palette lacks is gray, said once, never near-black', () => {
+  it.each(['light', 'dark'] as const)('%s: an unknown name draws gray and warns once per name', (mode) => {
+    document.documentElement.dataset.theme = mode
+    const tokens = mode === 'dark' ? colorDark : color
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const name = `blu-${mode}`
+    expect(getColorCode(name)).toBe(tokens.gray)
+    expect(getColorCode(name)).toBe(tokens.gray)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0][0])).toContain(name)
+    warn.mockRestore()
+  })
+
+  it('every name of the shared vocabulary is a palette key, so none of them falls to gray', () => {
+    for (const name of colorVocabulary.enum) {
+      expect(Object.keys(color)).toContain(name)
+    }
+  })
+
+  it('chart series 01 is the vocabulary\'s `blue` in both modes, so a colorMap naming it agrees', () => {
+    document.documentElement.dataset.theme = 'dark'
+    expect(getChartCatPalette()[0]).toBe(colorDark.blue)
+    document.documentElement.dataset.theme = 'light'
+    expect(getChartCatPalette()[0]).toBe(color.blue)
   })
 })
 

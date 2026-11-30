@@ -211,13 +211,26 @@ spec:
                           color:
                             description: 'the dot colour: a palette colour NAME (resolved through the shared palette for the light or dark mode, never an antd preset or a hex). Unset, the dot takes the primary colour'
                             enum:
-                              - blue
-                              - darkBlue
-                              - orange
+                              - success
+                              - warning
+                              - error
+                              - info
+                              - primary
                               - gray
-                              - red
+                              - faint
                               - green
+                              - orange
+                              - red
+                              - blue
                               - violet
+                              - cyan
+                              - magenta
+                              - olive
+                              - slate
+                              - gold
+                              - amber
+                              - teal
+                              - darkBlue
                             type: string
                           content:
                             description: the body of the node, e.g. the event reason and message (antd item `content`, formerly `children`)

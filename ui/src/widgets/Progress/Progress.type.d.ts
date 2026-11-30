@@ -28,9 +28,29 @@ export interface Progress {
        */
       status?: 'success' | 'exception' | 'normal' | 'active'
       /**
-       * the color of the progress stroke
+       * the colour of the progress stroke: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
        */
-      strokeColor?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+      strokeColor?:
+        | 'success'
+        | 'warning'
+        | 'error'
+        | 'info'
+        | 'primary'
+        | 'gray'
+        | 'faint'
+        | 'green'
+        | 'orange'
+        | 'red'
+        | 'blue'
+        | 'violet'
+        | 'cyan'
+        | 'magenta'
+        | 'olive'
+        | 'slate'
+        | 'gold'
+        | 'amber'
+        | 'teal'
+        | 'darkBlue'
       /**
        * whether to display the progress value text
        */

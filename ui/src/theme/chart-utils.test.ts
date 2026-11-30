@@ -20,14 +20,14 @@ describe('chart-utils — v2 categorical palette (Brand v2 §1.5)', () => {
     expect(getChartCatPalette()).toHaveLength(10)
   })
 
-  it('light mode → the light palette (cat-01 = #0E93BB)', () => {
+  it('light mode → the light palette (cat-01 = the Agentiko blue #2213CF)', () => {
     document.documentElement.setAttribute('data-theme', 'light')
-    expect(getChartCatPalette()[0]).toBe('#0E93BB')
+    expect(getChartCatPalette()[0]).toBe('#2213CF')
   })
 
-  it('dark mode → the dark palette (cat-01 = Krateo Blue #11B2E2)', () => {
+  it('dark mode → the dark palette (cat-01 = the Agentiko blue tint #9C8FFF)', () => {
     document.documentElement.setAttribute('data-theme', 'dark')
-    expect(getChartCatPalette()[0]).toBe('#11B2E2')
+    expect(getChartCatPalette()[0]).toBe('#9C8FFF')
   })
 
   it('getChartCatColor wraps at 10 and never returns undefined', () => {
@@ -38,6 +38,6 @@ describe('chart-utils — v2 categorical palette (Brand v2 §1.5)', () => {
   it('takes the mode from activeThemeMode — the one reading — not from its own look at data-theme', () => {
     document.documentElement.setAttribute('data-theme', 'light')
     vi.mocked(activeThemeMode).mockReturnValueOnce('dark')
-    expect(getChartCatPalette()[0]).toBe('#11B2E2')
+    expect(getChartCatPalette()[0]).toBe('#9C8FFF')
   })
 })

@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://krateo.io/schemas/color.schema.json",
+  "title": "WidgetColor",
+  "description": "A palette colour NAME, resolved by getColorCode (src/theme/palette.ts) to one value per mode: a hex or an antd preset is never a colour here. Status and role names carry a meaning (success, warning, error, info, primary); gray and faint are the neutrals; the rest are categories with no status meaning (series, types, legends). A role and a hue may share a value (green and success): one names a category, the other a meaning (T8). gold, amber, teal and darkBlue are retired (frontend#805) and accepted only until the portal has moved off them. Widgets copy `type` and `enum` verbatim into every colour field; validate-schemas enforces no drift.",
+  "type": "string",
+  "enum": [
+    "success",
+    "warning",
+    "error",
+    "info",
+    "primary",
+    "gray",
+    "faint",
+    "green",
+    "orange",
+    "red",
+    "blue",
+    "violet",
+    "cyan",
+    "magenta",
+    "olive",
+    "slate",
+    "gold",
+    "amber",
+    "teal",
+    "darkBlue"
+  ]
+}

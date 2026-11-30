@@ -173,15 +173,28 @@ spec:
                             description: custom icon displayed for the resource node
                             properties:
                               color:
-                                description: CSS color value for the icon background
+                                description: 'the icon''s background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode'
                                 enum:
-                                  - blue
-                                  - darkBlue
-                                  - orange
+                                  - success
+                                  - warning
+                                  - error
+                                  - info
+                                  - primary
                                   - gray
-                                  - red
+                                  - faint
                                   - green
+                                  - orange
+                                  - red
+                                  - blue
                                   - violet
+                                  - cyan
+                                  - magenta
+                                  - olive
+                                  - slate
+                                  - gold
+                                  - amber
+                                  - teal
+                                  - darkBlue
                                 type: string
                               message:
                                 description: optional tooltip message displayed on hover
@@ -218,15 +231,28 @@ spec:
                                   description: custom icon for the parent resource
                                   properties:
                                     color:
-                                      description: CSS color value for the icon background
+                                      description: 'the icon''s background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode'
                                       enum:
-                                        - blue
-                                        - darkBlue
-                                        - orange
+                                        - success
+                                        - warning
+                                        - error
+                                        - info
+                                        - primary
                                         - gray
-                                        - red
+                                        - faint
                                         - green
+                                        - orange
+                                        - red
+                                        - blue
                                         - violet
+                                        - cyan
+                                        - magenta
+                                        - olive
+                                        - slate
+                                        - gold
+                                        - amber
+                                        - teal
+                                        - darkBlue
                                       type: string
                                     message:
                                       description: optional tooltip message
@@ -260,15 +286,28 @@ spec:
                                   description: custom status icon for the parent resource
                                   properties:
                                     color:
-                                      description: CSS color value for the status icon background
+                                      description: 'the status icon''s background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode'
                                       enum:
-                                        - blue
-                                        - darkBlue
-                                        - orange
+                                        - success
+                                        - warning
+                                        - error
+                                        - info
+                                        - primary
                                         - gray
-                                        - red
+                                        - faint
                                         - green
+                                        - orange
+                                        - red
+                                        - blue
                                         - violet
+                                        - cyan
+                                        - magenta
+                                        - olive
+                                        - slate
+                                        - gold
+                                        - amber
+                                        - teal
+                                        - darkBlue
                                       type: string
                                     message:
                                       description: optional tooltip message
@@ -305,15 +344,28 @@ spec:
                             description: custom status icon displayed alongside resource info
                             properties:
                               color:
-                                description: CSS color value for the status icon background
+                                description: 'the status icon''s background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode'
                                 enum:
-                                  - blue
-                                  - darkBlue
-                                  - orange
+                                  - success
+                                  - warning
+                                  - error
+                                  - info
+                                  - primary
                                   - gray
-                                  - red
+                                  - faint
                                   - green
+                                  - orange
+                                  - red
+                                  - blue
                                   - violet
+                                  - cyan
+                                  - magenta
+                                  - olive
+                                  - slate
+                                  - gold
+                                  - amber
+                                  - teal
+                                  - darkBlue
                                 type: string
                               message:
                                 description: optional tooltip message describing the status
