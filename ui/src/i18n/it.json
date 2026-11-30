@@ -1,1 +1,5 @@
-{}
+{
+  "app.shell.user-menu.language": "Lingua",
+  "app.shell.user-menu.language-not-saved": "La lingua non è stata salvata, quindi non è stata cambiata.",
+  "app.shell.user-menu.language-unavailable": "Le impostazioni personali non sono abilitate su questa piattaforma"
+}

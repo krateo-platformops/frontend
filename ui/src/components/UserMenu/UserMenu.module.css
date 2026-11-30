@@ -25,6 +25,44 @@
     }
   }
 
+  .languageLabel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.35;
+    width: 100%;
+  }
+
+  .languageRow {
+    display: flex;
+    gap: var(--spacing-sm);
+    justify-content: space-between;
+  }
+
+  .languageValue {
+    color: var(--gray-color);
+  }
+
+  /* The reason the item is disabled, as text under the label: never a tooltip (a disabled item takes
+     no pointer events, and a touch screen has no hover). */
+  .languageReason {
+    color: var(--faint-color);
+    font-size: var(--krateo-text-caption);
+    white-space: normal;
+  }
+
+  .languageChoice {
+    align-items: center;
+    display: flex;
+    gap: var(--spacing-sm);
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .languageCheck {
+    color: var(--primary-color);
+  }
+
   .userData {
     align-items: center;
     background-color: var(--background-color);

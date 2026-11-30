@@ -11,6 +11,7 @@ import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
 import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { LiveRefreshFirehose } from '../../hooks/useLiveRefresh'
 import { useTranslation } from '../../i18n'
+import { LocaleBoot } from '../../i18n/LocaleBoot'
 import { useDocumentLoadSpan } from '../../otel/useDocumentLoadSpan'
 import { SignedInTransportProvider } from '../../transport/signedInTransport'
 import Drawer from '../../widgets/Drawer'
@@ -140,6 +141,11 @@ export const ShellRoute = () => {
     // everything outside it — a public page, above all — falls through to the anonymous default
     // and cannot reach the token. It also holds the telemetry credential while the shell is up.
     <SignedInTransportProvider>
+      {/* THE LANGUAGE, before the first paint (i18n/LocaleBoot): the person's read starts now, alongside the
+          shell's first widget fetch (everything below is mounted at once), and what is below is not shown
+          until `setLocale` has run, so no flash of another language. Below the provider: the read is made
+          with the session's bearer. */}
+      <LocaleBoot>
       {/* The SSE firehose into the live-refresh registry (dormant: LIVE_REFRESH_FIREHOSE_ENABLED).
           Here, below the provider, because it streams with the session's bearer. */}
       <LiveRefreshFirehose />
@@ -178,6 +184,7 @@ export const ShellRoute = () => {
           </AgentikoProvider>
         </NotificationsProvider>
       </ShellSlotsProvider>
+      </LocaleBoot>
     </SignedInTransportProvider>
   )
 }
