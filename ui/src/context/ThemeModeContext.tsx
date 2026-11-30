@@ -1,6 +1,7 @@
 import { ConfigProvider } from 'antd'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
+import { antdLocaleOf, useLocale } from '../i18n/locale'
 import { cssVariables, getAntdTheme, type ThemeMode } from '../theme/tokens'
 
 const STORAGE_KEY = 'krateo-theme-mode'
@@ -44,6 +45,9 @@ export const useThemeModeOrLight = (): ThemeMode => useContext(ThemeModeContext)
  */
 export const ThemeModeProvider = ({ children }: { children: ReactNode }) => {
   const [mode, setMode] = useState<ThemeMode>(getInitialMode)
+  // antd's own text (a Table's empty state, a DatePicker's placeholder and month names) follows the
+  // portal's locale: the pack is chosen by the same value the catalog and dayjs follow (i18n/locale.ts).
+  const locale = useLocale()
 
   // Apply synchronously (matches the prior cssVariables()-in-render pattern) so
   // the variables/attribute are set before children read them — no FOUC.
@@ -62,7 +66,7 @@ export const ThemeModeProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <ThemeModeContext.Provider value={value}>
-      <ConfigProvider theme={getAntdTheme(mode)}>
+      <ConfigProvider locale={antdLocaleOf(locale)} theme={getAntdTheme(mode)}>
         {children}
       </ConfigProvider>
     </ThemeModeContext.Provider>

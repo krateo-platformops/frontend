@@ -141,6 +141,11 @@ export interface Config {
      * INIT, and registers the routes from it before the sidebar renders (components/Shell/NavRoutesPrefetch).
      * Unset: the Menu stays the only route source, as before. */
     NAV?: string
+    /** The `/call` endpoint of the portal's `user-locale` RESTAction: the person's own language (a key of
+     * their per-person ConfigMap) and the Platform's default. The shell reads it as the person at sign-in,
+     * and its first paint waits for the answer (i18n/LocaleBoot). Unset: no read, English, and the switcher
+     * in the account menu is disabled. A failed read falls back the same way, logged. */
+    USER_LOCALE?: string
     TERMINAL_SOCKET_URL: string
     /** Kill-switch for snowplow's per-widget live-refresh SSE (`/refreshes`), which makes
      * widgets push-update when their backing cluster object changes (see hooks/refreshSse.ts).

@@ -585,6 +585,10 @@
           "title": "Navigation menu read at startup",
           "default": "/call?resource=menus&apiVersion=widgets.templates.krateo.io/v1beta1&name=sidebar-nav&namespace=krateo-system"
         },
+        "USER_LOCALE": {
+          "type": "string",
+          "title": "User Locale"
+        },
         "OTEL_COLLECTOR_URL": {
           "type": "string",
           "title": "Otel Collector URL",

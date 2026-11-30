@@ -192,6 +192,13 @@ config:
   # response). The Menu then renders from the same cached read. "" turns it off: the Menu stays the
   # only route source.
   NAV: /call?resource=menus&apiVersion=widgets.templates.krateo.io/v1beta1&name=sidebar-nav&namespace=krateo-system
+  # The language a person sees: the portal's user-locale RESTAction, read AS THE PERSON at sign-in (their
+  #   own choice, kept in their per-person ConfigMap, else the Platform's default, ConfigMap portal-language).
+  #   The shell's first paint waits for it. "" = no read: English, and the account menu's language item is
+  #   disabled. A failed read (the portal predates it) falls back the same way and is logged.
+  #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT): core-provider copies schema defaults
+  #   into the composition spec, where a default freezes the value over this file.
+  USER_LOCALE: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=user-locale&namespace=krateo-system
   # Browser OpenTelemetry collector endpoint. Empty by default: the browser OTel
   # SDK stays OFF until a non-empty endpoint is set (frontend gates on config.api.OTEL_COLLECTOR_URL).
   OTEL_COLLECTOR_URL: ""

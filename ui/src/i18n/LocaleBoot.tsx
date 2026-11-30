@@ -1,0 +1,138 @@
+import type { IconProp } from '@fortawesome/fontawesome-svg-core'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Spin } from 'antd'
+import { type ReactNode, useEffect, useSyncExternalStore } from 'react'
+
+import appStyles from '../App.module.css'
+import { useConfigContext } from '../context/ConfigContext'
+import { useWidgetTransport } from '../transport/widgetTransport'
+import { getUserInfo } from '../utils/getUserInfo'
+
+import { getLocale, setLocale } from './locale'
+import styles from './LocaleBoot.module.css'
+import { chooseLocale, type LocaleRead, readLocale } from './personalLocale'
+
+/**
+ * THE LANGUAGE AT SIGN-IN: the shell's first paint WAITS for it.
+ *
+ * ORDER: the person's choice, else the Platform's default, else English. One read (`user-locale`, see
+ * ./personalLocale), made AS THE PERSON, started when the shell mounts, ALONGSIDE the shell's first
+ * widget fetch: the children are mounted at once (so their requests are already in flight) but are
+ * not shown until the read has settled and `setLocale` has run. So there is no flash of another
+ * language, and no cache of the language in the browser to be wrong about it.
+ *
+ * WHAT THE PERSON SEES WHILE IT WAITS is the app's own boot indicator, the spinner AppInitializer
+ * (App.tsx) shows before the shell exists today (same Spin, same icon, App.module.css `.loading`),
+ * over the hidden shell.
+ *
+ * A FAILED READ is not fatal and not silent: nothing is known (the Platform's default comes from the
+ * same read), so the shell shows in English and the error is logged. The switcher is then disabled
+ * (there is no store to write). A read that hangs gives up at the widget path's own deadline and race
+ * (WIDGET_READ_DEADLINE_MS, hooks/widgetRequest.ts), so it never holds the shell longer than the
+ * shell's first widget read, even when the transport ignores the abort signal.
+ *
+ * ONCE PER SIGN-IN, not per mount: a remount with the same person (the shell remounts) shows at once,
+ * and a different person signing in reads again. The sign-in page never reaches this: it stays English.
+ */
+export type BootStatus = 'pending' | 'ready'
+
+export interface LocaleBootState {
+  status: BootStatus
+  /** The person the read is for. */
+  identity: string | null
+  /** What the read answered; null while pending, when the read failed, or where the install configures none. */
+  read: LocaleRead | null
+}
+
+const INITIAL: LocaleBootState = { identity: null, read: null, status: 'pending' }
+let state: LocaleBootState = INITIAL
+const listeners = new Set<() => void>()
+const publish = (next: LocaleBootState) => {
+  state = next
+  listeners.forEach((listener) => { listener() })
+}
+
+export const subscribeLocaleBoot = (listener: () => void) => {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+export const getLocaleBootState = (): LocaleBootState => state
+export const useLocaleBootState = (): LocaleBootState => useSyncExternalStore(subscribeLocaleBoot, getLocaleBootState, getLocaleBootState)
+
+/** Record a read that changed (the switcher wrote a choice): what the next menu opening shows. */
+export const noteLocaleChosen = (locale: LocaleRead['personal']): void => {
+  if (state.read) { publish({ ...state, read: { ...state.read, personal: locale } }) }
+}
+
+/** Forget the boot: for tests, and a sign-out that keeps the page. */
+export const resetLocaleBoot = (): void => { publish(INITIAL) }
+
+/** The read in flight, one per person, so a remount joins it rather than reading again. */
+let inFlight: { identity: string; done: Promise<void> } | null = null
+
+export interface BootInput {
+  fetchImpl: Parameters<typeof readLocale>[0]
+  snowplowBaseUrl: string | undefined
+  endpoint: string | undefined
+  username: string
+}
+
+/**
+ * Run the boot for a person: read, choose, apply. Never throws; always ends `ready`.
+ * Exported for the tests, and for the order: read failure -> default -> English.
+ */
+export const bootLocale = (input: BootInput): Promise<void> => {
+  const identity = input.username
+  if (inFlight?.identity === identity) { return inFlight.done }
+  if (state.status === 'ready' && state.identity === identity) { return Promise.resolve() }
+  publish({ identity, read: null, status: 'pending' })
+  const done = (async () => {
+    let read: LocaleRead | null = null
+    if (input.snowplowBaseUrl && input.endpoint) {
+      try {
+        read = await readLocale(input.fetchImpl, input.snowplowBaseUrl, input.endpoint, input.username)
+      } catch (error) {
+        console.error('language: the read failed, so the Platform default (or English) applies and the switcher is off:', error)
+      }
+    }
+    try {
+      const chosen = chooseLocale(read)
+      if (chosen !== getLocale()) { await setLocale(chosen) }
+    } catch (error) {
+      console.error('language: could not apply the language, so the page stays as it is:', error)
+    }
+    publish({ identity, read, status: 'ready' })
+  })().finally(() => { if (inFlight?.identity === identity) { inFlight = null } })
+  inFlight = { done, identity }
+  return done
+}
+
+/**
+ * Starts the boot and holds the first paint. Everything below it is mounted from the start, hidden and
+ * inert until the language is known.
+ */
+export const LocaleBoot = ({ children }: { children: ReactNode }) => {
+  const { config } = useConfigContext()
+  const transport = useWidgetTransport()
+  const { username = '' } = getUserInfo()
+  const boot = useLocaleBootState()
+
+  useEffect(() => {
+    void bootLocale({
+      endpoint: config?.api.USER_LOCALE,
+      fetchImpl: transport.fetch,
+      snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL,
+      username,
+    })
+  }, [config, transport, username])
+
+  const waiting = boot.status !== 'ready' || boot.identity !== username
+  return (
+    <>
+      {waiting ? <div className={`${appStyles.loading} ${styles.loading}`} data-testid='locale-boot-loading'>
+        <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
+      </div> : null}
+      <div className={styles.shell} inert={waiting || undefined} style={waiting ? { visibility: 'hidden' } : undefined}>{children}</div>
+    </>
+  )
+}

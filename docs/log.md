@@ -13,6 +13,17 @@ Curated history, newest first. Durable decision records and dated notes live wit
 code under [`ui/docs/`](../ui/docs/llms.txt) (e.g. the executed
 [antd-migration-plan](../ui/docs/antd-migration-plan.md)).
 
+## 2026-11-30 — the language switcher (X2)
+
+The account menu has a Language item (English / Italiano, each in its own language). A person's choice is a key
+(`locale`) in their per-person ConfigMap, written as them through snowplow `/call`; the Platform has a default
+(ConfigMap `portal-language`, set in Settings > Platform). The shell reads both once at sign-in, as the person,
+through the portal's `user-locale` RESTAction (`config.USER_LOCALE`), and its first paint waits for the answer:
+the person's choice, else the Platform's default, else English. A language is applied only after its write
+succeeded, in place (no reload), and antd's locale pack and dayjs follow it through `setLocale`. Where the
+person has no per-person store the item is disabled, with its reason, never hidden. The sign-in page stays
+English. See `ui/src/i18n/personalLocale.ts` and the portal's `docs/language.md`.
+
 ## 2026-11-08 — the portal defaults to Agent `agentiko`
 
 The orchestrator is renamed from `autopilot` to `agentiko`, and both Agents run side by side
