@@ -103,3 +103,29 @@ describe('WidgetErrorBoundary', () => {
     expect(logged.some((args) => String(args[0]).includes('Card alerts-summary'))).toBe(true)
   })
 })
+
+describe('WidgetErrorBoundary stale chunk', () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+  const run = (error: Error): ReturnType<typeof vi.fn> => {
+    window.sessionStorage.clear()
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    vi.spyOn(console, 'error').mockImplementation(() => { /* silenced */ })
+    vi.spyOn(console, 'info').mockImplementation(() => { /* silenced */ })
+    const Throw = (): React.ReactElement => { throw error }
+    render(<WidgetErrorBoundary><Throw /></WidgetErrorBoundary>)
+    return reload
+  }
+  it('reloads once when the lazy widget chunk is missing', () => {
+    const reload = run(new TypeError('Failed to fetch dynamically imported module: https://p/assets/BarChart-X.js'))
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('widget-error')).toBeTruthy()
+  })
+  it('does not reload for an ordinary widget error', () => {
+    expect(run(new Error('boom')).mock.calls.length).toBe(0)
+  })
+})

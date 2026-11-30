@@ -12,6 +12,13 @@ export type ThemePreviewWidgetData = WidgetType['spec']['widgetData']
 
 const { Content, Sider } = Layout
 
+/**
+ * The sample's sidebar, in px. It sits in a column that can be as narrow as a quarter of a page with the
+ * Agentiko rail open, so the sidebar leaves the card room to read: at 132 px the card beside it was a few
+ * letters wide. antd's menu rows are tightened to match (below).
+ */
+const SIDER_WIDTH = 96
+
 /** The sample, drawn in the values it is given: antd components under a ConfigProvider, nothing of its own. */
 const Sample = ({ values, widgetData }: { values: Record<string, unknown> | undefined; widgetData: ThemePreviewWidgetData }) => {
   const { body, brand, buttonLabel, heading, menuItems, selectedIndex, tag } = widgetData
@@ -30,6 +37,8 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
             darkItemHoverColor: theme.itemHoverColor,
             darkItemSelectedBg: theme.itemSelectedBg,
             darkItemSelectedColor: theme.itemSelectedColor,
+            itemMarginInline: spacing.xs,
+            itemPaddingInline: spacing.sm,
           },
         },
         token: {
@@ -45,8 +54,8 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
     >
       <Layout data-testid='theme-preview'>
         {/* The one inline style: the sidebar's own gradient, a value the Theme sets. */}
-        <Sider style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={132}>
-          {brand ? <Typography.Text strong style={{ color: theme.itemSelectedColor, display: 'block', padding: `${spacing.smd}px ${spacing.md}px` }}>{brand}</Typography.Text> : null}
+        <Sider style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={SIDER_WIDTH}>
+          {brand ? <Typography.Text strong style={{ color: theme.itemSelectedColor, display: 'block', padding: `${spacing.smd}px ${spacing.sm}px` }}>{brand}</Typography.Text> : null}
           <Menu items={items} mode='inline' selectedKeys={typeof selectedIndex === 'number' ? [String(selectedIndex)] : []} theme='dark' />
         </Sider>
         <Content style={{ padding: spacing.smd }}>

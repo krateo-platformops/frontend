@@ -35,6 +35,34 @@ beforeAll(() => {
 
 afterEach(() => { document.body.innerHTML = '' })
 
+describe('ColorPicker: an empty field', () => {
+  it('writes the placeholder, never antd\'s "Transparent"', () => {
+    const { container } = mount({ name: 'colour', placeholder: 'Default' })
+
+    expect(container.textContent).toContain('Default')
+    expect(container.textContent).not.toContain('Transparent')
+  })
+
+  it('writes nothing without a placeholder, and still not "Transparent"', () => {
+    const { container } = mount({ label: 'Colour', name: 'colour' })
+
+    expect(container.textContent).toBe('Colour')
+  })
+
+  it('CONTROL: a set colour writes its hex, not the placeholder', () => {
+    const { container } = mount({ name: 'colour', placeholder: 'Default' }, { colour: '#1668dc' })
+
+    expect(container.textContent?.toLowerCase()).toContain('#1668dc')
+    expect(container.textContent).not.toContain('Default')
+  })
+
+  it('CONTROL: showText false writes no text at all', () => {
+    const { container } = mount({ name: 'colour', placeholder: 'Default', showText: false }, { colour: '#1668dc' })
+
+    expect(container.textContent).toBe('')
+  })
+})
+
 describe('ColorPicker', () => {
   it('shows the Form\'s value, labelled, and leaves it a string', () => {
     const { container, form } = mount({ label: 'Primary colour', name: 'colour' }, { colour: '#1668dc' })

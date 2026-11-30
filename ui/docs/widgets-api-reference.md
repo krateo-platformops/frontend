@@ -655,6 +655,8 @@ ColorPicker is a form-control widget wrapping Ant Design ColorPicker. It renders
 | required | no | add a required validation rule | boolean |
 | defaultValue | no | antd Form.Item `initialValue`: a hex colour such as #1668dc | string |
 | allowClear | no | antd ColorPicker `allowClear`: lets the person remove the colour; the field then holds an empty string | boolean |
+| placeholder | no | the text written beside the swatch while no colour is set, for example "Default" when an empty field means the default. antd writes "Transparent" for no value, which is wrong for a field that is empty rather than clear; with no placeholder an empty field writes nothing. Not used once a colour is set. | string |
+| placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
 | showText | no | antd ColorPicker `showText`: write the hex value beside the swatch (default true) | boolean |
 | size | no | antd ColorPicker `size` | `small` \| `middle` \| `large` |
 | disabled | no | antd ColorPicker `disabled` | boolean |
