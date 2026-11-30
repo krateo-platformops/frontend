@@ -357,14 +357,18 @@ Two consequences worth deciding on rather than inheriting:
 > charts use `gray`×5, `cyan`×5, `red`×4, `orange`×3, `green`×2 — deleting four of them would have
 > turned 14 live CRs near-black.
 >
-> **Near-black, and silently:** `getColorCode` returns `palette.dark` on a miss, with no error. A
-> typo (`color: blu`), a renamed key, or a deleted one all render as almost-black text that reads
-> like a styling choice. That is the more serious half of T8 and it is now **enforced** by the
-> `colour-vocabulary` lint rule, which accepts both live authoring forms (`color: red` and the
-> legacy `var(--red-color)` alias) and ignores `{…}` itemTemplate placeholders. 0 violations across
-> both charts, so it lands as a ratchet rather than a debt baseline. The embedded key list is
-> asserted against the real `tokens.ts` by `test_lint`, so an upstream rename cannot make the rule
-> start rejecting valid CRs.
+> **Near-black, and silently** — until 2026-11-30: `getColorCode` returned `palette.dark` on a miss,
+> with no error, so a typo (`color: blu`), a renamed key or a deleted one rendered as almost-black
+> text that read like a styling choice. Since frontend#805 a miss is drawn `gray` with a console
+> warning once per name. Either way the rule is **enforced** by the `colour-vocabulary` lint rule,
+> which checks a CR's colours against the vocabulary of `ui/src/schemas/color.schema.json` — in
+> static `widgetData` (`color`, `colorMap`, any `…Color` slot), in `widgetDataTemplate` expressions
+> and in RESTAction jq. It flags the retired names (`gold`/`amber` → `orange`, `teal` → `cyan`,
+> `darkBlue` → `blue`) and the `var(--red-color)` alias, which is CSS and not a name (it reached a
+> cell's inline style unresolved, and an enum field refuses it); a `style`/`valueStyle` object stays
+> CSS and is skipped, as are `{…}` itemTemplate placeholders. 0 violations across the portal charts
+> after portal#616. The embedded list is asserted against the real schema by `test_lint`, so an
+> upstream change cannot make the rule start rejecting valid CRs.
 
 **The collision that remains, and it needs a brand decision rather than work:**
 
