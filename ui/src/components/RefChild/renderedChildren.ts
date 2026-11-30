@@ -6,7 +6,7 @@
  * lists only what it draws on first render, by the same rule the widget applies:
  *   Card     cover, extraRefId, items (afterCard moves some of them below the card), footer items
  *   Col, Flex, Row   items
- *   Collapse the panels open on first render (collapsePanels.openByDefault)
+ *   Collapse the bodies of the panels open on first render (collapsePanels.openByDefault), and every panel's header extraRefId
  *   Layout   header, content, footer, headerContext, the sider's body and its expanded header (collapsedHeader
  *            replaces it only once collapsed, which is not known before render), and its `effects`
  *            (always mounted, in a hidden host: the Theme)
@@ -44,7 +44,8 @@ const collapse = (data: Data): string[] => {
   const panels = (Array.isArray(data.items) ? data.items : []) as Parameters<typeof openByDefault>[0]
   const defaultActiveKey = Array.isArray(data.defaultActiveKey) ? (data.defaultActiveKey as string[]) : undefined
   const open = new Set(openByDefault(panels, defaultActiveKey))
-  return panels.flatMap((panel, index) => (open.has(panelKey(panel, index)) ? refId(panel.resourceRefId) : []))
+  // A panel's header (its `extraRefId`) is drawn whether the panel is open or not; its body only when open.
+  return panels.flatMap((panel, index) => [...refId(panel.extraRefId), ...(open.has(panelKey(panel, index)) ? refId(panel.resourceRefId) : [])])
 }
 
 const layout = (data: Data): string[] => {
@@ -90,6 +91,16 @@ const BY_KIND: Readonly<Record<string, (data: Data, search: URLSearchParams) => 
   Table: table,
   Tabs: tabs,
   Timeline: items,
+}
+
+/**
+ * The children a widget of `kind` draws that MAY NOT EXIST, by resourceRefId: a Layout's `effects`
+ * (the tenant Theme is absent until an admin first saves one). Their 404 is an answer, not a cold
+ * informer: it is not retried and renders nothing (WidgetRenderer `optional`). [] for any other kind.
+ */
+export const optionalChildRefIds = (kind: string, widgetData: unknown): string[] => {
+  const data = asRecord(widgetData)
+  return kind === 'Layout' && data && Array.isArray(data.effects) ? data.effects.flatMap((effect) => refId(effect)) : []
 }
 
 /** The resourceRefIds a widget of `kind` draws on first render, given its widgetData; [] for any other kind. */

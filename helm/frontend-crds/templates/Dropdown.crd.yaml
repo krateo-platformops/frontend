@@ -162,6 +162,9 @@ spec:
                           - resourceRefId
                         type: object
                       type: array
+                    keepMounted:
+                      description: 'Draw the held Buttons from the start, out of sight, instead of when the menu is first opened. Set it when something other than a click on the menu has to be able to press one: a Button is only a control the page can be driven through (Agentiko presses it on the person''s behalf) while it is mounted. It costs one widget read per item at page load, so leave it unset for a menu nothing else presses.'
+                      type: boolean
                     label:
                       description: Optional visible text beside the trigger's ellipsis icon. Leave unset for the compact icon-only trigger.
                       type: string

@@ -57,6 +57,10 @@
   :global(.ant-menu-item.ant-menu-item-active:not(.ant-menu-item-selected)),
   :global(.ant-menu-item.ant-menu-item-active:not(.ant-menu-item-selected):hover) {
     background-color: transparent;
+
+    /* A hovered row that is not the selected one takes the hover colour: a tenant's
+       custom.menu.itemHoverColor, by default the same colour as the rule below. */
+    color: var(--krateo-nav-item-hover) !important;
   }
 
   :global(.ant-menu-item.ant-menu-item-active),

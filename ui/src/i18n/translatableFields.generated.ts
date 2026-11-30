@@ -5,6 +5,9 @@
 export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'alt',
   'ariaLabel',
+  'body',
+  'brand',
+  'buttonLabel',
   'cardCta',
   'checkedChildren',
   'content',
@@ -19,6 +22,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'group',
   'header',
   'headerLeft',
+  'heading',
   'hint',
   'label',
   'loadingMessage',

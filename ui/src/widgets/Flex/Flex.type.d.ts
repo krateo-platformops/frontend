@@ -52,6 +52,19 @@ export interface Flex {
        */
       ariaLabelKey?: string
       /**
+       * address parameters this Flex puts in the address when the page is opened without them, once per browser session: a person's own default Namespace (`projects`), say, filled from their saved settings by a widgetDataTemplate. A parameter the address already carries is left alone, and so is one the person has since cleared: the default applies on the first landing of the session only, never again after a change they made. Meant for the Flex that is a page's root.
+       */
+      queryDefaults?: {
+        /**
+         * the address parameter, as the page's widgets read it (`projects`)
+         */
+        name: string
+        /**
+         * the value to put there, comma-joined for a list (`team-a,team-b`). Empty: nothing is applied.
+         */
+        value: string
+      }[]
+      /**
        * the child widgets rendered inside the Flex
        */
       items: {

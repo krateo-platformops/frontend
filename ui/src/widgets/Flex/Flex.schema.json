@@ -88,6 +88,28 @@
               "type": "string",
               "description": "the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it."
             },
+            "queryDefaults": {
+              "type": "array",
+              "description": "address parameters this Flex puts in the address when the page is opened without them, once per browser session: a person's own default Namespace (`projects`), say, filled from their saved settings by a widgetDataTemplate. A parameter the address already carries is left alone, and so is one the person has since cleared: the default applies on the first landing of the session only, never again after a change they made. Meant for the Flex that is a page's root.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "value"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "the address parameter, as the page's widgets read it (`projects`)"
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "the value to put there, comma-joined for a list (`team-a,team-b`). Empty: nothing is applied."
+                  }
+                }
+              }
+            },
             "items": {
               "description": "the child widgets rendered inside the Flex",
               "type": "array",

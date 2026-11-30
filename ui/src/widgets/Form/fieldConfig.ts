@@ -2,7 +2,7 @@ import type { JSONSchema4 } from 'json-schema'
 
 import { ROW } from './fieldDependencies'
 import { fieldInputOf, takesFieldInput } from './fieldInputs'
-import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, OPTIONS_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
+import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LIST_ROWS_KEY, OPTIONS_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
 
 /**
  * The field configuration of a schema form, as `widgetData` carries it — the format of the
@@ -20,6 +20,7 @@ import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, OPTIONS_KE
  *   - { name: service.nodePort, dependsOn: { name: service.type, conditionType: value, value: { type: string, stringValue: NodePort } } }
  * objectFields:            # a list of objects, its rows titled by one of their fields
  *   - { path: hosts, displayField: host }
+ *   - { path: sections, displayField: label, reorderable: true, fixedRows: true, hiddenFields: [id, label] }
  * suggestions:             # a static, open catalogue
  *   - { name: logLevel, options: [{ value: info }, { value: warn, label: Warning }] }
  * fieldHelp:               # help text under the input (antd Form.Item `extra`)
@@ -44,6 +45,16 @@ import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, OPTIONS_KE
  */
 
 type Raw = Record<string, unknown>
+
+/** What an `objectFields` entry sets beyond the row title; read back by SchemaFields. */
+export interface ListRows {
+  /** Move up / Move down on each row, every row open */
+  reorderable?: true
+  /** the rows the list started with, no Add and no Remove */
+  fixedRows?: true
+  /** fields of a row that are carried with it and not drawn */
+  hiddenFields?: string[]
+}
 
 const isRecord = (value: unknown): value is Raw => !!value && typeof value === 'object' && !Array.isArray(value)
 
@@ -179,6 +190,13 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
     const node = at(entry.path)
     const displayField = text(entry.displayField)
     if (node && displayField) { node[ROW_TITLE_KEY] = displayField }
+    // How the rows of the list behave (SchemaFields.tsx `listRowsOf`): only what the entry sets.
+    const rows: ListRows = {}
+    if (entry.reorderable === true) { rows.reorderable = true }
+    if (entry.fixedRows === true) { rows.fixedRows = true }
+    const hidden = Array.isArray(entry.hiddenFields) ? entry.hiddenFields.flatMap((name) => text(name) ?? []) : []
+    if (hidden.length) { rows.hiddenFields = hidden }
+    if (node && Object.keys(rows).length) { node[LIST_ROWS_KEY] = rows }
   }
 
   // A checkbox is a way to draw a boolean: an entry naming any other field is skipped.

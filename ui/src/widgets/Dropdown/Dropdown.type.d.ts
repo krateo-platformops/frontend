@@ -40,6 +40,10 @@ export interface Dropdown {
        */
       placement?: 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight'
       /**
+       * Draw the held Buttons from the start, out of sight, instead of when the menu is first opened. Set it when something other than a click on the menu has to be able to press one: a Button is only a control the page can be driven through (Agentiko presses it on the person's behalf) while it is mounted. It costs one widget read per item at page load, so leave it unset for a menu nothing else presses.
+       */
+      keepMounted?: boolean
+      /**
        * The Button widgets the menu holds, in order. Each is rendered as the real Button widget, so its action, confirmation and permission behaviour are unchanged.
        */
       items: {

@@ -31,6 +31,7 @@ import {
   DownSquareOutlined,
   EditOutlined,
   EllipsisOutlined,
+  EyeOutlined,
   FilterOutlined,
   FormOutlined,
   HistoryOutlined,
@@ -85,6 +86,7 @@ const BY_PLURAL: Readonly<Record<string, ComponentType>> = {
   checkboxes: CheckSquareOutlined,
   // A disclosure: the panel's header opens and folds its body.
   collapses: DownSquareOutlined,
+  colorpickers: BgColorsOutlined,
   cols: ColumnHeightOutlined,
   datepickers: CalendarOutlined,
   descriptions: ProfileOutlined,
@@ -122,6 +124,7 @@ const BY_PLURAL: Readonly<Record<string, ComponentType>> = {
   tables: TableOutlined,
   tabs: PicCenterOutlined,
   tags: TagOutlined,
+  themepreviews: EyeOutlined,
   themes: BgColorsOutlined,
   timelines: HistoryOutlined,
   trees: ApartmentOutlined,

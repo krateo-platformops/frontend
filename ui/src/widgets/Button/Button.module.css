@@ -26,3 +26,9 @@
   color: var(--krateo-color-agentiko-on-fill);
   filter: brightness(0.92);
 }
+
+/* The wrapper a `tooltip` puts around the button: a plain inline box, so the note anchors to the
+   button and the button keeps the place it had in its row. */
+.noted {
+  display: inline-block;
+}

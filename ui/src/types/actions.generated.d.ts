@@ -77,6 +77,31 @@ export interface WidgetActions {
         }[]
       }
       /**
+       * the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+       */
+      changes?: {
+        /**
+         * the Form field's name: the key the Form collects the value under
+         */
+        name: string
+        /**
+         * what the person calls the field, e.g. "Primary colour"
+         */
+        label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * filled in by the Form, not authored: the value the form opened with; empty when the field had none
+         */
+        from?: string
+        /**
+         * filled in by the Form, not authored: the value being saved; empty when the field is now empty
+         */
+        to?: string
+      }[]
+      /**
        * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
        */
       okLabel: string
@@ -133,6 +158,36 @@ export interface WidgetActions {
      * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
      */
     successMessageKey?: string
+    /**
+     * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
+     */
+    confirmAgentOnly?: boolean
+    /**
+     * makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.
+     */
+    undo?: {
+      /**
+       * the Undo button's text. Absent, "Undo".
+       */
+      label?: string
+      /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
+       * the payload fields the undo puts back, each as it was before the action
+       */
+      restore: {
+        /**
+         * path of the field in the request body
+         */
+        name: string
+        /**
+         * the field's value as it was, as literal text
+         */
+        value: string
+      }[]
+    }
     /**
      * url to navigate to after successful execution
      */

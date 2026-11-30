@@ -1,5 +1,5 @@
-import { CloseOutlined, DownOutlined, MinusCircleOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
-import { Form as AntdForm, AutoComplete, Button, Card, Collapse, Input, InputNumber, Select, Space, Switch } from 'antd'
+import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Space, Switch } from 'antd'
 import type { FormItemProps } from 'antd'
 import type { DefaultOptionType } from 'antd/es/select'
 import type { JSONSchema4 } from 'json-schema'
@@ -11,13 +11,15 @@ import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
 import { useAdvancedPanels, useShowFailedSection } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
+import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
-import { ROW_TITLE_KEY } from './fieldKeys'
+import { LIST_ROWS_KEY, ROW_TITLE_KEY } from './fieldKeys'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
 import styles from './Form.module.css'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
+import { ObjectListRow } from './ObjectListRow'
 import { OptionsInput } from './OptionsInput'
 import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
@@ -322,76 +324,11 @@ export const rowTitleKey = (node: JSONSchema4): string | undefined => {
     ?? Object.entries(properties).find(([, child]) => child.type === 'string')?.[0]
 }
 
+/** How the rows of a list behave, as its `objectFields` entry set them (fieldConfig.ts); none by default. */
+export const listRowsOf = (node: JSONSchema4): ListRows => (node[LIST_ROWS_KEY] as ListRows | undefined) ?? {}
+
 /** Rows at mount from this many on start collapsed: the list reads as its titles. */
 const COLLAPSE_FROM_ROWS = 3
-
-const startsWith = (path: Array<string | number>, prefix: Array<string | number>): boolean =>
-  prefix.every((key, index) => path[index] === key)
-
-/**
- * One row of a list of objects: a Card titled by the row's title field ("Hosts 2 · api.example.com")
- * that collapses to that title. Collapsed, its fields stay mounted — they validate and submit —
- * and a row holding a validation error opens itself, so an error is never hidden.
- */
-const ObjectListRow = ({ children, index, label, listPath, onRemove, removable, startCollapsed, titleKey }: {
-  children: React.ReactNode
-  index: number
-  label: string
-  listPath: FieldPath
-  onRemove: () => void
-  removable: boolean
-  startCollapsed: boolean
-  titleKey?: string
-}): React.ReactNode => {
-  const form = AntdForm.useFormInstance()
-  const [collapsed, setCollapsed] = useState(startCollapsed)
-  const rowPath = [...listPath, index]
-  const title = AntdForm.useWatch((values: unknown) => {
-    if (!titleKey) { return undefined }
-    const row = rowPath.reduce<unknown>((at, key) => (at && typeof at === 'object' ? (at as Record<string | number, unknown>)[key] : undefined), values)
-    const value = titleKey.split('.').reduce<unknown>((at, key) => (at && typeof at === 'object' ? (at as Record<string, unknown>)[key] : undefined), row)
-    return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined
-  }, { form, preserve: true })
-  const name = `${label} ${index + 1}`
-
-  return (
-    <AntdForm.Item noStyle shouldUpdate>
-      {() => {
-        const hasError = form.getFieldsError().some(({ errors, name: at }) => errors.length > 0 && startsWith(at, rowPath))
-        const open = !collapsed || hasError
-        return (
-          <Card
-            extra={(
-              <Button
-                aria-label={`Remove ${name}`}
-                disabled={!removable}
-                icon={<CloseOutlined />}
-                onClick={onRemove}
-                size='small'
-                type='text'
-              />
-            )}
-            size='small'
-            title={(
-              <button
-                aria-expanded={open}
-                className={styles.listRowToggle}
-                onClick={() => { setCollapsed(open) }}
-                type='button'
-              >
-                {open ? <DownOutlined /> : <RightOutlined />}
-                <span>{name}</span>
-                {title ? <span className={styles.listRowTitle}>{title}</span> : null}
-              </button>
-            )}
-          >
-            <div style={open ? undefined : { display: 'none' }}>{children}</div>
-          </Card>
-        )
-      }}
-    </AntdForm.Item>
-  )
-}
 
 /**
  * An array whose items are objects with declared fields, as antd's dynamic nested form: one
@@ -419,6 +356,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
   const mountedKeys = useRef<Set<number> | null>(null)
   const max = typeof node.maxItems === 'number' ? node.maxItems : Infinity
   const min = typeof node.minItems === 'number' ? node.minItems : 0
+  const { fixedRows, hiddenFields = [], reorderable } = listRowsOf(node)
 
   return (
     <AntdForm.List
@@ -432,32 +370,38 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
         ...itemCountRules(label, node),
       ]}
     >
-      {(fields, { add, remove }, { errors }) => {
+      {(fields, { add, move, remove }, { errors }) => {
+        // A list whose order is the person's to set starts with every row open, so what is being
+        // ordered is in view; the rest start folded from COLLAPSE_FROM_ROWS rows on.
         if (mountedKeys.current === null) {
-          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS ? fields.map((field) => field.key) : [])
+          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS && !reorderable ? fields.map((field) => field.key) : [])
         }
         const mounted = mountedKeys.current
         return (
           <div className={styles.listRows}>
             {fields.map((field) => (
               <ObjectListRow
+                fixed={fixedRows}
                 index={field.name}
                 key={field.key}
                 label={label}
                 listPath={listPath}
+                move={reorderable ? { down: () => { move(field.name, field.name + 1) }, last: field.name === fields.length - 1, up: () => { move(field.name, field.name - 1) } } : undefined}
                 onRemove={() => { remove(field.name) }}
                 removable={fields.length > min}
                 startCollapsed={mounted.has(field.key)}
                 titleKey={titleKey}
               >
                 {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
-                <SchemaFields hide={[]} namePath={[field.name]} schema={itemSchema} scopePath={[...listPath, field.name]} />
+                <SchemaFields hide={hiddenFields} namePath={[field.name]} schema={itemSchema} scopePath={[...listPath, field.name]} />
               </ObjectListRow>
             ))}
             {/* A new row starts from the item schema's defaults (a host's `path: /`), as a new form does. */}
-            <Button block disabled={fields.length >= max} icon={<PlusOutlined />} onClick={() => { add(getDefaultsFromSchema(itemSchema)) }} type='dashed'>
-              {fields.length >= max ? `${label}: at most ${max}` : `Add ${label}`}
-            </Button>
+            {fixedRows ? null : (
+              <Button block disabled={fields.length >= max} icon={<PlusOutlined />} onClick={() => { add(getDefaultsFromSchema(itemSchema)) }} type='dashed'>
+                {fields.length >= max ? `${label}: at most ${max}` : `Add ${label}`}
+              </Button>
+            )}
             <AntdForm.ErrorList errors={errors} />
           </div>
         )

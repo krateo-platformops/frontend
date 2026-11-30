@@ -1,0 +1,91 @@
+export interface ThemePreview {
+  /**
+   * ThemePreview draws a small sample of the portal (a sidebar with menu items, a card, a status tag and a primary button) in the colours, font and sidebar the surrounding Form currently holds, so a theme can be judged before it is saved. It reads the Form's live values under the Theme's own field paths (token.colorPrimary, token.colorBgContainer, token.colorBgLayout, token.colorBorder, token.colorText, token.fontFamily, token.fontSize, custom.sidebar.bgGradientStart, custom.sidebar.bgGradientEnd, custom.menu.itemColor, custom.menu.itemHoverColor, custom.menu.itemSelectedBg, custom.menu.itemSelectedColor, mode); a value the Form does not hold shows the portal's default for it. It is display-only and submits nothing.
+   */
+  kind: string
+  /**
+   * The widget's contract: its own data, an optional binding to a RESTAction, and any templated overrides applied to that data.
+   */
+  spec: {
+    /**
+     * Binds this widget to a RESTAction whose response feeds widgetDataTemplate expressions. Omit it for a widget whose data is entirely static.
+     */
+    apiRef?: {
+      /**
+       * Name of the RESTAction resource to call.
+       */
+      name: string
+      /**
+       * Namespace of the RESTAction resource.
+       */
+      namespace: string
+    }
+    widgetData: {
+      /**
+       * the name shown at the top of the sample sidebar
+       */
+      brand?: string
+      /**
+       * the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it.
+       */
+      brandKey?: string
+      /**
+       * the labels of the sample sidebar's menu items, in order
+       */
+      menuItems?: string[]
+      /**
+       * which menu item (0-based) is drawn selected
+       */
+      selectedIndex?: number
+      /**
+       * the sample page's heading
+       */
+      heading?: string
+      /**
+       * the i18n message key for `heading`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `heading` is shown, so keep writing it.
+       */
+      headingKey?: string
+      /**
+       * the text inside the sample card
+       */
+      body?: string
+      /**
+       * the i18n message key for `body`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `body` is shown, so keep writing it.
+       */
+      bodyKey?: string
+      /**
+       * the word on the sample status tag
+       */
+      tag?: string
+      /**
+       * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+       */
+      tagKey?: string
+      /**
+       * the label of the sample primary button
+       */
+      buttonLabel?: string
+      /**
+       * the i18n message key for `buttonLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `buttonLabel` is shown, so keep writing it.
+       */
+      buttonLabelKey?: string
+    }
+    /**
+     * Per-field overrides evaluated against the apiRef response, so one authored widget can render live cluster data. Each entry replaces one value inside widgetData.
+     */
+    widgetDataTemplate?: {
+      /**
+       * A jq expression evaluated server-side against the apiRef response. Its result replaces the value at forPath.
+       */
+      expression?: string
+      /**
+       * Dot-path inside widgetData whose value this expression replaces, for example `items[0].title`.
+       */
+      forPath?: string
+    }[]
+  }
+  /**
+   * Widget API version. Defaults to v1beta1.
+   */
+  version: string
+}
