@@ -23,6 +23,7 @@ import { dismissButtonProps } from '../../components/DismissButton'
 
 import { legalTargets } from './dropTargets'
 import type { TreeNode } from './objectTree'
+import { useTranslation } from '../../i18n'
 
 const { Text } = Typography
 
@@ -52,23 +53,24 @@ export const MoveIntoModal = ({ moving, onCancel, onMove, open, roots }: {
   /** The tree the choices come from. Same object identity `planMove` will compare against. */
   roots: readonly TreeNode[]
 }) => {
+  const { t } = useTranslation()
   const [chosen, setChosen] = useState<string | null>(null)
 
   const targets = reparentTargets(roots, moving)
 
   const body = () => {
     if (!moving.resource) {
-      return <Alert message={`"${moving.name}" has no resource declared on its reference, so the draft cannot say what kind of thing it is.`} showIcon type='warning' />
+      return <Alert message={t('app.page.move.no-resource', { name: moving.name })} showIcon type='warning' />
     }
     if (!targets.length) {
-      return <Alert message='No other container on this page will take it. A container must be carried by this draft and must not already be inside the thing being moved.' showIcon type='info' />
+      return <Alert message={t('app.page.move.no-target')} showIcon type='info' />
     }
     return (
       <Select
         autoFocus
         onChange={setChosen}
-        options={targets.map((node) => ({ label: `${node.kind ?? 'container'} · ${node.name}`, value: node.name }))}
-        placeholder='Choose a container'
+        options={targets.map((node) => ({ label: t('app.page.move.option', { kind: node.kind ?? t('app.page.move.container'), name: node.name }), value: node.name }))}
+        placeholder={t('app.page.move.choose')}
         showSearch
         style={{ width: '100%' }}
         value={chosen}
@@ -79,7 +81,7 @@ export const MoveIntoModal = ({ moving, onCancel, onMove, open, roots }: {
   return (
     <Modal cancelButtonProps={dismissButtonProps}
       okButtonProps={{ disabled: !chosen }}
-      okText='Move'
+      okText={t('app.page.move.ok')}
       onCancel={onCancel}
       onOk={() => {
         const target = targets.find((node) => node.name === chosen)
@@ -88,10 +90,10 @@ export const MoveIntoModal = ({ moving, onCancel, onMove, open, roots }: {
         }
       }}
       open={open}
-      title={`Move ${moving.name} into…`}
+      title={t('app.page.move.title', { name: moving.name })}
     >
       <Text style={{ display: 'block', marginBottom: 'var(--spacing-smd)' }} type='secondary'>
-        It lands at the end of the container you choose; use the up and down controls to position it.
+        {t('app.page.move.note')}
       </Text>
       {body()}
     </Modal>

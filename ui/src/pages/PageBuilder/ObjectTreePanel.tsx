@@ -35,6 +35,7 @@ import PlaceWidgetModal from './PlaceWidgetModal'
 import { planMove } from './planMove'
 import { containerPath, LAYOUT_KINDS, moveChild, newContainerYaml, placeChild, removeChild, wrapChild } from './structureEdit'
 import type { LayoutKind } from './structureEdit'
+import { t, useTranslation } from '../../i18n'
 
 /**
  * Kinds that can HOLD another widget — exactly the kinds this panel can insert.
@@ -68,16 +69,16 @@ const toDataNode = (
       {node.kind ? <Tag className={styles.kindTag}>{node.kind}</Tag> : null}
       {node.bound
         ? (
-          <Tooltip title={node.dataSource ? `Reads its data from the RESTAction ${node.dataSource} — spec.apiRef` : 'Reads its data from a RESTAction — spec.apiRef'}>
-            <Tag color='blue'>data</Tag>
+          <Tooltip title={node.dataSource ? t('app.page.tree.data-named', { name: node.dataSource }) : t('app.page.tree.data-from')}>
+            <Tag color='blue'>{t('app.page.canvas.data')}</Tag>
           </Tooltip>
         )
         : null}
       {node.drafted
         ? null
         : (
-          <Tooltip title='An existing widget on the cluster, placed on this page. Not part of the draft, so it is not published — only referenced.'>
-            <Tag>placed</Tag>
+          <Tooltip title={t('app.page.tree.placed-title')}>
+            <Tag>{t('app.page.tree.placed')}</Tag>
           </Tooltip>
         )}
       {/* A container can take a child; a leaf cannot. Offering "add" on a Statistic would produce
@@ -91,23 +92,23 @@ const toDataNode = (
             }}
             trigger={['click']}
           >
-            <Tooltip title='Add a layout container inside this one'>
-              <Button aria-label={`Add inside ${node.name}`} icon={<PlusOutlined />} onClick={(event) => event.stopPropagation()} size='small' type='text' />
+            <Tooltip title={t('app.page.tree.add-layout')}>
+              <Button aria-label={t('app.page.tree.add-inside', { name: node.name })} icon={<PlusOutlined />} onClick={(event) => event.stopPropagation()} size='small' type='text' />
             </Tooltip>
           </Dropdown>
         )
         : null}
       {node.drafted && CONTAINERS.has(node.kind ?? '')
         ? (
-          <Tooltip title='Place a widget that already exists on the cluster'>
-            <Button aria-label={`Place inside ${node.name}`} icon={<ImportOutlined />} onClick={(event) => { event.stopPropagation(); placeInto(node) }} size='small' type='text' />
+          <Tooltip title={t('app.page.tree.place')}>
+            <Button aria-label={t('app.page.tree.place-inside', { name: node.name })} icon={<ImportOutlined />} onClick={(event) => { event.stopPropagation(); placeInto(node) }} size='small' type='text' />
           </Tooltip>
         )
         : null}
       {node.drafted && CONTAINERS.has(node.kind ?? '')
         ? (
-          <Tooltip title='Add a table that reads live data from the cluster'>
-            <Button aria-label={`Bind data inside ${node.name}`} icon={<ApiOutlined />} onClick={(event) => { event.stopPropagation(); bindInto(node) }} size='small' type='text' />
+          <Tooltip title={t('app.page.tree.bind')}>
+            <Button aria-label={t('app.page.tree.bind-inside', { name: node.name })} icon={<ApiOutlined />} onClick={(event) => { event.stopPropagation(); bindInto(node) }} size='small' type='text' />
           </Tooltip>
         )
         : null}
@@ -118,8 +119,8 @@ const toDataNode = (
           come from one API path and nothing else. */}
       {node.drafted
         ? (
-          <Tooltip title='Where this widget&rsquo;s data comes from, and what fills it'>
-            <Button aria-label={`Data for ${node.name}`} icon={<DatabaseOutlined />} onClick={(event) => { event.stopPropagation(); dataFor(node) }} size='small' type='text' />
+          <Tooltip title={t('app.page.tree.data-for-title')}>
+            <Button aria-label={t('app.page.tree.data-for', { name: node.name })} icon={<DatabaseOutlined />} onClick={(event) => { event.stopPropagation(); dataFor(node) }} size='small' type='text' />
           </Tooltip>
         )
         : null}
@@ -133,13 +134,13 @@ const toDataNode = (
                 inside as a separate move. */}
             <Dropdown
               menu={{
-                items: Object.keys(LAYOUT_KINDS).map((kind) => ({ key: kind, label: `Wrap in ${kind}` })),
+                items: Object.keys(LAYOUT_KINDS).map((kind) => ({ key: kind, label: t('app.page.tree.wrap-in', { kind }) })),
                 onClick: ({ key: kind }) => wrapIn(node, kind as LayoutKind),
               }}
               trigger={['click']}
             >
-              <Tooltip title='Put this inside a new layout container'>
-                <Button aria-label={`Wrap ${node.name}`} icon={<GroupOutlined />} onClick={(event) => event.stopPropagation()} size='small' type='text' />
+              <Tooltip title={t('app.page.tree.wrap')}>
+                <Button aria-label={t('app.page.tree.wrap-aria', { name: node.name })} icon={<GroupOutlined />} onClick={(event) => event.stopPropagation()} size='small' type='text' />
               </Tooltip>
             </Dropdown>
             {/*
@@ -150,31 +151,31 @@ const toDataNode = (
               only — which is exactly the kind of defect that survives, because the people most
               likely to notice it are the ones not being shown it.
             */}
-            <Tooltip title='Move into another container'>
+            <Tooltip title={t('app.page.tree.move-into')}>
               {/* Reparenting from the KEYBOARD. The canvas can drag a node into another container;
                   without this the tree could only reorder within the parent it already had, so the
                   one edit that changes a page's shape was pointer-only. */}
-              <Button aria-label={`Move ${node.name} into another container`} icon={<DragOutlined />} onClick={(event) => { event.stopPropagation(); moveInto(node) }} size='small' type='text' />
+              <Button aria-label={t('app.page.tree.move-into-aria', { name: node.name })} icon={<DragOutlined />} onClick={(event) => { event.stopPropagation(); moveInto(node) }} size='small' type='text' />
             </Tooltip>
-            <Tooltip title='Move earlier'>
-              <Button aria-label={`Move ${node.name} up`} icon={<ArrowUpOutlined />} onClick={(event) => { event.stopPropagation(); mutate(node, 'up') }} size='small' type='text' />
+            <Tooltip title={t('app.page.tree.earlier')}>
+              <Button aria-label={t('app.page.tree.up-aria', { name: node.name })} icon={<ArrowUpOutlined />} onClick={(event) => { event.stopPropagation(); mutate(node, 'up') }} size='small' type='text' />
             </Tooltip>
-            <Tooltip title='Move later'>
-              <Button aria-label={`Move ${node.name} down`} icon={<ArrowDownOutlined />} onClick={(event) => { event.stopPropagation(); mutate(node, 'down') }} size='small' type='text' />
+            <Tooltip title={t('app.page.tree.later')}>
+              <Button aria-label={t('app.page.tree.down-aria', { name: node.name })} icon={<ArrowDownOutlined />} onClick={(event) => { event.stopPropagation(); mutate(node, 'down') }} size='small' type='text' />
             </Tooltip>
             {/*
               CONFIRMED, because it is unrecoverable: removing the last placement of a drafted
               object now deletes its file, and the builder has no undo of any kind. This was a bare
               onClick on an operation that silently orphaned a file; it is now a decision.
             */}
-            <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep'
+            <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.page.tree.keep')}
               okButtonProps={{ danger: true }}
-              okText='Remove'
+              okText={t('app.blueprint.node.remove')}
               onConfirm={() => mutate(node, 'remove')}
-              title={`Remove ${node.name} from this page?`}
+              title={t('app.page.tree.remove-title', { name: node.name })}
             >
-              <Tooltip title='Remove from this page'>
-                <Button aria-label={`Remove ${node.name}`} icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()} size='small' type='text' />
+              <Tooltip title={t('app.page.tree.remove')}>
+                <Button aria-label={t('app.page.tree.remove-aria', { name: node.name })} icon={<DeleteOutlined />} onClick={(event) => event.stopPropagation()} size='small' type='text' />
               </Tooltip>
             </Popconfirm>
           </Space>
@@ -193,6 +194,7 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
   snowplowBaseUrl: string
 }) => {
   const { message } = App.useApp()
+  useTranslation()
   // Which container a generated binding will be placed into. Null closes the modal.
   const [bindTarget, setBindTarget] = useState<TreeNode | null>(null)
   /** The widget whose apiRef / templates are being edited. Null closes the modal. */
@@ -252,7 +254,7 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
   const mutate = (node: TreeNode, op: 'up' | 'down' | 'remove') => {
     const parentYaml = node.parentPath ? files[node.parentPath] : undefined
     if (!node.parentPath || parentYaml === undefined) {
-      message.error('that object has no parent to edit')
+      message.error(t('app.page.tree.no-parent-edit'))
       return
     }
     // Addressed by POSITION, carrying the refId as a check.
@@ -275,9 +277,9 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
      * page, which is the failure class this file has already produced twice.
      */
     if (node.slot) {
-      const reason = `${node.name} fills the "${node.slot}" slot — edit that field in Files to change it`
+      const reason = t('app.page.tree.slot-child', { name: node.name, slot: node.slot })
       message.warning(reason)
-      settle(`Not done: ${reason}`)
+      settle(t('app.page.tree.not-done', { reason }))
       return
     }
     const child = { index: node.position, refId: node.refId }
@@ -286,15 +288,15 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
       : moveChild(parentYaml, child, op)
     if (!result.ok) {
       message.warning(result.error)
-      settle(`Not done: ${result.error}`)
+      settle(t('app.page.tree.not-done', { reason: result.error }))
       return
     }
     emitFileEdit({ content: result.content, path: node.parentPath })
     // The removed node's controls are gone, so focus goes back to its PARENT's — the nearest thing
     // still on screen, and where someone removing several children wants to be.
     settle(
-      op === 'remove' ? `Removed ${node.name}` : `Moved ${node.name} ${op}`,
-      op === 'remove' ? undefined : `Move ${node.name} ${op}`,
+      op === 'remove' ? t('app.page.tree.removed', { name: node.name }) : t('app.page.tree.moved', { direction: op, name: node.name }),
+      op === 'remove' ? undefined : t(op === 'up' ? 'app.page.tree.up-aria' : 'app.page.tree.down-aria', { name: node.name }),
     )
 
     /*
@@ -334,11 +336,11 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
   const addLayout = (parent: TreeNode, kind: LayoutKind) => {
     const parentYaml = parent.path ? files[parent.path] : undefined
     if (!parent.path || parentYaml === undefined) {
-      message.error('that container is not part of the draft, so nothing can be added inside it')
+      message.error(t('app.page.tree.not-in-draft-add'))
       return
     }
     if (!namespace) {
-      message.error('this draft declares no namespace, so a new container cannot be created in one')
+      message.error(t('app.page.tree.no-namespace-container'))
       return
     }
     const existing = new Set(Object.keys(files))
@@ -372,11 +374,11 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
   const wrapIn = (node: TreeNode, kind: LayoutKind) => {
     const parentYaml = node.parentPath ? files[node.parentPath] : undefined
     if (!node.parentPath || parentYaml === undefined || !node.refId || node.position === null) {
-      message.error('that object has no parent to rewrite')
+      message.error(t('app.page.tree.no-parent-rewrite'))
       return
     }
     if (!namespace) {
-      message.error('this draft declares no namespace, so a new container cannot be created in one')
+      message.error(t('app.page.tree.no-namespace-container'))
       return
     }
     const existing = new Set(Object.keys(files))
@@ -466,7 +468,7 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
     return (
       <div className={styles.tree}>
         <Empty
-          description='Nothing in this draft yet.'
+          description={t('app.page.tree.empty')}
           image={Empty.PRESENTED_IMAGE_SIMPLE}
         />
       </div>
@@ -483,11 +485,11 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
   const acceptBinding = (target: TreeNode, result: Extract<BindingResult, { ok: true }>) => {
     const parentYaml = target.path ? files[target.path] : undefined
     if (!target.path || parentYaml === undefined) {
-      message.error('that container is not part of the draft')
+      message.error(t('app.page.tree.not-in-draft'))
       return
     }
     if (!namespace) {
-      message.error('this draft declares no namespace, so the query and table cannot be created in one')
+      message.error(t('app.page.tree.no-namespace-table'))
       return
     }
     // Refuse a name the draft already holds, BEFORE anything is emitted.
@@ -498,7 +500,7 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
     // the collision the author's to resolve, which is the only party that can.
     const clash = [result.restAction.path, result.widget.path].filter((path) => path in files)
     if (clash.length) {
-      message.warning(`"${result.name}" is already in this draft — pick another name, or edit ${clash[0]} in Files`)
+      message.warning(t('app.page.tree.clash', { name: result.name, path: clash[0] }))
       return
     }
     // `result.name`, not the filename parsed back out of a path: the generator already knows it,
@@ -528,7 +530,7 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
   const acceptPlacement = (target: TreeNode, widget: PlaceableWidget) => {
     const parentYaml = target.path ? files[target.path] : undefined
     if (!target.path || parentYaml === undefined) {
-      message.error('that container is not part of the draft')
+      message.error(t('app.page.tree.not-in-draft'))
       return
     }
     const placed = placeChild(parentYaml, {
@@ -627,7 +629,7 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
         )
         : null}
       <div className={styles.treeHead}>
-        <Typography.Text strong>Objects</Typography.Text>
+        <Typography.Text strong>{t('app.page.tree.objects')}</Typography.Text>
         <span className={styles.counts}>
           {/*
             A COUNT, NOT A PROBLEM. This was `<Badge color='default'>`, which renders RED: antd's
@@ -639,9 +641,9 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
             A Tag rather than a fixed-up Badge, so it matches the `N data` tag beside it — the two
             are the same kind of fact and were drawn as two different kinds of thing.
           */}
-          <Tooltip title='objects on this page'><Tag>{flat.length}</Tag></Tooltip>
+          <Tooltip title={t('app.page.tree.objects-title')}><Tag>{flat.length}</Tag></Tooltip>
           {boundCount
-            ? <Tooltip title={`${boundCount} read their data from a RESTAction`}><Tag color='blue'>{boundCount} data</Tag></Tooltip>
+            ? <Tooltip title={t('app.page.tree.bound-title', { count: boundCount })}><Tag color='blue'>{t('app.page.tree.bound-count', { count: boundCount })}</Tag></Tooltip>
             : null}
         </span>
       </div>

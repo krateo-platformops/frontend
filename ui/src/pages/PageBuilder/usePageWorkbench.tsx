@@ -50,6 +50,7 @@ import { planMove } from './planMove'
 import StartDraftModal from './StartDraftModal'
 import { LAYOUT_KINDS } from './structureEdit'
 import { WIDGET_KINDS } from './widgetKinds.generated'
+import { t } from '../../i18n'
 
 /**
  * Where a newly started page is created.
@@ -96,9 +97,9 @@ const nameOfDrag = (payload: unknown): string => {
   if (drag?.from === 'canvas') { return drag.node.name }
   if (drag?.from === 'palette') { return airborneLabel(drag) }
   const drop = payload as DropPayload | undefined
-  if (drop?.at === 'gap') { return `position ${drop.index + 1} in ${drop.node.name}` }
+  if (drop?.at === 'gap') { return t('app.page.workbench.position', { index: drop.index + 1, name: drop.node.name }) }
   if (drop?.at === 'well') { return drop.node.name }
-  return 'the page'
+  return t('app.page.workbench.the-page')
 }
 
 /**
@@ -111,17 +112,17 @@ const nameOfDrag = (payload: unknown): string => {
  */
 const dragAnnouncements = {
   onDragCancel: ({ active }: { active: { data: { current?: unknown } } }) =>
-    `Cancelled. ${nameOfDrag(active.data.current)} was not moved.`,
+    t('app.page.workbench.cancelled', { name: nameOfDrag(active.data.current) }),
   onDragEnd: ({ active, over }: { active: { data: { current?: unknown } }; over?: { data: { current?: unknown } } | null }) =>
     (over
-      ? `Dropped ${nameOfDrag(active.data.current)} on ${nameOfDrag(over.data.current)}.`
-      : `${nameOfDrag(active.data.current)} was dropped outside every container.`),
+      ? t('app.page.workbench.dropped', { name: nameOfDrag(active.data.current), target: nameOfDrag(over.data.current) })
+      : t('app.page.workbench.dropped-outside', { name: nameOfDrag(active.data.current) })),
   onDragMove: ({ over }: { over?: { data: { current?: unknown } } | null }) =>
-    (over ? `Over ${nameOfDrag(over.data.current)}.` : 'Over nothing droppable.'),
+    (over ? t('app.page.workbench.over', { name: nameOfDrag(over.data.current) }) : t('app.page.workbench.over-nothing')),
   onDragOver: ({ over }: { over?: { data: { current?: unknown } } | null }) =>
-    (over ? `Over ${nameOfDrag(over.data.current)}.` : 'Over nothing droppable.'),
+    (over ? t('app.page.workbench.over', { name: nameOfDrag(over.data.current) }) : t('app.page.workbench.over-nothing')),
   onDragStart: ({ active }: { active: { data: { current?: unknown } } }) =>
-    `Picked up ${nameOfDrag(active.data.current)}. Use the arrow keys to move it, space to drop, escape to cancel.`,
+    t('app.page.workbench.picked-up', { name: nameOfDrag(active.data.current) }),
 }
 
 /**
@@ -302,13 +303,13 @@ export const usePageWorkbench = (host: HostDraft) => {
       }
       const added = applyAdd(intent.target, intent.at, intent.pick)
       announce(added.ok
-        ? `Added to ${intent.target.name}`
-        : `Not added: ${added.reason}`)
+        ? t('app.page.workbench.added', { name: intent.target.name })
+        : t('app.page.workbench.not-added', { reason: added.reason }))
     } else if (intent.do === 'move') {
       const moved = applyMove(intent.moving, intent.target, roots, intent.at)
       announce(moved.ok
-        ? `Moved ${intent.moving.name} into ${intent.target.name}`
-        : `Not moved: ${moved.reason}`)
+        ? t('app.page.workbench.moved', { name: intent.moving.name, target: intent.target.name })
+        : t('app.page.workbench.not-moved', { reason: moved.reason }))
     }
   }, [applyAdd, applyMove, roots])
 

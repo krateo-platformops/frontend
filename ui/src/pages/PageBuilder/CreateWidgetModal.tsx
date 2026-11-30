@@ -31,6 +31,7 @@ import { SchemaForm } from '../../widgets/Form/SchemaFields'
 
 import { DNS_1123 } from './composeAuthoring'
 import { WIDGET_KINDS } from './widgetKinds.generated'
+import { t, useTranslation } from '../../i18n'
 
 // The name rule lives with the authoring ops, so a person's drop form and an agent's addWidget
 // cannot disagree about what a legal name is.
@@ -137,7 +138,7 @@ const incompleteRow = (widgetKind: string, widgetData: Record<string, unknown>):
         return present === undefined || present === null || present === ''
       })
       if (missing.length) {
-        return `${field} ${index + 1} needs ${missing.join(', ')} — the CRD rejects a row without it`
+        return t('app.page.create.row-missing', { fields: missing.join(', '), field, index: index + 1 })
       }
     }
   }
@@ -151,6 +152,7 @@ export const CreateWidgetModal = ({ onCancel, onCreate, open, widgetKind }: {
   open: boolean
   widgetKind: string | null
 }): React.ReactNode => {
+  const { t } = useTranslation()
   const [form] = Form.useForm()
   const [error, setError] = useState<string | null>(null)
 
@@ -174,7 +176,7 @@ export const CreateWidgetModal = ({ onCancel, onCreate, open, widgetKind }: {
     const widgetData = prune(held) as Record<string, unknown>
     const name = (krateoName ?? '').trim()
     if (!DNS_1123.test(name)) {
-      setError('name must be lower-case letters, digits and dashes — it becomes the CR\'s name')
+      setError(t('app.page.create.name-invalid'))
       return
     }
     /*
@@ -206,7 +208,7 @@ export const CreateWidgetModal = ({ onCancel, onCreate, open, widgetKind }: {
     })
     if (missing.length) {
       // Named rather than counted: "3 fields are required" sends someone hunting for which three.
-      setError(`${widgetKind} requires ${missing.join(', ')} — the CRD rejects it without them`)
+      setError(t('app.page.create.requires', { fields: missing.join(', '), kind: widgetKind }))
       return
     }
     const rowError = incompleteRow(widgetKind, widgetData)
@@ -218,20 +220,20 @@ export const CreateWidgetModal = ({ onCancel, onCreate, open, widgetKind }: {
   }
 
   return (
-    <Modal cancelButtonProps={dismissButtonProps} okText='Create' onCancel={onCancel} onOk={submit} open={open} title={`Create a ${widgetKind}`} width={720}>
+    <Modal cancelButtonProps={dismissButtonProps} okText={t('app.page.create.ok')} onCancel={onCancel} onOk={submit} open={open} title={t('app.page.create.title', { kind: widgetKind })} width={720}>
       {error ? <Alert message={error} showIcon style={{ marginBottom: 'var(--spacing-smd)' }} type='error' /> : null}
       <Typography.Paragraph type='secondary'>
         {schema
-          ? `${widgetKind} needs these before it can be created — the names are the CRD's own. A list may be left empty when data binding will fill it. Everything else is editable in Files.`
-          : `${widgetKind} needs nothing beyond a name.`}
+          ? t('app.page.create.needs', { kind: widgetKind })
+          : t('app.page.create.needs-nothing', { kind: widgetKind })}
       </Typography.Paragraph>
       <Form form={form} layout='vertical'>
         <Form.Item
-          label='Name'
+          label={t('app.page.bind.name')}
           name='krateoName'
-          rules={[{ message: 'lower-case letters, digits and dashes', required: true }]}
+          rules={[{ message: t('app.page.create.name-rule'), required: true }]}
         >
-          <Input placeholder='fleet-throughput' />
+          <Input placeholder={t('app.page.create.name-placeholder')} />
         </Form.Item>
         {schema ? <SchemaForm schema={schema} /> : null}
       </Form>

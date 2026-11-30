@@ -21,6 +21,8 @@ import { dismissButtonProps } from '../../components/DismissButton'
 
 import { listPlaceableWidgets } from './placeableWidgets'
 import type { PlaceableWidget } from './placeableWidgets'
+import { t } from '../../i18n'
+import { useTranslation } from '../../i18n'
 
 export const PlaceWidgetModal = ({ into, namespace, onCancel, onPlace, open, snowplowBaseUrl }: {
   /** Display name of the container the widget lands in — so the title says where. */
@@ -32,6 +34,7 @@ export const PlaceWidgetModal = ({ into, namespace, onCancel, onPlace, open, sno
   open: boolean
   snowplowBaseUrl: string
 }) => {
+  useTranslation()
   const [widgets, setWidgets] = useState<PlaceableWidget[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -63,7 +66,7 @@ export const PlaceWidgetModal = ({ into, namespace, onCancel, onPlace, open, sno
   const submit = () => {
     const widget = widgets?.find((entry) => `${entry.resource}/${entry.name}` === chosen)
     if (!widget) {
-      setError('pick a widget to place')
+      setError(t('app.page.place.pick'))
       return
     }
     onPlace(widget)
@@ -72,16 +75,15 @@ export const PlaceWidgetModal = ({ into, namespace, onCancel, onPlace, open, sno
   return (
     <Modal cancelButtonProps={dismissButtonProps}
       okButtonProps={{ disabled: !chosen }}
-      okText='Place'
+      okText={t('app.page.place.ok')}
       onCancel={onCancel}
       onOk={submit}
       open={open}
-      title={`Place a widget inside ${into}`}
+      title={t('app.page.place.title', { into })}
       width={560}
     >
       <Typography.Paragraph type='secondary'>
-        Widgets already on the cluster, each already wired to its own data. Only the ones you have
-        permission to read are listed.
+        {t('app.page.place.intro')}
       </Typography.Paragraph>
       <Select
         loading={widgets === null && !error}
@@ -93,7 +95,7 @@ export const PlaceWidgetModal = ({ into, namespace, onCancel, onPlace, open, sno
           label: `${widget.name} · ${widget.resource}`,
           value: `${widget.resource}/${widget.name}`,
         }))}
-        placeholder={widgets === null ? 'Loading…' : 'Choose a widget'}
+        placeholder={widgets === null ? t('app.page.place.loading') : t('app.page.place.choose')}
         showSearch
         style={{ width: '100%' }}
         value={chosen}
@@ -107,7 +109,7 @@ export const PlaceWidgetModal = ({ into, namespace, onCancel, onPlace, open, sno
           <Alert
             showIcon
             style={{ marginBlockStart: 'var(--spacing-smd)' }}
-            title='No composable widgets exist in this namespace yet. Author one, or bind data to create a table.'
+            title={t('app.page.place.none')}
             type='info'
           />
         )

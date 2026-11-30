@@ -17,20 +17,21 @@ import CanvasPanel from './CanvasPanel'
 import ObjectTreePanel from './ObjectTreePanel'
 import PalettePanel from './PalettePanel'
 import type { PageSlots } from './usePageWorkbench'
+import { t } from '../../i18n'
 
 /** The workbench's slots — the host has already checked that this plugin's kind is the workbench's. */
 const slotsOf = ({ workbench }: SlotProps): PageSlots => workbench.slots as PageSlots
 
 const WidgetsPalette = (props: SlotProps) => (
   <>
-    <Typography.Text strong>Add</Typography.Text>
+    <Typography.Text strong>{t('app.blueprint.palette.title')}</Typography.Text>
     <PalettePanel {...slotsOf(props).palette} />
   </>
 )
 
 const PageGridCanvas = (props: SlotProps) => (
   <>
-    <Typography.Text strong>Layout</Typography.Text>
+    <Typography.Text strong>{t('app.page.slots.layout')}</Typography.Text>
     <CanvasPanel {...slotsOf(props).canvas} />
   </>
 )

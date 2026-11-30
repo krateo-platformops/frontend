@@ -26,6 +26,7 @@ import { dismissButtonProps } from '../../components/DismissButton'
 import { dataPathFor, generateBinding, validateBinding } from './generateBinding'
 import type { BindingResult } from './generateBinding'
 import { WIDGET_KINDS } from './widgetKinds.generated'
+import { useTranslation } from '../../i18n'
 
 const PLACEHOLDER = `{
   "Name":   ".metadata.name",
@@ -46,6 +47,7 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
   onGenerate: (result: Extract<BindingResult, { ok: true }>) => void
   open: boolean
 }) => {
+  const { t } = useTranslation()
   const [name, setName] = useState('')
   const [apiPath, setApiPath] = useState('')
   const [itemsAt, setItemsAt] = useState('.items')
@@ -89,19 +91,19 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
     try {
       const parsed: unknown = JSON.parse(columnsText || '{}')
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        setError('columns must be a JSON object of "Column title": ".field.path"')
+        setError(t('app.page.bind.columns-object'))
         return
       }
       columns = parsed as Record<string, string>
     } catch {
       // Said plainly: the alternative is a generated filter that fails somewhere the author
       // cannot see, long after this form closed.
-      setError('columns is not valid JSON')
+      setError(t('app.page.bind.columns-invalid'))
       return
     }
 
     if (!namespace) {
-      setError('this draft declares no namespace — open a page draft before binding data')
+      setError(t('app.page.bind.no-namespace'))
       return
     }
     let extraWidgetData: Record<string, unknown> = {}
@@ -109,18 +111,18 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
       try {
         const parsed: unknown = JSON.parse(extraText || '{}')
         if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-          setError(`${kind} needs ${extraRequired.join(', ')} as a JSON object`)
+          setError(t('app.page.bind.extra-object', { fields: extraRequired.join(', '), kind }))
           return
         }
         extraWidgetData = parsed as Record<string, unknown>
       } catch {
-        setError(`${kind}'s extra fields are not valid JSON`)
+        setError(t('app.page.bind.extra-invalid', { kind }))
         return
       }
       const missing = extraRequired.filter((field) => extraWidgetData[field] === undefined)
       if (missing.length) {
         // Named, not counted: the CRD rejects the widget without them and that surfaces at publish.
-        setError(`${kind} also requires ${missing.join(', ')} — the CRD rejects it without them`)
+        setError(t('app.page.bind.extra-missing', { fields: missing.join(', '), kind }))
         return
       }
     }
@@ -140,10 +142,9 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
   }
 
   return (
-    <Modal cancelButtonProps={dismissButtonProps} okText='Generate' onCancel={onCancel} onOk={submit} open={open} title='Bind data' width={720}>
+    <Modal cancelButtonProps={dismissButtonProps} okText={t('app.page.bind.ok')} onCancel={onCancel} onOk={submit} open={open} title={t('app.page.bind.title')} width={720}>
       <Typography.Paragraph type='secondary'>
-        Reads from the cluster and renders a table. Both the query and the widget are generated —
-        you review them in Files before anything is published.
+        {t('app.page.bind.intro')}
       </Typography.Paragraph>
       <Form layout='vertical'>
         {/*
@@ -152,7 +153,7 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
           was ours. Only kinds with somewhere for a fetched list to land are offered: a Paragraph
           takes text, and binding one would write a template that goes nowhere.
         */}
-        <Form.Item help='Only kinds that take a list can be bound to one.' label='Widget kind' required>
+        <Form.Item help={t('app.page.bind.kind-help')} label={t('app.page.bind.kind')} required>
           <Select
             onChange={setKind}
             options={bindableKinds.map((candidate) => ({ label: candidate, value: candidate }))}
@@ -161,29 +162,29 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
           />
         </Form.Item>
         <Form.Item
-          help='Lower-case, dashes. Becomes the name of both the query and the widget.'
-          label='Name'
+          help={t('app.page.bind.name-help')}
+          label={t('app.page.bind.name')}
           required
         >
-          <Input onChange={(event) => setName(event.target.value)} placeholder='fleet-failing' value={name} />
+          <Input onChange={(event) => setName(event.target.value)} placeholder={t('app.page.bind.name-placeholder')} value={name} />
         </Form.Item>
         <Form.Item
-          help='An apiserver path, not a URL. e.g. /apis/composition.krateo.io/v1alpha1/namespaces/krateo-system/fireworksapps'
-          label='Where does the data come from?'
+          help={t('app.page.bind.path-help')}
+          label={t('app.page.bind.path')}
           required
         >
-          <Input onChange={(event) => setApiPath(event.target.value)} placeholder='/apis/…' value={apiPath} />
+          <Input onChange={(event) => setApiPath(event.target.value)} placeholder={t('app.page.bind.path-placeholder')} value={apiPath} />
         </Form.Item>
         <Form.Item
-          help='Where the list lives in the response. .items for a Kubernetes list; . when the response is itself the list.'
-          label='The list is at'
+          help={t('app.page.bind.items-help')}
+          label={t('app.page.bind.items')}
           required
         >
           <Input onChange={(event) => setItemsAt(event.target.value)} value={itemsAt} />
         </Form.Item>
         <Form.Item
-          help='Column heading to what it reads, as JSON. A field path like .metadata.name, or an expression — [.spec.containers[].name] | join(", "). If it does not resolve, the preview shows what the server said.'
-          label='Columns'
+          help={t('app.page.bind.columns-help')}
+          label={t('app.page.bind.columns')}
           required
         >
           <Input.TextArea
@@ -196,8 +197,8 @@ export const BindDataModal = ({ namespace, onCancel, onGenerate, open }: {
         {error ? <Alert showIcon title={error} type='error' /> : null}
         {extraRequired.length ? (
           <Form.Item
-            help={`Keyed by the column titles above — a chart's xField names a key in the data.`}
-            label={`${kind} also needs ${extraRequired.join(', ')}`}
+            help={t('app.page.bind.extra-help')}
+            label={t('app.page.bind.extra-label', { fields: extraRequired.join(', '), kind })}
             required
           >
             <Input.TextArea
