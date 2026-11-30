@@ -71,6 +71,11 @@ const draw = (data: FlowChartData, extra: Record<string, unknown>) =>
   render(<FlowChart resourcesRefs={REFS} uid='fc' widgetData={{ data, variant: 'architecture', ...extra }} />)
 
 const box = () => screen.getByTestId('architecture-graph-box')
+/** The box's [overflow-x, overflow-y]: the stylesheet writes the `overflow` shorthand, which jsdom does not expand. */
+const overflowOf = (element: HTMLElement): [string, string] => {
+  const [x = '', y = x] = getComputedStyle(element).overflow.split(/\s+/)
+  return [x, y]
+}
 /** The element DependencyGraph's own box: the one that holds the canvas, and sets the scrollable width. */
 const content = () => box().querySelector<HTMLElement>('[style*="height: inherit"]')!
 
@@ -98,7 +103,7 @@ describe.each([
   it('scrolls horizontally inside its own box, never clipping', () => {
     draw(wide, extra)
     expect(box().dataset.overflows).toBe('true')
-    expect(getComputedStyle(box()).overflowX).toBe('auto')
+    expect(overflowOf(box())[0]).toBe('auto')
     // The content is as wide as the drawing: that is the box's scrollWidth in a browser.
     const declared = Number.parseFloat(content().style.minWidth)
     expect(declared).toBeGreaterThanOrEqual(graphWidth(wide, extra))
@@ -117,7 +122,7 @@ describe('a drawing that fits', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200)
     draw(FAN_OUT, { density: 'compact', direction: 'TB' })
     expect(box().dataset.overflows).toBeUndefined()
-    expect(getComputedStyle(box()).overflowX).not.toBe('auto')
+    expect(overflowOf(box())[0]).not.toBe('auto')
     expect(box().getAttribute('tabindex')).toBeNull()
     expect(content().style.minWidth).toBe('')
   })
