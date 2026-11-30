@@ -39,6 +39,7 @@ export function reloadOnceOnStaleChunk(error: unknown): boolean {
   } catch {
     return false
   }
+  // eslint-disable-next-line no-console -- support breadcrumb; the page is about to reload
   console.info(`Reloading once: chunk ${chunk} is missing, the portal was rolled since this tab loaded.`)
   window.location.reload()
   return true
