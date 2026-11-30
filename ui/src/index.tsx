@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { ThemeModeProvider } from './context/ThemeModeContext.tsx'
 import { i18n } from './i18n'
 import { tracesEndpointOf, type TelemetryConfig } from './otel/endpoint.ts'
+import { installStaleChunkReload } from './utils/staleChunkReload.ts'
 
 /**
  * Optionally bootstrap browser-side OTel tracing BEFORE React mounts, so the
@@ -31,6 +32,8 @@ async function bootstrapTracing(): Promise<void> {
     // Tracing is best-effort observability; never let it break app startup.
   }
 }
+
+installStaleChunkReload()
 
 function mount(): void {
   ReactDOM.createRoot(document.getElementById('root')!).render(
