@@ -61,6 +61,15 @@
               "description": "antd ColorPicker `allowClear`: lets the person remove the colour; the field then holds an empty string",
               "type": "boolean"
             },
+            "placeholder": {
+              "x-krateo-translatable": true,
+              "description": "the text written beside the swatch while no colour is set, for example \"Default\" when an empty field means the default. antd writes \"Transparent\" for no value, which is wrong for a field that is empty rather than clear; with no placeholder an empty field writes nothing. Not used once a colour is set.",
+              "type": "string"
+            },
+            "placeholderKey": {
+              "type": "string",
+              "description": "the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it."
+            },
             "showText": {
               "description": "antd ColorPicker `showText`: write the hex value beside the swatch (default true)",
               "type": "boolean"

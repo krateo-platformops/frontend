@@ -10,6 +10,7 @@ interface ColorControlProps {
   allowClear?: boolean
   disabled?: boolean
   onChange?: (value: string) => void
+  placeholder?: string
   showText?: boolean
   size?: 'large' | 'middle' | 'small'
   value?: string
@@ -20,7 +21,7 @@ interface ColorControlProps {
  * empty string when no colour is set: antd's own value is a Color object, which would reach the
  * Form's values (and the write built from them) as an object.
  */
-const ColorControl = ({ allowClear, disabled, onChange, showText, size, value }: ColorControlProps) => (
+const ColorControl = ({ allowClear, disabled, onChange, placeholder, showText, size, value }: ColorControlProps) => (
   <AntdColorPicker
     allowClear={allowClear}
     disabled={disabled}
@@ -28,7 +29,9 @@ const ColorControl = ({ allowClear, disabled, onChange, showText, size, value }:
     format='hex'
     onChange={(color) => { onChange?.(color.toHexString()) }}
     onClear={() => { onChange?.('') }}
-    showText={showText ?? true}
+    // antd writes "Transparent" for no value; an empty field here means "not set", so it says the
+    // placeholder (or nothing). A set colour is written as antd writes it, its hex.
+    showText={(showText ?? true) ? (color) => (value ? color.toHexString() : (placeholder ?? '')) : false}
     size={size}
     value={value || null}
   />
@@ -39,7 +42,7 @@ const ColorControl = ({ allowClear, disabled, onChange, showText, size, value }:
  * live inside a `Form` widget context. The value is a hex string.
  */
 const ColorPicker = ({ uid, widgetData }: WidgetProps<ColorPickerWidgetData>) => {
-  const { allowClear, defaultValue, disabled, label, name, required, showText, size } = widgetData
+  const { allowClear, defaultValue, disabled, label, name, placeholder, required, showText, size } = widgetData
 
   return (
     <Form.Item
@@ -49,7 +52,7 @@ const ColorPicker = ({ uid, widgetData }: WidgetProps<ColorPickerWidgetData>) =>
       name={name}
       rules={required ? [{ message: `${label ?? name} is required`, required: true }] : undefined}
     >
-      <ColorControl allowClear={allowClear} disabled={disabled} showText={showText} size={size} />
+      <ColorControl allowClear={allowClear} disabled={disabled} placeholder={placeholder} showText={showText} size={size} />
     </Form.Item>
   )
 }
