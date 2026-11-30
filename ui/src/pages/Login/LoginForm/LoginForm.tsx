@@ -105,7 +105,7 @@ const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: Lo
           { method.kind === 'basic'
             ? (
               <Button className={styles.button} htmlType='submit' size='large' type='primary'>
-                Sign in
+                {t('app.auth.login.title')}
               </Button>
             ) : (
               <Button
