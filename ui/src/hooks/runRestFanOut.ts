@@ -17,6 +17,7 @@
  */
 
 import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 
@@ -24,7 +25,6 @@ import { writeTargetName } from './callPath'
 import { runRestSet, type WriteOp } from './runRestSet'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 import { buildPayloadDetailed, interpolateRedirectUrl, updateNameNamespace } from './useHandleActions'
-import { t } from '../i18n'
 
 export const runRestFanOut = async (
   action: WidgetAction & { type: 'rest' },

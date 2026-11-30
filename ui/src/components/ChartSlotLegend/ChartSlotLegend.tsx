@@ -1,8 +1,8 @@
+import { useTranslation } from '../../i18n'
 import type { SlotLegendKeys } from '../../utils/chartSlots'
+import { SO_FAR } from '../../utils/chartSlots'
 
 import styles from './ChartSlotLegend.module.css'
-import { useTranslation } from '../../i18n'
-import { SO_FAR } from '../../utils/chartSlots'
 
 /**
  * The legend entries for a chart's slot marks: "so far" (the slot still filling) and "no data" (a slot where

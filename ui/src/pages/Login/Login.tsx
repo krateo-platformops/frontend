@@ -228,7 +228,7 @@ const Login = () => {
             ? <StartSignInAgain onClick={resetLogin} to={{ pathname: location.pathname, search: location.search }} />
             : undefined}
           status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
-          subTitle={pageFailure.reason === null ? pageFailure.text : t('app.auth.failure-with-reason', { reason: pageFailure.reason, text: pageFailure.text })}
+          subTitle={pageFailure.reason === null ? pageFailure.text : t('app.auth.login-failure.with-reason', { reason: pageFailure.reason, text: pageFailure.text })}
           title={LOGIN_FAILURE_TITLE[pageFailure.action]}
         />
       )

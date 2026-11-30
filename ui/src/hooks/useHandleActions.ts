@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 import { buildBlastRadius, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
 import { useRoutesContext } from '../context/RoutesContext'
+import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
 import { SIGN_IN_TO_ACT, useWidgetTransport } from '../transport/widgetTransport'
 import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, WidgetAction } from '../types/Widget'
@@ -32,7 +33,6 @@ import { snowplowReadsCallProvenance } from './snowplowCapabilities'
 import type { SseSubscriber } from './sseClient'
 import { restoredPayload, undoToastOptions } from './undoToast'
 import { carriesBody, contentTypeOf, declaresContentType } from './writeContentType'
-import { t } from '../i18n'
 
 /**
  * How long a blast-radius confirm may sit unanswered before it DENIES.

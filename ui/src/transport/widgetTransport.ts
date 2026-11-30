@@ -28,11 +28,11 @@ import { createContext, useContext } from 'react'
 
 // A TYPE import: erased at build, so it adds no runtime edge to the SSE client (or its token read).
 import type { SseSubscriber } from '../hooks/sseClient'
+import { t } from '../i18n'
 import { createAnonymousTransport } from '../public/anonymousTransport'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
 import type { AllowlistedPost } from './allowlistedPost'
-import { t } from '../i18n'
 
 /**
  * The request options a transport accepts. Headers are a plain record so the signed-in transport

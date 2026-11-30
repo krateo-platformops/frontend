@@ -22,7 +22,7 @@ type StartSignInAgainProps = {
  */
 const StartSignInAgain = ({ onClick, to = '/login' }: StartSignInAgainProps) => {
   const { t } = useTranslation()
-  return <Link onClick={onClick} to={to}>{t('app.auth.start-sign-in-again')}</Link>
+  return <Link onClick={onClick} to={to}>{t('app.auth.login.start-again')}</Link>
 }
 
 export default StartSignInAgain

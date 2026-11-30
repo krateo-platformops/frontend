@@ -145,7 +145,7 @@ const SessionResumeModal = () => {
     const target = credentialLoginUrlOf(authBaseUrl, method)
     if (!target.ok) {
       const cause = credentialUrlFailureOf(target.reason)
-      setSubmitError(t('app.auth.failure-with-reason', { reason: cause.reason, text: cause.text }))
+      setSubmitError(t('app.auth.login-failure.with-reason', { reason: cause.reason, text: cause.text }))
       return
     }
     setSubmitting(true)

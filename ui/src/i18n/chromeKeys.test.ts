@@ -26,7 +26,9 @@ const KEY = /(['"`])(app\.[a-z0-9]+(?:[.-][a-z0-9]+)*)\1/g
 
 const used = new Map<string, string[]>()
 for (const file of sourcesOf(SRC)) {
-  for (const match of readFileSync(file, 'utf8').matchAll(KEY)) {
+  // Comments name keys as examples; only code uses one.
+  const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  for (const match of code.matchAll(KEY)) {
     used.set(match[2], [...(used.get(match[2]) ?? []), file.slice(SRC.length + 1)])
   }
 }
