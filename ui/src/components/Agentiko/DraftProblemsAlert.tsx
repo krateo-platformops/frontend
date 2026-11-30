@@ -17,8 +17,10 @@ import { Alert } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { onDraftChanged, requestDraftReplay } from './previewDraftChanged'
+import { useTranslation } from '../../i18n'
 
 export const DraftProblemsAlert = ({ problems: given }: { problems?: string[] } = {}) => {
+  const { t } = useTranslation()
   const [heard, setHeard] = useState<string[]>([])
   const controlled = given !== undefined
 
@@ -40,7 +42,7 @@ export const DraftProblemsAlert = ({ problems: given }: { problems?: string[] } 
     <Alert
       description={<ul>{problems.map((line) => <li key={line}>{line}</li>)}</ul>}
       showIcon
-      title='This draft cannot be published as it stands — fix these files, then preview again'
+      title={t('app.agentiko.draft-problems.title')}
       type='error'
     />
   )

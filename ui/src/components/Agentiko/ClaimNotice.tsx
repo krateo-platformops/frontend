@@ -15,8 +15,10 @@ import { Alert, Button } from 'antd'
 import styles from './AgentikoRail.module.css'
 import { claimNotice, isRetryable } from './claimCheck'
 import type { AgentikoMessage } from './types'
+import { useTranslation } from '../../i18n'
 
 export const ClaimNotice = ({ disabled, message, onRetry }: { disabled: boolean; message: AgentikoMessage; onRetry: (messageId: string) => void }) => {
+  const { t } = useTranslation()
   const claims = message.claims ?? []
   if (!claims.length) {
     return null
@@ -27,7 +29,7 @@ export const ClaimNotice = ({ disabled, message, onRetry }: { disabled: boolean;
       {claims.map((claim) => (
         <Alert
           action={retryable && isRetryable(claim)
-            ? <Button disabled={disabled} onClick={() => onRetry(message.id)} size='small'>Retry</Button>
+            ? <Button disabled={disabled} onClick={() => onRetry(message.id)} size='small'>{t('app.common.action.retry')}</Button>
             : undefined}
           key={claim.family}
           role='status'

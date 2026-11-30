@@ -36,19 +36,20 @@ import { deriveSessionsBase, describeArgs, fetchDelegationEvidence, NO_DELEGATIO
 import { CheckIcon, CopyIcon } from './icons'
 import { liveLastAt } from './liveDelegation'
 import type { RunStep, StepStatus } from './runSteps'
-import { countRun, formatAgo, formatClock, formatDuration, groupSteps, isRunUnfinished, lastEventAt, plural, STALL_MS } from './runSteps'
+import { countRun, formatAgo, formatClock, formatDuration, groupSteps, isRunUnfinished, lastEventAt, STALL_MS } from './runSteps'
 import styles from './RunTimeline.module.css'
 import { approvalIntent } from './stepLabels'
 import { a2aAuthHeader } from './transport'
 import type { AgentikoMessage, EvidenceEntry } from './types'
 import { useLiveDelegations } from './useLiveDelegations'
+import { type AppMessageKey, t, useTranslation } from '../../i18n'
 
 type Tone = 'running' | 'ok' | 'bad' | 'warn' | 'idle'
 
 const TONE: Record<StepStatus, Tone> = { done: 'ok', failed: 'bad', paused: 'warn', running: 'running', unfinished: 'idle' }
 
 /** The word that goes with each mark, for a reader who cannot see its shape or colour. */
-const STATUS_WORD: Record<Tone, string> = { bad: 'Failed', idle: 'Did not return', ok: 'Done', running: 'Running', warn: 'Needs attention' }
+const STATUS_WORD: Record<Tone, AppMessageKey> = { bad: 'app.agentiko.run-timeline.status.bad', idle: 'app.agentiko.run-timeline.status.idle', ok: 'app.agentiko.run-timeline.status.ok', running: 'app.agentiko.run-timeline.status.running', warn: 'app.agentiko.run-timeline.status.warn' }
 
 /** The status mark's box, the approved mockup's 14px: `.mark` in RunTimeline.module.css, and Timeline's dot size. */
 const MARK_SIZE = 14
@@ -105,22 +106,23 @@ const stepTime = (step: RunStep, now: number): string => {
 /** What an open step says about itself when nothing will complete it, or someone must act first. */
 const openNote = (status: StepStatus, waitingOnYou: boolean): string | undefined => {
   if (status === 'paused') {
-    return waitingOnYou ? 'waiting for your approval' : 'paused for approval'
+    return waitingOnYou ? t('app.agentiko.run-timeline.note.waiting-approval') : t('app.agentiko.run-timeline.note.paused-approval')
   }
-  return status === 'unfinished' ? 'didn’t return' : undefined
+  return status === 'unfinished' ? t('app.agentiko.run-timeline.note.did-not-return') : undefined
 }
 
 const stepNote = (step: RunStep, waitingOnYou: boolean): string | undefined =>
-  (step.status === 'failed' ? step.reason ?? 'failed' : openNote(step.status, waitingOnYou))
+  (step.status === 'failed' ? step.reason ?? t('app.agentiko.run-timeline.note.failed') : openNote(step.status, waitingOnYou))
 
 const FullRequest = ({ request, separated }: { request: string; separated: boolean }) => {
+  const { t } = useTranslation()
   const id = useId()
   const [open, setOpen] = useState(false)
   return (
     <>
       {separated ? ' · ' : null}
       <Button aria-controls={id} aria-expanded={open} className={styles.inlineBtn} onClick={() => setOpen((prev) => !prev)} size='small' type='link'>
-        {open ? 'hide request' : 'full request'}
+        {open ? t('app.agentiko.run-timeline.request.hide') : t('app.agentiko.run-timeline.request.show')}
       </Button>
       {open ? <pre className={styles.request} id={id}>{request}</pre> : null}
     </>
@@ -130,20 +132,21 @@ const FullRequest = ({ request, separated }: { request: string; separated: boole
 /** The content of one step's Timeline item: the words, the notes, and the clock or duration on the
  *  trailing edge. The status mark is the item's `icon`, so it is not repeated here. */
 const StepBody = ({ now, stalled, step, waitingOnYou }: { now: number; stalled: boolean; step: RunStep; waitingOnYou: boolean }) => {
+  const { t } = useTranslation()
   const isStalled = stalled && step.status === 'running'
   const tone: Tone = isStalled ? 'warn' : TONE[step.status]
   const single = step.entries.length === 1 ? step.entries[0] : undefined
-  const text = isStalled && step.delegation ? `${step.delegation.agent} hasn’t answered` : step.text
+  const text = isStalled && step.delegation ? t('app.agentiko.run-timeline.step.not-answered', { agent: step.delegation.agent }) : step.text
   // A hand-off that is open says why in its lane, right under it; saying it twice is noise.
   const laneSaysIt = Boolean(step.delegation) && (step.status === 'paused' || step.status === 'unfinished')
   let note = laneSaysIt ? undefined : stepNote(step, waitingOnYou)
   if (isStalled) {
-    note = 'No reply yet. It may still be working, or the run stopped.'
+    note = t('app.agentiko.run-timeline.step.no-reply')
   }
   return (
     <div className={styles.step} data-status={step.status} data-testid='agentiko-run-step' data-tone={tone} title={rawTitle(step.entries)}>
       <span className={styles.tx}>
-        <span className={styles.srOnly}>{STATUS_WORD[tone]}: </span>
+        <span className={styles.srOnly}>{t(STATUS_WORD[tone])}: </span>
         {single?.url ? <a className={styles.link} href={single.url} rel='noreferrer' target='_blank'>{text}</a> : text}
         {step.detail || step.delegation?.request ? (
           <small>
@@ -206,36 +209,37 @@ const DelegationLane = ({ entry, liveChildren, liveStopped, now, onRetry, state,
   status: StepStatus
   waitingOnYou: boolean
 }) => {
+  const { t } = useTranslation()
   let body
   if (status === 'running') {
     if (liveChildren?.length) {
       body = liveSteps(liveChildren, now)
     } else {
-      body = <div className={styles.note}>{liveStopped ? 'its steps appear when it replies' : 'its steps appear as it works'}</div>
+      body = <div className={styles.note}>{liveStopped ? t('app.agentiko.run-timeline.lane.steps-when-replies') : t('app.agentiko.run-timeline.lane.steps-as-works')}</div>
     }
   } else if (status === 'paused') {
-    body = <div className={styles.note}>{waitingOnYou ? 'it is waiting for your approval' : 'it paused for an approval'}</div>
+    body = <div className={styles.note}>{waitingOnYou ? t('app.agentiko.run-timeline.lane.waiting-approval') : t('app.agentiko.run-timeline.lane.paused-approval')}</div>
   } else if (status === 'unfinished') {
-    body = <div className={styles.note}>it never replied, so it has no steps to show</div>
+    body = <div className={styles.note}>{t('app.agentiko.run-timeline.lane.never-replied')}</div>
   } else if (!entry.sessionId) {
-    body = <div className={`${styles.note} ${styles.noteBad}`}>Couldn’t load its steps: {NO_DELEGATION_SESSION}</div>
+    body = <div className={`${styles.note} ${styles.noteBad}`}>{t('app.agentiko.run-timeline.lane.load-failed', { reason: NO_DELEGATION_SESSION })}</div>
   } else if (state?.error) {
     body = (
       <div className={`${styles.note} ${styles.noteBad}`} role='alert'>
-        Couldn’t load its steps: {state.error}{' '}
-        <Button className={styles.inlineBtn} onClick={onRetry} size='small' type='link'>Retry</Button>
+        {t('app.agentiko.run-timeline.lane.load-failed', { reason: state.error })}{' '}
+        <Button className={styles.inlineBtn} onClick={onRetry} size='small' type='link'>{t('app.common.action.retry')}</Button>
       </div>
     )
   } else if (state?.children) {
     const ctx = { now: 0, stalled: false, waitingOnYou: false }
     body = state.children.length
       ? <Timeline items={groupSteps(state.children, { live: false, paused: false }).map((child) => stepItem(child, ctx))} />
-      : <div className={styles.note}>it ran no tools</div>
+      : <div className={styles.note}>{t('app.agentiko.run-timeline.lane.no-tools')}</div>
   } else if (liveChildren?.length) {
     // Replied; its stored task is on its way. Keep what was already seen rather than blanking it.
     body = liveSteps(liveChildren, 0)
   } else {
-    body = <div className={styles.note}>loading its steps…</div>
+    body = <div className={styles.note}>{t('app.agentiko.run-timeline.lane.loading')}</div>
   }
   return (
     <div className={styles.nest} data-testid='agentiko-run-lane'>
@@ -253,20 +257,21 @@ const DelegationLane = ({ entry, liveChildren, liveStopped, now, onRetry, state,
  * BlastRadiusConfirm's calm decision language.
  */
 const ApprovalStep = ({ approval }: { approval: RunApproval }) => {
+  const { t, tRich } = useTranslation()
   const { onApprove, onDeny, pause } = approval
   const [first] = pause.requests
-  const who = first?.agentName ?? 'Agentiko'
-  const what = pause.requests.length === 1 && first ? approvalIntent(first.toolName) : `run ${pause.requests.length} write tools`
+  const who = first?.agentName ?? t('app.agentiko.name')
+  const what = pause.requests.length === 1 && first ? approvalIntent(first.toolName) : t('app.agentiko.run-timeline.approval.run-tools', { count: pause.requests.length })
   const linked = pause.origin === 'link'
   return (
     <div className={styles.approval} data-testid='agentiko-approval'>
       <div className={styles.step} data-tone='warn'>
         <span className={styles.tx}>
-          <span className={styles.srOnly}>Needs your approval: </span>
-          <b>{who}</b> wants to {what}
-          <small>the agent wants to run a write tool</small>
+          <span className={styles.srOnly}>{t('app.agentiko.run-timeline.approval.needs')}</span>
+          {tRich('app.agentiko.run-timeline.approval.wants-to', { what, who: <b>{who}</b> })}
+          <small>{t('app.agentiko.run-timeline.approval.write-tool')}</small>
         </span>
-        {linked ? null : <button aria-label='Dismiss (denies)' className={railStyles.apIc} onClick={onDeny} title='Dismiss (denies)' type='button'>×</button>}
+        {linked ? null : <button aria-label={t('app.agentiko.run-timeline.approval.dismiss')} className={railStyles.apIc} onClick={onDeny} title={t('app.agentiko.run-timeline.approval.dismiss')} type='button'>×</button>}
       </div>
       {pause.requests.map((request) => (
         <div key={request.requestId}>
@@ -278,13 +283,13 @@ const ApprovalStep = ({ approval }: { approval: RunApproval }) => {
         </div>
       ))}
       <div className={railStyles.apApprovalBtns}>
-        <button className={railStyles.apBtnApprove} onClick={onApprove} type='button'>Approve</button>
-        <button className={railStyles.apBtnDeny} onClick={onDeny} type='button'>Deny</button>
+        <button className={railStyles.apBtnApprove} onClick={onApprove} type='button'>{t('app.agentiko.run-timeline.approval.approve')}</button>
+        <button className={railStyles.apBtnDeny} onClick={onDeny} type='button'>{t('app.agentiko.run-timeline.approval.deny')}</button>
       </div>
       <div className={railStyles.apApprovalNote}>
         {linked
-          ? 'Only Approve or Deny decide. Closing the rail or leaving the page keeps the task paused.'
-          : 'Deny is the default — dismissing, starting a new thread, or waiting 5 minutes denies.'}
+          ? t('app.agentiko.run-timeline.approval.note-linked')
+          : t('app.agentiko.run-timeline.approval.note-default')}
       </div>
     </div>
   )
@@ -295,7 +300,7 @@ const noteItem = (key: string, tone: Tone, text: string, note: string, testId?: 
   content: (
     <div className={`${styles.item} ${styles.step}`} data-testid={testId} data-tone={tone}>
       <span className={styles.tx}>
-        <span className={styles.srOnly}>{STATUS_WORD[tone]}: </span>
+        <span className={styles.srOnly}>{t(STATUS_WORD[tone])}: </span>
         {text}
         <small>{note}</small>
       </span>
@@ -311,7 +316,7 @@ const decidedItem = (outcome?: string): TimelineItemProps => {
   if (outcome) {
     tone = outcome.startsWith('approved') ? 'ok' : 'warn'
   }
-  return noteItem('approval-decided', tone, 'Asked for your approval', outcome ?? 'no decision was recorded', 'agentiko-approval-decided')
+  return noteItem('approval-decided', tone, t('app.agentiko.run-timeline.approval.asked'), outcome ?? t('app.agentiko.run-timeline.approval.no-decision'), 'agentiko-approval-decided')
 }
 
 interface HeaderModel {
@@ -326,24 +331,24 @@ const doneHeader = (message: AgentikoMessage, children: Record<string, EvidenceE
   const time = formatClock(lastEventAt(message) - message.createdAt)
   if (isRunUnfinished(message)) {
     return {
-      secondary: message.text.trim() ? 'its last step never returned' : 'no answer was recorded',
+      secondary: message.text.trim() ? t('app.agentiko.run-timeline.header.last-step') : t('app.agentiko.run-timeline.header.no-answer'),
       time: formatAgo(Date.now() - lastEventAt(message)),
       tone: 'idle',
-      word: 'This run didn’t finish',
+      word: t('app.agentiko.run-timeline.header.unfinished'),
     }
   }
   if (!entries.length) {
-    return { secondary: 'no tools used', time, tone: 'ok', word: 'Answered from the page context' }
+    return { secondary: t('app.agentiko.run-timeline.header.no-tools'), time, tone: 'ok', word: t('app.agentiko.run-timeline.header.page-context') }
   }
   const counts = countRun(entries, children)
-  const withAgents = counts.agents.length ? `with ${counts.agents.join(', ')}` : undefined
+  const withAgents = counts.agents.length ? t('app.agentiko.run-timeline.header.with-agents', { agents: counts.agents.join(', ') }) : undefined
   if (counts.failed) {
-    return { secondary: withAgents, time, tone: 'warn', word: `Done · ${plural(counts.failed, 'step')} failed` }
+    return { secondary: withAgents, time, tone: 'warn', word: t('app.agentiko.run-timeline.header.done-failed', { count: counts.failed }) }
   }
   if (!counts.calls) {
-    return { time, tone: 'ok', word: `Asked ${counts.agents.join(', ')}` }
+    return { time, tone: 'ok', word: t('app.agentiko.run-timeline.header.asked', { agents: counts.agents.join(', ') }) }
   }
-  return { secondary: withAgents, time, tone: 'ok', word: `Checked ${plural(counts.calls, 'thing')}` }
+  return { secondary: withAgents, time, tone: 'ok', word: t('app.agentiko.run-timeline.header.checked', { count: counts.calls }) }
 }
 
 export interface RunTimelineProps {
@@ -357,6 +362,7 @@ export interface RunTimelineProps {
 }
 
 export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: RunTimelineProps) => {
+  const { t } = useTranslation()
   const { config } = useConfigContext()
   const base = agentikoConfig(config?.api, 'API_BASE_URL')
   const bodyId = useId()
@@ -426,15 +432,15 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
 
   let header: HeaderModel
   if (approval) {
-    header = { time: formatClock(now - (message.approvalAt ?? message.createdAt)), tone: 'warn', word: 'Waiting for you' }
+    header = { time: formatClock(now - (message.approvalAt ?? message.createdAt)), tone: 'warn', word: t('app.agentiko.run-timeline.header.waiting-you') }
   } else if (stalled) {
-    header = { time: formatClock(now - message.createdAt), tone: 'warn', word: `No reply for ${formatClock(now - lastEvent)}` }
+    header = { time: formatClock(now - message.createdAt), tone: 'warn', word: t('app.agentiko.run-timeline.header.no-reply-for', { time: formatClock(now - lastEvent) }) }
   } else if (live) {
     header = {
-      ...(busy ? { secondary: `${plural(busy, 'specialist')} busy` } : {}),
+      ...(busy ? { secondary: t('app.agentiko.run-timeline.header.specialists-busy', { count: busy }) } : {}),
       time: formatClock(now - message.createdAt),
       tone: 'running',
-      word: message.text ? 'Answering' : 'Working',
+      word: message.text ? t('app.agentiko.run-timeline.header.answering') : t('app.agentiko.run-timeline.header.working'),
     }
   } else {
     header = doneHeader(message, childrenBySession)
@@ -456,7 +462,7 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
     />
   ) : undefined))
   if (stalled && !steps.some((step) => step.status === 'running')) {
-    items.push(noteItem('stalled', 'warn', 'Agentiko hasn’t answered', 'It may still be working, or the run stopped.'))
+    items.push(noteItem('stalled', 'warn', t('app.agentiko.run-timeline.stalled.title'), t('app.agentiko.run-timeline.stalled.note')))
   }
   if (approval) {
     items.push({ content: <div className={styles.item}><ApprovalStep approval={approval} /></div>, icon: <Mark tone='warn' />, key: 'approval' })
@@ -496,17 +502,17 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
           : <div className={headClass} data-testid='agentiko-run-head'>{headInner}</div>}
         {showBody ? (
           <div className={styles.body} id={bodyId}>
-            {counts.agents.length ? <div className={styles.lane}><span className={styles.laneDot} />Agentiko</div> : null}
+            {counts.agents.length ? <div className={styles.lane}><span className={styles.laneDot} />{t('app.agentiko.name')}</div> : null}
             <div className={styles.timeline}><Timeline items={items} /></div>
             {stalled ? (
               <div className={styles.actions}>
-                <Button onClick={() => setKeptWaitingAt(Date.now())} size='small'>Keep waiting</Button>
-                {onAskAgain ? <Button onClick={onAskAgain} size='small'>Stop and ask again</Button> : null}
+                <Button onClick={() => setKeptWaitingAt(Date.now())} size='small'>{t('app.agentiko.run-timeline.actions.keep-waiting')}</Button>
+                {onAskAgain ? <Button onClick={onAskAgain} size='small'>{t('app.agentiko.run-timeline.actions.ask-again')}</Button> : null}
               </div>
             ) : null}
             {phase === 'done' ? (
               <div className={styles.foot}>
-                <span>{plural(counts.agents.length + 1, 'agent')} · {plural(counts.steps, 'step')}{counts.failed ? ` · ${counts.failed} failed` : ''}</span>
+                <span>{t('app.agentiko.run-timeline.foot.summary', { agents: counts.agents.length + 1, failed: counts.failed, steps: counts.steps })}</span>
                 <CopyToClipboard
                   onCopy={() => {
                     setCopied(true)
@@ -515,14 +521,14 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
                   text={serializeEvidence(entries, childrenBySession)}
                 >
                   <Button
-                    aria-label='Copy steps to clipboard'
+                    aria-label={t('app.agentiko.run-timeline.copy.aria')}
                     className={styles.copy}
                     icon={copied ? <CheckIcon size={11} /> : <CopyIcon />}
                     size='small'
-                    title='Copy steps to clipboard'
+                    title={t('app.agentiko.run-timeline.copy.aria')}
                     type='text'
                   >
-                    {copied ? 'Copied' : 'Copy steps'}
+                    {copied ? t('app.agentiko.run-timeline.copy.copied') : t('app.agentiko.run-timeline.copy.copy')}
                   </Button>
                 </CopyToClipboard>
               </div>

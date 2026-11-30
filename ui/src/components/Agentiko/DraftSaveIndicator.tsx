@@ -18,6 +18,7 @@ import { formatClock } from '../../utils/dateFormat'
 import type { DraftKind } from './blueprintDraftStore'
 import styles from './DraftSaveIndicator.module.css'
 import { draftKeptOnClose, type DraftSaveStatus, useDraftSaveStatus } from './draftSaveStatus'
+import { t } from '../../i18n'
 
 /** HH:MM, 24-hour, the viewer's zone — the mockup's format (utils/dateFormat). */
 export const savedClock = (iso: string): string => formatClock(iso)
@@ -29,11 +30,11 @@ export const saveIndicatorText = (status: DraftSaveStatus, kind: DraftKind): str
   }
   switch (status.phase) {
     case 'saving':
-      return 'Saving…'
+      return t('app.agentiko.draft-save.saving')
     case 'saved':
-      return status.savedAt ? `Saved · ${savedClock(status.savedAt)}` : 'Saved'
+      return status.savedAt ? t('app.agentiko.draft-save.saved-at', { time: savedClock(status.savedAt) }) : t('app.agentiko.draft-save.saved')
     case 'error':
-      return `Not saved — ${status.reason ?? 'the save failed'}`
+      return t('app.agentiko.draft-save.not-saved', { reason: status.reason ?? t('app.agentiko.draft-save.failed') })
     default:
       return null
   }
@@ -66,21 +67,21 @@ const DraftSaveIndicator = ({ kind }: { kind: DraftKind }) => {
 export const closeDraftCopy = (kind: DraftKind): { kept: string; lost: string } => {
   if (findBuilderOf(kind)?.preview.mode === 'sandbox-apply') {
     return {
-      kept: 'Close this draft? It stays saved in your drafts; only its sandbox preview is removed.',
-      lost: 'Discard this draft? The sandbox and its unpublished files are deleted.',
+      kept: t('app.agentiko.close-draft.sandbox.kept'),
+      lost: t('app.agentiko.close-draft.sandbox.lost'),
     }
   }
-  const noun = findDraftKindPlugin(kind)?.nouns.short ?? 'draft'
+  const noun = findDraftKindPlugin(kind)?.nouns.short ?? t('app.agentiko.close-draft.noun-default')
   return {
-    kept: `Close this ${noun} draft? It stays saved in your drafts; only its preview is removed.`,
-    lost: `Discard this ${noun} draft? Its unpublished files are deleted.`,
+    kept: t('app.agentiko.close-draft.kept', { noun }),
+    lost: t('app.agentiko.close-draft.lost', { noun }),
   }
 }
 
 export const useCloseDraftCopy = (kind: DraftKind): { okText: string; title: string } => {
   const kept = draftKeptOnClose(useDraftSaveStatus(), kind)
   const copy = closeDraftCopy(kind)
-  return kept ? { okText: 'Close draft', title: copy.kept } : { okText: 'Discard', title: copy.lost }
+  return kept ? { okText: t('app.agentiko.close-draft.ok-close'), title: copy.kept } : { okText: t('app.agentiko.close-draft.ok-discard'), title: copy.lost }
 }
 
 export default DraftSaveIndicator

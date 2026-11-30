@@ -16,6 +16,7 @@ import { CheckIcon, RefusedIcon } from './icons'
 import type { RunApproval } from './RunTimeline'
 import { RunTimeline } from './RunTimeline'
 import type { AgentikoMessage } from './types'
+import { useTranslation } from '../../i18n'
 
 export interface MessageBubbleProps {
   message: AgentikoMessage
@@ -30,6 +31,7 @@ export interface MessageBubbleProps {
 }
 
 export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, onRetryClaims, streaming }: MessageBubbleProps) => {
+  const { t } = useTranslation()
   if (message.role === 'user') {
     return <div className={`${styles.apMsg} ${styles.apMsgUser}`}>{message.text}</div>
   }
@@ -52,7 +54,7 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
           {action.url
             ? <a className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} rel='noreferrer' target='_blank'>{action.label}</a>
             : <span className={styles.apActLabel}>{action.label}</span>}
-          {action.readOnly ? <span className={styles.apActRo}>read-only</span> : null}
+          {action.readOnly ? <span className={styles.apActRo}>{t('app.agentiko.transcript.read-only')}</span> : null}
         </div>
       ))}
       <ClaimNotice disabled={streaming} message={message} onRetry={onRetryClaims} />
