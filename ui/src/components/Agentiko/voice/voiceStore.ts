@@ -48,6 +48,7 @@
  * opened, so the synthesiser is never recorded reading the previous answer back.
  */
 
+import { t } from '../../../i18n'
 import { agentikoComposerDraftStore } from '../composerDraftStore'
 
 import type { VoiceCapability } from './capability'
@@ -61,7 +62,6 @@ import { agentikoSpeakBackStore } from './speak/speakBackStore'
 import type { TranscribeDeps } from './transcribe'
 import { transcribeRecording } from './transcribe'
 import { textTokenEstimate } from './voicePrompt'
-import { t } from '../../../i18n'
 
 /** FR 25: the whole transcribing phase, including the one `content_filter` retry. */
 export const PHASE_TIMEOUT_MS = 30_000

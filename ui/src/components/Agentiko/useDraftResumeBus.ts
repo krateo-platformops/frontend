@@ -28,6 +28,7 @@ import { useEffect, useRef } from 'react'
 import { findBuilderOf } from '../../builders/builderRegistry'
 import { draftKindOf } from '../../builders/draftKinds'
 import type { SetDispatchOptions } from '../../hooks/runRestSet'
+import { t } from '../../i18n'
 import { pinnedOnResumeSentence } from '../../pages/ControllerBuilder/servedVersion'
 
 import { legacyDeleteOps, type SandboxTarget } from './adoptLegacyPage'
@@ -42,7 +43,6 @@ import { treeHash } from './draftRecord'
 import { emitDraftReapply, emitDraftResumeResult, emitLegacyDiscardResult, onDraftResume, onLegacyDiscard } from './previewDraftResume'
 import { heldDraftIdentity } from './publishCompile'
 import type { DraftAutosave } from './useDraftAutosave'
-import { t } from '../../i18n'
 
 /**
  * The name a person knows the held draft by — a chart's or a controller's Chart.yaml name, a page's

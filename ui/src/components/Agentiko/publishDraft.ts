@@ -34,6 +34,7 @@ import type { BuilderSpec, PublishBuilder } from '../../builders/builderSpec'
 import { draftKindOf, draftKindPlugin } from '../../builders/draftKinds'
 import { agentikoConfig } from '../../context/agentikoConfig'
 import type { Config } from '../../context/ConfigContext'
+import { t } from '../../i18n'
 import { publishNameProblem } from '../../pages/BlueprintBuilder/chartIdentity'
 import { PROJECTION_BUNDLE_PATH, projectionForFiles } from '../../pages/BlueprintBuilder/projectionCompile'
 import { blueprintCompositionDefinition } from '../../pages/BlueprintBuilder/startChart'
@@ -58,7 +59,6 @@ import { lockedFor, publishedLocks } from './publishedLocks'
 import { askPublishDestination, type PublishInitiator, type PublishTargetRequest } from './publishTargetForm'
 import type { AgentikoActionChip } from './types'
 import type { DraftAutosave } from './useDraftAutosave'
-import { t } from '../../i18n'
 
 export interface PublishDraftDeps {
   blueprintGate: ReturnType<typeof createBlueprintGate>

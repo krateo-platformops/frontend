@@ -23,11 +23,11 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 
+import { useTranslation } from '../../../../i18n'
 import styles from '../../AgentikoRail.module.css'
 import { SpeakerIcon, SpeakerOffIcon } from '../../icons'
 
 import { agentikoSpeakBackStore } from './speakBackStore'
-import { useTranslation } from '../../../../i18n'
 
 const useSpeakBack = () => useSyncExternalStore(agentikoSpeakBackStore.subscribe, agentikoSpeakBackStore.getSnapshot)
 

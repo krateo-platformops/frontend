@@ -360,7 +360,7 @@ const AgentikoRail = () => {
       ) : null}
       <div className={styles.apRailInner}>
         <div className={styles.apHead}>
-          <span className={styles.apTitle}><AgentikoMark className={styles.apSpark} gradient size={20} />{t('app.agentiko.name')}</span>
+          <span className={styles.apTitle}><AgentikoMark className={styles.apSpark} gradient size={20} />{t('app.agentiko.brand.name')}</span>
           {/* AGENTIKO_RAIL_BADGE: the install's label for this rail replaces the live pill. */}
           {railBadge ? (
             <Tag className={styles.apBadge} title={railBadge}>{railBadge}</Tag>

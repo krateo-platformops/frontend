@@ -25,6 +25,7 @@ import { useRoutesContext } from '../../context/RoutesContext'
 import type { WriteOrigin } from '../../hooks/provenance'
 import type { SetDispatchOptions } from '../../hooks/runRestSet'
 import { useHandleAction } from '../../hooks/useHandleActions'
+import { t } from '../../i18n'
 import type { ResourcesRefs, WidgetAction } from '../../types/Widget'
 
 // applyResourceSet — the P1 applySet mutating branch (builder/fleet): an ORDERED set of up
@@ -53,7 +54,6 @@ import { applyPreviewPageV2, discardPreviewSandbox, ownAppliedPreview } from './
 import { createPreviewPageSession } from './previewSandbox'
 import type { AgentikoActionChip } from './types'
 import { DRAFT_VERB_REGISTRY, READONLY_VERB_REGISTRY } from './verbRegistry'
-import { t } from '../../i18n'
 
 const MUTATING_VERBS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 

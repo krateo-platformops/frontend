@@ -8,11 +8,12 @@
  * user's own job, which is what makes this verification rather than a second telling.
  */
 
+import { t } from '../../i18n'
+
 import { readPartMetadata } from './approval'
 import { isPortalTool } from './portalTools'
 import { redactValue } from './redact'
 import type { AgentikoFrame, EvidenceEntry, EvidenceKind, EvidenceSource } from './types'
-import { t } from '../../i18n'
 
 const asRecord = (value: unknown): Record<string, unknown> | undefined =>
   (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined)

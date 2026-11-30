@@ -3,9 +3,10 @@
  * call is in, which consecutive calls fold into one line, what the header counts, and how time is
  * written. RunTimeline.tsx renders it; nothing here reads a clock it is not handed.
  */
+import { t } from '../../i18n'
+
 import { labelStep } from './stepLabels'
 import type { AgentikoMessage, EvidenceEntry } from './types'
-import { t } from '../../i18n'
 
 /**
  * - running: in flight, on a turn that is still streaming.

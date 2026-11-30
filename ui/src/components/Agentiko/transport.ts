@@ -19,6 +19,7 @@
  * it never itself mutates the cluster.
  */
 
+import { t } from '../../i18n'
 import { withA2aMethod } from '../../otel/spanContract'
 import { getAccessToken } from '../../utils/getAccessToken'
 import { randomId } from '../../utils/utils'
@@ -28,7 +29,6 @@ import type { ApprovalDecision, ApprovalPause } from './approval'
 import { buildDecisionMessage, parseApprovalPause } from './approval'
 import { readToolPart } from './evidence'
 import type { AgentikoSendRequest, AgentikoStreamHandlers, AgentikoTransport } from './types'
-import { t } from '../../i18n'
 
 // ────────────────────────────────────────────────────────────────────────────
 // kagent A2A transport

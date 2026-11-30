@@ -260,7 +260,7 @@ const ApprovalStep = ({ approval }: { approval: RunApproval }) => {
   const { t, tRich } = useTranslation()
   const { onApprove, onDeny, pause } = approval
   const [first] = pause.requests
-  const who = first?.agentName ?? t('app.agentiko.name')
+  const who = first?.agentName ?? t('app.agentiko.brand.name')
   const what = pause.requests.length === 1 && first ? approvalIntent(first.toolName) : t('app.agentiko.run-timeline.approval.run-tools', { count: pause.requests.length })
   const linked = pause.origin === 'link'
   return (
@@ -502,7 +502,7 @@ export const RunTimeline = ({ approval, approvalOutcome, message, onAskAgain }: 
           : <div className={headClass} data-testid='agentiko-run-head'>{headInner}</div>}
         {showBody ? (
           <div className={styles.body} id={bodyId}>
-            {counts.agents.length ? <div className={styles.lane}><span className={styles.laneDot} />{t('app.agentiko.name')}</div> : null}
+            {counts.agents.length ? <div className={styles.lane}><span className={styles.laneDot} />{t('app.agentiko.brand.name')}</div> : null}
             <div className={styles.timeline}><Timeline items={items} /></div>
             {stalled ? (
               <div className={styles.actions}>

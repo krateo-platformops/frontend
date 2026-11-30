@@ -20,8 +20,9 @@
  * another agent owns, so an approve sent to the wrong one could never land. `agent_id` is stored in
  * kagent's Python-identifier form (`krateo_system__NS__agentiko`, utils.ConvertToPythonIdentifier).
  */
-import { parseApprovalPause, type ApprovalPause } from './approval'
 import { t } from '../../i18n'
+
+import { parseApprovalPause, type ApprovalPause } from './approval'
 
 /** The query parameter. Consumed once and stripped, like `?ask=`. */
 export const APPROVAL_LINK_PARAM = 'agentiko'

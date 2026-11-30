@@ -15,10 +15,10 @@ import { Form, Input, Modal, Radio, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { ABOVE_PREVIEW_DRAWER_Z_INDEX } from '../../hooks/confirmModalProps'
+import { type AppMessageKey, t, useTranslation } from '../../i18n'
 import { dismissButtonProps } from '../DismissButton'
 
 import { seededRepoProblem } from './builderPublishClaim'
-import { type AppMessageKey, t, useTranslation } from '../../i18n'
 
 export interface PublishTarget {
   owner: string

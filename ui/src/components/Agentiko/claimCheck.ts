@@ -36,8 +36,9 @@
  * Pure: no React, no I/O. The provider collects the turn's actions; the rail renders the notice;
  * `claimTelemetry.ts` makes it countable.
  */
-import type { AgentikoActionChip, EvidenceEntry } from './types'
 import { type AppMessageKey, t } from '../../i18n'
+
+import type { AgentikoActionChip, EvidenceEntry } from './types'
 
 /**
  * The families a reply can claim. Each maps to the portal verbs that would make it true.

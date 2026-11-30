@@ -1,3 +1,5 @@
+import { t } from '../../../i18n'
+
 /**
  * CAPABILITY GATE — the pure predicate that decides whether the microphone control can
  * record, and when it cannot, WHY. Voice spec FR 1–6.

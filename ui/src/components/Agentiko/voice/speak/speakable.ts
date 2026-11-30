@@ -38,8 +38,8 @@
  * That is a comprehension failure rather than chattiness, so the tail stays.
  */
 
-import type { AgentikoActionChip } from '../../types'
 import { t } from '../../../../i18n'
+import type { AgentikoActionChip } from '../../types'
 
 /** Voice spec FR 72: speak at most this much, cut at a sentence boundary. */
 export const SPEAK_CAP_CHARS = 1200

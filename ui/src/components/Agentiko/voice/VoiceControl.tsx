@@ -31,6 +31,7 @@
 import { Tooltip } from 'antd'
 import { useSyncExternalStore } from 'react'
 
+import { t, useTranslation } from '../../../i18n'
 import styles from '../AgentikoRail.module.css'
 import { MicIcon, MicOffIcon, SpinnerIcon } from '../icons'
 
@@ -39,7 +40,6 @@ import { VOICE_UNAVAILABLE_COPY } from './capability'
 import type { MicrophonePermission } from './permission'
 import { MAX_RECORDING_MS } from './recorder'
 import { agentikoVoiceStore } from './voiceStore'
-import { t, useTranslation } from '../../../i18n'
 
 const useVoice = () => useSyncExternalStore(agentikoVoiceStore.subscribe, agentikoVoiceStore.getSnapshot)
 

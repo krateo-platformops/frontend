@@ -28,7 +28,7 @@ const AgentikoLockedRail = ({ onClose, open, sheet, width }: { onClose: () => vo
   const { t } = useTranslation()
   return (
     <aside
-      aria-label={t('app.agentiko.name')}
+      aria-label={t('app.agentiko.brand.name')}
       className={`${styles.apRail} ${styles.apLockedRail} ${open ? styles.open : ''} ${open && sheet ? styles.sheet : ''}`}
       data-testid='agentiko-locked-rail'
       inert={!open}
@@ -37,7 +37,7 @@ const AgentikoLockedRail = ({ onClose, open, sheet, width }: { onClose: () => vo
     >
       <div className={styles.apRailInner}>
         <div className={styles.apHead}>
-          <span className={styles.apTitle}><LockIcon className={styles.apLockedIcon} size={16} />{t('app.agentiko.name')}</span>
+          <span className={styles.apTitle}><LockIcon className={styles.apLockedIcon} size={16} />{t('app.agentiko.brand.name')}</span>
           <span className={styles.apSpacer} />
           <button aria-label={sheet ? t('app.agentiko.rail.close') : t('app.agentiko.rail.collapse')} className={styles.apIc} onClick={onClose} title={sheet ? t('app.agentiko.rail.close') : t('app.agentiko.rail.collapse')} type='button'>
             {sheet ? <CloseIcon /> : <CollapseIcon />}

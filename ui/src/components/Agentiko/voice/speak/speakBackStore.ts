@@ -39,12 +39,12 @@
  * (FR 39).
  */
 
+import { t } from '../../../../i18n'
 import { SPEAK_BACK_NOTICE_KEY, SPEAK_BACK_PREF_KEY } from '../../storageKeys'
 import type { AgentikoActionChip, TurnModality } from '../../types'
 
 import { speakableForMessage } from './speakable'
 import { browserSpeechDeps, createSpeaker, type SpeakBackUnavailableReason, type SpeechDeps, type Speaker } from './speechEngine'
-import { t } from '../../../../i18n'
 
 /** FR 79: the one console line, per reason — no local voice is the interesting case, since
  *  it is the machine's voice inventory rather than the browser or the operator saying no. */

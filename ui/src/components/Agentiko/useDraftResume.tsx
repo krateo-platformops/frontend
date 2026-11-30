@@ -15,6 +15,7 @@
 import { Alert, App, Descriptions, Modal, Typography } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { t, useTranslation } from '../../i18n'
 import { dismissButtonProps } from '../DismissButton'
 
 import { adoptRootFrom, ADOPT_PARAM, DISCARD_LEGACY_PARAM, readLegacyPageSet, type SandboxTarget } from './adoptLegacyPage'
@@ -22,7 +23,6 @@ import type { DraftKind } from './blueprintDraftStore'
 import { treeHash, type DraftRecordBody } from './draftRecord'
 import { readDraftRecordByName, readiness, restoredBannerCopy, RESUME_PARAM, resumeRecordNameFrom, savedWhen, wrongBuilderMessage } from './draftResume'
 import { emitDraftResume, emitLegacyDiscard, onDraftResumeResult, onLegacyDiscardResult } from './previewDraftResume'
-import { t, useTranslation } from '../../i18n'
 
 type Notice =
   | { type: 'reading'; text: string }

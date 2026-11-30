@@ -18,12 +18,12 @@
  */
 import { builderOf } from '../../builders/builderRegistry'
 import { draftKindOf } from '../../builders/draftKinds'
+import { t } from '../../i18n'
 import { formatClock, formatDate } from '../../utils/dateFormat'
 import { getAccessToken } from '../../utils/getAccessToken'
 
 import type { DraftKind } from './blueprintDraftStore'
 import { readDraftRecord, type DraftRecordBody } from './draftRecord'
-import { t } from '../../i18n'
 
 /** The query parameter "Your drafts" links carry: `?resume=<record name>`. */
 export const RESUME_PARAM = 'resume'

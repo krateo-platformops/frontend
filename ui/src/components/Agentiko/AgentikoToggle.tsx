@@ -43,7 +43,7 @@ const AgentikoToggle = () => {
         type='button'
       >
         <LockIcon size={13} />
-        {t('app.agentiko.name')}
+        {t('app.agentiko.brand.name')}
       </button>
     )
   }
@@ -60,7 +60,7 @@ const AgentikoToggle = () => {
       type='button'
     >
       <AgentikoMark size={15} />
-      {t('app.agentiko.name')}
+      {t('app.agentiko.brand.name')}
       {/* A8: the one permanently-visible entry point could not show that a turn was in flight —
           the in-rail caret did it correctly, with three separate comments guarding the token, and
           the toggle never consumed `streaming` at all. So a user who collapsed the rail mid-answer
