@@ -513,27 +513,27 @@ const AgentikoRail = () => {
                   }}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
-                  placeholder={t('app.agentiko.rail.composer.placeholder')}
+                  placeholder={t('app.agentiko.rail.chat-input.placeholder')}
                   ref={textareaRef}
                   rows={1}
                   value={draft}
                 />
                 <VoiceButton />
                 {streaming ? (
-                  <button aria-label={t('app.agentiko.rail.composer.stop')} className={styles.apSend} onClick={stop} title={t('app.agentiko.rail.composer.stop-title')} type='button'>
+                  <button aria-label={t('app.agentiko.rail.chat-input.stop')} className={styles.apSend} onClick={stop} title={t('app.agentiko.rail.chat-input.stop-title')} type='button'>
                     <StopIcon />
                   </button>
                 ) : (
                   // FR 25: Send is held while a transcription is in flight — the words that
                   // are about to arrive belong in the question being sent.
-                  <button aria-busy={voiceBusy} aria-label={t('app.agentiko.rail.composer.send')} className={styles.apSend} disabled={!reachable || !draft.trim() || voiceBusy} onClick={submit} type='button'>
+                  <button aria-busy={voiceBusy} aria-label={t('app.agentiko.rail.chat-input.send')} className={styles.apSend} disabled={!reachable || !draft.trim() || voiceBusy} onClick={submit} type='button'>
                     <SendIcon />
                   </button>
                 )}
               </div>
               <div className={styles.apNote}>
                 <LinkIcon className={styles.apNoteIcon} />
-                {t('app.agentiko.rail.composer.note', { docked: railLayout === 'dock' ? 'yes' : 'no' })}
+                {t('app.agentiko.rail.chat-input.note', { docked: railLayout === 'dock' ? 'yes' : 'no' })}
               </div>
             </div>
           </div>

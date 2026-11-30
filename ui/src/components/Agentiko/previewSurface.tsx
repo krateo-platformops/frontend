@@ -397,7 +397,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
    */
   sourceNotes?: string[]
 }): React.ReactNode => {
-  const { t } = useTranslation()
+  const { t, tRich } = useTranslation()
   const { mode } = useThemeMode()
   const setEditVerdicts = onVerdicts
   // Controlled so a tree selection can switch to Files; `onChange` keeps manual switching working.
@@ -628,8 +628,8 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
         <div className={styles.target}>
           <Tag color='geekblue'>{t('app.agentiko.preview.publishes-to')}</Tag>
           <Typography.Text code>{payload.publishTarget.repo}</Typography.Text>
-          {payload.publishTarget.base ? <Typography.Text type='secondary'>{t('app.agentiko.preview.change-request-into', { base: payload.publishTarget.base })}</Typography.Text> : null}
-          {payload.publishTarget.note ? <Typography.Text type='secondary'>{t('app.agentiko.preview.target-note', { note: payload.publishTarget.note })}</Typography.Text> : null}
+          {payload.publishTarget.base ? <Typography.Text type='secondary'>{tRich('app.agentiko.preview.change-request-into', { base: payload.publishTarget.base })}</Typography.Text> : null}
+          {payload.publishTarget.note ? <Typography.Text type='secondary'>{tRich('app.agentiko.preview.target-note', { note: payload.publishTarget.note })}</Typography.Text> : null}
           {/* The destination is user-owned: these are DEFAULTS — a proper form asks at publish. */}
           <Typography.Text type='secondary'>{t('app.agentiko.preview.confirm-destination')}</Typography.Text>
         </div>
