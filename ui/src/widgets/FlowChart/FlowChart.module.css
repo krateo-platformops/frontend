@@ -37,30 +37,20 @@
   visibility: hidden;
 }
 
-/* portal#310: the graph runs past this box. `fit="natural"` pins its LEFT edge, so what is missing
-   is always on the RIGHT, and a card clipped mid-name reads as damage unless something says the
-   drawing continues. A fade over the last 48px does that without moving or shrinking anything — the
-   cards keep their designed 240x84 and their type floor, which is why the variant draws at true size
-   in the first place.
-
-   Decorative and inert: `pointer-events: none` so it never eats a drag (dragging is how the rest is
-   reached), and no accessible name, since the clipped card is itself the signal. Painted only when
-   the component has measured an overflow. The colour is the page's own surface, so it reads as the
-   drawing running under the card's edge rather than as a band of its own. */
-.architecture[data-overflows='true']::after {
-  background: linear-gradient(to right, transparent, var(--background-color));
-  bottom: 0;
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 48px;
+/* A drawing wider than the box scrolls INSIDE it, at true size — the design system's rule: a diagram
+   wider than its container sits in its own `overflow-x: auto` container, so it never clips a card and
+   never pushes the page wider. Replaces portal#310's right-edge fade, which only said that a card was
+   cut; the scrollbar says it and fixes it. FlowChart sets the box's tabindex and label, and gives
+   DependencyGraph the drawing's width, so the canvas is as wide as the drawing. Off when the drawing
+   fits, so a box that fits shows no scrollbar. */
+.architecture[data-overflows='true'] {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-/* The same, at the BOTTOM, for a `direction: TB` graph deeper than the box: the placement pins its
+/* At the BOTTOM, for a `direction: TB` graph deeper than the box: the placement pins its
    top edge, so the rows that do not fit are below. Measured only in TB (the LR diagram has never had
-   one). Painted by ::before, so a graph that overflows both ways shows both fades. */
+   one). Painted by ::before. */
 .architecture[data-overflows-below='true']::before {
   background: linear-gradient(to bottom, transparent, var(--background-color));
   bottom: 0;

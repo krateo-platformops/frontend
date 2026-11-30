@@ -136,6 +136,12 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   // margin above and below — so `placeAtNaturalSize` centres it, and no fixed height leaves it floating.
   const height = direction === 'TB' ? undefined : { '--architecture-height': `${Math.ceil(fit.size[1] + 2 * NATURAL_PADDING)}px` } as CSSProperties
 
+  // A drawing wider than its box scrolls inside it (the design system's rule), at true size: the
+  // canvas is made as wide as the drawing and the box scrolls to it, so no card is cut. Only once
+  // the box is measured: an unmeasured box decides nothing.
+  const scrolls = fit.overflows && fit.step !== 'unmeasured'
+  const scrollProps = scrolls ? { 'aria-label': 'Diagram, scrolls horizontally', role: 'region', tabIndex: 0 } : {}
+
   if (empty) {
     return <WidgetEmpty description='Nothing to graph' />
   }
@@ -143,14 +149,13 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   return (
     <div
       className={styles.architecture}
-      // The fade is decorative: it repeats what the clipped card already shows, for people who read
-      // the clip as damage. The content is reachable without it — drag, or Tab, which pans a focused
-      // card into view — so it carries no accessible name and announces nothing (G12 is about colour
-      // never being the ONLY signal; here the signal is the clipped card itself).
+      // `data-overflows` turns the box's horizontal scroll on (FlowChart.module.css). The bottom
+      // fade (`data-overflows-below`) is decorative: TB's rows past the box are dragged or Tabbed into view.
       data-overflows={fit.overflows ? 'true' : undefined}
       data-overflows-below={fit.overflowsBelow ? 'true' : undefined}
       data-testid='architecture-graph-box'
       key={uid}
+      {...scrollProps}
       ref={box}
       style={height}
     >
@@ -164,6 +169,7 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
             edgeAppearance={architectureEdgeAppearance}
             edges={graphData.edges}
             fit='natural'
+            minWidth={scrolls ? Math.ceil(fit.size[0] + 2 * NATURAL_PADDING) : undefined}
             nodeSize={architectureNodeSize(fit.density, cardHeight)}
             nodes={graphData.nodes}
             renderNode={fit.density === 'compact' ? renderCompactNode : renderRegularNode}

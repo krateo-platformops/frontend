@@ -220,6 +220,12 @@ export interface DependencyGraphProps<N, E> {
    * shrinks to fit its box down to its own type floor (FlowChart's architecture graph).
    */
   zoom?: number
+  /**
+   * `natural` only: the least width of the box the canvas fills, px. A caller whose box scrolls
+   * horizontally (FlowChart's architecture variant) gives the drawing's width, so the canvas is as
+   * wide as the drawing and the BOX scrolls to it — instead of the canvas being cut at the box's edge.
+   */
+  minWidth?: number
 }
 
 interface CanvasProps {
@@ -254,6 +260,7 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
   edges,
   fit = 'view',
   graphRef,
+  minWidth,
   nodeSize,
   nodes,
   onNodeClick,
@@ -500,7 +507,7 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
   // The box the canvas fills, observed for size (above). `height: inherit` passes the caller's height
   // on to Graphin's own container, which inherits its height the same way.
   return (
-    <div ref={box} style={{ height: 'inherit', position: 'relative' }}>
+    <div ref={box} style={{ height: 'inherit', position: 'relative', ...(minWidth ? { minWidth } : {}) }}>
       <GraphCanvas onInit={onInit} onReady={onReady} options={options} />
     </div>
   )
