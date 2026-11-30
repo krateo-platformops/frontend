@@ -64,6 +64,26 @@ describe('Dropdown widget', () => {
     expect(screen.getByText('button-delete', { selector: 'button' })).not.toBeNull()
   })
 
+  it('keepMounted draws the held Buttons before the menu is opened, hidden; without it they wait for the first open', () => {
+    const withIds = (keepMounted?: boolean) => (
+      <App>
+        <Dropdown
+          resourcesRefs={{ items: ['button-hide'].map(ref) }}
+          uid='d'
+          widget={{} as never}
+          widgetData={{ allowedResources: ['buttons'], ariaLabel: 'More actions', items: [{ resourceRefId: 'button-hide' }], keepMounted }}
+        />
+      </App>
+    )
+    render(withIds())
+    expect(screen.queryByText('button-hide')).toBeNull()
+    cleanup()
+    render(withIds(true))
+    const held = screen.getByText('button-hide', { selector: 'button' })
+    const popup = held.closest('.ant-dropdown') as HTMLElement
+    expect(popup.className + popup.style.display + (popup.parentElement?.style.display ?? '') + (popup.parentElement?.getAttribute('style') ?? '')).toMatch(/hidden|none/)
+  })
+
   it('renders nothing when it holds nothing (every item stripped, e.g. denied)', () => {
     const { container } = render(menu([]))
     expect(container.querySelector('button')).toBeNull()

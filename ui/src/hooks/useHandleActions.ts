@@ -30,6 +30,7 @@ import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
 import { snowplowReadsCallProvenance } from './snowplowCapabilities'
 import type { SseSubscriber } from './sseClient'
+import { restoredPayload, undoToastOptions } from './undoToast'
 import { carriesBody, contentTypeOf, declaresContentType } from './writeContentType'
 
 /**
@@ -292,10 +293,17 @@ const runRest = async (
   // the Agentiko runAction (which already routes through this dispatcher).
   // The gated radius is kept for W0-3 provenance: the SAME shape the human confirmed is
   // logged verbatim on the audit record (reused, never rebuilt). undefined = read-only ref.
+  //
+  // ONE opt-out, `confirmAgentOnly`: a write to the person's own preferences, pressed by the person
+  // themselves, goes straight through (they just chose it on the page). Pressed by an agent it is
+  // gated like any other, and an origin that is not known to be human is never waved through.
+  // Nothing was confirmed, so the provenance asserts none (`confirmed: false` below); the write is
+  // audited all the same.
+  const personalChoice = action.confirmAgentOnly === true && runtime.origin?.actor !== 'agent'
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
     radius = buildBlastRadius({ maskTargets: secretTargets, path: resourceRef.path, payload, verb })
-    if (!(await ctx.confirm(radius, action.confirmation))) {
+    if (!personalChoice && !(await ctx.confirm(radius, action.confirmation))) {
       ctx.setLoading(false)
 
       return
@@ -318,7 +326,7 @@ const runRest = async (
   // confirmation. Only a gated write (radius set) has provenance; a declined confirm returned above.
   const requestedAt = new Date().toISOString()
   const provenance: WriteProvenance | undefined = radius
-    ? await beginWriteProvenance(ctx, runtime.origin, radius, { confirmed: true, requestedAt })
+    ? await beginWriteProvenance(ctx, runtime.origin, radius, { confirmed: !personalChoice, requestedAt })
     : undefined
 
   let resourceUid: string | null = null
@@ -586,7 +594,20 @@ const runRest = async (
     // a title-less (effectively invisible) toast. Fall back to a verb-aware headline so every widget
     // action reliably shows a titled success toast.
     const successTitle = scrub(jsonResponse.message) || `Successfully ${actionName}`
-    ctx.notification.success({ description, message: successTitle, placement: 'bottomLeft' })
+    // An action that can be taken back says so, and carries the way (undoToast.tsx): Undo sends the same
+    // request again with the fields it replaced put back. It is a write of its own, so it goes through
+    // this same function (its confirmation, its audit record), pressed by a person whoever pressed the
+    // action first.
+    const undoKey = `undo-${resourceRef.path}`
+    ctx.notification.success({
+      ...undoToastOptions(action, undoKey, () => {
+        ctx.notification.destroy(undoKey)
+        void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: 'Undone.', undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
+      }),
+      description,
+      message: successTitle,
+      placement: 'bottomLeft',
+    })
     // X5: the outcome is rendered — the span ends OK here. Everything after it (cache
     // invalidation, an onSuccess redirect, the staggered re-invalidations) is the portal catching
     // up with a write the user has already been told about.

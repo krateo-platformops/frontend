@@ -190,6 +190,17 @@ An array whose `items` declare `properties` renders one card per row, titled by 
 reaches into it), else the first required string field, else the first string field: *Hosts 2 · api.example.com*. Rows collapse to that title — a row with a
 validation error opens itself — and `minItems` / `maxItems` gate removing and adding rows.
 
+Three more keys on an `objectFields` entry make a list whose rows the page knows and the person only
+sets (the sections of a dashboard): `reorderable` draws Move up and Move down on each row and opens
+every row, `fixedRows` removes Add and Remove, and `hiddenFields` names row fields that are carried
+with the row and submitted as loaded but not drawn (its identifier, or the `displayField` the row's title
+already shows). A fixed list's rows are named by their title alone.
+
+```yaml
+objectFields:
+  - { path: sections, displayField: label, reorderable: true, fixedRows: true, hiddenFields: [id, label] }
+```
+
 An array whose `items` are objects with **no** declared fields (`imagePullSecrets`,
 `tolerations`) is edited as key/value rows per item. Values are sent as `true`/`false` or as a
 number when written in canonical form (`300`, not `0300`), else as the string typed; "Edit as

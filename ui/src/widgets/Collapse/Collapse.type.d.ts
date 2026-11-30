@@ -56,6 +56,10 @@ export interface Collapse {
          */
         collapsible?: 'header' | 'icon' | 'disabled'
         /**
+         * a widget drawn at the end of the panel's header, beside the title: a Dropdown of the panel's own actions, say. It is a child like a body, matching an `id` in spec.resourcesRefs, and a click on it does not open or fold the panel. It shows even when the panel is folded; a child the caller may not use draws nothing.
+         */
+        extraRefId?: string
+        /**
          * a STATIC body: the child widget to render in the panel, matching an `id` in spec.resourcesRefs. It is fetched the first time the panel opens. Takes precedence over dataSource.
          */
         resourceRefId?: string
@@ -490,6 +494,36 @@ export interface Collapse {
            * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
            */
           successMessageKey?: string
+          /**
+           * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
+           */
+          confirmAgentOnly?: boolean
+          /**
+           * makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.
+           */
+          undo?: {
+            /**
+             * the Undo button's text. Absent, "Undo".
+             */
+            label?: string
+            /**
+             * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+             */
+            labelKey?: string
+            /**
+             * the payload fields the undo puts back, each as it was before the action
+             */
+            restore: {
+              /**
+               * path of the field in the request body
+               */
+              name: string
+              /**
+               * the field's value as it was, as literal text
+               */
+              value: string
+            }[]
+          }
           /**
            * url to navigate to after successful execution
            */

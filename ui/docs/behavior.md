@@ -143,6 +143,12 @@ A widget's actions (declared in `widgetData.actions`, executed via
   message (`:353-382`); `onSuccessNavigateTo` and `onEventNavigateTo` are mutually
   exclusive (`:308-311`).
 
+Two `rest` fields are for a person's own settings (a saved dashboard layout), and nothing else:
+`confirmAgentOnly` lets the person's own click write without the write confirmation, while the same
+action pressed by Agentiko (`origin.actor === 'agent'`) still asks, in the words of `confirmation`; the
+provenance of the unconfirmed write asserts no confirmation. `undo` makes the success toast carry an Undo
+(`hooks/undoToast.tsx`): pressed, it sends the same request again with the `restore` fields put back.
+
 Gated portal writes carry provenance when `PROVENANCE_ENABLED` is on (`hooks/provenance.ts`):
 the `X-Krateo-Provenance` header on each `/call` where snowplow's `/capabilities` lists
 `call.provenance` (`hooks/callProvenance.ts`, `hooks/snowplowCapabilities.ts`), otherwise one

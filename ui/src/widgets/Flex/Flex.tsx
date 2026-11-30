@@ -4,11 +4,12 @@ import RefChild from '../../components/RefChild'
 import type { WidgetProps } from '../../types/Widget'
 
 import type { Flex as WidgetType } from './Flex.type'
+import { QueryDefaults } from './QueryDefaults'
 
 export type FlexWidgetData = WidgetType['spec']['widgetData']
 
 const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<FlexWidgetData>) => {
-  const { align, ariaLabel, gap, items, justify, role, vertical, wrap } = widgetData
+  const { align, ariaLabel, gap, items, justify, queryDefaults, role, vertical, wrap } = widgetData
 
   // A Flex with no items renders NOTHING, not an empty box: a parent Flex's `gap` is applied
   // between children, so an empty child still opened a gap (e.g. an incident page slot whose
@@ -22,6 +23,7 @@ const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
   // a Flex that sets neither renders exactly the DOM it always did (Flex.unchanged.test.tsx).
   return (
     <AntdFlex align={align} aria-label={ariaLabel} gap={gap} justify={justify} key={uid} role={role} vertical={vertical} wrap={wrap}>
+      {queryDefaults?.length ? <QueryDefaults defaults={queryDefaults} /> : null}
       {items.map(({ resourceRefId }, index) => (
         <RefChild
           deniedRefIds={deniedRefIds} failedRefs={failedRefs}

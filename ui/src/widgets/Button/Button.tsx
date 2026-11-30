@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Button as AntdButton } from 'antd'
+import { Button as AntdButton, Tooltip } from 'antd'
 import useApp from 'antd/es/app/useApp'
 
 import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
@@ -17,7 +17,7 @@ import type { Button as WidgetType } from './Button.type'
 export type ButtonWidgetData = WidgetType['spec']['widgetData']
 
 const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ButtonWidgetData>) => {
-  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, ghost, icon, iconColor, intent, label, shape, size, type, variant } = widgetData
+  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
 
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
@@ -94,7 +94,21 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
     </AntdButton>
   )
 
-  return <div>{isAgentiko ? <AgentikoBrandScope>{button}</AgentikoBrandScope> : button}</div>
+  const shown = isAgentiko ? <AgentikoBrandScope>{button}</AgentikoBrandScope> : button
+
+  // A note on the button (`tooltip`), above all the reason a disabled one cannot be used. antd draws
+  // a disabled button with pointer events off, so it gets no hover and no focus of its own: the note
+  // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
+  // one already), and antd names the note as the wrapper's description while it shows.
+  if (tooltip) {
+    return (
+      <Tooltip title={tooltip}>
+        <span className={styles.noted} tabIndex={disabled ? 0 : undefined}>{shown}</span>
+      </Tooltip>
+    )
+  }
+
+  return <div>{shown}</div>
 }
 
 export default Button

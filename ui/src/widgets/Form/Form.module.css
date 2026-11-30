@@ -557,6 +557,14 @@
   content: '· ';
 }
 
+/* The title of a row in a fixed list is its name: no number before it, so no separator and full weight. */
+.listRowName {
+  font-weight: var(--font-weight-bold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .listRows {
   display: flex;
   flex-direction: column;
