@@ -5,8 +5,8 @@ import { useConfigContext } from '../context/ConfigContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
 
-import styles from './LocaleBoot.module.css'
 import { getLocale, setLocale } from './locale'
+import styles from './LocaleBoot.module.css'
 import { chooseLocale, type LocaleRead, readLocale } from './personalLocale'
 
 /**
@@ -38,9 +38,15 @@ export interface LocaleBootState {
 const INITIAL: LocaleBootState = { identity: null, read: null, status: 'pending' }
 let state: LocaleBootState = INITIAL
 const listeners = new Set<() => void>()
-const publish = (next: LocaleBootState) => { state = next; listeners.forEach((listener) => { listener() }) }
+const publish = (next: LocaleBootState) => {
+  state = next
+  listeners.forEach((listener) => { listener() })
+}
 
-export const subscribeLocaleBoot = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
+export const subscribeLocaleBoot = (listener: () => void) => {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
 export const getLocaleBootState = (): LocaleBootState => state
 export const useLocaleBootState = (): LocaleBootState => useSyncExternalStore(subscribeLocaleBoot, getLocaleBootState, getLocaleBootState)
 

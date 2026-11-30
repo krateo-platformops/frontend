@@ -18,8 +18,8 @@ vi.mock('../context/ConfigContext', () => ({
   }),
 }))
 
-import { bootLocale, LocaleBoot, resetLocaleBoot } from './LocaleBoot'
 import { getLocale, setLocale } from './locale'
+import { bootLocale, LocaleBoot, resetLocaleBoot } from './LocaleBoot'
 
 const answer = (over: Record<string, unknown> = {}) => ({
   available: true, cmName: 'dashboard-x', namespace: 'krateo-user-layouts', orgDefault: '', personal: '', state: 'ready', ...over,
@@ -72,7 +72,10 @@ describe('first paint waits for the language read, which runs alongside the shel
     expect(shown()).toEqual({ hidden: true, inert: true })
     expect(getLocale()).toBe('en')
 
-    await act(async () => { pending[0].resolve(answer({ personal: 'it' })) })
+    await act(() => {
+      pending[0].resolve(answer({ personal: 'it' }))
+      return Promise.resolve()
+    })
     await waitFor(() => { expect(shown()).toEqual({ hidden: false, inert: false }) })
     // At the moment it is shown the language is already the person's: no flash of another one.
     expect(getLocale()).toBe('it')
@@ -85,14 +88,20 @@ describe('first paint waits for the language read, which runs alongside the shel
     await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(1) })
     const [url] = fetch.mock.calls[0] as unknown as [string]
     expect(JSON.parse(new URL(url).searchParams.get('extras') ?? '')).toEqual({ username: 'dana' })
-    await act(async () => { pending[0].resolve(answer()) })
+    await act(() => {
+      pending[0].resolve(answer())
+      return Promise.resolve()
+    })
   })
 
   it('a remount for the same person shows at once and does not read again', async () => {
     const { fetch, pending, transport } = held()
     const first = render(<WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>)
     await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(1) })
-    await act(async () => { pending[0].resolve(answer({ personal: 'it' })) })
+    await act(() => {
+      pending[0].resolve(answer({ personal: 'it' }))
+      return Promise.resolve()
+    })
     await waitFor(() => { expect(shown().hidden).toBe(false) })
     first.unmount()
     render(<WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>)

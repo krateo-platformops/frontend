@@ -3,8 +3,8 @@ import { useCallback } from 'react'
 import { useConfigContext } from '../context/ConfigContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
 
-import { noteLocaleChosen, useLocaleBootState } from './LocaleBoot'
 import type { Locale } from './i18n'
+import { noteLocaleChosen, useLocaleBootState } from './LocaleBoot'
 import { writePersonalLocale } from './personalLocale'
 
 /**

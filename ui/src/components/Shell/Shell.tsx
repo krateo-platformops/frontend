@@ -146,44 +146,44 @@ export const ShellRoute = () => {
           until `setLocale` has run, so no flash of another language. Below the provider: the read is made
           with the session's bearer. */}
       <LocaleBoot>
-      {/* The SSE firehose into the live-refresh registry (dormant: LIVE_REFRESH_FIREHOSE_ENABLED).
+        {/* The SSE firehose into the live-refresh registry (dormant: LIVE_REFRESH_FIREHOSE_ENABLED).
           Here, below the provider, because it streams with the session's bearer. */}
-      <LiveRefreshFirehose />
-      <ShellSlotsProvider value={{
+        <LiveRefreshFirehose />
+        <ShellSlotsProvider value={{
         // The routed page owns the route's inputs again (see the 'chrome' scope on the shell below).
-        content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
-        header: <HeaderChrome />,
-        routeKey: pathname,
-        siderFooter: <SiderFooter />,
-        // R1: below `md` the Sider is the navigation drawer, and the header-context moves to its top.
-        siderHeader: narrow ? <div className={styles.siderScope}><HeaderContext /></div> : undefined,
-      }}
-      >
-        <NotificationsProvider>
-          <AgentikoProvider>
-            <AgentikoShell>
-              {/* The INIT Layout and everything it draws around the page (sider, nav, theme, header)
+          content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
+          header: <HeaderChrome />,
+          routeKey: pathname,
+          siderFooter: <SiderFooter />,
+          // R1: below `md` the Sider is the navigation drawer, and the header-context moves to its top.
+          siderHeader: narrow ? <div className={styles.siderScope}><HeaderContext /></div> : undefined,
+        }}
+        >
+          <NotificationsProvider>
+            <AgentikoProvider>
+              <AgentikoShell>
+                {/* The INIT Layout and everything it draws around the page (sider, nav, theme, header)
                   is chrome, mounted at the root layout, which owns no route inputs (snowplow#777).
                   In the default 'page' scope its extras carried the page's params and query, so a
                   scope change (`?projects=`) or a navigation between routes with different params
                   re-keyed it: the whole shell dropped to <WidgetLoading/> and remounted, header,
                   picker and focus included. Only the routed content (the `content` slot above)
                   is page. */}
-              <WidgetScopeProvider scope='chrome'>
-                {/* The route map, read in parallel with INIT rather than after the sider renders. */}
-                <NavRoutesPrefetch />
-                <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
-              </WidgetScopeProvider>
-            </AgentikoShell>
-            <Drawer />
-            <Modal />
-            <SessionResumeModal />
-            {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
+                <WidgetScopeProvider scope='chrome'>
+                  {/* The route map, read in parallel with INIT rather than after the sider renders. */}
+                  <NavRoutesPrefetch />
+                  <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
+                </WidgetScopeProvider>
+              </AgentikoShell>
+              <Drawer />
+              <Modal />
+              <SessionResumeModal />
+              {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
                 remounts never tear it down — the header only carries the bell. */}
-            <NotificationsDrawer />
-          </AgentikoProvider>
-        </NotificationsProvider>
-      </ShellSlotsProvider>
+              <NotificationsDrawer />
+            </AgentikoProvider>
+          </NotificationsProvider>
+        </ShellSlotsProvider>
       </LocaleBoot>
     </SignedInTransportProvider>
   )

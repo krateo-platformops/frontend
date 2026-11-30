@@ -11,8 +11,14 @@ import dayjs from 'dayjs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.stubGlobal('matchMedia', (query: string) => ({
-  addEventListener: vi.fn(), addListener: vi.fn(), dispatchEvent: vi.fn(() => false), matches: false, media: query,
-  onchange: null, removeEventListener: vi.fn(), removeListener: vi.fn(),
+  addEventListener: vi.fn(),
+  addListener: vi.fn(),
+  dispatchEvent: vi.fn(() => false),
+  matches: false,
+  media: query,
+  onchange: null,
+  removeEventListener: vi.fn(),
+  removeListener: vi.fn(),
 }))
 
 import { ThemeModeProvider } from '../context/ThemeModeContext'
@@ -28,7 +34,10 @@ const Probe = () => (
 
 describe('antd and dayjs follow the locale', () => {
   beforeEach(async () => { await setLocale('en') })
-  afterEach(async () => { cleanup(); await setLocale('en') })
+  afterEach(async () => {
+    cleanup()
+    await setLocale('en')
+  })
 
   it('English by default: antd\'s own text and dayjs are English', () => {
     render(<ThemeModeProvider><Probe /></ThemeModeProvider>)
@@ -54,7 +63,11 @@ describe('antd and dayjs follow the locale', () => {
 
   it('dayjs is already Italian when the subscribers re-render', async () => {
     const seen: string[] = []
-    const Dates = () => { useLocale(); seen.push(dayjs('2026-11-30').format('MMM')); return null }
+    const Dates = () => {
+      useLocale()
+      seen.push(dayjs('2026-11-30').format('MMM'))
+      return null
+    }
     render(<ThemeModeProvider><Dates /></ThemeModeProvider>)
     seen.length = 0
     await act(async () => { await setLocale('it') })

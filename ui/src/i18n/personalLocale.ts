@@ -45,7 +45,7 @@ export const chooseLocale = (read: Pick<LocaleRead, 'personal' | 'orgDefault'> |
 export const LOCALE_READ_TIMEOUT_MS = 8_000
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
-  (typeof value === 'object' && value !== null && !Array.isArray(value)) ? value as Record<string, unknown> : null
+  ((typeof value === 'object' && value !== null && !Array.isArray(value)) ? value as Record<string, unknown> : null)
 
 const localeOrNull = (value: unknown): Locale | null => (isSupportedLocale(value) ? value : null)
 

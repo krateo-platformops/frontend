@@ -13,8 +13,14 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.stubGlobal('matchMedia', (query: string) => ({
-  addEventListener: vi.fn(), addListener: vi.fn(), dispatchEvent: vi.fn(() => false), matches: false, media: query,
-  onchange: null, removeEventListener: vi.fn(), removeListener: vi.fn(),
+  addEventListener: vi.fn(),
+  addListener: vi.fn(),
+  dispatchEvent: vi.fn(() => false),
+  matches: false,
+  media: query,
+  onchange: null,
+  removeEventListener: vi.fn(),
+  removeListener: vi.fn(),
 }))
 vi.stubGlobal('ResizeObserver', class { disconnect = vi.fn(); observe = vi.fn(); unobserve = vi.fn() })
 
@@ -85,7 +91,7 @@ describe('enabled', () => {
     expect(languageTitle().textContent).toContain('English')
     expect(languageTitle().getAttribute('aria-disabled')).not.toBe('true')
     const order = [...document.querySelectorAll('.ant-menu > li, .ant-menu > .ant-menu-submenu')]
-      .map((element) => element.classList.contains('ant-menu-item-divider') ? '---' : (element.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .map((element) => (element.classList.contains('ant-menu-item-divider') ? '---' : (element.textContent ?? '').replace(/\s+/g, ' ').trim()))
     expect(order).toEqual(['LanguageEnglish', '---', 'Profile', 'Logout'])
   })
 
@@ -111,7 +117,10 @@ describe('enabled', () => {
     expect(getLocale()).toBe('en')
     expect(choice('English').classList.contains('ant-menu-item-selected')).toBe(true)
 
-    await act(async () => { finish() })
+    await act(() => {
+      finish()
+      return Promise.resolve()
+    })
     await waitFor(() => { expect(getLocale()).toBe('it') })
     // The row now reads in Italian, the check moved, and the names did not translate.
     await waitFor(() => { expect(languageTitle().textContent).toContain('Lingua') })
@@ -178,7 +187,7 @@ describe('narrow', () => {
     expect(document.querySelector('.ant-menu-inline')).not.toBeNull()
     expect(document.querySelector('.ant-menu-vertical')).toBeNull()
     const order = [...document.querySelectorAll('.ant-menu > li, .ant-menu > .ant-menu-submenu')]
-      .map((element) => element.classList.contains('ant-menu-item-divider') ? '---' : (element.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .map((element) => (element.classList.contains('ant-menu-item-divider') ? '---' : (element.textContent ?? '').replace(/\s+/g, ' ').trim()))
     expect(order).toEqual(['Notifications', 'Switch to dark mode', 'LanguageEnglish', '---', 'Profile', 'Logout'])
   })
 
