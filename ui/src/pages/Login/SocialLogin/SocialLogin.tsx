@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Button } from 'antd'
+import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
 import type { AuthModeType } from '../Login.types'
@@ -105,8 +105,14 @@ export const newCodeVerifier = (): string => randomBase64Url(32)
  * It is logged rather than silent: a security control that turns itself off should say so, and the
  * only reachable cause is a non-HTTPS deployment, which is actionable.
  */
+/** Whether this browser can compute an S256 challenge: `crypto.subtle` exists only in a secure context. */
+export const hasWebCrypto = (): boolean => typeof crypto.subtle?.digest === 'function'
+
+/** Why an OIDC sign-in is unavailable without WebCrypto; shown beside the disabled button. */
+export const OIDC_NEEDS_SECURE_CONTEXT = 'OIDC sign-in needs the portal on HTTPS or localhost.'
+
 export const codeChallengeOf = async (verifier: string): Promise<string | null> => {
-  if (typeof crypto.subtle?.digest !== 'function') {
+  if (!hasWebCrypto()) {
     console.warn(
       '[login] PKCE disabled: crypto.subtle is unavailable, which means this portal is not served '
       + 'over a secure context (HTTPS, or localhost). Serve it over HTTPS to enable PKCE.'
@@ -279,6 +285,11 @@ const SocialLogin = ({ method }: SocialLoginType) => {
     if (await usesPkce()) {
       const verifier = newCodeVerifier()
       codeChallenge = await codeChallengeOf(verifier)
+      // An OIDC sign-in requires the challenge: without one it is not started (the button is
+      // disabled for the same reason, see below), rather than proceeding to fail at the callback.
+      if (codeChallenge === null && method.kind === 'oidc') {
+        return
+      }
       // Stash the verifier IFF the challenge will actually be sent — see socialLoginURL.
       if (codeChallenge !== null) {
         localStorage.setItem(SOCIAL_LOGIN_VERIFIER_KEY, verifier)
@@ -297,20 +308,26 @@ const SocialLogin = ({ method }: SocialLoginType) => {
     window.location.href = socialLoginURL(method.extensions.authCodeURL, getRandomString(), codeChallenge)
   }
 
+  const oidcUnavailable = method.kind === 'oidc' && !hasWebCrypto()
+
   return (
-    <Button
-      className={styles.button}
-      icon={method.graphics?.icon && <FontAwesomeIcon icon={method.graphics.icon as IconProp} />}
-      onClick={() => { void onSubmit() }}
-      size='large'
-      style={
-        method.graphics?.backgroundColor && method.graphics?.textColor
-          ? { backgroundColor: method.graphics.backgroundColor, color: method.graphics.textColor }
-          : undefined
-      }
-    >
-      {method.graphics?.displayName}
-    </Button>
+    <>
+      <Button
+        className={styles.button}
+        disabled={oidcUnavailable}
+        icon={method.graphics?.icon && <FontAwesomeIcon icon={method.graphics.icon as IconProp} />}
+        onClick={() => { void onSubmit() }}
+        size='large'
+        style={
+          method.graphics?.backgroundColor && method.graphics?.textColor
+            ? { backgroundColor: method.graphics.backgroundColor, color: method.graphics.textColor }
+            : undefined
+        }
+      >
+        {method.graphics?.displayName}
+      </Button>
+      {oidcUnavailable && <Typography.Text type='secondary'>{OIDC_NEEDS_SECURE_CONTEXT}</Typography.Text>}
+    </>
   )
 }
 
