@@ -25,6 +25,7 @@ import { useRoutesContext } from '../../context/RoutesContext'
 import type { WriteOrigin } from '../../hooks/provenance'
 import type { SetDispatchOptions } from '../../hooks/runRestSet'
 import { useHandleAction } from '../../hooks/useHandleActions'
+import { t } from '../../i18n'
 import type { ResourcesRefs, WidgetAction } from '../../types/Widget'
 
 // applyResourceSet — the P1 applySet mutating branch (builder/fleet): an ORDERED set of up
@@ -710,7 +711,7 @@ export const useAgentikoActionBridge = (
       if (!result.applied) {
         return composeRefusal('composeMove', result, 'the builder did not apply the move')
       }
-      return { label: `Moved ${proposal.widget} into ${proposal.target}`, readOnly: true, verb: 'composeMove' }
+      return { label: t('app.agentiko.action-chip.moved', { target: proposal.target, widget: proposal.widget }), readOnly: true, verb: 'composeMove' }
     }
 
     if (proposal.verb === 'composeAdd') {
@@ -722,7 +723,7 @@ export const useAgentikoActionBridge = (
         if (!result.applied) {
           return composeRefusal('composeAdd', result, 'the builder did not apply the add')
         }
-        return { label: `Added a ${proposal.layout} inside ${proposal.target}`, readOnly: true, verb: 'composeAdd' }
+        return { label: t('app.agentiko.action-chip.added-layout', { layout: proposal.layout, target: proposal.target }), readOnly: true, verb: 'composeAdd' }
       }
       /*
        * CREATING A WIDGET — the arm whose absence made this verb answer the wrong question.
@@ -747,14 +748,14 @@ export const useAgentikoActionBridge = (
         if (!result.applied) {
           return composeRefusal('composeAdd', result, 'the builder did not create the widget')
         }
-        return { label: `Created a ${proposal.kind} named ${proposal.name} inside ${proposal.target}`, readOnly: true, verb: 'composeAdd' }
+        return { label: t('app.agentiko.action-chip.created', { kind: proposal.kind, name: proposal.name, target: proposal.target }), readOnly: true, verb: 'composeAdd' }
       }
       if (proposal.name && proposal.resource) {
         const result = await requestCompose({ at: proposal.at, name: proposal.name, op: 'addExisting', resource: proposal.resource, target: proposal.target })
         if (!result.applied) {
           return composeRefusal('composeAdd', result, 'the builder did not place the widget')
         }
-        return { label: `Placed ${proposal.name} inside ${proposal.target}`, readOnly: true, verb: 'composeAdd' }
+        return { label: t('app.agentiko.action-chip.placed', { name: proposal.name, target: proposal.target }), readOnly: true, verb: 'composeAdd' }
       }
       // Ambiguous is refused rather than guessed: creating a container, creating a widget and
       // placing an existing one write different things, and inferring which was meant is how a
@@ -786,7 +787,7 @@ export const useAgentikoActionBridge = (
         return composeRefusal('composeBind', result, 'the builder did not bind the data')
       }
       const source = proposal.action ? proposal.action.name : (proposal.actionRef?.name ?? 'its templates')
-      return { label: `Bound ${proposal.widget} to ${source}`, readOnly: true, verb: 'composeBind' }
+      return { label: t('app.agentiko.action-chip.bound', { source, widget: proposal.widget }), readOnly: true, verb: 'composeBind' }
     }
 
     if (proposal.verb === 'runAction') {

@@ -26,6 +26,7 @@ import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-
 import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
+import { useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
 import DismissButton from '../DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
@@ -62,13 +63,16 @@ const RAIL_INSET = 'var(--agentiko-rail-width, 0px)'
  * the confirm's raised value stays the guarantee; this just makes the relationship explicit. */
 export const PREVIEW_DRAWER_Z_INDEX = LAYER.PREVIEW
 
-const ObjectHeadline = ({ entry }: { entry: PreviewObjectEntry }) => (
-  <span className={styles.headline}>
-    <Tag>{entry.kind}</Tag>
-    <Typography.Text strong>{entry.name ?? '(unnamed)'}</Typography.Text>
-    {entry.namespace ? <Typography.Text type='secondary'>· {entry.namespace}</Typography.Text> : null}
-  </span>
-)
+const ObjectHeadline = ({ entry }: { entry: PreviewObjectEntry }) => {
+  const { t } = useTranslation()
+  return (
+    <span className={styles.headline}>
+      <Tag>{entry.kind}</Tag>
+      <Typography.Text strong>{entry.name ?? t('app.agentiko.preview.unnamed')}</Typography.Text>
+      {entry.namespace ? <Typography.Text type='secondary'>{t('app.agentiko.preview.namespace-suffix', { namespace: entry.namespace })}</Typography.Text> : null}
+    </span>
+  )
+}
 
 /** The re-validated view of the current (possibly edited) RestDefinition source: the verdicts the
  * drawer renders. Seeded from the payload, replaced by each accepted/attempted edit. */
@@ -95,6 +99,7 @@ const RestDefEditSection = ({
   onVerdicts: (verdicts: RestDefVerdicts) => void
   restDefKind: string
 }) => {
+  const { t } = useTranslation()
   const { mode } = useThemeMode()
   const [text, setText] = useState(initialYaml)
   // The applied-edit signal: null before any apply, then the accepted verdict for the LAST apply.
@@ -111,19 +116,19 @@ const RestDefEditSection = ({
   // The apply-status line: absent before any apply, a success/danger note after (no nested ternary).
   let status: React.ReactNode = null
   if (applied?.ok) {
-    status = <Typography.Text type='success'>Valid — an inspection: a controller is published from the Controller Builder</Typography.Text>
+    status = <Typography.Text type='success'>{t('app.agentiko.preview.restdef.valid')}</Typography.Text>
   } else if (applied) {
-    status = <Typography.Text type='danger'>Fix the errors above, then apply again</Typography.Text>
+    status = <Typography.Text type='danger'>{t('app.agentiko.preview.restdef.fix-errors')}</Typography.Text>
   }
 
   return (
     <div className={styles.edit}>
       <div className={styles.editHead}>
-        <Typography.Text strong>Edit source</Typography.Text>
-        <Typography.Text type='secondary'>· {restDefKind} — edited here to check it; nothing is held for publish</Typography.Text>
+        <Typography.Text strong>{t('app.agentiko.preview.restdef.edit-source')}</Typography.Text>
+        <Typography.Text type='secondary'>{t('app.agentiko.preview.restdef.edit-note', { kind: restDefKind })}</Typography.Text>
       </div>
       <Input.TextArea
-        aria-label='RestDefinition source'
+        aria-label={t('app.agentiko.preview.restdef.source-aria')}
         autoSize={{ maxRows: 28, minRows: 8 }}
         className={mode === 'dark' ? styles.editAreaDark : undefined}
         onChange={(event) => setText(event.target.value)}
@@ -131,7 +136,7 @@ const RestDefEditSection = ({
         value={text}
       />
       <Space>
-        <Button disabled={!dirty} onClick={onApply} type='primary'>Apply edits</Button>
+        <Button disabled={!dirty} onClick={onApply} type='primary'>{t('app.agentiko.preview.apply-edits')}</Button>
         {status}
       </Space>
     </div>
@@ -192,6 +197,7 @@ const FileEditBlock = ({
   path: string
   style: { [key: string]: React.CSSProperties }
 }) => {
+  const { t } = useTranslation()
   // The CURRENT held content (seeded from the payload; replaced by each accepted edit).
   const [current, setCurrent] = useState(content)
   // …and by the HELD bytes when they change under it. A builder passes its live files, so an Undo,
@@ -222,13 +228,13 @@ const FileEditBlock = ({
 
   const onApply = () => {
     if (current !== base) {
-      setError(`${path} changed while you were editing it — nothing was written. Cancel, then Edit again to start from the held text.`)
+      setError(t('app.agentiko.preview.file.changed-meanwhile', { path }))
       return
     }
     const result = parseFileEdit(text, isPageWidget, path)
     if (!result.ok || result.content === undefined) {
       // Deny-by-default: surface the error inline; the held bytes (current) are untouched, nothing emitted.
-      setError(result.problems[0] ?? 'the edit could not be applied')
+      setError(result.problems[0] ?? t('app.agentiko.preview.file.not-applied-reason'))
       return
     }
     // The PROVIDER decides whether it is held — the byte cap, a path it does not hold. Refused: said
@@ -250,12 +256,12 @@ const FileEditBlock = ({
     <div className={styles.file}>
       <div className={styles.fileHead}>
         <div className={styles.filePath}><Typography.Text code>{path}</Typography.Text></div>
-        {editing || !editable ? null : <Button onClick={beginEdit} size='small' type='link'>Edit</Button>}
+        {editing || !editable ? null : <Button onClick={beginEdit} size='small' type='link'>{t('app.agentiko.preview.file.edit')}</Button>}
       </div>
       {error ? (
         <Alert
           description={<span className={styles.errorText}>{error}</span>}
-          message='This edit was not applied'
+          message={t('app.agentiko.preview.file.not-applied')}
           showIcon
           type='error'
         />
@@ -263,7 +269,7 @@ const FileEditBlock = ({
       {editing ? (
         <div className={styles.edit}>
           <Input.TextArea
-            aria-label={`Edit ${path}`}
+            aria-label={t('app.agentiko.preview.file.edit-aria', { path })}
             autoSize={{ maxRows: 28, minRows: 8 }}
             className={mode === 'dark' ? styles.editAreaDark : undefined}
             onChange={(event) => setText(event.target.value)}
@@ -271,8 +277,8 @@ const FileEditBlock = ({
             value={text}
           />
           <Space>
-            <Button disabled={text === current} onClick={onApply} type='primary'>Apply edits</Button>
-            <DismissButton onClick={() => { setEditing(false); setError(null) }}>Cancel</DismissButton>
+            <Button disabled={text === current} onClick={onApply} type='primary'>{t('app.agentiko.preview.apply-edits')}</Button>
+            <DismissButton onClick={() => { setEditing(false); setError(null) }}>{t('app.common.action.cancel')}</DismissButton>
           </Space>
         </div>
       ) : (
@@ -391,6 +397,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
    */
   sourceNotes?: string[]
 }): React.ReactNode => {
+  const { t, tRich } = useTranslation()
   const { mode } = useThemeMode()
   const setEditVerdicts = onVerdicts
   // Controlled so a tree selection can switch to Files; `onChange` keeps manual switching working.
@@ -476,7 +483,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
       {payload.error ? (
         <Alert
           description={<pre className={styles.errorText}>{payload.error}</pre>}
-          message='Render failed'
+          message={t('app.agentiko.preview.render-failed')}
           showIcon
           type='error'
         />
@@ -487,7 +494,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
       {problems?.length ? (
         <Alert
           description={<ul className={styles.issueList}>{problems.map((line, index) => <li key={`problem-${index}`}>{line}</li>)}</ul>}
-          message='Validation errors — publishing this draft would be rejected'
+          message={t('app.agentiko.preview.validation-errors')}
           showIcon
           type='error'
         />
@@ -495,7 +502,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
       {warnings?.length ? (
         <Alert
           description={<ul className={styles.issueList}>{warnings.map((line, index) => <li key={`warning-${index}`}>{line}</li>)}</ul>}
-          message='Immutable after generation'
+          message={t('app.agentiko.preview.immutable')}
           showIcon
           type='warning'
         />
@@ -512,7 +519,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
       {sourceNotes?.length ? (
         <Alert
           description={<ul className={styles.issueList}>{sourceNotes.map((line) => <li key={line}>{line}</li>)}</ul>}
-          message='Unmanaged gates'
+          message={t('app.agentiko.preview.unmanaged-gates')}
           showIcon
           type='info'
         />
@@ -523,7 +530,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
           values.schema.json mounted read-only through the production SchemaForm. */}
       {payload.formSchema ? <PreviewFormSection formSchema={payload.formSchema} /> : null}
       {!items.length && !payload.error && !summary?.length && !payload.formSchema && !problems?.length && editableYaml === undefined && !sourceNotes?.length
-        ? <Empty description='Nothing to preview' image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ? <Empty description={t('app.agentiko.preview.nothing')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
         : null}
     </div>
   )
@@ -575,22 +582,22 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
         {payload.renderedWarnings?.length ? (
           <Alert
             description={<ul className={styles.issueList}>{payload.renderedWarnings.map((line) => <li key={line}>{line}</li>)}</ul>}
-            message='Generated with warnings — the controller applies these as they are'
+            message={t('app.agentiko.preview.generated-warnings')}
             showIcon
             type='warning'
           />
         ) : null}
         {payload.renderedForms.map((form) => (form.undrawn ? (
           <section data-testid='agentiko-form-undrawn' key={form.crd}>
-            <Typography.Title level={5}>{`${form.kind} — create form`}</Typography.Title>
+            <Typography.Title level={5}>{t('app.agentiko.preview.create-form', { kind: form.kind })}</Typography.Title>
             <Typography.Paragraph type='secondary'>{form.undrawn}</Typography.Paragraph>
           </section>
         ) : (
           <PreviewFormSection
-            caption={`Read-only — generated from ${form.crd}, the CRD oasgen-render generated (nothing applied to the cluster). Nothing is submitted.`}
+            caption={t('app.agentiko.preview.form-caption', { crd: form.crd })}
             formSchema={form.schema}
             key={form.crd}
-            title={`${form.kind} — create form`}
+            title={t('app.agentiko.preview.create-form', { kind: form.kind })}
           />
         )))}
       </div>
@@ -601,14 +608,14 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
   }
 
   const tabs = [
-    ...(renderedBody ? [{ children: renderedBody, key: 'rendered', label: 'Rendered' }] : []),
+    ...(renderedBody ? [{ children: renderedBody, key: 'rendered', label: t('app.agentiko.preview.tab.rendered') }] : []),
     ...(payload.liveEndpoint
       // The REAL renderer on the REAL served endpoint: snowplow resolves the sandbox drafts
       // (templates, apiRef data, children) like any page; its own loading/error states are honest.
-      ? [{ children: <div className={styles.live}><WidgetRenderer widgetEndpoint={payload.liveEndpoint} /></div>, key: 'live', label: 'Rendered (live)' }]
+      ? [{ children: <div className={styles.live}><WidgetRenderer widgetEndpoint={payload.liveEndpoint} /></div>, key: 'live', label: t('app.agentiko.preview.tab.rendered-live') }]
       : []),
-    ...(filesBody ? [{ children: filesBody, key: 'files', label: payload.filesLabel ?? 'Files' }] : []),
-    { children: sourceBody, key: 'source', label: 'Source' },
+    ...(filesBody ? [{ children: filesBody, key: 'files', label: payload.filesLabel ?? t('app.agentiko.preview.tab.files') }] : []),
+    { children: sourceBody, key: 'source', label: t('app.agentiko.preview.tab.source') },
   ]
 
   return (
@@ -619,12 +626,12 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
         : null}
       {payload.publishTarget ? (
         <div className={styles.target}>
-          <Tag color='geekblue'>Publishes to</Tag>
+          <Tag color='geekblue'>{t('app.agentiko.preview.publishes-to')}</Tag>
           <Typography.Text code>{payload.publishTarget.repo}</Typography.Text>
-          {payload.publishTarget.base ? <Typography.Text type='secondary'>· change request into {payload.publishTarget.base}</Typography.Text> : null}
-          {payload.publishTarget.note ? <Typography.Text type='secondary'>· {payload.publishTarget.note}</Typography.Text> : null}
+          {payload.publishTarget.base ? <Typography.Text type='secondary'>{tRich('app.agentiko.preview.change-request-into', { base: payload.publishTarget.base })}</Typography.Text> : null}
+          {payload.publishTarget.note ? <Typography.Text type='secondary'>{tRich('app.agentiko.preview.target-note', { note: payload.publishTarget.note })}</Typography.Text> : null}
           {/* The destination is user-owned: these are DEFAULTS — a proper form asks at publish. */}
-          <Typography.Text type='secondary'>· you confirm the destination at publish</Typography.Text>
+          <Typography.Text type='secondary'>{t('app.agentiko.preview.confirm-destination')}</Typography.Text>
         </div>
       ) : null}
       <Tabs activeKey={activeTab ?? (tabs.some((tab) => tab.key === payload.initialTab) ? payload.initialTab : tabs[0]?.key)} items={tabs} onChange={setActiveTab} />

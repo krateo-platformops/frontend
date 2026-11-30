@@ -26,10 +26,10 @@ const VISIBLE_LIMIT = 50
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) { return '' }
   const diff = Date.now() - new Date(ts).getTime()
-  if (diff < 60_000) { return t('app.shell.notifications.just-now') }
-  if (diff < 3_600_000) { return t('app.shell.notifications.minutes-ago', { count: Math.floor(diff / 60_000) }) }
-  if (diff < 86_400_000) { return t('app.shell.notifications.hours-ago', { count: Math.floor(diff / 3_600_000) }) }
-  return t('app.shell.notifications.days-ago', { count: Math.floor(diff / 86_400_000) })
+  if (diff < 60_000) { return t('app.common.time.just-now') }
+  if (diff < 3_600_000) { return t('app.common.time.minutes-ago', { count: Math.floor(diff / 60_000) }) }
+  if (diff < 86_400_000) { return t('app.common.time.hours-ago', { count: Math.floor(diff / 3_600_000) }) }
+  return t('app.common.time.days-ago', { count: Math.floor(diff / 86_400_000) })
 }
 
 interface DedupedEvent {

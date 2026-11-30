@@ -19,6 +19,7 @@
  * it never itself mutates the cluster.
  */
 
+import { t } from '../../i18n'
 import { withA2aMethod } from '../../otel/spanContract'
 import { getAccessToken } from '../../utils/getAccessToken'
 import { randomId } from '../../utils/utils'
@@ -114,8 +115,7 @@ const asRecord = (value: unknown): Record<string, unknown> | undefined =>
  * That is unreadable AND misleading (it reads like a broken agent). This is a transient quota
  * limit, not an auth or config failure, so the honest, actionable message is "retry in a moment".
  */
-export const RATE_LIMIT_NOTICE
-  = 'Agentiko is temporarily rate-limited by the AI provider. Please retry in a moment.'
+export const RATE_LIMIT_NOTICE = t('app.agentiko.transport.rate-limited')
 
 /**
  * Detect a provider rate-limit / quota-exhausted signal in a raw error string, robustly across the
@@ -156,8 +156,7 @@ interface KagentStreamState {
  * turn usually IS still running server-side, so this must read as a lost connection, not as a
  * failed agent — an empty bubble (the pre-fix behaviour) reads as "the agent had nothing to say".
  */
-export const STREAM_LOST_NOTICE
-  = 'Lost the connection before Agentiko finished answering. The turn may still be running — ask again in a moment.'
+export const STREAM_LOST_NOTICE = t('app.agentiko.transport.stream-lost')
 
 /** Text of a part list, ignoring tool DataParts. Used by the `tasks/get` recovery, which must not
  *  re-emit tool frames the live stream already delivered. */
@@ -321,16 +320,16 @@ const handleKagentPayload = (
 /** Name the gateway's two auth statuses — otherwise they read as a broken agent. */
 const describeHttpFailure = (status: number): string => {
   if (status === 401) {
-    return 'Agentiko rejected the request (401) — your session is not valid. Sign in again.'
+    return t('app.agentiko.transport.http-401')
   }
   if (status === 403) {
-    return 'Agentiko denied the request (403) — your user is not allowed to use this agent.'
+    return t('app.agentiko.transport.http-403')
   }
   // A rate-limit can also surface as an HTTP 429 at the gateway (not just an in-band JSON-RPC error).
   if (status === 429) {
     return RATE_LIMIT_NOTICE
   }
-  return `Agentiko request failed (${status})`
+  return t('app.agentiko.transport.http-failed', { status })
 }
 
 /** Pull complete SSE events out of a rolling buffer, returning [events, remainder]. */

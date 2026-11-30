@@ -1,3 +1,5 @@
+import { t } from '../../../i18n'
+
 /**
  * CAPABILITY GATE — the pure predicate that decides whether the microphone control can
  * record, and when it cannot, WHY. Voice spec FR 1–6.
@@ -48,17 +50,18 @@ export type VoiceUnavailableReason = 'insecure-context' | 'no-recorder' | 'not-c
  * tooltip and the `aria-describedby` text.
  */
 export const VOICE_UNAVAILABLE_COPY: Readonly<Record<VoiceUnavailableReason, { hint: string; label: string }>> = Object.freeze({
+  // Getters: read when shown, in the locale then in force.
   'insecure-context': {
-    hint: 'Dictation needs a secure (HTTPS) connection.',
-    label: 'Dictate — needs HTTPS',
+    get hint() { return t('app.agentiko.voice.unavailable.insecure.hint') },
+    get label() { return t('app.agentiko.voice.unavailable.insecure.label') },
   },
   'no-recorder': {
-    hint: 'This browser can\'t record audio. Try a current version of Chrome, Edge, Firefox or Safari.',
-    label: 'Dictate — not supported here',
+    get hint() { return t('app.agentiko.voice.unavailable.no-recorder.hint') },
+    get label() { return t('app.agentiko.voice.unavailable.no-recorder.label') },
   },
   'not-configured': {
-    hint: 'Dictation isn\'t set up on this platform. Ask an administrator to configure it.',
-    label: 'Dictate — not set up',
+    get hint() { return t('app.agentiko.voice.unavailable.not-configured.hint') },
+    get label() { return t('app.agentiko.voice.unavailable.not-configured.label') },
   },
 })
 

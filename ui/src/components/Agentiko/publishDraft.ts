@@ -34,6 +34,7 @@ import type { BuilderSpec, PublishBuilder } from '../../builders/builderSpec'
 import { draftKindOf, draftKindPlugin } from '../../builders/draftKinds'
 import { agentikoConfig } from '../../context/agentikoConfig'
 import type { Config } from '../../context/ConfigContext'
+import { t } from '../../i18n'
 import { publishNameProblem } from '../../pages/BlueprintBuilder/chartIdentity'
 import { PROJECTION_BUNDLE_PATH, projectionForFiles } from '../../pages/BlueprintBuilder/projectionCompile'
 import { blueprintCompositionDefinition } from '../../pages/BlueprintBuilder/startChart'
@@ -390,16 +391,16 @@ export const runPersonPublish = async (
     return { deepLink: null, denial: compiled.denial }
   }
   if (!compiled.ops) {
-    return { deepLink: null, denial: 'Not published — nothing was compiled to write.' }
+    return { deepLink: null, denial: t('app.agentiko.publish-draft.nothing-compiled') }
   }
   const applied = await deps.apply(compiled.ops)
   if (!applied) {
     // apply answers null for two reasons it cannot tell apart here — the person declined the
     // confirm, or the set was refused before any write — and both mean the same thing to them.
-    return { deepLink: null, denial: 'Not published — nothing was written: the confirm was declined, or the write was refused before it was sent.' }
+    return { deepLink: null, denial: t('app.agentiko.publish-draft.nothing-written') }
   }
   if (applied.failure) {
-    return { deepLink: null, denial: `Not published — the claim was refused: ${applied.failure}` }
+    return { deepLink: null, denial: t('app.agentiko.publish-draft.claim-refused', { reason: applied.failure }) }
   }
   if (compiled.claim) {
     deps.track(compiled.claim)

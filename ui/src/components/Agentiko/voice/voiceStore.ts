@@ -48,6 +48,7 @@
  * opened, so the synthesiser is never recorded reading the previous answer back.
  */
 
+import { t } from '../../../i18n'
 import { agentikoComposerDraftStore } from '../composerDraftStore'
 
 import type { VoiceCapability } from './capability'
@@ -128,16 +129,16 @@ const IDLE: VoiceState = {
 }
 
 /** FR 12: said as information, not as a failure — what was said is still transcribed. */
-export const MAX_DURATION_NOTICE = 'Stopped at 60 s — transcribing what was said.'
+export const MAX_DURATION_NOTICE = t('app.agentiko.voice.max-duration')
 
 /** FR 31: the live-region strings, announced once each as the phase moves. */
 export const VOICE_ANNOUNCEMENTS = Object.freeze({
-  cancelled: 'Dictation cancelled',
-  listening: 'Listening',
-  nothing: 'Nothing added',
+  get cancelled() { return t('app.agentiko.voice.announce.cancelled') },
+  get listening() { return t('app.agentiko.voice.announce.listening') },
+  get nothing() { return t('app.agentiko.voice.announce.nothing') },
   /** Conversation mode: the spoken turn went to the agent without a Send press. */
-  sent: 'Sent',
-  transcribing: 'Transcribing…',
+  get sent() { return t('app.agentiko.voice.announce.sent') },
+  get transcribing() { return t('app.agentiko.voice.announce.transcribing') },
 })
 
 /** The default language hint. Read at start so a language switch mid-session is honoured. */
@@ -249,7 +250,7 @@ export const createVoiceStore = (
       conversationSink(draft.text)
       return
     }
-    announce(`Added ${words} ${words === 1 ? 'word' : 'words'}`)
+    announce(t('app.agentiko.voice.announce.added', { count: words }))
   }
 
   const transcribe = async (recording: RecordingResult): Promise<void> => {

@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from 'react'
 
+import { useTranslation } from '../../i18n'
 import { formatFull } from '../../utils/dateFormat'
 
 import styles from './AgentikoRail.module.css'
@@ -45,6 +46,7 @@ export const HistoryColumn = ({ currentSessionId, onSwitch, open, sessions }: {
   open: boolean
   sessions: () => ThreadSummary[]
 }) => {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<ThreadSummary[]>([])
   const [query, setQuery] = useState('')
 
@@ -63,9 +65,9 @@ export const HistoryColumn = ({ currentSessionId, onSwitch, open, sessions }: {
 
   let listContent: React.ReactNode
   if (rows.length === 0) {
-    listContent = <div className={styles.apHistoryEmpty}>No past conversations yet. Your threads are saved here when you start a new one.</div>
+    listContent = <div className={styles.apHistoryEmpty}>{t('app.agentiko.history.empty')}</div>
   } else if (filteredRows.length === 0) {
-    listContent = <div className={styles.apHistoryEmpty}>No conversations match &quot;{trimmedQuery}&quot;.</div>
+    listContent = <div className={styles.apHistoryEmpty}>{t('app.agentiko.history.no-match', { query: trimmedQuery })}</div>
   } else {
     listContent = filteredRows.map((row) => (
       <button
@@ -76,23 +78,23 @@ export const HistoryColumn = ({ currentSessionId, onSwitch, open, sessions }: {
         type='button'
       >
         <span className={styles.apHistoryTitle}>{row.title}</span>
-        <span className={styles.apHistoryMeta} title={formatFull(row.updatedAt)}>{relativeTime(row.updatedAt)} · {row.messageCount} msg{row.messageCount === 1 ? '' : 's'}</span>
+        <span className={styles.apHistoryMeta} title={formatFull(row.updatedAt)}>{t('app.agentiko.history.row-meta', { count: row.messageCount, time: relativeTime(row.updatedAt) })}</span>
       </button>
     ))
   }
 
   return (
     <div aria-hidden={!open} className={`${styles.apHistoryCol} ${open ? styles.apHistoryColOpen : ''}`} data-testid='agentiko-history-panel'>
-      <div className={styles.apHistoryHead}>Conversations</div>
+      <div className={styles.apHistoryHead}>{t('app.agentiko.history.title')}</div>
       {rows.length > 0 ? (
         <div className={styles.apHistorySearchWrap}>
           <EvidenceIcon className={styles.apHistorySearchIcon} size={11} />
           <input
-            aria-label='Search conversations'
+            aria-label={t('app.agentiko.history.search-aria')}
             className={styles.apHistorySearchInput}
             data-testid='agentiko-history-search'
             onChange={(event) => setQuery(event.target.value)}
-            placeholder='Search…'
+            placeholder={t('app.agentiko.history.search-placeholder')}
             tabIndex={open ? 0 : -1}
             type='text'
             value={query}

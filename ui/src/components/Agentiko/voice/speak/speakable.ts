@@ -38,13 +38,14 @@
  * That is a comprehension failure rather than chattiness, so the tail stays.
  */
 
+import { t } from '../../../../i18n'
 import type { AgentikoActionChip } from '../../types'
 
 /** Voice spec FR 72: speak at most this much, cut at a sentence boundary. */
 export const SPEAK_CAP_CHARS = 1200
 
 /** FR 72: the fixed tail after a capped answer. The written answer is never abridged. */
-export const SPEAK_TRUNCATION_TAIL = 'The rest of the answer is in the chat.'
+export const SPEAK_TRUNCATION_TAIL = t('app.agentiko.voice.speak.truncation-tail')
 
 /** FR 74: Chromium stalls on long utterances; the queue is chunked at sentence boundaries. */
 export const SPEAK_CHUNK_CHARS = 200
