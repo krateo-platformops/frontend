@@ -13,6 +13,7 @@ import type * as ConfigContextModule from '../../context/ConfigContext'
 import type * as ActionBridgeModule from './actionBridge'
 import { AgentikoProvider, useAgentiko } from './AgentikoProvider'
 import { agentikoConversationStore } from './conversationStore'
+import { restoreChip } from './legacyChips'
 import type * as PreviewSurfaceModule from './previewSurface'
 import type * as PublishTargetFormModule from './publishTargetForm'
 import type { AgentikoFrame } from './types'
@@ -107,7 +108,7 @@ describe('finalize runs the claim check on what the turn actually did', () => {
 
   it('a previewPage the portal REFUSED: still unbacked, as refused', async () => {
     // The chip `refused('previewPage')` returns (actionBridge.ts), by value: the bridge module is mocked here.
-    harness.apply.mockResolvedValue({ label: 'previewPage — this portal did not run it', readOnly: true, verb: 'previewPage' })
+    harness.apply.mockResolvedValue(restoreChip({ label: 'previewPage — this portal did not run it', readOnly: true, verb: 'previewPage' }))
     const reply = await turn(POD_SIZING, { verb: 'previewPage', widgets: [] })
     expect(reply.actions?.[0]?.label).toBe('previewPage — this portal did not run it')
     expect(reply.claims).toEqual([{ family: 'preview', outcome: 'refused', phrase: 'I have authored and previewed' }])
@@ -131,7 +132,7 @@ describe('finalize runs the claim check on what the turn actually did', () => {
 
   it('krateo-057: a REFUSED controllerMapVerb described as done is flagged, naming the refusal', async () => {
     const reason = 'GET /pets/{petId} is not an operation of the document.'
-    harness.apply.mockResolvedValue({ label: `controllerMapVerb — this portal did not run it (${reason})`, readOnly: true, refused: true, verb: 'controllerMapVerb' })
+    harness.apply.mockResolvedValue(restoreChip({ label: `controllerMapVerb — this portal did not run it (${reason})`, readOnly: true, refused: true, verb: 'controllerMapVerb' }))
     const text = 'Mapped the get verb for kind Pet to GET /pets/{petId}.'
     const reply = await turn(text, { kind: 'Pet', method: 'GET', path: '/pets/{petId}', restAction: 'get', verb: 'controllerMapVerb' })
     expect(reply.text).toBe(text)
@@ -139,7 +140,7 @@ describe('finalize runs the claim check on what the turn actually did', () => {
   })
 
   it('a trailing previewRestDef SKIPPED after a refused edit does not back "I previewed it"', async () => {
-    harness.apply.mockResolvedValue({ label: 'controllerPlace — this portal did not run it (no such group)', readOnly: true, refused: true, verb: 'controllerPlace' })
+    harness.apply.mockResolvedValue(restoreChip({ label: 'controllerPlace — this portal did not run it (no such group)', readOnly: true, refused: true, verb: 'controllerPlace' }))
     const reply = await turn('I previewed it.', { group: 'nope', verb: 'controllerPlace' }, { verb: 'previewRestDef' })
     expect(harness.apply).toHaveBeenCalledTimes(1)
     expect(reply.claims).toHaveLength(1)

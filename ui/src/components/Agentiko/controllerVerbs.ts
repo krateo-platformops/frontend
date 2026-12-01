@@ -65,6 +65,7 @@ import type { PortalActionProposal } from './actionBridge'
 import { draftDisplayName } from './blueprintDraft'
 import { readHeldDraft } from './chartVerbs'
 import { recordChartOutcome } from './composeRequest'
+import { chipReason } from './legacyChips'
 import type { DraftChangedDetail } from './previewDraftChanged'
 import {
   AGENT_RENDER_ID_PREFIX,
@@ -77,7 +78,6 @@ import { emitFilesBatch } from './previewFilesBatch'
 import { lockedFor, publishedLocks } from './publishedLocks'
 import type { AgentikoActionChip } from './types'
 import { registerDraftVerb, type VerbDeps, type VerbSpec } from './verbRegistry'
-import { chipReason } from './legacyChips'
 
 export const CONTROLLER_VERBS = new Set([
   'controllerStart',

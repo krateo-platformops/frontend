@@ -22,6 +22,7 @@ vi.mock('./AgentikoTour', () => ({ default: () => null }))
 
 import { useAgentiko } from './AgentikoProvider'
 import AgentikoRail from './AgentikoRail'
+import { settleRestoredMessages } from './conversationStore'
 import type { ThreadSummary } from './sessionHistoryStore'
 import type { AgentikoMessage } from './types'
 
@@ -185,7 +186,7 @@ describe('action chip outcome', () => {
 
   it('still reads a refusal restored from a conversation saved before the field', () => {
     const label = 'controllerMapVerb — this portal did not run it (a conflict is still unsettled)'
-    setValue({ messages: bot([{ label, readOnly: true, verb: 'controllerMapVerb' }]) })
+    setValue({ messages: settleRestoredMessages(bot([{ label, readOnly: true, verb: 'controllerMapVerb' }])) })
     const { container } = render(<AgentikoRail />)
     const chip = chipFor(container, label)
     expect(chip.getAttribute('data-outcome')).toBe('refused')

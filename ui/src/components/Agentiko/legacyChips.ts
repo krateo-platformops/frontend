@@ -21,13 +21,18 @@ export const chipReason = (reason: string | undefined): string | undefined => {
 
 const REFUSED_SENTENCE = / — this portal did not run it(?: \(([\s\S]+)\))?$/
 
-/** A chip restored from before the fields: the fields its sentence implies. Any other chip is returned as it is. */
+/**
+ * A chip restored from before the fields: the fields its sentence implies. A chip saved after `refused`
+ * existed but before `reason` does (it says refused, with no reason) is given the reason. Any other chip
+ * is returned as it is.
+ */
 export const restoreChip = (chip: AgentikoActionChip): AgentikoActionChip => {
-  if (chip.refused === true || chip.label.slice(0, chip.verb.length) !== chip.verb) { return chip }
+  if (chip.label.slice(0, chip.verb.length) !== chip.verb) { return chip }
   const match = REFUSED_SENTENCE.exec(chip.label)
   if (!match || match.index !== chip.verb.length) { return chip }
   const reason = chipReason(match[1])
-  return { ...chip, refused: true, ...(reason ? { reason } : {}) }
+  if (chip.refused === true && (chip.reason !== undefined || !reason)) { return chip }
+  return { ...chip, refused: true, ...(reason && chip.reason === undefined ? { reason } : {}) }
 }
 
 export const restoreChips = (chips: AgentikoActionChip[] | undefined): AgentikoActionChip[] | undefined => {

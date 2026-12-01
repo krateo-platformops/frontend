@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isRefusedChip, parseAgentikoDirectives, previewSkippedChip, sanitizeChatText, refused, selectProposalsToRun } from './actionBridge'
 import type { PortalActionProposal } from './actionBridge'
+import { restoreChip } from './legacyChips'
 
 const railSource = (file: string): string =>
   readFileSync(new URL(`./${file}`, import.meta.url), 'utf-8')
@@ -404,7 +405,7 @@ describe('selectProposalsToRun', () => {
 describe('a trailing preview after a refused edit', () => {
   it('reads a refusal chip from either refusal helper, and nothing else', () => {
     expect(isRefusedChip(refused('controllerMapVerb', 'findby is not a verb of Pet'))).toBe(true)
-    expect(isRefusedChip({ label: 'controllerMapVerb — this portal did not run it (a conflict is still unsettled)', readOnly: true, verb: 'controllerMapVerb' })).toBe(true)
+    expect(isRefusedChip(restoreChip({ label: 'controllerMapVerb — this portal did not run it (a conflict is still unsettled)', readOnly: true, verb: 'controllerMapVerb' }))).toBe(true)
     expect(isRefusedChip({ label: 'Omitted findby on Pet — Preview needed before it can be published', readOnly: true, verb: 'controllerMapVerb' })).toBe(false)
   })
 

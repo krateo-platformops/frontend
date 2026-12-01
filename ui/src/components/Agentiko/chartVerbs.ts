@@ -34,10 +34,10 @@ import type { PortalActionProposal } from './actionBridge'
 import { CHART_YAML_PATH, VALUES_SCHEMA_PATH } from './blueprintDraft'
 import type { DraftKind } from './blueprintDraftStore'
 import { recordChartOutcome } from './composeRequest'
+import { chipReason } from './legacyChips'
 import { type DraftChangedDetail, onDraftChanged, requestDraftReplay } from './previewDraftChanged'
 import { emitFilesBatch } from './previewFilesBatch'
 import type { AgentikoActionChip } from './types'
-import { chipReason } from './legacyChips'
 
 export const CHART_VERBS = new Set(['chartPut', 'chartDelete', 'chartLink'])
 

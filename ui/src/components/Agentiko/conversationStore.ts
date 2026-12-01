@@ -41,6 +41,7 @@
 
 import { randomId } from '../../utils/utils'
 
+import { restoreChips } from './legacyChips'
 import {
   archiveThread,
   deriveThreadTitle,
@@ -53,7 +54,6 @@ import {
   type ThreadSummary,
 } from './sessionHistoryStore'
 import type { AgentikoMessage, PageContextEnvelope } from './types'
-import { restoreChips } from './legacyChips'
 
 /** A fresh frontend-owned session id (mirrors the provider's previous `newSessionId`). */
 const newSessionId = (): string => `s_${randomId()}`

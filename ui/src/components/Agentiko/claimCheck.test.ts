@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { attemptOf, checkClaims, chipOutcome, claimNotice, claimRetryNudge, CLAIM_RULES, denialOutcome, findClaims, isRetryable, refusalReason, type TurnAction } from './claimCheck'
+import { restoreChip } from './legacyChips'
 import type { EvidenceEntry } from './types'
 
 /** The exact reply observed on krateo-057 (frontend 1.6.81) — no previewPage ever arrived. */
@@ -194,8 +195,8 @@ describe('checkClaims — a claim is backed only by a successful action of its f
 describe('chipOutcome — the bridge outcome, read from the chip', () => {
   it.each([
     [{ label: 'Page preview — pod-sizing', readOnly: true, verb: 'previewPage' }, 'applied'],
-    [{ label: 'previewPage — this portal did not run it', readOnly: true, verb: 'previewPage' }, 'refused'],
-    [{ label: 'composeBind — this portal did not run it (no such widget)', readOnly: true, verb: 'composeBind' }, 'refused'],
+    [restoreChip({ label: 'previewPage — this portal did not run it', readOnly: true, verb: 'previewPage' }), 'refused'],
+    [restoreChip({ label: 'composeBind — this portal did not run it (no such widget)', readOnly: true, verb: 'composeBind' }), 'refused'],
     [{ label: 'preview blocked — 2 validation errors', readOnly: true, verb: 'previewPage' }, 'refused'],
     [{ label: 'preview denied — drafts fall outside the sandbox write scope', readOnly: true, verb: 'previewPage' }, 'refused'],
     [{ label: 'preview apply failed — 403', readOnly: false, verb: 'previewPage' }, 'failed'],
@@ -244,7 +245,7 @@ describe('the notice and the retry', () => {
 
 describe('a refusal described as a success — the controller family', () => {
   /** The exact chip and prose observed on krateo-057 (frontend 1.6.89, agentiko 0.6.6). */
-  const MAP_CHIP = { label: 'controllerMapVerb — this portal did not run it (GET /pets/{petId} is not an operation of the document.)', readOnly: true, refused: true, verb: 'controllerMapVerb' }
+  const MAP_CHIP = restoreChip({ label: 'controllerMapVerb — this portal did not run it (GET /pets/{petId} is not an operation of the document.)', readOnly: true, refused: true, verb: 'controllerMapVerb' })
   const MAP_PROPOSAL = { kind: 'Pet', method: 'GET', path: '/pets/{petId}', restAction: 'get', verb: 'controllerMapVerb' }
   const MAP_REPLY = 'Mapped the get verb for kind Pet to GET /pets/{petId}.'
   const refusedMap: TurnAction = { attempt: attemptOf(MAP_PROPOSAL), outcome: chipOutcome(MAP_CHIP), reason: refusalReason(MAP_CHIP), verb: 'controllerMapVerb' }
@@ -263,7 +264,7 @@ describe('a refusal described as a success — the controller family', () => {
   })
 
   it('a refused previewRestDef and "I previewed it": flagged', () => {
-    const chip = { label: 'previewRestDef — this portal did not run it (no controller draft is open)', readOnly: true, refused: true, verb: 'previewRestDef' }
+    const chip = restoreChip({ label: 'previewRestDef — this portal did not run it (no controller draft is open)', readOnly: true, refused: true, verb: 'previewRestDef' })
     const claims = checkClaims('I previewed it.', [{ outcome: chipOutcome(chip), reason: refusalReason(chip), verb: 'previewRestDef' }])
     expect(claims).toEqual([{ family: 'preview', outcome: 'refused', phrase: 'I previewed', reason: 'no controller draft is open' }])
     expect(claimNotice(claims[0])).toBe('The reply says it previewed this, but the portal refused it: no controller draft is open.')
