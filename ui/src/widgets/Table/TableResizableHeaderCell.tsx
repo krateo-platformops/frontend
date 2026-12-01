@@ -1,5 +1,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type SyntheticEvent, type ThHTMLAttributes } from 'react'
 
+import { t, useTranslation } from '../../i18n'
+
 import styles from './Table.module.css'
 import { clampColumnWidth, KEYBOARD_STEP, KEYBOARD_STEP_LARGE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from './tableColumnResize'
 
@@ -46,6 +48,7 @@ const stop = (event: SyntheticEvent) => { event.stopPropagation() }
  * stays exactly the plain th it was.
  */
 const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
+  useTranslation()
   const drag = useRef<Drag | null>(null)
 
   if (!resize) { return <th {...props}>{children}</th> }
@@ -97,7 +100,7 @@ const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
           it moves; jsx-a11y still files `separator` under the non-interactive roles. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <span
-        aria-label={`Resize column ${label}`}
+        aria-label={t('app.widgets.table.resize', { label })}
         aria-orientation='vertical'
         aria-valuemax={MAX_COLUMN_WIDTH}
         aria-valuemin={Math.max(MIN_COLUMN_WIDTH, minWidth ?? 0)}

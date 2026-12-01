@@ -2,6 +2,7 @@ import { Splitter as AntdSplitter } from 'antd'
 import type { PanelProps } from 'antd/es/splitter/interface'
 
 import RefChild, { refChildState } from '../../components/RefChild'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Splitter.module.css'
@@ -28,6 +29,7 @@ export const toCollapsible = (edge: Panel['collapsible']): PanelProps['collapsib
  * "a quarter" out at the apiserver. A size the reader drags to lasts until the page reloads.
  */
 const Splitter = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<SplitterWidgetData>) => {
+  const { t } = useTranslation()
   const { height, items, lazy, orientation } = widgetData
   const shown = items.filter(({ resourceRefId }) => refChildState(resourceRefId, resourcesRefs, deniedRefIds, failedRefs) !== 'denied')
 
@@ -51,7 +53,7 @@ const Splitter = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: 
           resizable={resizable}
         >
           <div className={styles.body}>
-            <RefChild deniedRefIds={deniedRefIds} failedRefs={failedRefs} label='panel' resourceRefId={resourceRefId} resourcesRefs={resourcesRefs} />
+            <RefChild deniedRefIds={deniedRefIds} failedRefs={failedRefs} label={t('app.widgets.noun.panel')} resourceRefId={resourceRefId} resourcesRefs={resourcesRefs} />
           </div>
         </AntdSplitter.Panel>
       ))}

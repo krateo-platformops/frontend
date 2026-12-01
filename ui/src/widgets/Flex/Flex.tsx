@@ -1,6 +1,7 @@
 import { Flex as AntdFlex } from 'antd'
 
 import RefChild from '../../components/RefChild'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import type { Flex as WidgetType } from './Flex.type'
@@ -9,6 +10,7 @@ import { QueryDefaults } from './QueryDefaults'
 export type FlexWidgetData = WidgetType['spec']['widgetData']
 
 const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<FlexWidgetData>) => {
+  const { t } = useTranslation()
   const { align, ariaLabel, gap, items, justify, queryDefaults, role, vertical, wrap } = widgetData
 
   // A Flex with no items renders NOTHING, not an empty box: a parent Flex's `gap` is applied
@@ -28,7 +30,7 @@ const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
         <RefChild
           deniedRefIds={deniedRefIds} failedRefs={failedRefs}
           key={`${uid}-${index}`}
-          label='item'
+          label={t('app.widgets.noun.item')}
           resourceRefId={resourceRefId}
           resourcesRefs={resourcesRefs}
         />

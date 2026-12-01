@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProper
 
 import DependencyGraph, { NATURAL_PADDING, type GraphDirection, type GraphNode } from '../../components/DependencyGraph'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import ArchitectureStateNode from './ArchitectureStateNode'
@@ -89,6 +90,7 @@ interface ArchitectureProps extends VariantProps {
  * stepping down to compact when the box needs it. `direction` is the CR's, always.
  */
 const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitectureProps) => {
+  const { t } = useTranslation()
   const graphData = useMemo(() => toArchitectureGraphData(data), [data])
   const shape = useMemo(() => architectureShape(graphData.nodes, graphData.edges), [graphData])
   const empty = graphData.nodes.length === 0
@@ -149,7 +151,7 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   const scrollProps = scrolls ? { 'aria-label': 'Diagram, scrolls horizontally', role: 'region', tabIndex: 0 } : {}
 
   if (empty) {
-    return <WidgetEmpty description='Nothing to graph' />
+    return <WidgetEmpty description={t('app.widgets.flow.none')} />
   }
 
   return (
@@ -196,11 +198,12 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
  * FlowChart already published.
  */
 const ResourceFlowChart = ({ data, uid }: VariantProps) => {
+  const { t } = useTranslation()
   // Memoised on the CR's data so a host re-render is not a new graph (and not a re-layout).
   const graphData = useMemo(() => toGraphData(data), [data])
 
   if (!data || graphData.nodes.length === 0) {
-    return <WidgetEmpty description='Nothing to graph' />
+    return <WidgetEmpty description={t('app.widgets.flow.none')} />
   }
 
   return (

@@ -18,6 +18,7 @@ import { useContext } from 'react'
 
 import { failureKind } from '../../components/RefChild/FailedPart'
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
+import { t, useTranslation } from '../../i18n'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { RefFailure } from '../../types/Widget'
 
@@ -34,9 +35,9 @@ const Mark = ({ failure }: { failure: RefFailure }) => (
 /** What follows the entry's name: the state, then snowplow's own message. */
 const Explanation = ({ failure }: { failure: RefFailure }) => (
   <>
-    {': access could not be checked. '}
+    {t('app.widgets.nav.unchecked')}
     <br />
-    {failure.message || 'This page could not be looked up.'}
+    {failure.message || t('app.widgets.nav.lookup-failed')}
   </>
 )
 
@@ -61,14 +62,14 @@ export const FailedNavLabel = ({ failure, label, open }: { failure: RefFailure; 
   </Tooltip>
 )
 
-const NOTICE = 'Couldn’t check which pages you can open. Some may be refused.'
-
 /**
  * Nothing in the sidebar was checked: every entry is listed and this says so once. `failures` is empty
  * when snowplow returned no refs at all. Try again re-reads the menu, and is offered only when a retry
  * can change the answer; a credential snowplow refused is offered Sign in again instead.
  */
 export const NavUncheckedNotice = ({ failures }: { failures: readonly RefFailure[] }) => {
+  useTranslation()
+  useTranslation()
   const refetch = useContext(ParentRefetchContext)
   const { session } = useWidgetTransport()
   const kinds = failures.map(failureKind)
@@ -79,12 +80,12 @@ export const NavUncheckedNotice = ({ failures }: { failures: readonly RefFailure
   }
   return (
     <div className={styles.notice} data-testid='nav-unchecked' role='status'>
-      <Tooltip placement='right' title={NOTICE}>
+      <Tooltip placement='right' title={t('app.widgets.nav.notice')}>
         <WarningOutlined aria-hidden className={`${styles.noticeIcon} ${styles.unchecked}`} />
       </Tooltip>
-      <span className={styles.noticeText}>{NOTICE}</span>
-      {canRetry && <Button aria-label='Try again' className={styles.noticeAction} icon={<ReloadOutlined />} onClick={() => { refetch() }} size='small'><span className={styles.noticeText}>Try again</span></Button>}
-      {canSignIn && <Button aria-label='Sign in again' className={styles.noticeAction} icon={<LoginOutlined />} onClick={() => { void signInAgain() }} size='small'><span className={styles.noticeText}>Sign in again</span></Button>}
+      <span className={styles.noticeText}>{t('app.widgets.nav.notice')}</span>
+      {canRetry && <Button aria-label={t('app.common.failed-part.try-again')} className={styles.noticeAction} icon={<ReloadOutlined />} onClick={() => { refetch() }} size='small'><span className={styles.noticeText}>{t('app.common.failed-part.try-again')}</span></Button>}
+      {canSignIn && <Button aria-label={t('app.common.failed-part.sign-in-again')} className={styles.noticeAction} icon={<LoginOutlined />} onClick={() => { void signInAgain() }} size='small'><span className={styles.noticeText}>{t('app.common.failed-part.sign-in-again')}</span></Button>}
     </div>
   )
 }

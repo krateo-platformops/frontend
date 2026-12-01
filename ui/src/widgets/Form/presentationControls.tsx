@@ -1,6 +1,8 @@
 import { Input, Select } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 
+import { t } from '../../i18n'
+
 import { inputOf, textInputProps, typingProps } from './fieldInputs'
 import { TEXTAREA_KEY } from './fieldKeys'
 import { labelledOptionsOf } from './labelledOptions'
@@ -14,7 +16,7 @@ export const textareaOf = (node: JSONSchema4): { rows?: number } | undefined => 
 const DEFAULT_TEXTAREA_ROWS = 3
 
 /** An enum Select's placeholder: the field's `fieldInputs` placeholder, or "Select…". */
-export const selectPlaceholderFor = (node: JSONSchema4): string => inputOf(node).placeholder ?? 'Select…'
+export const selectPlaceholderFor = (node: JSONSchema4): string => inputOf(node).placeholder ?? t('app.widgets.options.select')
 
 /** A text field's Input, with its `fieldInputs` placeholder, type and autocomplete when the CR gives them. */
 export const textInputFor = (node: JSONSchema4): React.ReactNode => <Input {...textInputProps(node)} />

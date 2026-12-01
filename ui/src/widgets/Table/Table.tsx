@@ -12,6 +12,7 @@ import { RowActionControls, useFireRowAction } from '../../components/RowActions
 import TimeText from '../../components/TimeText'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
+import { useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, resolveTextColor } from '../../theme/palette'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
@@ -116,6 +117,7 @@ const fromRowActions = new WeakSet<Event>()
 const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.add(event.nativeEvent) }
 
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
+  const { t } = useTranslation()
   const { bordered, columns, dataSource, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
@@ -194,8 +196,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     return (
       <Result
         status='error'
-        subTitle={'It is necessary to configure columns data in order to display Table data.'}
-        title={'Error while rendering widget'}
+        subTitle={t('app.widgets.table.no-columns')}
+        title={t('app.common.widget-states.error.title')}
       />
     )
   }
@@ -368,7 +370,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       ),
       // A header cell with no name reads as an unlabelled column; the label is for assistive tech,
       // since the controls name themselves on sight.
-      title: <span className={styles.srOnly}>Actions</span>,
+      title: <span className={styles.srOnly}>{t('app.widgets.table.actions')}</span>,
       // A resized table is fixed-layout (#556): a column without a width there shares what the others
       // leave, so the actions take their measured width, counted in its scroll.x.
       width: truncating || resized ? actionsWidth : undefined,
@@ -523,7 +525,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 <RefChild
                   deniedRefIds={deniedRefIds} density='inline'
                   failedRefs={failedRefs}
-                  label='cell'
+                  label={t('app.widgets.noun.cell')}
                   resourceRefId={resourceRefId}
                   resourcesRefs={resourcesRefs}
                 />
@@ -605,7 +607,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       //
       // `hideWhenEmpty` (which List has) is deliberately NOT added here: it is a new schema field,
       // so it needs the CRD and chart to move with it. This is the rendering contract only.
-      locale={{ emptyText: <WidgetEmpty description='No rows' /> }}
+      locale={{ emptyText: <WidgetEmpty description={t('app.widgets.table.no-rows')} /> }}
       onRow={rowNavigateTo
         ? (row) => {
           const path = buildRowPath(row)

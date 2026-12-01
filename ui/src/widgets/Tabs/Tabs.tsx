@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import RefChild from '../../components/RefChild'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Tabs.module.css'
@@ -12,6 +13,7 @@ import type { Tabs as WidgetType } from './Tabs.type'
 export type TabsWidgetData = WidgetType['spec']['widgetData']
 
 const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TabsWidgetData>) => {
+  const { t } = useTranslation()
   const { centered, items, size, tabPlacement, type } = widgetData
 
   const tabItems = useMemo(() => {
@@ -25,7 +27,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
                 copy — `label='tab'` reproduces the previous strings byte-for-byte. */}
             <RefChild
               deniedRefIds={deniedRefIds} failedRefs={failedRefs}
-              label='tab'
+              label={t('app.widgets.noun.tab')}
               resourceRefId={resourceRefId}
               resourcesRefs={resourcesRefs}
             />
@@ -37,7 +39,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
 
       return acc
     }, [])
-  }, [deniedRefIds, failedRefs, items, resourcesRefs, uid])
+  }, [deniedRefIds, failedRefs, items, resourcesRefs, t, uid])
 
   // Deep-linkable active tab: a `?tab=<label>` query param selects the initial tab (matched by
   // label, case-insensitive). Lets hand-offs open a specific tab — e.g. the Observability page's
@@ -73,7 +75,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
   }
 
   if (!items.length) {
-    return <WidgetEmpty description='No tabs to show' />
+    return <WidgetEmpty description={t('app.widgets.tabs.none')} />
   }
 
   return <AntdTabs centered={centered} className={styles.tabs} defaultActiveKey={defaultActiveKey} items={tabItems} key={uid} onChange={keepTabInAddress} size={size} tabPlacement={tabPlacement} type={type} />

@@ -17,6 +17,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Dropdown, notification } from 'antd'
 import { useState } from 'react'
 
+import { useTranslation } from '../../i18n'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 
 import type { Table as WidgetType } from './Table.type'
@@ -40,6 +41,7 @@ interface TableExportControlProps {
 }
 
 const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: TableExportControlProps) => {
+  const { t } = useTranslation()
   const [running, setRunning] = useState<ExportFormat | null>(null)
   // The export is a read, so it goes through the transport in scope like the table's own read.
   const transport = useWidgetTransport()
@@ -89,7 +91,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
       trigger={['click']}
     >
       <Button
-        aria-label='Export'
+        aria-label={t('app.widgets.table.export')}
         icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />}
         loading={running !== null}
         size='small'

@@ -2,6 +2,7 @@ import { Pie } from '@ant-design/plots'
 
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
+import { useTranslation } from '../../i18n'
 import { getChartCatPalette } from '../../theme/chart-utils'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -48,12 +49,13 @@ const legendFor = (position: LegendPosition, entries: number) => ({
  * are passed straight through to the library.
  */
 const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
+  const { t } = useTranslation()
   // Measure the container width and render the Pie at an explicit size (no autoFit
   // race that scattered the donut on first paint — see useMeasuredWidth).
   const { ref, width } = useMeasuredWidth<HTMLDivElement>()
 
   if (!widgetData.data?.length) {
-    return <WidgetEmpty description='No data to chart' />
+    return <WidgetEmpty description={t('app.widgets.chart.none')} />
   }
 
   // Optional semantic slice colors: map each colorField category to a palette color. Without an

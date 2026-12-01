@@ -9,6 +9,7 @@ import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-
 import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './YamlViewer.module.css'
@@ -17,6 +18,7 @@ import type { YamlViewer as WidgetType } from './YamlViewer.type'
 export type YamlViewerWidgetData = WidgetType['spec']['widgetData']
 
 const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
+  const { t } = useTranslation()
   const { json } = widgetData
   const { mode } = useThemeMode()
 
@@ -40,7 +42,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
   if (isEmpty) {
     return (
       <div className={styles.container}>
-        <Empty description='No data to display' image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        <Empty description={t('app.widgets.yaml.none')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
       </div>
     )
   }
@@ -48,7 +50,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
   if (error) {
     return (
       <div className={styles.container}>
-        <Result status='error' subTitle={error} title={'Error'} />
+        <Result status='error' subTitle={error} title={t('app.widgets.yaml.error')} />
       </div>
     )
   }
@@ -66,7 +68,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
             }}
             text={yamlString}
           >
-            <Button aria-label='Copy YAML to clipboard' icon={<FontAwesomeIcon icon={['fas', 'copy'] as IconProp} />} size='large' />
+            <Button aria-label={t('app.widgets.yaml.copy')} icon={<FontAwesomeIcon icon={['fas', 'copy'] as IconProp} />} size='large' />
           </CopyToClipboard>
         </div>
 

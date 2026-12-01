@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Avatar, Flex, Space, Tooltip } from 'antd'
 
 import TimeText from '../../../components/TimeText'
+import { t, useTranslation } from '../../../i18n'
 import { getColorCode } from '../../../theme/palette'
 import { toInstant } from '../../../utils/dateFormat'
 import type { FlowChartNodeData } from '../FlowChart'
@@ -28,6 +29,7 @@ const renderIcon = (icon: { name?: string; color?: string; message?: string }, s
 }
 
 const FlowChartNodeElement = ({ data }: { data: FlowChartNodeData }) => {
+  useTranslation()
   const { date, icon, kind, name, namespace, statusIcon, version } = data
 
   return (
@@ -36,7 +38,7 @@ const FlowChartNodeElement = ({ data }: { data: FlowChartNodeData }) => {
         {renderIcon(icon || fallbackIcon)}
         <div>
           <div className={styles.header}>{name}</div>
-          {namespace && <div className={styles.subHeader}>NS: {namespace}</div>}
+          {namespace && <div className={styles.subHeader}>{t('app.widgets.flow.namespace', { namespace })}</div>}
           <div className={styles.body}>{kind}</div>
           <Flex align='center' className={styles.footer} gap={5}>
             {renderIcon(statusIcon || fallbackIcon, 32)}

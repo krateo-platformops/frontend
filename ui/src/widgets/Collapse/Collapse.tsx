@@ -3,6 +3,7 @@ import type { CollapseProps } from 'antd'
 
 import RefChild from '../../components/RefChild'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 import { ListView } from '../List/ListView'
@@ -51,11 +52,12 @@ export const cappedBody = (panel: Pick<Panel, 'cap' | 'dataSource' | 'footer'>):
  * the title AND the count.
  */
 const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData }: WidgetProps<CollapseWidgetData>) => {
+  const { t } = useTranslation()
   const { accordion, actions, bordered, defaultActiveKey, ghost, grid, itemTemplate, items, size } = widgetData
 
   const body = (panel: Panel, key: string) => {
     if (panel.resourceRefId) {
-      return <RefChild deniedRefIds={deniedRefIds} failedRefs={failedRefs} label='panel' resourceRefId={panel.resourceRefId} resourcesRefs={resourcesRefs} />
+      return <RefChild deniedRefIds={deniedRefIds} failedRefs={failedRefs} label={t('app.widgets.noun.panel')} resourceRefId={panel.resourceRefId} resourcesRefs={resourcesRefs} />
     }
     if (!panel.dataSource) { return null }
     const { footer, items: shown } = cappedBody(panel)

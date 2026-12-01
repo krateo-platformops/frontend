@@ -7,6 +7,7 @@ import FailedPart from '../../components/RefChild/FailedPart'
 import { HeaderContextEndpointProvider, ShellSlotsProvider, useShellSlots } from '../../components/Shell/ShellSlots'
 import type { ShellSlots } from '../../components/Shell/ShellSlots'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 
@@ -54,6 +55,7 @@ const slot = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs, f
  * beside it (antd's canonical sidebar layout).
  */
 const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWidgetData>) => {
+  const { t } = useTranslation()
   const { content, effects, footer, hasSider, header, headerContext, sider } = widgetData
   // The app shell (loaded via INIT) is the one Layout that reads real slots: regions
   // the CR leaves unset fall back to engine chrome (header → interactive controls,
@@ -98,7 +100,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const menuButton = offCanvas ? (
-    <HeaderIconButton ariaExpanded={navOpen} ariaLabel='Navigation menu' icon={['fas', 'bars'] as IconProp} onClick={() => setNavOpen(true)} ref={menuButtonRef} />
+    <HeaderIconButton ariaExpanded={navOpen} ariaLabel={t('app.widgets.layout.menu')} icon={['fas', 'bars'] as IconProp} onClick={() => setNavOpen(true)} ref={menuButtonRef} />
   ) : null
 
   const regions = (
@@ -163,7 +165,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   const navDrawer = offCanvas && sider ? (
     <Drawer
       afterOpenChange={(isOpen) => { if (!isOpen) { menuButtonRef.current?.focus() } }}
-      aria-label='Navigation'
+      aria-label={t('app.widgets.layout.navigation')}
       closable={false}
       forceRender
       onClose={() => setNavOpen(false)}
