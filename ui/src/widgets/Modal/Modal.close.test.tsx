@@ -2,17 +2,16 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import Modal, { closeModal, openModal } from './Modal'
 import { useModalContext } from './ModalContext'
 
-vi.mock('../../components/WidgetRenderer', () => ({
-  default: () => {
-    const { insideModal } = useModalContext()
+const Probe = () => {
+  const { insideModal } = useModalContext()
 
-    return <div data-testid='host'>{insideModal ? 'in-modal' : 'outside'}</div>
-  },
-}))
+  return <div data-testid='host'>{insideModal ? 'in-modal' : 'outside'}</div>
+}
 
-import Modal, { closeModal, openModal } from './Modal'
+vi.mock('../../components/WidgetRenderer', () => ({ default: () => <Probe /> }))
 
 afterEach(() => { vi.restoreAllMocks() })
 
