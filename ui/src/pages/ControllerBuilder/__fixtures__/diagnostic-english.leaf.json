@@ -1,0 +1,22 @@
+{
+  "url.userinfo": "The URL carries a user name or password (user:pass@) — it would be written into the chart and published with it. Remove it; the controller authenticates through its Configuration's Secret.",
+  "url.query-one": "The URL's query carries a credential-like parameter (api_key) — it would be written into the chart and published with it. Remove it; the controller authenticates through its Configuration's Secret.",
+  "url.query-two": "The URL's query carries a credential-like parameter (api_key, token) — it would be written into the chart and published with it. Remove it; the controller authenticates through its Configuration's Secret.",
+  "url.shown": "(a URL carrying a credential, not shown)",
+  "served.problem-unset": "templates/cm.yaml: the document's info.version is unset, not v1alpha1 — oasgen-provider serves every Kind under the version it reads there, so a vendor's version would move the served API with every spec bump. Set it to v1alpha1 (the vendor's version belongs in Chart.yaml's controller.builders.krateo.io/source-spec-version).",
+  "served.problem-vendor": "templates/cm.yaml: the document's info.version is \"1.0.27\", not v1alpha1 — oasgen-provider serves every Kind under the version it reads there, so a vendor's version would move the served API with every spec bump. Set it to v1alpha1 (the vendor's version belongs in Chart.yaml's controller.builders.krateo.io/source-spec-version).",
+  "served.resume-plain": "Updated to the current format: the OpenAPI document is now held as info.version v1alpha1, so its Kinds are served as v1alpha1. The draft saves this change; preview it again before publishing.",
+  "served.resume-source": "Updated to the current format: the OpenAPI document is now held as info.version v1alpha1 (it said 1.0.27, kept on Chart.yaml), so its Kinds are served as v1alpha1. The draft saves this change; preview it again before publishing.",
+  "served.as-pinned": "g.io/v1alpha1",
+  "served.as-pinned-source": "g.io/v1alpha1 (the document says 1.0.27; pinned)",
+  "served.as-before": "g.io/v1-0-27 (published before v1alpha1 pinning)",
+  "locked.sentence": "cannot update Pet in place: identifiers is locked once published ([\"id\"] → [\"name\"]). Changing it means deleting the RestDefinition — and every Pet it serves — and recreating it; undo the change, or place a new Kind instead.",
+  "locked.sentence-unset": "cannot update Pet in place: kind is locked once published (unset → \"Dog\"). Changing it means deleting the RestDefinition — and every Pet it serves — and recreating it; undo the change, or place a new Kind instead.",
+  "locked.changes-of": "cannot update Pet in place: identifiers is locked once published ([\"id\"] → [\"name\"]). Changing it means deleting the RestDefinition — and every Pet it serves — and recreating it; undo the change, or place a new Kind instead.",
+  "locked.changes-of-nokind": "cannot update this Kind in place: identifiers is locked once published ([\"id\"] → [\"name\"]). Changing it means deleting the RestDefinition — and every this Kind it serves — and recreating it; undo the change, or place a new Kind instead.",
+  "locked.version": "cannot update the controller in place: the version its Kinds are served under is locked once published (\"v1alpha1\" → \"v2\"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set templates/configmap-oas-x.yaml's info.version back to v1alpha1.",
+  "locked.unknown": "templates/configmap-oas-x.yaml: the served version is unknown — this controller was published before its version was pinned, and the document changed since it rendered. Set its info.version to the version the cluster serves (see the published CRD) and preview again.",
+  "immutable.sentence": "identifiers is immutable once published: [\"id\"] → [\"name\"] would be rejected; changing it means deleting the RestDefinition (and every resource of the Kind) and recreating it.",
+  "immutable.sentence-unset": "kind is immutable once published: \"Pet\" → unset would be rejected; changing it means deleting the RestDefinition (and every resource of the Kind) and recreating it.",
+  "model.asked-on-create": "petId is asked for on create because this controller was published before it was excluded; excluding it needs the RestDefinition recreated."
+}

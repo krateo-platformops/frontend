@@ -13,6 +13,8 @@
  */
 import { asRecord } from '../../components/Agentiko/kogRestDefSchema'
 
+import { diag, renderEnglish, type Diagnostic } from './diagnostic'
+
 export const IMMUTABLE_REST_DEF_FIELDS = [
   'kind',
   'resourceGroup',
@@ -27,6 +29,7 @@ export interface ImmutableChange {
   field: ImmutableRestDefField
   before: unknown
   after: unknown
+  diagnostic: Diagnostic
   sentence: string
 }
 
@@ -71,10 +74,6 @@ export const immutableFieldDiff = (published: Record<string, unknown>, draft: Re
     if (equal(before, after)) {
       return []
     }
-    return [{
-      after,
-      before,
-      field,
-      sentence: `${field} is immutable once published: ${show(before)} → ${show(after)} would be rejected; changing it means deleting the RestDefinition (and every resource of the Kind) and recreating it.`,
-    }]
+    const diagnostic = diag('immutable.field', { after: show(after), before: show(before), field })
+    return [{ after, before, diagnostic, field, sentence: renderEnglish(diagnostic) }]
   })
