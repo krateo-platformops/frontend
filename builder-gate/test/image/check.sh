@@ -13,12 +13,12 @@ echo "${found:-<none>}"
 test -z "$found" || { echo "::error::cross-spawn is present in the image"; exit 1; }
 
 echo "--- package-manager binaries (must all be absent)"
-for b in npm npx corepack; do
+for b in npm npx corepack yarn yarnpkg; do
   if docker run --rm --entrypoint sh "$img" -c "command -v $b" >/dev/null 2>&1; then
     echo "::error::$b is present in the image"; exit 1
   fi
 done
-docker run --rm --entrypoint sh "$img" -c 'test ! -e /usr/local/lib/node_modules/npm && test ! -e /usr/local/lib/node_modules/corepack'
+docker run --rm --entrypoint sh "$img" -c 'test ! -e /usr/local/lib/node_modules/npm && test ! -e /usr/local/lib/node_modules/corepack && ! ls -d /opt/yarn-* >/dev/null 2>&1 && test ! -L /usr/local/bin/yarn && test ! -L /usr/local/bin/yarnpkg'
 
 echo "--- the CLI still runs"
 # --help is not a flag the CLI knows: it prints its usage and exits 2, which is what is asserted.
