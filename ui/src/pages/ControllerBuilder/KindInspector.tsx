@@ -42,6 +42,7 @@ import {
   type ControllerKind,
   type ControllerModel,
 } from './controllerChart'
+import { renderDiagnostic } from './diagnostic'
 import { securitySchemeSupport, type OasOperation } from './oasImport'
 import {
   envelopeArrays,
@@ -279,8 +280,6 @@ const Advanced = ({ kind, model }: { kind: ControllerKind; model: ControllerMode
   )
 }
 
-const NO_CREDENTIALS = 'no security scheme in the spec is supported, so the generated Configuration has no credentials field'
-
 export const KindInspector = (props: InspectorProps) => {
   const { kind, model, refusal } = props
   const { t } = useTranslation()
@@ -309,10 +308,11 @@ export const KindInspector = (props: InspectorProps) => {
     .map((entry) => entry.fromOpenAPI as { name?: string; in?: string } | undefined)
   const schemes = model.spec ? securitySchemeSupport(model.spec.oas.doc) : []
   const parameters = configurationCandidates(model, kind)
-  const errors = kind.validation?.errors ?? []
+  const errors = kind.validation?.errorDiagnostics ?? []
   // Each skipped scheme is said once, in Auth, with its reason; the one about all of them has its own alert.
-  const unsupported = kind.validation?.warnings.some((line) => line === NO_CREDENTIALS) ?? false
-  const notices = (kind.validation?.warnings ?? []).filter((line) => !line.startsWith('security scheme ') && line !== NO_CREDENTIALS)
+  const warnings = kind.validation?.warningDiagnostics ?? []
+  const unsupported = warnings.some((entry) => entry.code === 'auth.no-credentials')
+  const notices = warnings.filter((entry) => entry.code !== 'security.skipped' && entry.code !== 'auth.no-credentials')
   const compareScope = typeof resource.compareScope === 'string' ? resource.compareScope : undefined
   const mapping = kind.held ?? kind.inference
   const unmapped = kind.inference?.unmapped ?? []
@@ -356,10 +356,10 @@ export const KindInspector = (props: InspectorProps) => {
       ) : null}
       {refusal ? <Alert closable onClose={props.onDismissRefusal} showIcon title={refusal.reason} type='error' /> : null}
       {errors.length ? (
-        <Alert description={<ul>{errors.map((line) => <li key={line}>{line}</li>)}</ul>} showIcon title={t('app.controller.kind.rejected', { count: errors.length, kind: kind.kind })} type='error' />
+        <Alert description={<ul>{errors.map((entry) => <li key={renderDiagnostic(entry)}>{renderDiagnostic(entry)}</li>)}</ul>} showIcon title={t('app.controller.kind.rejected', { count: errors.length, kind: kind.kind })} type='error' />
       ) : null}
       {unsupported ? <Alert showIcon title={t('app.controller.kind.no-credentials')} type='warning' /> : null}
-      {notices.length ? <Alert description={<ul>{notices.map((line) => <li key={line}>{line}</li>)}</ul>} showIcon title={t('app.controller.kind.accepted-but')} type='warning' /> : null}
+      {notices.length ? <Alert description={<ul>{notices.map((entry) => <li key={renderDiagnostic(entry)}>{renderDiagnostic(entry)}</li>)}</ul>} showIcon title={t('app.controller.kind.accepted-but')} type='warning' /> : null}
 
       <Section title={t('app.controller.kind.verbs')}>
         <table className={own.verbs}>

@@ -33,6 +33,16 @@ for (const file of sourcesOf(SRC)) {
   }
 }
 
+// A diagnostic's message is named by its code, which is passed to `diag('<code>', …)` without the
+// catalog prefix (pages/ControllerBuilder/diagnostic.ts); that call is its use.
+const DIAG = /\bdiag\(\s*'([a-z0-9]+(?:[.-][a-z0-9]+)*)'/g
+for (const file of sourcesOf(SRC)) {
+  for (const match of readFileSync(file, 'utf8').matchAll(DIAG)) {
+    const key = `app.controller.diag.${match[1]}`
+    used.set(key, [...(used.get(key) ?? []), file.slice(SRC.length + 1)])
+  }
+}
+
 const catalog = new Set(Object.keys(en))
 
 describe('the app message catalog', () => {
