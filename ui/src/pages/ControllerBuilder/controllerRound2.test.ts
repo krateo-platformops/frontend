@@ -34,6 +34,7 @@ import {
   type ControllerPlan,
 } from './controllerChart'
 import { servedAsSentence, startController, type StartControllerInput } from './controllerStart'
+import { englishOf } from './diagnostic'
 import { pinServedVersion, SERVED_VERSION_COMMENT, SOURCE_SPEC_VERSION_ANNOTATION } from './servedVersion'
 
 const fixture = (file: string): string => readFileSync(join(__dirname, '__fixtures__', file), 'utf8')
@@ -233,7 +234,7 @@ describe('a path parameter read from status is not asked of spec (oasgen 0.25 ex
     const model = readController(files)
     expect(statusBoundPathParams(model.kinds[0].restDefinition)).toEqual(['petId'])
     // A candidate the inspector and controllerSetExcludedFields both offer, so it can be toggled off.
-    expect(exclusionCandidates(model.kinds[0], model).slice(0, 2)).toEqual([
+    expect(englishOf(exclusionCandidates(model.kinds[0], model).slice(0, 2))).toEqual([
       { field: 'id', reason: 'status carries it — the id is read from there' },
       { field: 'petId', reason: 'path parameter read from status — spec need not ask for it' },
     ])
@@ -266,7 +267,7 @@ describe('a path parameter read from status is not asked of spec (oasgen 0.25 ex
     const published = { ...placed, [PET]: placed[PET].replace('    excludedSpecFields:\n      - id\n      - petId\n', '    excludedSpecFields:\n      - id\n') }
     const locked = lockedSnapshot(published)
     const sentence = 'petId is asked for on create because this controller was published before it was excluded; excluding it needs the RestDefinition recreated.'
-    expect(askedOnCreateNotes(readController(published).kinds[0], true, readController(published).spec?.oas.doc)).toEqual([sentence])
+    expect(englishOf(askedOnCreateNotes(readController(published).kinds[0], true, readController(published).spec?.oas.doc))).toEqual([sentence])
     // Unpublished, there is no note — the settle excludes it instead.
     expect(askedOnCreateNotes(readController(published).kinds[0], false, readController(published).spec?.oas.doc)).toEqual([])
     for (const plan of [
@@ -318,7 +319,7 @@ describe('a path parameter spec never carries is not put in excludedSpecFields',
     expect(statusBoundPathParams(model.kinds[0].restDefinition)).toEqual(['widget_id'])
     expect(resourceOf(files, WIDGET).excludedSpecFields).toEqual(['id'])
     expect(exclusionCandidates(model.kinds[0], model).map((candidate) => candidate.field)).not.toContain('widget_id')
-    expect(pathParamsOutsideSpec(model.kinds[0], model)).toEqual([
+    expect(englishOf(pathParamsOutsideSpec(model.kinds[0], model))).toEqual([
       'widget_id is read from status, and spec never asks for it — the document declares it on the path, not on an operation, so there is nothing to exclude.',
     ])
     // Nor is it "asked for on create" once published — spec never had it.

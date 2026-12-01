@@ -45,6 +45,7 @@ import {
 } from './controllerChart'
 import ControllerEmptyState from './ControllerEmptyState'
 import { CONTROLLER_FILES_CAPTION, controllerOutcomeCopy, controllerPreviewPayload } from './controllerPreviewPayload'
+import { renderDiagnostic } from './diagnostic'
 import type { FieldList } from './KindInspector'
 import { classifyOperation, type RestAction } from './operationMapping'
 import { operationsInGroup } from './paletteModel'
@@ -127,7 +128,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
     }
     const classified = classifyOperation(operation, pathShapeOf(operationsInGroup(model.spec.oas.operations, operation.group)))
     if (!classified.action) {
-      setRefusal({ key: path, reason: t('app.controller.workbench.not-a-verb', { key: operation.key, kind: target.kind, reason: classified.reason }), where: 'canvas' })
+      setRefusal({ key: path, reason: t('app.controller.workbench.not-a-verb', { key: operation.key, kind: target.kind, reason: renderDiagnostic(classified.reason) }), where: 'canvas' })
       return
     }
     if (write(planSetVerb(files, path, classified.action, { method: operation.method, path: operation.path }, locked), 'canvas', path)) {

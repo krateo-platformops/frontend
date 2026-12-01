@@ -71,10 +71,10 @@ export interface KindMapping {
 
 export type BuildResult =
   | { ok: true; restDefinition: Record<string, unknown> }
-  | { ok: false; errors: string[] }
+  | { ok: false; errors: Diagnostic[] }
 
 /** The verbs of an inferred mapping, with its fieldMapping suggestions attached — or its unresolved conflicts. */
-export const verbsFromInference = (mapping: OperationMapping): { ok: true; verbs: Partial<Record<RestAction, VerbMapping>> } | { ok: false; errors: string[] } => {
+export const verbsFromInference = (mapping: OperationMapping): { ok: true; verbs: Partial<Record<RestAction, VerbMapping>> } | { ok: false; errors: Diagnostic[] } => {
   if (mapping.conflicts.length > 0 || mapping.overrideErrors.length > 0) {
     return { errors: [...mapping.conflicts.map((conflict) => conflict.sentence), ...mapping.overrideErrors], ok: false }
   }

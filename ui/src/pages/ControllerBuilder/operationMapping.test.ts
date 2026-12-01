@@ -7,6 +7,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { englishOf } from './diagnostic'
 import { type OasImport, parseOas } from './oasImport'
 import { envelopeArrays, findbyItemSchema, inferOperationMapping, type OperationMapping, successResponseSchema } from './operationMapping'
 import { operationsInGroup } from './paletteModel'
@@ -36,7 +37,7 @@ describe('inferOperationMapping — petstore', () => {
       get: 'GET /pet/{petId}',
     })
     expect(mapping.verbs.findby).toBeUndefined()
-    expect(mapping.conflicts).toEqual([{
+    expect(englishOf(mapping.conflicts)).toEqual([{
       action: 'findby',
       candidates: [
         expect.objectContaining({ method: 'GET', operationId: 'findPetsByStatus', path: '/pet/findByStatus', reason: 'GET on a findBy* path' }),
@@ -48,7 +49,7 @@ describe('inferOperationMapping — petstore', () => {
       candidates: [expect.objectContaining({ method: 'PUT', operationId: 'updatePet', path: '/pet', reason: 'PUT on the collection, the id (id) in its body — confirm' })],
       sentence: 'PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one.',
     }])
-    expect(mapping.unmapped).toEqual([
+    expect(englishOf(mapping.unmapped)).toEqual([
       { category: 'other', key: 'POST /pet/{petId}', method: 'POST', path: '/pet/{petId}', reason: 'POST on an item path is neither a create nor an update by rule — map it with an override' },
       { category: 'action', key: 'POST /pet/{petId}/uploadImage', method: 'POST', path: '/pet/{petId}/uploadImage', reason: 'an action on the item /pet/{petId}, not a lifecycle verb' },
     ])
@@ -56,7 +57,7 @@ describe('inferOperationMapping — petstore', () => {
 
   it('pet: identifiers come from the GET response, petId ↔ id first, nested id/name-like fields after', () => {
     const mapping = inferOperationMapping(petstore.doc, group('pet'))
-    expect(mapping.identifierCandidates).toEqual([
+    expect(englishOf(mapping.identifierCandidates)).toEqual([
       { field: 'id', reason: "the get path's {petId} stands for it" },
       { field: 'name', reason: 'a conventional identifier in the get response' },
       { field: 'status', reason: 'a scalar field of the get response' },
@@ -73,7 +74,7 @@ describe('inferOperationMapping — petstore', () => {
       { action: 'get', alternatives: [], confirm: null, inCustomResource: 'status.id', inPath: 'petId' },
       { action: 'delete', alternatives: [], confirm: null, inCustomResource: 'status.id', inPath: 'petId' },
     ])
-    expect(mapping.fieldMappingSuggestions[0].reason).toBe('the create response returns id — the server assigns the id, so it is read from status')
+    expect(englishOf(mapping.fieldMappingSuggestions[0].reason)).toBe('the create response returns id — the server assigns the id, so it is read from status')
     // category.id is a related object's id: the shallowest field named id wins, so nothing is ambiguous.
     expect(mapping.boundStatusFields).toEqual(['id'])
   })
@@ -92,8 +93,8 @@ describe('inferOperationMapping — petstore', () => {
       get: 'GET /pet/{petId}',
       update: 'POST /pet/{petId}',
     })
-    expect(settled.verbs.findby?.reason).toBe('override')
-    expect(settled.overrideErrors).toEqual(['the create override names POST /pets, which is not one of the selected operations'])
+    expect(englishOf(settled.verbs.findby?.reason)).toBe('override')
+    expect(englishOf(settled.overrideErrors)).toEqual(['the create override names POST /pets, which is not one of the selected operations'])
     expect(settled.fieldMappingSuggestions.map((suggestion) => suggestion.action)).toEqual(['get', 'update'])
     // An override is how petstore's PUT /pet becomes the update.
     expect(verbTable(inferOperationMapping(petstore.doc, group('pet'), [{ action: 'update', method: 'PUT', path: '/pet' }])).update).toBe('PUT /pet')
@@ -146,7 +147,7 @@ describe('inferOperationMapping — github-provider-kog (the live RestDefinition
     })
     expect(mapping.conflicts).toEqual([])
     expect(mapping.unmapped).toEqual([])
-    expect(mapping.identifierCandidates[0]).toEqual({ field: 'name', reason: 'the get path addresses it as {name}' })
+    expect(englishOf(mapping.identifierCandidates[0])).toEqual({ field: 'name', reason: 'the get path addresses it as {name}' })
     // github-provider-kog-label on krateo-057: additionalStatusFields [id, node_id, url, default].
     expect(fields(mapping.statusFieldCandidates)).toEqual(['id', 'node_id', 'url', 'default'])
     expect(mapping.fieldMappingSuggestions).toEqual([])
@@ -182,7 +183,7 @@ describe('inferOperationMapping — an Aruba-like provider (constructed fixtures
       update: `PUT ${base}/{dbaasId}`,
     })
     expect(mapping.conflicts).toEqual([])
-    expect(mapping.unmapped.map((entry) => ({ category: entry.category, key: entry.key, reason: entry.reason }))).toEqual([
+    expect(englishOf(mapping.unmapped.map((entry) => ({ category: entry.category, key: entry.key, reason: entry.reason })))).toEqual([
       { category: 'action', key: `POST ${base}/{dbaasId}/poweron`, reason: `an action on the item ${base}/{dbaasId}, not a lifecycle verb` },
       // A PUT on a sub-path of the item is an action too — never the update.
       { category: 'action', key: `PUT ${base}/{dbaasId}/password`, reason: `an action on the item ${base}/{dbaasId}, not a lifecycle verb` },
@@ -212,7 +213,7 @@ describe('inferOperationMapping — an Aruba-like provider (constructed fixtures
   it('keyId vs id: the create response carries both, so the binding is suggested and waits for a confirm', () => {
     const mapping = inferOperationMapping(kms.doc, kms.operations)
     expect(verbTable(mapping)).toEqual({ create: 'POST /kms/{kmsId}/keys', delete: 'DELETE /kms/{kmsId}/keys/{keyId}', findby: 'GET /kms/{kmsId}/keys' })
-    expect(mapping.fieldMappingSuggestions).toEqual([{
+    expect(englishOf(mapping.fieldMappingSuggestions)).toEqual([{
       action: 'delete',
       alternatives: ['status.id'],
       confirm: '{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.',
@@ -226,7 +227,7 @@ describe('inferOperationMapping — an Aruba-like provider (constructed fixtures
     expect(inferOperationMapping(kms.doc, kms.operations).identifierCandidates).toEqual([])
     const withItems = inferOperationMapping(kms.doc, kms.operations, [], '.data')
     expect(fields(withItems.identifierCandidates)).toEqual(['id', 'name', 'keyId', 'algorithm', 'status', 'user.username'])
-    expect(withItems.identifierCandidates[0].reason).toBe('a conventional identifier in the findby item')
+    expect(englishOf(withItems.identifierCandidates[0].reason)).toBe('a conventional identifier in the findby item')
   })
 
   it('a user-chosen id stays spec-sourced: the create body names the parameter itself', () => {
@@ -249,7 +250,7 @@ describe('inferOperationMapping — an Aruba-like provider (constructed fixtures
     Reflect.deleteProperty(keySchema, 'keyId')
     const [chosen] = inferOperationMapping(required, kms.operations).fieldMappingSuggestions
     expect(chosen.inCustomResource).toBe('spec.id')
-    expect(chosen.reason).toBe('the create body requires id: the person chooses the id, so it is read from spec')
+    expect(englishOf(chosen.reason)).toBe('the create body requires id: the person chooses the id, so it is read from spec')
   })
 })
 
@@ -263,10 +264,10 @@ describe('findbyItemSchema — the envelope, as oasgen reads it', () => {
     expect(envelopeArrays(kms.doc, keys)).toEqual(['data', 'included'])
     const refused = findbyItemSchema(kms.doc, keys)
     expect(refused.ok).toBe(false)
-    expect(!refused.ok && refused.reason).toBe('the findby response is an envelope with 2 array properties (data, included), and oasgen refuses to guess which holds the collection — set itemsPath')
+    expect(englishOf(!refused.ok && refused.reason)).toBe('the findby response is an envelope with 2 array properties (data, included), and oasgen refuses to guess which holds the collection — set itemsPath')
     expect(findbyItemSchema(kms.doc, keys, '.data')).toMatchObject({ ok: true, via: 'itemsPath' })
     expect(findbyItemSchema(kms.doc, keys, 'data')).toMatchObject({ ok: true, via: 'itemsPath' })
-    expect(findbyItemSchema(kms.doc, keys, '.links')).toMatchObject({ ok: false, reason: 'itemsPath .links names links, which is not a property of the findby response' })
+    expect(englishOf(findbyItemSchema(kms.doc, keys, '.links'))).toMatchObject({ ok: false, reason: 'itemsPath .links names links, which is not a property of the findby response' })
   })
 
   it('one array is unambiguous', () => {

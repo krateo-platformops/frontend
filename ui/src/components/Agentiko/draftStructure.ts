@@ -31,6 +31,7 @@ import {
   pathIdBindings,
   readController,
 } from '../../pages/ControllerBuilder/controllerChart'
+import { renderEnglish, renderEnglishAll } from '../../pages/ControllerBuilder/diagnostic'
 import { envelopeArrays, successResponseSchema, VERB_ORDER } from '../../pages/ControllerBuilder/operationMapping'
 import { servedAsText } from '../../pages/ControllerBuilder/servedVersion'
 import { shownUrl } from '../../pages/ControllerBuilder/urlCredential'
@@ -228,7 +229,7 @@ export const summarizeController = (held: BlueprintDraftHeld | null, state: Held
     const pathIds = pathIdBindings(entry).map((binding) => ({
       field: binding.field,
       param: binding.param,
-      ...(binding.confirm ? { choices: binding.choices, confirm: binding.confirm } : {}),
+      ...(binding.confirm ? { choices: binding.choices, confirm: renderEnglish(binding.confirm) } : {}),
     }))
     const findby = heldVerb(entry.restDefinition, 'findby')
     const doc = model.spec?.oas.doc
@@ -263,7 +264,7 @@ export const summarizeController = (held: BlueprintDraftHeld | null, state: Held
       ...(configuration.length ? { configurationCandidates: configuration } : {}),
       ...(configurationFields.length ? { configurationFields } : {}),
       ...(locked?.[entry.path] ? { published: true as const } : {}),
-      ...(notes.length ? { notes } : {}),
+      ...(notes.length ? { notes: renderEnglishAll(notes) } : {}),
     }
   })
   const problems = lintHeldDraft(held.files, held.kind)

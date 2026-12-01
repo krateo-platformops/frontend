@@ -47,3 +47,16 @@ export const renderDiagnostic = (entry: Diagnostic): string =>
   resolveMessage(`app.controller.diag.${entry.code}`, { params: flatten(entry.params, renderDiagnostic) })
 
 export const renderEnglishAll = (entries: readonly Diagnostic[]): string[] => entries.map(renderEnglish)
+
+/**
+ * Every diagnostic inside a value, rendered English — the value's own shape kept. For reading a
+ * structure that mixes plain data with diagnostics (a mapping, a plan) the way the agent reads it.
+ */
+export const englishOf = <T>(value: T): unknown => {
+  if (isDiagnostic(value)) { return renderEnglish(value) }
+  if (Array.isArray(value)) { return value.map(englishOf) }
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, englishOf(entry)]))
+  }
+  return value
+}

@@ -42,7 +42,7 @@ import {
   type ControllerKind,
   type ControllerModel,
 } from './controllerChart'
-import { renderDiagnostic } from './diagnostic'
+import { type Diagnostic, renderDiagnostic } from './diagnostic'
 import { securitySchemeSupport, type OasOperation } from './oasImport'
 import {
   envelopeArrays,
@@ -50,7 +50,6 @@ import {
   schemaProperties,
   successResponseSchema,
   VERB_ORDER,
-  type FieldCandidate,
   type RestAction,
 } from './operationMapping'
 import { operationsInGroup } from './paletteModel'
@@ -84,9 +83,9 @@ const resourceOf = (kind: ControllerKind): Record<string, unknown> =>
 
 const stringList = (value: unknown): string[] => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [])
 
-/** The candidates, then anything held that is not one — a hand edit is shown, never dropped. */
-const withHeld = (candidates: readonly FieldCandidate[], held: readonly string[]): FieldCandidate[] => [
-  ...candidates,
+/** The candidates (their reasons in the viewer's language), then anything held that is not one — a hand edit is shown, never dropped. */
+const withHeld = (candidates: readonly { field: string; reason: Diagnostic }[], held: readonly string[]): { field: string; reason: string }[] => [
+  ...candidates.map((candidate) => ({ field: candidate.field, reason: renderDiagnostic(candidate.reason) })),
   ...held.filter((field) => !candidates.some((candidate) => candidate.field === field)).map((field) => ({ field, reason: t('app.controller.kind.set-in-file') })),
 ]
 
@@ -196,7 +195,7 @@ const PathIds = ({ kind, onBindPathParam }: { kind: ControllerKind; onBindPathPa
             />
             {binding.confirm ? <Button onClick={() => onBindPathParam(binding.param, binding.field)} size='small' type='primary'>{t('app.controller.kind.path-ids.confirm')}</Button> : null}
           </Space>
-          <span className={own.reason}>{binding.confirm ?? t('app.controller.kind.path-ids.reason', { actions: binding.actions.join(', '), reason: binding.reason })}</span>
+          <span className={own.reason}>{binding.confirm ? renderDiagnostic(binding.confirm) : t('app.controller.kind.path-ids.reason', { actions: binding.actions.join(', '), reason: renderDiagnostic(binding.reason) })}</span>
         </div>
       ))}
     </div>
@@ -372,7 +371,7 @@ export const KindInspector = (props: InspectorProps) => {
           <p className={styles.note}>{t('app.controller.kind.not-verb-action', { keys: actions.map((entry) => entry.key).join('; ') })}</p>
         ) : null}
         {others.length ? (
-          <p className={styles.note}>{t('app.controller.kind.not-verb', { items: others.map((entry) => t('app.controller.kind.not-verb-item', { key: entry.key, reason: entry.reason })).join('; ') })}</p>
+          <p className={styles.note}>{t('app.controller.kind.not-verb', { items: others.map((entry) => t('app.controller.kind.not-verb-item', { key: entry.key, reason: renderDiagnostic(entry.reason) })).join('; ') })}</p>
         ) : null}
       </Section>
 
@@ -418,8 +417,8 @@ export const KindInspector = (props: InspectorProps) => {
           ))}
           {!(exclusionCandidates(kind, model).length || excluded.length) ? <p className={styles.fieldText}>{t('app.controller.kind.excluded.none')}</p> : null}
         </div>
-        {pathParamsOutsideSpec(kind, model).map((note) => <p className={styles.note} key={note}>{note}</p>)}
-        {askedOnCreateNotes(kind, !!props.locked, model.spec?.oas.doc).map((note) => <p className={styles.note} key={note}>{note}</p>)}
+        {pathParamsOutsideSpec(kind, model).map((note) => <p className={styles.note} key={note.params.param as string}>{renderDiagnostic(note)}</p>)}
+        {askedOnCreateNotes(kind, !!props.locked, model.spec?.oas.doc).map((note) => <p className={styles.note} key={note.params.param as string}>{renderDiagnostic(note)}</p>)}
       </Section>
 
       <Section title={t('app.controller.kind.compare.title')}>
