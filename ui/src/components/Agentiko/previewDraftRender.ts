@@ -12,6 +12,8 @@
  * for a render. A render that fails — or a render service that is not configured — leaves the
  * person's chart held and unarmed, never lost.
  */
+import type { Diagnostic } from '../../pages/ControllerBuilder/diagnostic'
+
 import type { DraftKind } from './blueprintDraftStore'
 import type { AgentikoPreviewPayload } from './previewBus'
 
@@ -54,6 +56,14 @@ export interface DraftRenderResultDetail {
   message: string | null
   /** The lint problems behind a refusal, one line each. */
   problems?: string[]
+  /**
+   * What `message` says, as data, from a builder whose sentences are diagnostics (the Controller Builder's).
+   * `message` always carries the English; a surface that reads in the viewer's language prefers this, and
+   * the other builders leave it out.
+   */
+  diagnostic?: Diagnostic
+  /** What `problems` say, as data — the same rule. */
+  problemDiagnostics?: Diagnostic[]
   /** The preview to show — the held tree plus its render (rendered) or its error (failed). */
   payload?: AgentikoPreviewPayload
 }

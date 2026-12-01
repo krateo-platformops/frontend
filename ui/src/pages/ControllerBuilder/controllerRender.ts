@@ -41,12 +41,13 @@ import type { PreviewObjectEntry } from '../../components/Agentiko/previewBus'
 import {
   carriesHelmAction,
   CONFIGMAP_PATH,
-  helmActionProblems,
+  helmActionDiagnostics,
   readController,
   RELEASE_NAMESPACE,
   toYaml,
   unescapeHelm,
 } from './controllerChart'
+import { diag, type Diagnostic, renderEnglish, verbatim } from './diagnostic'
 
 /** The key the controller draft rides in, as controller-render-draft reads it. */
 export const CONTROLLER_DRAFT_KEY = 'draft.json'
@@ -74,13 +75,11 @@ export interface ControllerRender {
 export type ControllerRenderAnswer =
   | { outcome: 'rendered'; render: ControllerRender }
   | { outcome: 'failed'; render: ControllerRender }
-  | { outcome: 'unavailable'; message: string }
-  | { outcome: 'refused'; message: string; problems: string[] }
+  | { outcome: 'unavailable'; message: Diagnostic }
+  | { outcome: 'refused'; message: Diagnostic; problems: Diagnostic[] }
 
 /** The sentence controller-render-draft answers with when oasgen-render is not there to answer. */
 const SERVICE_MISSING = /^Controller preview needs oasgen-render\b/
-
-const REFUSED_MESSAGE = 'The controller cannot be previewed as it is — nothing was sent to the cluster.'
 
 /** Every `{{` action left after the release namespace is resolved: the preview cannot evaluate it. */
 const TEMPLATE_ACTION = /\{\{/
@@ -93,22 +92,22 @@ const resolveNamespace = <T>(value: T, namespace: string): T =>
  * `configmap://<namespace>/<ConfigMap name>/<data key>` → the document as Helm renders it (the `{{`
  * the chart escapes, unescaped).
  */
-const chartDocuments = (files: Readonly<Record<string, string>>, namespace: string): { docs: Record<string, string>; problems: string[] } => {
+const chartDocuments = (files: Readonly<Record<string, string>>, namespace: string): { docs: Record<string, string>; problems: Diagnostic[] } => {
   const docs: Record<string, string> = {}
-  const problems: string[] = []
+  const problems: Diagnostic[] = []
   for (const path of Object.keys(files).filter((entry) => CONFIGMAP_PATH.test(entry)).sort()) {
     let configMap: Record<string, unknown> | null
     try {
       configMap = asRecord(load(files[path]))
     } catch (error) {
-      problems.push(`${path} is not YAML: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`)
+      problems.push(diag('render.not-yaml', { message: error instanceof Error ? error.message.split('\n')[0] : String(error), path }))
       continue
     }
     const metadata = resolveNamespace(asRecord(configMap?.metadata) ?? {}, namespace)
     const name = typeof metadata.name === 'string' ? metadata.name : ''
     const cmNamespace = typeof metadata.namespace === 'string' && metadata.namespace ? metadata.namespace : namespace
     if (!name || TEMPLATE_ACTION.test(name) || TEMPLATE_ACTION.test(cmNamespace)) {
-      problems.push(`${path}: its metadata.name and namespace must be literal (only {{ .Release.Namespace }} is resolved), so no RestDefinition can name it.`)
+      problems.push(diag('render.metadata-literal', { action: RELEASE_NAMESPACE, path }))
       continue
     }
     for (const [key, text] of Object.entries(asRecord(configMap?.data) ?? {})) {
@@ -118,7 +117,7 @@ const chartDocuments = (files: Readonly<Record<string, string>>, namespace: stri
     }
   }
   // A document Helm would still evaluate is not the document the preview would send: refused by file.
-  return { docs, problems: [...problems, ...helmActionProblems(files)] }
+  return { docs, problems: [...problems, ...helmActionDiagnostics(files)] }
 }
 
 /**
@@ -129,23 +128,23 @@ const chartDocuments = (files: Readonly<Record<string, string>>, namespace: stri
 export const controllerDraftJson = (
   files: Readonly<Record<string, string>>,
   namespace: string,
-): { ok: true; draft: ControllerDraftJson } | { ok: false; problems: string[] } => {
+): { ok: true; draft: ControllerDraftJson } | { ok: false; problems: Diagnostic[] } => {
   const model = readController(files)
   const { docs, problems } = chartDocuments(files, namespace)
   if (!model.kinds.length) {
-    problems.push('No Kind is placed yet — place one from the palette, then preview the controller.')
+    problems.push(diag('render.no-kind'))
   }
   const restDefinitions: Record<string, unknown>[] = []
   const oas: Record<string, string> = {}
   for (const entry of model.kinds) {
     const restDefinition = resolveNamespace(entry.restDefinition, namespace)
     if (TEMPLATE_ACTION.test(JSON.stringify(restDefinition))) {
-      problems.push(`${entry.kind} (${entry.path}): carries a Helm template action the preview cannot evaluate — only {{ .Release.Namespace }} is resolved.`)
+      problems.push(diag('render.helm-action', { action: RELEASE_NAMESPACE, kind: entry.kind, path: entry.path }))
       continue
     }
     const oasPath = asRecord(restDefinition.spec)?.oasPath
     if (typeof oasPath !== 'string' || !Object.prototype.hasOwnProperty.call(docs, oasPath)) {
-      problems.push(`${entry.kind} (${entry.path}): spec.oasPath ${typeof oasPath === 'string' ? oasPath : '(unset)'} names no document this chart carries — the preview renders only the documents in the chart's ConfigMaps (${Object.keys(docs).join(', ') || 'none'}).`)
+      problems.push(diag('render.oaspath', { documents: Object.keys(docs).join(', '), hasDocuments: Object.keys(docs).length ? 'yes' : 'no', hasOasPath: typeof oasPath === 'string' ? 'yes' : 'no', kind: entry.kind, oasPath: typeof oasPath === 'string' ? oasPath : '', path: entry.path }))
       continue
     }
     oas[oasPath] = docs[oasPath]
@@ -186,26 +185,22 @@ export const readControllerRender = (status: Record<string, unknown> | null): Co
   return { objects, problems, warnings: sentences(status?.warnings) }
 }
 
-const STILL_HELD = 'The controller is still held; Publish stays off.'
-
 /**
  * Why the /call itself failed, by status — each is a different thing to fix, and none is the
  * controller: 403 is the person's RBAC on the RESTAction, 404 a portal without it, 5xx snowplow or the
  * server behind it, and no answer at all snowplow unreachable.
  */
-export const transportSentence = (failure: { error: string; httpStatus?: number }, restAction: string): string => {
+export const transportDiagnostic = (failure: { error: string; httpStatus?: number }, restAction: string): Diagnostic => {
   const status = failure.httpStatus
-  if (status === 403) {
-    return `${failure.error} — you may not call the ${restAction} RESTAction (RBAC): your role needs get on restactions/${restAction}. Ask an admin to grant it. ${STILL_HELD}`
-  }
-  if (status === 404) {
-    return `${failure.error} — this portal cannot preview a controller without its ${restAction} RESTAction (portal#277). ${STILL_HELD}`
-  }
-  if (status !== undefined && status >= 500) {
-    return `${failure.error} — snowplow, or the server behind it, failed while resolving the preview; this is not a problem with the controller. Try Preview again shortly. ${STILL_HELD}`
-  }
-  return `${failure.error} — the preview could not be asked for, so nothing was rendered. ${STILL_HELD}`
+  const params = { error: failure.error, held: diag('render.still-held'), restAction }
+  if (status === 403) { return diag('render.transport-403', params) }
+  if (status === 404) { return diag('render.transport-404', params) }
+  if (status !== undefined && status >= 500) { return diag('render.transport-5xx', params) }
+  return diag('render.transport-other', params)
 }
+
+export const transportSentence = (failure: { error: string; httpStatus?: number }, restAction: string): string =>
+  renderEnglish(transportDiagnostic(failure, restAction))
 
 /** controller-render-draft could not read back the ConfigMap this preview wrote (its `draftError`). */
 const DRAFT_UNREADABLE = /^the controller draft could not be read\b/
@@ -214,19 +209,19 @@ const DRAFT_UNREADABLE = /^the controller draft could not be read\b/
 export const controllerVerdict = (render: ControllerRender): ControllerRenderAnswer => {
   const missing = render.problems.filter((problem) => SERVICE_MISSING.test(problem))
   if (missing.length) {
-    return { message: missing.join(' '), outcome: 'unavailable' }
+    return { message: verbatim(missing.join(' ')), outcome: 'unavailable' }
   }
   // The sandbox ConfigMap not readable as the person is the sandbox's (its RBAC, or it went away),
   // not the controller's — nothing in the controller would fix it.
   const unreadable = render.problems.filter((problem) => DRAFT_UNREADABLE.test(problem))
   if (unreadable.length) {
-    return { message: `${unreadable.join(' ')} — the preview sandbox ConfigMap could not be read back as you, so nothing was rendered; this is the sandbox's access, not the controller. ${STILL_HELD}`, outcome: 'unavailable' }
+    return { message: diag('render.draft-unreadable', { held: diag('render.still-held'), text: unreadable.join(' ') }), outcome: 'unavailable' }
   }
   if (render.problems.length) {
     return { outcome: 'failed', render: { ...render, objects: [] } }
   }
   if (!render.objects.length) {
-    return { outcome: 'failed', render: { ...render, problems: ['oasgen-render generated no CRD for this controller, so there is nothing to publish yet.'] } }
+    return { outcome: 'failed', render: { ...render, problems: [renderEnglish(diag('render.no-crd'))] } }
   }
   return { outcome: 'rendered', render }
 }
@@ -252,7 +247,7 @@ export const renderController = async (
 ): Promise<ControllerRenderAnswer> => {
   const built = controllerDraftJson(files, writer.sandboxNamespace)
   if (!built.ok) {
-    return { message: REFUSED_MESSAGE, outcome: 'refused', problems: built.problems }
+    return { message: diag('render.refused'), outcome: 'refused', problems: built.problems }
   }
   const draft = {
     body: built.draft,
@@ -264,15 +259,15 @@ export const renderController = async (
     callRestActionStatus(target.snowplowBaseUrl, target.namespace, target.restAction, JSON.stringify(ref)))
   if (!answered.written) {
     return {
-      message: `The controller could not be written into the preview sandbox (${writer.sandboxNamespace}: ${answered.reason}), so it was not rendered. It is still held; Publish stays off.`,
+      message: diag('render.sandbox-unwritable', { namespace: writer.sandboxNamespace, reason: answered.reason }),
       outcome: 'unavailable',
     }
   }
   if ('error' in answered.value) {
-    return { message: transportSentence(answered.value, target.restAction), outcome: 'unavailable' }
+    return { message: transportDiagnostic(answered.value, target.restAction), outcome: 'unavailable' }
   }
   if (!answered.value.status) {
-    return { message: `${target.restAction} answered nothing, so the controller was not rendered. It is still held; Publish stays off.`, outcome: 'unavailable' }
+    return { message: diag('render.no-answer', { restAction: target.restAction }), outcome: 'unavailable' }
   }
   return controllerVerdict(readControllerRender(answered.value.status))
 }
