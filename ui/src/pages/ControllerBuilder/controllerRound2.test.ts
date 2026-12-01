@@ -34,7 +34,7 @@ import {
   type ControllerPlan,
 } from './controllerChart'
 import { servedAsSentence, startController, type StartControllerInput } from './controllerStart'
-import { englishOf } from './diagnostic'
+import { englishOf, renderEnglish } from './diagnostic'
 import { pinServedVersion, SERVED_VERSION_COMMENT, SOURCE_SPEC_VERSION_ANNOTATION } from './servedVersion'
 
 const fixture = (file: string): string => readFileSync(join(__dirname, '__fixtures__', file), 'utf8')
@@ -46,7 +46,7 @@ const start = (spec: string, over: Partial<StartControllerInput> = {}): Record<s
 }
 
 const apply = (files: Record<string, string>, plan: ControllerPlan): Record<string, string> => {
-  if (!plan.ok) { throw new Error(plan.reason) }
+  if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
   for (const [path, bytes] of Object.entries(plan.expect ?? {})) { expect(files[path]).toBe(bytes) }
   const removed = new Set(plan.remove ?? [])
   return Object.fromEntries(Object.entries({ ...files, ...(plan.add ?? {}), ...(plan.edit ?? {}) }).filter(([path]) => !removed.has(path)))
@@ -158,9 +158,9 @@ describe('3–5 — ids from status, nested and confirmed (Aruba-like dbaas)', (
 
   it('a binding never names an object, and never a field status could not carry', () => {
     const files = placed()
-    expect(planBindPathParam(files, path, 'dbaasId', 'metadata.id')).toEqual({ ok: false, reason: 'metadata.id is not a field of the resource — bind {dbaasId} to spec.<field> or status.<field>.' })
-    expect(planBindPathParam(files, path, 'dbaasId', 'status.nothere')).toEqual({ ok: false, reason: 'nothere is not a field the get response returns, so status would never carry it.' })
-    expect(planBindPathParam(files, path, 'nope', 'status.metadata.id')).toEqual({ ok: false, reason: 'No verb of Project has {nope} in its path.' })
+    expect(englishOf(planBindPathParam(files, path, 'dbaasId', 'metadata.id'))).toEqual({ ok: false, reason: 'metadata.id is not a field of the resource — bind {dbaasId} to spec.<field> or status.<field>.' })
+    expect(englishOf(planBindPathParam(files, path, 'dbaasId', 'status.nothere'))).toEqual({ ok: false, reason: 'nothere is not a field the get response returns, so status would never carry it.' })
+    expect(englishOf(planBindPathParam(files, path, 'nope', 'status.metadata.id'))).toEqual({ ok: false, reason: 'No verb of Project has {nope} in its path.' })
   })
 
   it('excludedSpecFields is editable like the other lists', () => {
@@ -217,7 +217,7 @@ describe('2 + 3 — no get, an envelope with two arrays, and keyId vs id (Aruba-
     expect(verbOf(files, path, 'findby').itemsPath).toBeUndefined()
     const petstore = start(fixture('petstore-v3.openapi.json'))
     const pet = apply(petstore, planPlaceGroup(petstore, 'pet'))
-    expect(planSetItemsPath(pet, restDefinitionPath('Pet'), '.data')).toEqual({ ok: false, reason: 'There is no findby verb to set an itemsPath on — map findby first.' })
+    expect(englishOf(planSetItemsPath(pet, restDefinitionPath('Pet'), '.data'))).toEqual({ ok: false, reason: 'There is no findby verb to set an itemsPath on — map findby first.' })
   })
 })
 
@@ -279,7 +279,7 @@ describe('a path parameter read from status is not asked of spec (oasgen 0.25 ex
       expect(lintControllerDraft(after, locked)).toEqual(lintControllerDraft(published, locked))
     }
     // The toggle is refused by the lock, like any change to excludedSpecFields.
-    expect(planToggleField(published, PET, 'excludedSpecFields', 'petId', locked)).toMatchObject({ ok: false, reason: expect.stringMatching(/^cannot update Pet in place: excludedSpecFields is locked once published/) as unknown })
+    expect(englishOf(planToggleField(published, PET, 'excludedSpecFields', 'petId', locked))).toMatchObject({ ok: false, reason: expect.stringMatching(/^cannot update Pet in place: excludedSpecFields is locked once published/) as unknown })
   })
 })
 

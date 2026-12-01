@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { planPlaceGroup, readController, restDefinitionPath } from './controllerChart'
 import { startController } from './controllerStart'
+import { renderEnglish } from './diagnostic'
 import { KindInspector } from './KindInspector'
 
 const NOTE = 'petId is asked for on create because this controller was published before it was excluded; excluding it needs the RestDefinition recreated.'
@@ -26,7 +27,7 @@ const placedPet = (): Record<string, string> => {
   })
   if (!started.ok) { throw new Error(JSON.stringify(started.problems)) }
   const plan = planPlaceGroup(started.files, 'pet')
-  if (!plan.ok) { throw new Error(plan.reason) }
+  if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
   return { ...started.files, ...plan.add }
 }
 

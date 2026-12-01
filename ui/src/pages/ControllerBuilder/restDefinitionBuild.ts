@@ -27,7 +27,7 @@ import { REST_DEFINITION_API_VERSION, REST_DEFINITION_KIND, validateRestDefiniti
 import { asRecord, isNonEmptyString } from '../../components/Agentiko/kogRestDefSchema'
 import { restDefinitionWarnings } from '../../components/Agentiko/kogRestDefVerbs'
 
-import { type Diagnostic, diag, renderEnglishAll } from './diagnostic'
+import { type Diagnostic, diag, renderEnglishAll, verbatim } from './diagnostic'
 import { OAS_METHODS, type OasDocument, securitySchemeSupport, type SecuritySchemeSupport, deref } from './oasImport'
 import {
   findbyItemSchema,
@@ -145,9 +145,6 @@ export interface ControllerValidation {
   warningDiagnostics: Diagnostic[]
   security: SecuritySchemeSupport[]
 }
-
-/** A sentence another module still builds in place: carried as-is until that module is structured too. */
-export const verbatim = (text: string): Diagnostic => diag('verbatim', { text })
 
 /** The findby's ENVELOPE, checked the way oasgen reads it: two array properties and no itemsPath is refused, and a declared itemsPath must name an array. */
 const findbyEnvelopeErrors = (doc: OasDocument, findby: { method: string; path: string; itemsPath: unknown }): Diagnostic[] => {
@@ -270,7 +267,7 @@ export const validateControllerRestDefinition = (restDefinition: Record<string, 
   const security = securitySchemeSupport(doc)
   const warnings: Diagnostic[] = security
     .filter((scheme) => !scheme.supported)
-    .map((scheme) => diag('security.skipped', { name: scheme.name, reason: String(scheme.reason), type: scheme.type }))
+    .map((scheme) => diag('security.skipped', { name: scheme.name, reason: scheme.reason ?? undefined, type: scheme.type }))
   if (security.length > 0 && security.every((scheme) => !scheme.supported)) {
     warnings.push(diag('auth.no-credentials'))
   }

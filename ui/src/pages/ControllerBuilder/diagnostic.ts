@@ -24,7 +24,8 @@ type Prefixed<K> = K extends `app.controller.diag.${infer Code}` ? Code : never
 /** Every code the catalog defines, so a code that has no message does not compile. */
 export type DiagnosticCode = Prefixed<keyof typeof en>
 
-export type DiagnosticParam = string | number | boolean | Diagnostic | undefined
+/** A list is rendered item by item and joined with ", " — a list of names, or of URLs some of which are diagnostics. */
+export type DiagnosticParam = string | number | boolean | Diagnostic | undefined | readonly (string | Diagnostic)[]
 
 export interface Diagnostic {
   readonly code: DiagnosticCode
@@ -33,12 +34,20 @@ export interface Diagnostic {
 
 export const diag = (code: DiagnosticCode, params: Record<string, DiagnosticParam> = {}): Diagnostic => ({ code, params })
 
+/** A sentence from a module that has not been structured yet, carried whole. */
+export const verbatim = (text: string): Diagnostic => diag('verbatim', { text })
+
 const isDiagnostic = (value: unknown): value is Diagnostic =>
   typeof value === 'object' && value !== null && 'code' in value && 'params' in value
 
+const flattenOne = (value: DiagnosticParam, render: (entry: Diagnostic) => string): string | number | boolean | undefined => {
+  if (Array.isArray(value)) { return (value as readonly (string | Diagnostic)[]).map((item) => (isDiagnostic(item) ? render(item) : item)).join(', ') }
+  return isDiagnostic(value) ? render(value) : (value as string | number | boolean | undefined)
+}
+
 /** A diagnostic inside another's params is rendered first, in the same language. */
 const flatten = (params: Diagnostic['params'], render: (entry: Diagnostic) => string): Record<string, string | number | boolean | undefined> =>
-  Object.fromEntries(Object.entries(params).map(([name, value]) => [name, isDiagnostic(value) ? render(value) : value]))
+  Object.fromEntries(Object.entries(params).map(([name, value]) => [name, flattenOne(value, render)]))
 
 export const renderEnglish = (entry: Diagnostic): string =>
   resolveMessage(`app.controller.diag.${entry.code}`, { locale: 'en', params: flatten(entry.params, renderEnglish) })

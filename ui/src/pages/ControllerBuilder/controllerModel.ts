@@ -88,14 +88,14 @@ export interface ControllerModel {
   /** The ConfigMap's path, its key, and the document it carries. */
   spec: { path: string; key: string; oas: OasImport } | null
   /** Why there is no document to read, or null. */
-  specProblem: string | null
+  specProblem: Diagnostic | null
   /** The held document's info.version — v1alpha1, the version every Kind is served under (servedVersion.ts). */
   servedVersion: string | null
   /** The info.version the vendor's document came with (Chart.yaml's source-spec-version), or null. */
   sourceVersion: string | null
   kinds: ControllerKind[]
   /** Files that should be RestDefinitions and do not read as one. */
-  unreadable: { path: string; reason: string }[]
+  unreadable: { path: string; reason: Diagnostic }[]
 }
 
 export const annotationsOf = (record: Record<string, unknown>): Record<string, unknown> =>
@@ -110,26 +110,26 @@ const chartAnnotation = (chartText: string | undefined, key: string): string => 
   }
 }
 
-const readSpecConfigMap = (files: Readonly<Record<string, string>>): { spec: ControllerModel['spec']; problem: string | null } => {
+const readSpecConfigMap = (files: Readonly<Record<string, string>>): { spec: ControllerModel['spec']; problem: Diagnostic | null } => {
   const paths = Object.keys(files).filter((path) => CONFIGMAP_PATH.test(path)).sort()
   if (!paths.length) {
-    return { problem: 'No templates/configmap-oas-<name>.yaml holds the OpenAPI document, so no operation can be mapped.', spec: null }
+    return { problem: diag('model.no-configmap'), spec: null }
   }
   const [path] = paths
   let parsed: Record<string, unknown> | null
   try {
     parsed = asRecord(load(files[path]))
   } catch (error) {
-    return { problem: `${path} is not YAML: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`, spec: null }
+    return { problem: diag('model.configmap-not-yaml', { message: error instanceof Error ? error.message.split('\n')[0] : String(error), path }), spec: null }
   }
   const data = asRecord(parsed?.data) ?? {}
   const key = ['openapi.json', 'openapi.yaml'].find((entry) => typeof data[entry] === 'string') ?? Object.keys(data).find((entry) => typeof data[entry] === 'string')
   if (!key) {
-    return { problem: `${path} carries no document under data.`, spec: null }
+    return { problem: diag('model.configmap-no-data', { path }), spec: null }
   }
   const read = parseOas(unescapeHelm(data[key] as string))
   if (!read.ok) {
-    return { problem: `${path}: ${read.error}`, spec: null }
+    return { problem: diag('model.configmap-unreadable', { path, reason: read.error }), spec: null }
   }
   return { problem: null, spec: { key, oas: read.documents[0], path } }
 }
@@ -317,16 +317,16 @@ export const askedOnCreateNotes = (kind: ControllerKind, published: boolean, doc
     .map(askedOnCreateDiagnostic)
 }
 
-const readKind = (path: string, text: string, spec: ControllerModel['spec']): ControllerKind | { path: string; reason: string } => {
+const readKind = (path: string, text: string, spec: ControllerModel['spec']): ControllerKind | { path: string; reason: Diagnostic } => {
   let restDefinition: Record<string, unknown> | null
   try {
     restDefinition = asRecord(load(text))
   } catch (error) {
-    return { path, reason: `not YAML: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}` }
+    return { path, reason: diag('model.kind-not-yaml', { message: error instanceof Error ? error.message.split('\n')[0] : String(error) }) }
   }
   const kind = asRecord(asRecord(restDefinition?.spec)?.resource)?.kind
   if (!restDefinition || restDefinition.kind !== REST_DEFINITION_KIND || !isNonEmptyString(kind)) {
-    return { path, reason: 'not a RestDefinition with a spec.resource.kind' }
+    return { path, reason: diag('model.kind-not-restdefinition') }
   }
   const annotated = annotationsOf(restDefinition)[OPERATIONS_ANNOTATION]
   const firstPath = verbsOf(restDefinition).map((verb) => verb.path).find(isNonEmptyString)

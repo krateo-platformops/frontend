@@ -7,14 +7,14 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { englishOf } from './diagnostic'
+import { englishOf, renderEnglish } from './diagnostic'
 import { type OasImport, parseOas } from './oasImport'
 import { envelopeArrays, findbyItemSchema, inferOperationMapping, type OperationMapping, successResponseSchema } from './operationMapping'
 import { operationsInGroup } from './paletteModel'
 
 const load = (file: string): OasImport => {
   const result = parseOas(readFileSync(join(__dirname, '__fixtures__', file), 'utf8'))
-  if (!result.ok) { throw new Error(result.error) }
+  if (!result.ok) { throw new Error(renderEnglish(result.error)) }
   return result.documents[0]
 }
 

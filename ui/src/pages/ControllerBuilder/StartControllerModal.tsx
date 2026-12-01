@@ -29,9 +29,10 @@ import styles from '../BlueprintBuilder/BlueprintBuilder.module.css'
 
 import { SPEC_BUDGET_BYTES } from './controllerChart'
 import {
-  readSpec, readSpecUrl, servedAsSentence, serverRewriteSentence, SPEC_TEXT_MAX_BYTES, startController, validateStartController,
+  readSpec, readSpecUrl, servedAsDiagnosticForStart, serverRewriteDiagnostic, SPEC_TEXT_MAX_BYTES, startController, validateStartController,
   type StartControllerField, type StartControllerInput,
 } from './controllerStart'
+import { renderDiagnostic } from './diagnostic'
 import { trimOas } from './oasImport'
 
 type Source = 'paste' | 'upload' | 'url'
@@ -64,7 +65,8 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   const problems = useMemo(() => validateStartController(input, spec), [input, spec])
   const problemFor = (key: StartControllerField): string | undefined => {
     const typed = key === 'paths' ? input.spec.trim() !== '' : String(input[key] ?? '').trim() !== ''
-    return submitted || typed ? problems.find((problem) => problem.field === key)?.message : undefined
+    const found = submitted || typed ? problems.find((problem) => problem.field === key)?.message : undefined
+    return found ? renderDiagnostic(found) : undefined
   }
   const set = (key: 'name' | 'apiGroup' | 'baseUrl') => (event: React.ChangeEvent<HTMLInputElement>) =>
     setInput((current) => ({ ...current, [key]: event.target.value }))
@@ -84,7 +86,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
     if ('text' in answer) {
       setSpec(answer.text, target)
     } else {
-      setReading({ busy: false, from: null, problem: answer.problem })
+      setReading({ busy: false, from: null, problem: renderDiagnostic(answer.problem) })
     }
   }
 
@@ -102,7 +104,8 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   const trimmed = spec.oas && input.paths ? trimOas(spec.oas.doc, input.paths, spec.oas.format) : null
   const specProblem = problemFor('spec') ?? reading.problem ?? undefined
   const specHelp = specProblem ?? (reading.from ? t('app.controller.start.read-from', { from: reading.from }) : field('spec')?.help)
-  const rewritten = spec.oas ? serverRewriteSentence(spec.oas.doc, input.baseUrl) : null
+  const rewrite = spec.oas ? serverRewriteDiagnostic(spec.oas.doc, input.baseUrl) : null
+  const rewritten = rewrite ? renderDiagnostic(rewrite) : null
 
   return (
     <Modal cancelButtonProps={dismissButtonProps}
@@ -261,7 +264,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
         </div>
         <div className={styles.derived}>
           <span className={styles.derivedLabel}>{t('app.controller.start.kinds-served')}</span>
-          <span className={styles.derivedValue} data-testid='derived-group'>{group ? servedAsSentence(group, spec.oas?.doc ?? null) : '—'}</span>
+          <span className={styles.derivedValue} data-testid='derived-group'>{group ? renderDiagnostic(servedAsDiagnosticForStart(group, spec.oas?.doc ?? null)) : '—'}</span>
         </div>
         <div className={styles.derived}>
           <span className={styles.derivedLabel}>{t('app.blueprint.start.registered-as')}</span>

@@ -16,6 +16,7 @@ import { createDraftAutosave } from '../../components/Agentiko/useDraftAutosave'
 
 import { controllerCompositionDefinition, oasConfigMapPath, planPlaceGroup, restDefinitionPath, type ControllerPlan } from './controllerChart'
 import { readSpecUrl, SPEC_TEXT_MAX_BYTES, startController } from './controllerStart'
+import { englishOf, renderEnglish } from './diagnostic'
 
 const PETSTORE = readFileSync(join(__dirname, '__fixtures__', 'petstore-v3.openapi.json'), 'utf8')
 
@@ -41,7 +42,7 @@ describe('item 5 — a spec read from a URL', () => {
   it('a declared Content-Length over the cap is refused before the body is read', async () => {
     const text = vi.fn(() => Promise.resolve('never read'))
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ headers: new Headers({ 'content-length': String(SPEC_TEXT_MAX_BYTES + 1) }), ok: true, status: 200, text })))
-    expect(await readSpecUrl('https://specs.example/huge.json')).toEqual({ problem: 'The URL serves 9 MiB — over the 8 MiB this builder reads. Nothing more was downloaded.' })
+    expect(englishOf(await readSpecUrl('https://specs.example/huge.json'))).toEqual({ problem: 'The URL serves 9 MiB — over the 8 MiB this builder reads. Nothing more was downloaded.' })
     expect(text).not.toHaveBeenCalled()
   })
 
@@ -52,13 +53,13 @@ describe('item 5 — a spec read from a URL', () => {
     })))
     const read = readSpecUrl('https://slow.example/spec.json')
     await vi.advanceTimersByTimeAsync(20_000)
-    expect(await read).toEqual({ problem: 'The URL did not answer within 20 s — paste or upload the document instead.' })
+    expect(englishOf(await read)).toEqual({ problem: 'The URL did not answer within 20 s — paste or upload the document instead.' })
   })
 })
 
 describe('item 6 — what a publish locked reaches the builder, and survives a resume', () => {
   const apply = (files: Record<string, string>, plan: ControllerPlan): Record<string, string> => {
-    if (!plan.ok) { throw new Error(plan.reason) }
+    if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
     return { ...files, ...(plan.add ?? {}), ...(plan.edit ?? {}) }
   }
   const petstore = (): Record<string, string> => {

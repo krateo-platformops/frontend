@@ -23,13 +23,14 @@ import {
   renderedForms,
 } from './controllerRender'
 import { startController } from './controllerStart'
+import { renderEnglish } from './diagnostic'
 
 const PETSTORE = readFileSync(join(__dirname, '__fixtures__', 'petstore-v3.openapi.json'), 'utf8')
 const SANDBOX = 'krateo-preview'
 const TARGET = { namespace: 'krateo-system', restAction: 'controller-render-draft', snowplowBaseUrl: 'https://snowplow.test' }
 
 const apply = (files: Record<string, string>, plan: ControllerPlan): Record<string, string> => {
-  if (!plan.ok) { throw new Error(plan.reason) }
+  if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
   return { ...files, ...(plan.add ?? {}), ...(plan.edit ?? {}) }
 }
 
