@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A Layout's effects (the tenant Theme) may be absent: an absent Theme is "no overrides", not a
  * failure, so it must not turn the page status Agentiko reads into `error`. Only the effects'
