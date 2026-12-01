@@ -79,3 +79,27 @@ describe('a test reads a diagnostic through englishOf', () => {
     expect(found).toEqual([])
   })
 })
+
+/**
+ * English prose in a prefix or substring test. `line.startsWith('security scheme ')` is a branch on words:
+ * it works in English and silently stops working in the first translation (controllerPreviewNotices did
+ * exactly this until stage 5a). A literal with a space between two words, handed to startsWith / endsWith /
+ * includes, is the shape of it. Paths, keys and tokens have no such space.
+ */
+const PROSE_TEST = /\.(?:startsWith|endsWith|includes)\(\s*(['"`])[^'"`\n]*[A-Za-z]{2,} [^'"`\n]*\1/
+
+describe('no code branches on English prose', () => {
+  it('the scan sees a prose prefix (control)', () => {
+    expect(PROSE_TEST.test("filter((line) => !line.startsWith('security scheme '))")).toBe(true)
+    expect(PROSE_TEST.test("line.includes('no security scheme')")).toBe(true)
+    expect(PROSE_TEST.test("field.startsWith('status.')")).toBe(false)
+    expect(PROSE_TEST.test("path.includes('/pet/{petId}')")).toBe(false)
+  })
+
+  // The ControllerBuilder only: Agentiko holds prose protocols of its own (a chip label, a denial, a server's body) that this change does not own.
+  it.each(sources(ROOTS[0]).map((path) => [path.slice(SRC.length + 1), path]))('%s', (_name, path) => {
+    const found = readFileSync(path, 'utf8').split('\n').map((line, index) => ({ index: index + 1, line }))
+      .filter(({ line }) => !line.trimStart().startsWith('//') && !line.trimStart().startsWith('*') && PROSE_TEST.test(line))
+    expect(found).toEqual([])
+  })
+})

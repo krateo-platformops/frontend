@@ -28,6 +28,7 @@ import type { Config } from '../../context/ConfigContext'
 import { readController } from '../../pages/ControllerBuilder/controllerChart'
 import { CONTROLLER_STARTED, controllerPreviewPayload } from '../../pages/ControllerBuilder/controllerPreviewPayload'
 import { renderController } from '../../pages/ControllerBuilder/controllerRender'
+import { diag, renderEnglish, renderEnglishAll } from '../../pages/ControllerBuilder/diagnostic'
 
 import { draftDisplayName } from './blueprintDraft'
 import type { BlueprintDraftHeld, BlueprintDraftStore } from './blueprintDraftStore'
@@ -106,12 +107,12 @@ export const useBlueprintAuthoringBuses = (
     }
     if (verdict.outcome === 'refused') {
       gate.forget(identity)
-      answer({ message: verdict.message, outcome: 'refused', problems: verdict.problems })
+      answer({ diagnostic: verdict.message, message: renderEnglish(verdict.message), outcome: 'refused', problemDiagnostics: verdict.problems, problems: renderEnglishAll(verdict.problems) })
       return
     }
     if (verdict.outcome === 'unavailable') {
       gate.forget(identity)
-      answer({ message: verdict.message, outcome: 'unavailable' })
+      answer({ diagnostic: verdict.message, message: renderEnglish(verdict.message), outcome: 'unavailable' })
       return
     }
     const payload = controllerPreviewPayload(held.files, model, name, {
@@ -191,7 +192,7 @@ export const useBlueprintAuthoringBuses = (
       return
     }
     if (kind === 'controller' && !readController(files).kinds.length) {
-      emitDraftRenderResult({ id, message: CONTROLLER_STARTED, outcome: 'unavailable' })
+      emitDraftRenderResult({ diagnostic: diag('render.started'), id, message: CONTROLLER_STARTED, outcome: 'unavailable' })
       return
     }
     void render(id)
