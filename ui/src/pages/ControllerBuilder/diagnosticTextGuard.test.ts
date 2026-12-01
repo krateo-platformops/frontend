@@ -40,3 +40,36 @@ describe('diagnostic text is never compared', () => {
     expect(found).toEqual([])
   })
 })
+
+/**
+ * The other direction: a TEST that sets a converted function's raw result against English. A diagnostic
+ * is `{ code, params }`, so `expect(askedOnCreateNotes(...)).toEqual(['petId is asked ...'])` fails — and
+ * tsc cannot see it, `expect` being untyped. Any `expect(...)` on a converted function or field, set
+ * against anything but an empty list, must read it through `englishOf(...)`. (This is the miss #870's
+ * first CI run found in controllerPublishedBeforePinning.test.tsx, which the touched-suite run did not
+ * include.)
+ */
+const CONVERTED_CALLS = 'askedOnCreateNotes|exclusionCandidates|pathParamsOutsideSpec|pathIdBindings'
+const CONVERTED_FIELDS = 'conflicts|unmapped|identifierCandidates|statusFieldCandidates|fieldMappingSuggestions|overrideErrors|paramAliases|unconfirmed'
+const RAW_READ = new RegExp(String.raw`expect\(\s*(?:(?:${CONVERTED_CALLS})\(.*\)|[\w.\[\]?!]*\.(?:${CONVERTED_FIELDS}))\s*\)\.(?:toEqual|toBe|toStrictEqual|toMatchObject)\((?!\[\]\))`)
+
+const tests = (dir: string): string[] => readdirSync(dir).flatMap((entry) => {
+  const path = join(dir, entry)
+  if (statSync(path).isDirectory()) { return entry === 'node_modules' ? [] : tests(path) }
+  return /\.test\.tsx?$/.test(entry) ? [path] : []
+})
+
+describe('a test reads a diagnostic through englishOf', () => {
+  it('the scan sees a raw read (control)', () => {
+    expect(RAW_READ.test('expect(askedOnCreateNotes(kind, true, doc)).toEqual([SENTENCE])')).toBe(true)
+    expect(RAW_READ.test("expect(mapping.unmapped).toEqual([{ key: 'x' }])")).toBe(true)
+    expect(RAW_READ.test('expect(englishOf(askedOnCreateNotes(kind, true, doc))).toEqual([SENTENCE])')).toBe(false)
+    expect(RAW_READ.test('expect(askedOnCreateNotes(kind, false, doc)).toEqual([])')).toBe(false)
+  })
+
+  it.each(tests(SRC).filter((path) => !path.endsWith('diagnosticTextGuard.test.ts')).map((path) => [path.slice(SRC.length + 1), path]))('%s', (_name, path) => {
+    const found = readFileSync(path, 'utf8').split('\n').map((line, index) => ({ index: index + 1, line }))
+      .filter(({ line }) => RAW_READ.test(line))
+    expect(found).toEqual([])
+  })
+})

@@ -35,6 +35,7 @@ import {
   restDefinitionPath,
   type LockedSnapshot,
 } from '../../pages/ControllerBuilder/controllerChart'
+import { englishOf } from '../../pages/ControllerBuilder/diagnostic'
 import { servedAsText } from '../../pages/ControllerBuilder/servedVersion'
 import type { WriteOp } from '../BlastRadius/buildBlastRadius'
 
@@ -210,7 +211,7 @@ describe('5 — a path parameter read from status, on a Kind published before it
     expect(calls).toEqual([])
     const { resource } = (load(store.get()?.files[PET] ?? '') as { spec: { resource: Record<string, unknown> } }).spec
     expect(resource.excludedSpecFields).toBeUndefined()
-    expect(askedOnCreateNotes(readController(files).kinds[0], true, readController(files).spec?.oas.doc)).toEqual([SENTENCE])
+    expect(englishOf(askedOnCreateNotes(readController(files).kinds[0], true, readController(files).spec?.oas.doc))).toEqual([SENTENCE])
     expect(summarizeController(store.get())?.kinds[0]).toMatchObject({ notes: [SENTENCE], published: true })
   })
 })
