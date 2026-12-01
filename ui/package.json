@@ -123,7 +123,7 @@
     "axios": "^1.20.0",
     "dayjs": "^1.11.13",
     "fflate": "^0.8.2",
-    "glob": "^14.0.3",
+    "glob": "^14.0.6",
     "i18next": "27.1.1",
     "i18next-icu": "2.7.0",
     "intl-messageformat": "12.1.5",
