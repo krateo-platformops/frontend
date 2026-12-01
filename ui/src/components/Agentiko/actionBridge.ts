@@ -40,6 +40,7 @@ import { requestCompose } from './composeRequest'
 import type { ComposeResult } from './composeRequest'
 // The controller verbs register themselves into DRAFT_VERB_REGISTRY on load (controllerVerbs.ts).
 import { isControllerVerb } from './controllerVerbs'
+import { chipReason } from './legacyChips'
 import { applyPatchField, type PatchFieldProposal } from './patchField'
 // Import the preview handlers module for its side effect: it registers previewBlueprint /
 // previewPage into READONLY_VERB_REGISTRY on load, so they are present before any apply().
@@ -49,7 +50,6 @@ import './previewHandlers'
 // read-only registry (it APPLIES drafts to the quarantined sandbox and renders the
 // root's real widgetEndpoint); absent config the registry's v1 source preview runs
 // untouched. See previewPageV2.ts / previewSandbox.ts.
-import { chipReason } from './legacyChips'
 import { onRecordStored } from './previewOwner'
 import { applyPreviewPageV2, discardPreviewSandbox, ownAppliedPreview } from './previewPageV2'
 import { createPreviewPageSession } from './previewSandbox'
