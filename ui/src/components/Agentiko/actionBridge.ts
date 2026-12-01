@@ -49,12 +49,12 @@ import './previewHandlers'
 // read-only registry (it APPLIES drafts to the quarantined sandbox and renders the
 // root's real widgetEndpoint); absent config the registry's v1 source preview runs
 // untouched. See previewPageV2.ts / previewSandbox.ts.
+import { chipReason } from './legacyChips'
 import { onRecordStored } from './previewOwner'
 import { applyPreviewPageV2, discardPreviewSandbox, ownAppliedPreview } from './previewPageV2'
 import { createPreviewPageSession } from './previewSandbox'
 import type { AgentikoActionChip } from './types'
 import { DRAFT_VERB_REGISTRY, READONLY_VERB_REGISTRY } from './verbRegistry'
-import { chipReason } from './legacyChips'
 
 const MUTATING_VERBS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
