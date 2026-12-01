@@ -18,9 +18,9 @@ const failure = (status: number) => Object.assign(new Error(`HTTP ${status}`), {
 
 /** Mount an observer (so the query is `active`, as a rendered widget's is) and let it settle. */
 const mount = async (qc: QueryClient, endpoint: string, outcome: { error?: Error; data?: unknown }, optional?: boolean) => {
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps -- a fixture, not a widget query
   const observer = new QueryObserver(qc, {
     meta: optional ? { optional: true } : undefined,
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- a fixture, not a widget query
     queryFn: () => (outcome.error ? Promise.reject(outcome.error) : Promise.resolve(outcome.data)),
     queryKey: ['widgets', endpoint],
     retry: false,
