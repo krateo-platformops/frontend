@@ -24,6 +24,7 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { findBuilderOf } from '../../builders/builderRegistry'
 import { draftKindOf } from '../../builders/draftKinds'
+import { renderEnglishAll } from '../../pages/ControllerBuilder/diagnostic'
 
 import { createBlueprintDraftStore, type BlueprintDraftStore, type DraftChangeListener } from './blueprintDraftStore'
 import type { BlueprintGate } from './blueprintGate'
@@ -42,7 +43,7 @@ import { onFileAdd } from './previewFileAdd'
 import { onFileEdit } from './previewFileEdit'
 import { onFileRemove } from './previewFileRemove'
 import { onFilesBatch } from './previewFilesBatch'
-import { lintHeldDraft } from './proposedChart'
+import { lintHeldDiagnostics, lintHeldDraft } from './proposedChart'
 import { heldDraftIdentity, recordPagePreview } from './publishCompile'
 
 /**
@@ -62,12 +63,16 @@ const REAPPLY_DEBOUNCE_MS = 700
 export const heldDraftDetail = (
   held: ReturnType<BlueprintDraftStore['get']>,
   isArmed?: (identity: string | null) => boolean,
-): DraftChangedDetail => ({
-  files: held?.files ?? {},
-  kind: held?.kind ?? null,
-  problems: held ? lintHeldDraft(held.files, held.kind) : [],
-  ...(isArmed ? { previewed: held ? isArmed(heldDraftIdentity(held)) : false } : {}),
-})
+): DraftChangedDetail => {
+  const diagnostics = held ? lintHeldDiagnostics(held.files, held.kind) : []
+  return {
+    files: held?.files ?? {},
+    kind: held?.kind ?? null,
+    problems: renderEnglishAll(diagnostics),
+    ...(diagnostics.length ? { problemDiagnostics: diagnostics } : {}),
+    ...(isArmed ? { previewed: held ? isArmed(heldDraftIdentity(held)) : false } : {}),
+  }
+}
 
 /**
  * The provider's store, wired to the broadcast. A factory rather than an inline lambda in the

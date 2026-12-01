@@ -17,24 +17,31 @@ import { Alert } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { useTranslation } from '../../i18n'
+import { type Diagnostic, renderDiagnostic } from '../../pages/ControllerBuilder/diagnostic'
 
 import { onDraftChanged, requestDraftReplay } from './previewDraftChanged'
 
-export const DraftProblemsAlert = ({ problems: given }: { problems?: string[] } = {}) => {
+export const DraftProblemsAlert = ({ diagnostics: givenDiagnostics, problems: given }: { diagnostics?: Diagnostic[]; problems?: string[] } = {}) => {
   const { t } = useTranslation()
   const [heard, setHeard] = useState<string[]>([])
+  const [heardDiagnostics, setHeardDiagnostics] = useState<Diagnostic[] | undefined>(undefined)
   const controlled = given !== undefined
 
   useEffect(() => {
     if (controlled) {
       return undefined
     }
-    const stop = onDraftChanged(({ problems: next }) => setHeard(next ?? []))
+    const stop = onDraftChanged(({ problemDiagnostics, problems: next }) => {
+      setHeard(next ?? [])
+      setHeardDiagnostics(problemDiagnostics)
+    })
     requestDraftReplay()
     return stop
   }, [controlled])
 
-  const problems = given ?? heard
+  const diagnostics = controlled ? givenDiagnostics : heardDiagnostics
+  // In the viewer's language when the lint is structured; the English lines otherwise.
+  const problems = diagnostics?.length ? diagnostics.map(renderDiagnostic) : (given ?? heard)
 
   if (!problems.length) {
     return null

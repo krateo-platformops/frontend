@@ -22,6 +22,7 @@
 
 import { builderRegistry } from '../../builders/builderRegistry'
 import { isDraftKind } from '../../builders/draftKinds'
+import type { Diagnostic } from '../../pages/ControllerBuilder/diagnostic'
 
 import type { DraftKind } from './blueprintDraftStore'
 
@@ -46,6 +47,8 @@ export interface DraftChangedDetail {
   files: Record<string, string>
   kind?: DraftKind | null
   problems?: string[]
+  /** What `problems` say, as data, when the lint that produced them is structured — the same rule as the render event's. */
+  problemDiagnostics?: Diagnostic[]
   /**
    * Whether the held draft is armed to publish right now (its last preview still stands). A surface
    * shows the EXCEPTION — "Preview needed" — when this is false for a held draft, never a mark when

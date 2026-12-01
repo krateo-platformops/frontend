@@ -450,7 +450,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
       >
         {blocker ? <span className={styles.srOnly} id={blockerId}>{blocker}</span> : null}
         {resumed}
-        <DraftProblemsAlert problems={held.problems ?? []} />
+        <DraftProblemsAlert diagnostics={held.problemDiagnostics} problems={held.problems ?? []} />
         {workbench.notices}
         {publishedAlert}
       </ScreenHeader>
