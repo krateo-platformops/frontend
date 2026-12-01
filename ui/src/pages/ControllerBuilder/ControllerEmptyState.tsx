@@ -14,8 +14,10 @@ import { findBuilderOf } from '../../builders/builderRegistry'
 import { findDraftKindPlugin } from '../../builders/draftKinds'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { t, useTranslation } from '../../i18n'
 
-export const CONTROLLER_EMPTY = 'No controller open. Start one here, or ask Agentiko to draft one — either way you review every file before anything is published.'
+/** The English value, for callers that compare against it; the state reads the catalog. */
+export const CONTROLLER_EMPTY = t('app.controller.empty.none')
 
 export const ControllerEmptyState = ({ builder, held, onDiscard, onStart, parked }: {
   /** This page's Builder label. */
@@ -26,26 +28,27 @@ export const ControllerEmptyState = ({ builder, held, onDiscard, onStart, parked
   onStart: () => void
   parked: boolean
 }) => {
+  const { t } = useTranslation()
   if (parked) {
     const owner = findBuilderOf(held)
-    const artifact = findDraftKindPlugin(held)?.nouns.artifact ?? 'another builder\'s'
+    const artifact = findDraftKindPlugin(held)?.nouns.artifact ?? t('app.controller.empty.another-builder')
     return (
       <WidgetEmpty
-        description={`${artifact.charAt(0).toUpperCase()}${artifact.slice(1)} draft is open in this thread. The ${builder} edits controllers — finish or publish it${owner ? ` in the ${owner.label}` : ''}, or discard it to start a controller here.`}
+        description={t('app.controller.empty.parked', { artifact: `${artifact.charAt(0).toUpperCase()}${artifact.slice(1)}`, builder, hasOwner: owner ? 'yes' : 'no', owner: owner?.label ?? '' })}
       >
         <Space wrap>
           {/* Client-side: the held draft lives in this tab's memory, and a full load would drop it. */}
-          {owner ? <Link to={owner.route}>{`Open it in the ${owner.label}`}</Link> : null}
-          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep it' okButtonProps={{ danger: true }} okText='Discard' onConfirm={onDiscard} title='Discard that draft? Its unpublished files are deleted.'>
-            <Button danger>Discard the draft</Button>
+          {owner ? <Link to={owner.route}>{t('app.controller.empty.open-owner', { owner: owner.label })}</Link> : null}
+          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.blueprint.empty.keep')} okButtonProps={{ danger: true }} okText={t('app.blueprint.empty.discard')} onConfirm={onDiscard} title={t('app.controller.empty.discard-title')}>
+            <Button danger>{t('app.controller.empty.discard')}</Button>
           </Popconfirm>
         </Space>
       </WidgetEmpty>
     )
   }
   return (
-    <WidgetEmpty description={CONTROLLER_EMPTY}>
-      <Button onClick={onStart} type='primary'>Start a controller</Button>
+    <WidgetEmpty description={t('app.controller.empty.none')}>
+      <Button onClick={onStart} type='primary'>{t('app.controller.empty.start')}</Button>
     </WidgetEmpty>
   )
 }

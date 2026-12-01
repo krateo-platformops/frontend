@@ -27,6 +27,7 @@ import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBu
 import { emitDraftClose, onDraftClose } from '../../components/Agentiko/previewDraftClose'
 import { emitFilesBatch } from '../../components/Agentiko/previewFilesBatch'
 import { lockedFor, usePublishedLocks } from '../../components/Agentiko/publishedLocks'
+import { t } from '../../i18n'
 import { useChartRequests } from '../BlueprintBuilder/useChartRequests'
 
 import {
@@ -95,7 +96,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
       ...(plan.expect ? { expect: plan.expect } : {}),
     })
     if (!outcome?.ok) {
-      setRefusal({ key, reason: `Nothing was changed — ${outcome ? outcome.error : 'no provider answered, so the draft did not change'}`, where })
+      setRefusal({ key, reason: t('app.blueprint.workbench.not-changed', { reason: outcome ? outcome.error : t('app.blueprint.drift.no-provider') }), where })
       return false
     }
     setRefusal(null)
@@ -121,12 +122,12 @@ export const useControllerWorkbench = (host: HostDraft) => {
     const target = model.kinds.find((entry) => entry.path === path)
     const operation = model.spec?.oas.operations.find((entry) => entry.key === operationKey)
     if (!target || !operation || !model.spec) {
-      setRefusal({ key: path, reason: 'That operation is not in the held document any more.', where: 'canvas' })
+      setRefusal({ key: path, reason: t('app.controller.workbench.operation-gone'), where: 'canvas' })
       return
     }
     const classified = classifyOperation(operation, pathShapeOf(operationsInGroup(model.spec.oas.operations, operation.group)))
     if (!classified.action) {
-      setRefusal({ key: path, reason: `${operation.key} is not a verb of ${target.kind}: ${classified.reason}.`, where: 'canvas' })
+      setRefusal({ key: path, reason: t('app.controller.workbench.not-a-verb', { key: operation.key, kind: target.kind, reason: classified.reason }), where: 'canvas' })
       return
     }
     if (write(planSetVerb(files, path, classified.action, { method: operation.method, path: operation.path }, locked), 'canvas', path)) {

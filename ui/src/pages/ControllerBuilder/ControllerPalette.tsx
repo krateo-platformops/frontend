@@ -11,6 +11,7 @@
 import { Alert, Button, Input } from 'antd'
 import { Fragment, useMemo, useState } from 'react'
 
+import { useTranslation } from '../../i18n'
 import styles from '../BlueprintBuilder/BlueprintBuilder.module.css'
 
 import own from './ControllerBuilder.module.css'
@@ -22,14 +23,13 @@ import type { ControllerRefusal } from './useControllerWorkbench'
 export const DRAG_GROUP = 'application/x-krateo-oas-group'
 export const DRAG_OPERATION = 'application/x-krateo-oas-operation'
 
-const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
-
 export const ControllerPalette = ({ model, onDismissRefusal, onPlace, refusal }: {
   model: ControllerModel
   onDismissRefusal: () => void
   onPlace: (group: string) => void
   refusal: ControllerRefusal | null
 }) => {
+  const { t } = useTranslation()
   const [filter, setFilter] = useState('')
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const operations = model.spec?.oas.operations
@@ -39,26 +39,26 @@ export const ControllerPalette = ({ model, onDismissRefusal, onPlace, refusal }:
   const expanded = (group: string): boolean => (Object.prototype.hasOwnProperty.call(toggled, group) ? toggled[group] : filtering)
 
   return (
-    <section aria-label='Add' className={`${styles.pane} ${styles.palettePane}`}>
+    <section aria-label={t('app.blueprint.palette.title')} className={`${styles.pane} ${styles.palettePane}`}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>Add</span>
+        <span className={styles.paneTitle}>{t('app.blueprint.palette.title')}</span>
       </div>
-      <div aria-label='Palette' className={styles.paletteBody} role='group'>
+      <div aria-label={t('app.blueprint.palette.group-aria')} className={styles.paletteBody} role='group'>
         <Input
           allowClear
-          aria-label='Filter by path or operation'
+          aria-label={t('app.controller.palette.filter')}
           onChange={(event) => { setFilter(event.target.value); setToggled({}) }}
-          placeholder='Filter by path or operation'
+          placeholder={t('app.controller.palette.filter')}
           size='small'
-          suffix={filtering && palette.groups.length ? <span className={styles.paletteMatches}>{`${counted(palette.groups.length, 'group')} ${palette.groups.length === 1 ? 'matches' : 'match'}`}</span> : undefined}
+          suffix={filtering && palette.groups.length ? <span className={styles.paletteMatches}>{t('app.blueprint.palette.groups-match', { count: palette.groups.length })}</span> : undefined}
           value={filter}
         />
         {model.specProblem ? <p className={styles.paletteNote}>{model.specProblem}</p> : null}
-        {palette.nothingMatches ? <p className={styles.fieldText}>{`Nothing matches “${palette.filter}”.`}</p> : null}
+        {palette.nothingMatches ? <p className={styles.fieldText}>{t('app.blueprint.palette.nothing-matches', { filter: palette.filter })}</p> : null}
         <div className={styles.paletteSection}>
           <div className={styles.paletteSectionHead}>
-            <span className={styles.eyebrow}>Operations</span>
-            {operations ? <span className={styles.countPill}>{`${counted(palette.operations, 'operation')} · ${counted(palette.groups.length, 'group')}`}</span> : null}
+            <span className={styles.eyebrow}>{t('app.controller.palette.operations')}</span>
+            {operations ? <span className={styles.countPill}>{t('app.controller.palette.counts', { groups: palette.groups.length, operations: palette.operations })}</span> : null}
           </div>
           {palette.groups.map((group) => {
             const placed = placedAs.get(group.group)
@@ -87,9 +87,9 @@ export const ControllerPalette = ({ model, onDismissRefusal, onPlace, refusal }:
                       <span className={styles.countPill}>{filtering && group.operations.length !== group.total ? `${group.operations.length}/${group.total}` : String(group.total)}</span>
                     </button>
                     {placed ? (
-                      <span className={styles.placedMark}>{`✓ ${placed}`}</span>
+                      <span className={styles.placedMark}>{t('app.controller.palette.placed', { kind: placed })}</span>
                     ) : (
-                      <Button aria-label={`Place ${group.group} as a Kind`} onClick={() => onPlace(group.group)} size='small' type='link'>Place</Button>
+                      <Button aria-label={t('app.controller.palette.place-aria', { group: group.group })} onClick={() => onPlace(group.group)} size='small' type='link'>{t('app.page.place.ok')}</Button>
                     )}
                   </div>
                   {expanded(group.group) ? group.operations.map((operation) => (
@@ -117,7 +117,7 @@ export const ControllerPalette = ({ model, onDismissRefusal, onPlace, refusal }:
             )
           })}
         </div>
-        <p className={styles.note}>Drag a group onto Resources to map it as a Kind; drag one operation onto a Kind to make it one of its verbs.</p>
+        <p className={styles.note}>{t('app.controller.palette.note')}</p>
       </div>
     </section>
   )
