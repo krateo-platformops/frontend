@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { useAgentikoContext } from './useAgentikoContext'
 
 const clients: QueryClient[] = []
-afterEach(() => { clients.splice(0).forEach((c) => c.clear()) })
+afterEach(() => { clients.splice(0).forEach((client) => client.clear()) })
 
 const failure = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status })
 
@@ -20,6 +20,7 @@ const failure = (status: number) => Object.assign(new Error(`HTTP ${status}`), {
 const mount = async (qc: QueryClient, endpoint: string, outcome: { error?: Error; data?: unknown }, optional?: boolean) => {
   const observer = new QueryObserver(qc, {
     meta: optional ? { optional: true } : undefined,
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- a fixture, not a widget query
     queryFn: () => (outcome.error ? Promise.reject(outcome.error) : Promise.resolve(outcome.data)),
     queryKey: ['widgets', endpoint],
     retry: false,
@@ -48,7 +49,7 @@ describe('page status and an optional (effects) widget', () => {
       await mount(qc, THEME, { error: failure(404) }, true)
     })
     expect(env.pageStatus).toBe('ready')
-    expect(env.widgets.find((w) => w.endpoint === THEME)?.error).toBeUndefined()
+    expect(env.widgets.find((widget) => widget.endpoint === THEME)?.error).toBeUndefined()
   })
 
   it.each([403, 500])('an effect that answers %i is still an error', async (status) => {
@@ -72,6 +73,6 @@ describe('page status and an optional (effects) widget', () => {
       await mount(qc, THEME, { data: theme }, true)
     })
     expect(env.pageStatus).toBe('ready')
-    expect(env.widgets.find((w) => w.endpoint === THEME)?.kind).toBe('Theme')
+    expect(env.widgets.find((widget) => widget.endpoint === THEME)?.kind).toBe('Theme')
   })
 })
