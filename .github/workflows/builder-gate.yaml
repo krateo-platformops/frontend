@@ -15,6 +15,9 @@
 #               red; nothing is stored.
 #   (gate)      also replays the secrets-rule corpus through the portal's OWN lint-ra-secrets.py.
 #
+#   image       the image built from builder-gate/Dockerfile carries no npm/npx/corepack and no
+#               cross-spawn, and its CLI and /healthz still work (test/image/check.sh).
+#
 # The image itself (multi-arch) is built by release-pullrequest.yaml / release-tag.yaml.
 name: builder-gate
 
@@ -187,3 +190,12 @@ jobs:
           KUBECONFIG_FILE: /home/runner/.kube/config
           KUBE_CONTEXT: kind-builder-gate
         run: builder-gate/test/kind/run.sh
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - name: Build the image (single-arch; the release builds multi-arch)
+        run: docker build -f builder-gate/Dockerfile -t builder-gate:ci .
+      - name: No package manager and no cross-spawn in the runtime image
+        run: builder-gate/test/image/check.sh builder-gate:ci

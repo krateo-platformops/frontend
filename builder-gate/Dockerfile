@@ -27,6 +27,13 @@ FROM node:22-alpine
 WORKDIR /app
 COPY --from=bundle /repo/builder-gate/dist/server.cjs /repo/builder-gate/dist/cli.cjs ./
 COPY --from=jqcheck /out/jqcheck /usr/local/bin/jqcheck
+# The runtime runs `node` and nothing else: no package manager. The base image's bundled npm (and
+# corepack) carries its own node_modules, and cross-spawn 7.0.6 in it (CVE-2026-137199, command
+# injection on Windows, fixed in 7.1.0) shipped in every image even once the app's lockfile was
+# clean. Removing them drops that whole dependency tree (least surface) instead of chasing the
+# base image's npm version. The `image` job in .github/workflows/builder-gate.yaml asserts it.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production JQCHECK_BIN=/usr/local/bin/jqcheck PORT=8080
 USER 10001
 EXPOSE 8080
