@@ -15,12 +15,14 @@
 import { pageDisplayName, pageDraftWidgets } from '../../components/Agentiko/pageDraft'
 import { buildPagePreviewPayload } from '../../components/Agentiko/previewBridge'
 import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBus'
+import { t } from '../../i18n'
 
-export const HELD_PAGE_CAPTION = 'The held draft, shown from its files — its live render appears here when it is next applied.'
+/** The English value, for callers that compare against it; the payload reads the catalog. */
+export const HELD_PAGE_CAPTION = t('app.page.logic.held-caption')
 
 export const heldPagePayload = (files: Record<string, string>): AgentikoPreviewPayload | null => {
   if (!Object.keys(files).length) {
     return null
   }
-  return { ...buildPagePreviewPayload(pageDraftWidgets(files)), caption: HELD_PAGE_CAPTION, title: pageDisplayName(files) }
+  return { ...buildPagePreviewPayload(pageDraftWidgets(files)), caption: t('app.page.logic.held-caption'), title: pageDisplayName(files) }
 }

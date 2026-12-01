@@ -19,6 +19,7 @@
  * there is no orphan file to clean up, because nothing has been written yet.
  */
 import { pageDraftSlug } from '../../components/Agentiko/pageDraft'
+import { t } from '../../i18n'
 
 import { canAccept } from './dropTargets'
 import type { TreeNode } from './objectTree'
@@ -64,14 +65,14 @@ export const planAdd = (
   at?: number,
 ): AddPlan => {
   if (!namespace) {
-    return { ok: false, reason: 'this draft declares no namespace, so nothing can be added to it' }
+    return { ok: false, reason: t('app.page.logic.plan.no-namespace') }
   }
   if (!target.path) {
-    return { ok: false, reason: `"${target.name}" is not carried in this draft, so it has no file to place a child in` }
+    return { ok: false, reason: t('app.page.logic.plan.not-carried', { name: target.name }) }
   }
   // One authority for legality, shared with every other way a child can land here.
   if (!canAccept(target, pick.resource)) {
-    return { ok: false, reason: `"${target.name}" cannot hold a ${pick.resource}` }
+    return { ok: false, reason: t('app.page.logic.plan.cannot-hold', { name: target.name, resource: pick.resource }) }
   }
 
   let created: { content: string; name: string; path: string } | null = null
@@ -82,11 +83,11 @@ export const planAdd = (
     // AUTHORED, not guessed. The drop asked for whatever the CRD requires and handed it back; a
     // widget created without those fields is rejected at apply, which surfaces at publish.
     if (!pick.authored || !pick.name) {
-      return { ok: false, reason: `creating a ${pick.widgetKind} needs a name and its required fields` }
+      return { ok: false, reason: t('app.page.logic.plan.needs-name', { kind: pick.widgetKind }) }
     }
     const path = pageDraftSlug(pick.widgetKind, pick.name)
     if (files[path]) {
-      return { ok: false, reason: `"${pick.name}" is already in this draft — pick another name` }
+      return { ok: false, reason: t('app.page.logic.plan.already', { name: pick.name }) }
     }
     created = {
       content: newWidgetYaml(pick.widgetKind, pick.name, namespace, pick.authored, WIDGET_KINDS[pick.widgetKind]?.container ?? false),

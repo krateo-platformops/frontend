@@ -22,6 +22,7 @@
 import { dump } from 'js-yaml'
 
 import { pageDraftSlug } from '../../components/Agentiko/pageDraft'
+import { t } from '../../i18n'
 
 import { WIDGET_KINDS } from './widgetKinds.generated'
 
@@ -196,31 +197,31 @@ const DNS_1123 = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/
 
 export const validateBinding = (input: BindingInput): string | null => {
   if (!DNS_1123.test(input.name)) {
-    return 'name must be lower-case letters, digits and dashes (it becomes two resource names)'
+    return t('app.page.logic.binding.name')
   }
   if (!DNS_1123.test(input.namespace)) {
     // Refused rather than defaulted. A wrong guess here publishes cleanly and renders nothing,
     // which costs far more to find than being told now that the draft declares no namespace.
-    return 'the draft has no namespace to create these in — open a page draft first'
+    return t('app.page.logic.binding.namespace')
   }
   if (!input.apiPath.startsWith('/')) {
-    return 'the API path must start with "/" — it is an apiserver path, not a URL'
+    return t('app.page.logic.binding.path')
   }
   if (!isItemsPath(input.itemsAt)) {
-    return `"${input.itemsAt}" is not a field path — use .items, or . when the response is itself the list`
+    return t('app.page.logic.binding.items', { itemsAt: input.itemsAt })
   }
   const entries = Object.entries(input.columns)
   if (!entries.length) {
-    return 'add at least one column — a table with no columns renders nothing'
+    return t('app.page.logic.binding.no-columns')
   }
   for (const [title, path] of entries) {
     if (!title.trim()) {
-      return 'every column needs a title — it is the header the reader sees'
+      return t('app.page.logic.binding.column-title')
     }
     if (!FIELD_PATH.test(path) && !isContainedExpression(path)) {
       // Named for WHAT IS WRONG. The only structural rule left is balance, so say that rather than
       // implying the expression is too clever — it is almost always a missing bracket.
-      return `"${path}" (${title}) has unbalanced brackets or quotes — a column expression must close everything it opens`
+      return t('app.page.logic.binding.unbalanced', { path, title })
     }
   }
   return null
@@ -282,7 +283,7 @@ export const generateBinding = (input: BindingInput): BindingResult => {
   const kind = input.kind ?? 'Table'
   const dataPath = dataPathFor(kind)
   if (!dataPath) {
-    return { error: `a ${kind} has no list to bind — it takes no data array`, ok: false }
+    return { error: t('app.page.logic.binding.no-list', { kind }), ok: false }
   }
 
   /*
