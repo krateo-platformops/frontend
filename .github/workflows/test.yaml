@@ -63,6 +63,20 @@ jobs:
       - name: Widgets API reference in step with the schemas
         run: npx tsx scripts/update-readme-widgets.ts --check
 
+  # A change to a test file may alter how it READS a value, never what it EXPECTS: every string literal
+  # on a line the change removes must come back unchanged on a line it adds (issue #317, where
+  # sentences became structured diagnostics and tests read them through `englishOf`). Pull requests
+  # only — it diffs against the base branch.
+  test-literals:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+        with:
+          fetch-depth: 0
+      - name: Expected text in edited tests is unchanged
+        run: python3 scripts/check-test-literals.py "origin/${{ github.base_ref }}"
+
   # What ui/nginx.conf answers, asked of the real server: hidden files and dev-server paths 404, app
   # routes get the shell, and the agents' proxies still receive every path under them (frontend#470).
   nginx:
