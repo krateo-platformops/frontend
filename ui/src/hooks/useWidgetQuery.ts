@@ -333,6 +333,8 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     // stable 3-tuple key so their cache identity is unchanged.
     queryKey: widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined),
     queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
+    // Read by the Agentiko page-status collector: an optional widget's 404 is absence, not a fault.
+    meta: optional ? { optional: true } : undefined,
     // Override the global `retry: false` for widget data: a backend that is not
     // ready yet should keep showing a loading state and retry, not flash the
     // error "red cross" on first paint. See shouldRetryWidgetFetch.

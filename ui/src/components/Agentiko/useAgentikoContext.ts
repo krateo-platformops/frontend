@@ -88,6 +88,22 @@ export const loadStateFromStatus = (
   return 'ready'
 }
 
+/**
+ * The render state of one cached widget query. An OPTIONAL widget (a Layout's `effects`, such as the
+ * tenant Theme, absent until an admin first saves one) that answers 404 is absent, which WidgetRenderer
+ * draws as nothing: it is `ready` here too, so it never turns the page status to `error`. Any other
+ * failure of it, and a 404 of any widget that is not optional, stays `error`.
+ */
+export const loadStateOfQuery = (
+  state: { error: unknown; fetchStatus: 'fetching' | 'paused' | 'idle'; status: 'pending' | 'error' | 'success' },
+  meta: Record<string, unknown> | undefined,
+): WidgetLoadState['loadState'] => {
+  const absent = state.status === 'error'
+    && meta?.optional === true
+    && (state.error as { status?: number } | null)?.status === 404
+  return absent ? 'ready' : loadStateFromStatus(state.status, state.fetchStatus)
+}
+
 const asRecord = (value: unknown): Record<string, unknown> | undefined =>
   (value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined)
 
@@ -580,7 +596,7 @@ export const useAgentikoContext = () => {
         // boolean `loading`/`stale` below are the finer freshness hints (still-fetching-no-data,
         // and react-query staleness) main already surfaces. Keep both — they are complementary.
         const load: WidgetLoadState = {
-          loadState: loadStateFromStatus(query.state.status, query.state.fetchStatus),
+          loadState: loadStateOfQuery(query.state, query.meta),
         }
         const entry = summarizeWidget(endpoint, query.state.data, load)
         const loading = query.state.status === 'pending'
@@ -624,7 +640,7 @@ export const useAgentikoContext = () => {
   const readRenderedWidgets = useCallback((): RenderedWidgetState[] =>
     queryClient.getQueryCache().findAll({ queryKey: ['widgets'], type: 'active' }).map((query) => {
       const { queryKey, state } = query
-      const loadState = loadStateFromStatus(state.status, state.fetchStatus)
+      const loadState = loadStateOfQuery(state, query.meta)
       const error = loadState === 'error' ? fetchErrorOf(state.error) : undefined
       return {
         data: state.data,
