@@ -10,7 +10,7 @@ import { t, useTranslation } from '../../i18n'
 import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
-import { useAdvancedPanels, useShowFailedSection } from './failedFields'
+import { RefusedFieldsContext, useAdvancedPanels, useShowFailedSection } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
@@ -298,7 +298,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
   return textInputFor(node)
 }
 
-const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node.properties
+export const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node.properties
 
 /**
  * An array whose items are objects with DECLARED fields — a Table's `columns` ({title, valueKey,
@@ -309,7 +309,7 @@ const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node
  * elsewhere. An item with no declared fields (`x-kubernetes-preserve-unknown-fields` records, a
  * chart's `data`) stays JSON — there is nothing to build a row from.
  */
-const isObjectList = (node: JSONSchema4): boolean =>
+export const isObjectList = (node: JSONSchema4): boolean =>
   node.type === 'array' && !!node.items && !Array.isArray(node.items)
   && node.items.type === 'object' && !!node.items.properties
 
@@ -628,6 +628,8 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
     sections.push({ id: key, label: typeof groupTitle === 'string' && groupTitle.trim() ? groupTitle : key })
   })
 
+  const refused = useContext(RefusedFieldsContext)
+  const refusedSections = new Set(refused.map((path) => (groupKeys.includes(String(path[0])) ? String(path[0]) : '__general__')))
   const [chosen, setActive] = useState<string>(sections[0]?.id ?? '__general__')
   useShowFailedSection(groupKeys, setActive, '__general__')
   // The section in view was hidden by a change elsewhere: show the first one instead.
@@ -655,6 +657,9 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
               type='button'
             >
               {section.label}
+              {refusedSections.has(section.id)
+                ? <span aria-label={t('app.widgets.form.refusal.section-errors')} className={styles.secDot} data-section-error role='img' title={t('app.widgets.form.refusal.section-errors')} />
+                : null}
             </button>
           ))}
         </nav>

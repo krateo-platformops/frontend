@@ -6,7 +6,7 @@
  * pins when), and the Form answers true when it took the refusal over, false when it did not.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import type { RefusalCause } from '../../hooks/refusalCauses'
 
@@ -15,7 +15,7 @@ import Form, { type FormWidgetData } from './Form'
 const state = vi.hoisted(() => ({
   answered: [] as boolean[],
   causes: [] as unknown[],
-  notifyError: null as unknown as ReturnType<typeof import('vitest').vi.fn>,
+  notifyError: null as unknown as Mock,
 }))
 
 vi.mock('../../hooks/useHandleActions', () => ({
@@ -47,7 +47,11 @@ beforeAll(() => {
   globalThis.ResizeObserver = class { disconnect = noop; observe = noop; unobserve = noop }
   window.HTMLElement.prototype.scrollIntoView = noop
 })
-beforeEach(() => { state.answered = []; state.causes = []; state.notifyError.mockClear() })
+beforeEach(() => {
+  state.answered = []
+  state.causes = []
+  state.notifyError.mockClear()
+})
 afterEach(() => { cleanup() })
 
 /* eslint-disable sort-keys/sort-keys-fix -- the property order is the section and field order */
@@ -188,7 +192,7 @@ describe('frame 2: every cause unmatched', () => {
 describe('mapping: metadata, array items, the cap', () => {
   it('metadata.name and metadata.namespace are the form\'s Name and Namespace fields', async () => {
     await refuse([cause('metadata.name', 'Invalid value: "Web": a lowercase RFC 1123 label must consist of lower case alphanumeric characters', 'FieldValueInvalid'), cause('metadata.namespace')])
-    expect(errorsOf(itemOf('Name'))).toEqual(['A lowercase RFC 1123 label must consist of lower case alphanumeric characters'])
+    await waitFor(() => { expect(errorsOf(itemOf('Name'))).toEqual(['A lowercase RFC 1123 label must consist of lower case alphanumeric characters']) })
     expect(errorsOf(itemOf('Namespace'))).toEqual(['Required'])
     expect(within(alertEl() as HTMLElement).getByText('2 fields need attention')).toBeTruthy()
   })
@@ -209,8 +213,7 @@ describe('mapping: metadata, array items, the cap', () => {
   })
 
   it('lists at most 5 links, then "and N more"', async () => {
-    const causes = ['image', 'replicas', 'name', 'namespace', 'networking.hostname', 'storage.size', 'ports[0].port'].map((f) => cause(`spec.${f}`))
-    await refuse(causes.map((c) => (c.field === 'spec.name' ? cause('metadata.name') : c.field === 'spec.namespace' ? cause('metadata.namespace') : c)))
+    await refuse(['spec.image', 'spec.replicas', 'metadata.name', 'metadata.namespace', 'spec.networking.hostname', 'spec.storage.size', 'spec.ports[0].port'].map((field) => cause(field)))
     const alert = alertEl() as HTMLElement
     expect(within(alert).getByText('7 fields need attention')).toBeTruthy()
     expect(within(alert).getAllByRole('link')).toHaveLength(5)

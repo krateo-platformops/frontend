@@ -18,7 +18,7 @@ import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
 import { withResolvedChanges } from './confirmationChanges'
-import { FailedFieldsContext } from './failedFields'
+import { FailedFieldsContext, RefusedFieldsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
 import { applyFieldConfig } from './fieldConfig'
 import { collectDependencies, dependentsToClear, type FieldPath } from './fieldDependencies'
@@ -31,11 +31,13 @@ import { FormExtra } from './FormExtra'
 import { FormHeading } from './FormHeading'
 import { FormResult } from './FormResult'
 import { labelledOptionsOf, labelledOptionsProblem, optionLabelFor } from './labelledOptions'
+import { RefusalAlert } from './RefusalAlert'
 import { setFormReviewing } from './reviewPhase'
 import { SchemaForm } from './SchemaFields'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
 import { submitModeProblem } from './submitPost'
 import { FormRefsContext } from './useFieldOptions'
+import { useRefusal } from './useRefusal'
 import { useSubmitPost } from './useSubmitPost'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
@@ -268,6 +270,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const [reviewValues, setReviewValues] = useState<Record<string, unknown> | null>(null)
   const reviewing = !insideDrawer && !!reviewBeforeSubmit && reviewValues !== null
   const [failedFields, setFailedFields] = useState<FieldPath[] | null>(null)
+  // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
+  const refused = useRefusal({ busy: isActionLoading || reviewing, form, hide: propertiesToHide, schema: jsonSchema, showFailed: setFailedFields })
 
   // Agentiko AgentDraft (Phase 3 gated form-fill): values Agentiko proposes for the create form;
   // the user still reviews and presses Create. Applied imperatively below via setFieldsValue (NOT
@@ -319,6 +323,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // programmatically and keep every value they set, dependent ones included.
   const dependencies = useMemo(() => collectDependencies(jsonSchema).dependencies, [jsonSchema])
   const onValuesChange = (changed: unknown) => {
+    refused.edited(changed)
     if (!dependencies.length) { return }
     for (const path of dependentsToClear(dependencies, changed, (at) => form.getFieldValue(at) as unknown)) {
       form.setFieldValue(path, undefined)
@@ -499,6 +504,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     : undefined
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
+    refused.clear()
     // `submitPost`: POST to the allow-listed path; the form stays mounted, disabled, button loading.
     if (submitPost) {
       await postSubmit(submitPost, convertDayjsToISOString(formValues))
@@ -542,7 +548,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // validation failure is correctly unmeasured: the user never waited on us.
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
-    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit')
+    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused)
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
@@ -681,6 +687,10 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     <div className={inBrandFrame ? `${styles.form} ${styles.signInForm}` : styles.form} data-inside-drawer={insideDrawer}>
       {/* The form's own heading: it goes with the form when a Result replaces it. */}
       {typeof title === 'string' && title.trim() ? <FormHeading brand={inBrandFrame} title={title} /> : null}
+      {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
+      {refused.refusal && !reviewing
+        ? <RefusalAlert onJump={refused.jump} refusal={refused.refusal} />
+        : null}
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
       <div style={reviewing ? { display: 'none' } : undefined}>
         <AntdForm
@@ -691,7 +701,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           initialValues={effectiveInitialValues}
           layout={layout}
           onFinish={(formValues) => { onFinish(formValues as Record<string, unknown>) }}
-          onFinishFailed={({ errorFields }) => { setFailedFields(errorFields.map(({ name }) => name)) }}
+          onFinishFailed={({ errorFields }) => { refused.clear(); setFailedFields(errorFields.map(({ name }) => name)) }}
           onValuesChange={onValuesChange}
           // A `fieldInputs` type (email, url) would let the browser refuse the submit with its own
           // bubble before the form's rules run: the rules, under the fields, are the one report.
@@ -707,11 +717,13 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
                 {noticeNode}
                 {noticesNode}
                 <FailedFieldsContext.Provider value={failedFields}>
-                  <FieldPresentationContext.Provider value={presentation}>
-                    <FieldCheckContext.Provider value={checkEnv}>
-                      <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
-                    </FieldCheckContext.Provider>
-                  </FieldPresentationContext.Provider>
+                  <RefusedFieldsContext.Provider value={refused.standing}>
+                    <FieldPresentationContext.Provider value={presentation}>
+                      <FieldCheckContext.Provider value={checkEnv}>
+                        <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                      </FieldCheckContext.Provider>
+                    </FieldPresentationContext.Provider>
+                  </RefusedFieldsContext.Provider>
                 </FailedFieldsContext.Provider>
               </FormRefsContext.Provider>
             )
