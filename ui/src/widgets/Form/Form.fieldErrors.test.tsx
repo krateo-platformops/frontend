@@ -231,6 +231,30 @@ describe('editing', () => {
     expect(itemOf('Hostname').className).toContain('ant-form-item-has-error')
   })
 
+  it('the summary follows the fixed fields: the count drops and the link goes', async () => {
+    await refuse([cause('spec.image'), cause('spec.replicas')])
+    const alert = alertEl() as HTMLElement
+    expect(within(alert).getByText('2 fields need attention')).toBeTruthy()
+    fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
+    await waitFor(() => { expect(within(alertEl() as HTMLElement).getByText('1 field needs attention')).toBeTruthy() })
+    expect(within(alertEl() as HTMLElement).queryByRole('link', { name: 'Image' })).toBeNull()
+    expect(within(alertEl() as HTMLElement).getByRole('link', { name: 'Replicas' })).toBeTruthy()
+  })
+
+  it('every field fixed: only the unmatched lines remain', async () => {
+    await refuse([cause('spec.image'), cause('metadata.labels', 'bad label', 'FieldValueInvalid')])
+    fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
+    await waitFor(() => { expect(within(alertEl() as HTMLElement).getByText('Save refused')).toBeTruthy() })
+    expect(alertEl()?.querySelectorAll('a')).toHaveLength(0)
+    expect(alertEl()?.textContent).toContain('Also refused: metadata.labels: bad label')
+  })
+
+  it('every field fixed and nothing unmatched: no Alert', async () => {
+    await refuse([cause('spec.image')])
+    fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
+    await waitFor(() => { expect(alertEl()).toBeNull() })
+  })
+
   it('the next save clears the previous refusal', async () => {
     await refuse([cause('spec.image')])
     expect(alertEl()).not.toBeNull()

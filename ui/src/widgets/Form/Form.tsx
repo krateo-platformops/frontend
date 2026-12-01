@@ -272,6 +272,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const [failedFields, setFailedFields] = useState<FieldPath[] | null>(null)
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
   const refused = useRefusal({ busy: isActionLoading || reviewing, form, hide: propertiesToHide, schema: jsonSchema, showFailed: setFailedFields })
+  // The summary lists what is still marked: a field the person has fixed leaves it.
+  const stillRefused = {
+    also: refused.refusal?.also ?? [],
+    fields: (refused.refusal?.fields ?? []).filter(({ path }) => refused.standing.some((each) => each.join('.') === path.join('.'))),
+  }
 
   // Agentiko AgentDraft (Phase 3 gated form-fill): values Agentiko proposes for the create form;
   // the user still reviews and presses Create. Applied imperatively below via setFieldsValue (NOT
@@ -688,8 +693,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {/* The form's own heading: it goes with the form when a Result replaces it. */}
       {typeof title === 'string' && title.trim() ? <FormHeading brand={inBrandFrame} title={title} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
-      {refused.refusal && !reviewing
-        ? <RefusalAlert onJump={refused.jump} refusal={refused.refusal} />
+      {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0)
+        ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
         : null}
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
       <div style={reviewing ? { display: 'none' } : undefined}>
