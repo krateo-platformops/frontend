@@ -9,6 +9,12 @@ import type { FieldPath } from './fieldDependencies'
 export const FailedFieldsContext = createContext<FieldPath[] | null>(null)
 
 /**
+ * The fields a refused save (a 422 with field causes) pointed at and that still stand: the section
+ * navigator puts a dot on each section holding one. An edit takes a field out.
+ */
+export const RefusedFieldsContext = createContext<FieldPath[]>([])
+
+/**
  * The open panels of an "Advanced" disclosure, opened by a failed submit. Its fields stay mounted
  * while it is collapsed, so they can fail validation while the person sees nothing wrong.
  */

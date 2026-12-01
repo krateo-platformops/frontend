@@ -19,6 +19,7 @@ import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
+import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
@@ -27,6 +28,7 @@ import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { buildConfirmModalProps, confirmWithTimeout } from './confirmModalProps'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
+import { handedToForm, type RefusalCause } from './refusalCauses'
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
@@ -61,36 +63,8 @@ interface EventData {
  */
 export const POST_WRITE_REVALIDATE_DELAYS_MS = [800, 2200]
 
-/**
- * fetch with an abort-based timeout so an action request can't hang forever
- * (no native fetch timeout). Aborts after `ms` with a `TimeoutError` reason, which
- * fetch rejects with and which propagates to the caller's catch. The timer is always
- * cleared, including when fetch rejects.
- *
- * WHY A `TimeoutError` AND NOT THE DEFAULT `AbortError`: browser telemetry drops an
- * ABORTED request (the page withdrew it) but exports a timed-out one as a failure
- * (otel/spanContract.ts `wasAborted`). A bare `abort()` would make a 30s write timeout
- * indistinguishable from a cancellation, and it would vanish from the error rate.
- * `AbortSignal.timeout()` rejects with the same name.
- */
-export const fetchWithTimeout = async (input: string, init: RequestInit, ms = 30000): Promise<Response> => {
-  const controller = new AbortController()
-  const timer = setTimeout(() => { controller.abort(new DOMException('The request timed out', 'TimeoutError')) }, ms)
-  try {
-    return await fetch(input, { ...init, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-/**
- * Parse an action response body that may be empty. A successful DELETE (or any
- * 204) carries no body, so res.json() would throw on empty input; treat an
- * empty/whitespace body as {} (a valid, all-optional RestApiResponse).
- */
-export const parseJsonResponse = (text: string): RestApiResponse => {
-  return text.trim() ? (JSON.parse(text) as RestApiResponse) : {}
-}
+// fetchWithTimeout and parseJsonResponse moved to ./actionFetch (max-lines); re-exported for their importers.
+export { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 
 // buildPayload moved to ./buildPayload (max-lines); re-exported for its existing importers.
 export { buildPayload, buildPayloadDetailed, templateJqInput } from './buildPayload'
@@ -128,6 +102,13 @@ export interface ActionRuntime {
    * user can leave open for five minutes would dominate every p95 it entered.
    */
   interaction?: FormSubmitInteraction
+  /**
+   * Set only by the Form widget: handed the causes of a write refused with a 422 Invalid that carries
+   * `details.causes`, it answers whether it took the refusal over (showing it on its fields). When it
+   * does, the refusal is not also toasted; when it does not, or when this is absent, or when the
+   * refusal is anything else, the single error notification is today's, unchanged.
+   */
+  onRefused?: (causes: RefusalCause[]) => boolean
 }
 
 /**
@@ -536,6 +517,13 @@ const runRest = async (
   provenance?.settle({ message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status })
 
   if (!res.ok) {
+    // A 422 Invalid with field causes is the form's to show on its fields (Form.tsx onRefused).
+    if (handedToForm(res.status, jsonResponse, runtime.onRefused, scrub)) {
+      ctx.message.destroy()
+      held.span?.failed('the write was refused')
+
+      return
+    }
     let description = scrub(jsonResponse.message)
     if (errorMessage) {
       description = errorMessage.startsWith('${')
@@ -857,13 +845,15 @@ export const useHandleAction = () => {
     // X5 — the SLO interaction this dispatch is. Only the Form passes it ('form.submit'); the
     // ROUTE is resolved here rather than by the caller, because the templated route comes from the
     // router's table and a widget has no business matching URLs.
-    interaction?: 'form.submit'
+    interaction?: 'form.submit',
+    // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
+    onRefused?: (causes: RefusalCause[]) => boolean
   ) => {
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.
     const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
-    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, origin, resourcesRefs, secretPaths, widget }, buildCtx())
+    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onRefused, origin, resourcesRefs, secretPaths, widget }, buildCtx())
   }
 
   /**

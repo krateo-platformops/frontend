@@ -378,6 +378,38 @@
   border-left-color: var(--primary-color);
 }
 
+/* The error dot on a section of the navigator; on the phone the entries are chips and it rides on the chip. */
+.secDot {
+  background: var(--error-color);
+  border-radius: 50%;
+  display: inline-block;
+  height: 8px;
+  margin-left: var(--spacing-xs);
+  vertical-align: middle;
+  width: 8px;
+}
+
+/* The summary of a refused save, above the form. */
+.refusal {
+  margin-bottom: var(--spacing-md);
+}
+
+.refusalList {
+  list-style: none;
+  margin: var(--spacing-xxs) 0 0;
+  padding: 0;
+}
+
+.refusalPath {
+  color: var(--gray-color);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--krateo-text-caption);
+}
+
+.refusalAlso {
+  color: var(--gray-color);
+}
+
 /* The 6px label gap comes from the theme (`buildComponents` Form.verticalLabelPadding, T2). A
    `padding-bottom` here never applied: antd's vertical-label rule is more specific and won, so the
    labels rendered at antd's 4px until the value moved into the theme. */
@@ -644,6 +676,13 @@
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
+}
+
+/* A field the apiserver refused (a 422 with field causes): antd's error state on the control, and the
+   rail in the error colour, never the focus colour, whether or not the field has focus. */
+.field:global(.ant-form-item-has-error),
+.field:global(.ant-form-item-has-error):focus-within {
+  border-left-color: var(--error-color);
 }
 
 /* The last field's own margin and the form's column gap would put 32px over the button, where the
