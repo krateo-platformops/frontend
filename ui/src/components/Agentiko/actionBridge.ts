@@ -54,6 +54,7 @@ import { applyPreviewPageV2, discardPreviewSandbox, ownAppliedPreview } from './
 import { createPreviewPageSession } from './previewSandbox'
 import type { AgentikoActionChip } from './types'
 import { DRAFT_VERB_REGISTRY, READONLY_VERB_REGISTRY } from './verbRegistry'
+import { chipReason } from './legacyChips'
 
 const MUTATING_VERBS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -572,16 +573,17 @@ export const refused = (verb: string, reason?: string): AgentikoActionChip => ({
     ? `${verb} — this portal did not run it (${reason})`
     : `${verb} — this portal did not run it`,
   readOnly: true,
+  ...(chipReason(reason) ? { reason: chipReason(reason) } : {}),
   refused: true,
   verb,
 })
 
 /**
- * True for the chip of a verb the portal refused (`refused` here, `refuse` in controllerVerbs.ts).
- * The label prefix still counts for a chip restored from a conversation saved before the field.
+ * True for the chip of a verb the portal refused (`refused` here, `refuse` in controllerVerbs.ts, `refusal`
+ * in chartVerbs.ts). A chip saved before the field is given it when its conversation is read back
+ * (legacyChips.ts), so nothing here reads the label.
  */
-export const isRefusedChip = (chip: AgentikoActionChip): boolean =>
-  chip.refused === true || chip.label.startsWith(`${chip.verb} — this portal did not run it`)
+export const isRefusedChip = (chip: AgentikoActionChip): boolean => chip.refused === true
 
 /** The chip for a trailing preview skipped because an edit before it was refused — the draft is not what the reply meant. */
 export const previewSkippedChip = (refusedEdit: string): AgentikoActionChip =>

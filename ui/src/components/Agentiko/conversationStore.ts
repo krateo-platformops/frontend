@@ -53,6 +53,7 @@ import {
   type ThreadSummary,
 } from './sessionHistoryStore'
 import type { AgentikoMessage, PageContextEnvelope } from './types'
+import { restoreChips } from './legacyChips'
 
 /** A fresh frontend-owned session id (mirrors the provider's previous `newSessionId`). */
 const newSessionId = (): string => `s_${randomId()}`
@@ -166,10 +167,16 @@ export interface ConversationStore {
  * load (the provider's abort handle and frame buffers are per-mount), so such a bubble is a turn that
  * stopped, and leaving the flag on is what made a dead turn look alive in the rail forever.
  */
-export const settleRestoredMessages = (messages: AgentikoMessage[]): AgentikoMessage[] =>
-  (messages.some((message) => message.streaming)
+export const settleRestoredMessages = (messages: AgentikoMessage[]): AgentikoMessage[] => {
+  const settled = messages.some((message) => message.streaming)
     ? messages.map((message) => (message.streaming ? { ...message, streaming: false } : message))
-    : messages)
+    : messages
+  // A refusal chip saved before it said so in a field is given the field here, once (legacyChips.ts).
+  return settled.map((message) => {
+    const actions = restoreChips(message.actions)
+    return actions === message.actions ? message : { ...message, actions }
+  })
+}
 
 /**
  * Create a conversation store. Snapshots are immutable and their reference is stable

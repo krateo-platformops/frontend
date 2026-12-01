@@ -77,6 +77,7 @@ import { emitFilesBatch } from './previewFilesBatch'
 import { lockedFor, publishedLocks } from './publishedLocks'
 import type { AgentikoActionChip } from './types'
 import { registerDraftVerb, type VerbDeps, type VerbSpec } from './verbRegistry'
+import { chipReason } from './legacyChips'
 
 export const CONTROLLER_VERBS = new Set([
   'controllerStart',
@@ -106,7 +107,7 @@ const chip = (verb: string, label: string): AgentikoActionChip => ({ label, read
 /** A refusal: the chip the person reads, and the composeRefusals note the model reads next turn. */
 const refuse = (verb: string, tried: string, reason: string): AgentikoActionChip => {
   recordChartOutcome(tried, reason)
-  return { ...chip(verb, `${verb} — this portal did not run it (${reason})`), refused: true }
+  return { ...chip(verb, `${verb} — this portal did not run it (${reason})`), ...(chipReason(reason) ? { reason: chipReason(reason) } : {}), refused: true }
 }
 
 /** A verb that changed the draft: every held refusal was computed against the draft as it was. */

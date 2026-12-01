@@ -26,6 +26,8 @@ export type GateVerdict = { allowed: true } | { allowed: false; reason: string }
 /** The compiled publish set, or the first denial reason (nothing dispatched). */
 export interface PublishCompileResult {
   denial: string | null
+  /** The person said no at the destination step: a refusal of the PERSON, nothing for the agent to correct. */
+  cancelled?: true
   ops: ApplyResourceSetOp[] | null
   /** SCM-agnostic claim publishes only: the LocalResources to watch post-apply (set by buildClaimPublish). */
   claim?: PublishStatusClaim

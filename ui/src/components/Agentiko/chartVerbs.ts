@@ -37,6 +37,7 @@ import { recordChartOutcome } from './composeRequest'
 import { type DraftChangedDetail, onDraftChanged, requestDraftReplay } from './previewDraftChanged'
 import { emitFilesBatch } from './previewFilesBatch'
 import type { AgentikoActionChip } from './types'
+import { chipReason } from './legacyChips'
 
 export const CHART_VERBS = new Set(['chartPut', 'chartDelete', 'chartLink'])
 
@@ -62,7 +63,7 @@ const WROTE = new WeakSet<AgentikoActionChip>()
 
 const chip = (verb: string, label: string): AgentikoActionChip => ({ label, readOnly: true, verb })
 const refusal = (verb: string, reason: string): AgentikoActionChip => {
-  const refused = chip(verb, `${verb} — this portal did not run it (${reason})`)
+  const refused: AgentikoActionChip = { ...chip(verb, `${verb} — this portal did not run it (${reason})`), ...(chipReason(reason) ? { reason: chipReason(reason) } : {}), refused: true }
   REFUSED.set(refused, reason)
   return refused
 }

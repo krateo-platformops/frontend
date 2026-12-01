@@ -158,6 +158,8 @@ export interface AgentikoActionChip {
    * instead of the applied check without reading the label's prose.
    */
   refused?: boolean
+  /** Why it was declined, from the same helpers (the parenthesis of the sentence, without its full stop). */
+  reason?: string
 }
 
 // ────────────────────────────────────────────────────────────────────────────

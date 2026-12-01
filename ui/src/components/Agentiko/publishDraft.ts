@@ -173,8 +173,8 @@ export const publisherOfVerb = (verb: string): PublishBuilder | null => {
   return declared && runsPublisher(declared) ? declared : null
 }
 
-const denied = (denial: string, held?: BlueprintDraftHeld | null): PublishDraftOutcome =>
-  ({ compiled: { denial, ops: null }, deepLink: null, ...(held !== undefined ? { held } : {}) })
+const denied = (denial: string, held?: BlueprintDraftHeld | null, cancelled = false): PublishDraftOutcome =>
+  ({ compiled: { ...(cancelled ? { cancelled: true as const } : {}), denial, ops: null }, deepLink: null, ...(held !== undefined ? { held } : {}) })
 
 /**
  * FE-BP6/BP7 — frontend-constructs-ops (blueprint + its near-identical PAGE variant, unified).
@@ -258,7 +258,7 @@ export const runDraftPublish = async (
   const dest = await askPublishDestination(proposal, publisher.formKind, destRepo, bt.owner, slug ? { seeded: sourceUrl !== null, slug } : undefined, deps.initiator ?? 'autopilot')
 
   if (!dest) {
-    return denied('publish cancelled — destination not confirmed', held)
+    return denied('publish cancelled — destination not confirmed', held, true)
   }
   if (!held || !slug || !identity) {
     return denied(`denied — no previewed ${kind.nouns.previewed} to publish (draft + preview a ${kind.nouns.previewFirst} first)`, held)

@@ -389,7 +389,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         )
         // A refusal reaches the model the way a draft verb's does — a chip never leaves the browser.
         // Not a cancel: that is the person's answer, and nothing for the agent to correct.
-        if (compiled.denial !== null && !compiled.denial.startsWith('publish cancelled')) {
+        if (compiled.denial !== null && compiled.cancelled !== true) {
           recordChartOutcome(`publish with ${proposal.verb}`, compiled.denial)
         }
         await pushPublishOutcome(compiled, proposal.label, deepLink, heldAtPublish ?? null)

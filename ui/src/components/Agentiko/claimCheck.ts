@@ -409,19 +409,15 @@ export const chipOutcome = (chip: AgentikoActionChip): ActionOutcome => {
   if (chip.previewFailed || /^preview apply failed\b/i.test(chip.label) || /\(render failed\)$/.test(chip.label)) {
     return 'failed'
   }
-  if (/ — this portal did not run it\b/.test(chip.label)
-    || /^preview (?:blocked|denied|unavailable)\b/i.test(chip.label)
+  if (/^preview (?:blocked|denied|unavailable)\b/i.test(chip.label)
     || /\(draft rejected\)$/.test(chip.label)) {
     return 'refused'
   }
   return 'applied'
 }
 
-/** A refusal chip's reason — the parenthesis of "<verb> — this portal did not run it (<reason>)". */
-export const refusalReason = (chip: AgentikoActionChip): string | undefined => {
-  const reason = / — this portal did not run it \(([\s\S]+)\)$/.exec(chip.label)?.[1]?.trim().replace(/[.\s]+$/, '')
-  return reason || undefined
-}
+/** A refusal chip's reason — carried on the chip (legacyChips.ts gives one to a chip saved before the field). */
+export const refusalReason = (chip: AgentikoActionChip): string | undefined => chip.reason
 
 /**
  * What a proposal tried, in the words a reply would use — so a refused claim's notice can say which
