@@ -53,6 +53,12 @@ const CONVERTED_CALLS = 'askedOnCreateNotes|exclusionCandidates|pathParamsOutsid
 const CONVERTED_FIELDS = 'conflicts|unmapped|identifierCandidates|statusFieldCandidates|fieldMappingSuggestions|overrideErrors|paramAliases|unconfirmed'
 const RAW_READ = new RegExp(String.raw`expect\(\s*(?:(?:${CONVERTED_CALLS})\(.*\)|[\w.\[\]?!]*\.(?:${CONVERTED_FIELDS}))\s*\)\.(?:toEqual|toBe|toStrictEqual|toMatchObject)\((?!\[\]\))`)
 
+/** Converted by stage 4 (start validation, spec reading, spec problem). A second pattern, so the first stays as it was. */
+const MORE_CALLS = 'apiGroupProblem|baseUrlProblem|readSpecUrl|serverRewriteDiagnostic'
+const MORE_FIELDS = 'specProblem|unreadable'
+const RAW_READ_MORE = new RegExp(String.raw`expect\(\s*(?:(?:${MORE_CALLS})\(.*\)|[\w.\[\]?!]*\.(?:${MORE_FIELDS}))\s*\)\.(?:toEqual|toBe|toStrictEqual|toMatchObject|toMatch)\((?!\[\]\))`)
+const readsRaw = (line: string): boolean => RAW_READ.test(line) || RAW_READ_MORE.test(line)
+
 const tests = (dir: string): string[] => readdirSync(dir).flatMap((entry) => {
   const path = join(dir, entry)
   if (statSync(path).isDirectory()) { return entry === 'node_modules' ? [] : tests(path) }
@@ -69,7 +75,7 @@ describe('a test reads a diagnostic through englishOf', () => {
 
   it.each(tests(SRC).filter((path) => !path.endsWith('diagnosticTextGuard.test.ts')).map((path) => [path.slice(SRC.length + 1), path]))('%s', (_name, path) => {
     const found = readFileSync(path, 'utf8').split('\n').map((line, index) => ({ index: index + 1, line }))
-      .filter(({ line }) => RAW_READ.test(line))
+      .filter(({ line }) => readsRaw(line))
     expect(found).toEqual([])
   })
 })

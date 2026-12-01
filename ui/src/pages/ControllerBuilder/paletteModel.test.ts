@@ -6,12 +6,13 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { renderEnglish } from './diagnostic'
 import { parseOas, type OasOperation } from './oasImport'
 import { buildControllerPalette, operationsInGroup } from './paletteModel'
 
 const petstoreOperations = (): OasOperation[] => {
   const result = parseOas(readFileSync(join(__dirname, '__fixtures__', 'petstore-v3.openapi.json'), 'utf8'))
-  if (!result.ok) { throw new Error(result.error) }
+  if (!result.ok) { throw new Error(renderEnglish(result.error)) }
   return result.documents[0].operations
 }
 

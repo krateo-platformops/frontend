@@ -34,6 +34,12 @@ export const urlCredentialProblem = (raw: string): string | null => {
   return found ? renderEnglish(found) : null
 }
 
+/** A URL as a PARAM of a diagnostic: itself, or the stand-in diagnostic when it carries a credential. */
+export const shownUrlParam = (raw: unknown): string | Diagnostic => {
+  const text = String(raw)
+  return urlCredentialDiagnostic(text) ? diag('url.hidden') : text
+}
+
 /** A URL as a sentence may show it: itself, or a stand-in when it carries a credential. */
 export const shownUrl = (raw: unknown): string => {
   const text = String(raw)

@@ -16,6 +16,7 @@ import styles from '../BlueprintBuilder/BlueprintBuilder.module.css'
 
 import own from './ControllerBuilder.module.css'
 import type { ControllerModel } from './controllerChart'
+import { renderDiagnostic } from './diagnostic'
 import { buildControllerPalette } from './paletteModel'
 import type { ControllerRefusal } from './useControllerWorkbench'
 
@@ -53,7 +54,7 @@ export const ControllerPalette = ({ model, onDismissRefusal, onPlace, refusal }:
           suffix={filtering && palette.groups.length ? <span className={styles.paletteMatches}>{t('app.blueprint.palette.groups-match', { count: palette.groups.length })}</span> : undefined}
           value={filter}
         />
-        {model.specProblem ? <p className={styles.paletteNote}>{model.specProblem}</p> : null}
+        {model.specProblem ? <p className={styles.paletteNote}>{renderDiagnostic(model.specProblem)}</p> : null}
         {palette.nothingMatches ? <p className={styles.fieldText}>{t('app.blueprint.palette.nothing-matches', { filter: palette.filter })}</p> : null}
         <div className={styles.paletteSection}>
           <div className={styles.paletteSectionHead}>

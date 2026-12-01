@@ -86,7 +86,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
   /** One batch for a plan; the refusal said where the gesture was made. Returns whether it landed. */
   const write = useCallback((plan: ControllerPlan, where: ControllerRefusal['where'], key: string): boolean => {
     if (!plan.ok) {
-      setRefusal({ key, reason: plan.reason, where })
+      setRefusal({ key, reason: renderDiagnostic(plan.reason), where })
       return false
     }
     const outcome = emitFilesBatch({

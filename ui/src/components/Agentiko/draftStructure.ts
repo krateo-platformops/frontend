@@ -283,7 +283,7 @@ export const summarizeController = (held: BlueprintDraftHeld | null, state: Held
     name: model.name,
     preview,
     ...(groupNames.length > MAX_GROUPS ? { groupsTruncated: true as const } : {}),
-    ...(model.specProblem ? { documentProblem: model.specProblem } : {}),
+    ...(model.specProblem ? { documentProblem: renderEnglish(model.specProblem) } : {}),
     ...(problems.length ? { problems: problems.slice(0, MAX_PROBLEMS) } : {}),
     ...(problems.length > MAX_PROBLEMS ? { problemsTruncated: true as const } : {}),
   }

@@ -58,6 +58,7 @@ import {
   readController,
 } from '../../pages/ControllerBuilder/controllerChart'
 import { readSpec, readSpecUrl, serverRewriteSentence, startController, type StartControllerInput } from '../../pages/ControllerBuilder/controllerStart'
+import { renderEnglish } from '../../pages/ControllerBuilder/diagnostic'
 import { type RestAction, VERB_ORDER } from '../../pages/ControllerBuilder/operationMapping'
 
 import type { PortalActionProposal } from './actionBridge'
@@ -176,7 +177,7 @@ const kindNamed = (model: ControllerModel, raw: unknown): ControllerKind | strin
 /** Write a plan as one files batch of the controller draft — the builder's own write. */
 const writePlan = (verb: string, tried: string, plan: ControllerPlan, label: string): AgentikoActionChip => {
   if (!plan.ok) {
-    return refuse(verb, tried, plan.reason)
+    return refuse(verb, tried, renderEnglish(plan.reason))
   }
   const outcome = emitFilesBatch({
     kind: 'controller',
@@ -250,7 +251,7 @@ const readSource = async (proposal: PortalActionProposal, deps: Pick<VerbDeps, '
       return { problem: 'specUrl must be an absolute http(s) URL' }
     }
     const read = await readSpecUrl(url)
-    return 'text' in read ? { from: url, text: read.text } : { problem: read.problem }
+    return 'text' in read ? { from: url, text: read.text } : { problem: renderEnglish(read.problem) }
   }
   return { from: 'the document given', text }
 }
@@ -277,7 +278,7 @@ const startVerb = async (proposal: PortalActionProposal, deps: Pick<VerbDeps, 'r
   const reading = readSpec(input.spec, input.baseUrl)
   const started = startController(input, reading)
   if (!started.ok) {
-    return refuse(verb, tried, started.problems.map((problem) => `${problem.field}: ${problem.message}`).join(' '))
+    return refuse(verb, tried, started.problems.map((problem) => `${problem.field}: ${renderEnglish(problem.message)}`).join(' '))
   }
   const answer = await requestStart(started.files)
   if (answer.outcome === 'refused') {

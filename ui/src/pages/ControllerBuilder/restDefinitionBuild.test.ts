@@ -24,7 +24,7 @@ import {
 const fixture = (file: string): string => readFileSync(join(__dirname, '__fixtures__', file), 'utf8')
 const load = (file: string): OasImport => {
   const result = parseOas(fixture(file))
-  if (!result.ok) { throw new Error(result.error) }
+  if (!result.ok) { throw new Error(renderEnglish(result.error)) }
   return result.documents[0]
 }
 const LIVE_LABEL = JSON.parse(fixture('github-kog-label.restdefinition.json')) as Record<string, unknown>

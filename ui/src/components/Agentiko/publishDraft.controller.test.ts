@@ -22,6 +22,7 @@ vi.mock('./builderClaimPublish', () => ({
 
 import { oasConfigMapPath, planPlaceGroup, planSetVerb, restDefinitionPath, type ControllerPlan } from '../../pages/ControllerBuilder/controllerChart'
 import { startController } from '../../pages/ControllerBuilder/controllerStart'
+import { renderEnglish } from '../../pages/ControllerBuilder/diagnostic'
 
 import { createBlueprintDraftStore } from './blueprintDraftStore'
 import { buildClaimPublish } from './builderClaimPublish'
@@ -44,7 +45,7 @@ const targets = (over: Partial<BuilderTargets> = {}): BuilderTargets => ({
 })
 
 const apply = (files: Record<string, string>, plan: ControllerPlan): Record<string, string> => {
-  if (!plan.ok) { throw new Error(plan.reason) }
+  if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
   return { ...files, ...(plan.add ?? {}), ...(plan.edit ?? {}) }
 }
 

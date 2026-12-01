@@ -444,7 +444,7 @@ export const KindInspector = (props: InspectorProps) => {
               <li data-scheme={scheme.name} key={scheme.name}>
                 <span className={styles.mono}>{scheme.name}</span>
                 {t('app.controller.kind.auth.scheme-type', { type: scheme.type })}
-                {scheme.supported ? t('app.controller.kind.auth.used', { authKey: scheme.authKey, kind: kind.kind }) : t('app.controller.kind.auth.skipped', { reason: scheme.reason })}
+                {scheme.supported ? t('app.controller.kind.auth.used', { authKey: scheme.authKey, kind: kind.kind }) : t('app.controller.kind.auth.skipped', { reason: scheme.reason ? renderDiagnostic(scheme.reason) : '' })}
               </li>
             ))}
           </ul>
