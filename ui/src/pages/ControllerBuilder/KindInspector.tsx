@@ -24,7 +24,7 @@
 import { Alert, Button, Checkbox, Collapse, Popconfirm, Radio, Select, Space } from 'antd'
 
 import { dismissButtonProps } from '../../components/DismissButton'
-import { countNoun } from '../../utils/utils'
+import { t, useTranslation } from '../../i18n'
 import styles from '../BlueprintBuilder/BlueprintBuilder.module.css'
 
 import own from './ControllerBuilder.module.css'
@@ -58,8 +58,6 @@ import type { ControllerRefusal } from './useControllerWorkbench'
 
 const OMIT = '__omit__'
 
-const LOCKED = 'Locked once published'
-
 export type FieldList = 'identifiers' | 'additionalStatusFields' | 'excludedSpecFields'
 
 interface InspectorProps {
@@ -88,18 +86,21 @@ const stringList = (value: unknown): string[] => (Array.isArray(value) ? value.f
 /** The candidates, then anything held that is not one — a hand edit is shown, never dropped. */
 const withHeld = (candidates: readonly FieldCandidate[], held: readonly string[]): FieldCandidate[] => [
   ...candidates,
-  ...held.filter((field) => !candidates.some((candidate) => candidate.field === field)).map((field) => ({ field, reason: 'set in the file' })),
+  ...held.filter((field) => !candidates.some((candidate) => candidate.field === field)).map((field) => ({ field, reason: t('app.controller.kind.set-in-file') })),
 ]
 
-const Section = ({ children, locked, title }: { children: React.ReactNode; locked?: boolean; title: string }) => (
-  <div className={styles.section}>
-    <span className={styles.eyebrow}>
-      {title}
-      {locked ? <span className={own.lockNote}>{`· ${LOCKED}`}</span> : null}
-    </span>
-    {children}
-  </div>
-)
+const Section = ({ children, locked, title }: { children: React.ReactNode; locked?: boolean; title: string }) => {
+  const { t } = useTranslation()
+  return (
+    <div className={styles.section}>
+      <span className={styles.eyebrow}>
+        {title}
+        {locked ? <span className={own.lockNote}>{t('app.controller.kind.locked-note')}</span> : null}
+      </span>
+      {children}
+    </div>
+  )
+}
 
 /** `example.io/v1alpha1`, and the vendor's version when the document came with another. */
 const servedAs = (model: ControllerModel): string => {
@@ -112,6 +113,7 @@ const VerbRow = ({ action, kind, onSetVerb, operations }: {
   onSetVerb: InspectorProps['onSetVerb']
   operations: OasOperation[]
 }) => {
+  const { t } = useTranslation()
   const held = heldVerb(kind.restDefinition, action)
   const conflict = kind.conflicts.find((entry) => entry.action === action)
   const inferred = kind.inference?.verbs[action]
@@ -127,37 +129,37 @@ const VerbRow = ({ action, kind, onSetVerb, operations }: {
   const selectedWhenUnheld = omitted ? OMIT : undefined
   let status = '—'
   if (conflict) {
-    status = 'conflict — choose'
+    status = t('app.controller.kind.verb.conflict')
   } else if (held) {
-    status = inferred && inferred.method === held.method && inferred.path === held.path ? 'inferred' : 'confirmed'
+    status = inferred && inferred.method === held.method && inferred.path === held.path ? t('app.controller.kind.verb.inferred') : t('app.controller.kind.verb.confirmed')
   } else if (omitted) {
-    status = 'left out'
+    status = t('app.controller.kind.verb.left-out')
   }
   return (
     <tr data-verb={action}>
       <td className={own.verbAction}>{action}</td>
       <td>
         {conflict ? (
-          <Radio.Group aria-label={`Which operation is ${action}`} onChange={(event) => choose(String(event.target.value))} value={null}>
+          <Radio.Group aria-label={t('app.controller.kind.verb.which', { action })} onChange={(event) => choose(String(event.target.value))} value={null}>
             <span className={own.choices}>
               {conflict.candidates.map((candidate) => (
                 <Radio key={`${candidate.method} ${candidate.path}`} value={`${candidate.method} ${candidate.path}`}>
                   <span className={styles.mono}>{`${candidate.method} ${candidate.path}`}</span>
                 </Radio>
               ))}
-              <Radio value={OMIT}>{`Leave ${action} out`}</Radio>
+              <Radio value={OMIT}>{t('app.controller.kind.verb.leave-out', { action })}</Radio>
             </span>
           </Radio.Group>
         ) : (
           <Select
-            aria-label={`Operation for ${action}`}
+            aria-label={t('app.controller.kind.verb.operation-for', { action })}
             className={styles.mono}
             onChange={choose}
             options={[
               ...operations.map((operation) => ({ label: operation.key, value: operation.key })),
-              { label: `Leave ${action} out`, value: OMIT },
+              { label: t('app.controller.kind.verb.leave-out', { action }), value: OMIT },
             ]}
-            placeholder='not mapped'
+            placeholder={t('app.controller.kind.verb.not-mapped')}
             popupMatchSelectWidth={false}
             size='small'
             value={held ? `${held.method} ${held.path}` : selectedWhenUnheld}
@@ -171,9 +173,10 @@ const VerbRow = ({ action, kind, onSetVerb, operations }: {
 
 /** Each path parameter a held verb binds to a CR field: where it is read from, and — when ambiguous — the confirm. */
 const PathIds = ({ kind, onBindPathParam }: { kind: ControllerKind; onBindPathParam: InspectorProps['onBindPathParam'] }) => {
+  const { t } = useTranslation()
   const bindings = pathIdBindings(kind)
   if (!bindings.length) {
-    return <p className={styles.fieldText}>No verb reads a path parameter from the resource: each one is a spec field of the same name.</p>
+    return <p className={styles.fieldText}>{t('app.controller.kind.path-ids.none')}</p>
   }
   return (
     <div className={own.checkList}>
@@ -182,7 +185,7 @@ const PathIds = ({ kind, onBindPathParam }: { kind: ControllerKind; onBindPathPa
           <Space wrap>
             <span className={styles.mono}>{`{${binding.param}} →`}</span>
             <Select
-              aria-label={`Where {${binding.param}} is read from`}
+              aria-label={t('app.controller.kind.path-ids.where', { param: binding.param })}
               className={styles.mono}
               onChange={(value: string) => onBindPathParam(binding.param, value)}
               options={binding.choices.map((choice) => ({ label: choice, value: choice }))}
@@ -190,9 +193,9 @@ const PathIds = ({ kind, onBindPathParam }: { kind: ControllerKind; onBindPathPa
               size='small'
               value={binding.field}
             />
-            {binding.confirm ? <Button onClick={() => onBindPathParam(binding.param, binding.field)} size='small' type='primary'>Confirm</Button> : null}
+            {binding.confirm ? <Button onClick={() => onBindPathParam(binding.param, binding.field)} size='small' type='primary'>{t('app.controller.kind.path-ids.confirm')}</Button> : null}
           </Space>
-          <span className={own.reason}>{binding.confirm ?? `${binding.reason} — ${binding.actions.join(', ')}`}</span>
+          <span className={own.reason}>{binding.confirm ?? t('app.controller.kind.path-ids.reason', { actions: binding.actions.join(', '), reason: binding.reason })}</span>
         </div>
       ))}
     </div>
@@ -201,22 +204,23 @@ const PathIds = ({ kind, onBindPathParam }: { kind: ControllerKind; onBindPathPa
 
 /** The findby's envelope: two or more arrays and oasgen refuses to guess — the person names the collection. */
 const FindbyItems = ({ kind, model, onSetItemsPath }: { kind: ControllerKind; model: ControllerModel; onSetItemsPath: InspectorProps['onSetItemsPath'] }) => {
+  const { t } = useTranslation()
   const findby = heldVerb(kind.restDefinition, 'findby')
   const doc = model.spec?.oas.doc
   const arrays = findby && doc ? envelopeArrays(doc, successResponseSchema(doc, findby.method, findby.path)) : []
   const held = heldItemsPath(kind.restDefinition)
   if (arrays.length < 2 && !held) { return null }
   return (
-    <Section title='Findby items'>
+    <Section title={t('app.controller.kind.findby.title')}>
       <span className={own.reason}>
-        {`The findby response is an envelope with ${countNoun(arrays.length, 'array')} (${arrays.join(', ')}). oasgen does not guess which holds the collection — name it.`}
+        {t('app.controller.kind.findby.envelope', { arrays: arrays.join(', '), count: arrays.length })}
       </span>
       <Select
-        aria-label='itemsPath'
+        aria-label={t('app.controller.kind.findby.aria')}
         className={styles.mono}
         onChange={(value: string) => onSetItemsPath(value || null)}
-        options={[...arrays.map((name) => ({ label: `.${name}`, value: `.${name}` })), { label: 'Not set', value: '' }]}
-        placeholder='choose the collection'
+        options={[...arrays.map((name) => ({ label: `.${name}`, value: `.${name}` })), { label: t('app.controller.kind.not-set'), value: '' }]}
+        placeholder={t('app.controller.kind.findby.choose')}
         popupMatchSelectWidth={false}
         size='small'
         value={held ?? undefined}
@@ -226,10 +230,11 @@ const FindbyItems = ({ kind, model, onSetItemsPath }: { kind: ControllerKind; mo
 }
 
 const Advanced = ({ kind, model }: { kind: ControllerKind; model: ControllerModel }) => {
+  const { t } = useTranslation()
   const resource = resourceOf(kind)
   const verbs = Array.isArray(resource.verbsDescription) ? (resource.verbsDescription as Record<string, unknown>[]) : []
   const findby = verbs.find((verb) => verb.action === 'findby')
-  const lines = (entries: string[]) => (entries.length ? <ul className={styles.plainList}>{entries.map((line) => <li key={line}>{line}</li>)}</ul> : <p className={styles.fieldText}>Not set.</p>)
+  const lines = (entries: string[]) => (entries.length ? <ul className={styles.plainList}>{entries.map((line) => <li key={line}>{line}</li>)}</ul> : <p className={styles.fieldText}>{t('app.controller.kind.advanced.not-set')}</p>)
   const bodyFields = (action: RestAction): string[] => {
     const verb = heldVerb(kind.restDefinition, action)
     const doc = model.spec?.oas.doc
@@ -241,24 +246,24 @@ const Advanced = ({ kind, model }: { kind: ControllerKind; model: ControllerMode
       items={[
         {
           children: lines(findby ? [
-            `identifiersMatchPolicy: ${typeof findby.identifiersMatchPolicy === 'string' ? findby.identifiersMatchPolicy : 'not set (AND)'}`,
-            `itemsPath: ${typeof findby.itemsPath === 'string' ? findby.itemsPath : 'not set'}`,
-            `pagination: ${findby.pagination ? JSON.stringify(findby.pagination) : 'not set'}`,
+            t('app.controller.kind.advanced.match-policy', { value: typeof findby.identifiersMatchPolicy === 'string' ? findby.identifiersMatchPolicy : t('app.controller.kind.advanced.not-set-and') }),
+            t('app.controller.kind.advanced.items-path', { value: typeof findby.itemsPath === 'string' ? findby.itemsPath : t('app.controller.kind.advanced.not-set-short') }),
+            t('app.controller.kind.advanced.pagination', { value: findby.pagination ? JSON.stringify(findby.pagination) : t('app.controller.kind.advanced.not-set-short') }),
           ] : []),
           key: 'findby',
-          label: 'Findby and pagination',
+          label: t('app.controller.kind.advanced.findby'),
         },
         {
           children: lines(verbs.flatMap((verb) => (Array.isArray(verb.fieldMapping)
             ? (verb.fieldMapping as Record<string, unknown>[]).map((entry) => `${String(verb.action)}: ${Object.entries(entry).map(([key, value]) => `${key}=${typeof value === 'string' ? value : JSON.stringify(value)}`).join(', ')}`)
             : []))),
           key: 'fieldMapping',
-          label: 'Field mapping',
+          label: t('app.controller.kind.advanced.field-mapping'),
         },
         {
           children: lines(verbs.filter((verb) => verb.async).map((verb) => `${String(verb.action)}: ${JSON.stringify(verb.async)}`)),
           key: 'async',
-          label: 'Async',
+          label: t('app.controller.kind.advanced.async'),
         },
         {
           children: lines((['create', 'update'] as const).flatMap((action) => {
@@ -266,7 +271,7 @@ const Advanced = ({ kind, model }: { kind: ControllerKind; model: ControllerMode
             return fields.length ? [`${action}: ${fields.join(', ')}`] : []
           })),
           key: 'spec',
-          label: 'Spec per verb',
+          label: t('app.controller.kind.advanced.spec'),
         },
       ]}
       size='small'
@@ -278,17 +283,18 @@ const NO_CREDENTIALS = 'no security scheme in the spec is supported, so the gene
 
 export const KindInspector = (props: InspectorProps) => {
   const { kind, model, refusal } = props
+  const { t } = useTranslation()
   if (!kind) {
     const oas = model.spec?.oas
     return (
-      <section aria-label='Inspector' className={styles.pane} tabIndex={-1}>
-        <div className={styles.paneHead}><span className={styles.paneTitle}>Inspector</span></div>
+      <section aria-label={t('app.blueprint.inspector.title')} className={styles.pane} tabIndex={-1}>
+        <div className={styles.paneHead}><span className={styles.paneTitle}>{t('app.blueprint.inspector.title')}</span></div>
         <div className={styles.section}>
-          <p className={styles.fieldText}>Select a Kind on Resources to map its verbs, identifiers and auth.</p>
+          <p className={styles.fieldText}>{t('app.controller.kind.select')}</p>
           <div className={styles.derivedList}>
-            <div className={styles.derived}><span className={styles.derivedLabel}>Spec</span><span className={styles.derivedValue}>{oas ? `${oas.summary.title || 'untitled'} · OpenAPI ${oas.summary.version} · ${countNoun(oas.summary.operations, 'operation')}` : '—'}</span></div>
-            <div className={styles.derived}><span className={styles.derivedLabel}>Served as</span><span className={styles.derivedValue}>{model.group ? servedAs(model) : '—'}</span></div>
-            <div className={styles.derived}><span className={styles.derivedLabel}>Calls</span><span className={styles.derivedValue}>{model.baseUrl || '—'}</span></div>
+            <div className={styles.derived}><span className={styles.derivedLabel}>{t('app.controller.kind.spec')}</span><span className={styles.derivedValue}>{oas ? t('app.controller.kind.spec-line', { operations: oas.summary.operations, title: oas.summary.title || t('app.controller.kind.untitled'), version: oas.summary.version }) : '—'}</span></div>
+            <div className={styles.derived}><span className={styles.derivedLabel}>{t('app.controller.kind.served-as')}</span><span className={styles.derivedValue}>{model.group ? servedAs(model) : '—'}</span></div>
+            <div className={styles.derived}><span className={styles.derivedLabel}>{t('app.controller.kind.calls')}</span><span className={styles.derivedValue}>{model.baseUrl || '—'}</span></div>
           </div>
         </div>
       </section>
@@ -312,72 +318,73 @@ export const KindInspector = (props: InspectorProps) => {
   const unmapped = kind.inference?.unmapped ?? []
   const actions = unmapped.filter((entry) => entry.category === 'action')
   const others = unmapped.filter((entry) => entry.category !== 'action')
-  const statusFrom = mapping?.verbs.get || !mapping?.verbs.findby ? 'the GET response' : 'one findby item (there is no get)'
+  const fromGet = !!mapping?.verbs.get || !mapping?.verbs.findby
+  const statusFrom = fromGet ? t('app.controller.kind.from-get') : t('app.controller.kind.from-findby')
   const oas = model.spec?.oas
 
   return (
     <section aria-label='Inspector' className={styles.pane} tabIndex={-1}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>Inspector</span>
-        <Button onClick={props.onClear} size='small' type='link'>Clear</Button>
+        <span className={styles.paneTitle}>{t('app.blueprint.inspector.title')}</span>
+        <Button onClick={props.onClear} size='small' type='link'>{t('app.blueprint.node.clear')}</Button>
       </div>
       <div className={styles.section}>
         <span className={styles.eyebrow}>
           {`${model.group}/${model.servedVersion ? crdVersionName(model.servedVersion) : SERVED_VERSION} · ${pluralOf(kind.kind)}`}
-          <span className={own.lockNote}>{`· Kind, group and version: ${LOCKED.toLowerCase()}`}</span>
+          <span className={own.lockNote}>{t('app.controller.kind.identity-locked')}</span>
         </span>
         <span className={`${styles.fieldValue} ${styles.mono}`}>{kind.kind}</span>
         {publishedBeforePinning(model.servedVersion)
-          ? <span className={own.reason}>{`Served as ${servedAs(model)} — its manifests are written against that version, so it stays.`}</span>
+          ? <span className={own.reason}>{t('app.controller.kind.served-pinned', { served: servedAs(model) })}</span>
           : null}
         {!publishedBeforePinning(model.servedVersion) && model.sourceVersion
-          ? <span className={own.reason}>{`Served as ${SERVED_VERSION} whatever the vendor calls its release — the document says ${model.sourceVersion}.`}</span>
+          ? <span className={own.reason}>{t('app.controller.kind.served-fixed', { served: SERVED_VERSION, source: model.sourceVersion })}</span>
           : null}
         <Space wrap>
-          <Button onClick={() => props.onOpenFile(kind.path)} size='small'>Open file</Button>
-          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep it' okButtonProps={{ danger: true }} okText='Remove' onConfirm={props.onRemove} title={`Remove ${kind.kind}? Its RestDefinition leaves the chart.`}>
-            <Button danger size='small'>Remove Kind</Button>
+          <Button onClick={() => props.onOpenFile(kind.path)} size='small'>{t('app.controller.kind.open-file')}</Button>
+          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.blueprint.empty.keep')} okButtonProps={{ danger: true }} okText={t('app.blueprint.node.remove')} onConfirm={props.onRemove} title={t('app.controller.kind.remove-title', { kind: kind.kind })}>
+            <Button danger size='small'>{t('app.controller.kind.remove')}</Button>
           </Popconfirm>
         </Space>
       </div>
       {props.locked ? (
         <Alert
           showIcon
-          title={`${kind.kind} is published: its kind, group, served version, identifiers, configuration fields, status fields and excluded fields cannot change in place — a change to one is refused.`}
+          title={t('app.controller.kind.published', { kind: kind.kind })}
           type='info'
         />
       ) : null}
       {refusal ? <Alert closable onClose={props.onDismissRefusal} showIcon title={refusal.reason} type='error' /> : null}
       {errors.length ? (
-        <Alert description={<ul>{errors.map((line) => <li key={line}>{line}</li>)}</ul>} showIcon title={`${kind.kind} would be rejected — ${errors.length} ${errors.length === 1 ? 'problem' : 'problems'}`} type='error' />
+        <Alert description={<ul>{errors.map((line) => <li key={line}>{line}</li>)}</ul>} showIcon title={t('app.controller.kind.rejected', { count: errors.length, kind: kind.kind })} type='error' />
       ) : null}
-      {unsupported ? <Alert showIcon title='The generated Configuration has no credentials field' type='warning' /> : null}
-      {notices.length ? <Alert description={<ul>{notices.map((line) => <li key={line}>{line}</li>)}</ul>} showIcon title='Accepted, but it does not work the way it reads' type='warning' /> : null}
+      {unsupported ? <Alert showIcon title={t('app.controller.kind.no-credentials')} type='warning' /> : null}
+      {notices.length ? <Alert description={<ul>{notices.map((line) => <li key={line}>{line}</li>)}</ul>} showIcon title={t('app.controller.kind.accepted-but')} type='warning' /> : null}
 
-      <Section title='Verbs'>
+      <Section title={t('app.controller.kind.verbs')}>
         <table className={own.verbs}>
-          <thead><tr><th>Verb</th><th>Operation</th><th>From</th></tr></thead>
+          <thead><tr><th>{t('app.controller.kind.col-verb')}</th><th>{t('app.controller.kind.col-operation')}</th><th>{t('app.controller.kind.col-from')}</th></tr></thead>
           <tbody>
             {VERB_ORDER.map((action) => <VerbRow action={action} key={action} kind={kind} onSetVerb={props.onSetVerb} operations={operations} />)}
           </tbody>
         </table>
         {actions.length ? (
-          <p className={styles.note}>{`Not a verb — an action: ${actions.map((entry) => entry.key).join('; ')}. A sub-path of an item or of the collection is never a lifecycle verb.`}</p>
+          <p className={styles.note}>{t('app.controller.kind.not-verb-action', { keys: actions.map((entry) => entry.key).join('; ') })}</p>
         ) : null}
         {others.length ? (
-          <p className={styles.note}>{`Not a verb: ${others.map((entry) => `${entry.key} (${entry.reason})`).join('; ')}.`}</p>
+          <p className={styles.note}>{t('app.controller.kind.not-verb', { items: others.map((entry) => t('app.controller.kind.not-verb-item', { key: entry.key, reason: entry.reason })).join('; ') })}</p>
         ) : null}
       </Section>
 
-      <Section title='Path ids'>
-        <span className={own.reason}>Where each verb reads its id from — status when the create returns it, spec when the person chooses it.</span>
+      <Section title={t('app.controller.kind.path-ids.title')}>
+        <span className={own.reason}>{t('app.controller.kind.path-ids.intro')}</span>
         <PathIds kind={kind} onBindPathParam={props.onBindPathParam} />
       </Section>
 
       <FindbyItems kind={kind} model={model} onSetItemsPath={props.onSetItemsPath} />
 
-      <Section locked title='Identifiers'>
-        <span className={own.reason}>{`From ${statusFrom} — how the controller finds the resource it made.`}</span>
+      <Section locked title={t('app.controller.kind.identifiers.title')}>
+        <span className={own.reason}>{t('app.controller.kind.identifiers.from', { source: statusFrom })}</span>
         <div className={own.checkList}>
           {withHeld(mapping?.identifierCandidates ?? [], identifiers).map((candidate) => (
             <Checkbox checked={identifiers.includes(candidate.field)} key={candidate.field} onChange={() => props.onToggleField('identifiers', candidate.field)}>
@@ -388,7 +395,7 @@ export const KindInspector = (props: InspectorProps) => {
         </div>
       </Section>
 
-      <Section locked title='Status fields'>
+      <Section locked title={t('app.controller.kind.status.title')}>
         <div className={own.checkList}>
           {withHeld(mapping?.statusFieldCandidates ?? [], statusFields).map((candidate) => (
             <Checkbox checked={statusFields.includes(candidate.field)} key={candidate.field} onChange={() => props.onToggleField('additionalStatusFields', candidate.field)}>
@@ -396,12 +403,12 @@ export const KindInspector = (props: InspectorProps) => {
               <span className={own.reason}>{candidate.reason}</span>
             </Checkbox>
           ))}
-          {!(mapping?.statusFieldCandidates.length || statusFields.length) ? <p className={styles.fieldText}>{`${statusFrom === 'the GET response' ? 'The GET response' : 'The findby item'} returns nothing the create body does not send.`}</p> : null}
+          {!(mapping?.statusFieldCandidates.length || statusFields.length) ? <p className={styles.fieldText}>{t('app.controller.kind.status.nothing', { source: fromGet ? t('app.controller.kind.status.get') : t('app.controller.kind.status.findby') })}</p> : null}
         </div>
       </Section>
 
-      <Section locked title='Excluded from spec'>
-        <span className={own.reason}>What the person is not asked for — status carries it, or the API sets it.</span>
+      <Section locked title={t('app.controller.kind.excluded.title')}>
+        <span className={own.reason}>{t('app.controller.kind.excluded.intro')}</span>
         <div className={own.checkList}>
           {withHeld(exclusionCandidates(kind, model), excluded).map((candidate) => (
             <Checkbox checked={excluded.includes(candidate.field)} key={candidate.field} onChange={() => props.onToggleField('excludedSpecFields', candidate.field)}>
@@ -409,44 +416,44 @@ export const KindInspector = (props: InspectorProps) => {
               <span className={own.reason}>{candidate.reason}</span>
             </Checkbox>
           ))}
-          {!(exclusionCandidates(kind, model).length || excluded.length) ? <p className={styles.fieldText}>There is no create body to leave fields out of.</p> : null}
+          {!(exclusionCandidates(kind, model).length || excluded.length) ? <p className={styles.fieldText}>{t('app.controller.kind.excluded.none')}</p> : null}
         </div>
         {pathParamsOutsideSpec(kind, model).map((note) => <p className={styles.note} key={note}>{note}</p>)}
         {askedOnCreateNotes(kind, !!props.locked, model.spec?.oas.doc).map((note) => <p className={styles.note} key={note}>{note}</p>)}
       </Section>
 
-      <Section title='Compare scope'>
+      <Section title={t('app.controller.kind.compare.title')}>
         <Select
-          aria-label='Compare scope'
+          aria-label={t('app.controller.kind.compare.title')}
           onChange={(value: string) => props.onCompareScope(value === 'unset' ? null : value as CompareScope)}
           options={[
-            { label: 'Not set — the controller default', value: 'unset' },
-            { label: 'updatable — what an update can send', value: 'updatable' },
+            { label: t('app.controller.kind.compare.unset'), value: 'unset' },
+            { label: t('app.controller.kind.compare.updatable'), value: 'updatable' },
             { label: 'identifiersAndStatus', value: 'identifiersAndStatus' },
-            { label: 'fullSpec — the whole spec', value: 'fullSpec' },
+            { label: t('app.controller.kind.compare.full'), value: 'fullSpec' },
           ]}
           size='small'
           value={compareScope ?? 'unset'}
         />
       </Section>
 
-      <Section title='Auth'>
-        {oas ? <span className={own.reason}>{`Decided by the document — ${oas.summary.title || 'untitled'}${model.sourceVersion ? ` ${model.sourceVersion}` : ''} — not assumed for the controller.`}</span> : null}
+      <Section title={t('app.controller.kind.auth.title')}>
+        {oas ? <span className={own.reason}>{t('app.controller.kind.auth.decided', { hasVersion: model.sourceVersion ? 'yes' : 'no', title: oas.summary.title || t('app.controller.kind.untitled'), version: model.sourceVersion ?? '' })}</span> : null}
         {schemes.length ? (
           <ul className={styles.plainList}>
             {schemes.map((scheme) => (
               <li data-scheme={scheme.name} key={scheme.name}>
                 <span className={styles.mono}>{scheme.name}</span>
-                {` (${scheme.type}) — `}
-                {scheme.supported ? `used: the ${kind.kind}Configuration carries authentication.${scheme.authKey}` : `skipped: ${scheme.reason}`}
+                {t('app.controller.kind.auth.scheme-type', { type: scheme.type })}
+                {scheme.supported ? t('app.controller.kind.auth.used', { authKey: scheme.authKey, kind: kind.kind }) : t('app.controller.kind.auth.skipped', { reason: scheme.reason })}
               </li>
             ))}
           </ul>
-        ) : <p className={styles.fieldText}>The document declares no security scheme: the controller sends no credential.</p>}
+        ) : <p className={styles.fieldText}>{t('app.controller.kind.auth.none')}</p>}
         {schemes.some((scheme) => scheme.supported) ? (
-          <p className={styles.note}>{`The credential is never held in this chart. A ${kind.kind}Configuration you create names the Secret it is read from (a secretRef — tokenRef, or usernameRef and passwordRef), and each ${kind.kind} points at it.`}</p>
+          <p className={styles.note}>{t('app.controller.kind.auth.credential', { kind: kind.kind })}</p>
         ) : null}
-        <span className={styles.eyebrow}>Configuration fields</span>
+        <span className={styles.eyebrow}>{t('app.controller.kind.auth.fields')}</span>
         {parameters.length ? (
           <div className={own.checkList}>
             {parameters.map((parameter) => (
@@ -455,19 +462,19 @@ export const KindInspector = (props: InspectorProps) => {
                 key={`${parameter.in}:${parameter.name}`}
                 onChange={() => props.onToggleConfigurationField(parameter)}
               >
-                <span className={styles.mono}>{`${parameter.name} (${parameter.in})`}</span>
+                <span className={styles.mono}>{t('app.controller.kind.auth.parameter', { in: parameter.in, name: parameter.name })}</span>
                 <span className={own.reason}>
-                  {`read from the Configuration for ${parameter.actions[0] === '*' ? 'every verb' : parameter.actions.join(', ')}, not from each ${kind.kind}${parameter.nonAuth ? '' : ' — the document\'s apiKey'}`}
+                  {t('app.controller.kind.auth.read-from', { actions: parameter.actions[0] === '*' ? t('app.controller.kind.auth.every-verb') : parameter.actions.join(', '), kind: kind.kind, nonAuth: parameter.nonAuth ? 'yes' : 'no' })}
                 </span>
               </Checkbox>
             ))}
           </div>
-        ) : <p className={styles.fieldText}>No header or query parameter on this Kind&apos;s verbs.</p>}
+        ) : <p className={styles.fieldText}>{t('app.controller.kind.auth.no-parameters')}</p>}
       </Section>
 
-      <Section title='Advanced'>
+      <Section title={t('app.controller.kind.advanced.title')}>
         <Advanced kind={kind} model={model} />
-        <Button onClick={() => props.onOpenFile(kind.path)} size='small' type='link'>Edit in the RestDefinition file</Button>
+        <Button onClick={() => props.onOpenFile(kind.path)} size='small' type='link'>{t('app.controller.kind.advanced.edit')}</Button>
       </Section>
     </section>
   )
