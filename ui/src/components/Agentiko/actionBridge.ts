@@ -40,6 +40,7 @@ import { requestCompose } from './composeRequest'
 import type { ComposeResult } from './composeRequest'
 // The controller verbs register themselves into DRAFT_VERB_REGISTRY on load (controllerVerbs.ts).
 import { isControllerVerb } from './controllerVerbs'
+import { chipReason } from './legacyChips'
 import { applyPatchField, type PatchFieldProposal } from './patchField'
 // Import the preview handlers module for its side effect: it registers previewBlueprint /
 // previewPage into READONLY_VERB_REGISTRY on load, so they are present before any apply().
@@ -572,16 +573,17 @@ export const refused = (verb: string, reason?: string): AgentikoActionChip => ({
     ? `${verb} — this portal did not run it (${reason})`
     : `${verb} — this portal did not run it`,
   readOnly: true,
+  ...(chipReason(reason) ? { reason: chipReason(reason) } : {}),
   refused: true,
   verb,
 })
 
 /**
- * True for the chip of a verb the portal refused (`refused` here, `refuse` in controllerVerbs.ts).
- * The label prefix still counts for a chip restored from a conversation saved before the field.
+ * True for the chip of a verb the portal refused (`refused` here, `refuse` in controllerVerbs.ts, `refusal`
+ * in chartVerbs.ts). A chip saved before the field is given it when its conversation is read back
+ * (legacyChips.ts), so nothing here reads the label.
  */
-export const isRefusedChip = (chip: AgentikoActionChip): boolean =>
-  chip.refused === true || chip.label.startsWith(`${chip.verb} — this portal did not run it`)
+export const isRefusedChip = (chip: AgentikoActionChip): boolean => chip.refused === true
 
 /** The chip for a trailing preview skipped because an edit before it was refused — the draft is not what the reply meant. */
 export const previewSkippedChip = (refusedEdit: string): AgentikoActionChip =>

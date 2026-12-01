@@ -193,6 +193,10 @@ const contentText = (choice: ChatChoice | undefined): string => {
 const errorForStatus = (status: number, body: string, deps: TranscribeDeps): VoiceError => {
   // Guardrail rejections first: they arrive AS a 502/403 and are a different user story
   // from "your session is bad" or "the gateway is broken".
+  // DOCUMENTED EXCEPTION to "no code branches on prose": this matches the text of the LLM GATEWAY's
+  // guardrail rejection ("Response blocked…", "Request blocked…"), which is the remote server's
+  // sentence, not one this repo builds. It should become a code or a response header the day the
+  // gateway's guardrail can send one; until then the body is the only signal it gives.
   if (status === 502 && body.includes('Response blocked')) {
     return new VoiceError('blocked')
   }

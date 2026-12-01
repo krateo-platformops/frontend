@@ -34,6 +34,7 @@ import type { PortalActionProposal } from './actionBridge'
 import { CHART_YAML_PATH, VALUES_SCHEMA_PATH } from './blueprintDraft'
 import type { DraftKind } from './blueprintDraftStore'
 import { recordChartOutcome } from './composeRequest'
+import { chipReason } from './legacyChips'
 import { type DraftChangedDetail, onDraftChanged, requestDraftReplay } from './previewDraftChanged'
 import { emitFilesBatch } from './previewFilesBatch'
 import type { AgentikoActionChip } from './types'
@@ -62,7 +63,7 @@ const WROTE = new WeakSet<AgentikoActionChip>()
 
 const chip = (verb: string, label: string): AgentikoActionChip => ({ label, readOnly: true, verb })
 const refusal = (verb: string, reason: string): AgentikoActionChip => {
-  const refused = chip(verb, `${verb} — this portal did not run it (${reason})`)
+  const refused: AgentikoActionChip = { ...chip(verb, `${verb} — this portal did not run it (${reason})`), ...(chipReason(reason) ? { reason: chipReason(reason) } : {}), refused: true }
   REFUSED.set(refused, reason)
   return refused
 }

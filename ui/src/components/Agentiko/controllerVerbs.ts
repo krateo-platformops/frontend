@@ -65,6 +65,7 @@ import type { PortalActionProposal } from './actionBridge'
 import { draftDisplayName } from './blueprintDraft'
 import { readHeldDraft } from './chartVerbs'
 import { recordChartOutcome } from './composeRequest'
+import { chipReason } from './legacyChips'
 import type { DraftChangedDetail } from './previewDraftChanged'
 import {
   AGENT_RENDER_ID_PREFIX,
@@ -106,7 +107,7 @@ const chip = (verb: string, label: string): AgentikoActionChip => ({ label, read
 /** A refusal: the chip the person reads, and the composeRefusals note the model reads next turn. */
 const refuse = (verb: string, tried: string, reason: string): AgentikoActionChip => {
   recordChartOutcome(tried, reason)
-  return { ...chip(verb, `${verb} — this portal did not run it (${reason})`), refused: true }
+  return { ...chip(verb, `${verb} — this portal did not run it (${reason})`), ...(chipReason(reason) ? { reason: chipReason(reason) } : {}), refused: true }
 }
 
 /** A verb that changed the draft: every held refusal was computed against the draft as it was. */
