@@ -40,6 +40,8 @@ import { dump, load } from 'js-yaml'
 
 import { asRecord } from '../../components/Agentiko/kogRestDefSchema'
 
+import { diag, renderEnglish, renderEnglishAll, type Diagnostic } from './diagnostic'
+
 /** The version every Kind of a controller is served under. */
 export const SERVED_VERSION = 'v1alpha1'
 
@@ -184,18 +186,23 @@ export const sourceSpecVersion = (chartText: string | undefined): string | null 
 }
 
 /** The lint's half: each held document whose info.version is not the served version (a published one is the lock's to judge). */
-export const servedVersionProblems = (path: string, doc: Record<string, unknown>, published = false): string[] => {
+export const servedVersionDiagnostics = (path: string, doc: Record<string, unknown>, published = false): Diagnostic[] => {
   const version = specInfoVersion(doc)
   return published || version === SERVED_VERSION
     ? []
-    : [`${path}: the document's info.version is ${version === null ? 'unset' : JSON.stringify(version)}, not ${SERVED_VERSION} — oasgen-provider serves every Kind under the version it reads there, so a vendor's version would move the served API with every spec bump. Set it to ${SERVED_VERSION} (the vendor's version belongs in Chart.yaml's ${SOURCE_SPEC_VERSION_ANNOTATION}).`]
+    : [diag('served.version-mismatch', { annotation: SOURCE_SPEC_VERSION_ANNOTATION, path, served: SERVED_VERSION, version: version === null ? 'unset' : JSON.stringify(version) })]
 }
 
+export const servedVersionProblems = (path: string, doc: Record<string, unknown>, published = false): string[] =>
+  renderEnglishAll(servedVersionDiagnostics(path, doc, published))
+
 /** What a Resume says when holding an unpublished controller pinned its document (the record is rewritten on its next save). */
-export const pinnedOnResumeSentence = (files: Record<string, string>): string => {
+export const pinnedOnResumeDiagnostic = (files: Record<string, string>): Diagnostic => {
   const source = sourceSpecVersion(files[CHART_YAML])
-  return `Updated to the current format: the OpenAPI document is now held as info.version ${SERVED_VERSION}${source ? ` (it said ${source}, kept on Chart.yaml)` : ''}, so its Kinds are served as ${SERVED_VERSION}. The draft saves this change; preview it again before publishing.`
+  return diag('served.resumed', { hasSource: source ? 'yes' : 'no', served: SERVED_VERSION, source: source ?? '' })
 }
+
+export const pinnedOnResumeSentence = (files: Record<string, string>): string => renderEnglish(pinnedOnResumeDiagnostic(files))
 
 /** True when the held document serves under a version other than v1alpha1 — a controller published before the pinning. */
 export const publishedBeforePinning = (heldVersion: string | null): boolean => heldVersion !== null && heldVersion !== SERVED_VERSION
@@ -215,12 +222,17 @@ export const crdVersionName = (version: string): string => {
  * agent's summary): `<group>/v1alpha1`, with what the vendor's document said when it was pinned; or,
  * for a controller published before the pinning, the version it really serves (`<group>/v1-0-27`).
  */
-export const servedAsText = (group: string, heldVersion: string | null, sourceVersion: string | null): string => {
+export const servedAsDiagnostic = (group: string, heldVersion: string | null, sourceVersion: string | null): Diagnostic => {
   if (heldVersion !== null && publishedBeforePinning(heldVersion)) {
-    return `${group}/${crdVersionName(heldVersion)} (published before v1alpha1 pinning)`
+    return diag('served.as.published-before', { group, version: crdVersionName(heldVersion) })
   }
-  return sourceVersion ? `${group}/${SERVED_VERSION} (the document says ${sourceVersion}; pinned)` : `${group}/${SERVED_VERSION}`
+  return sourceVersion
+    ? diag('served.as.pinned-source', { group, served: SERVED_VERSION, source: sourceVersion })
+    : diag('served.as.pinned', { group, served: SERVED_VERSION })
 }
+
+export const servedAsText = (group: string, heldVersion: string | null, sourceVersion: string | null): string =>
+  renderEnglish(servedAsDiagnostic(group, heldVersion, sourceVersion))
 
 // ── what a publish locked (controllerLocks.ts keeps the lock; these read it, and stay leaf-safe) ──
 

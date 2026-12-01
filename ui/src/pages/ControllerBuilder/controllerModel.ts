@@ -11,6 +11,7 @@ import { CHART_YAML_PATH, chartYamlName, chartYamlVersion } from '../../componen
 import { REST_DEFINITION_KIND } from '../../components/Agentiko/kogMapping'
 import { asRecord, isNonEmptyString } from '../../components/Agentiko/kogRestDefSchema'
 
+import { diag, renderEnglish, type Diagnostic } from './diagnostic'
 import { deref, type OasDocument, type OasImport, type OasOperation, parseOas } from './oasImport'
 import {
   inferOperationMapping,
@@ -299,8 +300,9 @@ export const specCarriesField = (doc: OasDocument | undefined, restDefinition: R
 }
 
 /** The sentence a PUBLISHED Kind carries for a status-bound path parameter its locked excludedSpecFields does not name. */
-export const askedOnCreateSentence = (param: string): string =>
-  `${param} is asked for on create because this controller was published before it was excluded; excluding it needs the RestDefinition recreated.`
+export const askedOnCreateDiagnostic = (param: string): Diagnostic => diag('model.asked-on-create', { param })
+
+export const askedOnCreateSentence = (param: string): string => renderEnglish(askedOnCreateDiagnostic(param))
 
 /**
  * What a published Kind's spec still asks for that status supplies — one sentence per parameter, for
