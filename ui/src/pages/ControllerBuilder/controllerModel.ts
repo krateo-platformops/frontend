@@ -52,7 +52,7 @@ export interface UnconfirmedBinding {
   current: string
   /** Every field it could be bound to, the current one first. */
   choices: string[]
-  sentence: string
+  sentence: Diagnostic
 }
 
 export interface ControllerKind {
@@ -225,9 +225,9 @@ export interface PathIdBinding {
   /** The verbs whose path carries it. */
   actions: string[]
   /** Why it is read from there (the kernel's reason), or `set in the file`. */
-  reason: string
+  reason: Diagnostic
   /** Why it waits for a confirm, or null once confirmed / unambiguous. */
-  confirm: string | null
+  confirm: Diagnostic | null
   /** Every field it could be bound to, the held one first. */
   choices: string[]
 }
@@ -254,7 +254,7 @@ export const pathIdBindings = (kind: ControllerKind): PathIdBinding[] => {
         confirm: unconfirmed?.sentence ?? null,
         field,
         param,
-        reason: suggestion && suggestion.inCustomResource === field ? suggestion.reason : 'set in the file',
+        reason: suggestion && suggestion.inCustomResource === field ? suggestion.reason : diag('model.set-in-file'),
       })
     }
   }
@@ -309,12 +309,12 @@ export const askedOnCreateSentence = (param: string): string => renderEnglish(as
  * the inspector and the agent's summary alike. excludedSpecFields is CEL-immutable, so nothing is
  * changed: an unpublished draft has the parameter excluded as it is bound (settleStatusBindings).
  */
-export const askedOnCreateNotes = (kind: ControllerKind, published: boolean, doc: OasDocument | undefined): string[] => {
+export const askedOnCreateNotes = (kind: ControllerKind, published: boolean, doc: OasDocument | undefined): Diagnostic[] => {
   if (!published) { return [] }
   const resource = asRecord(asRecord(kind.restDefinition.spec)?.resource) ?? {}
   const excluded = Array.isArray(resource.excludedSpecFields) ? resource.excludedSpecFields.filter(isNonEmptyString) : []
   return statusBoundPathParams(kind.restDefinition).filter((param) => !excluded.includes(param) && specCarriesField(doc, kind.restDefinition, param))
-    .map(askedOnCreateSentence)
+    .map(askedOnCreateDiagnostic)
 }
 
 const readKind = (path: string, text: string, spec: ControllerModel['spec']): ControllerKind | { path: string; reason: string } => {

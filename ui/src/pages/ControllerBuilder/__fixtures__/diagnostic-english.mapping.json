@@ -1,0 +1,5868 @@
+{
+ "petstore-v3.openapi.json|pet|plain": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "findby",
+    "candidates": [
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByStatus",
+      "path": "/pet/findByStatus",
+      "reason": "GET on a findBy* path"
+     },
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByTags",
+      "path": "/pet/findByTags",
+      "reason": "GET on a findBy* path"
+     }
+    ],
+    "sentence": "2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one."
+   },
+   {
+    "action": "update",
+    "candidates": [
+     {
+      "action": "update",
+      "method": "PUT",
+      "operationId": "updatePet",
+      "path": "/pet",
+      "reason": "PUT on the collection, the id (id) in its body — confirm"
+     }
+    ],
+    "sentence": "PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {petId} stands for it"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "category.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "category.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getPetById",
+    "path": "/pet/{petId}",
+    "reason": "GET on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|pet|omit-findby": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "update",
+    "candidates": [
+     {
+      "action": "update",
+      "method": "PUT",
+      "operationId": "updatePet",
+      "path": "/pet",
+      "reason": "PUT on the collection, the id (id) in its body — confirm"
+     }
+    ],
+    "sentence": "PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {petId} stands for it"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "category.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "category.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getPetById",
+    "path": "/pet/{petId}",
+    "reason": "GET on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|pet|bad-override": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "findby",
+    "candidates": [
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByStatus",
+      "path": "/pet/findByStatus",
+      "reason": "GET on a findBy* path"
+     },
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByTags",
+      "path": "/pet/findByTags",
+      "reason": "GET on a findBy* path"
+     }
+    ],
+    "sentence": "2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {petId} stands for it"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "category.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "category.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "PUT /pet",
+    "method": "PUT",
+    "path": "/pet",
+    "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+   },
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getPetById",
+    "path": "/pet/{petId}",
+    "reason": "GET on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|pet|items-data": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "findby",
+    "candidates": [
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByStatus",
+      "path": "/pet/findByStatus",
+      "reason": "GET on a findBy* path"
+     },
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByTags",
+      "path": "/pet/findByTags",
+      "reason": "GET on a findBy* path"
+     }
+    ],
+    "sentence": "2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one."
+   },
+   {
+    "action": "update",
+    "candidates": [
+     {
+      "action": "update",
+      "method": "PUT",
+      "operationId": "updatePet",
+      "path": "/pet",
+      "reason": "PUT on the collection, the id (id) in its body — confirm"
+     }
+    ],
+    "sentence": "PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {petId} stands for it"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "category.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "category.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getPetById",
+    "path": "/pet/{petId}",
+    "reason": "GET on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|pet|items-.links": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "findby",
+    "candidates": [
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByStatus",
+      "path": "/pet/findByStatus",
+      "reason": "GET on a findBy* path"
+     },
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByTags",
+      "path": "/pet/findByTags",
+      "reason": "GET on a findBy* path"
+     }
+    ],
+    "sentence": "2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one."
+   },
+   {
+    "action": "update",
+    "candidates": [
+     {
+      "action": "update",
+      "method": "PUT",
+      "operationId": "updatePet",
+      "path": "/pet",
+      "reason": "PUT on the collection, the id (id) in its body — confirm"
+     }
+    ],
+    "sentence": "PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {petId} stands for it"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "category.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "category.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getPetById",
+    "path": "/pet/{petId}",
+    "reason": "GET on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|pet|items-zzz": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "findby",
+    "candidates": [
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByStatus",
+      "path": "/pet/findByStatus",
+      "reason": "GET on a findBy* path"
+     },
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByTags",
+      "path": "/pet/findByTags",
+      "reason": "GET on a findBy* path"
+     }
+    ],
+    "sentence": "2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one."
+   },
+   {
+    "action": "update",
+    "candidates": [
+     {
+      "action": "update",
+      "method": "PUT",
+      "operationId": "updatePet",
+      "path": "/pet",
+      "reason": "PUT on the collection, the id (id) in its body — confirm"
+     }
+    ],
+    "sentence": "PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {petId} stands for it"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "category.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "category.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getPetById",
+    "path": "/pet/{petId}",
+    "reason": "GET on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|pet|no-get": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "findby",
+    "candidates": [
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByStatus",
+      "path": "/pet/findByStatus",
+      "reason": "GET on a findBy* path"
+     },
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByTags",
+      "path": "/pet/findByTags",
+      "reason": "GET on a findBy* path"
+     }
+    ],
+    "sentence": "2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one."
+   },
+   {
+    "action": "update",
+    "candidates": [
+     {
+      "action": "update",
+      "method": "PUT",
+      "operationId": "updatePet",
+      "path": "/pet",
+      "reason": "PUT on the collection, the id (id) in its body — confirm"
+     }
+    ],
+    "sentence": "PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|pet|no-get-items": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [
+   {
+    "action": "findby",
+    "candidates": [
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByStatus",
+      "path": "/pet/findByStatus",
+      "reason": "GET on a findBy* path"
+     },
+     {
+      "action": "findby",
+      "method": "GET",
+      "operationId": "findPetsByTags",
+      "path": "/pet/findByTags",
+      "reason": "GET on a findBy* path"
+     }
+    ],
+    "sentence": "2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one."
+   },
+   {
+    "action": "update",
+    "candidates": [
+     {
+      "action": "update",
+      "method": "PUT",
+      "operationId": "updatePet",
+      "path": "/pet",
+      "reason": "PUT on the collection, the id (id) in its body — confirm"
+     }
+    ],
+    "sentence": "PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one."
+   }
+  ],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "petId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "other",
+    "key": "POST /pet/{petId}",
+    "method": "POST",
+    "path": "/pet/{petId}",
+    "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+   },
+   {
+    "category": "action",
+    "key": "POST /pet/{petId}/uploadImage",
+    "method": "POST",
+    "path": "/pet/{petId}/uploadImage",
+    "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "addPet",
+    "path": "/pet",
+    "reason": "POST on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deletePet",
+    "path": "/pet/{petId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "classify|petstore-v3.openapi.json|PATCH /pet": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /pet": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /pet": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /pet": {
+  "action": "create",
+  "reason": "POST on the collection path"
+ },
+ "classify|petstore-v3.openapi.json|GET /pet": {
+  "action": "findby",
+  "reason": "GET on the collection path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /pet": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /pet/findByStatus": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /pet/findByStatus": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /pet/findByStatus": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /pet/findByStatus": {
+  "action": null,
+  "category": "action",
+  "reason": "a sub-path of the collection /pet, not the collection itself — an action, never a create"
+ },
+ "classify|petstore-v3.openapi.json|GET /pet/findByStatus": {
+  "action": "findby",
+  "reason": "GET on a findBy* path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /pet/findByStatus": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /pet/findByTags": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /pet/findByTags": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /pet/findByTags": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /pet/findByTags": {
+  "action": null,
+  "category": "action",
+  "reason": "a sub-path of the collection /pet, not the collection itself — an action, never a create"
+ },
+ "classify|petstore-v3.openapi.json|GET /pet/findByTags": {
+  "action": "findby",
+  "reason": "GET on a findBy* path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /pet/findByTags": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /pet/{petId}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /pet/{petId}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /pet/{petId}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /pet/{petId}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|petstore-v3.openapi.json|GET /pet/{petId}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /pet/{petId}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /pet/{petId}/uploadImage": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /pet/{petId}/uploadImage": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /pet/{petId}/uploadImage": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+ },
+ "classify|petstore-v3.openapi.json|POST /pet/{petId}/uploadImage": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+ },
+ "classify|petstore-v3.openapi.json|GET /pet/{petId}/uploadImage": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+ },
+ "classify|petstore-v3.openapi.json|PUT /pet/{petId}/uploadImage": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /pet/{petId}, not a lifecycle verb"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByStatus|undefined": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByStatus|data": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByStatus|.links": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByStatus|x.y": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByStatus|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByTags|undefined": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByTags|data": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByTags|.links": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByTags|x.y": {
+  "ok": true,
+  "via": "array"
+ },
+ "findby|petstore-v3.openapi.json|/pet/findByTags|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/pet/{petId}|undefined": {
+  "candidates": [
+   "photoUrls",
+   "tags"
+  ],
+  "ok": false,
+  "reason": "the findby response is an envelope with 2 array properties (photoUrls, tags), and oasgen refuses to guess which holds the collection — set itemsPath"
+ },
+ "findby|petstore-v3.openapi.json|/pet/{petId}|data": {
+  "candidates": [
+   "photoUrls",
+   "tags"
+  ],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/pet/{petId}|.links": {
+  "candidates": [
+   "photoUrls",
+   "tags"
+  ],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/pet/{petId}|x.y": {
+  "candidates": [
+   "photoUrls",
+   "tags"
+  ],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/pet/{petId}|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "petstore-v3.openapi.json|store|plain": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {orderId} stands for it"
+   },
+   {
+    "field": "petId",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "quantity",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "shipDate",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "complete",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getOrderById",
+    "path": "/store/order/{orderId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "getInventory",
+    "path": "/store/inventory",
+    "reason": "GET on a collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|store|omit-findby": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {orderId} stands for it"
+   },
+   {
+    "field": "petId",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "quantity",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "shipDate",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "complete",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getOrderById",
+    "path": "/store/order/{orderId}",
+    "reason": "GET on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|store|bad-override": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {orderId} stands for it"
+   },
+   {
+    "field": "petId",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "quantity",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "shipDate",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "complete",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getOrderById",
+    "path": "/store/order/{orderId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "getInventory",
+    "path": "/store/inventory",
+    "reason": "GET on a collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|store|items-data": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {orderId} stands for it"
+   },
+   {
+    "field": "petId",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "quantity",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "shipDate",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "complete",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getOrderById",
+    "path": "/store/order/{orderId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "getInventory",
+    "path": "/store/inventory",
+    "reason": "GET on a collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|store|items-.links": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {orderId} stands for it"
+   },
+   {
+    "field": "petId",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "quantity",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "shipDate",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "complete",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getOrderById",
+    "path": "/store/order/{orderId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "getInventory",
+    "path": "/store/inventory",
+    "reason": "GET on a collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|store|items-zzz": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "the get path's {orderId} stands for it"
+   },
+   {
+    "field": "petId",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "quantity",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "shipDate",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "complete",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getOrderById",
+    "path": "/store/order/{orderId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "getInventory",
+    "path": "/store/inventory",
+    "reason": "GET on a collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|store|no-get": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "getInventory",
+    "path": "/store/inventory",
+    "reason": "GET on a collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|store|no-get-items": {
+  "boundStatusFields": [
+   "id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": null,
+    "inCustomResource": "status.id",
+    "inPath": "orderId",
+    "reason": "the create response returns id — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "placeOrder",
+    "path": "/store/order",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "getInventory",
+    "path": "/store/inventory",
+    "reason": "GET on a collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteOrder",
+    "path": "/store/order/{orderId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "classify|petstore-v3.openapi.json|PATCH /store/inventory": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /store/inventory": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /store/inventory": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /store/inventory": {
+  "action": "create",
+  "reason": "POST on a collection path"
+ },
+ "classify|petstore-v3.openapi.json|GET /store/inventory": {
+  "action": "findby",
+  "reason": "GET on a collection path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /store/inventory": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /store/order": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /store/order": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /store/order": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /store/order": {
+  "action": "create",
+  "reason": "POST on the collection path"
+ },
+ "classify|petstore-v3.openapi.json|GET /store/order": {
+  "action": "findby",
+  "reason": "GET on the collection path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /store/order": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /store/order/{orderId}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /store/order/{orderId}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /store/order/{orderId}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /store/order/{orderId}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|petstore-v3.openapi.json|GET /store/order/{orderId}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /store/order/{orderId}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "findby|petstore-v3.openapi.json|/store/inventory|undefined": {
+  "ok": true,
+  "via": "object"
+ },
+ "findby|petstore-v3.openapi.json|/store/inventory|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/store/inventory|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/store/inventory|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/store/inventory|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/store/order/{orderId}|undefined": {
+  "ok": true,
+  "via": "object"
+ },
+ "findby|petstore-v3.openapi.json|/store/order/{orderId}|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/store/order/{orderId}|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/store/order/{orderId}|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/store/order/{orderId}|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "petstore-v3.openapi.json|user|plain": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "username",
+    "reason": "the get path addresses it as {username}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "firstName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "lastName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "email",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "password",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "phone",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "userStatus",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getUserByName",
+    "path": "/user/{username}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|user|omit-findby": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "username",
+    "reason": "the get path addresses it as {username}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "firstName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "lastName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "email",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "password",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "phone",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "userStatus",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getUserByName",
+    "path": "/user/{username}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|user|bad-override": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "username",
+    "reason": "the get path addresses it as {username}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "firstName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "lastName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "email",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "password",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "phone",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "userStatus",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getUserByName",
+    "path": "/user/{username}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|user|items-data": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "username",
+    "reason": "the get path addresses it as {username}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "firstName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "lastName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "email",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "password",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "phone",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "userStatus",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getUserByName",
+    "path": "/user/{username}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|user|items-.links": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "username",
+    "reason": "the get path addresses it as {username}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "firstName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "lastName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "email",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "password",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "phone",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "userStatus",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getUserByName",
+    "path": "/user/{username}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|user|items-zzz": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "username",
+    "reason": "the get path addresses it as {username}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "firstName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "lastName",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "email",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "password",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "phone",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "userStatus",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "getUserByName",
+    "path": "/user/{username}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|user|no-get": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "petstore-v3.openapi.json|user|no-get-items": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /user/createWithList",
+    "method": "POST",
+    "path": "/user/createWithList",
+    "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/login",
+    "method": "GET",
+    "path": "/user/login",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   },
+   {
+    "category": "action",
+    "key": "GET /user/logout",
+    "method": "GET",
+    "path": "/user/logout",
+    "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "createUser",
+    "path": "/user",
+    "reason": "POST on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "updateUser",
+    "path": "/user/{username}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "deleteUser",
+    "path": "/user/{username}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "classify|petstore-v3.openapi.json|PATCH /user": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /user": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /user": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /user": {
+  "action": "create",
+  "reason": "POST on the collection path"
+ },
+ "classify|petstore-v3.openapi.json|GET /user": {
+  "action": "findby",
+  "reason": "GET on the collection path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /user": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /user/createWithList": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /user/createWithList": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /user/createWithList": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /user/createWithList": {
+  "action": null,
+  "category": "action",
+  "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+ },
+ "classify|petstore-v3.openapi.json|GET /user/createWithList": {
+  "action": null,
+  "category": "action",
+  "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+ },
+ "classify|petstore-v3.openapi.json|PUT /user/createWithList": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /user/login": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /user/login": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /user/login": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /user/login": {
+  "action": null,
+  "category": "action",
+  "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+ },
+ "classify|petstore-v3.openapi.json|GET /user/login": {
+  "action": null,
+  "category": "action",
+  "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+ },
+ "classify|petstore-v3.openapi.json|PUT /user/login": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /user/logout": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /user/logout": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /user/logout": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /user/logout": {
+  "action": null,
+  "category": "action",
+  "reason": "a sub-path of the collection /user, not the collection itself — an action, never a create"
+ },
+ "classify|petstore-v3.openapi.json|GET /user/logout": {
+  "action": null,
+  "category": "action",
+  "reason": "under the collection /user, neither the collection nor a findBy* search — an action"
+ },
+ "classify|petstore-v3.openapi.json|PUT /user/logout": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|petstore-v3.openapi.json|PATCH /user/{username}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|petstore-v3.openapi.json|DELETE /user/{username}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|petstore-v3.openapi.json|OPTIONS /user/{username}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|petstore-v3.openapi.json|POST /user/{username}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|petstore-v3.openapi.json|GET /user/{username}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|petstore-v3.openapi.json|PUT /user/{username}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "findby|petstore-v3.openapi.json|/user/login|undefined": {
+  "ok": true,
+  "via": "object"
+ },
+ "findby|petstore-v3.openapi.json|/user/login|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/user/login|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/user/login|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/user/login|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/user/logout|undefined": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/user/logout|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/user/logout|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/user/logout|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/user/logout|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|petstore-v3.openapi.json|/user/{username}|undefined": {
+  "ok": true,
+  "via": "object"
+ },
+ "findby|petstore-v3.openapi.json|/user/{username}|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/user/{username}|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/user/{username}|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|petstore-v3.openapi.json|/user/{username}|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "aruba-like-dbaas.oas.yaml|projects|plain": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "metadata.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "metadata.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [
+   {
+    "field": "status",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "metadata.id",
+    "reason": "readOnly, nested in the get response"
+   },
+   {
+    "field": "metadata.uri",
+    "reason": "readOnly, nested in the get response"
+   }
+  ],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "dbaasGet",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "dbaasList",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "GET on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-dbaas.oas.yaml|projects|omit-findby": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "metadata.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "metadata.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [
+   {
+    "field": "status",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "metadata.id",
+    "reason": "readOnly, nested in the get response"
+   },
+   {
+    "field": "metadata.uri",
+    "reason": "readOnly, nested in the get response"
+   }
+  ],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "dbaasGet",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-dbaas.oas.yaml|projects|bad-override": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "metadata.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "metadata.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [
+   {
+    "field": "status",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "metadata.id",
+    "reason": "readOnly, nested in the get response"
+   },
+   {
+    "field": "metadata.uri",
+    "reason": "readOnly, nested in the get response"
+   }
+  ],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "dbaasGet",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "dbaasList",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "GET on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-dbaas.oas.yaml|projects|items-data": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "metadata.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "metadata.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [
+   {
+    "field": "status",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "metadata.id",
+    "reason": "readOnly, nested in the get response"
+   },
+   {
+    "field": "metadata.uri",
+    "reason": "readOnly, nested in the get response"
+   }
+  ],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "dbaasGet",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "dbaasList",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "GET on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-dbaas.oas.yaml|projects|items-.links": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "metadata.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "metadata.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [
+   {
+    "field": "status",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "metadata.id",
+    "reason": "readOnly, nested in the get response"
+   },
+   {
+    "field": "metadata.uri",
+    "reason": "readOnly, nested in the get response"
+   }
+  ],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "dbaasGet",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "dbaasList",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "GET on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-dbaas.oas.yaml|projects|items-zzz": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "get",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "metadata.id",
+    "reason": "nested in the get response"
+   },
+   {
+    "field": "metadata.name",
+    "reason": "nested in the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [
+   {
+    "field": "status",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "metadata.id",
+    "reason": "readOnly, nested in the get response"
+   },
+   {
+    "field": "metadata.uri",
+    "reason": "readOnly, nested in the get response"
+   }
+  ],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "dbaasGet",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "GET on the item path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "dbaasList",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "GET on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-dbaas.oas.yaml|projects|no-get": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "metadata.id",
+    "reason": "nested in the findby item"
+   },
+   {
+    "field": "metadata.name",
+    "reason": "nested in the findby item"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [
+   {
+    "field": "status",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "metadata.id",
+    "reason": "readOnly, nested in the findby item"
+   },
+   {
+    "field": "metadata.uri",
+    "reason": "readOnly, nested in the findby item"
+   }
+  ],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "dbaasList",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "GET on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-dbaas.oas.yaml|projects|no-get-items": {
+  "boundStatusFields": [
+   "metadata.id"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "update",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "dbaasId",
+    "reason": "the create response returns metadata.id — the server assigns the id, so it is read from status"
+   },
+   {
+    "action": "delete",
+    "alternatives": [],
+    "confirm": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding.",
+    "inCustomResource": "status.metadata.id",
+    "inPath": "id",
+    "reason": "{id} names the same segment as {dbaasId}"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [
+   {
+    "names": [
+     "dbaasId",
+     "id"
+    ],
+    "operations": [
+     "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+     "DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}"
+    ],
+    "sentence": "{dbaasId}, {id} name the same path segment in different operations — treated as one identifier; confirm the binding."
+   }
+  ],
+  "statusFieldCandidates": [],
+  "unmapped": [
+   {
+    "category": "action",
+    "key": "POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "method": "POST",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   },
+   {
+    "category": "action",
+    "key": "PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "method": "PUT",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password",
+    "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+   }
+  ],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "dbaasCreate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "dbaasList",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas",
+    "reason": "GET on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PUT",
+    "operationId": "dbaasUpdate",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}",
+    "reason": "PUT on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "dbaasDelete",
+    "path": "/projects/{projectId}/providers/Aruba.Database/dbaas/{id}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PATCH /projects/{projectId}/providers/Aruba.Database/dbaas": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|DELETE /projects/{projectId}/providers/Aruba.Database/dbaas": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|OPTIONS /projects/{projectId}/providers/Aruba.Database/dbaas": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|POST /projects/{projectId}/providers/Aruba.Database/dbaas": {
+  "action": "create",
+  "reason": "POST on the collection path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|GET /projects/{projectId}/providers/Aruba.Database/dbaas": {
+  "action": "findby",
+  "reason": "GET on the collection path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PUT /projects/{projectId}/providers/Aruba.Database/dbaas": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PATCH /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|OPTIONS /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PATCH /projects/{projectId}/providers/Aruba.Database/dbaas/{id}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{id}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|OPTIONS /projects/{projectId}/providers/Aruba.Database/dbaas/{id}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|POST /projects/{projectId}/providers/Aruba.Database/dbaas/{id}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|GET /projects/{projectId}/providers/Aruba.Database/dbaas/{id}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{id}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PATCH /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|OPTIONS /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/poweron": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PATCH /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|DELETE /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|OPTIONS /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|POST /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|GET /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "classify|aruba-like-dbaas.oas.yaml|PUT /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}/password": {
+  "action": null,
+  "category": "action",
+  "reason": "an action on the item /projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}, not a lifecycle verb"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas|undefined": {
+  "ok": true,
+  "via": "envelope"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas|data": {
+  "candidates": [
+   "values"
+  ],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas|.links": {
+  "candidates": [
+   "values"
+  ],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas|x.y": {
+  "candidates": [
+   "values"
+  ],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}|undefined": {
+  "ok": true,
+  "via": "object"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|aruba-like-dbaas.oas.yaml|/projects/{projectId}/providers/Aruba.Database/dbaas/{dbaasId}|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "aruba-like-kms.oas.yaml|kms|plain": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "keyList",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "GET on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-kms.oas.yaml|kms|omit-findby": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-kms.oas.yaml|kms|bad-override": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "keyList",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "GET on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-kms.oas.yaml|kms|items-data": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the findby item"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the findby item"
+   },
+   {
+    "field": "keyId",
+    "reason": "a scalar field of the findby item"
+   },
+   {
+    "field": "algorithm",
+    "reason": "a scalar field of the findby item"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the findby item"
+   },
+   {
+    "field": "user.username",
+    "reason": "nested in the findby item"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "keyId",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "user",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "status",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "user.username",
+    "reason": "nested in the findby item, never sent by create"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "keyList",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "GET on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-kms.oas.yaml|kms|items-.links": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "keyList",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "GET on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-kms.oas.yaml|kms|items-zzz": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "keyList",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "GET on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-kms.oas.yaml|kms|no-get": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "keyList",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "GET on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "aruba-like-kms.oas.yaml|kms|no-get-items": {
+  "boundStatusFields": [
+   "keyId"
+  ],
+  "conflicts": [],
+  "fieldMappingSuggestions": [
+   {
+    "action": "delete",
+    "alternatives": [
+     "status.id"
+    ],
+    "confirm": "{keyId} could be keyId or id — keyId is suggested; confirm it or choose another.",
+    "inCustomResource": "status.keyId",
+    "inPath": "keyId",
+    "reason": "the create response returns keyId — the server assigns the id, so it is read from status"
+   }
+  ],
+  "identifierCandidates": [
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the findby item"
+   },
+   {
+    "field": "name",
+    "reason": "a conventional identifier in the findby item"
+   },
+   {
+    "field": "keyId",
+    "reason": "a scalar field of the findby item"
+   },
+   {
+    "field": "algorithm",
+    "reason": "a scalar field of the findby item"
+   },
+   {
+    "field": "status",
+    "reason": "a scalar field of the findby item"
+   },
+   {
+    "field": "user.username",
+    "reason": "nested in the findby item"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "keyId",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "user",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "status",
+    "reason": "returned by findby, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "user.username",
+    "reason": "nested in the findby item, never sent by create"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "keyCreate",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "POST on the collection path"
+   },
+   "findby": {
+    "action": "findby",
+    "method": "GET",
+    "operationId": "keyList",
+    "path": "/kms/{kmsId}/keys",
+    "reason": "GET on the collection path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "keyDelete",
+    "path": "/kms/{kmsId}/keys/{keyId}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "classify|aruba-like-kms.oas.yaml|PATCH /kms/{kmsId}/keys": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|aruba-like-kms.oas.yaml|DELETE /kms/{kmsId}/keys": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|aruba-like-kms.oas.yaml|OPTIONS /kms/{kmsId}/keys": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|aruba-like-kms.oas.yaml|POST /kms/{kmsId}/keys": {
+  "action": "create",
+  "reason": "POST on the collection path"
+ },
+ "classify|aruba-like-kms.oas.yaml|GET /kms/{kmsId}/keys": {
+  "action": "findby",
+  "reason": "GET on the collection path"
+ },
+ "classify|aruba-like-kms.oas.yaml|PUT /kms/{kmsId}/keys": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|aruba-like-kms.oas.yaml|PATCH /kms/{kmsId}/keys/{keyId}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|aruba-like-kms.oas.yaml|DELETE /kms/{kmsId}/keys/{keyId}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|aruba-like-kms.oas.yaml|OPTIONS /kms/{kmsId}/keys/{keyId}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|aruba-like-kms.oas.yaml|POST /kms/{kmsId}/keys/{keyId}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|aruba-like-kms.oas.yaml|GET /kms/{kmsId}/keys/{keyId}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|aruba-like-kms.oas.yaml|PUT /kms/{kmsId}/keys/{keyId}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "findby|aruba-like-kms.oas.yaml|/kms/{kmsId}/keys|undefined": {
+  "candidates": [
+   "data",
+   "included"
+  ],
+  "ok": false,
+  "reason": "the findby response is an envelope with 2 array properties (data, included), and oasgen refuses to guess which holds the collection — set itemsPath"
+ },
+ "findby|aruba-like-kms.oas.yaml|/kms/{kmsId}/keys|data": {
+  "ok": true,
+  "via": "itemsPath"
+ },
+ "findby|aruba-like-kms.oas.yaml|/kms/{kmsId}/keys|.links": {
+  "candidates": [
+   "data",
+   "included"
+  ],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|aruba-like-kms.oas.yaml|/kms/{kmsId}/keys|x.y": {
+  "candidates": [
+   "data",
+   "included"
+  ],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|aruba-like-kms.oas.yaml|/kms/{kmsId}/keys|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "github-kog-label.oas.yaml|repos|plain": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "color",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "node_id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "url",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "default",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "issues/get-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "github-kog-label.oas.yaml|repos|omit-findby": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "color",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "node_id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "url",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "default",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "issues/get-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "github-kog-label.oas.yaml|repos|bad-override": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "color",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "node_id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "url",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "default",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "issues/get-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "github-kog-label.oas.yaml|repos|items-data": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "color",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "node_id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "url",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "default",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "issues/get-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "github-kog-label.oas.yaml|repos|items-.links": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "color",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "node_id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "url",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "default",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "issues/get-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "github-kog-label.oas.yaml|repos|items-zzz": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "color",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [
+   {
+    "field": "id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "node_id",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "url",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   },
+   {
+    "field": "default",
+    "reason": "returned by get, never sent by create (the server assigns it)"
+   }
+  ],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "issues/get-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "github-kog-label.oas.yaml|repos|no-get": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "github-kog-label.oas.yaml|repos|no-get-items": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "issues/create-label",
+    "path": "/repos/{owner}/{repo}/labels",
+    "reason": "POST on the collection path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "issues/update-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "PATCH on the item path"
+   },
+   "delete": {
+    "action": "delete",
+    "method": "DELETE",
+    "operationId": "issues/delete-label",
+    "path": "/repos/{owner}/{repo}/labels/{name}",
+    "reason": "DELETE on the item path"
+   }
+  }
+ },
+ "classify|github-kog-label.oas.yaml|PATCH /repos/{owner}/{repo}/labels": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|github-kog-label.oas.yaml|DELETE /repos/{owner}/{repo}/labels": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|github-kog-label.oas.yaml|OPTIONS /repos/{owner}/{repo}/labels": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|github-kog-label.oas.yaml|POST /repos/{owner}/{repo}/labels": {
+  "action": "create",
+  "reason": "POST on the collection path"
+ },
+ "classify|github-kog-label.oas.yaml|GET /repos/{owner}/{repo}/labels": {
+  "action": "findby",
+  "reason": "GET on the collection path"
+ },
+ "classify|github-kog-label.oas.yaml|PUT /repos/{owner}/{repo}/labels": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|github-kog-label.oas.yaml|PATCH /repos/{owner}/{repo}/labels/{name}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|github-kog-label.oas.yaml|DELETE /repos/{owner}/{repo}/labels/{name}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|github-kog-label.oas.yaml|OPTIONS /repos/{owner}/{repo}/labels/{name}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|github-kog-label.oas.yaml|POST /repos/{owner}/{repo}/labels/{name}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|github-kog-label.oas.yaml|GET /repos/{owner}/{repo}/labels/{name}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|github-kog-label.oas.yaml|PUT /repos/{owner}/{repo}/labels/{name}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "findby|github-kog-label.oas.yaml|/repos/{owner}/{repo}/labels/{name}|undefined": {
+  "ok": true,
+  "via": "object"
+ },
+ "findby|github-kog-label.oas.yaml|/repos/{owner}/{repo}/labels/{name}|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|github-kog-label.oas.yaml|/repos/{owner}/{repo}/labels/{name}|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|github-kog-label.oas.yaml|/repos/{owner}/{repo}/labels/{name}|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|github-kog-label.oas.yaml|/repos/{owner}/{repo}/labels/{name}|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ },
+ "github-kog-repository.oas.yaml|orgs|plain": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|orgs|omit-findby": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|orgs|bad-override": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|orgs|items-data": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|orgs|items-.links": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|orgs|items-zzz": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|orgs|no-get": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|orgs|no-get-items": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "create": {
+    "action": "create",
+    "method": "POST",
+    "operationId": "repos/create-in-org",
+    "path": "/orgs/{org}/repos",
+    "reason": "POST on a collection path"
+   }
+  }
+ },
+ "classify|github-kog-repository.oas.yaml|PATCH /orgs/{org}/repos": {
+  "action": null,
+  "category": "other",
+  "reason": "PATCH on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "classify|github-kog-repository.oas.yaml|DELETE /orgs/{org}/repos": {
+  "action": null,
+  "category": "other",
+  "reason": "DELETE on a collection path would delete more than one resource"
+ },
+ "classify|github-kog-repository.oas.yaml|OPTIONS /orgs/{org}/repos": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|github-kog-repository.oas.yaml|POST /orgs/{org}/repos": {
+  "action": "create",
+  "reason": "POST on a collection path"
+ },
+ "classify|github-kog-repository.oas.yaml|GET /orgs/{org}/repos": {
+  "action": "findby",
+  "reason": "GET on a collection path"
+ },
+ "classify|github-kog-repository.oas.yaml|PUT /orgs/{org}/repos": {
+  "action": null,
+  "category": "other",
+  "reason": "PUT on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way"
+ },
+ "github-kog-repository.oas.yaml|repos|plain": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "full_name",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "html_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "clone_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "ssh_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default_branch",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "private",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "visibility",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "homepage",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_issues",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_wiki",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_projects",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "archived",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "repos/get",
+    "path": "/repos/{org}/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|repos|omit-findby": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "full_name",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "html_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "clone_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "ssh_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default_branch",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "private",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "visibility",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "homepage",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_issues",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_wiki",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_projects",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "archived",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "repos/get",
+    "path": "/repos/{org}/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|repos|bad-override": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "full_name",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "html_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "clone_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "ssh_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default_branch",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "private",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "visibility",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "homepage",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_issues",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_wiki",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_projects",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "archived",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [
+   "the update override names PUT /nope, which is not one of the selected operations"
+  ],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "repos/get",
+    "path": "/repos/{org}/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|repos|items-data": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "full_name",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "html_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "clone_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "ssh_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default_branch",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "private",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "visibility",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "homepage",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_issues",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_wiki",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_projects",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "archived",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "repos/get",
+    "path": "/repos/{org}/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|repos|items-.links": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "full_name",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "html_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "clone_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "ssh_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default_branch",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "private",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "visibility",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "homepage",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_issues",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_wiki",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_projects",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "archived",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "repos/get",
+    "path": "/repos/{org}/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|repos|items-zzz": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [
+   {
+    "field": "name",
+    "reason": "the get path addresses it as {name}"
+   },
+   {
+    "field": "id",
+    "reason": "a conventional identifier in the get response"
+   },
+   {
+    "field": "node_id",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "full_name",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "html_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "clone_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "ssh_url",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "default_branch",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "private",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "visibility",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "description",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "homepage",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_issues",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_wiki",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "has_projects",
+    "reason": "a scalar field of the get response"
+   },
+   {
+    "field": "archived",
+    "reason": "a scalar field of the get response"
+   }
+  ],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "get": {
+    "action": "get",
+    "method": "GET",
+    "operationId": "repos/get",
+    "path": "/repos/{org}/{name}",
+    "reason": "GET on the item path"
+   },
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|repos|no-get": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "github-kog-repository.oas.yaml|repos|no-get-items": {
+  "boundStatusFields": [],
+  "conflicts": [],
+  "fieldMappingSuggestions": [],
+  "identifierCandidates": [],
+  "overrideErrors": [],
+  "paramAliases": [],
+  "statusFieldCandidates": [],
+  "unmapped": [],
+  "verbs": {
+   "update": {
+    "action": "update",
+    "method": "PATCH",
+    "operationId": "repos/update",
+    "path": "/repos/{org}/{name}",
+    "reason": "PATCH on the item path"
+   }
+  }
+ },
+ "classify|github-kog-repository.oas.yaml|PATCH /repos/{org}/{name}": {
+  "action": "update",
+  "reason": "PATCH on the item path"
+ },
+ "classify|github-kog-repository.oas.yaml|DELETE /repos/{org}/{name}": {
+  "action": "delete",
+  "reason": "DELETE on the item path"
+ },
+ "classify|github-kog-repository.oas.yaml|OPTIONS /repos/{org}/{name}": {
+  "action": null,
+  "category": "other",
+  "reason": "OPTIONS is not a RestDefinition method"
+ },
+ "classify|github-kog-repository.oas.yaml|POST /repos/{org}/{name}": {
+  "action": null,
+  "category": "other",
+  "reason": "POST on an item path is neither a create nor an update by rule — map it with an override"
+ },
+ "classify|github-kog-repository.oas.yaml|GET /repos/{org}/{name}": {
+  "action": "get",
+  "reason": "GET on the item path"
+ },
+ "classify|github-kog-repository.oas.yaml|PUT /repos/{org}/{name}": {
+  "action": "update",
+  "reason": "PUT on the item path"
+ },
+ "findby|github-kog-repository.oas.yaml|/repos/{org}/{name}|undefined": {
+  "ok": true,
+  "via": "object"
+ },
+ "findby|github-kog-repository.oas.yaml|/repos/{org}/{name}|data": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath data names data, which is not a property of the findby response"
+ },
+ "findby|github-kog-repository.oas.yaml|/repos/{org}/{name}|.links": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath .links names links, which is not a property of the findby response"
+ },
+ "findby|github-kog-repository.oas.yaml|/repos/{org}/{name}|x.y": {
+  "candidates": [],
+  "ok": false,
+  "reason": "itemsPath x.y names x, which is not a property of the findby response"
+ },
+ "findby|github-kog-repository.oas.yaml|/repos/{org}/{name}|null": {
+  "candidates": [],
+  "ok": false,
+  "reason": "the findby declares no JSON success response"
+ }
+}

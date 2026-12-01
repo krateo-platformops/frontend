@@ -48,6 +48,7 @@
 import { asRecord } from '../../components/Agentiko/kogRestDefSchema'
 import type { REST_DEF_ACTIONS } from '../../components/Agentiko/kogRestDefSchema'
 
+import { diag, type Diagnostic } from './diagnostic'
 import { deref, type OasDocument, type OasOperation } from './oasImport'
 import { isParam, normalizedPath, parentOf, pathParamsOf, type PathShape, pathShapeOf, segmentsOf, standInName } from './pathShape'
 
@@ -62,20 +63,20 @@ export interface VerbChoice {
   path: string
   operationId: string | null
   /** Why this operation is this verb: the inference rule, or `override`. */
-  reason: string
+  reason: Diagnostic
 }
 
 export interface VerbConflict {
   action: RestAction
   candidates: VerbChoice[]
-  sentence: string
+  sentence: Diagnostic
 }
 
 export interface UnmappedOperation {
   key: string
   method: string
   path: string
-  reason: string
+  reason: Diagnostic
   /** `action`: a sub-path of an item or of the collection — never a lifecycle verb. `other`: unmapped by rule. */
   category: 'action' | 'other'
 }
@@ -86,18 +87,18 @@ export type MappingOverride =
 
 export interface FieldCandidate {
   field: string
-  reason: string
+  reason: Diagnostic
 }
 
 export interface FieldMappingSuggestion {
   action: RestAction
   inPath: string
   inCustomResource: string
-  reason: string
+  reason: Diagnostic
   /** The other CR fields this parameter could be bound to — non-empty means the person must confirm. */
   alternatives: string[]
   /** Why the binding waits for a confirm (ambiguous candidates, or a parameter named differently across verbs), or null. */
-  confirm: string | null
+  confirm: Diagnostic | null
 }
 
 /** One path parameter named differently across the selected operations. */
@@ -106,14 +107,14 @@ export interface ParamAlias {
   names: string[]
   /** `GET /db/{databaseName}` … — where each name is used. */
   operations: string[]
-  sentence: string
+  sentence: Diagnostic
 }
 
 export interface OperationMapping {
   verbs: Partial<Record<RestAction, VerbChoice>>
   conflicts: VerbConflict[]
   unmapped: UnmappedOperation[]
-  overrideErrors: string[]
+  overrideErrors: Diagnostic[]
   identifierCandidates: FieldCandidate[]
   statusFieldCandidates: FieldCandidate[]
   fieldMappingSuggestions: FieldMappingSuggestion[]
@@ -123,8 +124,8 @@ export interface OperationMapping {
 }
 
 type Classification =
-  | { action: RestAction; reason: string }
-  | { action: null; reason: string; category: UnmappedOperation['category'] }
+  | { action: RestAction; reason: Diagnostic }
+  | { action: null; reason: Diagnostic; category: UnmappedOperation['category'] }
 
 const SEARCH_SEGMENT = /^(findby|search)/i
 
@@ -135,13 +136,13 @@ export const classifyOperation = (operation: { method: string; path: string }, s
   const item = isParam(last)
   const normalized = normalizedPath(operation.path)
   const parent = parentOf(normalized)
-  const action = (reason: string): Classification => ({ action: null, category: 'action', reason })
-  const other = (reason: string): Classification => ({ action: null, category: 'other', reason })
+  const action = (reason: Diagnostic): Classification => ({ action: null, category: 'action', reason })
+  const other = (reason: Diagnostic): Classification => ({ action: null, category: 'other', reason })
 
   // Anything past an item path is an action on that item — poweron, password, uploadImage, name.
   const owner = [...shape.items.keys()].find((path) => normalized !== path && normalized.startsWith(`${path}/`))
   if (owner) {
-    return action(`an action on the item ${shape.items.get(owner) ?? owner}, not a lifecycle verb`)
+    return action(diag('mapping.unmapped.item-action', { item: shape.items.get(owner) ?? owner }))
   }
   const isCollection = shape.collections.has(normalized)
   const underCollection = !item && !isCollection && shape.collections.has(parent)
@@ -149,34 +150,34 @@ export const classifyOperation = (operation: { method: string; path: string }, s
   switch (operation.method.toUpperCase()) {
     case 'POST':
       if (item) {
-        return other('POST on an item path is neither a create nor an update by rule — map it with an override')
+        return other(diag('mapping.unmapped.post-item'))
       }
       if (underCollection) {
-        return action(`a sub-path of the collection ${collection}, not the collection itself — an action, never a create`)
+        return action(diag('mapping.unmapped.collection-subpath', { collection }))
       }
-      return { action: 'create', reason: isCollection ? 'POST on the collection path' : 'POST on a collection path' }
+      return { action: 'create', reason: isCollection ? diag('mapping.reason.post-collection') : diag('mapping.reason.post-a-collection') }
     case 'GET':
       if (item) {
-        return { action: 'get', reason: 'GET on the item path' }
+        return { action: 'get', reason: diag('mapping.reason.get-item') }
       }
       if (SEARCH_SEGMENT.test(last ?? '')) {
-        return { action: 'findby', reason: 'GET on a findBy* path' }
+        return { action: 'findby', reason: diag('mapping.reason.get-findby') }
       }
       if (underCollection) {
-        return action(`under the collection ${collection}, neither the collection nor a findBy* search — an action`)
+        return action(diag('mapping.unmapped.under-collection', { collection }))
       }
-      return { action: 'findby', reason: isCollection ? 'GET on the collection path' : 'GET on a collection path' }
+      return { action: 'findby', reason: isCollection ? diag('mapping.reason.get-collection') : diag('mapping.reason.get-a-collection') }
     case 'PUT':
     case 'PATCH':
       return item
-        ? { action: 'update', reason: `${operation.method.toUpperCase()} on the item path` }
-        : other(`${operation.method.toUpperCase()} on a collection path is not an update by rule (an update addresses one item, collection/{id}) — map it with an override if this API updates that way`)
+        ? { action: 'update', reason: diag('mapping.reason.update-item', { method: operation.method.toUpperCase() }) }
+        : other(diag('mapping.unmapped.update-collection', { method: operation.method.toUpperCase() }))
     case 'DELETE':
       return item
-        ? { action: 'delete', reason: 'DELETE on the item path' }
-        : other('DELETE on a collection path would delete more than one resource')
+        ? { action: 'delete', reason: diag('mapping.reason.delete-item') }
+        : other(diag('mapping.unmapped.delete-collection'))
     default:
-      return other(`${operation.method} is not a RestDefinition method`)
+      return other(diag('mapping.unmapped.not-a-method', { method: operation.method }))
   }
 }
 
@@ -300,7 +301,7 @@ const itemsPathSegments = (itemsPath: string): string[] => itemsPath.replace(/^\
 
 export type FindbyItem =
   | { ok: true; schema: unknown; via: 'array' | 'itemsPath' | 'envelope' | 'object' }
-  | { ok: false; reason: string; candidates: string[] }
+  | { ok: false; reason: Diagnostic; candidates: string[] }
 
 /**
  * One ITEM of a findby response, the way oasgen finds it (envelope.go unwrapFindByItems): a bare array's
@@ -309,26 +310,26 @@ export type FindbyItem =
  */
 export const findbyItemSchema = (doc: OasDocument, response: unknown, itemsPath?: string | null): FindbyItem => {
   const schema = deref(doc, response)
-  if (!schema) { return { candidates: [], ok: false, reason: 'the findby declares no JSON success response' } }
+  if (!schema) { return { candidates: [], ok: false, reason: diag('mapping.findby.no-response') } }
   if (isArraySchema(schema)) { return { ok: true, schema: schema.items, via: 'array' } }
   if (itemsPath) {
     let node: unknown = schema
     for (const segment of itemsPathSegments(itemsPath)) {
       const properties = schemaProperties(doc, node)
       if (!(segment in properties)) {
-        return { candidates: envelopeArrays(doc, schema), ok: false, reason: `itemsPath ${itemsPath} names ${segment}, which is not a property of the findby response` }
+        return { candidates: envelopeArrays(doc, schema), ok: false, reason: diag('mapping.findby.items-path-unknown', { itemsPath, segment }) }
       }
       node = properties[segment]
     }
     const resolved = deref(doc, node)
     return resolved && isArraySchema(resolved)
       ? { ok: true, schema: resolved.items, via: 'itemsPath' }
-      : { candidates: envelopeArrays(doc, schema), ok: false, reason: `itemsPath ${itemsPath} does not name an array of the findby response` }
+      : { candidates: envelopeArrays(doc, schema), ok: false, reason: diag('mapping.findby.items-path-not-array', { itemsPath }) }
   }
   const arrays = envelopeArrays(doc, schema)
   if (arrays.length === 0) { return { ok: true, schema, via: 'object' } }
   if (arrays.length === 1) { return { ok: true, schema: deref(doc, schemaProperties(doc, schema)[arrays[0]])?.items, via: 'envelope' } }
-  return { candidates: arrays, ok: false, reason: `the findby response is an envelope with ${arrays.length} array properties (${arrays.join(', ')}), and oasgen refuses to guess which holds the collection — set itemsPath` }
+  return { candidates: arrays, ok: false, reason: diag('mapping.findby.envelope-many', { arrays: arrays.join(', '), count: arrays.length }) }
 }
 
 const standInFor = (param: string, responseFields: readonly string[]): string | null => {
@@ -393,10 +394,15 @@ const paramAliasesOf = (operations: readonly { method: string; path: string }[])
     return {
       names: list,
       operations: [...names.values()].flat(),
-      sentence: `{${list.join('}, {')}} name the same path segment in different operations — treated as one identifier; confirm the binding.`,
+      sentence: diag('mapping.alias', { names: `{${list.join('}, {')}}` }),
     }
   })
 }
+
+const chooseOne = (stem: Diagnostic): Diagnostic => diag('mapping.conflict.choose-one', { stem })
+
+/** The conflict without its closing "— choose one.", for a line that closes it differently (the chart lint). */
+export const conflictStem = (conflict: VerbConflict): Diagnostic => conflict.sentence.params.stem as Diagnostic
 
 /**
  * A PUT/PATCH on a COLLECTION path whose JSON body carries the item's id (the item path's last
@@ -407,7 +413,7 @@ const collectionUpdateCandidate = (
   doc: OasDocument,
   operations: readonly OasOperation[],
   shape: PathShape,
-): { choice: VerbChoice; sentence: string } | null => {
+): { choice: VerbChoice; stem: Diagnostic } | null => {
   for (const operation of operations) {
     const method = operation.method.toUpperCase()
     const normalized = normalizedPath(operation.path)
@@ -418,8 +424,8 @@ const collectionUpdateCandidate = (
     const field = param ? [param, standInName(param)].find((name): name is string => !!name && body.includes(name)) : undefined
     if (field) {
       return {
-        choice: { action: 'update', method, operationId: operation.operationId, path: operation.path, reason: `${method} on the collection, the id (${field}) in its body — confirm` },
-        sentence: `${method} ${operation.path} may be the update — a ${method} on the collection whose body carries the id (${field}), not on the item, so it needs a confirm — choose one.`,
+        choice: { action: 'update', method, operationId: operation.operationId, path: operation.path, reason: diag('mapping.reason.update-collection-confirm', { field, method }) },
+        stem: diag('mapping.conflict.update-collection-stem', { field, method, path: operation.path }),
       }
     }
   }
@@ -456,7 +462,7 @@ export const inferOperationMapping = (
     candidates.set(choice.action, [...(candidates.get(choice.action) ?? []), choice])
   }
 
-  const overrideErrors: string[] = []
+  const overrideErrors: Diagnostic[] = []
   for (const override of overrides) {
     if ('omit' in override) {
       candidates.delete(override.action)
@@ -465,7 +471,7 @@ export const inferOperationMapping = (
     const method = override.method.toUpperCase()
     const operation = operations.find((entry) => entry.method === method && entry.path === override.path)
     if (!operation) {
-      overrideErrors.push(`the ${override.action} override names ${method} ${override.path}, which is not one of the selected operations`)
+      overrideErrors.push(diag('mapping.override-unknown', { action: override.action, method, path: override.path }))
       continue
     }
     candidates.set(override.action, [{
@@ -473,7 +479,7 @@ export const inferOperationMapping = (
       method,
       operationId: operation.operationId,
       path: operation.path,
-      reason: 'override',
+      reason: diag('mapping.reason.override'),
     }])
   }
 
@@ -492,24 +498,21 @@ export const inferOperationMapping = (
   const conflicts: VerbConflict[] = []
   for (const action of VERB_ORDER) {
     if (action === 'update' && confirmUpdate) {
-      conflicts.push({ action, candidates: [confirmUpdate.choice], sentence: confirmUpdate.sentence })
+      conflicts.push({ action, candidates: [confirmUpdate.choice], sentence: chooseOne(confirmUpdate.stem) })
       continue
     }
     const list = candidates.get(action) ?? []
     if (list.length === 1) {
       verbs[action] = list[0]
     } else if (list.length > 1) {
-      conflicts.push({
-        action,
-        candidates: list,
-        sentence: `${list.length} operations look like ${action} (${list.map((choice) => `${choice.method} ${choice.path}`).join(', ')}) — choose one.`,
-      })
+      const stem = diag('mapping.conflict.many-stem', { action, count: list.length, list: list.map((choice) => `${choice.method} ${choice.path}`).join(', ') })
+      conflicts.push({ action, candidates: list, sentence: chooseOne(stem) })
     }
   }
 
   // Schema-derived candidates, from the status source (get, else a findby item) and the create verb.
   const source = statusSourceSchema(doc, { ...verbs, ...(verbs.findby ? { findby: { ...verbs.findby, itemsPath } } : {}) })
-  const sourceName = source?.from === 'findby' ? 'findby item' : 'get response'
+  const sourceKind = source?.from === 'findby' ? 'findby' : 'get'
   const responseProps = source ? schemaProperties(doc, source.schema) : {}
   const responseFields = Object.keys(responseProps)
   const { create, get } = verbs
@@ -524,7 +527,7 @@ export const inferOperationMapping = (
   const nestedStatus = allNested.filter((leaf) => ID_LIKE.test(leafOf(leaf.path)) || leaf.schema.readOnly === true).slice(0, NESTED_FIELD_CAP)
 
   const identifierCandidates: FieldCandidate[] = []
-  const addIdentifier = (field: string, reason: string): void => {
+  const addIdentifier = (field: string, reason: Diagnostic): void => {
     if (!identifierCandidates.some((candidate) => candidate.field === field)) {
       identifierCandidates.push({ field, reason })
     }
@@ -533,27 +536,27 @@ export const inferOperationMapping = (
     const addressing = get ? pathParamsOf(get.path) : []
     for (const param of addressing) {
       if (responseFields.includes(param)) {
-        addIdentifier(param, `the get path addresses it as {${param}}`)
+        addIdentifier(param, diag('mapping.identifier.get-path', { param: `{${param}}` }))
       }
     }
     for (const param of addressing) {
       const field = responseFields.includes(param) ? null : standInFor(param, responseFields)
       if (field) {
-        addIdentifier(field, `the get path's {${param}} stands for it`)
+        addIdentifier(field, diag('mapping.identifier.stand-in', { param: `{${param}}` }))
       }
     }
     for (const field of ['id', 'name']) {
       if (responseFields.includes(field)) {
-        addIdentifier(field, `a conventional identifier in the ${sourceName}`)
+        addIdentifier(field, diag('mapping.identifier.conventional', { source: sourceKind }))
       }
     }
     for (const field of responseFields) {
       if (isScalar(responseProps[field])) {
-        addIdentifier(field, `a scalar field of the ${sourceName}`)
+        addIdentifier(field, diag('mapping.identifier.scalar', { source: sourceKind }))
       }
     }
     for (const leaf of nestedLeaves) {
-      addIdentifier(leaf.path, `nested in the ${sourceName}`)
+      addIdentifier(leaf.path, diag('mapping.identifier.nested', { source: sourceKind }))
     }
   }
 
@@ -562,13 +565,13 @@ export const inferOperationMapping = (
       .filter((field) => responseProps[field].readOnly === true || (create && !createFields.has(field)))
       .map((field) => ({
         field,
-        reason: responseProps[field].readOnly === true ? `readOnly in the ${sourceName}` : `returned by ${source?.from ?? 'get'}, never sent by create (the server assigns it)`,
+        reason: responseProps[field].readOnly === true ? diag('mapping.status.read-only', { source: sourceKind }) : diag('mapping.status.server-assigned', { from: source?.from ?? 'get' }),
       })),
     ...nestedStatus
       .filter((leaf) => leaf.schema.readOnly === true || (create && !sentByCreate(leaf.path)))
       .map((leaf) => ({
         field: leaf.path,
-        reason: leaf.schema.readOnly === true ? `readOnly, nested in the ${sourceName}` : `nested in the ${sourceName}, never sent by create`,
+        reason: leaf.schema.readOnly === true ? diag('mapping.status.nested-read-only', { source: sourceKind }) : diag('mapping.status.nested-not-sent', { source: sourceKind }),
       })),
   ]
 
@@ -576,8 +579,8 @@ export const inferOperationMapping = (
   const paramAliases = paramAliasesOf(VERB_ORDER.flatMap((action) => (verbs[action] ? [verbs[action]] : [])))
   const scopeParams = new Set(create ? pathParamsOf(create.path) : [])
   const aliasOf = (param: string): ParamAlias | undefined => paramAliases.find((alias) => alias.names.includes(param))
-  const bindings = new Map<string, { field: string; reason: string; alternatives: string[]; confirm: string | null } | null>()
-  const bindingOf = (param: string): { field: string; reason: string; alternatives: string[]; confirm: string | null } | null => {
+  const bindings = new Map<string, { field: string; reason: Diagnostic; alternatives: string[]; confirm: Diagnostic | null } | null>()
+  const bindingOf = (param: string): { field: string; reason: Diagnostic; alternatives: string[]; confirm: Diagnostic | null } | null => {
     if (bindings.has(param)) { return bindings.get(param) ?? null }
     const alias = aliasOf(param)
     // An alias binds to what its first name binds to, or — when that one needs no mapping — to the first name itself.
@@ -587,11 +590,11 @@ export const inferOperationMapping = (
       const head = scopeParams.has(first) ? null : bindingOf(first)
       const headInSpec = createFields.has(first) || scopeParams.has(first) || !responseFields.includes(first)
       const field = head?.field ?? `${headInSpec ? 'spec' : 'status'}.${first}`
-      const result = { alternatives: head?.alternatives ?? [], confirm: alias.sentence, field, reason: `{${param}} names the same segment as {${first}}` }
+      const result = { alternatives: head?.alternatives ?? [], confirm: alias.sentence, field, reason: diag('mapping.bind.alias-same', { first: `{${first}}`, param: `{${param}}` }) }
       bindings.set(param, result)
       return result
     }
-    let result: { field: string; reason: string; alternatives: string[]; confirm: string | null } | null = null
+    let result: { field: string; reason: Diagnostic; alternatives: string[]; confirm: Diagnostic | null } | null = null
     if (createFields.has(param)) {
       // The create body names the parameter itself: the person chooses it, and spec carries it by name.
       result = null
@@ -603,18 +606,18 @@ export const inferOperationMapping = (
         const [first, ...rest] = found
         const userChosen = !!createBody && schemaRequiresField(doc, createBody, first)
         let side: 'spec' | 'status' = 'status'
-        let reason = `the get response returns ${first}; the create body never sends it, so it is read from status`
+        let reason = diag('mapping.bind.get-returns', { first })
         if (userChosen) {
           side = 'spec'
-          reason = `the create body requires ${first}: the person chooses the id, so it is read from spec`
+          reason = diag('mapping.bind.create-requires', { first })
         } else if (fromCreate.length) {
-          reason = `the create response returns ${first} — the server assigns the id, so it is read from status`
+          reason = diag('mapping.bind.create-returns', { first })
         } else if (sentByCreate(first)) {
           side = 'spec'
-          reason = `${first} is sent by create, and create returns no id to read from status`
+          reason = diag('mapping.bind.sent-by-create', { first })
         }
         const ambiguous = rest.length
-          ? `{${param}} could be ${found.join(' or ')} — ${first} is suggested; confirm it or choose another.`
+          ? diag('mapping.bind.ambiguous', { first, found: found.join(' or '), param: `{${param}}` })
           : null
         result = { alternatives: rest.map((field) => `${side}.${field}`), confirm: ambiguous ?? aliasOf(param)?.sentence ?? null, field: `${side}.${first}`, reason }
       }

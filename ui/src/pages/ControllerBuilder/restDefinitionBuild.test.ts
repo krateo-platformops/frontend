@@ -7,6 +7,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { englishOf, renderEnglish } from './diagnostic'
 import { immutableFieldDiff } from './immutableDiff'
 import { type OasImport, parseOas } from './oasImport'
 import { inferOperationMapping } from './operationMapping'
@@ -30,7 +31,7 @@ const LIVE_LABEL = JSON.parse(fixture('github-kog-label.restdefinition.json')) a
 
 const inferredVerbs = (oas: OasImport, operations = oas.operations, overrides: Parameters<typeof inferOperationMapping>[2] = []) => {
   const result = verbsFromInference(inferOperationMapping(oas.doc, operations, overrides))
-  if (!result.ok) { throw new Error(result.errors.join('; ')) }
+  if (!result.ok) { throw new Error(result.errors.map(renderEnglish).join('; ')) }
   return result.verbs
 }
 
@@ -104,7 +105,7 @@ describe('buildRestDefinition — petstore Pet', () => {
   const pet = operationsInGroup(petstore.operations, 'pet')
 
   it('refuses to build while a verb has two candidates', () => {
-    expect(verbsFromInference(inferOperationMapping(petstore.doc, pet))).toEqual({
+    expect(englishOf(verbsFromInference(inferOperationMapping(petstore.doc, pet)))).toEqual({
       errors: ['2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one.', 'PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one.'],
       ok: false,
     })

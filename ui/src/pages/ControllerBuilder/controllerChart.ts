@@ -56,17 +56,9 @@ import {
   statusBoundPathParams,
   verbsOf,
 } from './controllerModel'
+import { diag, type Diagnostic, renderEnglish } from './diagnostic'
 import { OAS_METHODS, type OasDocument, type OasFormat } from './oasImport'
-import {
-  type FieldMappingSuggestion,
-  inferOperationMapping,
-  requestBodySchema,
-  type RestAction,
-  scalarLeaves,
-  schemaHasField,
-  schemaProperties,
-  VERB_ORDER,
-} from './operationMapping'
+import { conflictStem, type FieldMappingSuggestion, inferOperationMapping, requestBodySchema, type RestAction, scalarLeaves, schemaHasField, schemaProperties, VERB_ORDER } from './operationMapping'
 import { operationsInGroup } from './paletteModel'
 import { buildRestDefinition } from './restDefinitionBuild'
 import {
@@ -234,8 +226,8 @@ export const lintControllerDraft = (files: Readonly<Record<string, string>>, loc
       ...foreignServers(model),
       ...model.unreadable.map(({ path, reason }) => `${path}: ${reason}`),
       ...model.kinds.flatMap((entry) => [
-        ...entry.conflicts.map((conflict) => `${entry.kind}: ${conflict.sentence.replace(/ — choose one\.$/, '')} — choose one in the inspector, or leave ${conflict.action} out.`),
-        ...entry.unconfirmed.map((binding) => `${entry.kind}: ${binding.sentence} Confirm {${binding.param}} → ${binding.current} in the inspector, or bind it to ${binding.choices.filter((choice) => choice !== binding.current).join(' or ') || 'another field'}.`),
+        ...entry.conflicts.map((conflict) => `${entry.kind}: ${renderEnglish(conflictStem(conflict))} — choose one in the inspector, or leave ${conflict.action} out.`),
+        ...entry.unconfirmed.map((binding) => `${entry.kind}: ${renderEnglish(binding.sentence)} Confirm {${binding.param}} → ${binding.current} in the inspector, or bind it to ${binding.choices.filter((choice) => choice !== binding.current).join(' or ') || 'another field'}.`),
         ...(entry.validation?.errors ?? []).map((error) => `${entry.kind} (${entry.path}): ${error}`),
       ]),
     ]
@@ -556,20 +548,20 @@ export const planSetItemsPath = (
  * status (statusBoundPathParams), then the create body's fields
  * (top-level, and nested leaves).
  */
-export const exclusionCandidates = (kind: ControllerKind, model: ControllerModel): { field: string; reason: string }[] => {
+export const exclusionCandidates = (kind: ControllerKind, model: ControllerModel): { field: string; reason: Diagnostic }[] => {
   const doc = model.spec?.oas.doc
   const create = heldVerb(kind.restDefinition, 'create')
   const body = doc && create ? requestBodySchema(doc, create.method, create.path) : null
-  const bound = (kind.held?.boundStatusFields ?? []).map((field) => ({ field, reason: 'status carries it — the id is read from there' }))
+  const bound = (kind.held?.boundStatusFields ?? []).map((field) => ({ field, reason: diag('exclusion.status-carries') }))
   for (const param of statusBoundPathParams(kind.restDefinition)) {
     if (!bound.some((entry) => entry.field === param) && specCarriesField(doc, kind.restDefinition, param)) {
-      bound.push({ field: param, reason: 'path parameter read from status — spec need not ask for it' })
+      bound.push({ field: param, reason: diag('exclusion.path-param-status') })
     }
   }
   const fields = doc && body
     ? [...Object.keys(schemaProperties(doc, body)), ...scalarLeaves(doc, body).map((leaf) => leaf.path).filter((path) => path.includes('.'))]
     : []
-  return [...bound, ...fields.filter((field) => !bound.some((entry) => entry.field === field)).map((field) => ({ field, reason: 'sent by create' }))]
+  return [...bound, ...fields.filter((field) => !bound.some((entry) => entry.field === field)).map((field) => ({ field, reason: diag('exclusion.sent-by-create') }))]
 }
 
 /**
@@ -577,9 +569,9 @@ export const exclusionCandidates = (kind: ControllerKind, model: ControllerModel
  * path item, not on an operation, and not in the create body — one sentence each, so the inspector
  * still says where the id comes from without offering an exclusion oasgen would reject.
  */
-export const pathParamsOutsideSpec = (kind: ControllerKind, model: ControllerModel): string[] =>
+export const pathParamsOutsideSpec = (kind: ControllerKind, model: ControllerModel): Diagnostic[] =>
   statusBoundPathParams(kind.restDefinition).filter((param) => !specCarriesField(model.spec?.oas.doc, kind.restDefinition, param))
-    .map((param) => `${param} is read from status, and spec never asks for it — the document declares it on the path, not on an operation, so there is nothing to exclude.`)
+    .map((param) => diag('model.path-param-outside-spec', { param }))
 
 /** One header or query parameter of a Kind's verbs that may move to its Configuration, and the verbs that carry it. */
 export interface ConfigurationCandidate {
