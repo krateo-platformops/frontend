@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/krateo-platformops/plumbing/crdgen"
-	"sigs.k8s.io/yaml"
 )
 
 const (
@@ -103,10 +102,8 @@ func run(schemaPath, outPath string) error {
 		return fmt.Errorf("%s: crdgen returned no error and no CRD", schemaPath)
 	}
 
-	crd, err = withoutStatus(crd)
-	if err != nil {
-		return fmt.Errorf("%s: %w", schemaPath, err)
-	}
+	// plumbing/crdgen >= v1.119 returns a manifest without the apiserver-owned `status` block
+	// (plumbing#251), and nostatus_test.go fails if a later plumbing brings it back.
 
 	if outPath == "" {
 		base := filepath.Base(schemaPath)
@@ -119,28 +116,4 @@ func run(schemaPath, outPath string) error {
 		}
 	}
 	return os.WriteFile(outPath, crd, 0o644)
-}
-
-// withoutStatus removes the top-level `status` of a generated CRD.
-//
-// A CRD's `status` belongs to the apiserver (acceptedNames, conditions, storedVersions). crdgen
-// serialises the whole apiextensions object, whose Status field has no omitempty, so every CRD it
-// returns carries
-//
-//	status: {acceptedNames: {kind: '', plural: ''}, conditions: null, storedVersions: null}
-//
-// Nothing reads it, and the nulls in it are not harmless: helm keeps rendered null maps through its
-// three-way diff, which turns a chart carrying them into a perpetual diff. The document is parsed
-// and re-encoded rather than edited as text, so what is removed is the key and nothing else.
-func withoutStatus(crd []byte) ([]byte, error) {
-	var doc map[string]any
-	if err := yaml.Unmarshal(crd, &doc); err != nil {
-		return nil, fmt.Errorf("parsing the generated CRD: %w", err)
-	}
-	delete(doc, "status")
-	out, err := yaml.Marshal(doc)
-	if err != nil {
-		return nil, fmt.Errorf("re-encoding the generated CRD: %w", err)
-	}
-	return append([]byte("---\n"), out...), nil
 }
