@@ -105,10 +105,10 @@ const publishedSkeleton = (locked: Record<string, unknown>): Record<string, unkn
 export const show = (value: unknown): string => (value === undefined ? 'unset' : JSON.stringify(value))
 
 /** What a change to a locked field is refused with (the mockup's screen 11). */
-export const lockedDiagnostic = (kind: string, field: string, before: unknown, after: unknown): Diagnostic =>
-  diag('locked.field', { after: show(after), before: show(before), field, kind })
+export const lockedDiagnostic = (kind: string | null, field: string, before: unknown, after: unknown): Diagnostic =>
+  diag('locked.field', { after: show(after), before: show(before), field, hasKind: kind ? 'yes' : 'no', kind: kind ?? '' })
 
-export const lockedSentence = (kind: string, field: string, before: unknown, after: unknown): string =>
+export const lockedSentence = (kind: string | null, field: string, before: unknown, after: unknown): string =>
   renderEnglish(lockedDiagnostic(kind, field, before, after))
 
 /** Each locked field a held RestDefinition changed since it was published, as diagnostics. */
@@ -117,7 +117,7 @@ export const lockedChangeDiagnosticsOf = (path: string, restDefinition: Record<s
   if (!baseline) { return [] }
   const published = publishedSkeleton(baseline)
   const held = asRecord(asRecord(restDefinition.spec)?.resource)?.kind
-  let kind = typeof held === 'string' ? held : 'this Kind'
+  let kind = typeof held === 'string' ? held : null
   if (typeof baseline.kind === 'string') { kind = baseline.kind }
   return immutableFieldDiff(published, restDefinition).map((change) => lockedDiagnostic(kind, change.field, change.before, change.after))
 }

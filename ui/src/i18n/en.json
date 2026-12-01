@@ -871,7 +871,7 @@
   "app.controller.diag.lint.unread": "the controller could not be read — {message}",
   "app.controller.diag.lint.unreadable": "{path}: {reason}",
   "app.controller.diag.lint.validation": "{kind} ({path}): {error}",
-  "app.controller.diag.locked.field": "cannot update {kind} in place: {field} is locked once published ({before} → {after}). Changing it means deleting the RestDefinition — and every {kind} it serves — and recreating it; undo the change, or place a new Kind instead.",
+  "app.controller.diag.locked.field": "cannot update {hasKind, select, yes {{kind}} other {this Kind}} in place: {field} is locked once published ({before} → {after}). Changing it means deleting the RestDefinition — and every {hasKind, select, yes {{kind}} other {resource}} it serves — and recreating it; undo the change, or place a new Kind instead.",
   "app.controller.diag.locked.version": "cannot update the controller in place: the version its Kinds are served under is locked once published ({before} → {after}). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set {path}'s info.version back to {restore}.",
   "app.controller.diag.mapping.alias": "{names} name the same path segment in different operations — treated as one identifier; confirm the binding.",
   "app.controller.diag.mapping.bind.alias-same": "{param} names the same segment as {first}",
