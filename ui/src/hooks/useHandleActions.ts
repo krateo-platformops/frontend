@@ -24,6 +24,7 @@ import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
 import { writeTargetName } from './callPath'
 import { withoutProvenanceHeader } from './callProvenance'
+import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { buildConfirmModalProps, confirmWithTimeout } from './confirmModalProps'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { runRestFanOut } from './runRestFanOut'
@@ -135,7 +136,7 @@ export interface ActionRuntime {
  * tested with a mocked context (no RTL/jsdom) and turns the per-type cases into a
  * small registry.
  */
-export interface ActionContext {
+export interface ActionContext extends ModalHost {
   apiBaseUrl: string
   eventsBaseUrl: string
   navigate: (path: string) => void | Promise<void>
@@ -475,7 +476,7 @@ const runRest = async (
         if (detached && typeof window !== 'undefined' && window.location.pathname !== startPath) {
           return
         }
-        ctx.closeDrawer()
+        closeHost(ctx)
         void ctx.navigate(redirectUrl)
       })()
     }
@@ -563,7 +564,7 @@ const runRest = async (
   }
 
   if (!onEventNavigateTo) {
-    ctx.closeDrawer()
+    closeHost(ctx)
 
     const actionName = (() => {
       switch (verb) {
@@ -618,7 +619,7 @@ const runRest = async (
   await ctx.invalidateQueries()
 
   if (onSuccessNavigateTo) {
-    ctx.closeDrawer()
+    closeHost(ctx)
 
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
       ? jqText(await ctx.resolveJq(onSuccessNavigateTo, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
@@ -763,6 +764,7 @@ export const useHandleAction = () => {
   const { reloadRoutes, routes } = useRoutesContext()
   const [isActionLoading, setIsActionLoading] = useState<boolean>(false)
   const resolveJq = useResolveJqExpression()
+  const modalHost = useModalHost()
 
   // Teardowns for in-flight actions (e.g. open SSE streams) — run on unmount so a
   // pending action doesn't leak its connection past the component's lifetime.
@@ -812,6 +814,7 @@ export const useHandleAction = () => {
     }),
     eventsBaseUrl: config?.api.EVENTS_PUSH_API_BASE_URL ?? '',
     getAccessToken,
+    ...modalHost,
     // Scope post-action invalidation to widget queries (key ['widgets', ...]) instead of
     // ALL queries — a blank invalidate also refetched the SSE-maintained `events` cache
     // and everything else. Any widget may show the mutated resource, so refresh them all.
