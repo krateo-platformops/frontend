@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/krateo-platformops/plumbing/crdgen"
-	"sigs.k8s.io/yaml"
 )
 
 const (
