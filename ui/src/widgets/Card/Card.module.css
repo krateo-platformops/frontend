@@ -355,3 +355,20 @@
   }
 }
 
+
+/* Phone (575px and under): a header whose title and `extra` text do not fit on one line wraps the
+   extra under the title instead of printing it over the title. antd's head wrapper is a no-wrap
+   flex row; the extra is a plain string with no width of its own. A card whose extra is a pinned
+   action (`hasExtraAction`) keeps its own absolute placement. */
+@media (width <= 575px) {
+  .panel:not(.hasExtraAction) :global(.ant-card-head-wrapper) {
+    flex-wrap: wrap;
+    row-gap: var(--spacing-xs);
+  }
+
+  .panel:not(.hasExtraAction) :global(.ant-card-extra) {
+    margin-inline-start: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

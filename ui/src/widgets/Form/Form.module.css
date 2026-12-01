@@ -668,3 +668,33 @@
   padding: 0;
   position: static;
 }
+
+/* Phone (575px and under, antd's `xs` edge): the section navigator stacks above the fields instead
+   of sitting 196px to their left. At 390px the rail left the field column about 150px, so labels
+   broke mid-word and inputs shrank to ~50px. The rail becomes a horizontally scrolling row of
+   chips (no wrapping, no sticky offset), and the body takes the full width. */
+@media (width <= 575px) {
+  .sectioned {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+
+  .secNav {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: var(--spacing-xs);
+    overflow-x: auto;
+    position: static;
+  }
+
+  .secItem {
+    flex: 0 0 auto;
+  }
+
+  .secSynthetic {
+    border-bottom: 0;
+    margin-bottom: 0;
+    padding-bottom: var(--spacing-sm);
+  }
+}
