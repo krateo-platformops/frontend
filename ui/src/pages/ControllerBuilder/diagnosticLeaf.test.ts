@@ -47,12 +47,22 @@ const cases: Record<string, Diagnostic> = {
   'url.userinfo': urlCredentialDiagnostic('https://u:p@x.test/a')!,
 }
 
+/**
+ * Changed on purpose, and the only one. The capture holds "every this Kind it serves", the grammar slip of
+ * a sentence that substituted its own fallback ("this Kind") into a slot that already had a "this". It now
+ * says "every resource it serves" when the Kind is not known. Every other sentence is as captured.
+ */
+const CHANGED_ON_PURPOSE: Record<string, string> = {
+  'locked.changes-of-nokind': 'cannot update this Kind in place: identifiers is locked once published (["id"] → ["name"]). Changing it means deleting the RestDefinition — and every resource it serves — and recreating it; undo the change, or place a new Kind instead.',
+}
+const expected: Record<string, string> = { ...before, ...CHANGED_ON_PURPOSE }
+
 describe('leaf diagnostics render the English they replaced', () => {
   it('covers every fixture entry, and nothing else', () => {
     expect(Object.keys(cases).sort()).toEqual(Object.keys(before).sort())
   })
   it.each(Object.keys(before))('%s', (name) => {
-    expect(renderEnglish(cases[name])).toBe(before[name])
-    expect(renderDiagnostic(cases[name])).toBe(before[name])
+    expect(renderEnglish(cases[name])).toBe(expected[name])
+    expect(renderDiagnostic(cases[name])).toBe(expected[name])
   })
 })
