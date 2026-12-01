@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import WidgetRenderer from '../../components/WidgetRenderer'
 
 import styles from './Modal.module.css'
+import { ModalProvider } from './ModalContext'
 
 interface ModalProps {
   widgetEndpoint: string
@@ -81,7 +82,9 @@ const Modal = () => {
       width={computedWidth}
       wrapClassName={size === 'fullscreen' ? styles.modalFullscreenWrap : undefined}
     >
-      <WidgetRenderer key={'modal'} widgetEndpoint={widgetEndpoint} />
+      <ModalProvider>
+        <WidgetRenderer key={'modal'} widgetEndpoint={widgetEndpoint} />
+      </ModalProvider>
     </AntDModal>
   )
 }

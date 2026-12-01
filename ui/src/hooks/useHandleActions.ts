@@ -17,7 +17,8 @@ import { SecretExpressionError } from '../utils/secretJq'
 import type { RestApiResponse } from '../utils/types'
 import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
-import { openModal } from '../widgets/Modal/Modal'
+import { closeModal, openModal } from '../widgets/Modal/Modal'
+import { useModalContext } from '../widgets/Modal/ModalContext'
 
 import { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -169,6 +170,9 @@ export interface ActionContext {
   openDrawer: typeof openDrawer
   openModal: typeof openModal
   closeDrawer: typeof closeDrawer
+  closeModal?: typeof closeModal
+  /** True when the widget runs inside the Shell's Modal: a finished write then closes the Modal, not a Drawer. */
+  insideModal?: boolean
   message: ReturnType<typeof useApp>['message']
   notification: ReturnType<typeof useApp>['notification']
   /** Register a teardown to run if the widget unmounts mid-action (e.g. close an SSE stream). */
@@ -216,6 +220,17 @@ const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime:
 const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext): void => {
   ctx.setLoading(false)
   ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: resourceRef.path })
+}
+
+/** Closes the container hosting the widget that finished a write: the Modal when inside one, else the Drawer
+ * (a no-op when none is open, e.g. an inline Form). Never both. */
+const closeHost = (ctx: ActionContext): void => {
+  if (ctx.insideModal) {
+    ctx.closeModal?.()
+
+    return
+  }
+  ctx.closeDrawer()
 }
 
 const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext): void => {
@@ -475,7 +490,7 @@ const runRest = async (
         if (detached && typeof window !== 'undefined' && window.location.pathname !== startPath) {
           return
         }
-        ctx.closeDrawer()
+        closeHost(ctx)
         void ctx.navigate(redirectUrl)
       })()
     }
@@ -563,7 +578,7 @@ const runRest = async (
   }
 
   if (!onEventNavigateTo) {
-    ctx.closeDrawer()
+    closeHost(ctx)
 
     const actionName = (() => {
       switch (verb) {
@@ -618,7 +633,7 @@ const runRest = async (
   await ctx.invalidateQueries()
 
   if (onSuccessNavigateTo) {
-    ctx.closeDrawer()
+    closeHost(ctx)
 
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
       ? jqText(await ctx.resolveJq(onSuccessNavigateTo, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
@@ -763,6 +778,7 @@ export const useHandleAction = () => {
   const { reloadRoutes, routes } = useRoutesContext()
   const [isActionLoading, setIsActionLoading] = useState<boolean>(false)
   const resolveJq = useResolveJqExpression()
+  const { insideModal } = useModalContext()
 
   // Teardowns for in-flight actions (e.g. open SSE streams) — run on unmount so a
   // pending action doesn't leak its connection past the component's lifetime.
@@ -779,6 +795,7 @@ export const useHandleAction = () => {
   const buildCtx = (): ActionContext => ({
     apiBaseUrl: config?.api.SNOWPLOW_API_BASE_URL ?? '',
     closeDrawer,
+    closeModal,
     // Non-blocking confirmation (antd Modal) instead of the blocking window.confirm. When a
     // blast radius is supplied (every mutating write — W0-2), render the structured
     // BlastRadiusConfirm — the scalar verb+gvr+cluster/ns+object-count+diff shape, or the
@@ -818,6 +835,7 @@ export const useHandleAction = () => {
     invalidateQueries: () => queryClient.invalidateQueries({ queryKey: ['widgets'] }),
     message,
     navigate: (path: string) => navigateOrExternal(navigate, path, resolveNavigationTarget),
+    insideModal,
     notification,
     openDrawer,
     openModal,
