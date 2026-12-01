@@ -2,6 +2,7 @@ import { Button, Form, Select as AntdSelect, type RefSelectProps } from 'antd'
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { t, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Select.module.css'
@@ -72,6 +73,7 @@ const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; va
  *    → Clear / Apply → `?<queryParam>=` footer.
  */
 const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
+  const { tRich } = useTranslation()
   const { allowClear, defaultValue, disabled, label, mode, name, options, panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
   const counted = options?.some(hasCount) ?? false
   const antdOptions = toAntdOptions(options)
@@ -247,7 +249,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
 
     // The footnote: the project switcher's own sentence unless the CR says otherwise, and none for
     // an empty string.
-    let footnote: ReactNode = <>scope persists across pages via <b>?{queryParam}=</b></>
+    let footnote: ReactNode = tRich('app.widgets.select.footnote', { param: <b>{`?${queryParam}=`}</b> })
     if (panelFooter !== undefined) { footnote = panelFooter || null }
 
     // the §02 switcher panel, rendered around antd's option `menu`. Its buttons act on click, so
@@ -279,7 +281,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
               popup via the controlled `open` state. It must NOT rely on a native blur to close — in
               antd 6 an in-popup mousedown re-opens the popup (see the `open` state above), which is
               why the old blur-only Apply silently did nothing. */}
-          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>Clear</Button>
+          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.blueprint.node.clear')}</Button>
           <Button
             onClick={apply}
             onKeyDown={onPanelButtonKeyDown}
@@ -288,7 +290,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
             size='small'
             type='primary'
           >
-            {isAll ? 'Apply' : `Apply · ${staged.length}`}
+            {isAll ? t('app.widgets.filters.apply') : t('app.widgets.select.apply-count', { count: staged.length })}
           </Button>
         </div>
         {footnote && <div className={styles.panelFoot}>{footnote}</div>}
@@ -348,7 +350,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
             {props.label}
             {/* C8: a real button, so the tag can be removed from the keyboard and is named for what it removes. */}
             {props.closable ? (
-              <button aria-label={typeof props.label === 'string' ? `Remove ${props.label}` : 'Remove'} className={styles.ptagClose} onClick={props.onClose} type='button'>✕</button>
+              <button aria-label={typeof props.label === 'string' ? t('app.widgets.form.remove', { name: props.label }) : t('app.blueprint.node.remove')} className={styles.ptagClose} onClick={props.onClose} type='button'>✕</button>
             ) : null}
           </span>
         ))}
@@ -363,7 +365,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       key={uid}
       label={label}
       name={name}
-      rules={required ? [{ message: `${label ?? name} is required`, required: true }] : undefined}
+      rules={required ? [{ message: t('app.widgets.form.required', { label: label ?? name }), required: true }] : undefined}
     >
       <AntdSelect
         allowClear={allowClear}

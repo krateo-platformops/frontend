@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
+import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -110,6 +111,7 @@ const placeInTime = (
  * palette via `colorField`, not a Krateo enum.
  */
 const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
+  const { t } = useTranslation()
   // Gate the chart on a measured (>0) container width so autoFit's FIRST paint runs against a real
   // size (no 0/transient-width layout race, e.g. a donut centre off-canvas). After that, autoFit owns
   // sizing, at the current pixel ratio — passing a fixed width instead left the canvas locked to its
@@ -133,7 +135,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   }, [drawIn, width])
 
   if (!widgetData.data?.length) {
-    return <WidgetEmpty description='No data to chart' />
+    return <WidgetEmpty description={t('app.widgets.chart.none')} />
   }
 
   // When the CR marks xField as epochs (`xTimeUnit`), the x axis is time — otherwise data and annotations

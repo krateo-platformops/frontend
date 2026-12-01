@@ -11,6 +11,7 @@ import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import YamlBlock from '../../components/YamlBlock'
 import { useHandleAction } from '../../hooks/useHandleActions'
+import { t, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { maskSecretPaths, omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
 import { getEndpointUrl } from '../../utils/utils'
@@ -155,7 +156,7 @@ const withOptionLabels = (key: string, value: unknown, node: JSONSchema4 | undef
   if (!fromRegistry && !labelledOptionsOf(node ?? {})) { return value }
   const labelled = (entry: unknown) => {
     const label = optionLabelFor(node, entry) ?? fromRegistry?.labelFor([key], entry)
-    return label && label !== String(entry) ? `${label} (${String(entry)})` : entry
+    return label && label !== String(entry) ? t('app.widgets.form.label-value', { label, value: String(entry) }) : entry
   }
   return Array.isArray(value) ? value.map(labelled) : labelled(value)
 }
@@ -169,6 +170,7 @@ export const ReviewSummary = ({ agentKeys, optionLabels, schema, secretPaths, va
   secretPaths?: readonly SecretPath[]
   values: Record<string, unknown>
 }): React.ReactNode => {
+  useTranslation()
   const authored = new Set(agentKeys ?? [])
   // A secret field (`format: password` / `writeOnly`) is confirmed as present, never redisplayed.
   const shown = maskSecretPaths(values, [...secretFieldPaths(schema), ...(secretPaths ?? [])])
@@ -198,8 +200,8 @@ export const ReviewSummary = ({ agentKeys, optionLabels, schema, secretPaths, va
       items={items}
       size='small'
       title={authoredCount
-        ? `Review — these values will create the composition · Agentiko drafted ${authoredCount} of ${items.length}`
-        : 'Review — these values will create the composition'}
+        ? t('app.widgets.form.review-agentiko', { authored: authoredCount, total: items.length })
+        : t('app.widgets.form.review')}
     />
   )
 }
@@ -217,6 +219,7 @@ export const ReviewSummary = ({ agentKeys, optionLabels, schema, secretPaths, va
  * button runs the same submit action. Default (flag off) is unchanged.
  */
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
+  useTranslation()
   const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
@@ -488,9 +491,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       delete values.__owner
       try {
         localStorage.setItem(draftStorageKey, JSON.stringify(values))
-        notification.success({ message: 'Draft saved', placement: 'bottomLeft' })
+        notification.success({ message: t('app.widgets.form.draft-saved'), placement: 'bottomLeft' })
       } catch {
-        notification.error({ message: 'Could not save draft — browser storage is full', placement: 'bottomLeft' })
+        notification.error({ message: t('app.widgets.form.draft-full'), placement: 'bottomLeft' })
       }
     }
     : undefined
@@ -505,8 +508,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
     if (!effectiveAction) {
       notification.error({
-        description: `The widget definition does not include an action (ID: ${submitActionId})`,
-        message: 'Error while executing the action',
+        description: t('app.widgets.form.no-action', { id: submitActionId }),
+        message: t('app.common.actions.error-title'),
         placement: 'bottomLeft',
       })
 
@@ -518,8 +521,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         // P17: `type !== 'rest'` is a chart-authoring mistake, and the person looking at the form
         // cannot fix it. Tell them the form cannot submit and who can; the detail stays in the
         // console for whoever maintains the chart.
-        description: 'This form is not configured to submit. Ask whoever maintains this page.',
-        message: 'The form cannot be submitted',
+        description: t('app.widgets.form.not-configured'),
+        message: t('app.widgets.form.cannot-submit'),
         placement: 'bottomLeft',
       })
 
@@ -568,8 +571,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       <div className={styles.message}>
         <Result
           status='error'
-          subTitle={`The Form widget has nothing to render — provide a \`schema\` (schema-driven) or \`items\` (composable form-control widgets)`}
-          title='Error while rendering widget'
+          subTitle={t('app.widgets.form.nothing')}
+          title={t('app.common.widget-states.error.title')}
         />
       </div>
     )
@@ -583,7 +586,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   if (configProblem) {
     return (
       <div className={styles.message}>
-        <Result status='error' subTitle={configProblem} title='Error while rendering widget' />
+        <Result status='error' subTitle={configProblem} title={t('app.common.widget-states.error.title')} />
       </div>
     )
   }
@@ -611,7 +614,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const reviewButtons = (
     <Space>
       <Button disabled={isActionLoading} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
-        {buttonConfig?.reviewBack?.label || '← Back to edit'}
+        {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
       </Button>
       <Button
         htmlType='button'
@@ -655,7 +658,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           <>
             {description?.map((paragraph, i) => <Typography.Paragraph className={styles.noticeParagraph} key={i}>{paragraph}</Typography.Paragraph>)}
             {details
-              ? <Collapse ghost items={[{ children: <pre className={styles.noticeDetails}>{details}</pre>, key: 'details', label: 'Details' }]} size='small' />
+              ? <Collapse ghost items={[{ children: <pre className={styles.noticeDetails}>{details}</pre>, key: 'details', label: t('app.widgets.alert.details') }]} size='small' />
               : null}
           </>
         )

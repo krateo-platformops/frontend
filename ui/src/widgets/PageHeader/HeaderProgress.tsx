@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import TimeText from '../../components/TimeText'
+import { t, useTranslation } from '../../i18n'
 import { formatAge, toInstant } from '../../utils/dateFormat'
 
 import styles from './PageHeader.module.css'
@@ -24,6 +25,7 @@ export interface HeaderProgressData {
 const TICK_MS = 15_000
 
 const HeaderProgress = ({ progress }: { progress: HeaderProgressData }) => {
+  useTranslation()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!progress.live) { return undefined }
@@ -42,7 +44,7 @@ const HeaderProgress = ({ progress }: { progress: HeaderProgressData }) => {
       <span className={styles.progressLine}>
         {progress.label} <TimeText className={styles.progressValue} form='moment' value={progress.since} />
         {elapsed !== null && <> · <span className={styles.progressValue}>{elapsed}</span></>}
-        {progress.live && <span className={styles.progressLive}><span aria-hidden className={styles.progressDot} />live</span>}
+        {progress.live && <span className={styles.progressLive}><span aria-hidden className={styles.progressDot} />{t('app.widgets.header.live')}</span>}
       </span>
       {progress.live && progress.hint && <span className={styles.progressHint}>{progress.hint}</span>}
     </div>

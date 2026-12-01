@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 import { closeDrawer } from '../Drawer/Drawer'
@@ -19,6 +20,7 @@ export type FiltersWidgetData = WidgetType['spec']['widgetData']
  * from the value type — no field-type metadata is declared here.
  */
 const Filters = ({ resourcesRefs, widgetData }: WidgetProps<FiltersWidgetData>) => {
+  const { t } = useTranslation()
   const { items, prefix } = widgetData
   const { clearFilters, getFilters, setFilters } = useFilter()
 
@@ -57,8 +59,8 @@ const Filters = ({ resourcesRefs, widgetData }: WidgetProps<FiltersWidgetData>) 
         })}
       </Form>
       <Space>
-        <Button onClick={onReset} type='default'>Reset</Button>
-        <Button onClick={() => filterForm.submit()} type='primary'>Apply</Button>
+        <Button onClick={onReset} type='default'>{t('app.widgets.filters.reset')}</Button>
+        <Button onClick={() => filterForm.submit()} type='primary'>{t('app.widgets.filters.apply')}</Button>
       </Space>
     </>
   )

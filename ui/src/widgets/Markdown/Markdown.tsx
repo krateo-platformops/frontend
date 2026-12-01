@@ -9,6 +9,7 @@ import remarkGfm from 'remark-gfm'
 
 import { AppPathLink, isAppPath } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { timeFormOf } from '../../utils/dateFormat'
 import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
@@ -97,6 +98,7 @@ const CodeBlock = ({ children }: { children?: ReactNode }) => {
  * `/\host` are other origins to a browser).
  */
 const Markdown = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
+  const { t } = useTranslation()
   const { align, allowCopy, allowDownload, downloadFileExtension = 'txt', markdown, tone } = widgetData
 
   const [isCopied, setIsCopied] = useState(false)
@@ -133,14 +135,14 @@ const Markdown = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
                 }}
                 text={sourceText}
               >
-                <Button aria-label='Copy to clipboard' icon={<FontAwesomeIcon icon={['fas', 'copy'] as IconProp} />} size='large' />
+                <Button aria-label={t('app.widgets.markdown.copy')} icon={<FontAwesomeIcon icon={['fas', 'copy'] as IconProp} />} size='large' />
               </CopyToClipboard>
             </div>
           )}
 
           {allowDownload && (
             <div className={styles.button}>
-              <Button aria-label='Download' icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />} onClick={handleDownload} size='large' />
+              <Button aria-label={t('app.widgets.markdown.download')} icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />} onClick={handleDownload} size='large' />
             </div>
           )}
         </div>

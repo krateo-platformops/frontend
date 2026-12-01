@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Timeline as AntdTimeline } from 'antd'
 
 import RefChild from '../../components/RefChild'
+import { useTranslation } from '../../i18n'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -26,6 +27,7 @@ export type TimelineWidgetData = WidgetType['spec']['widgetData']
  * as in every other container.
  */
 const Timeline = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TimelineWidgetData>) => {
+  const { t } = useTranslation()
   const { items, mode, orientation, reverse, titleSpan, variant } = widgetData
 
   return (
@@ -38,7 +40,7 @@ const Timeline = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: 
             <>
               {content && <span>{content}</span>}
               <div className={styles.child}>
-                <RefChild deniedRefIds={deniedRefIds} failedRefs={failedRefs} label='timeline item' resourceRefId={resourceRefId} resourcesRefs={resourcesRefs} />
+                <RefChild deniedRefIds={deniedRefIds} failedRefs={failedRefs} label={t('app.widgets.noun.timeline-item')} resourceRefId={resourceRefId} resourcesRefs={resourcesRefs} />
               </div>
             </>
           )

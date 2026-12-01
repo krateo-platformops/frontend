@@ -3,6 +3,7 @@ import { Alert as AntdAlert, Button, Tag } from 'antd'
 import { type ReactNode, useId, useState } from 'react'
 
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
+import { useTranslation } from '../../i18n'
 import { getTagStyle } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -57,9 +58,10 @@ const Disclosure = ({ children, className, label, open: initiallyOpen = false }:
  * happened, the details say exactly what the server answered. Plain text, line breaks kept, in the
  * alert's own body text once open.
  */
-const Details = ({ text }: { text: string }) => (
-  <Disclosure className={styles.detailsText} label='Details'>{text}</Disclosure>
-)
+const Details = ({ text }: { text: string }) => {
+  const { t } = useTranslation()
+  return <Disclosure className={styles.detailsText} label={t('app.widgets.alert.details')}>{text}</Disclosure>
+}
 
 /**
  * The rows: a compact list inside the box. With a fold they sit under a disclosure labelled by the

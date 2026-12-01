@@ -11,6 +11,7 @@ import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useHandleAction } from '../../hooks/useHandleActions'
+import { useTranslation } from '../../i18n'
 import { getColorCode } from '../../theme/palette'
 import type { ResourcesRefs, WidgetAction, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
@@ -59,6 +60,7 @@ const BADGE_STATUS_COLOR: Record<string, string> = {
 }
 
 const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData }: WidgetProps<CardWidgetData>) => {
+  const { t } = useTranslation()
   const { notification } = useApp()
   const { handleAction, isActionLoading } = useHandleAction()
 
@@ -210,7 +212,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
               {tooltip && (
                 <Tooltip title={tooltip}>
                   {/* C9: a Tooltip describes, it does not name — an icon-only button needs its own label. */}
-                  <Button aria-label='More information' icon={<FontAwesomeIcon icon={['fas', 'circle-question'] as IconProp} />} type='text' />
+                  <Button aria-label={t('app.widgets.card.more-info')} icon={<FontAwesomeIcon icon={['fas', 'circle-question'] as IconProp} />} type='text' />
                 </Tooltip>
               )}
             </>
@@ -235,7 +237,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
                   {title}
                 </Tooltip>
               </div>
-              {live && <Badge className={styles.liveBadge} status='processing' text='Live' />}
+              {live && <Badge className={styles.liveBadge} status='processing' text={t('app.widgets.card.live')} />}
             </div>
           )
           : undefined
@@ -258,7 +260,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
               <RefChild
                 deniedRefIds={deniedRefIds} failedRefs={failedRefs}
                 key={`${uid}-${index}`}
-                label='card item'
+                label={t('app.widgets.noun.card-item')}
                 resourceRefId={resourceRefId}
                 resourcesRefs={resourcesRefs}
               />
@@ -280,7 +282,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
           <RefChild
             deniedRefIds={deniedRefIds} failedRefs={failedRefs}
             key={`${uid}-${index}`}
-            label='card item'
+            label={t('app.widgets.noun.card-item')}
             resourceRefId={resourceRefId}
             resourcesRefs={resourcesRefs}
           />

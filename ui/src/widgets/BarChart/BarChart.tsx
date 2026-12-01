@@ -3,6 +3,7 @@ import { Column } from '@ant-design/plots'
 import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
+import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale } from '../../theme/chart-utils'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -68,6 +69,7 @@ export const barTimeTitle = (value: unknown, unit: TimeUnit): unknown => {
  * with a `percentage`-only schema).
  */
 const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
+  const { t } = useTranslation()
   // Same autoFit gap as LineChart (issue #603): G2 re-fits on WINDOW resize only, so a Column that
   // re-rendered inside a hidden tab pane drew at its 640px default and kept it once shown again.
   // The container observer re-fits it whenever the container has a real size. Unlike LineChart the
@@ -75,7 +77,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const { onReady, ref } = useAutoFitChart<HTMLDivElement>()
 
   if (!widgetData.data?.length) {
-    return <WidgetEmpty description='No data to chart' />
+    return <WidgetEmpty description={t('app.widgets.chart.none')} />
   }
 
   // `xTimeUnit`: the x values are epoch seconds. They stay numbers in the data (a band scale keys its bars

@@ -2,6 +2,8 @@ import { ArrowDownOutlined, ArrowUpOutlined, CloseOutlined, DownOutlined, RightO
 import { Form as AntdForm, Button, Card, Space } from 'antd'
 import { useState } from 'react'
 
+import { t, useTranslation } from '../../i18n'
+
 import type { FieldPath } from './fieldDependencies'
 import styles from './Form.module.css'
 
@@ -27,6 +29,7 @@ export const ObjectListRow = ({ children, fixed, index, label, listPath, move, o
   startCollapsed: boolean
   titleKey?: string
 }): React.ReactNode => {
+  useTranslation()
   const form = AntdForm.useFormInstance()
   const [collapsed, setCollapsed] = useState(startCollapsed)
   const rowPath = [...listPath, index]
@@ -50,13 +53,13 @@ export const ObjectListRow = ({ children, fixed, index, label, listPath, move, o
               <Space size='small'>
                 {move ? (
                   <>
-                    <Button aria-label={`Move ${title ?? name} up`} disabled={index === 0} icon={<ArrowUpOutlined />} onClick={move.up} size='small' type='text' />
-                    <Button aria-label={`Move ${title ?? name} down`} disabled={move.last} icon={<ArrowDownOutlined />} onClick={move.down} size='small' type='text' />
+                    <Button aria-label={t('app.widgets.form.move-up', { name: title ?? name })} disabled={index === 0} icon={<ArrowUpOutlined />} onClick={move.up} size='small' type='text' />
+                    <Button aria-label={t('app.widgets.form.move-down', { name: title ?? name })} disabled={move.last} icon={<ArrowDownOutlined />} onClick={move.down} size='small' type='text' />
                   </>
                 ) : null}
                 {fixed ? null : (
                   <Button
-                    aria-label={`Remove ${name}`}
+                    aria-label={t('app.widgets.form.remove', { name })}
                     disabled={!removable}
                     icon={<CloseOutlined />}
                     onClick={onRemove}

@@ -4,6 +4,7 @@ import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { t, useTranslation } from '../../i18n'
 
 import { type FieldPath, isSecretNode, nodeAt, resolveFieldPath, templateKey } from './fieldDependencies'
 import type { FieldOption, FieldOptionsSpec } from './fieldOptions'
@@ -36,11 +37,11 @@ const filterOption = (input: string, option?: DefaultOptionType): boolean =>
 /** What the field says under the control when its options cannot be shown. */
 const noteFor = (state: FieldOptionsState | 'waiting' | 'empty', ref: string, parentLabel: string, typeable: boolean): string | undefined => {
   switch (state) {
-    case 'waiting': return `Choose ${parentLabel} first.`
-    case 'missing': return `This field's options are not configured (no source "${ref}" in the form).`
-    case 'denied': return 'You do not have access to the options for this field.'
-    case 'error': return typeable ? 'The options could not be loaded. You can type the value.' : 'The options could not be loaded.'
-    case 'empty': return 'No options are available right now. You can type the value.'
+    case 'waiting': return t('app.widgets.options.waiting', { parent: parentLabel })
+    case 'missing': return t('app.widgets.options.missing', { ref })
+    case 'denied': return t('app.widgets.options.denied')
+    case 'error': return typeable ? t('app.widgets.options.error-typeable') : t('app.widgets.options.error')
+    case 'empty': return t('app.widgets.options.empty')
     default: return undefined
   }
 }
@@ -80,6 +81,7 @@ interface OptionsInputProps {
  * a retry, and an open field still takes typed text meanwhile.
  */
 export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spec, value }: OptionsInputProps): React.ReactNode => {
+  useTranslation()
   const root = useContext(SchemaRootContext)
   const { options: registry } = useContext(FormRefsContext)
   const form = AntdForm.useFormInstance()
@@ -95,10 +97,10 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
   const parentLabel = parentNode ? fieldLabel(String(parentKey), parentNode) : String(parentKey ?? '')
   let { problem } = spec
   if (!problem && parentPath && isSecretNode(parentNode)) {
-    problem = `options cannot depend on ${parentLabel}: it is a secret`
+    problem = t('app.widgets.options.secret-parent', { parent: parentLabel })
   }
   if (!problem && parentPath && root?.cyclic.has(templateKey(fieldPath))) {
-    problem = 'its options depend on themselves through dependsOn'
+    problem = t('app.widgets.options.cycle')
   }
   // A selector, so a field with no dependency (or an unchanged parent) does not re-render on
   // every keystroke elsewhere in the form: antd re-renders only when the selected value changes.
@@ -166,11 +168,11 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
     .filter((option): option is FieldOption => !!option)
   const antdOptions = toAntdOptions([...keptPicks, ...options])
 
-  let notFoundContent = 'No matches'
+  let notFoundContent = t('app.widgets.options.no-matches')
   if (spec.search && tooShort) {
-    notFoundContent = `Type at least ${spec.search.minChars} characters to search`
+    notFoundContent = t('app.widgets.options.type-more', { count: spec.search.minChars })
   } else if (state === 'loading' && !unavailable) {
-    notFoundContent = 'Loading…'
+    notFoundContent = t('app.common.state.loading')
   }
   const common = {
     disabled: disabled || unavailable,
@@ -195,7 +197,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         mode='tags'
         notFoundContent={null}
         onChange={(next) => { onChange?.(next) }}
-        placeholder='Type values…'
+        placeholder={t('app.widgets.options.type-values')}
         style={{ width: '100%' }}
         value={value as Array<string | number> | undefined}
       />
@@ -206,7 +208,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         disabled={disabled}
         id={id}
         onChange={(next) => { onChange?.(next ?? undefined) }}
-        placeholder='Type the value…'
+        placeholder={t('app.widgets.options.type-value')}
         style={{ width: '100%' }}
         value={typeof value === 'number' ? value : undefined}
       />
@@ -218,7 +220,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         disabled={disabled}
         id={id}
         onChange={(event) => { onChange?.(event.target.value || undefined) }}
-        placeholder='Type the value…'
+        placeholder={t('app.widgets.options.type-value')}
         value={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined}
       />
     )
@@ -231,7 +233,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         mode={spec.closed ? 'multiple' : 'tags'}
         onChange={(next) => { onChange?.(next) }}
         onSearch={onSearch}
-        placeholder={spec.closed ? 'Select…' : 'Select or type…'}
+        placeholder={spec.closed ? t('app.widgets.options.select') : t('app.widgets.options.select-or-type')}
         value={value as Array<string | number> | undefined}
       />
     )
@@ -243,7 +245,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         loading={loading}
         onChange={(next) => { onChange?.(next) }}
         onSearch={onSearch}
-        placeholder={spec.search ? 'Type to search…' : 'Select…'}
+        placeholder={spec.search ? t('app.widgets.options.type-search') : t('app.widgets.options.select')}
         showSearch
         value={value as string | number | undefined}
       />
@@ -254,7 +256,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         {...common}
         allowClear
         onChange={(next) => { onChange?.(next) }}
-        placeholder={spec.search ? 'Type to search…' : 'Select or type…'}
+        placeholder={spec.search ? t('app.widgets.options.type-search') : t('app.widgets.options.select-or-type')}
         value={value as string | undefined}
       />
     )
@@ -268,14 +270,14 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
   }
   // An open field takes typed text whatever its source does; a closed one only in manual fallback.
   const typeable = manual || !spec.closed
-  const note = problem ? `This field is misconfigured: ${problem}.` : noteFor(noteState, spec.ref, parentLabel, typeable)
+  const note = problem ? t('app.widgets.options.misconfigured', { problem }) : noteFor(noteState, spec.ref, parentLabel, typeable)
   return (
     <>
       {control}
       {note ? (
         <div className={styles.fieldNote} role='status'>
           {note}
-          {state === 'error' || noteState === 'empty' ? <Button onClick={retry} size='small' type='link'>Retry</Button> : null}
+          {state === 'error' || noteState === 'empty' ? <Button onClick={retry} size='small' type='link'>{t('app.common.action.retry')}</Button> : null}
         </div>
       ) : null}
     </>

@@ -2,6 +2,7 @@
 import { Col as AntdCol } from 'antd'
 
 import RefChild from '../../components/RefChild'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Col.module.css'
@@ -10,6 +11,7 @@ import type { Col as WidgetType } from './Col.type'
 export type ColWidgetData = WidgetType['spec']['widgetData']
 
 const Col = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<ColWidgetData>) => {
+  const { t } = useTranslation()
   const { flex, items, lg, md, offset, order, sm, span, xl, xs, xxl } = widgetData
   // antd `span`, with back-compat for the legacy `size`.
   const colSpan = span ?? (widgetData as { size?: number }).size
@@ -24,7 +26,7 @@ const Col = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
         <RefChild
           deniedRefIds={deniedRefIds} failedRefs={failedRefs}
           key={`${uid}-${index}`}
-          label='item'
+          label={t('app.widgets.noun.item')}
           resourceRefId={resourceRefId}
           resourcesRefs={resourcesRefs}
         />

@@ -13,6 +13,7 @@ import { RowActionControls, rowActionButtonType, useFireRowAction } from '../../
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { t, useTranslation } from '../../i18n'
 import { getColorCode, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { navigateOrExternal } from '../../utils/navigation'
@@ -171,6 +172,7 @@ const BarLabelTooltip = ({ color, label, title }: { color: string; label: string
 export const ListView = ({
   actions, bordered, deniedRefIds, footer, footerNavigateTo, grid, header, hideWhenEmpty, itemLayout = 'horizontal', itemTemplate, items, loading, pagination, renderChild, resourcesRefs, rowKey, size, split, widget,
 }: ListViewProps) => {
+  useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   // Stable per INSTANCE, so two lists on one page report into their own scopes.
@@ -340,7 +342,7 @@ export const ListView = ({
           return (
             <AntdList.Item className={styles.chipItem} key={`${rowKey}-${index}`}>
               <Button
-                aria-label={removable ? `Remove filter: ${row.primaryText}` : undefined}
+                aria-label={removable ? t('app.widgets.list.remove-filter', { name: row.primaryText }) : undefined}
                 className={active && slidingPill ? `${styles.chip} ${styles.chipOnPill}` : styles.chip}
                 data-chip-active={active ? 'true' : undefined}
                 // antd's own close glyph, the one a closable antd Tag draws.

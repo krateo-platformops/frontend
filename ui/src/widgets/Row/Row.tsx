@@ -2,6 +2,7 @@
 import { Col as AntdColumn, Row as AntdRow } from 'antd'
 
 import RefChild, { refChildState } from '../../components/RefChild'
+import { useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -20,6 +21,7 @@ const justifyContentMap: Record<
 }
 
 const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<RowWidgetData>) => {
+  const { t } = useTranslation()
   const { alignment, items } = widgetData
 
   // X8 — layout maths runs on the children that SURVIVE, not the ones declared. A denied ref
@@ -83,7 +85,7 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
                 <RefChild
                   deniedRefIds={deniedRefIds} failedRefs={failedRefs}
                   key={`${uid}-${index}`}
-                  label='column'
+                  label={t('app.widgets.noun.column')}
                   resourceRefId={resourceRefId}
                   resourcesRefs={resourcesRefs}
                 />

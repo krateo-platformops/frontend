@@ -6,6 +6,7 @@ import { CHILD_STATE_COLOR, CHILD_STATE_LABEL, describeChildHealth, usePageChild
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { t, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { resolveLocalTokens } from '../../utils/localTokens'
 import { navigateOrExternal } from '../../utils/navigation'
@@ -39,6 +40,7 @@ export type PageHeaderWidgetData = NonNullable<WidgetType['spec']>['widgetData']
  * because only the author knows which one a page is for. The layout affords exactly one.
  */
 const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWidgetData>) => {
+  useTranslation()
   const { counter, counterLabel, items, note, progress, subtitle, tags, title } = widgetData
   const navigate = useNavigate()
 
@@ -141,7 +143,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
                     }
                     : {})}
                 >
-                  <span className={styles.childWhose}>resources</span>
+                  <span className={styles.childWhose}>{t('app.widgets.header.resources')}</span>
                   <StatusPill color={CHILD_STATE_COLOR[childHealth.state]} label={CHILD_STATE_LABEL[childHealth.state]} />
                 </span>
               </Tooltip>

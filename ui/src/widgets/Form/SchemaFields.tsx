@@ -6,6 +6,7 @@ import type { JSONSchema4 } from 'json-schema'
 import { cloneElement, isValidElement, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 
+import { t, useTranslation } from '../../i18n'
 import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
@@ -50,6 +51,7 @@ const MapRowsInput = ({ onChange, value, valueSchema }: {
   value?: Record<string, unknown>
   valueSchema: JSONSchema4
 }): React.ReactNode => {
+  useTranslation()
   const [rows, setRows] = useState<Array<{ key: string; value: unknown }>>(() =>
     Object.entries(value ?? {}).map(([key, entry]) => ({ key, value: entry })))
 
@@ -76,24 +78,24 @@ const MapRowsInput = ({ onChange, value, valueSchema }: {
         <Space align='baseline' className={styles.mapRow} key={index}>
           <Space.Compact className={styles.mapRowFields}>
             <Input
-              aria-label={`key ${index + 1}`}
+              aria-label={t('app.widgets.form.entry-key', { index: index + 1 })}
               onChange={(event) => commit(rows.map((each, i) => (i === index ? { ...each, key: event.target.value } : each)))}
-              placeholder='key'
+              placeholder={t('app.widgets.form.key')}
               value={row.key}
             />
             {isValidElement(control)
               ? cloneElement(control as ReactElement<Record<string, unknown>>, {
-                'aria-label': `value ${index + 1}`,
+                'aria-label': t('app.widgets.form.entry-value', { index: index + 1 }),
                 onChange: (next: unknown) => commit(rows.map((each, i) => (i === index ? { ...each, value: valueOf(next) } : each))),
                 value: row.value,
               })
               : null}
           </Space.Compact>
-          <MinusCircleOutlined aria-label={`Remove entry ${index + 1}`} onClick={() => commit(rows.filter((_, i) => i !== index))} />
+          <MinusCircleOutlined aria-label={t('app.widgets.form.remove-entry', { index: index + 1 })} onClick={() => commit(rows.filter((_, i) => i !== index))} />
         </Space>
       ))}
       <Button block icon={<PlusOutlined />} onClick={() => setRows([...rows, { key: '', value: undefined }])} type='dashed'>
-        Add entry
+        {t('app.widgets.form.add-entry')}
       </Button>
     </>
   )
@@ -109,6 +111,7 @@ const isSecretMapNode = (node: JSONSchema4): boolean =>
  * — where a plain string list is a tags Select that would show every value as a chip.
  */
 const SecretListInput = ({ onChange, value }: { onChange?: (next: string[] | undefined) => void; value?: unknown }): React.ReactNode => {
+  useTranslation()
   const entries = Array.isArray(value) ? value.map((entry) => (typeof entry === 'string' ? entry : '')) : []
   const commit = (next: string[]) => { onChange?.(next.length ? next : undefined) }
   return (
@@ -116,16 +119,16 @@ const SecretListInput = ({ onChange, value }: { onChange?: (next: string[] | und
       {entries.map((entry, index) => (
         <Space align='baseline' className={styles.mapRow} key={index}>
           <Input.Password
-            aria-label={`entry ${index + 1}`}
+            aria-label={t('app.widgets.form.entry', { index: index + 1 })}
             autoComplete='new-password'
             onChange={(event) => { commit(entries.map((each, i) => (i === index ? event.target.value : each))) }}
             value={entry}
           />
-          <MinusCircleOutlined aria-label={`Remove entry ${index + 1}`} onClick={() => { commit(entries.filter((_, i) => i !== index)) }} />
+          <MinusCircleOutlined aria-label={t('app.widgets.form.remove-entry', { index: index + 1 })} onClick={() => { commit(entries.filter((_, i) => i !== index)) }} />
         </Space>
       ))}
       <Button block icon={<PlusOutlined />} onClick={() => { onChange?.([...entries, '']) }} type='dashed'>
-        Add entry
+        {t('app.widgets.form.add-entry')}
       </Button>
     </>
   )
@@ -233,7 +236,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
           filterOption={filterSuggestion}
           mode='tags'
           options={options}
-          placeholder='Select or type…'
+          placeholder={t('app.widgets.options.select-or-type')}
           style={{ width: '100%' }}
         />
       )
@@ -246,7 +249,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
         allowClear
         filterOption={filterSuggestion}
         options={options}
-        placeholder='Select or type…'
+        placeholder={t('app.widgets.options.select-or-type')}
         style={{ width: '100%' }}
       />
     )
@@ -278,10 +281,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
   // e.g. the W3-1 fleet-rollout target-clusters field); checked before the free-text
   // `tags` fallback, which is for open string arrays only.
   if (node.type === 'array' && !Array.isArray(node.items) && Array.isArray(node.items?.enum)) {
-    return <Select allowClear mode='multiple' optionFilterProp='label' options={getOptionsFromEnum(node.items.enum)} placeholder='Select…' style={{ width: '100%' }} />
+    return <Select allowClear mode='multiple' optionFilterProp='label' options={getOptionsFromEnum(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
   }
   if (node.type === 'array' && !Array.isArray(node.items) && node.items?.type === 'string') {
-    return <Select allowClear mode='tags' placeholder='Add values…' style={{ width: '100%' }} />
+    return <Select allowClear mode='tags' placeholder={t('app.widgets.form.add-values')} style={{ width: '100%' }} />
   }
   if (isTypedMap(node)) {
     return <MapRowsInput valueSchema={node.additionalProperties as JSONSchema4} />
@@ -347,6 +350,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
   name: Array<string | number>
   node: JSONSchema4
 }): React.ReactNode => {
+  useTranslation()
   const form = AntdForm.useFormInstance()
   const itemSchema = node.items as JSONSchema4
   const label = fieldLabel(fieldKey, node)
@@ -365,7 +369,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
       // form that submits without validating (the builder's create form) is unaffected.
       rules={[
         ...(isRequired
-          ? [{ validator: (_rule: unknown, rows: unknown) => ((Array.isArray(rows) && rows.length) || (group && !hasValue(form.getFieldValue(group))) ? Promise.resolve() : Promise.reject(new Error(`${label} is required`))) }]
+          ? [{ validator: (_rule: unknown, rows: unknown) => ((Array.isArray(rows) && rows.length) || (group && !hasValue(form.getFieldValue(group))) ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.form.required', { label })))) }]
           : []),
         ...itemCountRules(label, node),
       ]}
@@ -399,7 +403,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
             {/* A new row starts from the item schema's defaults (a host's `path: /`), as a new form does. */}
             {fixedRows ? null : (
               <Button block disabled={fields.length >= max} icon={<PlusOutlined />} onClick={() => { add(getDefaultsFromSchema(itemSchema)) }} type='dashed'>
-                {fields.length >= max ? `${label}: at most ${max}` : `Add ${label}`}
+                {fields.length >= max ? t('app.widgets.form.at-most', { label, max }) : t('app.widgets.form.add-item', { label })}
               </Button>
             )}
             <AntdForm.ErrorList errors={errors} />
@@ -538,6 +542,7 @@ const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
   useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema }), [schema])
 
 const SchemaFieldsBody = ({ group, hide = [], namePath = [], schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
+  useTranslation()
   const { options: registry } = useContext(FormRefsContext)
   const presentation = useContext(FieldPresentationContext)
   const marks = useMarks()
@@ -575,7 +580,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], schema, scopePath }
             // field — the disclosure never drops a value, even if the collapse is never opened.
             forceRender: true,
             key: 'advanced',
-            label: `Advanced · ${optionalEntries.length} setting${optionalEntries.length === 1 ? '' : 's'}`,
+            label: t('app.widgets.form.advanced', { count: optionalEntries.length }),
           }]}
           onChange={(keys) => { setOpenPanels(Array.isArray(keys) ? keys : [keys]) }}
         />
@@ -617,7 +622,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const hasLoose = Object.keys(properties).some((key) => !hide.includes(key) && !isGroup(properties[key]))
 
   const sections: Section[] = []
-  if (hasLoose) { sections.push({ id: '__general__', label: 'Top-level values' }) }
+  if (hasLoose) { sections.push({ id: '__general__', label: t('app.widgets.form.top-level') }) }
   groupKeys.forEach((key) => {
     const groupTitle = properties[key].title
     sections.push({ id: key, label: typeof groupTitle === 'string' && groupTitle.trim() ? groupTitle : key })
