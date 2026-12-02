@@ -123,7 +123,7 @@ export const groupSteps = (entries: EvidenceEntry[], ctx: StepContext): RunStep[
       ...base,
       ...(detail ? { detail } : {}),
       status,
-      text: head.noun ? `${head.verb} ${members.length} ${head.noun}` : `${head.text} · ${members.length} times`,
+      text: head.fold ? t(head.fold, { count: members.length }) : t('app.agentiko.step.times', { count: members.length, text: head.text }),
     }
   })
 }
