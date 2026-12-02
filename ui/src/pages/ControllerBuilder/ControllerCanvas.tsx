@@ -133,6 +133,7 @@ export const ControllerCanvas = ({ model, onDismissRefusal, onDropGroup, onDropO
             {schemes.length ? (
               <div className={`${own.card} ${own.configCard}`} style={{ left: CONFIG_X, top: configY }}>
                 <span className={own.cardEyebrow}>{t('app.controller.canvas.config-eyebrow', { group: model.group })}</span>
+                {/* eslint-disable-next-line no-restricted-syntax -- `authentication` is the field key oasgen generates in the Configuration CRD (an identifier of the schema), not a label */}
                 <span className={own.cardTitle}>authentication</span>
                 <span className={own.cardVerbs}>{used.length ? used.join(', ') : t('app.controller.canvas.no-scheme')}</span>
               </div>
