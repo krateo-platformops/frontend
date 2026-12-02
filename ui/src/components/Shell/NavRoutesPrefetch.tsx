@@ -26,10 +26,11 @@
  */
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
-import { createRoute, useRoutesContext } from '../../context/RoutesContext'
+import { useRoutesContext } from '../../context/RoutesContext'
 import { prefetchNav } from '../../hooks/prefetchNav'
 import { isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
 import { shouldInjectIdentity, useWidgetQuery } from '../../hooks/useWidgetQuery'
@@ -38,7 +39,7 @@ import { getUserInfo } from '../../utils/getUserInfo'
 import { carryScopeParams } from '../../utils/navigation'
 import { getResourceEndpoint } from '../../utils/utils'
 
-import { navModelOf, startPageRead } from './navPageRead'
+import { landingTarget, navModelOf, routeObjectsOf, startPageRead } from './navPageRead'
 
 /** `api.NAV` rebuilt in the exact form a child ref's endpoint takes, or null when it is not a /call read of a named widget. */
 export const navEndpoint = (nav: string | undefined): string | null => {
@@ -66,7 +67,7 @@ const NavRoutesFromMenu = ({ endpoint }: { endpoint: string }) => {
     if (!model) { return }
     const { landing, routes } = model
     updateMenuRoutes(routes)
-    registerRoutes(routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : [])))
+    registerRoutes(routeObjectsOf(routes))
     if (pathname === '/') {
       void navigate(carryScopeParams(landing ?? routes[0].path))
     }
@@ -85,6 +86,8 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
   const { config } = useConfigContext()
   const transport = useWidgetTransport()
   const queryClient = useQueryClient()
+  const { registerRoutes, updateMenuRoutes } = useRoutesContext()
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (!config) { return }
@@ -99,13 +102,33 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
       liveRefresh,
       onAnswer: (menu) => {
         const model = navModelOf(menu, config.params.FRONTEND_NAMESPACE)
-        if (model) { startPageRead(queryClient, model.routes, model.landing, { baseUrl, displayName, injectIdentity, liveRefresh, transport, username }) }
+        if (!model) { return }
+        startPageRead(queryClient, model.routes, model.landing, { baseUrl, displayName, injectIdentity, liveRefresh, transport, username })
+        // `/` is not a page: leave it for the landing NOW, synchronously, once the page's read is on its way.
+        // The redirect from an effect (NavRoutesFromMenu, the Menu) is a router TRANSITION, which the shell's
+        // own query updates keep restarting, so the landing page was drawn only after they had settled
+        // (frontend 1.8.143: ~+480 ms on a bench whose every /call answers in 5-28 ms). `replace`: `/` is
+        // not a place to come back to (Back would only redirect again). The address moves FIRST and the
+        // routes are registered after, so a Menu already mounted finds `/` gone and does not navigate a
+        // second time; its effect only redirects while the address is `/`. Both are flushed synchronously.
+        // Only this one redirect is synchronous; every other navigation is unchanged. In a microtask, so it
+        // is never inside a lifecycle method (an answer already cached is delivered from this effect).
+        queueMicrotask(() => {
+          if (window.location.pathname !== '/') { return }
+          void (async () => {
+            await navigate(landingTarget(model.routes, model.landing, window.location), { flushSync: true, replace: true })
+            flushSync(() => {
+              updateMenuRoutes(model.routes)
+              registerRoutes(routeObjectsOf(model.routes))
+            })
+          })()
+        })
       },
       transport,
       username,
     })
     // Once per shell: a re-render with a new transport object starts nothing (the key is known).
-  }, [config, endpoint, queryClient, transport])
+  }, [config, endpoint, navigate, queryClient, registerRoutes, transport, updateMenuRoutes])
 
   return null
 }

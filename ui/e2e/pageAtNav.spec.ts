@@ -108,10 +108,10 @@ test('a landing directly on the page reads it from the NAV answer too, once, wit
   expect(reads(landing.events, 'sidebar-nav'), 'the key matches the Menu\'s own: NAV is read once').toBe(1)
 })
 
-test('the page-load marks are written in order: nav-answer, page-read-start, page-answer', async ({ page }) => {
+test('the page-load marks are written in order: nav-answer, page-read-start, page-answer, page-drawn', async ({ page }) => {
   const landing = await land(page, NAV, [])
   await expect(page.getByText('The dashboard page body')).toBeVisible()
-  const marks = await page.evaluate(() => ['krateo:nav-answer', 'krateo:page-read-start', 'krateo:page-answer']
+  const marks = await page.evaluate(() => ['krateo:nav-answer', 'krateo:page-read-start', 'krateo:page-answer', 'krateo:page-drawn']
     .map((name) => ({ at: performance.getEntriesByName(name)[0]?.startTime ?? -1, name })))
   expect(marks.every(({ at }) => at >= 0), 'each mark exists').toBe(true)
   expect(marks.map(({ at }) => at), 'in order').toEqual([...marks.map(({ at }) => at)].sort((left, right) => left - right))

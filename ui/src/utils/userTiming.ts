@@ -13,12 +13,17 @@
  *                           root's own query when nothing started it earlier).
  *   krateo:page-answer      the page root's /call answered (before its children are read).
  *
+ *   krateo:page-drawn       the page root's first commit with its answer: the page content is on screen
+ *                           (its children draw as their own answers arrive). On a landing on `/` this is
+ *                           what the synchronous landing redirect moves earlier.
+ *
  * `nav-answer` is written once per NAV read this module starts; the page marks are written once per page
  * read, so after a navigation there are more of them. A bench of a first load takes the first of each.
  */
 export const TIMING_NAV_ANSWER = 'krateo:nav-answer'
 export const TIMING_PAGE_READ_START = 'krateo:page-read-start'
 export const TIMING_PAGE_ANSWER = 'krateo:page-answer'
+export const TIMING_PAGE_DRAWN = 'krateo:page-drawn'
 
 export const markTiming = (name: string, endpoint?: string): void => {
   try {
