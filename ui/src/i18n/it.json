@@ -787,7 +787,7 @@
   "app.page.logic.plan.page-root": "\"{name}\" è la radice di una pagina: non è posizionata su nulla, quindi non c’è nulla da spostare",
   "app.page.logic.start.namespace": "un namespace è obbligatorio: le CRD dei widget lo richiedono e non lo impostano da nessuna parte",
   "app.page.logic.start.slug": "lo slug deve contenere solo lettere minuscole, cifre e trattini: diventa l’URL della pagina e il nome di due risorse",
-  "app.page.logic.start.slug-problem": "lo slug {problem}",
+  "app.page.logic.start.slug-problem": "lo slug: {problem}",
   "app.page.logic.tx.changed": "{path} è cambiato da quando questa modifica è stata pianificata: la modifica viene rifiutata per non sovrascriverlo",
   "app.page.logic.tx.no-file": "la bozza non contiene alcun file in {path}, quindi non c’è nulla da modificare",
   "app.page.move.choose": "Scegli un contenitore",
