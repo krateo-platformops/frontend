@@ -826,7 +826,7 @@
   "app.common.action.cancel": "Cancel",
   "app.common.action.retry": "Retry",
   "app.common.actions.both-navigate": "Action has defined both the \"onSuccessNavigateTo\" and \"onEventNavigateTo\" properties",
-  "app.common.actions.denied.description": "You do not have permission to perform this action.",
+  "app.common.actions.denied.description": "You do not have permission to perform the action \"{action}\".",
   "app.common.actions.denied.title": "Action not permitted",
   "app.common.actions.error-title": "Error while executing the action",
   "app.common.actions.event-timeout": "Timeout waiting for event {reason}",

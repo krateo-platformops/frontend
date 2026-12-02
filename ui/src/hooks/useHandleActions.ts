@@ -673,15 +673,20 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
     //
     // Deliberately says only that the action is not permitted, never which resource was withheld:
     // naming it would leak the existence of something outside the viewer's scope, which is the
-    // same reason a denied child renders as absence rather than as an announcement.
+    // same reason a denied child renders as absence rather than as an announcement. It does name the
+    // ACTION (the widget's own action id, which the viewer's page already carries), so "which button"
+    // is answerable without saying which ref or namespace was withheld.
     const denied = !!action.resourceRefId && !!runtime.deniedRefIds?.includes(action.resourceRefId)
     ctx.notification[denied ? 'warning' : 'error']({
       description: denied
-        ? t('app.common.actions.denied.description')
+        ? t('app.common.actions.denied.description', { action: action.id })
         : t('app.common.actions.missing-ref', { id: action.resourceRefId ?? '' }),
       message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
       placement: 'bottomLeft',
     })
+    // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
+    // returns here, before the try/finally that owns setLoading(false).
+    ctx.setLoading(false)
 
     return
   }
