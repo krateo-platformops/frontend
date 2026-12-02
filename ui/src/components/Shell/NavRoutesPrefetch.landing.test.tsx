@@ -54,6 +54,7 @@ const answers: Record<string, unknown> = {
   },
 }
 
+const navigations: string[] = []
 const seen: { at: number; menuRoutes: number; pathname: string }[] = []
 let parsedAt = 0
 let onParsed: () => void = () => undefined
@@ -107,6 +108,10 @@ describe('the landing redirect', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
     const parsed = new Promise<void>((resolve) => { onParsed = resolve })
     const entriesBefore = window.history.length
+    navigations.length = 0
+    router.subscribe((state) => {
+      if (navigations.at(-1) !== state.location.key) { navigations.push(state.location.key) }
+    })
     render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>)
     await parsed
     // Microtasks only: enough hops for everything the answer sets off in its own task to have run.
@@ -134,6 +139,7 @@ describe('the landing redirect', () => {
     expect(router.state.location.pathname).toBe('/dashboard')
     expect(router.state.historyAction, 'no second navigation: still the one replace').toBe('REPLACE')
     expect(window.history.length, 'the Menu pushed nothing').toBe(entriesBefore)
+    expect(navigations, 'exactly one navigation in all: `/` to the landing page').toHaveLength(1)
   })
 
   it('leaves every other navigation alone: an address that is not `/` is not redirected', async () => {
