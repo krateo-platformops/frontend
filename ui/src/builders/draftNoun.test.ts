@@ -28,6 +28,7 @@ describe('draft-kind nouns in the catalog', () => {
   it('has an Italian form for every English one; the forms with an article are not the English', () => {
     for (const kind of draftKindNames()) {
       const { nounKeys } = draftKindPlugin(kind)
+      // `builder` is the product name ("Page Builder") and stays verbatim in every language.
       for (const form of ['a', 'artifact', 'the', 'this'] as const) {
         expect(resolveMessage(nounKeys[form], { locale: 'it' }), nounKeys[form]).not.toBe(resolveMessage(nounKeys[form], { locale: 'en' }))
       }
