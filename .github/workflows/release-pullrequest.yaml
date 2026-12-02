@@ -1,6 +1,10 @@
 name: release-pullrequest
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
     branches:
       - main
@@ -23,9 +27,10 @@ jobs:
       # Plain X.Y.Z, matching the shape release-tag.yaml feeds in: the patch component is the PR
       # number, so each PR build is still unique, and every build in this repo carries the same
       # version shape. 0.0.x sorts below any real release. The image is never pushed here
-      # (push: false), so this only has to be a valid npm version.
+      # (push: false), so this only has to be a valid npm version. In a merge-queue run (merge_group) there is
+      # no pull request, the number is empty and `0.0.` is not a version, so the run number stands in.
       build_args: |
-        VERSION=0.0.${{ github.event.pull_request.number }}
+        VERSION=0.0.${{ github.event.pull_request.number || github.run_number }}
         APP_BUILD=${{ github.sha }}
   crds:
     name: Generate crds
@@ -75,3 +80,22 @@ jobs:
         with:
           name: frontend-crds-yaml-files
           path: ${{ github.workspace }}/ui/scripts/generated-crds/*.yaml
+
+  # The ONE required check for this workflow (merge queue ruleset): it needs every other job here, runs
+  # even when one of them fails or is cancelled, and is red unless each finished `success` or `skipped`
+  # (a job skipped by its own `if:` is a pass). Its log lists every job's result, so a red run names the
+  # job. Add a job to this workflow and it MUST be added to `needs:` below: scripts/lint-result-jobs.py fails otherwise.
+  release-pullrequest-result:
+    if: always()
+    needs:
+      - lint-docs
+      - build
+      - crds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
