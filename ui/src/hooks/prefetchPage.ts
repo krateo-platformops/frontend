@@ -20,6 +20,7 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { type CapturedFragment, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import type { WidgetTransport } from '../transport/widgetTransport'
+import { markTiming, TIMING_PAGE_ANSWER, TIMING_PAGE_READ_START } from '../utils/userTiming'
 
 import { prefetchChildren } from './prefetchChildren'
 import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
@@ -67,7 +68,9 @@ export const prefetchPage = (queryClient: QueryClient, endpoint: string, context
   }
   const retry = (failureCount: number, error: unknown) => context.isWanted() && shouldRetryWidgetFetch(failureCount, error)
   const queryFn = async ({ pageParam, signal }: { pageParam: { page?: number; perPage?: number }; signal: AbortSignal }) => {
+    markTiming(TIMING_PAGE_READ_START, endpoint)
     const widget = await fetchWidgetPage(read, pageParam, signal)
+    markTiming(TIMING_PAGE_ANSWER, endpoint)
     const childFragment = typeof widget.status === 'object' ? pickFragment(context.fragment, fragmentKeysOf(widget)) : {}
     const childExtrasInBody = Object.keys(childFragment).length > 0
     prefetchChildren(queryClient, widget, {

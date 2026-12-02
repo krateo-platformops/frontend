@@ -48,7 +48,7 @@ const fixtures: Record<string, unknown> = {
 
 type Event = `answered:${string}` | `requested:${string}`
 
-const land = async (page: Page, nav: string, held: string[]) => {
+const land = async (page: Page, nav: string, held: string[], startAt = '/') => {
   const snowplow = 'http://localhost:4174/sp'
   const events: Event[] = []
   const gates = new Map(held.map((name) => {
@@ -74,7 +74,7 @@ const land = async (page: Page, nav: string, held: string[]) => {
     if (body) { events.push(`answered:${name}`) }
     await route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
-  await page.goto('/')
+  await page.goto(startAt)
   return {
     events,
     release: (name: string) => { gates.get(name)?.open() },
@@ -96,6 +96,26 @@ test('with NAV answered and app-shell held, the page and its child are requested
   expect(reads(landing.events, 'page-dashboard'), 'the page is read once: WidgetPage joins the early read').toBe(1)
   expect(reads(landing.events, 'hello'), 'its child is read once').toBe(1)
   expect(reads(landing.events, 'sidebar-nav'), 'the Menu is read once').toBe(1)
+})
+
+test('a landing directly on the page reads it from the NAV answer too, once, with the shell held', async ({ page }) => {
+  const landing = await land(page, NAV, ['app-shell'], '/dashboard')
+  await landing.requested('page-dashboard')
+  expect(landing.events, 'the shell has not answered: nothing waited for it').not.toContain('answered:app-shell')
+  landing.release('app-shell')
+  await expect(page.getByText('The dashboard page body')).toBeVisible()
+  expect(reads(landing.events, 'page-dashboard')).toBe(1)
+  expect(reads(landing.events, 'sidebar-nav'), 'the key matches the Menu\'s own: NAV is read once').toBe(1)
+})
+
+test('the page-load marks are written in order: nav-answer, page-read-start, page-answer', async ({ page }) => {
+  const landing = await land(page, NAV, [])
+  await expect(page.getByText('The dashboard page body')).toBeVisible()
+  const marks = await page.evaluate(() => ['krateo:nav-answer', 'krateo:page-read-start', 'krateo:page-answer']
+    .map((name) => ({ at: performance.getEntriesByName(name)[0]?.startTime ?? -1, name })))
+  expect(marks.every(({ at }) => at >= 0), 'each mark exists').toBe(true)
+  expect(marks.map(({ at }) => at), 'in order').toEqual([...marks.map(({ at }) => at)].sort((left, right) => left - right))
+  expect(reads(landing.events, 'sidebar-nav')).toBe(1)
 })
 
 test('leaving the page before anything answers draws the new page and starts no read for the old one', async ({ page }) => {
