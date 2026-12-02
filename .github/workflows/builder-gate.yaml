@@ -203,3 +203,22 @@ jobs:
         run: docker build -f builder-gate/Dockerfile -t builder-gate:ci .
       - name: No package manager and no cross-spawn in the runtime image
         run: builder-gate/test/image/check.sh builder-gate:ci
+
+  # The ONE required check for this workflow (merge queue ruleset): it needs every other job here, runs
+  # even when one of them fails or is cancelled, and is red unless each finished `success` or `skipped`
+  # (a job skipped by its own `if:` is a pass). Its log lists every job's result, so a red run names the
+  # job. Add a job to this workflow and it MUST be added to `needs:` below: scripts/lint-result-jobs.py fails otherwise.
+  builder-gate-result:
+    if: always()
+    needs:
+      - gate
+      - kind
+      - image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
