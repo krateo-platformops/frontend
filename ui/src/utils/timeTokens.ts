@@ -1,4 +1,6 @@
+import { nowMs } from './clock'
 import { formatTime, type TimeForm, toInstant } from './dateFormat'
+import { resolveTimeSwitchText } from './timeSwitch'
 
 /**
  * A time token in widget TEXT: `{ago:2026-11-04T10:10:27Z}`, `{age:…}`, `{moment:…}` or `{date:…}`, an ISO
@@ -45,6 +47,6 @@ export const hasTimeTokens = (text: string | undefined): text is string => (
  * The text with each token written as its words, for where only text goes (a copied or downloaded Markdown
  * source): "created 3 weeks ago", never "created {ago:2026-11-04T10:10:27Z}".
  */
-export const timeTokensAsText = (text: string): string => splitTimeTokens(text)
+export const timeTokensAsText = (text: string): string => splitTimeTokens(resolveTimeSwitchText(text, { now: nowMs() }).value)
   .map((piece) => (typeof piece === 'string' ? piece : formatTime(piece.value, piece.form)))
   .join('')

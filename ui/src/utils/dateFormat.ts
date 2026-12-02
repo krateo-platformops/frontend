@@ -20,12 +20,14 @@
  * hours; days up to 6; weeks up to 8 (under 60 days); months up to 11; then years.
  */
 
+import { nowMs } from './clock'
+
 export type TimeForm = 'age' | 'ago' | 'date' | 'moment'
 
 export interface TimeFormatOptions {
   /** BCP 47 locale. English until the portal has i18n (frontend#317). */
   locale?: string
-  /** The clock, as an epoch in milliseconds. Defaults to `Date.now()`. */
+  /** The clock, as an epoch in milliseconds. Defaults to the page's clock (`nowMs`, utils/clock). */
   now?: number
   /** An IANA zone. Leave it out: the default is the viewer's own zone. Tests pin one. */
   timeZone?: string
@@ -77,7 +79,7 @@ const yearOf = (date: Date, locale: string, timeZone: string | undefined): strin
 const dayLabel = (date: Date, options: TimeFormatOptions, timeZone: string | undefined): string => {
   const locale = options.locale ?? DEFAULT_LOCALE
   const parts = partsOf(date, { day: 'numeric', month: 'short', year: 'numeric' }, locale, timeZone)
-  const thisYear = yearOf(new Date(options.now ?? Date.now()), locale, timeZone)
+  const thisYear = yearOf(new Date(options.now ?? nowMs()), locale, timeZone)
   return `${parts.day} ${parts.month}${parts.year === thisYear ? '' : ` ${parts.year}`}`
 }
 
@@ -162,7 +164,7 @@ const magnitude = (seconds: number): [number, Unit] => {
 
 const JUST_NOW = 'just now'
 
-const secondsSince = (date: Date, options: TimeFormatOptions): number => ((options.now ?? Date.now()) - date.getTime()) / 1000
+const secondsSince = (date: Date, options: TimeFormatOptions): number => ((options.now ?? nowMs()) - date.getTime()) / 1000
 
 /**
  * How long ago, in a sentence: "52 minutes ago", "1 day ago", "just now". A time still to come is

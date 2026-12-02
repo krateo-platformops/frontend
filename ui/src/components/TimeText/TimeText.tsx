@@ -1,6 +1,7 @@
 import { Tooltip } from 'antd'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 
+import { useMinuteTick } from '../../utils/clock'
 import { formatFull, formatTime, type TimeForm, type TimeFormatOptions, toInstant } from '../../utils/dateFormat'
 
 export interface TimeTextProps {
@@ -26,6 +27,10 @@ export interface TimeTextProps {
  * it came, with no tooltip and no tab stop.
  */
 const TimeText = ({ children, className, form, options, style, value }: TimeTextProps) => {
+  // Re-read each minute, so "52 minutes ago" becomes "53" with the page left open (utils/clock). Only a time
+  // said as how long ago moves with the clock: a moment or a date does not, and a pinned `options.now` (a
+  // test) never does.
+  useMinuteTick((form === 'age' || form === 'ago') && options?.now === undefined)
   const [byFocus, setByFocus] = useState(false)
   const [byHover, setByHover] = useState(false)
   const instant = toInstant(value)

@@ -27,6 +27,14 @@ export interface Col {
          * the identifier of the k8s Custom Resource that should be represented, usually a widget
          */
         resourceRefId: string
+        /**
+         * An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays).
+         */
+        showFrom?: string
+        /**
+         * An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays).
+         */
+        showUntil?: string
       }[]
       /**
        * antd Col span — cells occupied, 0 (hidden) to 24 (full width). Renamed from `size`, which is still accepted.

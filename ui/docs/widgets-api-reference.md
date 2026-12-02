@@ -294,6 +294,8 @@ Card is a container to display information
 | icon.color | no | color of the icon | string |
 | items | yes | list of resource references to display as main content in the panel | array |
 | items[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented, usually a widget | string |
+| items[].showFrom | no | An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays). | string |
+| items[].showUntil | no | An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays). | string |
 | legend | no | optional legend key shown top-right of the card header (e.g. the reconciliation-rail actual/drift/target swatches): each item is a small colour swatch + label | array |
 | legend[].color | yes | swatch colour (palette name, e.g. cyan / magenta / amber) | string |
 | legend[].label | yes | swatch label (e.g. actual / drift / target) | string |
@@ -445,6 +447,8 @@ Col is a layout component that arranges its children in a vertical stack, aligni
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | items | yes | the items of the column | array |
 | items[].resourceRefId | yes | the identifier of the k8s Custom Resource that should be represented, usually a widget | string |
+| items[].showFrom | no | An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays). | string |
+| items[].showUntil | no | An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays). | string |
 | span | no | antd Col span — cells occupied, 0 (hidden) to 24 (full width). Renamed from `size`, which is still accepted. | integer |
 | offset | no | antd Col offset | integer |
 | order | no | antd Col order | integer |
@@ -799,6 +803,8 @@ name of the k8s Custom Resource
 | queryDefaults[].value | yes | the value to put there, comma-joined for a list (`team-a,team-b`). Empty: nothing is applied. | string |
 | items | yes | the child widgets rendered inside the Flex | array |
 | items[].resourceRefId | yes | Handle of the child to render here, matching an `id` in spec.resourcesRefs. | string |
+| items[].showFrom | no | An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays). | string |
+| items[].showUntil | no | An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays). | string |
 
 
 [Examples](../src/examples/widgets/Flex/Flex.example.yaml)
@@ -1840,6 +1846,8 @@ name of the k8s Custom Resource
 | items[].xl | no | antd Col xl span | integer |
 | items[].xxl | no | antd Col xxl span | integer |
 | items[].alignment | no | Krateo-only: horizontal alignment of the widget inside its cell (no antd Col equivalent; applied via flex justify-content). Default is 'left' | `center` \| `left` \| `right` |
+| items[].showFrom | no | An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays). | string |
+| items[].showUntil | no | An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays). | string |
 
 
 [Examples](../src/examples/widgets/Row/Row.example.yaml)
