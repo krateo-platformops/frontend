@@ -187,6 +187,7 @@ export const ReviewSummary = ({ agentKeys, optionLabels, schema, secretPaths, va
       const node = schema?.properties?.[key]
       const base = (typeof node?.title === 'string' && node.title) || key
       const label = authored.has(key)
+        // eslint-disable-next-line no-restricted-syntax -- the product name, which is never translated
         ? <span>{base} <Tag className={styles.agentTag}>Agentiko</Tag></span>
         : base
 
@@ -633,7 +634,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
         type='primary'
       >
-        {buttonConfig?.primary?.label || 'Create'}
+        {buttonConfig?.primary?.label || t('app.widgets.form.create')}
       </Button>
     </Space>
   )

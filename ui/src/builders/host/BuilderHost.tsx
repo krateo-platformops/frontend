@@ -45,6 +45,7 @@ import DismissButton, { dismissButtonProps } from '../../components/DismissButto
 import ScreenHeader from '../../components/ScreenHeader'
 import StatusPill from '../../components/StatusPill'
 import { ConfigContext } from '../../context/ConfigContext'
+import { t } from '../../i18n'
 import { startPagePublish, type InteractionSpan } from '../../otel/interactions'
 import { SplitDivider } from '../../pages/PageBuilder/SplitDivider'
 import { registryUnavailable } from '../builderRegistry'
@@ -67,7 +68,6 @@ const NOTHING_HELD: DraftChangedDetail = { files: NOTHING, kind: null, problems:
  */
 const PERSON_PUBLISH_VERBS: readonly PublishRequestDetail['verb'][] = ['publishPage', 'publishBlueprint', 'publishRestDef']
 
-const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** Everything the host resolved from a Builder before mounting it. */
@@ -87,14 +87,14 @@ const resolveParts = (builder: Builder): { ok: true; parts: Parts } | { ok: fals
   const workbench = resolveWorkbench(spec.draftKind)
   if (!workbench.ok) { problems.push(workbench.refusal) }
   const draftKind = findDraftKindPlugin(spec.draftKind)
-  if (!draftKind) { problems.push(`This frontend has no words for the draft kind "${spec.draftKind}", so the builder cannot name what it holds.`) }
+  if (!draftKind) { problems.push(t('app.builder.host.no-words', { kind: spec.draftKind })) }
   const palette = resolvePlugin('palette', spec.palette.plugin)
   const canvas = resolvePlugin('canvas', spec.canvas.plugin)
   const inspector = resolvePlugin('inspector', spec.inspector.plugin)
   // A plugin draws one draft kind's workbench: paired with another, it would read state it was never given.
   for (const resolved of [palette, canvas, inspector]) {
     if (resolved.ok && resolved.implementation.kind !== spec.draftKind) {
-      problems.push(`The ${resolved.slot} plugin "${resolved.name}" draws ${resolved.implementation.kind} drafts, and this Builder's draft kind is "${spec.draftKind}" — pair it with a ${resolved.slot} plugin for that kind.`)
+      problems.push(t('app.builder.host.plugin-pairing', { draftKind: spec.draftKind, name: resolved.name, pluginKind: resolved.implementation.kind, slot: resolved.slot }))
     }
   }
   if (problems.length || !workbench.ok || !draftKind || !palette.ok || !canvas.ok || !inspector.ok) {
@@ -115,7 +115,7 @@ const Refused = ({ label, problems }: { label: string; problems: string[] }) => 
         <Alert
           description={<ul>{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
           showIcon
-          title={`The ${label} cannot be shown by this frontend.`}
+          title={t('app.builder.host.refused-title', { label })}
           type='error'
         />
       </ScreenHeader>
@@ -247,9 +247,9 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   const publishVerb = publishVerbs.length === 1 ? publishVerbs[0] : null
   let verbRefusal: string | null = null
   if (!publishVerbs.length) {
-    verbRefusal = `The ${spec.label} allows no publish verb, so nothing here can be published.`
+    verbRefusal = t('app.builder.host.no-publish-verb', { label: spec.label })
   } else if (publishVerbs.length > 1) {
-    verbRefusal = `The ${spec.label} allows ${publishVerbs.join(' and ')} — a Builder publishes with one verb, so nothing here is published until it names one.`
+    verbRefusal = t('app.builder.host.many-publish-verbs', { count: publishVerbs.length, first: publishVerbs[0], label: spec.label, second: publishVerbs[1], third: publishVerbs[2] ?? '' })
   }
   const publish = () => {
     if (!publishVerb) { return }
@@ -267,7 +267,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
     emitPublishRequest({ id, verb: publishVerb })
   }
 
-  const title = `${capitalized(nouns.builder)} builder`
+  const title = t('app.builder.host.title', { noun: capitalized(nouns.builder) })
   const { summary } = parts.workbench
   // What the files pane shows — null when nothing of this Builder's is, and the empty state is.
   const shown = mode === 'parked' ? null : workbench.shown
@@ -276,28 +276,28 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   // A render preview asks the provider; a live one is already on the page, so Preview takes you there.
   const renders = spec.preview.mode === 'render' && workbench.preview
   const previewButton = renders
-    ? <Button loading={rendering} onClick={workbench.preview?.run}>{rendering ? 'Previewing…' : 'Preview'}</Button>
-    : <Button onClick={() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Preview</Button>
-  const undoButton = <Button disabled={!undoDepth} onClick={() => emitDraftUndo()}>Undo</Button>
+    ? <Button loading={rendering} onClick={workbench.preview?.run}>{rendering ? t('app.builder.host.previewing') : t('app.builder.host.preview')}</Button>
+    : <Button onClick={() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{t('app.builder.host.preview')}</Button>
+  const undoButton = <Button disabled={!undoDepth} onClick={() => emitDraftUndo()}>{t('app.builder.host.undo')}</Button>
   // How it gets built, under the head in every frame and state.
   const guide = <BuilderGuide builderName={builder.metadata.name} guide={spec.guide} />
 
   // Confirmed rather than immediate. The provider drops the held draft, not only this view; whether
   // the draft stays stored (close) or goes (discard) is useCloseDraftCopy's to say.
   const closeButton = (
-    <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep editing' okButtonProps={{ danger: closeCopy.okText === 'Discard' }} okText={closeCopy.okText} onConfirm={emitDraftClose} title={closeCopy.title}>
-      <DismissButton>Close draft</DismissButton>
+    <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.builder.host.keep-editing')} okButtonProps={{ danger: closeCopy.okText === 'Discard' }} okText={closeCopy.okText} onConfirm={emitDraftClose} title={closeCopy.title}>
+      <DismissButton>{t('app.builder.host.close-draft')}</DismissButton>
     </Popconfirm>
   )
   const publishedAlert = published ? (
     <Alert
       action={published.deepLink
-        ? <Button href={published.deepLink} rel='noreferrer' target='_blank' type='link'>Open change request</Button>
+        ? <Button href={published.deepLink} rel='noreferrer' target='_blank' type='link'>{t('app.builder.host.open-change-request')}</Button>
         : null}
       closable
       onClose={() => setPublished(null)}
       showIcon
-      title={published.denial ?? 'Published — the change request is open for review.'}
+      title={published.denial ?? t('app.builder.host.published')}
       type={published.denial ? 'warning' : 'success'}
     />
   ) : null
@@ -336,12 +336,12 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
                 // Off, and why — the same anchor and read-aloud reason as the panes frame's gate.
                 <Tooltip title={verbRefusal}>
                   <span className={styles.tooltipAnchor}>
-                    <Button aria-describedby={blockerId} disabled type='primary'>Publish</Button>
+                    <Button aria-describedby={blockerId} disabled type='primary'>{t('app.builder.host.publish')}</Button>
                   </span>
                 </Tooltip>
               ) : (
                 <Button loading={publishing} onClick={publish} type='primary'>
-                  {publishing ? 'Publishing…' : 'Publish'}
+                  {publishing ? t('app.builder.host.publishing') : t('app.builder.host.publish')}
                 </Button>
               )}
               {closeButton}
@@ -399,11 +399,11 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   if (verbRefusal) {
     blocker = verbRefusal
   } else if (rendering) {
-    blocker = 'Wait for the preview to finish.'
+    blocker = t('app.builder.host.blocker-preview-running')
   } else if (problems) {
-    blocker = `Fix the ${counted(problems, 'problem')} listed above first — a ${nouns.short} that fails the lint cannot be published.`
+    blocker = t('app.builder.host.blocker-problems', { count: problems, noun: nouns.short })
   } else if (held.previewed !== true) {
-    blocker = `Preview needed — publishing stays off until Preview has rendered the ${nouns.short} exactly as it is now.`
+    blocker = t('app.builder.host.blocker-preview-needed', { noun: nouns.short })
   }
   const { meta, name } = workbench.title
 
@@ -427,7 +427,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
                   onClick={publish}
                   type='primary'
                 >
-                  {publishing ? 'Publishing…' : 'Publish'}
+                  {publishing ? t('app.builder.host.publishing') : t('app.builder.host.publish')}
                 </Button>
               </span>
             </Tooltip>
@@ -440,10 +440,10 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
             {/* The draft record's autosave: Saving…, Saved · HH:MM, or Not saved — and why. */}
             <DraftSaveIndicator kind={kind} />
             {/* A count, with no cap to measure it against (frontend#367). */}
-            <span className={styles.countPill} title='Files held in the draft'>{counted(Object.keys(files).length, 'file')}</span>
+            <span className={styles.countPill} title={t('app.builder.host.files-title')}>{t('app.builder.host.file-count', { count: Object.keys(files).length })}</span>
             {/* The EXCEPTION only (status indicators are exception-only): nothing marks a draft whose
                 preview stands. `previewed` absent means unknown — no claim either way. */}
-            {held.previewed === false ? <StatusPill color='warning' label='Preview needed' /> : null}
+            {held.previewed === false ? <StatusPill color='warning' label={t('app.builder.host.preview-needed')} /> : null}
           </>
         )}
         title={name}
@@ -493,10 +493,10 @@ export const BuilderHost = ({ builder, name }: { builder: Builder | undefined; n
     const unavailable = registryUnavailable()
     return (
       <Refused
-        label={name ?? 'builder'}
+        label={name ?? t('app.builder.host.refused-fallback-label')}
         problems={[unavailable
-          ? `No Builder named "${name ?? ''}" can be shown: ${unavailable}.`
-          : `No Builder named "${name ?? ''}" is loaded, so there is nothing to compose with.`]}
+          ? t('app.builder.host.unavailable-named', { name: name ?? '', reason: unavailable })
+          : t('app.builder.host.not-loaded', { name: name ?? '' })]}
       />
     )
   }

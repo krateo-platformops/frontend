@@ -51,39 +51,6 @@ const str = (value: unknown): string | undefined =>
 const clampText = (text: string, max: number): string =>
   (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text)
 
-const capitalize = (text: string): string => (text ? text[0].toUpperCase() + text.slice(1) : text)
-
-/** `eventhealths.composition.krateo.io` → `eventhealths`; `deploy/foo` stays the caller's problem. */
-const bareType = (resourceType: string): string => resourceType.split('.')[0]
-
-const singularOf = (type: string): string => {
-  if (type.endsWith('ies')) {
-    return `${type.slice(0, -3)}y`
-  }
-  if (/(s|x|ch|sh)es$/.test(type)) {
-    return type.slice(0, -2)
-  }
-  return type.endsWith('s') && !type.endsWith('ss') ? type.slice(0, -1) : type
-}
-
-/** `pods` → `Pod`, `ingresses` → `Ingress`, `networkpolicies` → `Networkpolicy`, `EventHealth` stays. */
-export const kindOf = (resourceType: string): string => {
-  const type = bareType(resourceType)
-  if (/[A-Z]/.test(type.slice(1))) {
-    return type
-  }
-  return capitalize(singularOf(type))
-}
-
-/** `pod` → `Pods`, `pods` → `Pods`, `policy` → `Policies`. */
-export const kindsOf = (resourceType: string): string => {
-  const kind = kindOf(resourceType)
-  if (/(s|x|ch|sh)$/.test(kind)) {
-    return `${kind}es`
-  }
-  return /[^aeiou]y$/.test(kind) ? `${kind.slice(0, -1)}ies` : `${kind}s`
-}
-
 /** `foo_bar` → `foo bar`, `getPodLogs` → `get pod logs`. */
 export const toolInWords = (name: string): string => name
   .replace(/__NS__/g, ' ')
@@ -93,24 +60,22 @@ export const toolInWords = (name: string): string => name
   .toLowerCase()
 
 /**
- * What a resource-shaped call touches, as its message needs it. The catalog never builds a Kind's name:
- * a Kind is product vocabulary and stays exactly as it is given (never sentence-cased, re-spelled or
- * pluralised by a grammar rule of the catalog's). `kind` and `kinds` are the English display this code
- * has always produced from a resource type (`pods` → `Pod`, `Pods`); they are carried unchanged so the
- * English reads as before, and a message in another language is free to use `{kind}` alone.
- * `shape` says which the call named: a Kind and a name, a type alone (a list), or neither (a bare name).
+ * What a resource-shaped call touches, as its message needs it. A Kubernetes resource type is product
+ * vocabulary and is shown exactly as the agent wrote it (`pods`, `networkpolicies`,
+ * `eventhealths.composition.krateo.io`): never singularised, capitalised or pluralised here, because a
+ * guess at the Kind from a plural is wrong for some resources and English-only for all. `shape` says what
+ * the call named: a type and a name, or one phrase (a type alone, a bare name, or the fallback).
  */
 interface ResourceParts {
-  shape: 'named' | 'list' | 'other'
-  kind: string
-  kinds: string
+  shape: 'named' | 'other'
+  type: string
   name: string
   /** The same, as one phrase: the detail line of a folded run lists these. */
   object: string
 }
 
-const named = (type: string, name: string): ResourceParts => ({ kind: kindOf(type), kinds: '', name, object: `${kindOf(type)} ${name}`, shape: 'named' })
-const other = (name: string): ResourceParts => ({ kind: '', kinds: '', name, object: name, shape: 'other' })
+const named = (type: string, name: string): ResourceParts => ({ name, object: `${type}/${name}`, shape: 'named', type })
+const other = (phrase: string): ResourceParts => ({ name: phrase, object: phrase, shape: 'other', type: '' })
 
 const resourceObject = (args: Record<string, unknown>, typeKey = 'resource_type', nameKey = 'resource_name'): ResourceParts => {
   const type = str(args[typeKey])
@@ -118,11 +83,11 @@ const resourceObject = (args: Record<string, unknown>, typeKey = 'resource_type'
   if (!type) {
     return other(name ?? t('app.agentiko.step.some.resource'))
   }
-  return name ? named(type, name) : { kind: kindOf(type), kinds: kindsOf(type), name: '', object: kindsOf(type), shape: 'list' }
+  return name ? named(type, name) : other(type)
 }
 
-/** The params a message with an object reads (`shape`, `kind`, `kinds`, `name`). */
-const objectParams = ({ kind, kinds, name, shape }: ResourceParts): Record<string, string> => ({ kind, kinds, name, shape })
+/** The params a message with an object reads (`shape`, `type`, `name`). */
+const objectParams = ({ name, shape, type }: ResourceParts): Record<string, string> => ({ name, shape, type })
 
 const scope = (args: Record<string, unknown>): string | undefined =>
   (args.all_namespaces === true ? t('app.agentiko.step.scope.all-namespaces') : str(args.namespace))
@@ -203,7 +168,7 @@ const K8S_READS: Record<string, Mapper> = {
   k8s_generate_resource: (args): Parts => {
     const type = str(args.resource_type)
     return type
-      ? { key: 'app.agentiko.step.generate-resource', params: { kind: kindOf(type) } }
+      ? { key: 'app.agentiko.step.generate-resource', params: { type } }
       : { key: 'app.agentiko.step.generate-resource-any', params: {} }
   },
   k8s_get_available_api_resources: fixed('app.agentiko.step.list-api-resources'),

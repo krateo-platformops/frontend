@@ -182,6 +182,7 @@ export const WhatJustHappened = ({ edge, onDone }: { edge: AcceptedEdge; onDone:
         <Button onClick={onDone} ref={done} size='small' type='link'>{t('app.blueprint.edge.done')}</Button>
       </div>
       <div className={styles.section} data-testid='what-just-happened'>
+        {/* eslint-disable-next-line no-restricted-syntax -- a file path in the chart, the name of the file the entry is read from */}
         <Field label='templates/architecture.yaml'>
           <pre className={styles.entry}>{edge.entry}</pre>
         </Field>

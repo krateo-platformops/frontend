@@ -322,7 +322,7 @@ export const KindInspector = (props: InspectorProps) => {
   const oas = model.spec?.oas
 
   return (
-    <section aria-label='Inspector' className={styles.pane} tabIndex={-1}>
+    <section aria-label={t('app.controller.inspector.aria')} className={styles.pane} tabIndex={-1}>
       <div className={styles.paneHead}>
         <span className={styles.paneTitle}>{t('app.blueprint.inspector.title')}</span>
         <Button onClick={props.onClear} size='small' type='link'>{t('app.blueprint.node.clear')}</Button>

@@ -272,8 +272,8 @@ describe('specialists as lanes, filled in when they reply', () => {
     const taskReads = fetchSpy.mock.calls.map((call) => String((call as unknown[])[0])).filter((url) => url.endsWith('/tasks'))
     expect(taskReads).toEqual(['/agentiko/sessions/s-1/tasks'])
     const lane = within(screen.getByTestId('agentiko-run-lane'))
-    expect(lane.getByText('Traced the config references of CompositionDefinition event-health')).toBeTruthy()
-    expect(lane.getByText('Read Pods')).toBeTruthy()
+    expect(lane.getByText('Traced the config references of CompositionDefinition/event-health')).toBeTruthy()
+    expect(lane.getByText('Read pods')).toBeTruthy()
   })
 
   it('says why the steps could not be loaded, and Retry fetches again', async () => {
@@ -293,7 +293,7 @@ describe('specialists as lanes, filled in when they reply', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
     await act(async () => { await vi.runOnlyPendingTimersAsync() })
     expect(fetchSpy).toHaveBeenCalledTimes(2)
-    expect(within(screen.getByTestId('agentiko-run-lane')).getByText('Read Pods')).toBeTruthy()
+    expect(within(screen.getByTestId('agentiko-run-lane')).getByText('Read pods')).toBeTruthy()
   })
 
   it('a hand-off that returned no session says so without offering a retry that cannot work', () => {
@@ -353,7 +353,7 @@ describe('a specialist’s steps while it works', () => {
     render(<RunTimeline message={turn({ evidence: [handOff()], streaming: true })} />)
     await tick(0)
     const lane = () => within(screen.getByTestId('agentiko-run-lane'))
-    expect(lane().getByText('Read Pods')).toBeTruthy()
+    expect(lane().getByText('Read pods')).toBeTruthy()
     expect(lane().getByTestId('agentiko-run-step').getAttribute('data-status')).toBe('running')
 
     stored = [...stored, result('c1', T0 + 1_900, 'k8s_get_resources', { output: { output: 'NAME READY' } })]
@@ -374,7 +374,7 @@ describe('a specialist’s steps while it works', () => {
     await tick(0)
     const lane = within(screen.getByTestId('agentiko-run-lane'))
     expect(lane.getAllByTestId('agentiko-run-step')).toHaveLength(1)
-    expect(lane.getByText('Read Pods')).toBeTruthy()
+    expect(lane.getByText('Read pods')).toBeTruthy()
   })
 
   it('marks a step that failed while the specialist is still working', async () => {
@@ -439,7 +439,7 @@ describe('a specialist’s steps while it works', () => {
     await tick(0)
     stored = [asked(T0 + 1_100), call('c1', T0 + 1_500, 'k8s_get_resources', { namespace: 'krateo-system', resource_type: 'pods' })]
     await tick(4_000)
-    expect(within(screen.getByTestId('agentiko-run-lane')).getByText('Read Pods')).toBeTruthy()
+    expect(within(screen.getByTestId('agentiko-run-lane')).getByText('Read pods')).toBeTruthy()
     const followReads = () => fetchSpy.mock.calls.filter(([url]) => String(url).startsWith('/agentiko/sessions/sub-1?')).length
     const before = followReads()
     await tick(10_000)

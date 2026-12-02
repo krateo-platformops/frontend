@@ -44,6 +44,7 @@ const textFromNode = (node: ReactNode): string => {
 // Every markdown in the portal gets this, not just remediation steps — agent prompts, the gateway
 // registration steps, the seven-hop walk all carry commands and manifests in fenced blocks.
 const CodeBlock = ({ children }: { children?: ReactNode }) => {
+  const { t } = useTranslation()
   const [isCopied, setIsCopied] = useState(false)
   const text = useMemo(() => textFromNode(children), [children])
 
@@ -81,11 +82,11 @@ const CodeBlock = ({ children }: { children?: ReactNode }) => {
           text={text}
         >
           <Button
-            aria-label={isCopied ? 'Copied to clipboard' : 'Copy this block'}
+            aria-label={isCopied ? t('app.widgets.markdown.copied') : t('app.widgets.markdown.copy-block')}
             className={styles.codeBlockCopy}
             icon={<FontAwesomeIcon icon={['fas', isCopied ? 'check' : 'copy'] as IconProp} />}
             size='small'
-            title={isCopied ? 'Copied to clipboard' : 'Copy this block'}
+            title={isCopied ? t('app.widgets.markdown.copied') : t('app.widgets.markdown.copy-block')}
           />
         </CopyToClipboard>
       )}
@@ -126,7 +127,7 @@ const Markdown = ({ uid, widgetData }: WidgetProps<MarkdownWidgetData>) => {
         <div className={styles.actions}>
           {allowCopy && (
             <div className={styles.button}>
-              {isCopied && 'Copied to clipboard'}
+              {isCopied && t('app.widgets.markdown.copied')}
 
               <CopyToClipboard
                 onCopy={() => {

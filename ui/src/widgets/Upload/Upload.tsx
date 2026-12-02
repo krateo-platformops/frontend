@@ -5,6 +5,7 @@ import { Button, Upload as AntdUpload, type UploadProps } from 'antd'
 import useApp from 'antd/es/app/useApp'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { t } from '../../i18n'
 import { SIGN_IN_TO_ACT, useWidgetTransport } from '../../transport/widgetTransport'
 import type { WidgetProps } from '../../types/Widget'
 import { getResourceRef } from '../../utils/utils'
@@ -90,7 +91,7 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
       maxCount={maxCount}
       multiple={multiple}
     >
-      {isCard ? (label || 'Upload') : <Button icon={<FontAwesomeIcon icon={['fas', 'upload'] as IconProp} />}>{label || 'Upload'}</Button>}
+      {isCard ? (label || t('app.widgets.upload.label')) : <Button icon={<FontAwesomeIcon icon={['fas', 'upload'] as IconProp} />}>{label || t('app.widgets.upload.label')}</Button>}
     </AntdUpload>
   )
 }

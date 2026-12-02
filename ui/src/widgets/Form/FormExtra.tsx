@@ -4,6 +4,7 @@ import { Button, Space } from 'antd'
 import { useNavigate } from 'react-router'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { t } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
 
 import styles from './Form.module.css'
@@ -55,7 +56,7 @@ export const FormExtra = ({ buttonConfig, disabled = false, form, loading, onDra
         onClick={() => { void onDraft() }}
         type='default'
       >
-        {buttonConfig?.draft?.label || 'Save draft'}
+        {buttonConfig?.draft?.label || t('app.widgets.form.save-draft')}
       </Button>
     )
     : null
@@ -71,7 +72,7 @@ export const FormExtra = ({ buttonConfig, disabled = false, form, loading, onDra
         onClick={secondaryNav ? () => { void navigate(carryScopeParams(secondaryNav)) } : undefined}
         type='default'
       >
-        {buttonConfig?.secondary?.label || 'Reset'}
+        {buttonConfig?.secondary?.label || t('app.widgets.form.reset')}
       </Button>
     )
   const primary = (
