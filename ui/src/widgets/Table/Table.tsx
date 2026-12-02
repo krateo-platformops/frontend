@@ -118,7 +118,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
-  const { bordered, columns, dataSource, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, size } = widgetData
+  const { bordered, columns, dataSource, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   const navigate = useNavigate()
@@ -177,6 +177,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       case 'tag':
         return <TableCellTooltip display='tag' title={tooltip}>{node}</TableCellTooltip>
       case 'bar':
+      case 'meter':
       case 'span':
         return <TableCellTooltip display='block' label={{ name: tooltip, role: 'group' }} title={tooltip}>{node}</TableCellTooltip>
       case 'conditions':
@@ -437,7 +438,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             return <span>{EMPTY_CELL}</span>
           }
 
-          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, numberValue, offsetPercent, resourceRefId, secondaryText, stringValue, type, widthPercent } = cell
+          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, stringValue, type, widthPercent } = cell
 
           switch (kind) {
             case 'tag':
@@ -459,6 +460,23 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               return (
                 <div className={styles.railBar} style={{ '--rail-rem': barColor } as CSSProperties}>
                   <Progress percent={Number.isFinite(pct) ? pct : 0} showInfo={false} size='small' strokeColor={getColorCode('cyan')} />
+                </div>
+              )
+            }
+
+            case 'meter': {
+              // A quantity against its limit: a plain thin progress bar beneath the written reading. NOT `bar`
+              // (the reconciliation gauge, with a hatched remainder and a target tick at 100%): a meter has no
+              // goal at the end of it, so it draws neither, and carries colour only where the author flags an
+              // exception (the neutral gray otherwise). The reading is the bar's accessible name; antd's Progress
+              // brings role=progressbar and aria-valuenow.
+              const pct = Number(stringValue)
+              const value = Number.isFinite(pct) ? percent(pct) : 0
+              const fill = getColorCode(cellColor ?? color ?? 'gray')
+              return (
+                <div className={styles.meter}>
+                  {label ? <span className={styles.meterLabel}>{label}</span> : null}
+                  <Progress aria-label={label || title} percent={value} showInfo={false} size={{ height: 4 }} strokeColor={fill} />
                 </div>
               )
             }
@@ -608,15 +626,22 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // `hideWhenEmpty` (which List has) is deliberately NOT added here: it is a new schema field,
       // so it needs the CRD and chart to move with it. This is the rendering contract only.
       locale={{ emptyText: <WidgetEmpty description={t('app.widgets.table.no-rows')} /> }}
-      onRow={rowNavigateTo
+      onRow={rowNavigateTo || rowSelectedKey
         ? (row) => {
-          const path = buildRowPath(row)
-          if (!path) { return {} }
+          // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and
+          // announced: aria-selected is not allowed on role=button, which a row that navigates is, so that row says
+          // aria-current instead; a row that does not navigate keeps aria-selected.
+          const selected = Boolean(rowSelectedKey) && row.find((cell) => cell.valueKey === rowSelectedKey)?.stringValue === 'true'
+          const path = rowNavigateTo ? buildRowPath(row) : undefined
+          const mark = selected ? { className: styles.selectedRow } : {}
+          if (!path) { return selected ? { ...mark, 'aria-selected': true } : {} }
           const go = () => navigateOrExternal(navigate, path)
           // a11y: a clickable row must be keyboard-operable — focusable (tabIndex),
           // announced as an actionable control (role=button), and activated by Enter/Space
           // (matching native button semantics). Previously mouse-click only.
           return {
+            ...mark,
+            ...(selected ? { 'aria-current': 'true' as const } : {}),
             onClick: (event: React.MouseEvent<HTMLElement>) => {
               // A click that started in the rowActions cell is not the row's (fromRowActions).
               if (fromRowActions.has(event.nativeEvent)) { return }

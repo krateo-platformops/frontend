@@ -613,3 +613,86 @@ spec:
           type: string
           stringValue: "Unset"
           color: gray
+---
+# Meter cells: a quantity against its limit
+# Target: a thin neutral progress bar beneath a written reading, with a colour only where the author flags an exception.
+# Expected behavior: each CPU cell shows its reading ("7.5 of 8 cores") above a 4px bar filled to the percent in stringValue;
+# the bar is the neutral gray, except the one the author coloured orange. The bar is named by its reading and announces
+# its percent; the tooltip shows on hover and focus. There is no hatch and no target mark (that is `bar`). The column sorts
+# by percent.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-meter
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    columns:
+      - valueKey: tenant
+        title: Tenant
+      - valueKey: cpu
+        title: CPU
+    dataSource:
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "acme"
+        - valueKey: cpu
+          kind: meter
+          stringValue: "50"
+          label: "4 of 8 cores"
+          tooltip: "50% of the limit"
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "globex"
+        - valueKey: cpu
+          kind: meter
+          stringValue: "94"
+          label: "7.5 of 8 cores"
+          color: orange
+          tooltip: "94% of the limit"
+---
+# A selected row
+# Target: mark one row of a navigating table as the current one, from the data.
+# Expected behavior: the row whose `selected` cell reads "true" is drawn in the selected background and announced
+# (aria-current, because a row that navigates is a button); the other rows, and a table with no rowSelectedKey, are drawn as before.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-selected-row
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    rowNavigateTo: '{route}'
+    rowSelectedKey: selected
+    columns:
+      - valueKey: tenant
+        title: Tenant
+    dataSource:
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "globex"
+        - valueKey: route
+          kind: jsonSchemaType
+          type: string
+          stringValue: "/dashboard?projects=tenant-globex"
+        - valueKey: selected
+          kind: jsonSchemaType
+          type: string
+          stringValue: "true"
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "acme"
+        - valueKey: route
+          kind: jsonSchemaType
+          type: string
+          stringValue: "/dashboard?projects=tenant-acme"
+        - valueKey: selected
+          kind: jsonSchemaType
+          type: string
+          stringValue: "false"
