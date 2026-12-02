@@ -35,6 +35,7 @@ import { chartIdentityProblems, chartNameProblem } from '../../pages/BlueprintBu
 import { extractNameExpression } from '../../pages/BlueprintBuilder/gateExtract'
 import { graphBlockIn } from '../../pages/BlueprintBuilder/graphCompile'
 import { itemNamesMeet, readPlacedName } from '../../pages/BlueprintBuilder/naming'
+import { type Diagnostic, diag, renderEnglishAll, verbatim } from '../../pages/ControllerBuilder/diagnostic'
 
 import type { DraftKind } from './blueprintDraftStore'
 import { OAS_ATTACHMENT_MAX_BYTES, utf8ByteLength } from './oasAttachment'
@@ -119,11 +120,9 @@ const VALUE_KEYWORDS = new Set(['const', 'default', 'enum', 'examples'])
  */
 const COMBINATOR_KEYWORDS = new Set(['allOf', 'anyOf', 'oneOf', 'not'])
 
-const combinatorProblem = (path: string, keyword: string): string =>
-  `[CRDGEN-COMBINATOR] ${path}: \`${keyword}\` is valid JSON Schema but breaks CRD generation — core-provider copies type/x-kubernetes-preserve-unknown-fields into each branch, which Kubernetes forbids in a structural schema, and the CompositionDefinition wedges Ready=False. Express the constraint in the chart templates (fail) instead; see builder-publish/_files.tpl.`
+const combinatorProblem = (path: string, keyword: string): Diagnostic => diag('blueprint.lint.crdgen-combinator', { keyword, path })
 
-const crdgenDefaultsProblem = (path: string, shape: 'object' | 'array' = 'object'): string =>
-  `[CRDGEN-DEFAULTS] ${path}: non-empty ${shape} default — crdgen emits a malformed +kubebuilder:default marker and the CompositionDefinition wedges Ready=False (krateo-platformops/core-provider#46). Move the structure into values.yaml; keep schema defaults scalar.`
+const crdgenDefaultsProblem = (path: string, shape: 'object' | 'array' = 'object'): Diagnostic => diag('blueprint.lint.crdgen-defaults', { path, shape })
 
 /**
  * One crdgen finding in values.schema.json, located. `path` is the lint's own spelling
@@ -201,16 +200,18 @@ export const schemaDefaultsFindings = (schemaText: string): SchemaFinding[] => {
  * non-empty object/array default anywhere. Invalid JSON is itself a hard error (the
  * schema drives BOTH the composition CRD and the create form — it must parse).
  */
-export const lintValuesSchemaDefaults = (schemaText: string): string[] => {
+export const lintValuesSchemaDefaultsDiagnostics = (schemaText: string): Diagnostic[] => {
   try {
     JSON.parse(schemaText)
   } catch (error) {
-    return [`${VALUES_SCHEMA_PATH} is not valid JSON — ${error instanceof Error ? error.message : String(error)}`]
+    return [diag('blueprint.lint.schema-not-json', { file: VALUES_SCHEMA_PATH, message: error instanceof Error ? error.message : String(error) })]
   }
   return schemaDefaultsFindings(schemaText).map((finding) => (finding.code === 'CRDGEN-COMBINATOR'
     ? combinatorProblem(finding.path, finding.keyword ?? '')
     : crdgenDefaultsProblem(finding.path, finding.shape)))
 }
+
+export const lintValuesSchemaDefaults = (schemaText: string): string[] => renderEnglishAll(lintValuesSchemaDefaultsDiagnostics(schemaText))
 
 /** The keys CDC writes into `global` on every render (plumbing `InjectGlobalValues`) — every one a string. */
 export const CDC_GLOBAL_KEYS = [
@@ -219,9 +220,9 @@ export const CDC_GLOBAL_KEYS = [
 ]
 
 /** How a declared `global` would refuse CDC's object — or null when it takes it. */
-const globalRefusal = (schema: unknown): string | null => {
+const globalRefusal = (schema: unknown): Diagnostic | null => {
   if (schema === false) {
-    return 'is the schema false, which accepts no value'
+    return diag('blueprint.lint.global-false')
   }
   const global = asRecord(schema)
   if (!global) {
@@ -229,12 +230,12 @@ const globalRefusal = (schema: unknown): string | null => {
   }
   const { type } = global
   if (type !== undefined && type !== 'object' && !(Array.isArray(type) && type.includes('object'))) {
-    return `is declared as ${JSON.stringify(type)}, not an object`
+    return diag('blueprint.lint.global-type', { type: JSON.stringify(type) })
   }
   if (global.additionalProperties === false) {
     const declared = asRecord(global.properties) ?? {}
     const missing = CDC_GLOBAL_KEYS.filter((key) => !Object.prototype.hasOwnProperty.call(declared, key))
-    return missing.length ? `sets "additionalProperties": false without declaring ${missing.join(', ')}` : null
+    return missing.length ? diag('blueprint.lint.global-closed', { missing: missing.join(', ') }) : null
   }
   return null
 }
@@ -261,7 +262,10 @@ const globalRefusal = (schema: unknown): string | null => {
  * Blueprints only — see lintBlueprintDraft. Invalid JSON is not reported here: the defaults lint
  * already names it, once.
  */
-export const lintValuesSchemaRoot = (schemaText: string): string[] => {
+/** The open object a `global` may be declared as — JSON, carried as a param since it holds braces. */
+const OPEN_OBJECT = '{ "type": "object" }'
+
+export const lintValuesSchemaRootDiagnostics = (schemaText: string): Diagnostic[] => {
   let parsed: unknown
   try {
     parsed = JSON.parse(schemaText)
@@ -276,14 +280,16 @@ export const lintValuesSchemaRoot = (schemaText: string): string[] => {
   if (properties && Object.prototype.hasOwnProperty.call(properties, 'global')) {
     const refusal = globalRefusal(properties.global)
     return refusal
-      ? [`[CDC-GLOBAL] ${VALUES_SCHEMA_PATH}: properties.global ${refusal} — composition-dynamic-controller adds a top-level global object to the values of every render (${CDC_GLOBAL_KEYS.slice(0, 3).join(', ')} …), so Helm's schema check refuses every composition of this chart after it is published and registered. The key is the controller's: declare it as an open object, { "type": "object" }, or remove it${root.additionalProperties === false ? ' and open the root' : ''}.`]
+      ? [diag('blueprint.lint.global-property', { closed: root.additionalProperties === false ? 'yes' : 'no', file: VALUES_SCHEMA_PATH, keys: CDC_GLOBAL_KEYS.slice(0, 3).join(', '), open: OPEN_OBJECT, refusal })]
       : []
   }
   if (root.additionalProperties !== false) {
     return []
   }
-  return [`[CDC-GLOBAL] ${VALUES_SCHEMA_PATH}: the root sets "additionalProperties": false and does not declare "global" — composition-dynamic-controller adds a top-level global block to the values of every render, so Helm's schema check refuses every composition of this chart after it is published and registered. Remove additionalProperties: false from the root, or declare "global" under properties as an open object, { "type": "object" }.`]
+  return [diag('blueprint.lint.global-root', { file: VALUES_SCHEMA_PATH, open: OPEN_OBJECT })]
 }
+
+export const lintValuesSchemaRoot = (schemaText: string): string[] => renderEnglishAll(lintValuesSchemaRootDiagnostics(schemaText))
 
 /**
  * One top-level Chart.yaml scalar, or null. It is YAML, so it is read as YAML — the way Helm reads
@@ -383,23 +389,23 @@ export const parseRawTemplates = (value: unknown): Record<string, string> | null
  * CHART_VERSION placeholder the release stamps — there is no version to measure the budget at here,
  * and the placeholder would be refused as non-SemVer on every page draft.
  */
-const lintChartIdentity = (chartYaml: string, kind: DraftKind): string[] => {
+const lintChartIdentity = (chartYaml: string, kind: DraftKind): Diagnostic[] => {
   const name = chartYamlName(chartYaml)
   if (name === null) {
-    return [`${CHART_YAML_PATH} has no name — it becomes the repository, the branch, the claim and the Kind.`]
+    return [diag('blueprint.lint.identity-no-name', { file: CHART_YAML_PATH })]
   }
   if (kind === 'page') {
     const problem = chartNameProblem(name)
-    return problem ? [`${CHART_YAML_PATH} name "${name}": ${problem}`] : []
+    return problem ? [diag('blueprint.lint.identity-name', { file: CHART_YAML_PATH, name, problem: verbatim(problem) })] : []
   }
   const version = chartYamlVersion(chartYaml)
   return chartIdentityProblems({ name, version: version ?? '' }).map((problem) => {
     if (problem.field === 'name') {
-      return `${CHART_YAML_PATH} name "${name}": ${problem.message}`
+      return diag('blueprint.lint.identity-name', { file: CHART_YAML_PATH, name, problem: verbatim(problem.message) })
     }
     return version === null
-      ? `${CHART_YAML_PATH} has no version — Helm refuses the chart, and core-provider derives the API version from it.`
-      : `${CHART_YAML_PATH} version "${version}": ${problem.message}`
+      ? diag('blueprint.lint.identity-no-version', { file: CHART_YAML_PATH })
+      : diag('blueprint.lint.identity-version', { file: CHART_YAML_PATH, problem: verbatim(problem.message), version })
   })
 }
 
@@ -416,16 +422,16 @@ const heldFile = (files: Record<string, string>, path: string): string | undefin
  * other shape is not second-guessed. The builder's own per-item names (`-i<n>`) never meet an id it
  * hands out, so this is the backstop for names that reached the chart some other way.
  */
-const itemNameProblems = (arch: ChartArchitecture): string[] => {
+const itemNameProblems = (arch: ChartArchitecture): Diagnostic[] => {
   const sequenced = arch.resources.flatMap((node, idx) => (node.name && !node.lifecycle ? [{ idx, name: readPlacedName(node.name), node }] : []))
-  const problems: string[] = []
+  const problems: Diagnostic[] = []
   for (const ranged of sequenced) {
     const item = ranged.node.forEach ? ranged.name : null
     if (item?.marker === undefined) { continue }
     for (const other of sequenced) {
       if (!other.node.forEach && other.name && other.name.marker === undefined && itemNamesMeet(item, other.name.stem)) {
         const index = other.name.stem.slice(item.stem.length + 1 + item.marker.length)
-        problems.push(`${ARCHITECTURE_TEMPLATE_PATH}: resources[${ranged.idx}].name — one object per item of ${ranged.node.forEach}, and item ${index} is named <release>-${other.name.stem}, the name resources[${other.idx}] (${other.node.id}) gives its object: the cluster would hold one object for both, and the detail page could not tell them apart. Rename one of them — in its template and here, together.`)
+        problems.push(diag('blueprint.lint.item-names', { file: ARCHITECTURE_TEMPLATE_PATH, forEach: String(ranged.node.forEach), id: other.node.id, index, other: other.idx, ranged: ranged.idx, stem: other.name.stem }))
       }
     }
   }
@@ -439,8 +445,8 @@ const itemNameProblems = (arch: ChartArchitecture): string[] => {
  * a ranged node (itemNameProblems). A template whose name the scan cannot pin down (gateExtract's
  * extractNameExpression) is not second-guessed.
  */
-const descriptorNameProblems = (arch: ChartArchitecture, files: Record<string, string>): string[] => {
-  const problems: string[] = []
+const descriptorNameProblems = (arch: ChartArchitecture, files: Record<string, string>): Diagnostic[] => {
+  const problems: Diagnostic[] = []
   const firstWith = new Map<string, number>()
   arch.resources.forEach((node, idx) => {
     const at = `${ARCHITECTURE_TEMPLATE_PATH}: resources[${idx}].name`
@@ -448,13 +454,12 @@ const descriptorNameProblems = (arch: ChartArchitecture, files: Record<string, s
     const templateName = text === undefined ? null : extractNameExpression(text)
     if (!node.name) {
       if (!node.lifecycle) {
-        const hint = templateName ? ` ${node.template} names it ${templateName}.` : ''
-        problems.push(`${at} — required on a sequenced resource: the composition detail page finds its objects by this name.${hint}`)
+        problems.push(diag('blueprint.lint.name-required', { at, hasHint: templateName ? 'yes' : 'no', template: node.template, templateName: templateName ?? '' }))
       }
       return
     }
     if (templateName !== null && templateName !== node.name) {
-      problems.push(`${at} — ${node.template} names its object ${templateName}, not ${node.name}: the detail page would look for an object the chart never creates.`)
+      problems.push(diag('blueprint.lint.name-mismatch', { at, name: node.name, template: node.template, templateName }))
     }
     if (node.lifecycle) {
       return
@@ -463,7 +468,7 @@ const descriptorNameProblems = (arch: ChartArchitecture, files: Record<string, s
     if (first === undefined) {
       firstWith.set(node.name, idx)
     } else {
-      problems.push(`${at} — the same name as resources[${first}]: the detail page tells objects apart by name, so two resources cannot share one.`)
+      problems.push(diag('blueprint.lint.name-shared', { at, first }))
     }
   })
   return [...problems, ...itemNameProblems(arch)]
@@ -473,7 +478,6 @@ const descriptorNameProblems = (arch: ChartArchitecture, files: Record<string, s
  * Every write to a held chart regenerates the block (regenerateArchitecture), so this is the backstop
  * for bytes that reached a draft some other way — and the way out it names is one a person has.
  */
-const REGENERATE = 'The block is compiled from data.architecture and never written by hand: the builder rewrites it whenever the chart is saved — in Chart files, by the builder or by Agentiko. Apply any edit in Chart files to have it rewritten, or Undo.'
 
 /**
  * The chart name and the graph block (L2, L3). The label and `graph.chart` carry Chart.yaml's name,
@@ -481,16 +485,16 @@ const REGENERATE = 'The block is compiled from data.architecture and never writt
  * The block must be exactly what the descriptor compiles to: a stale one would publish a graph the
  * descriptor does not describe, and the detail page would draw it.
  */
-const descriptorGraphProblems = (arch: ChartArchitecture, descriptor: string, text: string, chartName: string | null): string[] => {
-  const problems: string[] = []
+const descriptorGraphProblems = (arch: ChartArchitecture, descriptor: string, text: string, chartName: string | null): Diagnostic[] => {
+  const problems: Diagnostic[] = []
   if (chartName !== null && arch.chart !== chartName) {
-    problems.push(`${ARCHITECTURE_TEMPLATE_PATH}: chart — "${arch.chart}" is not this chart: ${CHART_YAML_PATH} names it "${chartName}", and the ConfigMap's label and its graph carry that name.`)
+    problems.push(diag('blueprint.lint.graph-chart', { chart: arch.chart, chartFile: CHART_YAML_PATH, chartName, file: ARCHITECTURE_TEMPLATE_PATH }))
   }
   const current = graphBlockIn(text)
   if (current === null) {
-    problems.push(`${ARCHITECTURE_TEMPLATE_PATH} has no krateo:graph block after data.architecture — it is what resolves each node's objects for the composition detail page. ${REGENERATE}`)
+    problems.push(diag('blueprint.lint.graph-missing', { file: ARCHITECTURE_TEMPLATE_PATH, regenerate: diag('blueprint.lint.regenerate') }))
   } else if (current !== graphBlockFor(descriptor, chartName ?? arch.chart)) {
-    problems.push(`${ARCHITECTURE_TEMPLATE_PATH}: the krateo:graph block no longer matches data.architecture. ${REGENERATE}`)
+    problems.push(diag('blueprint.lint.graph-stale', { file: ARCHITECTURE_TEMPLATE_PATH, regenerate: diag('blueprint.lint.regenerate') }))
   }
   return problems
 }
@@ -501,14 +505,14 @@ const descriptorGraphProblems = (arch: ChartArchitecture, descriptor: string, te
  * formed, without a dependency cycle (a chart with a cycle never leaves its first state), its nodes
  * named as their templates name them, and the graph block compiled from exactly this descriptor.
  */
-const lintDescriptor = (files: Record<string, string>): string[] => {
+const lintDescriptor = (files: Record<string, string>): Diagnostic[] => {
   const text = heldFile(files, ARCHITECTURE_TEMPLATE_PATH)
   if (text === undefined) {
     return []
   }
   const descriptor = unwrapFromConfigMapTemplate(text)
   if (descriptor === null) {
-    return [`${ARCHITECTURE_TEMPLATE_PATH} does not carry the descriptor in data.architecture — the builder and the composition detail page read it from there.`]
+    return [diag('blueprint.lint.descriptor-missing', { file: ARCHITECTURE_TEMPLATE_PATH })]
   }
   // This lint runs INSIDE the draft broadcast and the gate's change listener, so it must never
   // throw: a throw there escapes the store write after the tree is replaced, before anything can
@@ -517,18 +521,18 @@ const lintDescriptor = (files: Record<string, string>): string[] => {
   try {
     const parsed = parseArchitecture(descriptor)
     if (!parsed.ok) {
-      return parsed.problems.map((problem) => `${ARCHITECTURE_TEMPLATE_PATH}: ${problem.path} — ${problem.message}`)
+      return parsed.problems.map((problem) => diag('blueprint.lint.descriptor-problem', { file: ARCHITECTURE_TEMPLATE_PATH, message: problem.message, path: problem.path }))
     }
     const derived = deriveStates(parsed.architecture)
     if (!derived.ok) {
-      return [`${ARCHITECTURE_TEMPLATE_PATH}: the dependencies form a cycle (${derived.cycle.join(' → ')}) — a chart with a cycle never leaves its first state.`]
+      return [diag('blueprint.lint.descriptor-cycle', { cycle: derived.cycle.join(' → '), file: ARCHITECTURE_TEMPLATE_PATH })]
     }
     return [
       ...descriptorNameProblems(parsed.architecture, files),
       ...descriptorGraphProblems(parsed.architecture, descriptor, text, chartYamlName(heldFile(files, CHART_YAML_PATH))),
     ]
   } catch (err) {
-    return [`${ARCHITECTURE_TEMPLATE_PATH} could not be read — ${err instanceof Error ? err.message : String(err)}`]
+    return [diag('blueprint.lint.descriptor-unread', { file: ARCHITECTURE_TEMPLATE_PATH, message: err instanceof Error ? err.message : String(err) })]
   }
 }
 
@@ -569,7 +573,7 @@ const valueBelow = (lines: string[], idx: number, keyColumn: number): boolean =>
  * composition's gate opens — "spec.template.spec.containers[0].image: Required value", seen on
  * krateo-057 with the Blueprint Builder's end-to-end chart. Said here, where the author can fix it.
  */
-const lintEmptyImages = (files: Record<string, string>): string[] =>
+const lintEmptyImages = (files: Record<string, string>): Diagnostic[] =>
   Object.keys(files)
     .filter((path) => path.startsWith('templates/') && /\.ya?ml$/.test(path))
     .sort()
@@ -578,30 +582,30 @@ const lintEmptyImages = (files: Record<string, string>): string[] =>
       // Quoted empty is empty; a bare `image:` is empty only when no value starts below it.
       const empty = match !== null && (match[2] !== undefined || !valueBelow(lines, idx, match[1].length))
       return empty
-        ? [`${path}:${idx + 1}: a container image is empty — set one (or a value such as {{ .Values.image }}) before previewing; the apiserver refuses a workload without it, and a gated one is not rendered by Preview to show you.`]
+        ? [diag('blueprint.lint.empty-image', { example: '{{ .Values.image }}', line: idx + 1, path })]
         : []
     }))
 
-export const lintBlueprintDraft = (rawTemplates: Record<string, string>, kind: DraftKind): string[] => {
+export const lintBlueprintDiagnostics = (rawTemplates: Record<string, string>, kind: DraftKind): Diagnostic[] => {
   const bytes = rawTemplatesByteSize(rawTemplates)
   if (bytes > RAW_TEMPLATES_MAX_BYTES) {
-    const kib = Math.ceil(bytes / 1024)
-    return [`the inline draft is ${kib} KiB — over the 512 KiB cap (same discipline as the OAS attachment). Trim the draft, or publish the chart and preview it by chart URL instead.`]
+    return [diag('blueprint.lint.draft-too-big', { kib: Math.ceil(bytes / 1024) })]
   }
 
-  const problems: string[] = []
+  const problems: Diagnostic[] = []
 
   // Chart.yaml is REQUIRED, and its absence used to fail in the least legible way available: it is
   // the discriminator `isPageDraft` uses (`!('Chart.yaml' in files)`), so a blueprint without one
   // was silently reclassified as a PAGE draft and the publish was refused on an identity mismatch
   // — a message about page slugs, for a missing chart file.
   if (rawTemplates[CHART_YAML_PATH] === undefined) {
-    problems.push(`${CHART_YAML_PATH} is missing — without it this is not a chart, and the publish gate reads the draft as a portal PAGE and refuses it for the wrong reason.`)
+    problems.push(diag('blueprint.lint.chart-missing', { file: CHART_YAML_PATH }))
   } else {
     problems.push(...lintChartIdentity(rawTemplates[CHART_YAML_PATH], kind))
   }
   problems.push(...lintDescriptor(rawTemplates))
-  problems.push(...ownDefinitionProblems(rawTemplates, chartYamlName(rawTemplates[CHART_YAML_PATH])))
+  // The own-definition lines are built by ownDefinition.ts, which is not structured yet: carried whole.
+  problems.push(...ownDefinitionProblems(rawTemplates, chartYamlName(rawTemplates[CHART_YAML_PATH])).map(verbatim))
   if (kind === 'blueprint') {
     problems.push(...lintEmptyImages(rawTemplates))
   }
@@ -612,9 +616,9 @@ export const lintBlueprintDraft = (rawTemplates: Record<string, string>, kind: D
   // "error getting spec schema" — several layers and one merge away from the cause.
   const schemaText = rawTemplates[VALUES_SCHEMA_PATH]
   if (schemaText === undefined) {
-    problems.push(`${VALUES_SCHEMA_PATH} is missing — it IS the generated CRD's spec, so a chart without one can be published and can never be installed (core-provider fails with "error getting spec schema").`)
+    problems.push(diag('blueprint.lint.schema-missing', { file: VALUES_SCHEMA_PATH }))
   } else {
-    problems.push(...lintValuesSchemaDefaults(schemaText))
+    problems.push(...lintValuesSchemaDefaultsDiagnostics(schemaText))
     // A BLUEPRINT only, because a refusal has to be something the author can act on. A blueprint's
     // schema is authored, by a person or an agent, and this is the last point before a composition
     // fails where anyone sees it. A page set's is GENERATED (pageValuesSchema), and so is a
@@ -622,12 +626,14 @@ export const lintBlueprintDraft = (rawTemplates: Record<string, string>, kind: D
     // their root and declare `global` where they are written, and generatedValuesSchemas.test.ts
     // runs this same check on them, so a regression fails a test instead of every page publish.
     if (kind === 'blueprint') {
-      problems.push(...lintValuesSchemaRoot(schemaText))
+      problems.push(...lintValuesSchemaRootDiagnostics(schemaText))
     }
   }
 
   return problems
 }
+
+export const lintBlueprintDraft = (rawTemplates: Record<string, string>, kind: DraftKind): string[] => renderEnglishAll(lintBlueprintDiagnostics(rawTemplates, kind))
 
 /** The draft chart's display name, from Chart.yaml's `name:` (fallback: 'draft chart'). */
 export const draftDisplayName = (rawTemplates: Record<string, string>): string =>

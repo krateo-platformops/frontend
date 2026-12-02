@@ -12,9 +12,9 @@ import { builderOf } from '../../builders/builderRegistry'
 import { ARCHITECTURE_TEMPLATE_PATH } from '../../pages/BlueprintBuilder/architecture'
 import { gateDrift, regenerateGates } from '../../pages/BlueprintBuilder/planEdge'
 import { lintControllerDiagnostics } from '../../pages/ControllerBuilder/controllerChart'
-import { type Diagnostic, renderEnglishAll, verbatim } from '../../pages/ControllerBuilder/diagnostic'
+import { type Diagnostic, diag, renderEnglishAll, verbatim } from '../../pages/ControllerBuilder/diagnostic'
 
-import { CHART_YAML_PATH, chartYamlName, lintBlueprintDraft, parseRawTemplates } from './blueprintDraft'
+import { CHART_YAML_PATH, chartYamlName, lintBlueprintDiagnostics, parseRawTemplates } from './blueprintDraft'
 import type { DraftKind } from './blueprintDraftStore'
 import { lockedFor, publishedLocks } from './publishedLocks'
 
@@ -32,9 +32,8 @@ export const parseProposedChart = (value: unknown): Record<string, string> | nul
  * document reads, no verb conflict is left unsettled, and T7's validator passes every RestDefinition.
  */
 const LINTS: Record<string, (files: Record<string, string>, kind: DraftKind) => Diagnostic[]> = {
-  // The Blueprint Builder's own sentences are still built as strings (their conversion is the next stage); carried whole.
-  'chart-lint': (files, kind) => lintBlueprintDraft(files, kind).map(verbatim),
-  'gate-drift': (files) => gateDrift(files).map((path) => verbatim(`${path}: its dependency gate does not match ${ARCHITECTURE_TEMPLATE_PATH} — regenerate the gates, or undo the edit that changed it.`)),
+  'chart-lint': (files, kind) => lintBlueprintDiagnostics(files, kind),
+  'gate-drift': (files) => gateDrift(files).map((path) => diag('blueprint.lint.gate-drift', { architecture: ARCHITECTURE_TEMPLATE_PATH, path })),
   // A published controller's locked fields (publishedLocks) are refused here too, so a hand edit in
   // Chart files cannot publish what the apiserver would reject as an update.
   'restdef-validate': (files, kind) => lintControllerDiagnostics(files, lockedFor(publishedLocks.get(), kind, chartYamlName(files[CHART_YAML_PATH]))),
