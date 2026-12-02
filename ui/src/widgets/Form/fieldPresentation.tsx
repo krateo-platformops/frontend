@@ -103,7 +103,19 @@ const showsKey = (key: string, label: string): boolean => !keyRepeatsTitle(key, 
  * author and values.yaml use stays findable. A key the portal adds itself (`__composition_name__`)
  * is not such a name, and is not shown.
  */
-export const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean, marks?: Marks): React.ReactNode => {
+export const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean, marks?: Marks): React.ReactNode =>
+  <FieldHeader isRequired={isRequired} marks={marks} node={node} schemaKey={key} />
+
+/**
+ * Whether a field's header may show its schema key. True by default; false for an ANONYMOUS visitor
+ * (a public page, see Form.tsx): the key is the name a chart author and `values.yaml` use, which a
+ * person who is not signed in has no use for, and beside a title it reads as a stray word
+ * ("What would you like to use it for? useCase").
+ */
+export const FieldKeysContext = createContext(true)
+
+const FieldHeader = ({ isRequired, marks, node, schemaKey: key }: { schemaKey: string; node: JSONSchema4; isRequired: boolean; marks?: Marks }): React.ReactNode => {
+  const keysShown = useContext(FieldKeysContext)
   const description = typeof node.description === 'string' ? node.description : ''
   const label = fieldLabel(key, node)
   return (
@@ -113,7 +125,7 @@ export const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean,
         {requiredMarkFor(isRequired, marks)}
         {/* The key beside a title that says something else (UX review round 3), see `showsKey`.
             aria-hidden, so the accessible name stays the title. */}
-        {showsKey(key, label) ? <span aria-hidden='true' className={styles.fieldKey}>{key}</span> : null}
+        {keysShown && showsKey(key, label) ? <span aria-hidden='true' className={styles.fieldKey}>{key}</span> : null}
       </span>
       {description ? <span className={styles.fieldDesc}>{description}</span> : null}
     </span>

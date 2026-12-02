@@ -7,7 +7,10 @@ import { cssVariables, getAntdTheme, type ThemeMode } from '../theme/tokens'
 const STORAGE_KEY = 'krateo-theme-mode'
 
 const getInitialMode = (): ThemeMode => {
-  const stored = localStorage.getItem(STORAGE_KEY)
+  // Storage can throw on access (blocked by policy, a sandboxed frame, a private window): the
+  // person's choice is then simply not remembered, never an exception out of the first render.
+  let stored: string | null = null
+  try { stored = localStorage.getItem(STORAGE_KEY) } catch { /* storage denied: follow the OS */ }
   if (stored === 'light' || stored === 'dark') {
     return stored
   }
@@ -55,7 +58,7 @@ export const ThemeModeProvider = ({ children }: { children: ReactNode }) => {
   document.documentElement.dataset.theme = mode
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, mode)
+    try { localStorage.setItem(STORAGE_KEY, mode) } catch { /* storage denied: not remembered */ }
   }, [mode])
 
   const value: ThemeModeContextValue = {

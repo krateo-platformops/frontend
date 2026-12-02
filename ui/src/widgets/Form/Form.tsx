@@ -713,6 +713,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           // bubble before the form's rules run: the rules, under the fields, are the one report.
           {...(anyInputType(fieldInputs) ? { noValidate: true } : {})}
           requiredMark={antdRequiredMark(presentation.requiredMark, !!jsonSchema?.properties)}
+          // The first invalid field comes into view, with its message: below the fold otherwise, and a
+          // refused submit would look like nothing happened.
+          scrollToFirstError={{ block: 'center' }}
           size={size}
         >
           {jsonSchema?.properties
