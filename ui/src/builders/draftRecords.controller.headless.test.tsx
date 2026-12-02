@@ -80,7 +80,7 @@ const writerFake = (answers: number[] = []) => {
 }
 
 const setup = (answers?: number[]) => {
-  const autosave = createDraftAutosave({ now: () => NOW, username: () => 'Diego.Braga' })
+  const autosave = createDraftAutosave({ now: () => NOW, username: () => 'Jordan.Lee' })
   const store = createBlueprintDraftStore(autosave.onHeldChange)
   const { seen, writer } = writerFake(answers)
   autosave.setWriter(writer)
@@ -117,7 +117,7 @@ describe('a controller draft is a draft record like any other', () => {
     const saved = records(seen)
     expect(saved).toHaveLength(1)
     expect(saved[0].verb).toBe('POST')
-    expect(saved[0].name).toBe('draft-controller-diego-braga-github-provider')
+    expect(saved[0].name).toBe('draft-controller-jordan-lee-github-provider')
     expect(labelsOf(saved[0])).toMatchObject({ [LABEL_KIND]: 'controller', [LABEL_PREVIEWED]: 'false', [LABEL_STATE]: 'open' })
     const body = bodyOf(saved[0])
     expect(body).toMatchObject({ kind: 'controller', name: 'github-provider', state: 'open' })
@@ -145,7 +145,7 @@ describe('a controller draft is a draft record like any other', () => {
     // A Preview: flush first, then the render writes into the sandbox (T9 wires the controller render).
     await autosave.flush()
     await writer.handleActionSet([{ path: `/api/v1/namespaces/${SANDBOX}/configmaps`, payload: { metadata: { name: 'cb-preview-github-provider-x' } }, verb: 'POST' }])
-    expect(seen.map((write) => write.name)).toEqual(['draft-controller-diego-braga-github-provider', 'cb-preview-github-provider-x'])
+    expect(seen.map((write) => write.name)).toEqual(['draft-controller-jordan-lee-github-provider', 'cb-preview-github-provider-x'])
     expect(bodyOf(seen[0])?.files['values.yaml']).toBe('{}\n# edited\n')
     await elapse()
     expect(records(seen)).toHaveLength(1)
@@ -207,14 +207,14 @@ describe('Resume and Discard, for a controller', () => {
     version: 1,
     ...over,
   })
-  const configMap = (body: unknown) => ({ apiVersion: 'v1', data: { [DRAFT_RECORD_KEY]: JSON.stringify(body) }, kind: 'ConfigMap', metadata: { name: 'draft-controller-diego-braga-github-provider' } })
+  const configMap = (body: unknown) => ({ apiVersion: 'v1', data: { [DRAFT_RECORD_KEY]: JSON.stringify(body) }, kind: 'ConfigMap', metadata: { name: 'draft-controller-jordan-lee-github-provider' } })
   const answer = (status: number, json: unknown = {}) => vi.fn(() => Promise.resolve({ json: () => Promise.resolve(json), ok: status >= 200 && status < 300, status }))
 
   it('a controller record reads back; a kind no Builder declares does not', async () => {
     expect(readDraftRecord(configMap(record()))).toMatchObject({ kind: 'controller' })
     expect(readDraftRecord(configMap(record({ kind: 'workflow' as never })))).toBeNull()
     vi.stubGlobal('fetch', answer(200, configMap(record())))
-    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-diego-braga-github-provider')
+    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-jordan-lee-github-provider')
     expect(read).toMatchObject({ ok: true, record: { kind: 'controller', name: 'github-provider' } })
   })
 
@@ -269,8 +269,8 @@ describe('Resume and Discard, for a controller', () => {
 
   it('DISCARDED from Your drafts: resuming it says it is gone; discarded while held, the autosave stores it again', async () => {
     vi.stubGlobal('fetch', answer(404))
-    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-diego-braga-github-provider')
-    expect(read).toEqual({ message: 'The draft draft-controller-diego-braga-github-provider is not in your drafts any more — it was discarded, or it was never saved.', ok: false })
+    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-jordan-lee-github-provider')
+    expect(read).toEqual({ message: 'The draft draft-controller-jordan-lee-github-provider is not in your drafts any more — it was discarded, or it was never saved.', ok: false })
 
     // Held in this tab while the list's Discard deleted it: the next PUT answers 404, and it is created again.
     const { seen, store } = setup([201, 404, 201])

@@ -82,7 +82,7 @@ describe('item 6 — what a publish locked reaches the builder, and survives a r
   }
 
   it('a landed publish snapshots the locked fields onto the record and into publishedLocks; the lint then refuses a locked change', async () => {
-    const autosave = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'diego' })
+    const autosave = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'jordan' })
     const store = createBlueprintDraftStore(autosave.onHeldChange)
     const { seen, writer: sandbox } = writer()
     autosave.setWriter(sandbox)
@@ -101,7 +101,7 @@ describe('item 6 — what a publish locked reaches the builder, and survives a r
   })
 
   it('a resumed published record restores the lock; an open one clears it', () => {
-    const autosave = createDraftAutosave({ now: () => new Date(), username: () => 'diego' })
+    const autosave = createDraftAutosave({ now: () => new Date(), username: () => 'jordan' })
     const locked = { [restDefinitionPath('Store')]: { identifiers: ['orderId'], kind: 'Store', resourceGroup: 'petstore.example.io' } }
     const body: DraftRecordBody = { files: petstore(), kind: 'controller', name: 'petstore', publish: { locked, repo: 'krateo-platformops/petstore' }, renderedHash: treeHash(petstore()), state: 'published', updatedAt: '2026-09-30T10:00:00Z', version: 1 }
     // The record reads back with its lock (the ConfigMap round trip).

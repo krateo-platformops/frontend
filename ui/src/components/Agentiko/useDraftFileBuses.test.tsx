@@ -319,7 +319,7 @@ describe('a blueprint draft edited by hand', () => {
     expect(gate.recordPreview).not.toHaveBeenCalled()
   })
 
-  it('FORGETS on a CLEAN edit too — a chart is render-gated: only a render re-arms it (Diego, 2026-09-25)', () => {
+  it('FORGETS on a CLEAN edit too — a chart is render-gated: only a render re-arms it (2026-09-25)', () => {
     // The lint cannot see a template that fails helm template or a renamed chart never rendered; a
     // clean edit that re-armed made "what publishes" differ from "what was last rendered".
     const { gate } = seeded()

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /**
- * A pause opened from an approval LINK (`?agentiko=<contextId>`) is EXPLICIT ONLY (Diego,
- * 2026-11-21): the provider's thread teardown, which DENIES a pause this rail's own turn hit, must
+ * A pause opened from an approval LINK (`?agentiko=<contextId>`) is EXPLICIT ONLY (2026-11-21): the provider's thread teardown, which DENIES a pause this rail's own turn hit, must
  * leave a linked one paused, because the task was started by the person's own agent, maybe hours
  * ago, and a new thread or a switched conversation is not a decision about it. The control is the
  * same teardown over a rail-started pause, which must still send the reject.

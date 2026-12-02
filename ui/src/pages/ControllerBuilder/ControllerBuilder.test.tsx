@@ -398,7 +398,7 @@ describe('T9 — Preview renders the controller through controller-render-draft'
     const Provider = () => {
       const [gate] = useState(() => createBlueprintGate())
       const [autosave] = useState((): DraftAutosave => {
-        const created = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'diego' })
+        const created = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'jordan' })
         created.setWriter(sandbox.writer)
         return created
       })

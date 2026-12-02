@@ -1,5 +1,5 @@
 /**
- * "BUILDER" IS THE WORD (Diego, 2026-10-28 and 2026-11-24): the authoring pages are Builders. "Compose" is what a person
+ * "BUILDER" IS THE WORD (2026-10-28 and 2026-11-24): the authoring pages are Builders. "Compose" is what a person
  * does in one. "Composer" is one thing only, Agentiko's chat input, and it says so: "chat composer" (or the
  * files that are the chat input).
  */

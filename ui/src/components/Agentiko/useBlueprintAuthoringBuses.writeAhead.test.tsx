@@ -61,7 +61,7 @@ const mount = () => {
     sandboxNamespace: SANDBOX,
   }
   // A long debounce: nothing here may be saved by the timer — only by the write-ahead.
-  const autosave = createDraftAutosave({ debounceMs: 60_000, username: () => 'diego' })
+  const autosave = createDraftAutosave({ debounceMs: 60_000, username: () => 'jordan' })
   autosave.setWriter(writer)
   const store = createBlueprintDraftStore(autosave.onHeldChange)
   store.set(chart(), 'blueprint')
@@ -96,10 +96,10 @@ describe('blueprint Preview — write-ahead', () => {
     const order = seen.map((write) => `${write.verb} ${write.name}`)
     // The record, then the render's chart ConfigMap (created, then deleted), then the record again
     // carrying the rendered hash.
-    expect(order[0]).toBe('POST draft-blueprint-diego-demo-chart')
+    expect(order[0]).toBe('POST draft-blueprint-jordan-demo-chart')
     expect(order[1]).toMatch(/^POST bp-preview-demo-chart-/)
     expect(seen[2].verb).toBe('DELETE')
-    expect(order[3]).toBe('PUT draft-blueprint-diego-demo-chart')
+    expect(order[3]).toBe('PUT draft-blueprint-jordan-demo-chart')
     expect(readDraftRecord(seen[3].payload)?.renderedHash).toBe(treeHash(chart()))
   })
 

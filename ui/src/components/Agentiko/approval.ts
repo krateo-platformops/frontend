@@ -243,7 +243,7 @@ export interface ApprovalGovernor {
  * Settling first cancels the timer; both paths are mutually exclusive.
  */
 /**
- * A governor for a pause opened from an approval LINK (approvalLink.ts): EXPLICIT ONLY, by Diego's
+ * A governor for a pause opened from an approval LINK (approvalLink.ts): EXPLICIT ONLY, by
  * decision. Only Approve or Reject settle it; there is no timer, and the paths that deny a rail-started
  * pause (dismiss, a new thread, the 5-minute window) leave this one paused, because the task was
  * started elsewhere (the person's own agent) and may have waited hours already: a stray click or an

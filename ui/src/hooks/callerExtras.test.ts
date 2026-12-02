@@ -10,11 +10,11 @@ const query = (qs: string) => new URLSearchParams(qs)
 
 describe('caller-supplied extras (#493)', () => {
   it('a caller that passes nothing produces a BYTE-IDENTICAL string to before', () => {
-    const before = buildExtrasParam(query('range=24h'), { name: 'x', namespace: 'ns' }, 'Diego', 'diego', true)
-    const withArg = buildExtrasParam(query('range=24h'), { name: 'x', namespace: 'ns' }, 'Diego', 'diego', true, {})
+    const before = buildExtrasParam(query('range=24h'), { name: 'x', namespace: 'ns' }, 'Jordan', 'jordan', true)
+    const withArg = buildExtrasParam(query('range=24h'), { name: 'x', namespace: 'ns' }, 'Jordan', 'jordan', true, {})
     // toBe, not toEqual: key ORDER is the cache key.
     expect(withArg).toBe(before)
-    expect(before).toBe('{"range":"24h","name":"x","namespace":"ns","displayName":"Diego","username":"diego"}')
+    expect(before).toBe('{"range":"24h","name":"x","namespace":"ns","displayName":"Jordan","username":"jordan"}')
   })
 
   it('an empty envelope with no caller extras is still the empty string', () => {
@@ -23,8 +23,8 @@ describe('caller-supplied extras (#493)', () => {
   })
 
   it('a caller key is appended, leaving every existing key in place', () => {
-    const extras = buildExtrasParam(query('range=24h'), { name: 'x' }, 'Diego', 'diego', true, { q: 'spring' })
-    expect(extras).toBe('{"range":"24h","name":"x","displayName":"Diego","username":"diego","q":"spring"}')
+    const extras = buildExtrasParam(query('range=24h'), { name: 'x' }, 'Jordan', 'jordan', true, { q: 'spring' })
+    expect(extras).toBe('{"range":"24h","name":"x","displayName":"Jordan","username":"jordan","q":"spring"}')
   })
 
   it('a COLLIDING caller key wins, and does not move', () => {

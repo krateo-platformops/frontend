@@ -344,8 +344,8 @@
 /* Connector rail. A FIELD's rail is invisible at rest and lights amber while the field is focused,
    making the active name↔value pair obvious. Only a nested GROUP draws a line at rest (.group): one
    continuous line down its fields. UX review round 3: a line on every field AND on every group drew
-   two broken lines at each level ("drop the first-level one and make the second continuous"); Diego
-   approved the rule for every form (https://claude.ai/artifact/2DzX7yxTtVAb72mTgs1YE7, section 3).
+   two broken lines at each level ("drop the first-level one and make the second continuous");
+   the rule was approved for every form (https://claude.ai/artifact/2DzX7yxTtVAb72mTgs1YE7, section 3).
    The border stays 2px, transparent, so focusing a field never shifts the layout. */
 .field {
   border-left: 2px solid transparent;

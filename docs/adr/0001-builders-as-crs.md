@@ -9,7 +9,7 @@ timestamp: 2026-09-30T00:00:00Z
 
 # ADR 0001 — Builders as CRs
 
-- **Status:** accepted (option b, Diego, 2026-09-30)
+- **Status:** accepted (option b, 2026-09-30)
 - **Issue:** krateo-platformops/frontend#407 (T1), parent #405, audit #404
 
 ## Context

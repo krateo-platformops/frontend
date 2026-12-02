@@ -1,5 +1,5 @@
 /**
- * A CHART MAY NOT CARRY ITS OWN DEFINITION (Diego, 2026-11-24). A blueprint may hold any resource the
+ * A CHART MAY NOT CARRY ITS OWN DEFINITION (2026-11-24). A blueprint may hold any resource the
  * cluster serves, CompositionDefinitions of OTHER charts included. One that registers the chart it is part
  * of would let a composition rewrite or delete its own registration.
  *

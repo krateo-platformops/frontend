@@ -414,7 +414,7 @@ export const ListView = ({
         // Tree row (detail Relations): a tight single-line mono row — status dot + Kind + muted
         // inline name + right-aligned colored state. NO `└─` connector: every row is a direct child
         // of the composition the page header already names, so a branch with no drawn parent read
-        // as a broken tree (UX review round 3; Diego chose removing it over adding a root row). The
+        // as a broken tree (UX review round 3; the choice was removing it over adding a root row). The
         // variant still reports each child's health upward (childHealth above).
         if (itemTemplate.rowVariant === 'tree') {
           return (

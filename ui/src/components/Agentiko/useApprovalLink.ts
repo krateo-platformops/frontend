@@ -8,7 +8,7 @@
  *
  * Opening reads the session and its input-required task as this user, starts a fresh thread (the
  * outgoing one is archived, as for `?ask=`) bound to that session, so a later turn continues it, and
- * shows the approval on a short note saying where it came from. The pause is EXPLICIT ONLY (Diego):
+ * shows the approval on a short note saying where it came from. The pause is EXPLICIT ONLY:
  * createExplicitApprovalGovernor has no timer, and the provider's thread teardown leaves an
  * `origin: 'link'` pause paused instead of denying it.
  */

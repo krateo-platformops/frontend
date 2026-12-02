@@ -39,7 +39,7 @@ const FRESH_LOGIN = {
   accessToken: 'fresh-token',
   data: null,
   groups: ['admins'],
-  user: { avatarURL: '', displayName: 'Diego', username: 'diego' },
+  user: { avatarURL: '', displayName: 'Jordan', username: 'jordan' },
 }
 
 /** `/strategies` answers when `release()` is called, so a test can look at the dialog before the form exists. */

@@ -206,7 +206,7 @@ Two exemptions were added along the way, both because the rule was asking the wr
 
 **Status:** gap → **resolved by removing the mechanism**
 
-> **Decided (Diego): retire the second family.** The drift this rule is about is Barlow Condensed's
+> **Decided: retire the second family.** The drift this rule is about is Barlow Condensed's
 > ascent/descent against Inter's baseline. Rather than correct for it with `ascent-override` /
 > `descent-override`, the display role now uses Inter — the same family as body — so there is no
 > second set of metrics to drift against. Display is carried by size, weight and tracking instead.

@@ -37,7 +37,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 describe('record names', () => {
   it('accepts a DNS-1123 name that starts draft- and fits 63 characters', () => {
     expect(isDraftRecordName('draft-blueprint-admin-catalog-service')).toBe(true)
-    expect(isDraftRecordName('draft-page-diego-braga-fleet')).toBe(true)
+    expect(isDraftRecordName('draft-page-jordan-lee-fleet')).toBe(true)
   })
 
   it('refuses anything else — another sandbox object, a crafted value, an over-long name', () => {

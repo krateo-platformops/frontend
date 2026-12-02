@@ -39,7 +39,7 @@ export const failureKind = (failure: RefFailure): FailureKind => {
   const causes = failure.details?.causes ?? []
   // The part's OWN code (snowplow puts discovery's answer on the Status, #1576 DiscoveryFailed): a
   // refused credential (401) or a refusal (403) can never succeed on a retry. 401 → sign in again
-  // through the portal's session-expired flow; 403 → permanent, an admin grants access. Diego,
+  // through the portal's session-expired flow; 403 → permanent, an admin grants access.
   // 2026-11-22 (snowplow's point).
   if (failure.code === 401) { return 'signin' }
   if (failure.code === 403 || failure.code === 424 || causes.some((cause) => cause.reason && PERMANENT_CAUSES.has(cause.reason))) { return 'permanent' }

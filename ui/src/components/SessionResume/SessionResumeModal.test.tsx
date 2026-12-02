@@ -49,7 +49,7 @@ const FRESH_LOGIN = {
   accessToken: 'fresh-token',
   data: null,
   groups: ['admins'],
-  user: { avatarURL: '', displayName: 'Diego', username: 'diego' },
+  user: { avatarURL: '', displayName: 'Jordan', username: 'jordan' },
 }
 
 /** fetch stub routed by URL: /strategies discovery + any strategy's login GET. */
@@ -171,7 +171,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
     })
-    submitCredentials('diego', 'secret')
+    submitCredentials('jordan', 'secret')
 
     await waitFor(() => { expect(isSessionResumePending()).toBe(false) })
 
@@ -194,7 +194,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     const { outcome } = await raiseAndOpen()
     // LDAP renders a credential form with its own button label.
     await waitFor(() => { expect(screen.getByRole('button', { name: 'LDAP sign in' })).toBeTruthy() })
-    submitCredentials('diego', 'secret', 'LDAP sign in')
+    submitCredentials('jordan', 'secret', 'LDAP sign in')
 
     // The in-place resume hit the LDAP strategy's path, not a hard-coded /basic/login — and named
     // the LDAPConfig, which /ldap/login requires. (This used to assert the bare path, pinning the bug.)
@@ -232,7 +232,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
 
     await raiseAndOpen()
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
-    submitCredentials('diego', 'wrong')
+    submitCredentials('jordan', 'wrong')
 
     expect(await screen.findByText('Wrong username or password, try again.')).toBeTruthy()
     expect(isSessionResumePending()).toBe(true)

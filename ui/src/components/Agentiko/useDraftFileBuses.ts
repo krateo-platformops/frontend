@@ -318,7 +318,7 @@ export const useDraftFileBuses = (
    * name did not change and stays armed from its last clean preview. The problems ride the draft
    * broadcast, so a surface can say why.
    *
-   * A BLUEPRINT IS RENDER-GATED, NOT LINT-GATED (Diego, 2026-09-25). Any write to a held chart
+   * A BLUEPRINT IS RENDER-GATED, NOT LINT-GATED (2026-09-25). Any write to a held chart
    * forgets its arming, clean or not: the lint cannot see a template that fails `helm template`, a
    * renamed chart that was never rendered, or a gate that no longer matches its descriptor. Only a
    * render re-arms it — the person's Preview or the agent's previewBlueprint — so what publishes is

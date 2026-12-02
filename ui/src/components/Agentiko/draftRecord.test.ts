@@ -24,7 +24,7 @@ const body: DraftRecordBody = {
 describe('draftOwner', () => {
   it('is a DNS-label-safe owner, the same rule the portal jq applies', () => {
     expect(draftOwner('admin')).toBe('admin')
-    expect(draftOwner('Diego.Braga@krateo.io')).toBe('diego-braga-krateo-io')
+    expect(draftOwner('Jordan.Lee@krateo.io')).toBe('jordan-lee-krateo-io')
     expect(draftOwner('--weird__name--')).toBe('weird-name')
     expect(draftOwner('x'.repeat(60))).toHaveLength(40)
   })

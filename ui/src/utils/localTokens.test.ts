@@ -50,7 +50,7 @@ describe('resolveLocalTokens', () => {
 
 describe('viewerDisplayName (pure name-or-fallback)', () => {
   it('returns the displayName when it is a non-blank string', () => {
-    expect(viewerDisplayName('Diego')).toBe('Diego')
+    expect(viewerDisplayName('Jordan')).toBe('Jordan')
   })
 
   it('falls back to "there" for undefined / empty / whitespace-only', () => {
@@ -72,9 +72,9 @@ describe('resolveLocalTokens — {displayName} (greeting client-render)', () => 
   afterEach(() => { vi.unstubAllGlobals() })
 
   it('replaces {displayName} with the login name from localStorage', () => {
-    stubUser('Diego')
+    stubUser('Jordan')
     const out = resolveLocalTokens(`Good ${LOCAL_TIME_OF_DAY_TOKEN}, ${DISPLAY_NAME_TOKEN}`)
-    expect(out).toMatch(/^Good (morning|afternoon|evening), Diego$/)
+    expect(out).toMatch(/^Good (morning|afternoon|evening), Jordan$/)
     expect(out).not.toContain(DISPLAY_NAME_TOKEN)
   })
 
