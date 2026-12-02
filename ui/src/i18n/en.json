@@ -1487,7 +1487,7 @@
   "app.page.logic.plan.page-root": "\"{name}\" is a page root — it is not placed on anything, so there is nothing to move",
   "app.page.logic.start.namespace": "a namespace is required — the widget CRDs demand one and default it nowhere",
   "app.page.logic.start.slug": "the slug must be lower-case letters, digits and dashes — it becomes the page URL and two resource names",
-  "app.page.logic.start.slug-problem": "the slug {problem}",
+  "app.page.logic.start.slug-problem": "the slug: {problem}",
   "app.page.logic.tx.changed": "{path} changed since this edit was planned — refusing rather than overwriting it",
   "app.page.logic.tx.no-file": "the draft holds no file at {path}, so there is nothing to edit",
   "app.page.move.choose": "Choose a container",
