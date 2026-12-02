@@ -139,7 +139,7 @@ The distinction the first audit drew still holds and is worth keeping: every ind
 >
 > — *the corrected result*
 
-## The second half, folded in 2026-09-14 (Diego)
+## The second half, folded in 2026-09-14
 
 **Agentiko must drive actions THROUGH THE UI — never through direct calls, and never through tools
 that create or patch Kubernetes resources.** The agent's hands are the portal's own controls. Where a

@@ -1,7 +1,7 @@
 /**
  * ONE WIDGET READ, outside React: the request a widget's query makes, its cache key, and the fetch.
  *
- * WHY THIS EXISTS (prefetch children on answer, approved by Diego 2026-11-22). useWidgetQuery used to
+ * WHY THIS EXISTS (prefetch children on answer, approved 2026-11-22). useWidgetQuery used to
  * assemble its URL, key and fetch inside the hook, so nothing else could make the SAME read. A parent
  * that wants its children's answers in flight before it renders (hooks/prefetchChildren.ts) must put
  * them under exactly the key, and fetch them exactly the way, the child's own query will: a key that

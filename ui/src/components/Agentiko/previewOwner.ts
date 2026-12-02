@@ -1,5 +1,5 @@
 /**
- * A PREVIEW BELONGS TO ITS DRAFT RECORD (frontend#496, Diego 2026-11-24): discarding a page draft also
+ * A PREVIEW BELONGS TO ITS DRAFT RECORD (frontend#496, 2026-11-24): discarding a page draft also
  * removes that person's preview of it, whichever tab or day the discard happens in.
  *
  * "Discard" deletes the record ConfigMap through the portal, with no code of ours in the way. So each

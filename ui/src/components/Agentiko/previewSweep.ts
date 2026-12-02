@@ -5,7 +5,7 @@
  * the tab that wrote them (previewSandbox.ts, the teardown session): a reload, a closed tab or a crash
  * loses it, and nothing else removed them. Two such pages, 23 objects, were on krateo-057 for four days.
  *
- * Diego's decision (2026-11-24): the author's NEXT VISIT to a builder removes them, as the author,
+ * The decision (2026-11-24): the author's NEXT VISIT to a builder removes them, as the author,
  * through the audited set fabric every preview uses. Only a preview that
  *   - is the author's own: `krateo.io/draft-owner` is theirs, on the root and on every object removed.
  *     A preview with no owner is never touched ("Unowned drafts" keeps those until a person chooses);

@@ -17,8 +17,8 @@ describe('tab is page state, left out of widget extras', () => {
   })
 
   it('gives the same key with or without ?tab', () => {
-    const without = buildExtrasParam(query('range=1h'), { name: 'x' }, 'Diego', 'diego', true)
-    const withTab = buildExtrasParam(query('tab=Traces&range=1h'), { name: 'x' }, 'Diego', 'diego', true)
+    const without = buildExtrasParam(query('range=1h'), { name: 'x' }, 'Jordan', 'jordan', true)
+    const withTab = buildExtrasParam(query('tab=Traces&range=1h'), { name: 'x' }, 'Jordan', 'jordan', true)
     expect(withTab).toBe(without)
   })
 

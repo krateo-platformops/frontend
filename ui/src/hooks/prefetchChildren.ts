@@ -1,5 +1,5 @@
 /**
- * PREFETCH CHILDREN ON ANSWER (approved by Diego 2026-11-22).
+ * PREFETCH CHILDREN ON ANSWER (approved 2026-11-22).
  *
  * A child's /call used to leave only after its parent's answer had been rendered and the child had
  * mounted: 22 ms after the landing's first round and 12-13 ms after each later one on the profiled

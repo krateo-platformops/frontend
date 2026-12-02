@@ -7,7 +7,7 @@ import { formatAge, toInstant } from '../../utils/dateFormat'
 import styles from './PageHeader.module.css'
 
 /**
- * PageHeader `progress`: "Re-analysis since 21 Nov, 12:54 · 12 minutes" (approved mockup, Diego's report
+ * PageHeader `progress`: "Re-analysis since 21 Nov, 12:54 · 12 minutes" (approved mockup, the report
  * that a re-analysis showed "no sign of life"; times as the approved "Dates and ages" design writes them:
  * the start a moment in the viewer's zone, full date on hover, the wait an age). The page itself updates
  * live when the state changes; this line keeps the WAIT visible in between. The age is computed in the

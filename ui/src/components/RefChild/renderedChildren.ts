@@ -1,6 +1,6 @@
 /**
  * WHICH CHILDREN A CONTAINER DRAWS THE MOMENT ITS ANSWER ARRIVES, by kind (prefetch children on
- * answer, approved by Diego 2026-11-22; hooks/prefetchChildren.ts reads this).
+ * answer, approved 2026-11-22; hooks/prefetchChildren.ts reads this).
  *
  * Only the nine containers that render children through RefChild or a slot are listed, and each
  * lists only what it draws on first render, by the same rule the widget applies:

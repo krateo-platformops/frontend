@@ -742,7 +742,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     // DENY-BY-DEFAULT on thread reset: a pending approval is rejected (fire-and-forget,
     // no-op handlers — the new thread does not render the released task's stream) so
     // the paused kagent task is never left dangling toward an approve.
-    // A pause opened from an approval LINK is explicit-only (Diego): leaving it here leaves it paused.
+    // A pause opened from an approval LINK is explicit-only: leaving it here leaves it paused.
     const active = approvalRef.current
     if (active && active.pause.origin !== 'link' && active.governor.settle()) {
       transport.respondToApproval(

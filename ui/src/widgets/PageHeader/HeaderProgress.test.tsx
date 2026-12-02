@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * PageHeader `progress` (approved mockup; Diego's incident re-analysis that showed "no sign of life").
+ * PageHeader `progress` (approved mockup; the incident re-analysis that showed "no sign of life").
  * The start is a moment in the viewer's zone with the full date on hover ("Dates and ages", 2026-11-24),
  * the wait is an age the browser computes and ticks only while live, and a settled state shows its time
  * and nothing that moves.

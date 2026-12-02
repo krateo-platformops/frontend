@@ -9,7 +9,7 @@
  * NAMESPACED ONLY. A composition's resources live in its own namespace, so a cluster-scoped kind
  * cannot be one of them; the section counts what it left out, rather than leaving it out silently.
  *
- * THEN BY PROVIDER (portal UX review; Diego, 2026-11-21, approved mockup
+ * THEN BY PROVIDER (portal UX review; 2026-11-21, approved mockup
  * https://claude.ai/artifact/SzL973XFHZSmngUCK7p4Bb): krateo-057 grew to 137 groups, one row each, the
  * reviewer's "quite messy". A provider is the group's registrable domain, its LAST TWO LABELS
  * (`compute.cnrm.cloud.google.com` → `google.com`), computed and never a hand-written name list that

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * A row action's `type` (portal UX review, Blueprints grid: every card had a filled "Create", so the
- * page had no focal point; Diego: keep Create on the cards, as a secondary button).
+ * page had no focal point; decision: keep Create on the cards, as a secondary button).
  *
  * Unset, the first action is primary and the rest default, exactly as before, in both places row
  * actions are buttons: a List card's footer and the default row's `buttons` display (the same

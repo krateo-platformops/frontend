@@ -16,6 +16,7 @@ Usage: check-test-literals.py [base-ref]   (default origin/main; the diff is bas
 Prints files, removed lines, literals checked and literals changed. Exit code = literals changed.
 """
 import collections
+import hashlib
 import json
 import os
 import re
@@ -41,7 +42,9 @@ def allowed_literals():
             if line.strip() and not line.startswith('#'):
                 entry = json.loads(line)
                 assert len(entry.get('reason', '').strip()) >= 20, f'an allowed literal needs a reason: {line.strip()}'
-                found[entry['literal']] = entry['reason']
+                # An entry names the literal as written, or by `literal_sha256` (the sha256 of that text) when the
+                # literal itself must not appear in this repository (see scripts/lint-no-personal-names.py).
+                found[entry.get('literal') or 'sha256:' + entry['literal_sha256']] = entry['reason']
     return found
 
 
@@ -70,7 +73,7 @@ def check(diff, allowed=None):
                 checked += 1
                 if pool[text] > 0:
                     pool[text] -= 1
-                elif text in allowed:
+                elif text in allowed or 'sha256:' + hashlib.sha256(text.encode('utf8')).hexdigest() in allowed:
                     permitted += 1
                 else:
                     missing.append((name, text))
@@ -84,6 +87,8 @@ def self_test():
     assert check(unchanged)[3] == [], 'an unchanged literal was reported'
     assert check(changed, {"'one'": 'a reason that is long enough'})[3] == [], 'an allowed literal was reported'
     assert check(changed, {"'other'": 'a reason that is long enough'})[3], 'an unrelated allowance hid a change'
+    digest = 'sha256:' + hashlib.sha256(b"'one'").hexdigest()
+    assert check(changed, {digest: 'a reason that is long enough'})[3] == [], 'a hashed allowance was not honoured'
     assert len(check(changed)[3]) == 1, 'a changed literal was NOT found — this check cannot see'
     assert check(ignored)[3] == [], 'a source file was read as a test file'
 

@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  # Every `uses:` is pinned to a commit SHA (Diego, 2026-11-23): 1.8.70's release path changed with no
+  # Every `uses:` is pinned to a commit SHA (2026-11-23): 1.8.70's release path changed with no
   # commit here when the shared release-oci gained a required input on @main. scripts/lint-pinned-uses.py
   # refuses a tag or a branch, and runs its own control first.
   pinned-uses:
@@ -22,6 +22,17 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
       - name: Every uses is pinned to a commit SHA
         run: python3 scripts/lint-pinned-uses.py
+
+  # No tracked file carries a person's name (public repository). Compared by sha256 of each token, so the
+  # lint holds no name; its test builds the tokens at runtime and proves the lint sees them.
+  no-personal-names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - name: The lint sees what it guards against
+        run: python3 -I scripts/test_no_personal_names.py
+      - name: No personal names in tracked files
+        run: python3 -I scripts/lint-no-personal-names.py
 
   lint:
     runs-on: ubuntu-latest

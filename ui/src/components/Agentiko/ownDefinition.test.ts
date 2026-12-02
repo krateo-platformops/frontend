@@ -1,5 +1,5 @@
 /**
- * A chart may carry any resource but its own definition (Diego, 2026-11-24): judged on literal template
+ * A chart may carry any resource but its own definition (2026-11-24): judged on literal template
  * text by the lint, and on a preview's rendered objects, with core-provider's matching rule.
  */
 import { describe, expect, it } from 'vitest'

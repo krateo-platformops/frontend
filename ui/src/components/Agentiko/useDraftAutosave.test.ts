@@ -56,7 +56,7 @@ const bodyOf = (call: Call) => readDraftRecord(call.payload)
 const labelsOf = (call: Call) => (call.payload?.metadata as { labels: Record<string, string> }).labels
 
 const setup = (answers?: number[]) => {
-  const autosave = createDraftAutosave({ now: () => NOW, username: () => 'Diego.Braga' })
+  const autosave = createDraftAutosave({ now: () => NOW, username: () => 'Jordan.Lee' })
   const store = createBlueprintDraftStore(autosave.onHeldChange)
   const { calls, writer } = writerFake(answers)
   autosave.setWriter(writer)
@@ -92,7 +92,7 @@ describe('debounce', () => {
     const body = bodyOf(calls[0])
     expect(body?.files['values.yaml']).toBe('enabled: true\nreplicas: 2\n')
     expect(body).toMatchObject({ kind: 'blueprint', name: 'demo-chart', state: 'open', updatedAt: NOW.toISOString() })
-    expect((calls[0].payload?.metadata as { name: string }).name).toBe('draft-blueprint-diego-braga-demo-chart')
+    expect((calls[0].payload?.metadata as { name: string }).name).toBe('draft-blueprint-jordan-lee-demo-chart')
     // Through the audited sandbox path, silent, and refetching nothing on screen.
     expect(calls[0].options).toEqual({ silent: true, skipConfirmForSandbox: SANDBOX, skipRevalidate: true })
   })
@@ -104,7 +104,7 @@ describe('debounce', () => {
     store.updateFile('values.yaml', 'enabled: false\n')
     await elapse()
     expect(calls.map((call) => call.verb)).toEqual(['POST', 'PUT'])
-    expect(calls[1].path).toBe(`/call?apiVersion=v1&resource=configmaps&name=draft-blueprint-diego-braga-demo-chart&namespace=${SANDBOX}`)
+    expect(calls[1].path).toBe(`/call?apiVersion=v1&resource=configmaps&name=draft-blueprint-jordan-lee-demo-chart&namespace=${SANDBOX}`)
     await autosave.flush()
     expect(calls).toHaveLength(2)
   })
@@ -241,7 +241,7 @@ describe('write-ahead and lifecycle', () => {
     const { calls, store } = setup()
     store.set({ 'templates/flex.page-orders.yaml': 'kind: Flex\nmetadata:\n  name: page-orders\n' }, 'page')
     await elapse()
-    expect((calls[0].payload?.metadata as { name: string }).name).toBe('draft-page-diego-braga-orders')
+    expect((calls[0].payload?.metadata as { name: string }).name).toBe('draft-page-jordan-lee-orders')
   })
 })
 
@@ -321,7 +321,7 @@ describe('the seam', () => {
 
 describe('no sandbox', () => {
   it('is off: no write, no error, and flush resolves', async () => {
-    const autosave = createDraftAutosave({ now: () => NOW, username: () => 'diego' })
+    const autosave = createDraftAutosave({ now: () => NOW, username: () => 'jordan' })
     const store = createBlueprintDraftStore(autosave.onHeldChange)
     autosave.setWriter(undefined)
     store.set(chart(), 'blueprint')
@@ -332,7 +332,7 @@ describe('no sandbox', () => {
   })
 
   it('a sandbox that arrives after the draft was held saves it', async () => {
-    const autosave = createDraftAutosave({ now: () => NOW, username: () => 'diego' })
+    const autosave = createDraftAutosave({ now: () => NOW, username: () => 'jordan' })
     const store = createBlueprintDraftStore(autosave.onHeldChange)
     store.set(chart(), 'blueprint')
     const { calls, writer } = writerFake()
