@@ -8,6 +8,8 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { chartNameProblem, publishNameProblem } from '../BlueprintBuilder/chartIdentity'
+
 import { canAccept } from './dropTargets'
 import { startDraft, validateStartDraft } from './startDraft'
 
@@ -168,5 +170,25 @@ describe('validateStartDraft', () => {
     expect(validateStartDraft({ namespace: 'krateo-system', slug: '9-lives' })).toContain('must start with a letter')
     expect(validateStartDraft({ namespace: 'krateo-system', slug: `a${'b'.repeat(35)}` })).toBeNull()
     expect(validateStartDraft({ namespace: 'krateo-system', slug: `a${'b'.repeat(36)}` })).toContain('at most 36 characters to publish')
+  })
+})
+
+describe('the slug problem reads after "the slug"', () => {
+  // Every message validateStartDraft can pass on: a slug that is a DNS label (the pattern check comes
+  // first), so the chart-name rules past `invalid-name`, and the publish length.
+  const reachable = [
+    ['starts with a digit', '9-lives'],
+    ['over the chart-name length', 'a'.repeat(64)],
+    ['a Kind over its limit', 'a'.repeat(60)],
+    ['too long to publish', `a${'b'.repeat(36)}`],
+  ] as const
+
+  it.each(reachable)('%s: "the slug: <fragment>", the fragment carrying no subject of its own', (_label, slug) => {
+    const fragment = chartNameProblem(slug) ?? publishNameProblem(slug)
+    expect(fragment).not.toBeNull()
+    expect(validateStartDraft({ namespace: 'krateo-system', slug })).toBe(`the slug: ${fragment}`)
+    // "the slug the Kind ..." and "the slug at most ..." were the flaw: a fragment that opens with an
+    // article or a subject only reads after a colon, and one with no verb needs the colon too.
+    expect(fragment).toMatch(/^[a-z]/)
   })
 })
