@@ -48,8 +48,8 @@ const renderMenu = (props: { withPageUtilities?: boolean } = {}) => render(
 )
 
 const openAccountMenu = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-  await screen.findByRole('menuitem', { name: 'Profile' })
+  fireEvent.click(screen.getByRole('button', { name: /Account menu|Menu account/ }))
+  await screen.findByRole('menuitem', { name: /Profile|Profilo/ })
 }
 
 /** The Language row of the open menu: the submenu title (an `ant-menu-submenu-title`). */
