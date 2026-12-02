@@ -42,7 +42,7 @@ describe('groupSteps — group, don’t repeat', () => {
     const steps = groupSteps([get('a', 'eventhealth'), get('b', 'deployment'), get('c', 'service')], DONE)
     expect(steps).toHaveLength(1)
     expect(steps[0].text).toBe('Read 3 resources')
-    expect(steps[0].detail).toBe('Eventhealths, Deployments, Services · krateo-system')
+    expect(steps[0].detail).toBe('eventhealth, deployment, service · krateo-system')
     expect(steps[0].entries.map((entry) => entry.id)).toEqual(['a', 'b', 'c'])
   })
 
