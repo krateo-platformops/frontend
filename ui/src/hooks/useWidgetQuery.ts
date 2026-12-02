@@ -13,6 +13,7 @@ import { useFragmentExtras, usePageRoot } from '../context/PageRootContext'
 import { useWidgetScope } from '../context/WidgetScopeContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
+import { markTiming, TIMING_PAGE_ANSWER, TIMING_PAGE_READ_START } from '../utils/userTiming'
 import { getCallReadQuery, getExportEndpoint } from '../utils/utils'
 
 import type { WatchMatcher } from './liveRefresh'
@@ -65,6 +66,10 @@ const EMPTY_SEARCH_PARAMS = new URLSearchParams()
 
 /** The caller extras of a widget that supplies none — frozen, so "nothing" is one object. */
 const EMPTY_CALLER_EXTRAS: Readonly<Record<string, unknown>> = Object.freeze({})
+
+/** Whether the browser volunteers the caller's identity in `?extras=` (the legacy default), or snowplow injects it. */
+export const shouldInjectIdentity = (config: { api: { SNOWPLOW_IDENTITY_INJECTION?: string | boolean } } | undefined, transport: { identity: string }): boolean =>
+  !config?.api.SNOWPLOW_IDENTITY_INJECTION && transport.identity === 'signed-in'
 
 export const buildExtrasParam = (
   searchParams: URLSearchParams,
@@ -152,6 +157,14 @@ export const buildExtrasParam = (
  * whole dataset in the DOM — this is the request half of the paginate+virtualize
  * fix (the render half is antd `virtual` in the Table widget).
  */
+/**
+ * The extras a CHROME-scope widget (no route params, no query, no caller extras, no fragment) sends: what
+ * `useWidgetQuery` builds for it. The one source of that string for a read started outside React
+ * (hooks/prefetchNav), so its react-query key cannot drift from the widget's own.
+ */
+export const chromeExtrasParam = (displayName: string | undefined, username: string | undefined, injectIdentity: boolean): string =>
+  buildExtrasParam(EMPTY_SEARCH_PARAMS, EMPTY_ROUTE_PARAMS, displayName, username, injectIdentity)
+
 export type UseWidgetQueryOptions = {
   defaultPageSize?: number
   /**
@@ -224,7 +237,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // Only a SIGNED-IN read volunteers an identity. A public page renders with the anonymous transport
   // and is the page anyone sees, so the identity an earlier sign-in left in storage must not ride on
   // its reads either — it would also tell the RESTActions who is looking.
-  const injectIdentity = !config?.api.SNOWPLOW_IDENTITY_INJECTION && transport.identity === 'signed-in'
+  const injectIdentity = shouldInjectIdentity(config, transport)
   const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras)
   const queryClient = useQueryClient()
   // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
@@ -307,7 +320,9 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // their own queries use, instead of after this widget renders and they mount (./prefetchChildren).
   async function fetchPage(pageParam: { page?: number; perPage?: number }, signal: AbortSignal) {
     const read: WidgetRead = { extrasInBody, extrasParam, refreshWidgetId: refreshEnabled ? widgetId : undefined, transport, url: widgetFullUrl }
+    if (isPageRoot) { markTiming(TIMING_PAGE_READ_START, widgetEndpoint) }
     const widget = await fetchWidgetPage(read, pageParam, signal)
+    if (isPageRoot) { markTiming(TIMING_PAGE_ANSWER, widgetEndpoint) }
     // What a child rendered by RefChild sends: this widget's envelope without its caller extras (a
     // child carries none), with the fragment extras the child will be handed.
     const childFragment = isPageRoot && pageRoot && typeof widget.status === 'object' ? pickFragment(pageRoot.fragment, fragmentKeysOf(widget)) : fragmentExtras
