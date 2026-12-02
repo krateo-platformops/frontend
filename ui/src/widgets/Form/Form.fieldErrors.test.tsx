@@ -99,16 +99,17 @@ const refuse = async (causes: RefusalCause[], data: FormWidgetData = widgetData(
 const alertEl = () => document.querySelector<HTMLElement>('[data-form-refusal]')
 const itemOf = (label: string) => screen.getAllByText(label, { selector: '[class*="fieldName"]' })[0].closest('.ant-form-item') as HTMLElement
 const errorsOf = (el: HTMLElement) => [...el.querySelectorAll('.ant-form-item-explain-error')].map((node) => node.textContent)
+// The messages are put on the fields by an effect after the Alert is drawn, so a field's error is waited for.
+const errorShown = (label: string, messages: string[]) => waitFor(() => { expect(errorsOf(itemOf(label))).toEqual(messages) })
 const dots = () => [...document.querySelectorAll('nav [data-section-error]')].map((dot) => dot.closest('button')?.textContent?.trim())
 
 describe('frame 1: matched causes', () => {
   it('marks the field with the error state, the message, and a red rail', async () => {
     await refuse([cause('spec.image'), cause('spec.replicas', 'Invalid value: 0: must be greater than or equal to 1', 'FieldValueInvalid')])
     expect(state.answered).toEqual([true])
-    const image = itemOf('Image')
-    expect(image.className).toContain('ant-form-item-has-error')
-    await waitFor(() => { expect(errorsOf(image)).toEqual(['Required']) })
-    expect(errorsOf(itemOf('Replicas'))).toEqual(['Must be greater than or equal to 1'])
+    await errorShown('Image', ['Required'])
+    await errorShown('Replicas', ['Must be greater than or equal to 1'])
+    expect(itemOf('Image').className).toContain('ant-form-item-has-error')
     expect(errorsOf(itemOf('Name'))).toEqual([])
   })
 
@@ -158,7 +159,7 @@ describe('frame 2: a cause that matches no visible field', () => {
     expect(within(alert).getByText('1 field needs attention')).toBeTruthy()
     expect(alert.textContent).toContain('Also refused: metadata.labels: Invalid value: "Team A": a valid label must be an empty string')
     expect(alert.textContent).toContain('Also refused: spec.nodeSelector: Unsupported value: "gpu": supported values: "standard", "highmem"')
-    expect(errorsOf(itemOf('Replicas'))).toEqual(['Required'])
+    await errorShown('Replicas', ['Required'])
   })
 
   it('a field the form hides counts as unmatched', async () => {
@@ -192,8 +193,8 @@ describe('frame 2: every cause unmatched', () => {
 describe('mapping: metadata, array items, the cap', () => {
   it('metadata.name and metadata.namespace are the form\'s Name and Namespace fields', async () => {
     await refuse([cause('metadata.name', 'Invalid value: "Web": a lowercase RFC 1123 label must consist of lower case alphanumeric characters', 'FieldValueInvalid'), cause('metadata.namespace')])
-    await waitFor(() => { expect(errorsOf(itemOf('Name'))).toEqual(['A lowercase RFC 1123 label must consist of lower case alphanumeric characters']) })
-    expect(errorsOf(itemOf('Namespace'))).toEqual(['Required'])
+    await errorShown('Name', ['A lowercase RFC 1123 label must consist of lower case alphanumeric characters'])
+    await errorShown('Namespace', ['Required'])
     expect(within(alertEl() as HTMLElement).getByText('2 fields need attention')).toBeTruthy()
   })
 
@@ -225,6 +226,8 @@ describe('editing', () => {
   it('clears that field\'s error and its section dot, and leaves the others', async () => {
     await refuse([cause('spec.image'), cause('spec.networking.hostname')])
     await waitFor(() => { expect(dots()).toEqual(['Top-level values', 'Networking']) })
+    await errorShown('Image', ['Required'])
+    await errorShown('Hostname', ['Required'])
     fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(errorsOf(itemOf('Image'))).toEqual([]) })
     await waitFor(() => { expect(dots()).toEqual(['Networking']) })
@@ -235,6 +238,7 @@ describe('editing', () => {
     await refuse([cause('spec.image'), cause('spec.replicas')])
     const alert = alertEl() as HTMLElement
     expect(within(alert).getByText('2 fields need attention')).toBeTruthy()
+    await errorShown('Image', ['Required'])
     fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(within(alertEl() as HTMLElement).getByText('1 field needs attention')).toBeTruthy() })
     expect(within(alertEl() as HTMLElement).queryByRole('link', { name: 'Image' })).toBeNull()
@@ -243,6 +247,7 @@ describe('editing', () => {
 
   it('every field fixed: only the unmatched lines remain', async () => {
     await refuse([cause('spec.image'), cause('metadata.labels', 'bad label', 'FieldValueInvalid')])
+    await errorShown('Image', ['Required'])
     fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(within(alertEl() as HTMLElement).getByText('Save refused')).toBeTruthy() })
     expect(alertEl()?.querySelectorAll('a')).toHaveLength(0)
@@ -251,6 +256,7 @@ describe('editing', () => {
 
   it('every field fixed and nothing unmatched: no Alert', async () => {
     await refuse([cause('spec.image')])
+    await errorShown('Image', ['Required'])
     fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(alertEl()).toBeNull() })
   })
