@@ -11,11 +11,9 @@ import { toInstant } from './dateFormat'
  * - `{from:<ISO>|text}`   the text from the time on; nothing before.
  *   The text may hold other tokens (`{ago:<ISO>}` and these): `{until:E|Ends {ago:E}}{from:E|Ended}`. Braces
  *   inside it balance; a lone one is written `\{` or `\}`, and a backslash `\\` (inside the text only).
- * - `{count:<predicate>:<ISO>,<ISO>,...}`  how many of the times satisfy the predicate, as a number:
- *     today       on the VIEWER's calendar day (the browser's zone; a date alone is that calendar day)
- *     within(24h) at most 24 h ago, or still to come (s, m, h, d, w: `within(90m)`)
- *     older(5m)   more than 5 minutes ago
- *   A time that does not parse is not counted; an empty list is 0.
+ * - `{count:today:<ISO>,<ISO>,...}`  how many of the times fall on the VIEWER's calendar day, as a number (the
+ *   browser's zone; a date alone is that calendar day). A time that does not parse is not counted; an empty
+ *   list is 0.
  *
  * And, on an entry of a widget's `items` (or any object in an array of widget data), `showFrom` and/or
  * `showUntil`: an ISO time. The entry is there from `showFrom` on and before `showUntil`, and gone otherwise.
@@ -35,9 +33,7 @@ export interface TimeSwitchOptions {
 
 export interface TimeSwitched<T> { nextAt: number | null; value: T }
 
-const UNIT_MS: Record<string, number> = { d: 86_400_000, h: 3_600_000, m: 60_000, s: 1000, w: 604_800_000 }
-
-const COUNT_RE = /^\{count:(today|(within|older)\((\d+)([smhdw])\)):([^{}]*)\}/
+const COUNT_RE = /^\{count:today:([^{}]*)\}/
 const ISO_HEAD_RE = /^\d{4}-\d{2}-\d{2}(?:[T ][0-9:.]+(?:Z|[+-]\d{2}:?\d{2})?)?/
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -85,13 +81,6 @@ const nextDay = (now: number, timeZone: string | undefined): number => {
 
 const piecesOf = (list: string): string[] => list.split(',').map((piece) => piece.trim()).filter(Boolean)
 
-const instantsOf = (list: string): number[] => (
-  piecesOf(list).flatMap((piece) => {
-    const date = toInstant(piece)
-    return date ? [date.getTime()] : []
-  })
-)
-
 const countToday = (list: string, run: Run): number => {
   const today = dayKey(run.now, run.timeZone)
   note(run, nextDay(run.now, run.timeZone))
@@ -100,23 +89,6 @@ const countToday = (list: string, run: Run): number => {
     if (!date) { return false }
     return (DATE_ONLY_RE.test(piece) ? piece : dayKey(date.getTime(), run.timeZone)) === today
   }).length
-}
-
-const countWindow = (kind: string, size: number, list: string, run: Run): number => {
-  let count = 0
-  instantsOf(list).forEach((at) => {
-    // within: at >= now - size, that is, until now passes at + size; older: the other side of the same line.
-    const inside = at >= run.now - size
-    note(run, at + size + 1)
-    if (kind === 'within' ? inside : !inside) { count += 1 }
-  })
-  return count
-}
-
-const countOf = (match: RegExpMatchArray, run: Run): string => {
-  const [, predicate, kind, amount, unit, list] = match
-  if (predicate === 'today') { return String(countToday(list, run)) }
-  return String(countWindow(kind, Number(amount) * UNIT_MS[unit], list, run))
 }
 
 interface Switch { body: string; end: number; kind: 'from' | 'until'; at: number }
@@ -167,7 +139,7 @@ const resolve = (text: string, run: Run, inside: boolean): string => {
       } else {
         const counted = COUNT_RE.exec(text.slice(i))
         if (counted) {
-          out += countOf(counted, run)
+          out += String(countToday(counted[1], run))
           i += counted[0].length
         } else {
           out += char

@@ -91,33 +91,10 @@ describe('{count:}', () => {
     expect(text('{count:today:}', '2026-03-28T23:00:00Z', 'Europe/Rome').nextAt).toBe(at('2026-03-29T22:00:00Z'))
   })
 
-  it('within(24h) counts what is at most 24 h old or still to come, and leaves at its edge', () => {
-    const edge = '2026-12-01T10:00:00Z'
-    expect(text(`{count:within(24h):${edge}}`, NOW).value).toBe('1')
-    expect(text(`{count:within(24h):${edge}}`, '2026-12-02T10:00:00.001Z').value).toBe('0')
-    expect(text('{count:within(24h):2026-12-05T10:00:00Z}', NOW).value).toBe('1')
-    expect(text(`{count:within(24h):${edge}}`, NOW).nextAt).toBe(at(edge) + 86_400_000 + 1)
-  })
-
-  it('older(5m) counts what is more than 5 min old, from just after the edge, and is within\'s complement', () => {
-    const last = '2026-12-02T09:55:00Z'
-    expect(text(`{count:older(5m):${last}}`, NOW).value).toBe('0')
-    expect(text(`{count:older(5m):${last}}`, '2026-12-02T10:00:00.001Z').value).toBe('1')
-    expect(text(`{count:within(5m):${last}}`, '2026-12-02T10:00:00.001Z').value).toBe('0')
-    expect(text(`{count:older(5m):${last}}`, NOW).nextAt).toBe(at(last) + 300_000 + 1)
-  })
-
-  it('takes the soonest edge among many, and units s m h d w', () => {
-    const list = '2026-12-02T09:00:00Z,2026-12-02T09:30:00Z'
-    expect(text(`{count:older(1h):${list}}`, NOW).nextAt).toBe(at('2026-12-02T10:00:00Z') + 1)
-    expect(text(`{count:within(2w):${list}}`, NOW).value).toBe('2')
-    expect(text(`{count:within(90s):${list}}`, NOW).value).toBe('0')
-  })
-
   it('does not count a time that does not parse; an empty list is 0; a malformed token is left', () => {
-    expect(text('{count:within(24h):2026-12-02T09:00:00Z,soon,5,,2026-13-45}', NOW).value).toBe('1')
-    expect(text('{count:within(24h):}', NOW).value).toBe('0')
-    expect(text('{count:sometimes:2026-12-02T09:00:00Z}', NOW).value).toBe('{count:sometimes:2026-12-02T09:00:00Z}')
+    expect(text('{count:today:2026-12-02T09:00:00Z,soon,5,,2026-13-45}', NOW, 'UTC').value).toBe('1')
+    expect(text('{count:today:}', NOW, 'UTC').value).toBe('0')
+    expect(text('{count:within(24h):2026-12-02T09:00:00Z}', NOW).value).toBe('{count:within(24h):2026-12-02T09:00:00Z}')
   })
 
   it('sits in a sentence, and inside a switch', () => {
