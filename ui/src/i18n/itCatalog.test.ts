@@ -73,10 +73,12 @@ describe('the Italian catalog', () => {
   })
 
   describe('partial: a key it lacks falls back to English', () => {
-    const missing = Object.keys(enCatalog).find((key) => !(key in it))
+    const missing = Object.keys(enCatalog).find((key) => !(key in italian))
 
     it('shows the Italian text for a key it has', () => {
-      expect(resolveMessage('app.shell.notifications.title', { locale: 'it' })).toBe(italian['app.shell.notifications.title'])
+      const translated = Object.keys(italian).find((key) => italian[key] !== enCatalog[key]) ?? ''
+      expect(resolveMessage(translated, { locale: 'it', params: {} })).toBe(italian[translated])
+      expect(translated).not.toBe('')
     })
 
     it('shows the English text for a key it lacks, while any key is still untranslated', () => {
