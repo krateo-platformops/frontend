@@ -8,6 +8,10 @@
 name: test
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
   push:
     branches: [main]
@@ -66,16 +70,20 @@ jobs:
   # A change to a test file may alter how it READS a value, never what it EXPECTS: every string literal
   # on a line the change removes must come back unchanged on a line it adds (issue #317, where
   # sentences became structured diagnostics and tests read them through `englishOf`). Pull requests
-  # only — it diffs against the base branch.
+  # only — it diffs against the base branch. In the merge queue (merge_group) there is no pull request and
+  # github.base_ref is empty, so it diffs against merge_group.base_sha, the main tip the group was built on. The
+  # diff then also holds the test edits of the PRs ahead in the group, which their own runs already checked.
   test-literals:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
         with:
           fetch-depth: 0
       - name: Expected text in edited tests is unchanged
-        run: python3 scripts/check-test-literals.py "origin/${{ github.base_ref }}"
+        env:
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+        run: python3 scripts/check-test-literals.py "$BASE"
 
   # What ui/nginx.conf answers, asked of the real server: hidden files and dev-server paths 404, app
   # routes get the shell, and the agents' proxies still receive every path under them (frontend#470).

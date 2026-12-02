@@ -1,6 +1,10 @@
 name: release-pullrequest
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
     branches:
       - main
@@ -23,9 +27,10 @@ jobs:
       # Plain X.Y.Z, matching the shape release-tag.yaml feeds in: the patch component is the PR
       # number, so each PR build is still unique, and every build in this repo carries the same
       # version shape. 0.0.x sorts below any real release. The image is never pushed here
-      # (push: false), so this only has to be a valid npm version.
+      # (push: false), so this only has to be a valid npm version. In a merge-queue run (merge_group) there is
+      # no pull request, the number is empty and `0.0.` is not a version, so the run number stands in.
       build_args: |
-        VERSION=0.0.${{ github.event.pull_request.number }}
+        VERSION=0.0.${{ github.event.pull_request.number || github.run_number }}
         APP_BUILD=${{ github.sha }}
   crds:
     name: Generate crds
