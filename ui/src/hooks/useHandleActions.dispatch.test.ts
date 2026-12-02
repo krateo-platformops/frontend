@@ -83,6 +83,29 @@ describe('X2 — a denied action ref is not a broken widget definition', () => {
     expect(JSON.stringify(arg)).not.toContain('hidden')
   })
 
+  it('clears the spinner it raised when the ref is denied or missing (the button must not spin forever)', async () => {
+    await Promise.all([['hidden'], []].map(async (deniedRefIds) => {
+      const ctx = makeCtx()
+      await dispatchAction(
+        { headers: [], id: 'submit', loading: { display: true }, resourceRefId: 'hidden', type: 'rest' },
+        { deniedRefIds, resourcesRefs: refs([]) }, ctx)
+      const calls = (ctx.setLoading as unknown as Mock<(on: boolean) => void>).mock.calls.map(([on]) => on)
+      expect(calls[0]).toBe(true)
+      expect(calls[calls.length - 1]).toBe(false)
+    }))
+  })
+
+  it('names the denied ACTION, not the withheld ref', async () => {
+    const ctx = makeCtx()
+    await dispatchAction(
+      { headers: [], id: 'submit', resourceRefId: 'hidden', type: 'rest' },
+      { deniedRefIds: ['hidden'], resourcesRefs: refs([]) }, ctx)
+    const warned = ctx.notification.warning as unknown as Mock<(config: Record<string, unknown>) => void>
+    const [[arg]] = warned.mock.calls
+    expect(String(arg.description)).toContain('submit')
+    expect(JSON.stringify(arg)).not.toContain('hidden')
+  })
+
   it('still reports a genuinely MISSING ref as a broken definition', async () => {
     const ctx = makeCtx()
     await dispatchAction(

@@ -124,7 +124,9 @@ describe('a Button whose action ref was filtered out', () => {
     await waitFor(() => expect(notified).toHaveLength(1))
     expect(notified[0].level).toBe('warning')
     expect(notified[0].message).toMatch(/action not permitted/i)
-    expect(notified[0].description).toMatch(/do not have permission to perform this action/i)
+    // It names the ACTION (its own id), never the withheld ref.
+    expect(notified[0].description).toMatch(/do not have permission to perform the action "assign"/i)
+    expect(notified[0].description).not.toContain(REF_ID)
     // The author-blaming text belongs to the OTHER case and must not appear here.
     expect(notified[0].description).not.toMatch(/widget definition/i)
   })
