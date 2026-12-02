@@ -91,6 +91,15 @@ describe('the page read, started from the NAV answer', () => {
     expect(events.slice(parsed, page + 1), 'nothing but the page request follows the NAV answer').toEqual(['parsed:sidebar-nav', 'fetch:page-dashboard'])
   })
 
+  it('on a landing on `/`, the landing page is the very next thing after the NAV body, with the address still `/`', async () => {
+    mount('/')
+    await waitFor(() => { expect(events).toContain('fetch:page-dashboard') })
+    const parsed = events.indexOf('parsed:sidebar-nav')
+    const page = events.indexOf('fetch:page-dashboard')
+    expect(events.slice(parsed, page + 1), 'no commit, no redirect, between the answer and the landing page request').toEqual(['parsed:sidebar-nav', 'fetch:page-dashboard'])
+    expect(window.location.pathname).toBe('/')
+  })
+
   it('does not wait for the route state: with it frozen, the page is still requested, once', async () => {
     mount('/dashboard')
     await waitFor(() => { expect(events).toContain('fetch:page-dashboard') })
