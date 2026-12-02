@@ -107,17 +107,21 @@ const NavReadAtMount = ({ endpoint }: { endpoint: string }) => {
         // `/` is not a page: leave it for the landing NOW, synchronously, once the page's read is on its way.
         // The redirect from an effect (NavRoutesFromMenu, the Menu) is a router TRANSITION, which the shell's
         // own query updates keep restarting, so the landing page was drawn only after they had settled
-        // (frontend 1.8.143: ~+480 ms on a bench whose every /call answers in 5-28 ms). The routes are
-        // registered in the same flush: until they are, the landing path has no page and shows the loading
-        // state. Only this one redirect is synchronous; every other navigation is unchanged.
-        // A microtask, so it is never inside a lifecycle method (an answer already cached is delivered from this effect).
+        // (frontend 1.8.143: ~+480 ms on a bench whose every /call answers in 5-28 ms). `replace`: `/` is
+        // not a place to come back to (Back would only redirect again). The address moves FIRST and the
+        // routes are registered after, so a Menu already mounted finds `/` gone and does not navigate a
+        // second time; its effect only redirects while the address is `/`. Both are flushed synchronously.
+        // Only this one redirect is synchronous; every other navigation is unchanged. In a microtask, so it
+        // is never inside a lifecycle method (an answer already cached is delivered from this effect).
         queueMicrotask(() => {
           if (window.location.pathname !== '/') { return }
-          flushSync(() => {
-            updateMenuRoutes(model.routes)
-            registerRoutes(routeObjectsOf(model.routes))
-          })
-          void navigate(landingTarget(model.routes, model.landing, window.location), { flushSync: true })
+          void (async () => {
+            await navigate(landingTarget(model.routes, model.landing, window.location), { flushSync: true, replace: true })
+            flushSync(() => {
+              updateMenuRoutes(model.routes)
+              registerRoutes(routeObjectsOf(model.routes))
+            })
+          })()
         })
       },
       transport,
