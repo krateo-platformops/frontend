@@ -7,6 +7,7 @@ import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
+import { useTimeSwitches } from '../../hooks/useTimeSwitches'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
 import { useLocale, useTranslation } from '../../i18n'
 import { resolveWidgetKeys } from '../../i18n/resolveWidget'
@@ -155,6 +156,19 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     () => (widget ? resolveWidgetKeys(widget, `${widget.kind} @ ${widgetEndpoint}`) : widget),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [widget, widgetEndpoint, locale],
+  )
+  // THE ONE PLACE A WIDGET'S TIME SWITCHES ARE WRITTEN (utils/timeSwitch). `{until:<ISO>|…}`, `{from:<ISO>|…}`,
+  // `{count:…}` and an entry's `showFrom` / `showUntil` are decided from the page's clock, here, AFTER the
+  // fetch and on the data: the cache keeps the widget as the server wrote it, so a result that was cached
+  // an hour ago is right now. Written again at the instant one changes (hooks/useTimeSwitches); the same
+  // widget object comes back when it has none.
+  const dataToTime = resolvedWidget && typeof resolvedWidget.status === 'object' && resolvedWidget.status !== null ? resolvedWidget.status.widgetData : undefined
+  const dataInTime = useTimeSwitches(dataToTime)
+  const resolvedInTime = useMemo(
+    () => (!resolvedWidget || dataInTime === dataToTime || typeof resolvedWidget.status !== 'object'
+      ? resolvedWidget
+      : { ...resolvedWidget, status: { ...resolvedWidget.status, widgetData: dataInTime } }),
+    [resolvedWidget, dataInTime, dataToTime],
   )
   // FailedPart's Try again: re-read this widget, whose status listed the failed child.
   const retryParent = useCallback(() => { void refetch() }, [refetch])
@@ -345,7 +359,7 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     <WidgetErrorBoundary resetKey={dataUpdatedAt} widgetId={`${kind} @ ${widgetEndpoint}`}>
       {/* A child snowplow reported as failed is a line in THIS widget's status: retrying it re-reads this widget. */}
       <ParentRefetchContext.Provider value={retryParent}>
-        {parseWidget(resolvedWidget ?? widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)}
+        {parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)}
       </ParentRefetchContext.Provider>
     </WidgetErrorBoundary>
   )

@@ -14,6 +14,7 @@
 import { widgetIdentityOfUrl, withWidgetIdentity } from '../otel/widgetIdentity'
 import type { TransportFetch, WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
+import { noteServerDate } from '../utils/clock'
 import { SNOWPLOW_CALL_PATH } from '../utils/utils'
 
 import { recordRefreshHeaders } from './refreshSse'
@@ -235,6 +236,10 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
     }
     throw new WidgetFetchError(`Widget fetch failed: ${res.status} ${res.statusText}`, res.status, detail)
   }
+
+  // The server's clock, as this response says it (`Date`): what the page's time words compare instants with
+  // (utils/clock). Every widget read is a sample; the clock keeps the largest of the recent ones.
+  noteServerDate(res.headers.get('Date'))
 
   // Capture the live-refresh coordination headers from THIS response (so coords + key always match
   // the request that produced them). No-op / cleared when the headers are absent (cache-off,
