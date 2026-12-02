@@ -135,8 +135,14 @@ const subscribeMinute = (listener: () => void): (() => void) => {
   }
 }
 
-/** The current minute, as a number that changes at each whole minute: a component that reads it re-renders then. */
-export const useMinuteTick = (): number => useSyncExternalStore(subscribeMinute, () => minute, () => minute)
+const noSubscription = (): (() => void) => () => undefined
+
+/**
+ * The current minute, as a number that changes at each whole minute: a component that reads it re-renders
+ * then. `enabled` false subscribes to nothing, so a time that does not move with the clock (a moment, a date,
+ * a pinned `now`) keeps no timer.
+ */
+export const useMinuteTick = (enabled = true): number => useSyncExternalStore(enabled ? subscribeMinute : noSubscription, () => minute, () => minute)
 
 /** Tests: forget what the clock learned and every timer. */
 export const resetClockForTests = (): void => {
