@@ -13,6 +13,7 @@ import { CheckOutlined } from '@ant-design/icons'
 
 import { findBuilderOf } from '../../builders/builderRegistry'
 import { findDraftKindPlugin } from '../../builders/draftKinds'
+import { draftNoun } from '../../builders/draftNoun'
 import { t } from '../../i18n'
 import { formatClock } from '../../utils/dateFormat'
 
@@ -71,7 +72,8 @@ export const closeDraftCopy = (kind: DraftKind): { kept: string; lost: string } 
       lost: t('app.agentiko.close-draft.sandbox.lost'),
     }
   }
-  const noun = findDraftKindPlugin(kind)?.nouns.short ?? t('app.agentiko.close-draft.noun-default')
+  const plugin = findDraftKindPlugin(kind)
+  const noun = (plugin ? draftNoun(plugin, 'short') : null) ?? t('app.agentiko.close-draft.noun-default')
   return {
     kept: t('app.agentiko.close-draft.kept', { noun }),
     lost: t('app.agentiko.close-draft.lost', { noun }),
