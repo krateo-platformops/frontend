@@ -1059,7 +1059,7 @@
   "app.controller.diag.locked.version": "impossibile aggiornare il controller sul posto: la versione con cui sono serviti i suoi Kind è bloccata dopo la pubblicazione ({before} → {after}). oasgen-provider servirebbe una nuova versione e rimuoverebbe quella pubblicata, rompendo ogni manifest scritto per essa: riporta info.version di {path} a {restore}.",
   "app.controller.diag.mapping.alias": "{names} indicano lo stesso segmento di percorso in operazioni diverse: trattati come un unico identificatore; conferma l’associazione.",
   "app.controller.diag.mapping.bind.alias-same": "{param} indica lo stesso segmento di {first}",
-  "app.controller.diag.mapping.bind.ambiguous": "{param} potrebbe essere {found}: viene suggerito {first}; confermalo oppure sceglierne un altro.",
+  "app.controller.diag.mapping.bind.ambiguous": "{param} potrebbe essere {found}: viene suggerito {first}; confermalo oppure scegline un altro.",
   "app.controller.diag.mapping.bind.create-requires": "il corpo di creazione richiede {first}: l’id lo sceglie la persona, quindi viene letto dalla spec",
   "app.controller.diag.mapping.bind.create-returns": "la risposta di creazione restituisce {first}: l’id lo assegna il server, quindi viene letto dallo status",
   "app.controller.diag.mapping.bind.get-returns": "la risposta get restituisce {first}; il corpo di creazione non lo invia mai, quindi viene letto dallo status",
