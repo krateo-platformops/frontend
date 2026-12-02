@@ -12,6 +12,7 @@ import { useLocale, useTranslation } from '../../i18n'
 import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
+import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
 import { useFilter } from '../FiltesProvider/FiltersProvider'
 import { FreshnessBadge } from '../FreshnessBadge/FreshnessBadge'
@@ -179,6 +180,11 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
   // below it. Outside a page (chrome, a drawer, a test) there is no PageRoot and none of this runs.
   const pageRoot = usePageRoot()
   const isPageRoot = !!pageRoot && pageRoot.endpoint === widgetEndpoint
+  // The page root's first commit with an answer: the page content is on screen (krateo:page-drawn).
+  const rootDrawn = isPageRoot && !!widget
+  useLayoutEffect(() => {
+    if (rootDrawn) { markTiming(TIMING_PAGE_DRAWN, widgetEndpoint) }
+  }, [rootDrawn, widgetEndpoint])
   const resolvedRoot = isPageRoot && widget && typeof widget.status === 'object' ? widget : undefined
   // A Status-kind body (string status) is snowplow answering an error in the body; it carries the code.
   const rootFailure = ((): { status: number | undefined } | undefined => {

@@ -14,7 +14,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 import { parseFragment } from '../../context/pageFragment'
-import type { AppRoute } from '../../context/RoutesContext'
+import { type AppRoute, createRoute } from '../../context/RoutesContext'
 import { prefetchPage } from '../../hooks/prefetchPage'
 import { buildExtrasParam } from '../../hooks/useWidgetQuery'
 import type { WidgetTransport } from '../../transport/widgetTransport'
@@ -33,6 +33,14 @@ export const navModelOf = (menu: Widget, namespace: string | undefined): { landi
   return routes.length === 0 ? null : { landing, routes }
 }
 
+/** The shell's route objects for the menu's routes: what `registerRoutes` takes. */
+export const routeObjectsOf = (routes: readonly AppRoute[]) =>
+  routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : []))
+
+/** Where `/` goes: the landing page, scope params carried (the address's own, read from `here`). */
+export const landingTarget = (routes: readonly AppRoute[], landing: string | undefined, here: { pathname: string; search: string }): string =>
+  carryScopeParams(landing ?? routes[0].path, here.search, here.pathname)
+
 export interface PageReadEnv {
   readonly baseUrl: string
   readonly displayName: string | undefined
@@ -49,7 +57,7 @@ export const startPageRead = (queryClient: QueryClient, routes: readonly AppRout
   const where = env.location ?? (() => window.location)
   const here = where()
   const redirecting = here.pathname === '/'
-  const target = redirecting ? carryScopeParams(landing ?? routes[0].path, here.search, here.pathname) : `${here.pathname}${here.search}`
+  const target = redirecting ? landingTarget(routes, landing, here) : `${here.pathname}${here.search}`
   const [targetPath, targetQuery = ''] = target.split('?')
   const endpoint = routes.find((route) => route.path === targetPath)?.resourceRef?.path
   if (!endpoint) { return false }
