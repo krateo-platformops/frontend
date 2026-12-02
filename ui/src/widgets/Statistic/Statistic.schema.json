@@ -31,9 +31,6 @@
         "widgetData": {
           "additionalProperties": false,
           "type": "object",
-          "required": [
-            "value"
-          ],
           "properties": {
             "title": {
               "x-krateo-translatable": true,
@@ -60,6 +57,10 @@
                 "moment",
                 "date"
               ]
+            },
+            "countdownTo": {
+              "description": "an ISO (RFC3339) time to count down to: the statistic shows the time left, ticking in the browser (\"54:12\", or \"1:04:12\" from an hour up), and \"0:00\" once the time has passed. When set, `value` and `format` are ignored. Send the end time, never a pre-computed remainder: a remainder is stale in snowplow's cache. A value that is not a time is ignored and the statistic shows `value` as usual.",
+              "type": "string"
             },
             "precision": {
               "description": "the number of decimal places",
