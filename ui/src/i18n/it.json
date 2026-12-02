@@ -563,7 +563,7 @@
   "app.blueprint.node.ready-when-default": "Pronto quando · predefinito per questa classe",
   "app.blueprint.node.remove": "Rimuovi",
   "app.blueprint.node.remove-from-chart": "Rimuovi dal chart",
-  "app.blueprint.node.remove-title": "Vuoi rimuovere {id} dal chart? Il suo template e ogni edge che lo raggiunge vengono rimossi con lui.",
+  "app.blueprint.node.remove-title": "Vuoi rimuovere {id} dal chart? Il suo template e ogni edge che lo raggiunge vengono rimossi insieme a esso.",
   "app.blueprint.node.select-hint": "Seleziona un nodo per vedere cos’è, cosa attende e quando è pronto. Sotto: il form di creazione che questo chart genererebbe.",
   "app.blueprint.node.set": "Imposta",
   "app.blueprint.node.spec-note": " {note}, quindi spec è vuoto: compilalo in File del chart.",
