@@ -159,6 +159,7 @@ const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
       ) : (
         <>
           <div className={styles.headline}>
+            {/* eslint-disable-next-line no-restricted-syntax -- the literal HTTP-verb token the confirm repeats (data-verb carries the same token), not a word of prose */}
             <span className={styles.verb} data-verb='SET'>SET</span>
             <span className={styles.intent}>{t('app.common.blast-radius.set.apply', { count: radius.count })}</span>
           </div>

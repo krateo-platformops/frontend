@@ -8,7 +8,9 @@
  */
 import { Result } from 'antd'
 
-export const BUILDERS_UNAVAILABLE_TITLE = 'Builders could not be read from the cluster'
+import { t } from '../../i18n'
+
+export const BUILDERS_UNAVAILABLE_TITLE = t('app.builder.host.unavailable-title')
 
 const BuildersUnavailable = ({ reason }: { reason: string }) => (
   <Result
@@ -16,7 +18,7 @@ const BuildersUnavailable = ({ reason }: { reason: string }) => (
     subTitle={(
       <>
         <p>{`${BUILDERS_UNAVAILABLE_TITLE}: ${reason}`}</p>
-        <p>This builder&apos;s page opens once they can be read.</p>
+        <p>{t('app.builder.host.unavailable-text')}</p>
       </>
     )}
     title={BUILDERS_UNAVAILABLE_TITLE}

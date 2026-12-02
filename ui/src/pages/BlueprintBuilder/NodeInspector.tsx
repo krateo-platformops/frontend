@@ -246,6 +246,7 @@ const ForEachField = ({ node, onSetForEach }: { node: ResourceNode; onSetForEach
           aria-label={t('app.blueprint.node.per-item')}
           onChange={(event) => { setValue(event.target.value); setRefusal(null) }}
           onPressEnter={apply}
+          // eslint-disable-next-line no-restricted-syntax -- a Helm values expression sample, code the person types, not prose
           placeholder='.Values.files'
           size='small'
           value={value}

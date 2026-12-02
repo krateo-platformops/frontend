@@ -59,7 +59,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
     <div className={styles.container} key={uid}>
       <div className={styles.codeViewer}>
         <div className={styles.button}>
-          {isCopied && 'Copied to clipboard'}
+          {isCopied && t('app.widgets.markdown.copied')}
 
           <CopyToClipboard
             onCopy={() => {

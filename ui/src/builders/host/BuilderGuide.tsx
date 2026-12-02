@@ -13,6 +13,7 @@
 import { Button, Card } from 'antd'
 import { useState } from 'react'
 
+import { t } from '../../i18n'
 import Steps from '../../widgets/Steps/Steps'
 import type { BuilderGuideSpec } from '../builderSpec'
 
@@ -53,14 +54,14 @@ export const BuilderGuide = ({ builderName, guide }: { builderName: string; guid
   if (hidden) {
     return (
       <div className={styles.shown}>
-        <Button onClick={() => toggle(false)} size='small' type='link'>Show how it gets built</Button>
+        <Button onClick={() => toggle(false)} size='small' type='link'>{t('app.builder.host.guide-show')}</Button>
       </div>
     )
   }
   return (
-    <section aria-label='How it gets built' className={styles.guide}>
+    <section aria-label={t('app.builder.host.guide-aria')} className={styles.guide}>
       <Card
-        extra={<Button onClick={() => toggle(true)} size='small' type='link'>Hide guide</Button>}
+        extra={<Button onClick={() => toggle(true)} size='small' type='link'>{t('app.builder.host.guide-hide')}</Button>}
         size='small'
         title={<span className={styles.title}>{guide.title}</span>}
       >
@@ -68,7 +69,7 @@ export const BuilderGuide = ({ builderName, guide }: { builderName: string; guid
           resourcesRefs={{ items: [] }}
           uid={`${builderName}-guide`}
           widgetData={{
-            items: guide.steps.map((step, index) => ({ ...step, eyebrow: `Step ${index + 1}` })),
+            items: guide.steps.map((step, index) => ({ ...step, eyebrow: t('app.builder.host.guide-step', { number: index + 1 }) })),
             orientation: 'horizontal',
           }}
         />
