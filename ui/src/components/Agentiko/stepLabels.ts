@@ -24,6 +24,8 @@
  * get_neighbors, graph_stats, the schema-catalog tools) gets an argument-free phrase; anything
  * else falls back to its own name in words — honest, if plain.
  */
+import { type AppMessageKey, t } from '../../i18n'
+
 import { redactValue } from './redact'
 import type { EvidenceEntry } from './types'
 
@@ -35,10 +37,8 @@ export interface StepLabel {
   detail?: string
   /** Consecutive calls with the same key fold into one line ("Read 3 resources"). */
   groupKey: string
-  /** The verb a folded line starts with. */
-  verb: string
-  /** The plural noun a folded line counts ("resources"); absent = "<text> · N times". */
-  noun?: string
+  /** The message a folded line is (it takes `count`); absent = "<text> · N times". */
+  fold?: AppMessageKey
   /** What this call touched, for a folded line's detail ("EventHealth, Deployment, Service"). */
   object?: string
   /** The namespace the call was scoped to, when it was. */
@@ -92,18 +92,40 @@ export const toolInWords = (name: string): string => name
   .trim()
   .toLowerCase()
 
-/** "Kind name" for a resource-shaped call, or just the kind(s) when no name was given. */
-const resourceObject = (args: Record<string, unknown>, typeKey = 'resource_type', nameKey = 'resource_name'): { object: string; named: boolean } => {
+/**
+ * What a resource-shaped call touches, as its message needs it. The catalog never builds a Kind's name:
+ * a Kind is product vocabulary and stays exactly as it is given (never sentence-cased, re-spelled or
+ * pluralised by a grammar rule of the catalog's). `kind` and `kinds` are the English display this code
+ * has always produced from a resource type (`pods` → `Pod`, `Pods`); they are carried unchanged so the
+ * English reads as before, and a message in another language is free to use `{kind}` alone.
+ * `shape` says which the call named: a Kind and a name, a type alone (a list), or neither (a bare name).
+ */
+interface ResourceParts {
+  shape: 'named' | 'list' | 'other'
+  kind: string
+  kinds: string
+  name: string
+  /** The same, as one phrase: the detail line of a folded run lists these. */
+  object: string
+}
+
+const named = (type: string, name: string): ResourceParts => ({ kind: kindOf(type), kinds: '', name, object: `${kindOf(type)} ${name}`, shape: 'named' })
+const other = (name: string): ResourceParts => ({ kind: '', kinds: '', name, object: name, shape: 'other' })
+
+const resourceObject = (args: Record<string, unknown>, typeKey = 'resource_type', nameKey = 'resource_name'): ResourceParts => {
   const type = str(args[typeKey])
   const name = str(args[nameKey])
   if (!type) {
-    return { named: Boolean(name), object: name ?? 'a resource' }
+    return other(name ?? t('app.agentiko.step.some.resource'))
   }
-  return name ? { named: true, object: `${kindOf(type)} ${name}` } : { named: false, object: kindsOf(type) }
+  return name ? named(type, name) : { kind: kindOf(type), kinds: kindsOf(type), name: '', object: kindsOf(type), shape: 'list' }
 }
 
+/** The params a message with an object reads (`shape`, `kind`, `kinds`, `name`). */
+const objectParams = ({ kind, kinds, name, shape }: ResourceParts): Record<string, string> => ({ kind, kinds, name, shape })
+
 const scope = (args: Record<string, unknown>): string | undefined =>
-  (args.all_namespaces === true ? 'all namespaces' : str(args.namespace))
+  (args.all_namespaces === true ? t('app.agentiko.step.scope.all-namespaces') : str(args.namespace))
 
 /** The imperative verbs an orchestrator's delegation request typically opens with. Only these get
  *  "Asked X to <request>"; anything else (a question, a sentence about the user) is quoted. */
@@ -127,17 +149,34 @@ export const delegationIntent = (request: string | undefined): { imperative: boo
   return { imperative, intent: clampText(imperative ? body[0].toLowerCase() + body.slice(1) : body, INTENT_MAX) }
 }
 
-type Mapper = (args: Record<string, unknown>, entry: EvidenceEntry) => Omit<StepLabel, 'groupKey'>
-
-const resourceStep = (verb: string, noun = 'resources'): Mapper => (args) => {
-  const { object } = resourceObject(args)
-  const namespace = scope(args)
-  return { detail: namespace, namespace, noun, object, text: `${verb} ${object}`, verb }
+/** What a mapper decides: which message the call is, its params, and what grouping and detail need. */
+interface Parts {
+  key: AppMessageKey
+  params: Record<string, string | number>
+  fold?: AppMessageKey
+  detail?: string
+  namespace?: string
+  object?: string
 }
 
-const fixed = (text: string, verb: string, noun?: string): Mapper => (args) => {
+type Mapper = (args: Record<string, unknown>, entry: EvidenceEntry) => Parts
+
+/** The detail line: its parts, in order, joined; undefined when there are none. */
+const joined = (...parts: (string | undefined)[]): string | undefined => parts.filter(Boolean).join(' · ') || undefined
+
+const quoted = (text: string): string => t('app.agentiko.step.quoted', { text })
+
+/** "Read Pods" — a verb and the object of a resource-shaped call. */
+const resourceStep = (key: AppMessageKey, fold: AppMessageKey): Mapper => (args) => {
+  const parts = resourceObject(args)
   const namespace = scope(args)
-  return { detail: namespace, namespace, ...(noun ? { noun } : {}), text, verb }
+  return { detail: namespace, fold, key, namespace, object: parts.object, params: objectParams(parts) }
+}
+
+/** A line with no object; `fold` makes a run of them "Read 3 event lists", absent makes it "<text> · 3 times". */
+const fixed = (key: AppMessageKey, fold?: AppMessageKey): Mapper => (args) => {
+  const namespace = scope(args)
+  return { detail: namespace, ...(fold ? { fold } : {}), key, namespace, params: {} }
 }
 
 /** Where a repo read came from: `krateo-platformops/frontend @ v1.2.3`. */
@@ -155,195 +194,234 @@ const repoDetail = (entry: EvidenceEntry, args: Record<string, unknown>): string
 const K8S_READS: Record<string, Mapper> = {
   // Not a read: it runs a curl pod, waits, execs into it and deletes it. The approved table words it
   // as the check it is.
-  k8s_check_service_connectivity: (args) => {
-    const service = str(args.service_name) ?? 'a service'
+  k8s_check_service_connectivity: (args): Parts => {
+    const service = str(args.service_name) ?? t('app.agentiko.step.some.service')
     const namespace = scope(args)
-    return { detail: namespace, namespace, object: service, text: `Check connectivity to ${service}`, verb: 'Check connectivity to' }
+    return { detail: namespace, key: 'app.agentiko.step.check-connectivity', namespace, object: service, params: { service } }
   },
-  k8s_describe_resource: resourceStep('Described'),
-  k8s_generate_resource: (args) => {
+  k8s_describe_resource: resourceStep('app.agentiko.step.describe-resource', 'app.agentiko.step.fold.describe-resource'),
+  k8s_generate_resource: (args): Parts => {
     const type = str(args.resource_type)
-    return { text: type ? `Generated a ${kindOf(type)} manifest` : 'Generated a manifest', verb: 'Generated' }
+    return type
+      ? { key: 'app.agentiko.step.generate-resource', params: { kind: kindOf(type) } }
+      : { key: 'app.agentiko.step.generate-resource-any', params: {} }
   },
-  k8s_get_available_api_resources: fixed('Listed the cluster’s API resources', 'Listed'),
-  k8s_get_cluster_configuration: fixed('Read the cluster configuration', 'Read'),
-  k8s_get_events: fixed('Read events', 'Read', 'event lists'),
-  k8s_get_pod_logs: (args) => {
-    const pod = str(args.pod_name) ?? 'a pod'
+  k8s_get_available_api_resources: fixed('app.agentiko.step.list-api-resources'),
+  k8s_get_cluster_configuration: fixed('app.agentiko.step.cluster-config'),
+  k8s_get_events: fixed('app.agentiko.step.get-events', 'app.agentiko.step.fold.get-events'),
+  k8s_get_pod_logs: (args): Parts => {
+    const pod = str(args.pod_name) ?? t('app.agentiko.step.some.pod')
     const namespace = scope(args)
     const container = str(args.container)
-    return { detail: [container ? `container ${container}` : undefined, namespace].filter(Boolean).join(' · ') || undefined, namespace, noun: 'pod logs', object: pod, text: `Read logs of ${pod}`, verb: 'Read' }
+    return {
+      detail: joined(container ? t('app.agentiko.step.detail.container', { container }) : undefined, namespace),
+      fold: 'app.agentiko.step.fold.pod-logs',
+      key: 'app.agentiko.step.pod-logs',
+      namespace,
+      object: pod,
+      params: { pod },
+    }
   },
-  k8s_get_resource_yaml: (args) => {
-    const { object } = resourceObject(args)
+  k8s_get_resource_yaml: (args): Parts => {
+    const parts = resourceObject(args)
     const namespace = scope(args)
-    return { detail: namespace, namespace, noun: 'manifests', object, text: `Read the YAML of ${object}`, verb: 'Read' }
+    return { detail: namespace, fold: 'app.agentiko.step.fold.resource-yaml', key: 'app.agentiko.step.resource-yaml', namespace, object: parts.object, params: objectParams(parts) }
   },
-  k8s_get_resources: resourceStep('Read'),
-  k8s_wait: (args) => {
-    const { object } = resourceObject(args)
+  k8s_get_resources: resourceStep('app.agentiko.step.get-resources', 'app.agentiko.step.fold.get-resources'),
+  k8s_wait: (args): Parts => {
+    const parts = resourceObject(args)
     const condition = str(args.condition)
     const namespace = scope(args)
-    return { detail: [condition, namespace].filter(Boolean).join(' · ') || undefined, namespace, object, text: `Waited for ${object}`, verb: 'Waited for' }
+    return { detail: joined(condition, namespace), key: 'app.agentiko.step.wait', namespace, object: parts.object, params: objectParams(parts) }
   },
 }
 
 /** kagent-tools: Kubernetes writes */
 const K8S_WRITES: Record<string, Mapper> = {
-  k8s_annotate_resource: resourceStep('Annotated'),
-  k8s_apply_manifest: fixed('Applied a manifest', 'Applied', 'manifests'),
-  k8s_create_resource: fixed('Created a resource', 'Created', 'resources'),
-  k8s_create_resource_from_url: (args) => {
+  k8s_annotate_resource: resourceStep('app.agentiko.step.annotate-resource', 'app.agentiko.step.fold.annotate-resource'),
+  k8s_apply_manifest: fixed('app.agentiko.step.apply-manifest', 'app.agentiko.step.fold.apply-manifest'),
+  k8s_create_resource: fixed('app.agentiko.step.create-resource', 'app.agentiko.step.fold.create-resource'),
+  k8s_create_resource_from_url: (args): Parts => {
     const url = str(args.url)
     const namespace = scope(args)
-    return { detail: namespace, namespace, text: url ? `Created resources from ${url}` : 'Created resources from a URL', verb: 'Created' }
+    return url
+      ? { detail: namespace, key: 'app.agentiko.step.create-from-url', namespace, params: { url } }
+      : { detail: namespace, key: 'app.agentiko.step.create-from-url-any', namespace, params: {} }
   },
-  k8s_delete_resource: resourceStep('Deleted'),
-  k8s_execute_command: (args) => {
-    const pod = str(args.pod_name) ?? 'a pod'
+  k8s_delete_resource: resourceStep('app.agentiko.step.delete-resource', 'app.agentiko.step.fold.delete-resource'),
+  k8s_execute_command: (args): Parts => {
+    const pod = str(args.pod_name) ?? t('app.agentiko.step.some.pod')
     const command = str(args.command)
     const namespace = scope(args)
-    return { detail: [command ? clampText(command, 60) : undefined, namespace].filter(Boolean).join(' · ') || undefined, namespace, object: pod, text: `Ran a command in ${pod}`, verb: 'Ran a command in' }
+    return { detail: joined(command ? clampText(command, 60) : undefined, namespace), key: 'app.agentiko.step.execute-command', namespace, object: pod, params: { pod } }
   },
-  k8s_label_resource: resourceStep('Labelled'),
-  k8s_patch_resource: resourceStep('Patched'),
-  k8s_patch_status: (args) => {
-    const { object } = resourceObject(args)
+  k8s_label_resource: resourceStep('app.agentiko.step.label-resource', 'app.agentiko.step.fold.label-resource'),
+  k8s_patch_resource: resourceStep('app.agentiko.step.patch-resource', 'app.agentiko.step.fold.patch-resource'),
+  k8s_patch_status: (args): Parts => {
+    const parts = resourceObject(args)
     const namespace = scope(args)
-    return { detail: namespace, namespace, object, text: `Patched the status of ${object}`, verb: 'Patched the status of' }
+    return { detail: namespace, key: 'app.agentiko.step.patch-status', namespace, object: parts.object, params: objectParams(parts) }
   },
-  k8s_remove_annotation: (args) => {
-    const { object } = resourceObject(args)
+  k8s_remove_annotation: (args): Parts => {
+    const parts = resourceObject(args)
     const key = str(args.annotation_key)
     const namespace = scope(args)
-    return { detail: namespace, namespace, object, text: `Removed annotation ${key ?? ''} from ${object}`.replace('  ', ' '), verb: 'Removed an annotation from' }
+    return key
+      ? { detail: namespace, key: 'app.agentiko.step.remove-annotation', namespace, object: parts.object, params: { key, ...objectParams(parts) } }
+      : { detail: namespace, key: 'app.agentiko.step.remove-annotation-any', namespace, object: parts.object, params: objectParams(parts) }
   },
-  k8s_remove_label: (args) => {
-    const { object } = resourceObject(args)
+  k8s_remove_label: (args): Parts => {
+    const parts = resourceObject(args)
     const key = str(args.label_key)
     const namespace = scope(args)
-    return { detail: namespace, namespace, object, text: `Removed label ${key ?? ''} from ${object}`.replace('  ', ' '), verb: 'Removed a label from' }
+    return key
+      ? { detail: namespace, key: 'app.agentiko.step.remove-label', namespace, object: parts.object, params: { key, ...objectParams(parts) } }
+      : { detail: namespace, key: 'app.agentiko.step.remove-label-any', namespace, object: parts.object, params: objectParams(parts) }
   },
-  k8s_rollout: (args) => {
-    const { object } = resourceObject(args)
+  k8s_rollout: (args): Parts => {
+    const parts = resourceObject(args)
     const action = str(args.action)
     const namespace = scope(args)
-    return { detail: namespace, namespace, object, text: action ? `Ran rollout ${action} on ${object}` : `Ran a rollout on ${object}`, verb: 'Ran a rollout on' }
+    return action
+      ? { detail: namespace, key: 'app.agentiko.step.rollout', namespace, object: parts.object, params: { action, ...objectParams(parts) } }
+      : { detail: namespace, key: 'app.agentiko.step.rollout-any', namespace, object: parts.object, params: objectParams(parts) }
   },
-  k8s_scale: (args) => {
-    const name = str(args.name) ?? 'a deployment'
+  k8s_scale: (args): Parts => {
+    const name = str(args.name) ?? t('app.agentiko.step.some.deployment')
     const namespace = scope(args)
-    const replicas = typeof args.replicas === 'number' ? ` to ${args.replicas} replica${args.replicas === 1 ? '' : 's'}` : ''
-    return { detail: namespace, namespace, object: name, text: `Scaled ${name}${replicas}`, verb: 'Scaled' }
+    return typeof args.replicas === 'number'
+      ? { detail: namespace, key: 'app.agentiko.step.scale-to', namespace, object: name, params: { name, replicas: args.replicas } }
+      : { detail: namespace, key: 'app.agentiko.step.scale', namespace, object: name, params: { name } }
   },
 }
 
 /** kagent-tools: Helm */
 const HELM: Record<string, Mapper> = {
-  helm_get_release: (args) => {
-    const name = str(args.name) ?? 'a release'
+  helm_get_release: (args): Parts => {
+    const name = str(args.name) ?? t('app.agentiko.step.some.release')
     const namespace = scope(args)
     const resource = str(args.resource)
-    const what = resource && resource !== 'all' ? `the ${resource} of ` : ''
-    return { detail: namespace, namespace, noun: 'Helm releases', object: name, text: `Read ${what}Helm release ${name}`, verb: 'Read' }
+    const fold = 'app.agentiko.step.fold.helm-release'
+    return resource && resource !== 'all'
+      ? { detail: namespace, fold, key: 'app.agentiko.step.helm-release-part', namespace, object: name, params: { name, resource } }
+      : { detail: namespace, fold, key: 'app.agentiko.step.helm-release', namespace, object: name, params: { name } }
   },
-  helm_list_releases: fixed('Listed Helm releases', 'Listed', 'release lists'),
-  helm_repo_add: (args) => {
-    const name = str(args.name) ?? 'a repository'
-    return { detail: str(args.url), text: `Added Helm repository ${name}`, verb: 'Added' }
+  helm_list_releases: fixed('app.agentiko.step.helm-list', 'app.agentiko.step.fold.helm-list'),
+  helm_repo_add: (args): Parts => {
+    const name = str(args.name) ?? t('app.agentiko.step.some.repository')
+    return { detail: str(args.url), key: 'app.agentiko.step.helm-repo-add', params: { name } }
   },
-  helm_repo_update: fixed('Updated the Helm repositories', 'Updated'),
-  helm_uninstall: (args) => {
-    const name = str(args.name) ?? 'a release'
+  helm_repo_update: fixed('app.agentiko.step.helm-repo-update'),
+  helm_uninstall: (args): Parts => {
+    const name = str(args.name) ?? t('app.agentiko.step.some.release')
     const namespace = scope(args)
-    return { detail: namespace, namespace, object: name, text: `Uninstalled Helm release ${name}`, verb: 'Uninstalled' }
+    return { detail: namespace, key: 'app.agentiko.step.helm-uninstall', namespace, object: name, params: { name } }
   },
-  helm_upgrade: (args) => {
-    const name = str(args.name) ?? 'a release'
+  helm_upgrade: (args): Parts => {
+    const name = str(args.name) ?? t('app.agentiko.step.some.release')
     const chart = str(args.chart)
     const version = str(args.version)
     const namespace = scope(args)
     const chartRef = chart ? `${chart}${version ? `@${version}` : ''}` : undefined
-    return { detail: [chartRef, namespace].filter(Boolean).join(' · ') || undefined, namespace, object: name, text: `${args.dry_run === true ? 'Dry-ran an upgrade of' : 'Upgraded'} Helm release ${name}`, verb: 'Upgraded' }
+    return { detail: joined(chartRef, namespace), key: args.dry_run === true ? 'app.agentiko.step.helm-upgrade-dry' : 'app.agentiko.step.helm-upgrade', namespace, object: name, params: { name } }
   },
 }
 
 /** config-refs-mcp-server */
 const CONFIG_REFS: Record<string, Mapper> = {
-  config_refs: (args) => {
+  config_refs: (args): Parts => {
     const kind = str(args.kind)
     const name = str(args.name)
     const namespace = scope(args)
-    const target = kind && name ? `${kindOf(kind)} ${name}` : name ?? 'a workload'
-    return { detail: namespace, namespace, object: target, text: `Traced the config references of ${target}`, verb: 'Traced the config references of' }
+    const parts = kind && name ? named(kind, name) : other(name ?? t('app.agentiko.step.some.workload'))
+    return { detail: namespace, key: 'app.agentiko.step.config-refs', namespace, object: parts.object, params: objectParams(parts) }
   },
-  k8s_analyze: (args) => {
+  k8s_analyze: (args): Parts => {
     const namespace = scope(args)
-    const target = str(args.kind) ? resourceObject(args, 'kind', 'name').object : str(args.name) ?? namespace ?? 'the namespace'
-    return { detail: namespace, namespace, object: target, text: `Checked the health of ${target}`, verb: 'Checked the health of' }
+    const parts = str(args.kind) ? resourceObject(args, 'kind', 'name') : other(str(args.name) ?? namespace ?? t('app.agentiko.step.some.namespace'))
+    return { detail: namespace, key: 'app.agentiko.step.analyze', namespace, object: parts.object, params: objectParams(parts) }
   },
 }
 
 /** repo-mcp-server: the source corpus */
 const REPO: Record<string, Mapper> = {
-  list_blueprints: () => ({ text: 'Listed the blueprints', verb: 'Listed' }),
-  list_repo_files: (args, entry) => {
-    const repo = entry.source?.repo ?? str(args.repo) ?? 'a repository'
+  list_blueprints: () => ({ key: 'app.agentiko.step.list-blueprints', params: {} }),
+  list_repo_files: (args, entry): Parts => {
+    const repo = entry.source?.repo ?? str(args.repo) ?? t('app.agentiko.step.some.repository')
     const glob = str(args.glob)
-    return { detail: [glob, repoDetail(entry, args)].filter(Boolean).join(' · ') || undefined, object: repo, text: `Listed files in ${repo}`, verb: 'Listed' }
+    return { detail: joined(glob, repoDetail(entry, args)), key: 'app.agentiko.step.list-repo-files', object: repo, params: { repo } }
   },
-  list_repos: () => ({ text: 'Listed the source repositories', verb: 'Listed' }),
-  read_repo_file: (args, entry) => {
-    const path = entry.source?.path ?? str(args.path) ?? 'a file'
-    return { detail: [repoDetail(entry, args), entry.note].filter(Boolean).join(' · ') || undefined, noun: 'files', object: path, text: `Read ${path}`, verb: 'Read' }
+  list_repos: () => ({ key: 'app.agentiko.step.list-repos', params: {} }),
+  read_repo_file: (args, entry): Parts => {
+    const path = entry.source?.path ?? str(args.path) ?? t('app.agentiko.step.some.file')
+    return { detail: joined(repoDetail(entry, args), entry.note), fold: 'app.agentiko.step.fold.read-repo-file', key: 'app.agentiko.step.read-repo-file', object: path, params: { path } }
   },
-  search_repo: (args, entry) => {
-    const repo = entry.source?.repo ?? str(args.repo) ?? 'a repository'
+  search_repo: (args, entry): Parts => {
+    const repo = entry.source?.repo ?? str(args.repo) ?? t('app.agentiko.step.some.repository')
     const pattern = str(args.pattern)
-    return { detail: [repoDetail(entry, args), entry.note].filter(Boolean).join(' · ') || undefined, noun: 'searches', object: pattern ? `“${clampText(pattern, 40)}”` : repo, text: pattern ? `Searched ${repo} for “${clampText(pattern, 40)}”` : `Searched ${repo}`, verb: 'Ran' }
+    const shown = pattern ? quoted(clampText(pattern, 40)) : undefined
+    return {
+      detail: joined(repoDetail(entry, args), entry.note),
+      fold: 'app.agentiko.step.fold.search-repo',
+      key: shown ? 'app.agentiko.step.search-repo' : 'app.agentiko.step.search-repo-any',
+      object: shown ?? repo,
+      params: shown ? { pattern: shown, repo } : { repo },
+    }
   },
-  validate_manifest: () => ({ noun: 'manifests', text: 'Validated a manifest', verb: 'Validated' }),
+  validate_manifest: () => ({ fold: 'app.agentiko.step.fold.validate-manifest', key: 'app.agentiko.step.validate-manifest', params: {} }),
 }
 
 /** repo-mcp-server: the graph and knowledge layer */
 const GRAPH: Record<string, Mapper> = {
-  get_neighbors: () => ({ noun: 'graph lookups', text: 'Looked up a node’s connections', verb: 'Ran' }),
-  graph_find: (args) => {
+  get_neighbors: () => ({ fold: 'app.agentiko.step.fold.node-connections', key: 'app.agentiko.step.node-connections', params: {} }),
+  graph_find: (args): Parts => {
     const query = str(args.query)
-    return { noun: 'graph searches', object: query, text: query ? `Searched the platform graph for “${clampText(query, 40)}”` : 'Searched the platform graph', verb: 'Ran' }
+    return query
+      ? { fold: 'app.agentiko.step.fold.graph-find', key: 'app.agentiko.step.graph-find', object: query, params: { query: quoted(clampText(query, 40)) } }
+      : { fold: 'app.agentiko.step.fold.graph-find', key: 'app.agentiko.step.graph-find-any', params: {} }
   },
-  graph_map: (args) => {
+  graph_map: (args): Parts => {
     const topic = str(args.topic)
-    return { object: topic, text: topic ? `Mapped ${clampText(topic, 50)}` : 'Mapped a topic in the platform graph', verb: 'Mapped' }
+    return topic
+      ? { key: 'app.agentiko.step.graph-map', object: topic, params: { topic: clampText(topic, 50) } }
+      : { key: 'app.agentiko.step.graph-map-any', params: {} }
   },
-  graph_neighbors: (args) => {
+  graph_neighbors: (args): Parts => {
     const node = str(args.node)
-    return { noun: 'graph lookups', object: node, text: node ? `Looked up what ${clampText(node, 50)} connects to` : 'Looked up a node’s connections', verb: 'Ran' }
+    return node
+      ? { fold: 'app.agentiko.step.fold.graph-neighbors', key: 'app.agentiko.step.graph-neighbors', object: node, params: { node: clampText(node, 50) } }
+      : { fold: 'app.agentiko.step.fold.node-connections', key: 'app.agentiko.step.node-connections', params: {} }
   },
-  graph_path: (args) => {
+  graph_path: (args): Parts => {
     const src = str(args.src)
     const dst = str(args.dst)
-    return { text: src && dst ? `Traced how ${clampText(src, 30)} reaches ${clampText(dst, 30)}` : 'Traced a path in the platform graph', verb: 'Traced' }
+    return src && dst
+      ? { key: 'app.agentiko.step.graph-path', params: { dst: clampText(dst, 30), src: clampText(src, 30) } }
+      : { key: 'app.agentiko.step.graph-path-any', params: {} }
   },
-  graph_stats: () => ({ text: 'Read the platform graph’s statistics', verb: 'Read' }),
-  knowledge_lookup: (args) => {
+  graph_stats: () => ({ key: 'app.agentiko.step.graph-stats', params: {} }),
+  knowledge_lookup: (args): Parts => {
     const topic = str(args.topic)
-    return { noun: 'knowledge lookups', object: topic, text: topic ? `Looked up ${clampText(topic, 50)}` : 'Looked up the platform knowledge base', verb: 'Ran' }
+    return topic
+      ? { fold: 'app.agentiko.step.fold.knowledge', key: 'app.agentiko.step.knowledge', object: topic, params: { topic: clampText(topic, 50) } }
+      : { fold: 'app.agentiko.step.fold.knowledge', key: 'app.agentiko.step.knowledge-any', params: {} }
   },
-  query_graph: () => ({ noun: 'graph queries', text: 'Queried the platform graph', verb: 'Ran' }),
-  shortest_path: () => ({ text: 'Traced a path in the platform graph', verb: 'Traced' }),
+  query_graph: () => ({ fold: 'app.agentiko.step.fold.query-graph', key: 'app.agentiko.step.query-graph', params: {} }),
+  shortest_path: () => ({ key: 'app.agentiko.step.graph-path-any', params: {} }),
 }
 
 /** clickhouse-mcp-server: telemetry */
 const TELEMETRY: Record<string, Mapper> = {
-  list_databases: () => ({ text: 'Listed the telemetry databases', verb: 'Listed' }),
-  list_tables: (args) => {
+  list_databases: () => ({ key: 'app.agentiko.step.list-databases', params: {} }),
+  list_tables: (args): Parts => {
     const database = str(args.database)
-    return { text: database ? `Listed the tables in ${database}` : 'Listed the telemetry tables', verb: 'Listed' }
+    return database
+      ? { key: 'app.agentiko.step.list-tables', params: { database } }
+      : { key: 'app.agentiko.step.list-tables-any', params: {} }
   },
-  run_query: (args) => {
+  run_query: (args): Parts => {
     const query = str(args.query)
-    return { detail: query ? clampText(query.replace(/\s+/g, ' '), 90) : undefined, noun: 'telemetry queries', text: 'Queried telemetry', verb: 'Ran' }
+    return { detail: query ? clampText(query.replace(/\s+/g, ' '), 90) : undefined, fold: 'app.agentiko.step.fold.run-query', key: 'app.agentiko.step.run-query', params: {} }
   },
 }
 
@@ -355,36 +433,43 @@ export const labelStep = (entry: EvidenceEntry): StepLabel => {
   if (entry.agent) {
     const intent = delegationIntent(entry.request)
     return {
-      ...(intent && !intent.imperative ? { detail: `“${intent.intent}”` } : {}),
+      ...(intent && !intent.imperative ? { detail: quoted(intent.intent) } : {}),
       groupKey: `delegation:${entry.id}`,
-      text: intent?.imperative ? `Asked ${entry.agent} to ${intent.intent}` : `Asked ${entry.agent}`,
-      verb: 'Asked',
+      text: intent?.imperative ? t('app.agentiko.step.asked-to', { agent: entry.agent, intent: intent.intent }) : t('app.agentiko.step.asked', { agent: entry.agent }),
     }
   }
   const mapper = TOOLS[entry.tool]
   if (!mapper) {
     const namespace = scope(args)
-    return { detail: namespace, groupKey: `${entry.tool}|${namespace ?? ''}`, namespace, text: `Ran ${toolInWords(entry.tool)}`, verb: 'Ran' }
+    return { detail: namespace, groupKey: `${entry.tool}|${namespace ?? ''}`, namespace, text: t('app.agentiko.step.unknown-tool', { tool: toolInWords(entry.tool) }) }
   }
-  const label = mapper(args, entry)
-  return { ...label, groupKey: `${entry.tool}|${label.namespace ?? entry.source?.repo ?? ''}` }
+  const { detail, fold, key, namespace, object, params } = mapper(args, entry)
+  return {
+    ...(detail === undefined ? {} : { detail }),
+    ...(fold ? { fold } : {}),
+    groupKey: `${entry.tool}|${namespace ?? entry.source?.repo ?? ''}`,
+    ...(namespace === undefined ? {} : { namespace }),
+    ...(object === undefined ? {} : { object }),
+    text: t(key, params),
+  }
 }
 
 /** What a paused write tool wants to do, for "k8s-agent wants to apply a manifest". */
-const APPROVAL_INTENTS: Record<string, string> = {
-  helm_uninstall: 'uninstall a Helm release',
-  helm_upgrade: 'upgrade a Helm release',
-  k8s_annotate_resource: 'annotate a resource',
-  k8s_apply_manifest: 'apply a manifest',
-  k8s_create_resource: 'create a resource',
-  k8s_create_resource_from_url: 'create resources from a URL',
-  k8s_delete_resource: 'delete a resource',
-  k8s_execute_command: 'run a command in a pod',
-  k8s_label_resource: 'label a resource',
-  k8s_patch_resource: 'patch a resource',
-  k8s_patch_status: 'patch a resource’s status',
-  k8s_rollout: 'run a rollout',
-  k8s_scale: 'scale a deployment',
+const APPROVAL_INTENTS: Record<string, AppMessageKey> = {
+  helm_uninstall: 'app.agentiko.step.approve.helm-uninstall',
+  helm_upgrade: 'app.agentiko.step.approve.helm-upgrade',
+  k8s_annotate_resource: 'app.agentiko.step.approve.k8s-annotate-resource',
+  k8s_apply_manifest: 'app.agentiko.step.approve.k8s-apply-manifest',
+  k8s_create_resource: 'app.agentiko.step.approve.k8s-create-resource',
+  k8s_create_resource_from_url: 'app.agentiko.step.approve.k8s-create-resource-from-url',
+  k8s_delete_resource: 'app.agentiko.step.approve.k8s-delete-resource',
+  k8s_execute_command: 'app.agentiko.step.approve.k8s-execute-command',
+  k8s_label_resource: 'app.agentiko.step.approve.k8s-label-resource',
+  k8s_patch_resource: 'app.agentiko.step.approve.k8s-patch-resource',
+  k8s_patch_status: 'app.agentiko.step.approve.k8s-patch-status',
+  k8s_rollout: 'app.agentiko.step.approve.k8s-rollout',
+  k8s_scale: 'app.agentiko.step.approve.k8s-scale',
 }
 
-export const approvalIntent = (toolName: string): string => APPROVAL_INTENTS[toolName] ?? `run ${toolInWords(toolName)}`
+export const approvalIntent = (toolName: string): string =>
+  (Object.prototype.hasOwnProperty.call(APPROVAL_INTENTS, toolName) ? t(APPROVAL_INTENTS[toolName]) : t('app.agentiko.step.approve.other', { tool: toolInWords(toolName) }))
