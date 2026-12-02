@@ -27,6 +27,7 @@ import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.j
 
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
+import { renderDiagnostic } from '../../pages/ControllerBuilder/diagnostic'
 import { LAYER } from '../../theme/layers'
 import DismissButton from '../DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
@@ -404,7 +405,10 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
   const [activeTab, setActiveTab] = useState<string | undefined>(undefined)
 
   // The verdicts to render: the live edit verdicts once the user applied an edit, else the payload's.
-  const problems = editVerdicts ? editVerdicts.problems : payload.problems
+  // The page lint's problems arrive as data too (payload.problemDiagnostics) and are said in the viewer's
+  // language; once the person edits the source the re-validated lines (editVerdicts) are the English ones.
+  const payloadProblems = payload.problemDiagnostics?.length ? payload.problemDiagnostics.map(renderDiagnostic) : payload.problems
+  const problems = editVerdicts ? editVerdicts.problems : payloadProblems
   const warnings = editVerdicts ? editVerdicts.warnings : payload.warnings
   const summary = editVerdicts ? editVerdicts.summary : payload.summary
   // The editable RestDefinition source (single object). Only RestDefinition previews mark editRestDef.

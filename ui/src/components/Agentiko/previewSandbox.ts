@@ -25,7 +25,9 @@ import { pluralOf, primeKinds } from './kindResolver'
 import {
   expectedApiVersionOf,
   isPageRoot,
-  lintPageDrafts,
+  lintPageDraftProblems,
+  type PageProblem,
+  pageProblemEnglish,
   RESTACTION_GROUP,
   RESTACTION_KIND,
   RESTACTION_VERSION,
@@ -130,19 +132,25 @@ const schemaLoaderByKind = new Map<string, () => Promise<Record<string, unknown>
  * the co-located schemas through the glob above, and the plurals snowplow's discovery resolver
  * answers. Returns problem lines for the drawer — EMPTY means every draft is applyable.
  */
-export const validatePageDrafts = async (
+export const validatePageDraftProblems = async (
   drafts: readonly Record<string, unknown>[],
   snowplowBaseUrl?: string,
-): Promise<string[]> => {
+): Promise<PageProblem[]> => {
   // Resolve the kinds before any of them is looked up. Without a base URL nothing resolves and
   // every widget kind reads as unknown — which is why the caller must pass it (previewPageV2 does).
   await primeDraftKinds(drafts, snowplowBaseUrl)
 
-  return lintPageDrafts(drafts, {
+  return lintPageDraftProblems(drafts, {
     pluralOf: (kind) => pluralOf(WIDGETS_API_VERSION, kind),
     schemaFor: (kind) => schemaLoaderByKind.get(kind)?.() ?? null,
   })
 }
+
+/** The same lint as lines. */
+export const validatePageDrafts = async (
+  drafts: readonly Record<string, unknown>[],
+  snowplowBaseUrl?: string,
+): Promise<string[]> => (await validatePageDraftProblems(drafts, snowplowBaseUrl)).map(pageProblemEnglish)
 
 // ────────────────────────────────────────────────────────────────────────────
 // Owner-scoped sandbox names — two people previewing the same page never collide

@@ -7,6 +7,7 @@
  */
 
 import { builderRegistry, findBuilderOf } from '../../builders/builderRegistry'
+import type { Diagnostic } from '../../pages/ControllerBuilder/diagnostic'
 
 import type { DraftKind } from './blueprintDraftStore'
 
@@ -51,6 +52,8 @@ export interface AgentikoPreviewPayload {
   /** Client-side VALIDATION errors of the previewed draft (FE-K1: the RestDefinition
    * checked against the live CRD shape) — the draft would be rejected if published. */
   problems?: string[]
+  /** What `problems` say as data, from a lint that is structured (the page lint): said in the viewer's language. */
+  problemDiagnostics?: Diagnostic[]
   /** Warning lines (FE-K1: the CEL-immutable fields — wrong first publish = delete + recreate). */
   warnings?: string[]
   /** Structured summary lines (e.g. a RestDefinition's mapped verbs/paths). */

@@ -37,6 +37,8 @@ import { getUserInfo } from '../../utils/getUserInfo'
 import type { PortalActionProposal } from './actionBridge'
 import { type ApplyResourceSetOp, buildSetOpPath, isApplySetAllowed, MAX_APPLY_SET_OPS } from './applyResourceSet'
 import { draftOwner } from './draftRecord'
+import { pageProblemEnglish } from './pageLint'
+import { pageProblemDiagnostic } from './pageLintDiagnostics'
 import { buildPagePreviewPayload, parsePagePreviewArgs } from './previewBridge'
 import { openAgentikoPreview, setPreviewProblems, setPreviewRender } from './previewBus'
 import { ownPreviewObjects, recordOf } from './previewOwner'
@@ -50,7 +52,7 @@ import {
   rewriteDraftsForSandbox,
   rootChildRefIdsOf,
   rootDraftTargetOf,
-  validatePageDrafts,
+  validatePageDraftProblems,
 } from './previewSandbox'
 import { pageOfRoot, previewSweepSettled } from './previewSweep'
 import type { AgentikoActionChip } from './types'
@@ -395,13 +397,15 @@ export const applyPreviewPageV2 = async (
   await previewSweepSettled()
 
   // 1. VALIDATE — any failure: source drawer with the verdicts, NOTHING applied.
-  const problems = await validatePageDrafts(widgets, deps.snowplowBaseUrl)
+  const found = await validatePageDraftProblems(widgets, deps.snowplowBaseUrl)
+  const problems = found.map(pageProblemEnglish)
   if (problems.length) {
     // Surface the verdicts to the CONTEXT COLLECTOR — the model self-corrects from these.
     setPreviewProblems(problems)
     openAgentikoPreview({
       ...buildPagePreviewPayload(widgets),
       caption: 'Validation failed — nothing was applied to the sandbox. Fix the drafts and preview again.',
+      problemDiagnostics: found.map(pageProblemDiagnostic),
       problems,
     })
 
