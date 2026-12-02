@@ -633,7 +633,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
         type='primary'
       >
-        {buttonConfig?.primary?.label || 'Create'}
+        {buttonConfig?.primary?.label || t('app.widgets.form.create')}
       </Button>
     </Space>
   )

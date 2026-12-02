@@ -2,6 +2,8 @@ import { Button } from 'antd'
 import { cloneDeep, set } from 'lodash'
 import type { ReactNode } from 'react'
 
+import { t } from '../i18n'
+
 /** How long the success toast of an action that can be undone stays up: long enough to read it and decide. */
 export const UNDO_TOAST_SECONDS = 10
 
@@ -10,7 +12,7 @@ export const UNDO_TOAST_SECONDS = 10
  * one press is one undo; `onUndo` then sends the write that puts the old values back.
  */
 export const undoButton = (label: string | undefined, onUndo: () => void): ReactNode => (
-  <Button onClick={onUndo} size='small' type='link'>{label ?? 'Undo'}</Button>
+  <Button onClick={onUndo} size='small' type='link'>{label ?? t('app.hooks.undo.label')}</Button>
 )
 
 /**

@@ -24,6 +24,7 @@ import { Alert } from 'antd'
 import { useSyncExternalStore } from 'react'
 import type { RouteObject } from 'react-router'
 
+import { t } from '../../i18n'
 import { builderRegistry, buildersStatus, subscribeBuilders } from '../builderRegistry'
 import type { Builder, BuilderSpec } from '../builderSpec'
 import { resolvePlugin } from '../pluginRegistry'
@@ -64,7 +65,7 @@ export const BuilderRouteHost = ({ name }: { name: string }) => {
   return (
     <>
       {lastError
-        ? <Alert banner showIcon title={`The Builders could not be read again from the cluster: ${lastError} The ones read earlier are still in use.`} type='warning' />
+        ? <Alert banner showIcon title={t('app.builder.host.reread-failed', { error: lastError })} type='warning' />
         : null}
       <BuilderHost builder={builder} name={name} />
     </>

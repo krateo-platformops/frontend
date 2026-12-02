@@ -132,7 +132,7 @@ export const ControllerCanvas = ({ model, onDismissRefusal, onDropGroup, onDropO
             })}
             {schemes.length ? (
               <div className={`${own.card} ${own.configCard}`} style={{ left: CONFIG_X, top: configY }}>
-                <span className={own.cardEyebrow}>{`Configuration · ${model.group}`}</span>
+                <span className={own.cardEyebrow}>{t('app.controller.canvas.config-eyebrow', { group: model.group })}</span>
                 <span className={own.cardTitle}>authentication</span>
                 <span className={own.cardVerbs}>{used.length ? used.join(', ') : t('app.controller.canvas.no-scheme')}</span>
               </div>
