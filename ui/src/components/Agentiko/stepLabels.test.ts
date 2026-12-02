@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { agentFromToolName } from './evidence'
-import { approvalIntent, delegationIntent, kindOf, kindsOf, labelStep, toolInWords } from './stepLabels'
+import { approvalIntent, delegationIntent, labelStep, toolInWords } from './stepLabels'
 import type { EvidenceEntry } from './types'
 
 const call = (tool: string, args?: Record<string, unknown>, over: Partial<EvidenceEntry> = {}): EvidenceEntry => ({
@@ -21,26 +21,26 @@ describe('labelStep — the tools the agents actually bind', () => {
   const NS = 'krateo-system'
   it.each<[string, Record<string, unknown> | undefined, string, string | undefined]>([
     // The approved table's rows, verbatim.
-    ['k8s_get_resources', { namespace: NS, resource_type: 'pods' }, 'Read Pods', NS],
-    ['k8s_describe_resource', { namespace: NS, resource_name: 'kagent-tools', resource_type: 'service' }, 'Described Service kagent-tools', NS],
+    ['k8s_get_resources', { namespace: NS, resource_type: 'pods' }, 'Read pods', NS],
+    ['k8s_describe_resource', { namespace: NS, resource_name: 'kagent-tools', resource_type: 'service' }, 'Described service/kagent-tools', NS],
     ['k8s_check_service_connectivity', { service_name: 'kagent-tools:8084' }, 'Check connectivity to kagent-tools:8084', undefined],
     ['foo_bar', undefined, 'Ran foo bar', undefined],
     // kagent-tools: Kubernetes reads (the set every specialist binds).
-    ['k8s_get_resources', { namespace: NS, resource_name: 'event-health', resource_type: 'eventhealths.composition.krateo.io' }, 'Read Eventhealth event-health', NS],
-    ['k8s_get_resources', { all_namespaces: true, resource_type: 'deployment' }, 'Read Deployments', 'all namespaces'],
-    ['k8s_get_resources', { namespace: NS, resource_type: 'ingresses' }, 'Read Ingresses', NS],
-    ['k8s_get_resource_yaml', { namespace: NS, resource_name: 'snowplow', resource_type: 'deployment' }, 'Read the YAML of Deployment snowplow', NS],
+    ['k8s_get_resources', { namespace: NS, resource_name: 'event-health', resource_type: 'eventhealths.composition.krateo.io' }, 'Read eventhealths.composition.krateo.io/event-health', NS],
+    ['k8s_get_resources', { all_namespaces: true, resource_type: 'deployment' }, 'Read deployment', 'all namespaces'],
+    ['k8s_get_resources', { namespace: NS, resource_type: 'ingresses' }, 'Read ingresses', NS],
+    ['k8s_get_resource_yaml', { namespace: NS, resource_name: 'snowplow', resource_type: 'deployment' }, 'Read the YAML of deployment/snowplow', NS],
     ['k8s_get_pod_logs', { container: 'server', namespace: NS, pod_name: 'snowplow-7d9' }, 'Read logs of snowplow-7d9', `container server · ${NS}`],
     ['k8s_get_available_api_resources', {}, 'Listed the cluster’s API resources', undefined],
     ['k8s_get_cluster_configuration', {}, 'Read the cluster configuration', undefined],
     ['k8s_get_events', { namespace: NS }, 'Read events', NS],
     // kagent-tools: writes (incident-agent tools.write) — the steps a reader most needs named.
     ['k8s_apply_manifest', { manifest: 'apiVersion: v1\nkind: ConfigMap' }, 'Applied a manifest', undefined],
-    ['k8s_patch_resource', { namespace: NS, patch: '{}', resource_name: 'snowplow', resource_type: 'deployment' }, 'Patched Deployment snowplow', NS],
-    ['k8s_delete_resource', { namespace: NS, resource_name: 'snowplow-7d9', resource_type: 'pod' }, 'Deleted Pod snowplow-7d9', NS],
+    ['k8s_patch_resource', { namespace: NS, patch: '{}', resource_name: 'snowplow', resource_type: 'deployment' }, 'Patched deployment/snowplow', NS],
+    ['k8s_delete_resource', { namespace: NS, resource_name: 'snowplow-7d9', resource_type: 'pod' }, 'Deleted pod/snowplow-7d9', NS],
     ['k8s_scale', { name: 'snowplow', namespace: NS, replicas: 3 }, 'Scaled snowplow to 3 replicas', NS],
-    ['k8s_rollout', { action: 'restart', namespace: NS, resource_name: 'snowplow', resource_type: 'deployment' }, 'Ran rollout restart on Deployment snowplow', NS],
-    ['k8s_remove_label', { label_key: 'app', namespace: NS, resource_name: 'x', resource_type: 'pod' }, 'Removed label app from Pod x', NS],
+    ['k8s_rollout', { action: 'restart', namespace: NS, resource_name: 'snowplow', resource_type: 'deployment' }, 'Ran rollout restart on deployment/snowplow', NS],
+    ['k8s_remove_label', { label_key: 'app', namespace: NS, resource_name: 'x', resource_type: 'pod' }, 'Removed label app from pod/x', NS],
     // kagent-tools: Helm.
     ['helm_list_releases', { namespace: NS }, 'Listed Helm releases', NS],
     ['helm_get_release', { name: 'portal', namespace: NS, resource: 'values' }, 'Read the values of Helm release portal', NS],
@@ -48,8 +48,8 @@ describe('labelStep — the tools the agents actually bind', () => {
     ['helm_upgrade', { chart: 'krateo/portal', name: 'portal', namespace: NS, version: '1.8.104' }, 'Upgraded Helm release portal', `krateo/portal@1.8.104 · ${NS}`],
     // config-refs-mcp-server.
     ['k8s_analyze', { namespace: NS }, `Checked the health of ${NS}`, NS],
-    ['k8s_analyze', { kind: 'Deployment', name: 'snowplow', namespace: NS }, 'Checked the health of Deployment snowplow', NS],
-    ['config_refs', { kind: 'Deployment', name: 'snowplow', namespace: NS }, 'Traced the config references of Deployment snowplow', NS],
+    ['k8s_analyze', { kind: 'Deployment', name: 'snowplow', namespace: NS }, 'Checked the health of Deployment/snowplow', NS],
+    ['config_refs', { kind: 'Deployment', name: 'snowplow', namespace: NS }, 'Traced the config references of Deployment/snowplow', NS],
     // repo-mcp-server: corpus and graph.
     ['list_repos', {}, 'Listed the source repositories', undefined],
     ['list_blueprints', {}, 'Listed the blueprints', undefined],
@@ -130,14 +130,6 @@ describe('grouping keys', () => {
 })
 
 describe('the words helpers', () => {
-  it.each([['pods', 'Pod', 'Pods'], ['ingresses', 'Ingress', 'Ingresses'], ['networkpolicies', 'Networkpolicy', 'Networkpolicies'], ['EventHealth', 'EventHealth', 'EventHealths'], ['service', 'Service', 'Services']])(
-    '%s → %s / %s',
-    (type, one, many) => {
-      expect(kindOf(type)).toBe(one)
-      expect(kindsOf(type)).toBe(many)
-    },
-  )
-
   it('falls back to the tool name in words', () => {
     expect(toolInWords('getPodLogs')).toBe('get pod logs')
     expect(toolInWords('foo_bar-baz')).toBe('foo bar baz')
