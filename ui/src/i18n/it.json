@@ -518,7 +518,7 @@
   "app.blueprint.identity.kind-too-long": "il Kind (il nome senza trattini) può avere al massimo {max} caratteri: {kind} ne ha {length}, e il tipo lista della CRD {kind}List deve stare in un’etichetta DNS di {label} caratteri",
   "app.blueprint.identity.metrics-budget": "va bene per ogni installazione, ma potrebbe non andare bene per una che esegue core-provider con le metriche CDC attive (cdc.metrics.enabled): il suo Service {service} lascia al Kind al massimo {budget} caratteri (il plurale di {kind} può essere più lungo di {growth}) e {kind} ne ha {length}. Un nome più corto lascia quello spazio.",
   "app.blueprint.identity.name-too-long": "non è un nome di chart valido: al massimo {max} caratteri (ne ha {length}); diventa il nome di risorse Kubernetes",
-  "app.blueprint.identity.publish-too-long": "al massimo {max} caratteri per pubblicare (ne ha {length}): la pubblicazione crea il claim {claim} e core-provider rifiuta un nome di composition più lungo di {composition}",
+  "app.blueprint.identity.publish-too-long": "può avere al massimo {max} caratteri per pubblicare (ne ha {length}): la pubblicazione crea il claim {claim} e core-provider rifiuta un nome di composition più lungo di {composition}",
   "app.blueprint.identity.semver": "una versione semantica come 0.1.0 (MAJOR.MINOR.PATCH)",
   "app.blueprint.identity.starts-with-digit": "deve iniziare con una lettera: il Kind generato ({kind}) non può iniziare con una cifra",
   "app.blueprint.inspector.title": "Inspector",
