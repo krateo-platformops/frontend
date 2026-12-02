@@ -1,0 +1,111 @@
+/**
+ * THE UI-TEXT GUARD (issue #317), held to account.
+ *
+ *   1. Its selectors fire: each is given the snippet it exists for, through the real ESLint with the
+ *      real rule config, and must report; and text that is not prose (a key cap in <kbd>, a token in
+ *      <code>, a translated message, a class name) must not. A guard that cannot see is refused.
+ *   2. It applies where it must: the repo's own config puts it on the ControllerBuilder's components,
+ *      which are not exempt by directory.
+ *   3. Every declared exception gives its reason (`eslint-disable-next-line no-restricted-syntax -- <why>`),
+ *      none is a blanket disable of the rule, and they are listed here so each can be read with its why.
+ */
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+
+import tsParser from '@typescript-eslint/parser'
+import { ESLint } from 'eslint'
+import { describe, expect, it } from 'vitest'
+
+import { uiTextConfig, UI_TEXT_MESSAGE, UI_TEXT_SELECTORS } from '../../eslint/uiText.js'
+
+const SRC = join(__dirname, '..')
+
+const eslint = new ESLint({
+  overrideConfig: [{
+    files: ['**/*.tsx'],
+    languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    rules: uiTextConfig.rules,
+  }],
+  overrideConfigFile: true,
+})
+
+const reports = async (code: string): Promise<string[]> => {
+  const [result] = await eslint.lintText(code, { filePath: join(SRC, 'pages', 'ControllerBuilder', 'Probe.tsx') })
+  return result.messages.filter((message) => message.message === UI_TEXT_MESSAGE).map((message) => message.message)
+}
+
+describe('the selectors fire on the text they exist for', () => {
+  it.each([
+    ['jsxText', '<p>Save the draft</p>'],
+    ['childExpression', "<p>{'Save the draft'}</p>"],
+    ['childBranch', "<p>{busy ? 'Saving…' : 'Save'}</p>"],
+    ['childBranch', "<p>{done && 'Done'}</p>"],
+    ['propLiteral', "<Button title='Close the draft' />"],
+    ['propExpression', "<Button aria-label={'Close the draft'} />"],
+  ] as const)('%s: %s', async (name, code) => {
+    expect(Object.keys(UI_TEXT_SELECTORS)).toContain(name)
+    expect(await reports(`const x = ${code}`)).not.toEqual([])
+  })
+
+  it.each([
+    '<kbd>Enter</kbd>',
+    '<code>templates/</code>',
+    "<p>{t('app.controller.empty.title')}</p>",
+    "<p className='card title'>{t('app.x.y.z')}</p>",
+    "<p data-testid='probe'>{count}</p>",
+    '<span> * </span>',
+    "<Button title={t('app.a.b.c')} />",
+  ])('does not flag %s', async (code) => {
+    expect(await reports(`const x = ${code}`)).toEqual([])
+  })
+})
+
+describe('it applies to the ControllerBuilder like every other directory', () => {
+  it('the repo config puts the rule on a ControllerBuilder component', async () => {
+    const real = new ESLint()
+    const config = await real.calculateConfigForFile(join(SRC, 'pages', 'ControllerBuilder', 'KindInspector.tsx')) as { rules?: Record<string, unknown> }
+    const rule = config.rules?.['no-restricted-syntax'] as unknown[] | undefined
+    expect(JSON.stringify(rule)).toContain(UI_TEXT_MESSAGE)
+  })
+})
+
+const sourcesOf = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const path = join(dir, entry.name)
+  if (entry.isDirectory()) { return entry.name === 'node_modules' ? [] : sourcesOf(path) }
+  return /\.(ts|tsx)$/.test(entry.name) ? [path] : []
+})
+
+describe('every declared exception says why', () => {
+  const found = sourcesOf(SRC).flatMap((path) => readFileSync(path, 'utf8').split('\n').flatMap((line, index) => (
+    /eslint-disable[^\n]*no-restricted-syntax/.test(line) ? [{ file: relative(SRC, path), line: line.trim(), number: index + 1 }] : []
+  )))
+  // The rule is shared with other restrictions, so only the UI-text ones are read: a UI-text exception is
+  // one in a .tsx component.
+  const uiText = found.filter((entry) => entry.file.endsWith('.tsx') && !entry.file.endsWith('.test.tsx'))
+
+  it('finds the exceptions it is meant to list', () => {
+    expect(uiText.length).toBeGreaterThan(0)
+  })
+
+  it.each(uiText.map((entry) => [`${entry.file}:${entry.number}`, entry.line] as const))('%s gives a reason', (_where, line) => {
+    expect(line).toMatch(/eslint-disable-next-line no-restricted-syntax -- \S.{9,}/)
+  })
+
+  it('has no blanket disable of the rule', () => {
+    expect(uiText.filter((entry) => !entry.line.includes('eslint-disable-next-line'))).toEqual([])
+  })
+
+  it('lists the exceptions (a reader sees them all here: change this list with the exception)', () => {
+    expect(uiText.map((entry) => entry.file).sort()).toEqual([
+      'components/BlastRadius/BlastRadiusConfirm.tsx',
+      'pages/BlueprintBuilder/EdgeInspector.tsx',
+      'pages/BlueprintBuilder/NodeInspector.tsx',
+      'pages/ControllerBuilder/ControllerCanvas.tsx',
+      'pages/PageBuilder/DataBindingModal.tsx',
+      'pages/PageBuilder/DataBindingModal.tsx',
+      'pages/PageBuilder/DataBindingModal.tsx',
+      'pages/PageBuilder/DataBindingModal.tsx',
+      'widgets/Form/Form.tsx',
+    ])
+  })
+})

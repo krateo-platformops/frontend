@@ -245,6 +245,7 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                       <Input.TextArea
                         autoSize={{ maxRows: 16, minRows: 6 }}
                         onChange={(event) => setFilter(event.target.value)}
+                        // eslint-disable-next-line no-restricted-syntax -- a jq module sample, code the person types, not prose
                         placeholder={'include "quantity";\n{ items: [ .pods.items[] | { … } ] }'}
                         value={filter}
                       />
@@ -302,18 +303,21 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                   <Space.Compact key={index} style={{ display: 'flex', marginBottom: 'var(--spacing-sm)' }}>
                     <Input
                       onChange={(event) => setRefs(refs.map((row, i) => (i === index ? { ...row, iterator: event.target.value } : row)))}
+                      // eslint-disable-next-line no-restricted-syntax -- a jq path sample, code the person types, not prose
                       placeholder='.items[]'
                       style={{ width: 180 }}
                       value={entry.iterator}
                     />
                     <Input
                       onChange={(event) => setRefs(refs.map((row, i) => (i === index ? { ...row, template: { ...row.template, resource: event.target.value } } : row)))}
+                      // eslint-disable-next-line no-restricted-syntax -- a resource plural sample (an identifier of the API), not prose
                       placeholder='cards'
                       style={{ width: 160 }}
                       value={entry.template.resource}
                     />
                     <Input
                       onChange={(event) => setRefs(refs.map((row, i) => (i === index ? { ...row, template: { ...row.template, name: event.target.value } } : row)))}
+                      // eslint-disable-next-line no-restricted-syntax -- a jq path sample, code the person types, not prose
                       placeholder='.name'
                       value={entry.template.name}
                     />
