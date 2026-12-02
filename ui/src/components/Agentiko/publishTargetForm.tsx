@@ -14,6 +14,8 @@
 import { Form, Input, Modal, Radio, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
+import { draftKindPlugin } from '../../builders/draftKinds'
+import { draftNoun } from '../../builders/draftNoun'
 import { ABOVE_PREVIEW_DRAWER_Z_INDEX } from '../../hooks/confirmModalProps'
 import { type AppMessageKey, t, useTranslation } from '../../i18n'
 import { dismissButtonProps } from '../DismissButton'
@@ -65,13 +67,6 @@ export interface PublishArtifact {
   seeded: boolean
 }
 
-/** Human noun for the artifact kind (form title). Keep in sync with the kind union. */
-const KIND_NOUN: Record<PublishTargetRequest['kind'], AppMessageKey> = {
-  blueprint: 'app.agentiko.publish.noun.blueprint',
-  controller: 'app.agentiko.publish.noun.controller',
-  page: 'app.agentiko.publish.noun.page',
-}
-
 /** The write-gate blurb for the artifact kind — what a publish of THIS kind actually commits. */
 const KIND_BLURB: Record<PublishTargetRequest['kind'], AppMessageKey> = {
   blueprint: 'app.agentiko.publish.blurb.blueprint',
@@ -86,7 +81,7 @@ const KIND_BLURB: Record<PublishTargetRequest['kind'], AppMessageKey> = {
  */
 export const initiatorLine = (req: Pick<PublishTargetRequest, 'initiator' | 'kind'>): string | null =>
   (req.initiator === 'autopilot'
-    ? t('app.agentiko.publish.initiator', { noun: t(KIND_NOUN[req.kind]) })
+    ? t('app.agentiko.publish.initiator', { thing: draftNoun(draftKindPlugin(req.kind), 'this') })
     : null)
 
 type PendingResolve = (target: PublishTarget | null) => void
@@ -243,7 +238,7 @@ export const PublishTargetFormHost = () => {
         void form.validateFields().then((values) => close(values)).catch(() => { /* invalid — stay open */ })
       }}
       open={pending !== null}
-      title={t('app.agentiko.publish.title', { noun: t(pending ? KIND_NOUN[pending.req.kind] : 'app.agentiko.publish.noun.page') })}
+      title={t('app.agentiko.publish.title', { thing: draftNoun(draftKindPlugin(pending ? pending.req.kind : 'page'), 'this') })}
       // ABOVE THE PREVIEW DRAWER. This form is opened BY a publish the user started from
       // the preview, so the drawer is always up behind it. In antd 6 both surfaces default
       // to `token.zIndexPopupBase` (1000) and the drawer pins itself there explicitly, so a
@@ -280,7 +275,7 @@ export const PublishTargetFormHost = () => {
           </Form.Item>
           <Form.Item
             extra={pending?.req.requiredRepo
-              ? t('app.agentiko.publish.repo.named-for', { noun: t(KIND_NOUN[pending.req.kind]) })
+              ? t('app.agentiko.publish.repo.named-for', { thing: draftNoun(draftKindPlugin(pending.req.kind), 'this') })
               : undefined}
             label={t('app.agentiko.publish.repo.label')}
             name='repo'
