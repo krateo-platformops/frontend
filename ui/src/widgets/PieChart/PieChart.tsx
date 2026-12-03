@@ -4,7 +4,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useTranslation } from '../../i18n'
 import { getChartCatPalette } from '../../theme/chart-utils'
-import { getColorCode } from '../../theme/palette'
+import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './PieChart.module.css'
@@ -50,6 +50,10 @@ const legendFor = (position: LegendPosition, entries: number) => ({
  */
 const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
   const { t } = useTranslation()
+  // The chart's colours (the legend ink, the palette) are read from the theme when G2 draws, and
+  // G2 does not draw again on a theme toggle: keyed on the mode, the chart is drawn anew in the new one
+  // (in light, a legend drawn in dark kept white labels on the white card).
+  const mode = useDocumentThemeMode()
   // Measure the container width and render the Pie at an explicit size (no autoFit
   // race that scattered the donut on first paint — see useMeasuredWidth).
   const { ref, width } = useMeasuredWidth<HTMLDivElement>()
@@ -87,7 +91,7 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           data={widgetData.data}
           height={height}
           innerRadius={widgetData.innerRadius === null || widgetData.innerRadius === undefined ? undefined : widgetData.innerRadius / 100}
-          key={uid}
+          key={`${uid}-${mode}`}
           label={widgetData.label}
           legend={widgetData.legend === false ? false : legendFor(position, entries)}
           scale={scale}
