@@ -157,9 +157,11 @@ describe('disabled: no per-person store on this platform', () => {
   beforeEach(() => { store.available = false })
 
   it('is still there, disabled, with its reason as visible text under the label and the language in force as its value', async () => {
-    await setLocale('it')
     renderMenu()
+    // Opened by its English names (the test finds the menu by them), then the locale moves: the open
+    // menu re-renders in Italian.
     await openAccountMenu()
+    await act(async () => { await setLocale('it') })
     const title = languageTitle()
     expect(title.getAttribute('aria-disabled')).toBe('true')
     // The reason is text inside the item (read by a screen reader with the label), not a tooltip,

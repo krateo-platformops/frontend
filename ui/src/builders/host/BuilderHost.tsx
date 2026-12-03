@@ -50,7 +50,8 @@ import { startPagePublish, type InteractionSpan } from '../../otel/interactions'
 import { SplitDivider } from '../../pages/PageBuilder/SplitDivider'
 import { registryUnavailable } from '../builderRegistry'
 import type { Builder } from '../builderSpec'
-import { findDraftKindPlugin, type DraftKindNouns } from '../draftKinds'
+import { findDraftKindPlugin, type DraftKindNouns, type DraftKindPlugin } from '../draftKinds'
+import { draftNoun } from '../draftNoun'
 import { builderRefusals, resolvePlugin } from '../pluginRegistry'
 
 import BuilderGuide from './BuilderGuide'
@@ -75,6 +76,7 @@ interface Parts {
   kind: DraftKind
   workbench: WorkbenchPlugin
   nouns: DraftKindNouns
+  nounKeys: DraftKindPlugin['nounKeys']
   palette: SlotPlugin
   canvas: CanvasPlugin
   inspector: SlotPlugin
@@ -102,7 +104,7 @@ const resolveParts = (builder: Builder): { ok: true; parts: Parts } | { ok: fals
   }
   return {
     ok: true,
-    parts: { canvas: canvas.implementation, inspector: inspector.implementation, kind: workbench.kind, nouns: draftKind.nouns, palette: palette.implementation, workbench: workbench.plugin },
+    parts: { canvas: canvas.implementation, inspector: inspector.implementation, kind: workbench.kind, nounKeys: draftKind.nounKeys, nouns: draftKind.nouns, palette: palette.implementation, workbench: workbench.plugin },
   }
 }
 
@@ -125,7 +127,7 @@ const Refused = ({ label, problems }: { label: string; problems: string[] }) => 
 
 const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   const { spec } = builder
-  const { kind, nouns } = parts
+  const { kind, nounKeys, nouns } = parts
   const { frame } = parts.canvas
   const styles = FRAME_STYLES[frame]
   // `useContext`, not a throwing hook: a builder mounts bare in tests and degrades without config.
@@ -267,7 +269,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
     emitPublishRequest({ id, verb: publishVerb })
   }
 
-  const title = t('app.builder.host.title', { noun: capitalized(nouns.builder) })
+  const title = t('app.builder.host.title', { noun: draftNoun({ nounKeys }, 'builder') })
   const { summary } = parts.workbench
   // What the files pane shows — null when nothing of this Builder's is, and the empty state is.
   const shown = mode === 'parked' ? null : workbench.shown
@@ -401,9 +403,9 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   } else if (rendering) {
     blocker = t('app.builder.host.blocker-preview-running')
   } else if (problems) {
-    blocker = t('app.builder.host.blocker-problems', { count: problems, noun: nouns.short })
+    blocker = t('app.builder.host.blocker-problems', { count: problems, noun: draftNoun({ nounKeys }, 'a') })
   } else if (held.previewed !== true) {
-    blocker = t('app.builder.host.blocker-preview-needed', { noun: nouns.short })
+    blocker = t('app.builder.host.blocker-preview-needed', { noun: draftNoun({ nounKeys }, 'the') })
   }
   const { meta, name } = workbench.title
 
