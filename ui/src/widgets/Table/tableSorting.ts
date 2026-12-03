@@ -104,7 +104,7 @@ const conditionTypesLabel = (stringValue?: string): string | undefined => {
 /**
  * The RAW comparable value of a cell — always the dataSource value, never the
  * rendered node. A `tag` sorts by its label text (same sniffing as any other
- * value); `bar` by its percent; `span` by its offset; `conditions` by its condition types; a nested
+ * value); `bar` and `meter` by their percent; `span` by its offset; `conditions` by its condition types; a nested
  * `widget` cell has no comparable value.
  */
 export const getCellSortValue = (cell: TableCell | undefined): boolean | number | string | undefined => {
@@ -114,7 +114,8 @@ export const getCellSortValue = (cell: TableCell | undefined): boolean | number 
     case 'icon':
     case 'tag':
       return stringValue
-    case 'bar': {
+    case 'bar':
+    case 'meter': {
       if (!stringValue) { return undefined }
       const pct = Number(stringValue)
       return Number.isFinite(pct) ? pct : undefined

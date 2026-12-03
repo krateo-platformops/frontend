@@ -2210,6 +2210,7 @@ Table displays structured data with customizable columns and pagination
 | watch[].kind | yes | e.g. DemoClaim | string |
 | watch[].namespace | no | scope to a namespace; omit to match any | string |
 | watch[].name | no | a specific object; omit to match any object of this kind ("GVR-level") | string |
+| rowSelectedKey | no | optional: the valueKey of a cell that marks the row as SELECTED. A row whose cell at this key has `stringValue` "true" is drawn in the selected background and announced as selected (aria-selected on a plain row, aria-current on a row that navigates, which is a button); every other row is as before. The RESTAction decides which row, from the page's own filter (e.g. the ?projects= a row's click set), so the row stays marked as the page is shared or reloaded. The cell needs no column. Unset, no row is marked and the table is drawn exactly as without it. | string |
 
 
 [Examples](../src/examples/widgets/Table/Table.example.yaml)

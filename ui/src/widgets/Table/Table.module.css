@@ -276,3 +276,34 @@
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
 }
+
+/* `meter` cell — a quantity against its limit: the written reading above a plain thin progress bar. NOT the
+   `.railBar` gauge: no hatched remainder, no target tick, no glow. The track is the quiet line colour, the fill the
+   cell's colour (set inline, the neutral gray unless the author flags an exception). */
+.meter {
+  display: grid;
+  gap: var(--spacing-xxs);
+  min-width: 120px;
+}
+
+.meterLabel {
+  font-variant-numeric: tabular-nums;
+}
+
+.meter :global(.ant-progress) {
+  line-height: 1;
+  margin: 0;
+}
+
+.meter :global(.ant-progress-rail),
+.meter :global(.ant-progress-inner) {
+  background-color: var(--line-color);
+}
+
+/* A SELECTED row (`rowSelectedKey`): the selected background on every cell, over antd's own row and hover fills.
+   Chained to out-rank antd's `.ant-table-tbody > tr.ant-table-row:hover > td` (the module class sits on the same
+   node as antd's row class). Only a marked row carries the class, so no other table changes. */
+.selectedRow:global(.ant-table-row) > :global(.ant-table-cell),
+.selectedRow:global(.ant-table-row):hover > :global(.ant-table-cell) {
+  background: var(--krateo-color-background-selected);
+}
