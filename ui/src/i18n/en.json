@@ -1653,6 +1653,8 @@
   "app.widgets.alert.details": "Details",
   "app.widgets.card.live": "Live",
   "app.widgets.card.more-info": "More information",
+  "app.widgets.card.show-all": "Show all",
+  "app.widgets.card.show-less": "Show less",
   "app.widgets.chart.none": "No data to chart",
   "app.widgets.filters.apply": "Apply",
   "app.widgets.filters.reset": "Reset",
