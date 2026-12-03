@@ -4,7 +4,7 @@
  * Steps, Tabs, Switch, Checkbox, Radio, Progress, Pagination and the Menu's selected row all paint
  * from it, in light and dark, and Reset / no Theme leaves the default brand exactly as it was.
  */
-import { act, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { theme as antdTheme, Button, Checkbox, Pagination, Progress, Radio, Steps, Switch, Tabs } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -26,7 +26,11 @@ beforeAll(() => {
     writable: true,
   })
 })
-afterEach(() => {
+// No vitest globals, so Testing Library does not unmount by itself: an antd component left mounted
+// keeps React's scheduler (and its own timers) alive past the jsdom teardown.
+afterEach(async () => {
+  cleanup()
+  await act(async () => { await Promise.resolve() })
   document.documentElement.removeAttribute('style')
   document.documentElement.removeAttribute('data-theme')
   localStorage.clear()
