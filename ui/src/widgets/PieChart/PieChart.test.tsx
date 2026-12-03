@@ -111,7 +111,11 @@ describe('PieChart widget — follows the theme toggle', () => {
     expect((dark.legend as LegendShape).color?.itemLabelFill).toBe(getColorCode('text'))
 
     const drawn = pieProps.length
-    await act(async () => { document.documentElement.dataset.theme = 'light' })
+    // The mode is read through a MutationObserver on data-theme, which fires as a microtask: let it run inside act.
+    await act(async () => {
+      document.documentElement.dataset.theme = 'light'
+      await Promise.resolve()
+    })
     const light = pieProps[pieProps.length - 1]
 
     expect(pieProps.length, 'the toggle did not reach the chart').toBeGreaterThan(drawn)
