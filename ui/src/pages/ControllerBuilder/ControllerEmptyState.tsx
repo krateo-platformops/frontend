@@ -12,6 +12,7 @@ import { Link } from 'react-router'
 
 import { findBuilderOf } from '../../builders/builderRegistry'
 import { findDraftKindPlugin } from '../../builders/draftKinds'
+import { draftNoun, sentenceCase } from '../../builders/draftNoun'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { t, useTranslation } from '../../i18n'
@@ -31,10 +32,11 @@ export const ControllerEmptyState = ({ builder, held, onDiscard, onStart, parked
   const { t } = useTranslation()
   if (parked) {
     const owner = findBuilderOf(held)
-    const artifact = findDraftKindPlugin(held)?.nouns.artifact ?? t('app.controller.empty.another-builder')
+    const plugin = findDraftKindPlugin(held)
+    const artifact = plugin ? draftNoun(plugin, 'artifact') : t('app.controller.empty.another-builder')
     return (
       <WidgetEmpty
-        description={t('app.controller.empty.parked', { artifact: `${artifact.charAt(0).toUpperCase()}${artifact.slice(1)}`, builder, hasOwner: owner ? 'yes' : 'no', owner: owner?.label ?? '' })}
+        description={t('app.controller.empty.parked', { artifact: sentenceCase(artifact), builder, hasOwner: owner ? 'yes' : 'no', owner: owner?.label ?? '' })}
       >
         <Space wrap>
           {/* Client-side: the held draft lives in this tab's memory, and a full load would drop it. */}
