@@ -22,6 +22,7 @@ describe('draft-kind nouns in the catalog', () => {
       expect(draftNoun(plugin, 'a'), kind).toMatch(/^an? /)
       expect(draftNoun(plugin, 'the'), kind).toBe(`the ${plugin.nouns.short}`)
       expect(draftNoun(plugin, 'this'), kind).toMatch(/^this /)
+      expect(draftNoun(plugin, 'files-pane'), kind).toBe(`${sentenceCase(plugin.nouns.short)} files and Source`)
     }
   })
 

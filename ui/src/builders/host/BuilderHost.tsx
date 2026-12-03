@@ -50,7 +50,7 @@ import { startPagePublish, type InteractionSpan } from '../../otel/interactions'
 import { SplitDivider } from '../../pages/PageBuilder/SplitDivider'
 import { registryUnavailable } from '../builderRegistry'
 import type { Builder } from '../builderSpec'
-import { findDraftKindPlugin, type DraftKindNouns, type DraftKindPlugin } from '../draftKinds'
+import { findDraftKindPlugin, type DraftKindPlugin } from '../draftKinds'
 import { draftNoun } from '../draftNoun'
 import { builderRefusals, resolvePlugin } from '../pluginRegistry'
 
@@ -69,13 +69,10 @@ const NOTHING_HELD: DraftChangedDetail = { files: NOTHING, kind: null, problems:
  */
 const PERSON_PUBLISH_VERBS: readonly PublishRequestDetail['verb'][] = ['publishPage', 'publishBlueprint', 'publishRestDef']
 
-const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
-
 /** Everything the host resolved from a Builder before mounting it. */
 interface Parts {
   kind: DraftKind
   workbench: WorkbenchPlugin
-  nouns: DraftKindNouns
   nounKeys: DraftKindPlugin['nounKeys']
   palette: SlotPlugin
   canvas: CanvasPlugin
@@ -104,7 +101,7 @@ const resolveParts = (builder: Builder): { ok: true; parts: Parts } | { ok: fals
   }
   return {
     ok: true,
-    parts: { canvas: canvas.implementation, inspector: inspector.implementation, kind: workbench.kind, nounKeys: draftKind.nounKeys, nouns: draftKind.nouns, palette: palette.implementation, workbench: workbench.plugin },
+    parts: { canvas: canvas.implementation, inspector: inspector.implementation, kind: workbench.kind, nounKeys: draftKind.nounKeys, palette: palette.implementation, workbench: workbench.plugin },
   }
 }
 
@@ -127,7 +124,7 @@ const Refused = ({ label, problems }: { label: string; problems: string[] }) => 
 
 const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   const { spec } = builder
-  const { kind, nounKeys, nouns } = parts
+  const { kind, nounKeys } = parts
   const { frame } = parts.canvas
   const styles = FRAME_STYLES[frame]
   // `useContext`, not a throwing hook: a builder mounts bare in tests and degrades without config.
@@ -466,7 +463,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
             {/* The draft's files | Source. Editable in place; each accepted edit rides the file-edit
                 bus into the held draft, and turns Publish off until the next Preview. */}
             <section
-              aria-label={`${capitalized(nouns.short)} files and Source`}
+              aria-label={draftNoun({ nounKeys }, 'files-pane')}
               className={`${styles.pane} ${styles.filesPane}`}
               ref={(element) => { resultRef.current = element }}
             >
