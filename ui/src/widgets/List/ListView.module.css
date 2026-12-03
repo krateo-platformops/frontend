@@ -436,6 +436,17 @@
   gap: var(--spacing-xs);
 }
 
+/* A stat tile's title reads at a glance (portal review, Dashboard: "Open incidents" was hard to
+   read): body size, bold, in the text colour, not antd's 13px muted label. The number stays the
+   tile's strongest mark (31px); the caption below it stays muted. Only the Listy strip: the
+   Statistic widget keeps its eyebrow label (Statistic.module.css). Three classes, so it wins over
+   antd's own `.ant-statistic .ant-statistic-title`, injected after this sheet. */
+.statCard :global(.ant-statistic .ant-statistic-title) {
+  color: var(--text-color);
+  font-size: var(--krateo-text-body);
+  font-weight: var(--font-weight-bold);
+}
+
 .statCaption {
   display: block;
   font-size: var(--krateo-text-caption);
