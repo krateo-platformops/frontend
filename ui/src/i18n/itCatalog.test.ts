@@ -1,0 +1,90 @@
+import { IntlMessageFormat } from 'intl-messageformat'
+import { describe, expect, it } from 'vitest'
+
+import en from './en.json'
+import it_ from './it.json'
+import { resolveMessage } from './resolve'
+
+/**
+ * THE ITALIAN CATALOG IS A SAFE TRANSLATION OF THE ENGLISH ONE (issue #317, X2).
+ *
+ * `it.json` is PARTIAL on purpose: a key it lacks falls back to English (./resolve, step 2), so
+ * the catalog can grow in reviewed pieces. What it may never do is drift from English in the parts a
+ * translator must not touch. A message's STRUCTURE is its arguments (`{count}`), their kind (plain,
+ * plural, select), the branches of a plural or select, and the elements a rich message carries.
+ * Only the words between them are the translator's. A dropped or renamed argument shows on a
+ * screen as a missing value, or throws, so it is refused here rather than found there.
+ */
+
+type Ast = ReturnType<IntlMessageFormat['getAst']>
+
+/** Every argument in a message, as `name:kind[:branch,branch]`, sorted: the message's structure. */
+const structureOf = (message: string): string[] => {
+  const out: string[] = []
+  const walk = (nodes: Ast): void => {
+    for (const node of nodes) {
+      // IntlMessageFormat's AST: 0 literal, 1 argument, 2 number, 3 date, 4 time, 5 select, 6 plural, 7 pound, 8 tag.
+      const type = Number(node.type)
+      if (type === 0 || type === 7) { continue }
+      const { value } = node as { value: string }
+      if (type === 5 || type === 6) {
+        const { options } = node as unknown as { options: Record<string, { value: Ast }> }
+        out.push(`${value}:${type === 5 ? 'select' : 'plural'}:${Object.keys(options).sort().join(',')}`)
+        for (const option of Object.values(options)) { walk(option.value) }
+      } else if (type === 8) {
+        out.push(`<${value}>`)
+        walk((node as unknown as { children: Ast }).children)
+      } else {
+        out.push(`${value}:${type}`)
+      }
+    }
+  }
+  walk(new IntlMessageFormat(message, 'en').getAst())
+  return out.sort()
+}
+
+// Plural branches that only one language has (English: one/other; Italian may add many) are not drift,
+// so compare arguments and kinds, and branches only for select (whose keys are data, not grammar).
+const comparable = (message: string): string[] => structureOf(message).map((entry) => (entry.includes(':plural:') ? entry.replace(/:plural:.*/, ':plural') : entry))
+
+const italian = it_ as Record<string, string>
+const enCatalog = en as Record<string, string>
+
+describe('the Italian catalog', () => {
+  it('has only keys English has', () => {
+    expect(Object.keys(italian).filter((key) => !(key in enCatalog))).toEqual([])
+  })
+
+  it('translates something, and every entry is a non-empty string that parses as ICU', () => {
+    expect(Object.keys(italian).length).toBeGreaterThan(3)
+    for (const [key, value] of Object.entries(italian)) {
+      expect(typeof value, key).toBe('string')
+      expect(value.length, key).toBeGreaterThan(0)
+      expect(() => new IntlMessageFormat(value, 'it'), key).not.toThrow()
+    }
+  })
+
+  it('keeps every argument, its kind and its select branches exactly as English has them', () => {
+    const drift = Object.keys(italian)
+      .filter((key) => key in enCatalog)
+      .filter((key) => JSON.stringify(comparable(italian[key])) !== JSON.stringify(comparable(enCatalog[key])))
+      .map((key) => `${key}: en ${JSON.stringify(comparable(enCatalog[key]))} vs it ${JSON.stringify(comparable(italian[key]))}`)
+    expect(drift).toEqual([])
+  })
+
+  describe('partial: a key it lacks falls back to English', () => {
+    const missing = Object.keys(enCatalog).find((key) => !(key in italian))
+
+    it('shows the Italian text for a key it has', () => {
+      const translated = Object.keys(italian).find((key) => italian[key] !== enCatalog[key]) ?? ''
+      expect(resolveMessage(translated, { locale: 'it', params: {} })).toBe(italian[translated])
+      expect(translated).not.toBe('')
+    })
+
+    it('shows the English text for a key it lacks, while any key is still untranslated', () => {
+      // Once the catalog is complete there is nothing to fall back from, and this stops asserting.
+      if (missing === undefined) { return }
+      expect(resolveMessage(missing, { locale: 'it', params: {} })).toBe(resolveMessage(missing, { locale: 'en', params: {} }))
+    })
+  })
+})
