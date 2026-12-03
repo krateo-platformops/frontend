@@ -146,6 +146,9 @@
   },
   "overrides": {
     "@babel/plugin-transform-runtime": "^7.29.0",
-    "prismjs": "^1.30.0"
+    "prismjs": "^1.30.0",
+    "eslint-plugin-json-schema-validator": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
