@@ -73,3 +73,46 @@ spec:
     slotField: slot
     legend: false
     height: 220
+---
+# Tooltip rows and a value format (`tooltipFields`, `valueFormat`) beside a `lineY` reference line. The y value reads "2500 ms";
+# each point's own `interval` field is an extra row, named after its series. The reference line is an annotation in the object
+# form, `data: [{v: 2000}]` with `encode: {y: v}`; a bare number also works (`data: [2000]`): under `xTimeUnit` only what stands on
+# x becomes a moment, so the y axis stays a value axis.
+kind: LineChart
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-linechart-tooltip
+  namespace: krateo-system
+spec:
+  widgetData:
+    data:
+      - { t: 1795593600, v: 1500, series: Open a composition, interval: "between 1 s and 1.5 s · 31 calls" }
+      - { t: 1795595400, v: 2500, series: Open a composition, interval: "between 2 s and 2.5 s · 28 calls" }
+      - { t: 1795597200, v: 2500, series: Open a composition, interval: "between 2 s and 2.5 s · 30 calls" }
+      - { t: 1795599000, v: 1500, series: Open a composition, interval: "between 1 s and 1.5 s · 12 calls" }
+      - { t: 1795600800, v: 1500, series: Open a composition, interval: "between 1 s and 1.5 s · 4 calls", slot: partial }
+      - { t: 1795593600, v: 500, series: Submit a form, interval: "between 250 ms and 500 ms · 9 calls" }
+      - { t: 1795595400, v: 500, series: Submit a form, interval: "between 250 ms and 500 ms · 11 calls" }
+      - { t: 1795597200, v: 750, series: Submit a form, interval: "between 500 ms and 750 ms · 10 calls" }
+      - { t: 1795599000, v: 500, series: Submit a form, interval: "between 250 ms and 500 ms · 8 calls" }
+      - { t: 1795600800, v: 500, series: Submit a form, interval: "between 250 ms and 500 ms · 3 calls", slot: partial }
+    xField: t
+    yField: v
+    colorField: series
+    xTimeUnit: hour
+    slotField: slot
+    valueFormat: "{value} ms"
+    tooltipFields:
+      - { field: interval, label: p95 falls in }
+    annotations:
+      - type: lineY
+        data: [2000]
+        style: { stroke: "#7A748F", lineWidth: 1.25, lineDash: [5, 4] }
+        labels:
+          - { text: target 2 s, position: right, dy: -6, style: { fill: "#7A748F", fontSize: 11 } }
+    scale:
+      "y": { zero: true, domainMin: 0, domainMax: 3000, tickCount: 4 }
+    axis:
+      "y": { title: ms }
+    legend: true
+    height: 220

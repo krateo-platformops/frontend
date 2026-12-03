@@ -1378,6 +1378,12 @@ LineChart wraps the @ant-design/charts Line component (AntV G2). It mirrors that
 | title | no | chart title (G2 `title`) | string |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | height | no | fixed height in px (G2 `height`); omit to autofit | integer |
+| valueFormat | no | how the y value reads in the tooltip: a template in which `{value}` is the number, e.g. `{value} ms` or `{value} %`. Absent, the bare number. | string |
+| tooltipFields | no | extra rows on the tooltip of a point, each read from a field of that point's own row (a RESTAction can send a sentence per point, e.g. the interval a p95 falls in and how many calls it is of). A point whose field is absent or null shows no such row, and a slot with no data (`slotField` missing) shows none at all. With several series (`colorField`) each row is named after its series. | array |
+| tooltipFields[].field | yes | the row field to show | string |
+| tooltipFields[].label | no | the row's name in the tooltip, e.g. `Interval`; absent, the row carries only the series name (or nothing) and the value | string |
+| tooltipFields[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| tooltipFields[].format | no | a template in which `{value}` is the field's value, e.g. `{value} calls`. Absent, the value as it is. | string |
 | annotations | no | G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate | array |
 | point | no | render a default circle marker at each data point (G2 composed `point` mark). Improves legibility of sparse series. | boolean |
 | scale | no | G2 per-channel scale config (G2 `scale`), e.g. {"y":{"zero":true,"nice":true,"domainMin":0,"domainMax":3,"tickCount":4}}. domainMax is the top of the axis as written: a value above it is drawn past the top of the plot, so set it from the data (at or above the largest value), e.g. in the widgetDataTemplate. | object |
