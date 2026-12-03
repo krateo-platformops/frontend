@@ -4,6 +4,7 @@ import type { Rule } from 'antd/es/form'
 import type { JSONSchema4 } from 'json-schema'
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
+import { t } from '../../i18n'
 import type { AllowlistedPost } from '../../transport/allowlistedPost'
 
 import type { FieldPath } from './fieldDependencies'
@@ -70,7 +71,8 @@ export interface CheckAnswer {
   message: string
 }
 
-export const DEFAULT_CHECK_ANSWER: CheckAnswer = { message: "We couldn't check this right now.", validateStatus: 'warning' }
+/** Read when needed, not at import: the locale can change after this module loads. */
+export const defaultCheckAnswer = (): CheckAnswer => ({ message: t('app.widgets.form.check-failed'), validateStatus: 'warning' })
 
 /** What the Form hands its checked fields: the transport's post, the page's extras, and where a result goes. */
 export interface FieldCheckEnv {
@@ -107,7 +109,7 @@ export const mapCheckOutcome = (spec: FieldCheckSpec, outcome: PostOutcome, valu
     return undefined
   }
   const entry = firstMatch(spec.answers, outcome) ?? spec.otherwise
-  if (!entry) { return { answer: DEFAULT_CHECK_ANSWER } }
+  if (!entry) { return { answer: defaultCheckAnswer() } }
   const answered = outcome.kind === 'answer' ? outcome : undefined
   if (entry.result) { return { result: resolveResult(entry.result, { body: answered?.body, retryAfter: answered?.retryAfter, value }) } }
   return { answer: { message: answerMessage(entry, outcome, value), validateStatus: entry.validateStatus ?? 'warning' } }

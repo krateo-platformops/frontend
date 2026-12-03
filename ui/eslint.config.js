@@ -6,7 +6,7 @@ import { baseConfig } from './eslint/base.js'
 import { overrides } from './eslint/overrides.js'
 import { reactConfig } from './eslint/react.js'
 import { typescriptConfigs } from './eslint/typescript.js'
-import { uiTextConfig } from './eslint/uiText.js'
+import { uiTextConfig, uiTextToastConfig } from './eslint/uiText.js'
 
 const ignoredPaths = [
   '.yarn/**/*',
@@ -34,5 +34,6 @@ export default tsEslint.config(
   ...typescriptConfigs,
   reactConfig,
   uiTextConfig,
+  uiTextToastConfig,
   ...overrides,
 )

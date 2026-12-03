@@ -8,6 +8,7 @@ import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
 import { useAgentikoLicensed } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
+import { t } from '../../i18n'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -30,8 +31,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const onClick = async () => {
     if (!action) {
       notification.error({
-        description: `The widget definition does not include an action (ID: ${clickActionId})`,
-        message: 'Error while executing the action',
+        description: t('app.widgets.form.no-action', { id: clickActionId }),
+        message: t('app.common.actions.error-title'),
         placement: 'bottomLeft',
       })
 

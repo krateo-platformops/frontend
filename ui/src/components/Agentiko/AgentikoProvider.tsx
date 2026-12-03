@@ -19,7 +19,7 @@ import { randomId } from '../../utils/utils'
 
 import { agentOfA2aBase } from './a2aEndpoint'
 import type { PortalTour } from './actionBridge'
-import { isComposeVerb, isRefusedChip, parseAgentikoDirectives, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
+import { isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
 import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
@@ -365,7 +365,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
           if (held && compiled.claim && chip && !chip.failure) { void draftAutosave.markPublished(held, compiled.claim, deepLink) }
           if (deepLink) {
             // Option A: the branch is pushed; the human opens the PR/MR in their own SCM.
-            chips.push({ label: 'Open change request', readOnly: true, url: deepLink, verb: 'openChangeRequest' })
+            chips.push(openChangeRequestChip(deepLink))
           }
           // Claim publish: surface each rendered LocalResource's status (a publish to a missing repo
           // fails every file — git-provider clones, it never creates the repo).
