@@ -22,28 +22,56 @@ const widget = (kind: string, name: string, widgetData: Record<string, unknown>,
   status: { resourcesRefs: { items: refs }, widgetData },
 })
 
-/* eslint-disable sort-keys/sort-keys-fix -- the property order is the field order */
-const properties: Record<string, unknown> = Object.fromEntries([
-  ...['fullName', 'email', 'company', 'role', 'phone', 'country', 'team'].map((key) => [key, { title: key, type: 'string' }]),
-  ['useCase', { title: 'What would you like to use it for?', type: 'string' }],
-  ['consent', { title: 'I agree to the processing of my details', type: 'boolean' }],
-  ['newsletter', { title: 'Send me occasional news', type: 'boolean' }],
-])
-/* eslint-enable sort-keys/sort-keys-fix */
+/* The public-pages chart's request-access page (portal helm/public-pages): a vertical Flex of a
+   Card holding the Form, and a Markdown sign-in line. The Form is the chart's, with a shorter
+   country list. */
+const COUNTRIES = [['IT', 'Italy'], ['FR', 'France'], ['DE', 'Germany'], ['ES', 'Spain'], ['US', 'United States']]
+const ref = (id: string, resource: string, name: string) => ({
+  allowed: true,
+  id,
+  path: `/call?resource=${resource}&apiVersion=widgets.templates.krateo.io/v1beta1&name=${name}&namespace=krateo-public`,
+  payload: {},
+  verb: 'GET',
+})
+const stringSchema = JSON.stringify({
+  properties: {
+    firstName: { title: 'First name', type: 'string' },
+    lastName: { title: 'Last name', type: 'string' },
+    email: { title: 'Email', type: 'string' },
+    company: { title: 'Company', type: 'string' },
+    country: { enum: COUNTRIES.map(([code]) => code), oneOf: COUNTRIES.map(([code, title]) => ({ const: code, title })), title: 'Country', type: 'string' },
+    phone: { title: 'Phone', type: 'string' },
+    useCase: { title: 'What would you like to use it for?', type: 'string' },
+    consentProcessing: { title: 'I agree that Example S.r.l. processes the details in this form to review my request for access, to create my account if it is approved, and to contact me about it. See the privacy policy.', type: 'boolean' },
+    consentNewsletter: { title: 'Send me occasional product news.', type: 'boolean' },
+  },
+  required: ['firstName', 'lastName', 'email', 'company', 'country', 'useCase', 'consentProcessing'],
+  type: 'object',
+})
 
 const fixtures: Record<string, unknown> = {
   'request-access': widget('Form', 'request-access', {
-    checkboxes: [{ name: 'consent', requiredMessage: 'Please agree to continue.' }, { name: 'newsletter' }],
-    schema: { properties, required: ['fullName', 'email', 'consent'], type: 'object' },
-    submitPost: { path: '/public-api/request-access', responses: [{ status: 200, result: { title: 'Thanks' } }] },
+    buttonConfig: { primary: { block: true, label: 'Request access', size: 'large' }, secondary: { hidden: true } },
+    checkboxes: [
+      { link: { href: 'https://example.com/privacy', text: 'privacy policy' }, name: 'consentProcessing', requiredMessage: 'Please agree to the processing of your details; we can’t review a request without it.' },
+      { hideOptionalMark: true, name: 'consentNewsletter' },
+    ],
+    fieldHelp: [{ name: 'phone', text: 'Start with + and your country code. Spaces are fine.' }],
+    layout: 'vertical',
+    requiredMark: 'optional',
+    size: 'large',
+    stringSchema,
+    submitPost: { path: '/public-api/request-access', responses: [{ result: { status: 'info', title: 'Check your inbox' }, when: { status: [202] } }] },
+    textareas: [{ name: 'useCase', rows: 3 }],
+    title: 'Request access',
+    validationMessages: [{ name: 'firstName', requiredMessage: 'Enter your first name.' }],
   }),
-  'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['forms'], items: [{ resourceRefId: 'form' }] }, [{
-    allowed: true,
-    id: 'form',
-    path: '/call?resource=forms&apiVersion=widgets.templates.krateo.io/v1beta1&name=request-access&namespace=krateo-public',
-    payload: {},
-    verb: 'GET',
-  }]),
+  'request-access-card': widget('Card', 'request-access-card', { allowedResources: ['forms'], items: [{ resourceRefId: 'request-access' }], variant: 'outlined' }, [ref('request-access', 'forms', 'request-access')]),
+  'request-access-sign-in': widget('Markdown', 'request-access-sign-in', { markdown: 'Already have an account? [Sign in](/login)' }),
+  'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards', 'markdowns'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }, { resourceRefId: 'request-access-sign-in' }], vertical: true }, [
+    ref('request-access-card', 'cards', 'request-access-card'),
+    ref('request-access-sign-in', 'markdowns', 'request-access-sign-in'),
+  ]),
 }
 
 const open = async (page: Page) => {
@@ -60,12 +88,16 @@ const open = async (page: Page) => {
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/public/request-access')
-  await expect(page.getByLabel('fullName')).toBeVisible()
+  await expect(page.getByLabel('First name')).toBeVisible()
 }
 
-const inView = (page: Page, locator: ReturnType<Page['locator']>) => locator.evaluate((element) => {
+/** Whether a person can SEE and reach the element: inside the screen and not under anything else
+ *  (the form's action bar is sticky, and covers whatever sits behind it). */
+const inView = (_page: Page, locator: ReturnType<Page['locator']>) => locator.evaluate((element) => {
   const box = element.getBoundingClientRect()
-  return box.top >= 0 && box.bottom <= window.innerHeight
+  if (box.top < 0 || box.bottom > window.innerHeight) { return false }
+  const hit = document.elementFromPoint(box.left + Math.min(box.width / 2, 40), box.top + box.height / 2)
+  return !!hit && element.contains(hit)
 })
 
 for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 }], ['phone 390x700', { height: 700, width: 390 }]] as const) {
@@ -74,25 +106,48 @@ for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 
 
     test('the wheel over the form reaches the consent checkbox', async ({ page }) => {
       await open(page)
-      const consent = page.getByRole('checkbox', { name: /I agree to the processing/ })
-      await page.getByLabel('fullName').hover()
+      const consent = page.locator('label').filter({ hasText: /I agree that Example/ })
+      await page.getByLabel('First name').hover()
       for (let step = 0; step < 15 && !(await inView(page, consent)); step += 1) { await page.mouse.wheel(0, 300) }
       expect(await inView(page, consent)).toBe(true)
-      await consent.check()
-      await expect(consent).toBeChecked()
+      await consent.click()
+      await expect(page.getByRole('checkbox', { name: /I agree that Example/ })).toBeChecked()
     })
 
     test('a refused submit scrolls the first invalid field into view with its error', async ({ page }) => {
       await open(page)
-      // Fill the first required fields apart from `email`, so the first invalid field is below nothing yet in view only if scrolled to
-      await page.getByLabel('fullName').fill('Ada')
-      await page.getByLabel('email').fill('')
-      const submit = page.getByRole('button', { name: /submit/i })
-      await submit.scrollIntoViewIfNeeded()
+      // Everything required is filled except the consent, the LAST field: the one that is invalid
+      // is below the fold, and a submit that does not bring it into view looks like nothing happened.
+      await page.getByLabel('First name').fill('Ada')
+      await page.getByLabel('Last name').fill('Lovelace')
+      await page.getByLabel('Email').fill('ada@example.com')
+      await page.getByLabel('Company').fill('Analytical')
+      await page.getByLabel('Country').click()
+      await page.getByTitle('Italy').click()
+      await page.getByLabel(/What would you like/).fill('Try it')
+      const submit = page.getByRole('button', { name: 'Request access' })
       await submit.click()
-      const error = page.locator('.ant-form-item-explain-error').first()
+      const error = page.getByText(/Please agree to the processing/)
       await expect(error).toBeVisible()
-      expect(await inView(page, error)).toBe(true)
+      await expect.poll(() => inView(page, error)).toBe(true)
     })
   })
 }
+
+test('storage the browser denies does not break the public page', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => { errors.push(error.message) })
+  await page.addInitScript(() => {
+    const deny = () => { throw new DOMException('Access to storage is not allowed from this context.', 'SecurityError') }
+    Object.defineProperty(window, 'localStorage', { get: deny })
+    Object.defineProperty(window, 'sessionStorage', { get: deny })
+  })
+  await open(page)
+  expect(errors).toEqual([])
+})
+
+test('no schema key is drawn beside a title on a public page', async ({ page }) => {
+  await open(page)
+  await expect(page.getByText('What would you like to use it for?')).toHaveCount(1)
+  await expect(page.getByText('useCase', { exact: true })).toHaveCount(0)
+})

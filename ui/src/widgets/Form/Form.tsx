@@ -713,9 +713,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           // bubble before the form's rules run: the rules, under the fields, are the one report.
           {...(anyInputType(fieldInputs) ? { noValidate: true } : {})}
           requiredMark={antdRequiredMark(presentation.requiredMark, !!jsonSchema?.properties)}
-          // The first invalid field comes into view, with its message: below the fold otherwise, and a
-          // refused submit would look like nothing happened.
-          scrollToFirstError={{ block: 'center' }}
+          // The first invalid field is brought to the middle of the screen, with its message: a
+          // refused submit would otherwise look like nothing happened. `always`, not antd's
+          // `if-needed`: the action bar is sticky and covers the bottom of the screen, and a field
+          // under it counts as "in view" for `if-needed`, so it would stay hidden.
+          scrollToFirstError={{ block: 'center', scrollMode: 'always' }}
           size={size}
         >
           {jsonSchema?.properties
