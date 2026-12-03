@@ -628,7 +628,7 @@ export const usePageWorkbench = (host: HostDraft) => {
           onCancel={() => setStarting(false)}
           onStart={(result) => {
             setStarting(false)
-            emitDraftStart({ title: 'Page draft', widgets: result.widgets })
+            emitDraftStart({ title: t('app.page.start.default-title'), widgets: result.widgets })
           }}
           open={starting}
         />

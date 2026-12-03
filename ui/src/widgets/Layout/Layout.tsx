@@ -7,7 +7,7 @@ import FailedPart from '../../components/RefChild/FailedPart'
 import { HeaderContextEndpointProvider, ShellSlotsProvider, useShellSlots } from '../../components/Shell/ShellSlots'
 import type { ShellSlots } from '../../components/Shell/ShellSlots'
 import WidgetRenderer from '../../components/WidgetRenderer'
-import { useTranslation } from '../../i18n'
+import { t as translate, useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 
@@ -45,7 +45,7 @@ const slot = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs, f
   // snowplow reported the region's widget as failed (>= 1.12.75): say so where it would be, instead
   // of an empty region. The sider reads as the navigation (approved mockup, section 2).
   const failure = failedRefs?.[resourceRefId]
-  return failure ? <FailedPart failure={failure} title={failureNotice === 'navigation' ? 'Navigation unavailable' : undefined} /> : null
+  return failure ? <FailedPart failure={failure} title={failureNotice === 'navigation' ? translate('app.shell.navigation-notice.dependency') : undefined} /> : null
 }
 
 /**
