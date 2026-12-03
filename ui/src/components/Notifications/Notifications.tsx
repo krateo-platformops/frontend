@@ -5,9 +5,11 @@ import { memo, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { t, useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
 import { getAccessToken } from '../../utils/getAccessToken'
 import { carryScopeParams } from '../../utils/navigation'
+import { resourceDetailUrl } from '../../utils/resourceUrl'
 import type { SSEK8sEvent } from '../../utils/types'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
 import HeaderIconButton from '../HeaderIconButton'
@@ -24,10 +26,10 @@ const VISIBLE_LIMIT = 50
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) { return '' }
   const diff = Date.now() - new Date(ts).getTime()
-  if (diff < 60_000) { return 'just now' }
-  if (diff < 3_600_000) { return `${Math.floor(diff / 60_000)}m ago` }
-  if (diff < 86_400_000) { return `${Math.floor(diff / 3_600_000)}h ago` }
-  return `${Math.floor(diff / 86_400_000)}d ago`
+  if (diff < 60_000) { return t('app.common.time.just-now') }
+  if (diff < 3_600_000) { return t('app.common.time.minutes-ago', { count: Math.floor(diff / 60_000) }) }
+  if (diff < 86_400_000) { return t('app.common.time.hours-ago', { count: Math.floor(diff / 3_600_000) }) }
+  return t('app.common.time.days-ago', { count: Math.floor(diff / 86_400_000) })
 }
 
 interface DedupedEvent {
@@ -107,21 +109,13 @@ export async function resolvePlural(baseUrl: string, apiVersion: string, kind: s
 function toResourceUrl(event: SSEK8sEvent, plural: string): string | null {
   const obj = event.involvedObject
   if (!obj.kind || !obj.name) { return null }
-  const ns = obj.namespace || 'cluster'
-  const apiVer = obj.apiVersion ?? 'v1'
-  let group = ''
-  let version = apiVer
-  if (apiVer.includes('/')) {
-    const idx = apiVer.indexOf('/')
-    group = apiVer.slice(0, idx)
-    version = apiVer.slice(idx + 1)
-  }
-  return `/resources/${ns}/${group}/${version}/${plural}/${obj.name}`
+  return resourceDetailUrl(obj.apiVersion ?? 'v1', plural, obj.name, obj.namespace)
 }
 
 // Memoized so a single new SSE event (which prepends one item to the list) re-renders only the
 // new row, not all ~50 existing rows — keeps the live-updating drawer cheap on a busy cluster.
 const EventItem = memo(function EventItem({ deduped, onNavigate }: { deduped: DedupedEvent; onNavigate: (url: string) => void }) {
+  const { t } = useTranslation()
   const { count, event } = deduped
   const ts = event.lastTimestamp ?? event.firstTimestamp ?? event.eventTime
   const isWarning = event.type === 'Warning'
@@ -204,10 +198,10 @@ const EventItem = memo(function EventItem({ deduped, onNavigate }: { deduped: De
             </Tooltip>
             <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-xsm)', marginTop: 'var(--spacing-xxs)', minWidth: 0 }}>
               <Tag color={isWarning ? 'warning' : 'default'} style={{ flexShrink: 0, margin: 0 }}>
-                {event.type ?? 'Unknown'}
+                {event.type ?? t('app.shell.notifications.type-unknown')}
               </Tag>
               {count > 1 && (
-                <Tag style={{ flexShrink: 0, margin: 0 }}>×{count}</Tag>
+                <Tag style={{ flexShrink: 0, margin: 0 }}>{t('app.shell.notifications.repeat-count', { count })}</Tag>
               )}
               {objRef && (
                 <Text style={{ flexShrink: 1, fontSize: 'var(--krateo-text-label-sm)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} type='secondary'>
@@ -230,6 +224,7 @@ const EventItem = memo(function EventItem({ deduped, onNavigate }: { deduped: De
  * ShellRoute level (see Shell), so it never remounts and cannot flap shut.
  */
 export const NotificationsBell = () => {
+  const { t } = useTranslation()
   const { notifications, setOpen } = useNotifications()
   const hasWarning = (notifications ?? []).some(ev => ev.type === 'Warning')
 
@@ -237,7 +232,7 @@ export const NotificationsBell = () => {
   // The Badge wrapper below stays here — the dot is this component's state, not header chrome.
   const bellButton = (
     <HeaderIconButton
-      ariaLabel='Notifications'
+      ariaLabel={t('app.shell.notifications.title')}
       icon={['fas', 'bell'] as IconProp}
       onClick={() => { setOpen(true) }}
     />
@@ -258,6 +253,7 @@ export const NotificationsBell = () => {
  * widget's remounts never tear it down. Reads open-state + data from the shared context.
  */
 export const NotificationsDrawer = () => {
+  const { t } = useTranslation()
   const { isLoading, notifications, open, scope, setOpen } = useNotifications()
   const navigate = useNavigate()
 
@@ -290,8 +286,8 @@ export const NotificationsDrawer = () => {
       // older proxy does not scope at all, and saying "you may see no events" to everyone on one
       // would be the worse error.
       return scope.kind === 'none'
-        ? <Empty description='No events are in scope for you' image={Empty.PRESENTED_IMAGE_SIMPLE} />
-        : <Empty description='No events' image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ? <Empty description={t('app.shell.notifications.empty-out-of-scope')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        : <Empty description={t('app.shell.notifications.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
     }
     return (
       <>
@@ -310,7 +306,7 @@ export const NotificationsDrawer = () => {
         />
         {deduped.length > VISIBLE_LIMIT && (
           <Text style={{ display: 'block', fontSize: 'var(--krateo-text-caption)', padding: 'var(--spacing-smd) 0', textAlign: 'center' }} type='secondary'>
-            Showing the {VISIBLE_LIMIT} most recent of {deduped.length} events
+            {t('app.shell.notifications.showing-recent', { limit: VISIBLE_LIMIT, total: deduped.length })}
           </Text>
         )}
       </>
@@ -329,7 +325,7 @@ export const NotificationsDrawer = () => {
       // header padding stays scoped to THIS drawer (kept until a live diff confirms the tier alone
       // reproduces the height).
       styles={{ header: { paddingBottom: 'var(--spacing-md)', paddingTop: 'var(--spacing-md)' } }}
-      title={<DrawerHeader emphasis='prominent' icon={['fas', 'bell'] as IconProp} title='Notifications' />}
+      title={<DrawerHeader emphasis='prominent' icon={['fas', 'bell'] as IconProp} title={t('app.shell.notifications.title')} />}
       width={550}
       // C23: above the working surfaces on purpose — clicking the bell must always produce a
       // drawer you can see, whatever else is open. Previously tied with the widget drawer at

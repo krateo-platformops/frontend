@@ -24,6 +24,10 @@ export interface Switch {
        */
       label?: string
       /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
        * initial checked state — antd Form.Item `initialValue`
        */
       defaultChecked?: boolean
@@ -40,9 +44,17 @@ export interface Switch {
        */
       checkedChildren?: string
       /**
+       * the i18n message key for `checkedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `checkedChildren` is shown, so keep writing it.
+       */
+      checkedChildrenKey?: string
+      /**
        * antd Switch `unCheckedChildren` (off-state label)
        */
       unCheckedChildren?: string
+      /**
+       * the i18n message key for `unCheckedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `unCheckedChildren` is shown, so keep writing it.
+       */
+      unCheckedChildrenKey?: string
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

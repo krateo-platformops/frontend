@@ -2,8 +2,8 @@
  * Running a Table export and handing the browser the file (snowplow#980, 1.12.62).
  *
  * Separate from `tableExport.ts` on purpose: that module is pure and says WHAT to ask for, this one
- * performs the request. It follows the widget fetch's own conventions — same base URL, the caller's
- * bearer token, and a 401 raising the in-place session-resume modal rather than failing the
+ * performs the request. It follows the widget fetch's own conventions — same base URL, the widget
+ * transport's credential (the bearer signed in, none on a public page), and a 401 raising the in-place session-resume modal rather than failing the
  * download, because an export is exactly the sort of thing a person starts after leaving a tab open.
  *
  * THE THREE FORMATS FAIL DIFFERENTLY at the 50,000-row bound, and that is the whole reason this is
@@ -15,7 +15,9 @@
  * Reporting either as a plain success would hand someone a silently incomplete export, which is the
  * failure this whole feature is meant to avoid.
  */
-import { getAccessToken } from '../../utils/getAccessToken'
+import { t } from '../../i18n'
+import { anonymousFetch } from '../../public/anonymousTransport'
+import type { TransportFetch } from '../../transport/widgetTransport'
 
 import type { ExportFormat } from './tableExport'
 
@@ -31,8 +33,12 @@ export type ExportOutcome =
   | { ok: false; sessionExpired: true; message: string }
 
 export interface ExportTransport {
-  /** Injected so the outcome logic is testable without a network or a DOM. */
-  fetch?: typeof fetch
+  /**
+   * The widget transport's `read`, which owns the credential (transport/widgetTransport.ts): this
+   * module never adds one. Defaults to anonymous, so a caller that passes none sends no credential.
+   * Injected in tests too, so the outcome logic runs without a network or a DOM.
+   */
+  fetch?: TransportFetch
   /** Called on a 401, mirroring the widget query's own handling. */
   onSessionExpired?: () => void
   /** Hands the file to the browser. Replaced in tests. */
@@ -66,10 +72,11 @@ const messageOf = async (response: Response): Promise<string> => {
 /**
  * Fetch an export and deliver it, returning what the caller must tell the person.
  *
- * `url` is the full widget URL with the export query already on it (`buildExportRequest`).
+ * `url` is the full snowplow `/export` URL — the widget's `/call` query with the export query
+ * (`buildExportRequest`) after it — as `exportRequestFor` builds it (hooks/useWidgetQuery.ts).
  */
 export const runExport = async (url: string, extras: string | null, format: ExportFormat, filename: string, transport: ExportTransport = {}): Promise<ExportOutcome> => {
-  const doFetch = transport.fetch ?? fetch
+  const doFetch = transport.fetch ?? anonymousFetch
   const deliver = transport.deliver ?? deliverDefault
 
   // POST, with `extras` in the body — snowplow's POST /export, the same envelope and decoder as
@@ -84,23 +91,23 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   try {
     body = JSON.stringify({ extras: extras === null ? {} : (JSON.parse(extras) as unknown) })
   } catch {
-    return { message: 'this widget\'s filters could not be encoded for the export', ok: false }
+    return { message: t('app.widgets.table.export-filters-unencodable'), ok: false }
   }
 
   let response: Response
   try {
     response = await doFetch(url, {
       body,
-      headers: { Authorization: `Bearer ${getAccessToken()}`, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       method: 'POST',
     })
   } catch (error) {
-    return { message: (error as Error).message || 'the export could not be requested', ok: false }
+    return { message: (error as Error).message || t('app.widgets.table.export-not-requested'), ok: false }
   }
 
   if (response.status === 401) {
     transport.onSessionExpired?.()
-    return { message: 'your session expired before the export finished', ok: false, sessionExpired: true }
+    return { message: t('app.widgets.table.export-session-expired'), ok: false, sessionExpired: true }
   }
   // pdf at the row bound. Named explicitly because it is the ONE case where the request was
   // well-formed, the data was there, and there is still no file to hand over.
@@ -114,7 +121,7 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   // generic failure would read as "the export is broken" rather than "this request is too long to
   // send", which points at nothing the person can act on.
   if (response.status === 431) {
-    return { message: 'this table has too many columns to export in one request — the URL exceeds what the gateway accepts. Exporting a narrower set of columns will work', ok: false }
+    return { message: t('app.widgets.table.export-too-wide'), ok: false }
   }
   if (!response.ok) {
     return { message: await messageOf(response), ok: false }
@@ -124,7 +131,7 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   const blob = await response.blob()
   // A zero-byte 200 would otherwise download as an empty file and read as a successful export.
   if (blob.size === 0) {
-    return { message: 'the export came back empty', ok: false }
+    return { message: t('app.widgets.table.export-empty'), ok: false }
   }
   deliver(blob, filename)
   return { ok: true, truncated }

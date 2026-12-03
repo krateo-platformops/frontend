@@ -1,8 +1,16 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import type { ResourcesRefs } from '../../types/Widget'
 
-import { buildNavModel, resolveContentEndpoint } from './navModel'
+import type { Menu } from './Menu.type'
+import { buildNavModel, type InlineNavItem, resolveContentEndpoint } from './navModel'
+
+/**
+ * Every field the nav model reads off an item is one the Menu's schema declares. The CRD refuses any other
+ * (additionalProperties: false), and snowplow then refuses the WHOLE Menu: no sidebar and no routes.
+ * `linkOnly` was read here and emitted by the portal's sidebar-nav for a month without being declared.
+ */
+type Undeclared = Exclude<keyof InlineNavItem, keyof NonNullable<Menu['spec']['widgetData']['items']>[number]>
 
 const resourcesRefs: ResourcesRefs = {
   items: [
@@ -12,6 +20,10 @@ const resourcesRefs: ResourcesRefs = {
 }
 
 describe('Menu navModel', () => {
+  it('reads no item field the Menu schema does not declare', () => {
+    expectTypeOf<Undeclared>().toEqualTypeOf<never>()
+  })
+
   it('builds entries + routes from inline items, sorted by order, resolving content endpoints', () => {
     const items = [
       { icon: 'fa-gear', label: 'Settings', order: 20, path: '/settings', resourceRefId: 'settings-page' },
@@ -112,6 +124,46 @@ describe('Menu navModel', () => {
     spy.mockRestore()
   })
 
+  describe('a ref snowplow could not check (frontend#533): shown, never read as denied or allowed', () => {
+    const items = ['a', 'b', 'c'].map((id, order) => ({ label: id, order, path: `/${id}`, resourceRefId: id }))
+    const allowedRef = (id: string) => ({ allowed: true, id, path: `/call?name=${id}`, payload: {}, verb: 'GET' as const })
+    const failure = { code: 424, message: 'The type flexes (widgets.templates.krateo.io/v1beta1) is not installed on this cluster.' }
+    const build = (allowed: string[], denied: string[], failed: string[]) =>
+      buildNavModel(items, { items: allowed.map(allowedRef) }, 'ns', denied, Object.fromEntries(failed.map((id) => [id, failure])))
+
+    it('beside an answer: the failed entry stays, with its failure; the denied one stays hidden', () => {
+      const { entries, unchecked } = build(['a'], ['c'], ['b'])
+      expect(entries.map(({ failure: why, label }) => [label, why])).toEqual([['a', undefined], ['b', failure]])
+      expect(unchecked).toBeUndefined()
+    })
+
+    it('beside denials only: a denial is a judgement, so only the failed entry shows, marked', () => {
+      const { entries, unchecked } = build([], ['b', 'c'], ['a'])
+      expect(entries.map(({ failure: why, label }) => [label, why])).toEqual([['a', failure]])
+      expect(unchecked).toBeUndefined()
+    })
+
+    it('all failed: every entry plain, and one notice carries the failures', () => {
+      const { entries, unchecked } = build([], [], ['a', 'b', 'c'])
+      expect(entries.map(({ failure: why, label }) => [label, why])).toEqual([['a', undefined], ['b', undefined], ['c', undefined]])
+      expect(unchecked).toEqual([failure, failure, failure])
+    })
+
+    it('no refs at all (frontend#295): every entry, and the notice, with no failure to name', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      expect(build([], [], []).unchecked).toEqual([])
+    })
+
+    it('a nav whose entries carry no ref has nothing to check: no notice', () => {
+      expect(buildNavModel([{ label: 'Marketplace', path: '/marketplace' }], { items: [] }).unchecked).toBeUndefined()
+    })
+
+    it('opens its page at the address the item spells, since a failed ref carries no path', () => {
+      const { routes } = buildNavModel([{ label: 'Reviews', namespace: 'krateo-reviews', page: 'reviews', path: '/reviews', resourceRefId: 'page-reviews' }], { items: [] }, 'krateo-system', ['x'], { 'page-reviews': failure })
+      expect(routes[0].endpoint).toBe('/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=page-reviews&namespace=krateo-reviews')
+    })
+  })
+
   it('still HIDES a denied entry when some refs resolved — a partial deny is a real judgement', () => {
     // The guard must not weaken the case the gate exists for. Here evaluation plainly happened:
     // one ref survived, one was denied. The denied one stays hidden.
@@ -191,5 +243,57 @@ describe('resolveContentEndpoint — a page that lives in another namespace', ()
     // Either way `flexes` is a namespaced GVR, the scope mapper says namespaced, and /call
     // fails closed with a 400 — so this item still 404s/400s as the comment above intends.
     expect(endpoint).not.toContain('namespace=')
+  })
+
+  // LINK-ONLY ENTRIES. The point of these is the PAIR: a link-only item and the templated root
+  // that owns the page have to coexist, and the bug they prevent only appears when both are
+  // present. Testing the flag alone would prove the filter was typed correctly and nothing else.
+
+  it('link-only: contributes a sidebar entry and NO route', () => {
+    const { entries, routes } = buildNavModel(
+      [{ label: 'Service desk', linkOnly: true, path: '/service-desk/tenant-acme' }],
+      { items: [] },
+      'krateo-system',
+    )
+    expect(entries).toEqual([{ iconName: undefined, key: '/service-desk/tenant-acme', label: 'Service desk' }])
+    expect(routes).toHaveLength(0)
+  })
+
+  it('link-only + templated root: the ONLY registered route is the templated one, so the param survives', () => {
+    // The CMP shape. If the link-only item registered its concrete path, react-router would rank
+    // that static segment above `/service-desk/:namespace`, content would resolve to the empty
+    // generated object, and `useParams().namespace` would be gone — the whole defect.
+    const { entries, routes } = buildNavModel(
+      [
+        { label: 'Service desk', linkOnly: true, order: 40, path: '/service-desk/tenant-acme' },
+        { order: 41, page: 'service-desk', path: '/service-desk/{namespace}' },
+      ],
+      { items: [] },
+      'krateo-cmp',
+    )
+    expect(routes.map((route) => route.path)).toEqual(['/service-desk/{namespace}'])
+    expect(routes[0].endpoint).toContain('page-service-desk')
+    expect(routes[0].endpoint).toContain('krateo-cmp')
+    // One entry, and it is the tenant's concrete link — not the brace-literal templated path.
+    expect(entries.map((entry) => entry.key)).toEqual(['/service-desk/tenant-acme'])
+  })
+
+  it('link-only is NOT how you hide a route: an unlabelled link-only item contributes nothing', () => {
+    // Guards against reaching for this flag to suppress a route. No label means no entry, and
+    // link-only means no route, so such an item is silently inert — which is a configuration
+    // mistake worth it being obvious about rather than a feature.
+    const { entries, routes } = buildNavModel([{ linkOnly: true, path: '/nowhere' }], { items: [] })
+    expect(entries).toHaveLength(0)
+    expect(routes).toHaveLength(0)
+  })
+
+  it('omitting linkOnly leaves an item byte-identical to before the flag existed', () => {
+    // The flag is additive: every existing nav item must be unaffected. `routes` feeds the router
+    // and `entries` the sidebar, so a drift here would move every page in the portal.
+    const items = [{ icon: 'fa-home', label: 'Home', order: 10, path: '/home', resourceRefId: 'home-page' }]
+    const withFlag = buildNavModel([{ ...items[0], linkOnly: false }], resourcesRefs)
+    const without = buildNavModel(items, resourcesRefs)
+    expect(withFlag).toEqual(without)
+    expect(without.routes).toHaveLength(1)
   })
 })

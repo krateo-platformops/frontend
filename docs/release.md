@@ -48,10 +48,10 @@ One tag ships everything. This monorepo has a single version line: the app image
      ([builder-gate/README.md](../builder-gate/README.md)).
    - [`release-tag.yaml`](../.github/workflows/release-tag.yaml) `crds` → regenerates
      the widget CRDs from the schemas (`npm ci && npm run generate-crds` in `ui/`, via
-     the pinned krateoctl), uploads them as the `frontend-crds-yaml-files` artifact,
-     and — gated on the `PAT` repo secret — pushes a `krateoctl-<tag>` branch and opens
-     an auto-PR syncing them. Without `PAT` the release does **not** fail: the step
-     skips with a run-summary warning and the manual copy command.
+     this repo's own `crdgen/` module), uploads them as the `frontend-crds-yaml-files`
+     artifact, and fails the release if they differ from the tag's own
+     `helm/frontend-crds/templates` (the chart `release-oci` publishes from the same commit). It
+     pushes nothing: the PR-time `crd-drift` gate keeps main in step, so no token is needed.
 
 4. **Verify** the artifacts pair up:
 
@@ -93,3 +93,11 @@ sync lands in `helm/frontend-crds/templates/` in lockstep — a schema (image) /
 
 `docs/llms.txt` pins this bundle to the release tag — update the pin (and
 [log](./log.md), when the release is notable) as part of the release PR.
+
+## Withdrawing a release
+
+A tag cannot be withdrawn: it stays in the registry and looks like any other release. To stop a
+published version reaching a cluster, add it to [`retracted-versions.yaml`](../retracted-versions.yaml)
+with its chart, its reason and the version to use instead. installer's CI reads that file and refuses
+a pin on a listed version.
+

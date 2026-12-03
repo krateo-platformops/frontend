@@ -3,14 +3,14 @@
  * inspector (`object-tree`) share about a held page, for BuilderHost to mount (T4, frontend#410).
  * The host owns the page, its header, the split and the files pane; this owns the page draft.
  *
- * WHAT A PAGE IS HERE. The same surface Autopilot opens when it previews a draft — the live render,
+ * WHAT A PAGE IS HERE. The same surface Agentiko opens when it previews a draft — the live render,
  * the Files tab with its per-file editor, the RestDefinition editor, the validation verdicts — with a
  * palette, a canvas and the object tree above it. A Form cannot express a tree, and `SchemaFields` has
  * no repeatable-row control, so the Form widgets this replaced could only emit a FLAT page of widgets
  * with STATIC widgetData — no Rows, Cols, Tabs, no `apiRef`, no `widgetDataTemplate`: locked out of
  * the half of the corpus that computes its data server-side (212 of 425 shipped widget templates).
  *
- * WHAT IT DOES NOT CHANGE. Autopilot still proposes drafts onto the same CustomEvent bus, and its
+ * WHAT IT DOES NOT CHANGE. Agentiko still proposes drafts onto the same CustomEvent bus, and its
  * drawer still opens. Publishing still ends at a form a person submits — the agent's never-submit
  * guarantee is not weakened by any of this.
  */
@@ -23,14 +23,15 @@ import { Alert } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import type { HostDraft, Workbench } from '../../builders/host/hostTypes'
-import { emitComposeResult, onComposeRequest } from '../../components/Autopilot/composeRequest'
-import { AUTOPILOT_PREVIEW_EVENT, isBuilderPayload } from '../../components/Autopilot/previewBus'
-import type { AutopilotPreviewPayload } from '../../components/Autopilot/previewBus'
-import { emitDraftClose, onDraftClose } from '../../components/Autopilot/previewDraftClose'
-import { emitDraftStart } from '../../components/Autopilot/previewDraftStart'
-import { emitFileAdd } from '../../components/Autopilot/previewFileAdd'
-import { emitFileEdit } from '../../components/Autopilot/previewFileEdit'
-import { LIVE_PREVIEW_CAPTION_INLINE } from '../../components/Autopilot/previewPageV2'
+import { emitComposeResult, onComposeRequest } from '../../components/Agentiko/composeRequest'
+import { AGENTIKO_PREVIEW_EVENT, isBuilderPayload } from '../../components/Agentiko/previewBus'
+import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBus'
+import { emitDraftClose, onDraftClose } from '../../components/Agentiko/previewDraftClose'
+import { emitDraftStart } from '../../components/Agentiko/previewDraftStart'
+import { emitFileAdd } from '../../components/Agentiko/previewFileAdd'
+import { emitFileEdit } from '../../components/Agentiko/previewFileEdit'
+import { LIVE_PREVIEW_CAPTION_INLINE } from '../../components/Agentiko/previewPageV2'
+import { t } from '../../i18n'
 
 import { announce, onAnnounce } from './builderAnnounce'
 import { BuilderEmptyState } from './BuilderEmptyState'
@@ -96,36 +97,36 @@ const nameOfDrag = (payload: unknown): string => {
   if (drag?.from === 'canvas') { return drag.node.name }
   if (drag?.from === 'palette') { return airborneLabel(drag) }
   const drop = payload as DropPayload | undefined
-  if (drop?.at === 'gap') { return `position ${drop.index + 1} in ${drop.node.name}` }
+  if (drop?.at === 'gap') { return t('app.page.workbench.position', { index: drop.index + 1, name: drop.node.name }) }
   if (drop?.at === 'well') { return drop.node.name }
-  return 'the page'
+  return t('app.page.workbench.the-page')
 }
 
 /**
  * WHAT A KEYBOARD DRAG SAYS. Every string here replaces one that read an internal id aloud.
  *
  * `onDragEnd` deliberately does not claim the move succeeded: the KERNEL decides, and it may refuse
- * for a reason this callback cannot see. The composer's own live region announces the outcome a
+ * for a reason this callback cannot see. The builder's own live region announces the outcome a
  * moment later, so saying "moved" here would be the drag asserting something the draft may not
  * have done — the same defect the compose chip had.
  */
 const dragAnnouncements = {
   onDragCancel: ({ active }: { active: { data: { current?: unknown } } }) =>
-    `Cancelled. ${nameOfDrag(active.data.current)} was not moved.`,
+    t('app.page.workbench.cancelled', { name: nameOfDrag(active.data.current) }),
   onDragEnd: ({ active, over }: { active: { data: { current?: unknown } }; over?: { data: { current?: unknown } } | null }) =>
     (over
-      ? `Dropped ${nameOfDrag(active.data.current)} on ${nameOfDrag(over.data.current)}.`
-      : `${nameOfDrag(active.data.current)} was dropped outside every container.`),
+      ? t('app.page.workbench.dropped', { name: nameOfDrag(active.data.current), target: nameOfDrag(over.data.current) })
+      : t('app.page.workbench.dropped-outside', { name: nameOfDrag(active.data.current) })),
   onDragMove: ({ over }: { over?: { data: { current?: unknown } } | null }) =>
-    (over ? `Over ${nameOfDrag(over.data.current)}.` : 'Over nothing droppable.'),
+    (over ? t('app.page.workbench.over', { name: nameOfDrag(over.data.current) }) : t('app.page.workbench.over-nothing')),
   onDragOver: ({ over }: { over?: { data: { current?: unknown } } | null }) =>
-    (over ? `Over ${nameOfDrag(over.data.current)}.` : 'Over nothing droppable.'),
+    (over ? t('app.page.workbench.over', { name: nameOfDrag(over.data.current) }) : t('app.page.workbench.over-nothing')),
   onDragStart: ({ active }: { active: { data: { current?: unknown } } }) =>
-    `Picked up ${nameOfDrag(active.data.current)}. Use the arrow keys to move it, space to drop, escape to cancel.`,
+    t('app.page.workbench.picked-up', { name: nameOfDrag(active.data.current) }),
 }
 
 /**
- * What a structural edit did — the composer's answer to whoever asked.
+ * What a structural edit did — the builder's answer to whoever asked.
  *
  * The kernel already decides and already says why when it refuses; this is only what carries that
  * decision back out. A drag ignores it (the canvas re-renders and the person sees the result); an
@@ -159,11 +160,11 @@ export const usePageWorkbench = (host: HostDraft) => {
   const snowplowBaseUrl = api?.SNOWPLOW_API_BASE_URL ?? ''
   /** Where drafts — and anything an agent authors for one — are actually applied. */
   const previewSandboxNamespace = api?.PREVIEW_SANDBOX_NAMESPACE ?? ''
-  const [payload, setPayload] = useState<AutopilotPreviewPayload | null>(null)
+  const [payload, setPayload] = useState<AgentikoPreviewPayload | null>(null)
   // The payload as ADOPTED, not as rendered — see the discard listener.
-  const adopted = useRef<AutopilotPreviewPayload | null>(null)
+  const adopted = useRef<AgentikoPreviewPayload | null>(null)
   // Why a move can be refused, shown where the other outcomes are shown. Not antd `message`: the
-  // composer already reports through Alerts, and a toast that vanishes is the wrong surface for
+  // builder already reports through Alerts, and a toast that vanishes is the wrong surface for
   // "this drop was rejected and here is why".
   const [moveError, setMoveError] = useState<string | null>(null)
 
@@ -302,13 +303,13 @@ export const usePageWorkbench = (host: HostDraft) => {
       }
       const added = applyAdd(intent.target, intent.at, intent.pick)
       announce(added.ok
-        ? `Added to ${intent.target.name}`
-        : `Not added: ${added.reason}`)
+        ? t('app.page.workbench.added', { name: intent.target.name })
+        : t('app.page.workbench.not-added', { reason: added.reason }))
     } else if (intent.do === 'move') {
       const moved = applyMove(intent.moving, intent.target, roots, intent.at)
       announce(moved.ok
-        ? `Moved ${intent.moving.name} into ${intent.target.name}`
-        : `Not moved: ${moved.reason}`)
+        ? t('app.page.workbench.moved', { name: intent.moving.name, target: intent.target.name })
+        : t('app.page.workbench.not-moved', { reason: moved.reason }))
     }
   }, [applyAdd, applyMove, roots])
 
@@ -318,13 +319,13 @@ export const usePageWorkbench = (host: HostDraft) => {
   }, [])
   const [starting, setStarting] = useState(false)
 
-  // The SAME bus the drawer listens on. A preview proposed by Autopilot while this page is open
+  // The SAME bus the drawer listens on. A preview proposed by Agentiko while this page is open
   // therefore lands here too — which is the point: one draft, two doors. Deliberately not a
   // separate channel; a second bus would be a second source of truth about what is being authored.
   // (The host claims the preview surface for this draft kind, so the drawer does not ALSO open.)
   const builderName = builder.metadata.name
   useEffect(() => {
-    const onPreview = (event: CustomEvent<AutopilotPreviewPayload>) => {
+    const onPreview = (event: CustomEvent<AgentikoPreviewPayload>) => {
       // Only a PAGE preview is ours. The drawer defers to this page for exactly those and opens for
       // everything else, so adopting a chart or an inspection here would take it from the one
       // surface that can show it — and hand this one a payload it would render under page rules.
@@ -335,8 +336,8 @@ export const usePageWorkbench = (host: HostDraft) => {
       setPayload(event.detail)
       resetVerdicts()
     }
-    window.addEventListener(AUTOPILOT_PREVIEW_EVENT, onPreview as EventListener)
-    return () => window.removeEventListener(AUTOPILOT_PREVIEW_EVENT, onPreview as EventListener)
+    window.addEventListener(AGENTIKO_PREVIEW_EVENT, onPreview as EventListener)
+    return () => window.removeEventListener(AGENTIKO_PREVIEW_EVENT, onPreview as EventListener)
   }, [builderName, resetVerdicts])
 
   /**
@@ -357,7 +358,7 @@ export const usePageWorkbench = (host: HostDraft) => {
     // not awaiting here — and the emitter keeps its synchronous contract.
     void (async () => {
     // EVERY PATH ANSWERS. The handler used to `return` on each refusal, setting a local Alert and
-    // telling the asker nothing — so the agent's chip reported a success the composer had never
+    // telling the asker nothing — so the agent's chip reported a success the builder had never
     // performed. `reply` is the single exit, so a path that forgets to answer cannot compile away
     // quietly: the asker either hears the outcome or hears the timeout, never silence.
       const reply = (outcome: Outcome): void => {
@@ -510,9 +511,9 @@ export const usePageWorkbench = (host: HostDraft) => {
        * ASKED ABOUT ONE WIDGET, NOT ABOUT ALL OF THEM.
        *
        * This check first enumerated the category in both namespaces. On a real cluster that is 553
-       * objects and ~7100ms, and `requestCompose` gives the composer 4000ms — so it could never
-       * answer in time, and every placement timed out reporting "no page composer is open to apply
-       * this" on a page whose composer was open. One GET about one name is 111ms, or 58ms when it
+       * objects and ~7100ms, and `requestCompose` gives the builder 4000ms — so it could never
+       * answer in time, and every placement timed out reporting "no portal builder is open to apply
+       * this" on a page whose builder was open. One GET about one name is 111ms, or 58ms when it
        * is absent, and a status code says WHICH: 404 is absence, 403 is permission.
        *
        * WHERE IT LOOKS IS THE OTHER HALF, and getting it wrong was worse than the latency.
@@ -620,14 +621,14 @@ export const usePageWorkbench = (host: HostDraft) => {
           {announcement}
         </div>
         {/* NEW_DRAFT_NAMESPACE, not a namespace read from the draft: there IS no draft yet, which is
-            the whole point of this control. It matches what every Autopilot-published page already
+            the whole point of this control. It matches what every Agentiko-published page already
             carries, so starting one here and asking the agent for one produce the same bytes. */}
         <StartDraftModal
           namespace={NEW_DRAFT_NAMESPACE}
           onCancel={() => setStarting(false)}
           onStart={(result) => {
             setStarting(false)
-            emitDraftStart({ title: 'Page draft', widgets: result.widgets })
+            emitDraftStart({ title: t('app.page.start.default-title'), widgets: result.widgets })
           }}
           open={starting}
         />
@@ -642,7 +643,7 @@ export const usePageWorkbench = (host: HostDraft) => {
     files: { caption: payload?.caption ? LIVE_PREVIEW_CAPTION_INLINE : undefined },
     kind,
     // Why a move can be refused, shown where the other outcomes are shown. Not antd `message`: the
-    // composer already reports through Alerts, and a toast that vanishes is the wrong surface for
+    // builder already reports through Alerts, and a toast that vanishes is the wrong surface for
     // "this drop was rejected and here is why".
     notices: moveError
       ? (

@@ -1,6 +1,6 @@
 /**
  * T9 (frontend#413) — the controller preview's pure half: the draft.json controller-render-draft reads,
- * the verdict on its answer, and the create forms the Rendered tab draws. The composer walk is in
+ * the verdict on its answer, and the create forms the Rendered tab draws. The builder walk is in
  * ControllerBuilder.test.tsx; these pin the edges it does not reach.
  */
 import { readFileSync } from 'node:fs'
@@ -8,8 +8,8 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { sandboxDraftName, type SandboxWriter } from '../../components/Autopilot/blueprintRenderSandbox'
-import { lintHeldDraft } from '../../components/Autopilot/proposedChart'
+import { sandboxDraftName, type SandboxWriter } from '../../components/Agentiko/blueprintRenderSandbox'
+import { lintHeldDraft } from '../../components/Agentiko/proposedChart'
 import type { WriteOp } from '../../components/BlastRadius/buildBlastRadius'
 
 import { planPlaceGroup, readController, restDefinitionPath, type ControllerPlan } from './controllerChart'
@@ -23,13 +23,14 @@ import {
   renderedForms,
 } from './controllerRender'
 import { startController } from './controllerStart'
+import { diag, englishOf, renderEnglish } from './diagnostic'
 
 const PETSTORE = readFileSync(join(__dirname, '__fixtures__', 'petstore-v3.openapi.json'), 'utf8')
 const SANDBOX = 'krateo-preview'
 const TARGET = { namespace: 'krateo-system', restAction: 'controller-render-draft', snowplowBaseUrl: 'https://snowplow.test' }
 
 const apply = (files: Record<string, string>, plan: ControllerPlan): Record<string, string> => {
-  if (!plan.ok) { throw new Error(plan.reason) }
+  if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
   return { ...files, ...(plan.add ?? {}), ...(plan.edit ?? {}) }
 }
 
@@ -63,7 +64,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 describe('controllerDraftJson — the body controller-render-draft renders', () => {
   it('each RestDefinition with the release namespace read as the sandbox\'s, and each document under exactly its oasPath', () => {
     const built = controllerDraftJson(withStore(), SANDBOX)
-    if (!built.ok) { throw new Error(built.problems.join('\n')) }
+    if (!built.ok) { throw new Error(built.problems.map(renderEnglish).join('\n')) }
     const key = `configmap://${SANDBOX}/petstore-oas/openapi.json`
     expect(built.draft.restDefinitions).toHaveLength(1)
     expect(built.draft.restDefinitions[0]).toMatchObject({ kind: 'RestDefinition', metadata: { name: 'petstore-store', namespace: SANDBOX }, spec: { oasPath: key } })
@@ -77,21 +78,21 @@ describe('controllerDraftJson — the body controller-render-draft renders', () 
     const path = 'templates/configmap-oas-petstore.yaml'
     const escaped = { ...files, [path]: files[path].replace('Swagger Petstore - OpenAPI 3.0', 'Petstore {{`{{`}}v3}}') }
     const built = controllerDraftJson(escaped, SANDBOX)
-    if (!built.ok) { throw new Error(built.problems.join('\n')) }
+    if (!built.ok) { throw new Error(built.problems.map(renderEnglish).join('\n')) }
     expect(Object.values(built.draft.oas)[0]).toContain('Petstore {{v3}}')
   })
 
   it('refuses, by name, what it cannot render: no Kind, an oasPath the chart does not carry, a template action', () => {
-    expect(controllerDraftJson(started(), SANDBOX)).toEqual({ ok: false, problems: ['No Kind is placed yet — place one from the palette, then preview the controller.'] })
+    expect(englishOf(controllerDraftJson(started(), SANDBOX))).toEqual({ ok: false, problems: ['No Kind is placed yet — place one from the palette, then preview the controller.'] })
 
     const files = withStore()
     const path = restDefinitionPath('Store')
     const elsewhere = controllerDraftJson({ ...files, [path]: files[path].replace(/oasPath: .*/, 'oasPath: https://specs.example/petstore.json') }, SANDBOX)
     expect(elsewhere.ok).toBe(false)
-    expect(!elsewhere.ok && elsewhere.problems[0]).toMatch(/^Store \(templates\/restdefinition-store\.yaml\): spec\.oasPath https:\/\/specs\.example\/petstore\.json names no document this chart carries/)
+    expect(!elsewhere.ok && englishOf(elsewhere.problems[0])).toMatch(/^Store \(templates\/restdefinition-store\.yaml\): spec\.oasPath https:\/\/specs\.example\/petstore\.json names no document this chart carries/)
 
     const templated = controllerDraftJson({ ...files, [path]: files[path].replace('kind: Store', 'kind: "{{ .Values.kind }}"') }, SANDBOX)
-    expect(!templated.ok && templated.problems.join('\n')).toMatch(/carries a Helm template action the preview cannot evaluate/)
+    expect(!templated.ok && templated.problems.map(renderEnglish).join('\n')).toMatch(/carries a Helm template action the preview cannot evaluate/)
   })
 })
 
@@ -109,7 +110,7 @@ describe('controllerVerdict — armed only on CRDs and zero problems', () => {
 
   it('oasgen-render missing is UNAVAILABLE, in the RESTAction\'s own words', () => {
     const down = 'Controller preview needs oasgen-render (oasgen-provider ≥0.25.0 with render.enabled): no such host'
-    expect(controllerVerdict({ objects: [], problems: [down], warnings: [] })).toEqual({ message: down, outcome: 'unavailable' })
+    expect(englishOf(controllerVerdict({ objects: [], problems: [down], warnings: [] }))).toEqual({ message: down, outcome: 'unavailable' })
   })
 
   it('an answer with only `error` (no problems list) still fails; each CRD\'s JSON is shown as YAML', () => {
@@ -136,7 +137,7 @@ describe('renderController — no fallback, no fake success', () => {
     vi.stubGlobal('fetch', fetchMock)
     const { sandbox } = writer(true)
     const answer = await renderController(withStore(), TARGET, sandbox, 'petstore', 'n0nce')
-    expect(answer).toEqual({ message: `The controller could not be written into the preview sandbox (${SANDBOX}: 403 forbidden), so it was not rendered. It is still held; Publish stays off.`, outcome: 'unavailable' })
+    expect(englishOf(answer)).toEqual({ message: `The controller could not be written into the preview sandbox (${SANDBOX}: 403 forbidden), so it was not rendered. It is still held; Publish stays off.`, outcome: 'unavailable' })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -145,7 +146,7 @@ describe('renderController — no fallback, no fake success', () => {
     const { ops, sandbox } = writer()
     const answer = await renderController(withStore(), TARGET, sandbox, 'petstore', 'n0nce')
     expect(answer).toMatchObject({ outcome: 'unavailable' })
-    expect(answer.outcome === 'unavailable' && answer.message).toMatch(/^controller-render-draft RESTAction responded 404 — /)
+    expect(englishOf(answer.outcome === 'unavailable' && answer.message)).toMatch(/^controller-render-draft RESTAction responded 404 — /)
     expect(ops.map((op) => op.verb)).toEqual(['POST', 'DELETE'])
     expect(new URL(ops[1].path, 'http://x').searchParams.get('name')).toBe('ctl-preview-petstore-n0nce')
   })
@@ -153,7 +154,7 @@ describe('renderController — no fallback, no fake success', () => {
   it('nothing to render is refused before anything is written', async () => {
     const { ops, sandbox } = writer()
     const answer = await renderController(started(), TARGET, sandbox, 'petstore')
-    expect(answer).toMatchObject({ outcome: 'refused', problems: ['No Kind is placed yet — place one from the palette, then preview the controller.'] })
+    expect(englishOf(answer)).toMatchObject({ outcome: 'refused', problems: ['No Kind is placed yet — place one from the palette, then preview the controller.'] })
     expect(ops).toEqual([])
   })
 })
@@ -171,7 +172,7 @@ describe('review of #430', () => {
     const sentence = `${CM}: data.openapi.json carries a Helm template action ({{ … }})`
     expect(lintHeldDraft(files, 'controller').some((problem) => problem.startsWith(sentence))).toBe(true)
     const built = controllerDraftJson(files, SANDBOX)
-    expect(!built.ok && built.problems.some((problem) => problem.startsWith(sentence))).toBe(true)
+    expect(!built.ok && built.problems.some((problem) => renderEnglish(problem).startsWith(sentence))).toBe(true)
     // Nothing reaches the sandbox.
     const { ops, sandbox } = writer()
     expect(await renderController(files, TARGET, sandbox, 'petstore')).toMatchObject({ outcome: 'refused' })
@@ -193,7 +194,7 @@ describe('review of #430', () => {
       vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve(null), ok: false, status })))
       const answer = await renderController(withStore(), TARGET, writer().sandbox, 'petstore')
       expect(answer.outcome).toBe('unavailable')
-      return answer.outcome === 'unavailable' ? answer.message : ''
+      return answer.outcome === 'unavailable' ? renderEnglish(answer.message) : ''
     }
     expect(await at(403)).toMatch(/^controller-render-draft RESTAction responded 403 — you may not call the controller-render-draft RESTAction \(RBAC\)/)
     expect(await at(503)).toMatch(/^controller-render-draft RESTAction responded 503 — snowplow, or the server behind it, failed .*not a problem with the controller/)
@@ -203,12 +204,12 @@ describe('review of #430', () => {
     }
     const unreadable = controllerVerdict({ objects: [], problems: ['the controller draft could not be read: configmaps "ctl-preview-petstore-x" is forbidden'], warnings: [] })
     expect(unreadable.outcome).toBe('unavailable')
-    expect(unreadable.outcome === 'unavailable' && unreadable.message).toMatch(/preview sandbox ConfigMap could not be read back as you/)
+    expect(unreadable.outcome === 'unavailable' && englishOf(unreadable.message)).toMatch(/preview sandbox ConfigMap could not be read back as you/)
   })
 
   it('4. the controller\'s own words: stale, started as info, a failed render opens on Source, a nameless draft is a controller', () => {
     expect(controllerOutcomeCopy({ id: 'x', message: 'The controller changed while it was rendering — preview it again.', outcome: 'stale' }).title).toBe(CONTROLLER_STALE_OUTCOME)
-    expect(controllerOutcomeCopy({ id: 'x', message: CONTROLLER_STARTED, outcome: 'unavailable' }).type).toBe('info')
+    expect(controllerOutcomeCopy({ diagnostic: diag('render.started'), id: 'x', message: CONTROLLER_STARTED, outcome: 'unavailable' }).type).toBe('info')
     expect(controllerOutcomeCopy({ id: 'x', message: 'Controller preview needs oasgen-render …', outcome: 'unavailable' }).type).toBe('warning')
     expect(controllerOutcomeCopy({ id: 'x', message: 'The controller did not render, so it cannot be published yet.', outcome: 'failed' }).title).toBe('The controller did not render, so it cannot be published yet. Its problems are in Source.')
     const files = withStore()

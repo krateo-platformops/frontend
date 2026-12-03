@@ -6,17 +6,26 @@
 #               then the example page draft through the gate OFFLINE — the only place the live
 #               steps are turned off, by the CLI's --offline flag — asserting every offline step
 #               ran and passed and every live step said DISABLED; then snowplow's jq modules
-#               diffed against the tag SNOWPLOW_REF names.
+#               diffed against the tag SNOWPLOW_REF names, at every depth; then the stage reason
+#               codes the gate knows (STAGE_REASONS) compared with snowplow's at the snowplow
+#               installer main pins, and SNOWPLOW_REF itself compared with the RELEASED installer's.
 #   kind        the gate's identity against a real API server, as the chart's own ServiceAccount:
 #               it reads its own Builder and no other; it may not create, get or list widgets,
 #               RESTActions or Secrets; with no caller token it judges nothing live, and that is
 #               red; nothing is stored.
 #   (gate)      also replays the secrets-rule corpus through the portal's OWN lint-ra-secrets.py.
 #
+#   image       the image built from builder-gate/Dockerfile carries no npm/npx/corepack and no
+#               cross-spawn, and its CLI and /healthz still work (test/image/check.sh).
+#
 # The image itself (multi-arch) is built by release-pullrequest.yaml / release-tag.yaml.
 name: builder-gate
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
   push:
     branches: [main]
@@ -31,26 +40,47 @@ jobs:
       run:
         working-directory: builder-gate
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 @ 2026-11-23
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: builder-gate/package-lock.json
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 @ 2026-11-23
         with:
           go-version-file: builder-gate/jqcheck/go.mod
           cache-dependency-path: builder-gate/jqcheck/go.sum
       - name: Build jqcheck (snowplow's gojq fork and modules)
         working-directory: builder-gate/jqcheck
         run: go build -o ../bin/jqcheck . && echo "JQCHECK_BIN=$GITHUB_WORKSPACE/builder-gate/bin/jqcheck" >> "$GITHUB_ENV"
+      - name: jqcheck's module loader resolves names as snowplow's does
+        # main_test.go: every vendored module is embedded (a nested directory needs its own
+        # //go:embed pattern), and a name outside the vendored set is "not found".
+        working-directory: builder-gate/jqcheck
+        run: go test ./... -count=1
       - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Install ui's deps, which the shared eslint config resolves from
+        # builder-gate/eslint.config.js imports ../ui/eslint/base.js to share the portal's rules.
+        # Node resolves a bare import from the IMPORTING file's directory, so those plugins are
+        # looked up in ui/node_modules — declaring them in builder-gate cannot satisfy them, which
+        # is what I tried first. The package that owns the config owns its plugins.
+        working-directory: ui
         run: npm ci --no-audit --no-fund
       # The build also writes generated/widget-schemas.json, which the typecheck reads.
       - name: Build
         run: node build.mjs
       - name: Typecheck
         run: npx tsc --noEmit -p tsconfig.json
+
+      - name: Lint
+        # The config shares ui's rules (../ui/eslint/), so builder-gate and the portal hold the
+        # same standard rather than drifting. It was committed earlier but could not run: no eslint
+        # dependency was declared, there was no script, and the config threw on load. Now that it
+        # is clean this gate keeps it clean — 312 errors and 152 warnings is what accumulated while
+        # nothing checked.
+        run: npm run lint
       # `run`, never bare `vitest` (a watch). The global setup builds dist/ first.
       - name: Unit tests
         run: npx vitest run --reporter=verbose
@@ -89,34 +119,64 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: snowplow's jq modules match the tag in SNOWPLOW_REF
+      - name: snowplow's jq modules match the tag in SNOWPLOW_REF, at every depth
+        # The listing is the git tree of snowplow's modules/ directory, recursive, so a nested
+        # module (modules/krateo/architecture/v1.jq, snowplow 1.12.50+) is listed like a top-level
+        # one: the old `contents` listing named only the `krateo` directory, and the old diff loop
+        # read only jqcheck/modules/*.jq. Every file, not only *.jq, so nothing can sit in either
+        # tree unseen.
         run: |
           set -euo pipefail
           ref="$(tr -d '[:space:]' < SNOWPLOW_REF)"
-          for m in jqcheck/modules/*.jq; do
-            curl -fsSL "https://raw.githubusercontent.com/krateo-platformops/snowplow/${ref}/go/snowplow/internal/support/jq/modules/$(basename "$m")" | diff -u - "$m"
-          done
-          # And no module snowplow ships at that tag is missing here.
-          gh api "repos/krateo-platformops/snowplow/contents/go/snowplow/internal/support/jq/modules?ref=${ref}" --jq '.[].name' | sort > upstream.txt
-          (cd jqcheck/modules && ls *.jq) | sort > local.txt
+          base=go/snowplow/internal/support/jq
+          sha="$(gh api "repos/krateo-platformops/snowplow/contents/${base}?ref=${ref}" --jq '.[] | select(.name == "modules" and .type == "dir") | .sha')"
+          test -n "$sha" || { echo "::error::snowplow ${ref} has no ${base}/modules directory"; exit 1; }
+          gh api "repos/krateo-platformops/snowplow/git/trees/${sha}?recursive=1" > tree.json
+          jq -e '.truncated == false' tree.json > /dev/null || { echo "::error::the modules tree listing was truncated"; exit 1; }
+          jq -r '.tree[] | select(.type == "blob") | .path' tree.json | sort > upstream.txt
+          (cd jqcheck/modules && find . -type f | sed 's|^\./||') | sort > local.txt
+          test -s upstream.txt || { echo "::error::snowplow ${ref} lists no module file"; exit 1; }
           diff -u upstream.txt local.txt
+          while read -r m; do
+            curl -fsSL "https://raw.githubusercontent.com/krateo-platformops/snowplow/${ref}/${base}/modules/${m}" | diff -u - "jqcheck/modules/${m}"
+          done < upstream.txt
+          echo "$(wc -l < upstream.txt) module file(s) at snowplow ${ref}, identical: $(tr '\n' ' ' < upstream.txt)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # snowplowRef.test.ts pulls the released installer chart, as crdgen's baseline does.
+      - uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0 @ 2026-11-23
+        with:
+          version: v3.19.0
+      - name: snowplow's stage reason codes and SNOWPLOW_REF match the snowplow the installer pins
+        # test/drift/, out of the unit run above because it needs the network; a read that fails
+        # is a red here, never a pass.
+        #   stageReasons.test.ts  installer MAIN's snowplow pin, then that tag's stage_outcomes.go
+        #                         (resolving a constant assigned from another snowplow package);
+        #                         fails naming every code missing on either side.
+        #   snowplowRef.test.ts   SNOWPLOW_REF equals the RELEASED installer chart's snowplow pin;
+        #                         fails naming both. Released, not main: a module vendored ahead of
+        #                         the cluster would let the gate accept an include snowplow cannot.
+        #   gojqFork.test.ts      jqcheck/go.mod's gojq replace equals snowplow's go.mod at
+        #                         SNOWPLOW_REF; fails naming both.
+        run: npx vitest run --config vitest.drift.config.ts --reporter=verbose
         env:
           GH_TOKEN: ${{ github.token }}
 
   kind:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 @ 2026-11-23
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: builder-gate/package-lock.json
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 @ 2026-11-23
         with:
           go-version-file: builder-gate/jqcheck/go.mod
           cache-dependency-path: builder-gate/jqcheck/go.sum
-      - uses: azure/setup-helm@v5.0.0
+      - uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0 @ 2026-11-23
         with:
           version: v3.19.0
       - name: Build the gate
@@ -126,7 +186,7 @@ jobs:
           echo "JQCHECK_BIN=$GITHUB_WORKSPACE/builder-gate/bin/jqcheck" >> "$GITHUB_ENV"
           npm ci --no-audit --no-fund
           node build.mjs
-      - uses: helm/kind-action@v1
+      - uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1 @ 2026-11-23
         with:
           cluster_name: builder-gate
       - name: The gate's identity against a real API server
@@ -134,3 +194,31 @@ jobs:
           KUBECONFIG_FILE: /home/runner/.kube/config
           KUBE_CONTEXT: kind-builder-gate
         run: builder-gate/test/kind/run.sh
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - name: Build the image (single-arch; the release builds multi-arch)
+        run: docker build -f builder-gate/Dockerfile -t builder-gate:ci .
+      - name: No package manager and no cross-spawn in the runtime image
+        run: builder-gate/test/image/check.sh builder-gate:ci
+
+  # The ONE required check for this workflow (merge queue ruleset): it needs every other job here, runs
+  # even when one of them fails or is cancelled, and is red unless each finished `success` or `skipped`
+  # (a job skipped by its own `if:` is a pass). Its log lists every job's result, so a red run names the
+  # job. Add a job to this workflow and it MUST be added to `needs:` below: scripts/lint-result-jobs.py fails otherwise.
+  builder-gate-result:
+    if: always()
+    needs:
+      - gate
+      - kind
+      - image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

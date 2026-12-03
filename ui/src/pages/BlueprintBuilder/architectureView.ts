@@ -1,10 +1,10 @@
 /**
- * What the composer's canvas can say about the held chart's architecture file. Pure.
+ * What the builder's canvas can say about the held chart's architecture file. Pure.
  *
  * FIVE ANSWERS, EACH ITS OWN DESIGNED STATE — because the file is authored by hand, by an agent,
  * or not at all, and the canvas must never be the thing that crashes on it:
  *
- *   absent      there is no templates/architecture.yaml. Charts written before the composer, and
+ *   absent      there is no templates/architecture.yaml. Charts written before the builder, and
  *               charts an agent wrote without one, are like this. Everything else still works.
  *   unreadable  the file exists but carries no `data.architecture` block — someone rewrote the
  *               ConfigMap template, so there is no descriptor to read out of it.
@@ -18,6 +18,8 @@
  * after every write and every gate change; memoising on the files object would rebuild the graph
  * — a full re-layout, the person's pan and zoom thrown away — each time Preview armed the chart.
  */
+import { t } from '../../i18n'
+
 import {
   deriveStates,
   parseArchitecture,
@@ -150,16 +152,16 @@ export const apiGroup = (apiVersion: string): string => {
  * sentence says so, because a default ("exists (no readyWhen)") read as a jq path would mislead.
  */
 export const describeLeave = (condition: LeaveCondition): string => {
-  const who = condition.all ? `every ${condition.from}` : condition.from
+  const who = condition.all ? t('app.blueprint.leave.every', { from: condition.from }) : condition.from
   let what: string
   if (condition.source === 'missing') {
-    what = `${who} — no readyWhen is declared, so this edge can never be satisfied; declare one`
+    what = t('app.blueprint.leave.missing', { who })
   } else if (condition.source === 'default') {
-    what = `${who} is ready by its class default (${condition.predicate})`
+    what = t('app.blueprint.leave.default', { predicate: condition.predicate, who })
   } else {
-    what = `${who} has ${condition.predicate}`
+    what = t('app.blueprint.leave.has', { predicate: condition.predicate, who })
   }
-  return condition.when ? `${what} — only when ${condition.when} is set` : what
+  return condition.when ? t('app.blueprint.leave.only-when', { what, when: condition.when }) : what
 }
 
 /** "1 resource", "4 resources" — the counts on the pane head and the file pill. */

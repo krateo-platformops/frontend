@@ -1,8 +1,6 @@
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
-  annotations:
-    controller-gen.kubebuilder.io/version: v0.18.0
   name: listies.widgets.templates.krateo.io
 spec:
   group: widgets.templates.krateo.io
@@ -25,23 +23,15 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
               type: string
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
               type: string
             metadata:
               type: object
             spec:
+              description: 'The widget''s contract: its own data, an optional binding to a RESTAction, the resources it references, and any templated overrides.'
               properties:
                 apiRef:
                   properties:
@@ -76,16 +66,12 @@ spec:
                               continue:
                                 type: boolean
                               offset:
-                                format: int32
                                 type: integer
                               page:
-                                format: int32
                                 type: integer
                               perPage:
-                                format: int32
                                 type: integer
                             required:
-                              - page
                               - perPage
                             type: object
                           verb:
@@ -105,16 +91,12 @@ spec:
                         continue:
                           type: boolean
                         offset:
-                          format: int32
                           type: integer
                         page:
-                          format: int32
                           type: integer
                         perPage:
-                          format: int32
                           type: integer
                       required:
-                        - page
                         - perPage
                       type: object
                   required:
@@ -148,6 +130,8 @@ spec:
                               - DELETE
                               - GET
                             type: string
+                        required:
+                          - id
                         type: object
                     type: object
                   type: array
@@ -223,6 +207,9 @@ spec:
                               title:
                                 description: title shown in the drawer header
                                 type: string
+                              titleKey:
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of drawer action
                                 enum:
@@ -270,6 +257,9 @@ spec:
                               title:
                                 description: title shown in the modal header
                                 type: string
+                              titleKey:
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of modal action
                                 enum:
@@ -285,8 +275,104 @@ spec:
                           description: rest api call actions triggered by the widget
                           items:
                             properties:
+                              confirmAgentOnly:
+                                description: 'for a write to the person''s OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person''s own setting.'
+                                type: boolean
+                              confirmation:
+                                description: 'the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).'
+                                properties:
+                                  alert:
+                                    description: an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+                                    properties:
+                                      items:
+                                        description: the objects the Alert is about, one line each under its text
+                                        items:
+                                          properties:
+                                            href:
+                                              description: where the label links to; it opens in a new tab, so the confirmation stays open
+                                              type: string
+                                            label:
+                                              description: the object's name
+                                              type: string
+                                            tag:
+                                              description: a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
+                                              type: string
+                                            tagKey:
+                                              description: the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                                              type: string
+                                          required:
+                                            - label
+                                          type: object
+                                        type: array
+                                      message:
+                                        description: the Alert's text, e.g. "1 composition was created from it."
+                                        type: string
+                                      messageKey:
+                                        description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                        type: string
+                                      type:
+                                        description: 'the Alert''s type: warning (amber), info or error'
+                                        enum:
+                                          - warning
+                                          - info
+                                          - error
+                                        type: string
+                                    required:
+                                      - message
+                                      - type
+                                    type: object
+                                  changes:
+                                    description: the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+                                    items:
+                                      properties:
+                                        from:
+                                          description: 'filled in by the Form, not authored: the value the form opened with; empty when the field had none'
+                                          type: string
+                                        label:
+                                          description: what the person calls the field, e.g. "Primary colour"
+                                          type: string
+                                        labelKey:
+                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                          type: string
+                                        name:
+                                          description: 'the Form field''s name: the key the Form collects the value under'
+                                          type: string
+                                        to:
+                                          description: 'filled in by the Form, not authored: the value being saved; empty when the field is now empty'
+                                          type: string
+                                      required:
+                                        - label
+                                        - name
+                                      type: object
+                                    type: array
+                                  message:
+                                    description: one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
+                                    type: string
+                                  messageKey:
+                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                    type: string
+                                  okLabel:
+                                    description: 'the OK button''s label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation'
+                                    type: string
+                                  okLabelKey:
+                                    description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+                                    type: string
+                                  title:
+                                    description: 'the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"'
+                                    type: string
+                                  titleKey:
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                    type: string
+                                required:
+                                  - message
+                                  - okLabel
+                                  - title
+                                type: object
                               errorMessage:
                                 description: a message that will be displayed inside a toast in case of error
+                                type: string
+                              errorMessageKey:
+                                description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
                                 type: string
                               fanOutPath:
                                 description: 'name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action'
@@ -294,6 +380,7 @@ spec:
                               headers:
                                 description: 'array of headers as strings, format ''key: value'''
                                 items:
+                                  description: 'key and value as a single, example: ''x-custom-header: value'''
                                   type: string
                                 type: array
                               id:
@@ -317,13 +404,15 @@ spec:
                                   loadingMessage:
                                     description: message to display while waiting for the event
                                     type: string
+                                  loadingMessageKey:
+                                    description: the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+                                    type: string
                                   reloadRoutes:
                                     description: Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens.
                                     type: boolean
                                   timeout:
                                     default: 50
                                     description: the timeout in seconds to wait for the event
-                                    format: int32
                                     type: integer
                                   url:
                                     description: url to navigate to when the event is received
@@ -393,11 +482,41 @@ spec:
                               successMessage:
                                 description: a message that will be displayed inside a toast in case of success
                                 type: string
+                              successMessageKey:
+                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of action to execute
                                 enum:
                                   - rest
                                 type: string
+                              undo:
+                                description: 'makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.'
+                                properties:
+                                  label:
+                                    description: the Undo button's text. Absent, "Undo".
+                                    type: string
+                                  labelKey:
+                                    description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                    type: string
+                                  restore:
+                                    description: the payload fields the undo puts back, each as it was before the action
+                                    items:
+                                      properties:
+                                        name:
+                                          description: path of the field in the request body
+                                          type: string
+                                        value:
+                                          description: the field's value as it was, as literal text
+                                          type: string
+                                      required:
+                                        - name
+                                        - value
+                                      type: object
+                                    type: array
+                                required:
+                                  - restore
+                                type: object
                             required:
                               - headers
                               - id
@@ -418,6 +537,9 @@ spec:
                     footer:
                       description: antd List footer (ReactNode in antd; string here)
                       type: string
+                    footerKey:
+                      description: the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it.
+                      type: string
                     footerNavigateTo:
                       description: 'in-app route the footer opens (e.g. /incidents); when set the footer renders as a link. Not an antd prop: antd''s footer is a ReactNode, and a CR can only say where it goes.'
                       type: string
@@ -426,39 +548,34 @@ spec:
                       properties:
                         column:
                           description: Number of columns at the default breakpoint. Mirrors antd List `grid.column`.
-                          format: int32
                           type: integer
                         gutter:
                           description: Spacing between grid columns, in pixels. Mirrors antd List `grid.gutter`.
-                          format: int32
                           type: integer
                         lg:
                           description: Number of columns at the large breakpoint. Mirrors antd List `grid.lg`.
-                          format: int32
                           type: integer
                         md:
                           description: Number of columns at the medium breakpoint. Mirrors antd List `grid.md`.
-                          format: int32
                           type: integer
                         sm:
                           description: Number of columns at the small breakpoint. Mirrors antd List `grid.sm`.
-                          format: int32
                           type: integer
                         xl:
                           description: Number of columns at the extra-large breakpoint. Mirrors antd List `grid.xl`.
-                          format: int32
                           type: integer
                         xs:
                           description: Number of columns at the extra-small breakpoint. Mirrors antd List `grid.xs`.
-                          format: int32
                           type: integer
                         xxl:
                           description: Number of columns at the extra-extra-large breakpoint. Mirrors antd List `grid.xxl`.
-                          format: int32
                           type: integer
                       type: object
                     header:
                       description: antd List header (ReactNode in antd; string here)
+                      type: string
+                    headerKey:
+                      description: the i18n message key for `header`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `header` is shown, so keep writing it.
                       type: string
                     hideWhenEmpty:
                       description: 'When there are no items, render nothing (null) instead of the antd Empty ''No data'' placeholder. Enables a server-driven conditional section: the RA emits items only when a condition holds (e.g. compositions count == 0), so the section appears/disappears with the data without any client-side logic.'
@@ -482,10 +599,10 @@ spec:
                                   description: Stroke colour used when the resolved value is absent from the map.
                                   type: string
                                 map:
-                                  description: Maps a resolved value to a stroke colour token.
-                                  type: object
                                   additionalProperties:
                                     type: string
+                                  description: Maps a resolved value to a stroke colour token.
+                                  type: object
                                 value:
                                   description: '{dot.path} to the value the stroke colour is chosen from.'
                                   type: string
@@ -495,6 +612,9 @@ spec:
                               type: string
                             percent:
                               description: '{dot.path} to a 0-100 number (e.g. {healthPercent})'
+                              type: string
+                            tooltip:
+                              description: '{dot.path} tooltip text shown when the bar''s label is hovered or focused (e.g. {rail.reason}). Resolving to empty leaves the label without a tooltip.'
                               type: string
                             variant:
                               description: 'Bar style: `line` for a standalone progress line, `rail` for the denser reconciliation-rail treatment.'
@@ -506,6 +626,9 @@ spec:
                         cardCta:
                           description: card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
                           type: string
+                        cardCtaKey:
+                          description: the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it.
+                          type: string
                         color:
                           description: Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author.
                           properties:
@@ -513,16 +636,16 @@ spec:
                               description: Colour used when the resolved value is absent from the map.
                               type: string
                             map:
-                              description: Maps a resolved value to a colour token, for example `Ready` to green.
-                              type: object
                               additionalProperties:
                                 type: string
+                              description: Maps a resolved value to a colour token, for example `Ready` to green.
+                              type: object
                             value:
                               description: '{dot.path} to the value the colour is chosen from.'
                               type: string
                           type: object
                         description:
-                          description: longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description)
+                          description: 'longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.'
                           type: string
                         ellipsis:
                           description: one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)
@@ -531,34 +654,56 @@ spec:
                           description: Per-field rendering applied after each {dot.path} resolves.
                           properties:
                             primaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
                               enum:
                                 - text
+                                - age
+                                - ago
+                                - moment
+                                - date
                                 - datetime
                                 - relative
                               type: string
                             secondaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
                               enum:
                                 - text
+                                - age
+                                - ago
+                                - moment
+                                - date
                                 - datetime
                                 - relative
                               type: string
                             subPrimaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
                               enum:
                                 - text
+                                - age
+                                - ago
+                                - moment
+                                - date
                                 - datetime
                                 - relative
                               type: string
                             subSecondaryText:
-                              description: 'How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago.'
+                              description: 'How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came.'
                               enum:
                                 - text
+                                - age
+                                - ago
+                                - moment
+                                - date
                                 - datetime
                                 - relative
                               type: string
                           type: object
+                        health:
+                          description: 'tree rowVariant only: {dot.path} template to the child''s health as the page header''s worst-child pill counts it: ready | pending | unknown | notSynced | notReady, or excluded (not judged at all, e.g. a managed Secret the chart deliberately does not read). A row that resolves to one of these is counted as exactly that; any other value, or no health, falls back to the row''s raw conditions, then its colour'
+                          type: string
+                        highlight:
+                          description: 'statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile''s border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight'
+                          type: string
                         icon:
                           description: '{dot.path} to an icon name, or a literal name, shown at the row leading edge.'
                           type: string
@@ -573,7 +718,7 @@ spec:
                           description: per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route)
                           type: string
                         primaryText:
-                          description: '{dot.path} to the row''s main label.'
+                          description: '{dot.path} to the row''s main label. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a chip and a statistic tile''s title always are).'
                           type: string
                         rowActions:
                           description: per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from widgetData.actions and is fired with the row's data as the action payload (customPayload). Distinct from navigateTo (whole-row click).
@@ -586,10 +731,19 @@ spec:
                                 description: render the menu item in a destructive (red) style
                                 type: boolean
                               icon:
-                                description: optional Font Awesome icon name for the menu item
+                                description: optional Font Awesome icon name for the menu item; on a card row, {path} placeholders resolve against the row's data like the label's
                                 type: string
                               label:
-                                description: menu item label
+                                description: 'menu item label. On a card row (rowVariant: card) it may carry {path} placeholders resolved against the row''s data like the itemTemplate''s own slots (e.g. ''{actionLabel}''), so rows can name different verbs; a card action whose label resolves empty is not rendered on that row. A label without placeholders is shown as written, and so is every label outside the card rowVariant.'
+                                type: string
+                              labelKey:
+                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                type: string
+                              type:
+                                description: 'the button''s emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu.'
+                                enum:
+                                  - primary
+                                  - default
                                 type: string
                             required:
                               - actionId
@@ -603,15 +757,16 @@ spec:
                             - buttons
                           type: string
                         rowVariant:
-                          description: 'row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: connector + status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item''s active flag is set — the data-driven Marketplace facet chips)'
+                          description: 'row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item''s active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name "Remove filter: <primaryText>", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows)'
                           enum:
                             - default
                             - tree
                             - card
                             - chip
+                            - statistic
                           type: string
                         secondaryText:
-                          description: '{dot.path} to the value shown opposite the primary text.'
+                          description: '{dot.path} to the value shown opposite the primary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a statistic tile''s value always is: give it `formats`).'
                           type: string
                         secondaryTextAsTag:
                           description: render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text
@@ -630,13 +785,19 @@ spec:
                               type: string
                           type: object
                         subPrimaryText:
-                          description: '{dot.path} to the line beneath the primary text.'
+                          description: '{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill).'
                           type: string
                         subPrimaryTextMono:
                           description: render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
                           type: boolean
                         subSecondaryText:
-                          description: '{dot.path} to the line beneath the secondary text.'
+                          description: '{dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.'
+                          type: string
+                        tileVariant:
+                          description: 'statistic rowVariant: the tile''s antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card'
+                          enum:
+                            - outlined
+                            - borderless
                           type: string
                       type: object
                     loading:
@@ -644,14 +805,12 @@ spec:
                       type: boolean
                     maxItems:
                       description: max items kept when streaming (Krateo extension, default 200)
-                      format: int32
                       type: integer
                     pagination:
                       description: 'antd List pagination (serializable subset); presence enables client-side paging of the delivered dataSource (e.g. the ~400-card Marketplace grid). Server-side facet/search filters (?extras) shrink the array BEFORE it reaches the widget, so paging composes with them: antd clamps the current page into the filtered range, and a single-page result hides the pager entirely (exception-only chrome). Absent = antd default (no pagination).'
                       properties:
                         pageSize:
                           description: antd pagination.pageSize — items per page
-                          format: int32
                           type: integer
                         position:
                           description: antd List pagination.position (default bottom)

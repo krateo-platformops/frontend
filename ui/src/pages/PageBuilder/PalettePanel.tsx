@@ -16,7 +16,7 @@
  *
  * DRAG STATE IS LIFTED, not carried in dataTransfer. The canvas already tracks what is in the air
  * as React state, and a second mechanism for the same question would be two things to keep in step;
- * `onPick`/`onDrop` hand the choice to the composer, which owns both panels.
+ * `onPick`/`onDrop` hand the choice to the builder, which owns both panels.
  *
  * WHAT THIS STAGE DOES NOT DO: the drop itself. The canvas accepts TreeNodes today, and teaching it
  * a second payload is its own change — done here, the palette would look finished while dropping
@@ -25,6 +25,8 @@
 import { useDraggable } from '@dnd-kit/core'
 import { Alert, Collapse, Empty, Input, Spin, Typography } from 'antd'
 import { useEffect, useState } from 'react'
+
+import { t, useTranslation } from '../../i18n'
 
 import { paletteDragId } from './dndIds'
 import type { DragPayload } from './dndIds'
@@ -140,6 +142,7 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
   namespace: string | null
   snowplowBaseUrl?: string
 }) => {
+  useTranslation()
   const [existing, setExisting] = useState<PlaceableWidget[] | null>(null)
   // A string, not a boolean: the reason is the content when the list cannot be had. An empty picker
   // that does not say why is the failure worth avoiding, as placeableWidgets' own header argues.
@@ -197,9 +200,9 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
     <div data-testid='palette-panel' style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
       <Input
         allowClear
-        aria-label='Filter the palette'
+        aria-label={t('app.page.palette.filter-aria')}
         onChange={(event) => setFilter(event.target.value)}
-        placeholder='Filter by name or plural'
+        placeholder={t('app.page.palette.filter')}
         size='small'
         value={filter}
       />
@@ -208,10 +211,10 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
         ELEVEN CONTAINERS, NOT FIVE, and thirty-three widgets that could not be created at all.
         Both lists come from the CRDs (see widgetKinds.generated) rather than from a literal, so a
         kind added to the chart appears here without anyone remembering to add it — and PageHeader,
-        a container the composer has always treated as a leaf, is offered as one.
+        a container the builder has always treated as a leaf, is offered as one.
       */}
       {containers.length ? (
-        <Section title={`Containers · ${containers.length}`}>
+        <Section title={t('app.page.palette.containers', { count: containers.length })}>
           {containers.map((kind) => (
             <Item
               key={kind}
@@ -227,7 +230,7 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
 
       {/* CREATE, as opposed to PLACE — dropping one opens the form that asks what its CRD requires. */}
       {leaves.length ? (
-        <Section title={`New widgets · ${leaves.length}`}>
+        <Section title={t('app.page.palette.new-widgets', { count: leaves.length })}>
           {leaves.map((kind) => (
             <Item
               key={kind}
@@ -239,11 +242,11 @@ export const PalettePanel = ({ namespace, snowplowBaseUrl }: {
         </Section>
       ) : null}
 
-      <Section title={`Existing widgets${instances.length ? ` · ${instances.length}` : ''}`}>
+      <Section title={t('app.page.palette.existing', { count: instances.length, hasCount: instances.length ? 'yes' : 'no' })}>
         {error ? <Alert message={error} showIcon type='warning' /> : null}
         {!error && existing === null ? <Spin size='small' /> : null}
         {!error && existing?.length === 0
-          ? <Empty description='Nothing placeable here yet.' image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          ? <Empty description={t('app.page.palette.nothing')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
           : null}
         {/*
           Open when the filter has narrowed them, closed otherwise. A search that found something

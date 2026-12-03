@@ -292,6 +292,24 @@ describe('initial-render retry — transient failures retry, permanent ones do n
   })
 
   /**
+   * An OPTIONAL widget (a Layout effect: the tenant Theme before an admin first saves one) that
+   * answers 404 is final at once: no retry loop. The controls prove the exception is narrow.
+   */
+  it('an optional widget\'s 404 is not retried, at any failure count', () => {
+    expect(shouldRetryWidgetFetch(0, new WidgetFetchError('nope', 404), false, true)).toBe(false)
+    expect(shouldRetryWidgetFetch(1, new WidgetFetchError('nope', 404), false, true)).toBe(false)
+  })
+
+  it('CONTROL: the same 404 on a widget that is not optional is still retried', () => {
+    expect(shouldRetryWidgetFetch(0, new WidgetFetchError('nope', 404), false, false)).toBe(true)
+  })
+
+  it('CONTROL: an optional widget\'s other failures (503, network) keep the retry policy', () => {
+    expect(shouldRetryWidgetFetch(0, new WidgetFetchError('boom', 503), false, true)).toBe(true)
+    expect(shouldRetryWidgetFetch(0, new TypeError('Failed to fetch'), false, true)).toBe(true)
+  })
+
+  /**
    * S11a — REQUIRED GREEN before and after #256. The cold-load 404 path must not regress: this is
    * the "no error flash on first paint" behaviour, and it is why 404 is retryable at all.
    */
@@ -409,20 +427,20 @@ describe('buildExtrasParam — request/user values forwarded into the RA jq dict
   })
 
   it('forwards the login displayName when present (greeting)', () => {
-    expect(buildExtrasParam(sp(''), {}, 'Diego')).toBe('{"displayName":"Diego"}')
+    expect(buildExtrasParam(sp(''), {}, 'Jordan')).toBe('{"displayName":"Jordan"}')
   })
 
   it('merges query, route params, and identity', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Diego')).toBe('{"q":"foo","namespace":"demo","displayName":"Diego"}')
+    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan')).toBe('{"q":"foo","namespace":"demo","displayName":"Jordan"}')
   })
 
   it('identity overrides a spoofed displayName URL param', () => {
     // A URL like ?displayName=evil must NOT override the authenticated identity.
-    expect(buildExtrasParam(sp('displayName=evil'), {}, 'Diego')).toBe('{"displayName":"Diego"}')
+    expect(buildExtrasParam(sp('displayName=evil'), {}, 'Jordan')).toBe('{"displayName":"Jordan"}')
   })
 
   it('forwards the login username when present (per-user server state, e.g. drafts)', () => {
-    expect(buildExtrasParam(sp(''), {}, 'Diego', 'diego.braga')).toBe('{"displayName":"Diego","username":"diego.braga"}')
+    expect(buildExtrasParam(sp(''), {}, 'Jordan', 'jordan.lee')).toBe('{"displayName":"Jordan","username":"jordan.lee"}')
   })
 
   it('identity overrides a spoofed username URL param', () => {
@@ -430,21 +448,21 @@ describe('buildExtrasParam — request/user values forwarded into the RA jq dict
     // are keyed by username, so a spoof must not let one user write another's state.
     // (The `username` key keeps the position of its first sighting in the query, but
     // its value is overwritten by the authenticated identity — value wins, not order.)
-    expect(buildExtrasParam(sp('username=evil'), {}, 'Diego', 'diego.braga')).toBe('{"username":"diego.braga","displayName":"Diego"}')
+    expect(buildExtrasParam(sp('username=evil'), {}, 'Jordan', 'jordan.lee')).toBe('{"username":"jordan.lee","displayName":"Jordan"}')
   })
 
   it('is stable for the same inputs (so the react-query key does not churn)', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Diego')).toBe(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Diego'))
+    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan')).toBe(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan'))
   })
 
   // A5 (SNOWPLOW_IDENTITY_INJECTION): when snowplow injects identity server-side the call
   // site passes injectIdentity=false, and the browser must emit NO identity keys.
   it('flag SET (injectIdentity=false) — emits no identity keys even when displayName+username are present', () => {
-    expect(buildExtrasParam(sp(''), {}, 'Diego', 'diego.braga', false)).toBe('')
+    expect(buildExtrasParam(sp(''), {}, 'Jordan', 'jordan.lee', false)).toBe('')
   })
 
   it('flag SET — still forwards genuinely client-side extras (query + route params); only identity is dropped', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Diego', 'diego.braga', false))
+    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee', false))
       .toBe('{"q":"foo","namespace":"demo"}')
   })
 
@@ -452,7 +470,7 @@ describe('buildExtrasParam — request/user values forwarded into the RA jq dict
     // The identity anti-spoof merge is gated off; a URL ?displayName= passes through as opaque
     // query, but snowplow quarantines client identity keys and injects the authenticated value,
     // so the forwarded 'evil' is ignored server-side. The frontend simply stops volunteering.
-    expect(buildExtrasParam(sp('displayName=evil'), {}, 'Diego', 'diego.braga', false)).toBe('{"displayName":"evil"}')
+    expect(buildExtrasParam(sp('displayName=evil'), {}, 'Jordan', 'jordan.lee', false)).toBe('{"displayName":"evil"}')
   })
 
   // A ROUTE param named `username` is the page's subject, not a spoof attempt. Identity must not
@@ -476,15 +494,15 @@ describe('buildExtrasParam — request/user values forwarded into the RA jq dict
   })
 
   it('key ORDER is unchanged for non-colliding inputs (the string is the cache cell key)', () => {
-    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Diego', 'diego.braga'))
-      .toBe('{"q":"foo","namespace":"demo","displayName":"Diego","username":"diego.braga"}')
+    expect(buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee'))
+      .toBe('{"q":"foo","namespace":"demo","displayName":"Jordan","username":"jordan.lee"}')
   })
 
   it('flag ABSENT default is byte-identical to explicit injectIdentity=true (legacy protection)', () => {
-    const legacyDefault = buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Diego', 'diego.braga')
-    const explicitTrue = buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Diego', 'diego.braga', true)
+    const legacyDefault = buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee')
+    const explicitTrue = buildExtrasParam(sp('q=foo'), { namespace: 'demo' }, 'Jordan', 'jordan.lee', true)
     expect(legacyDefault).toBe(explicitTrue)
-    expect(legacyDefault).toBe('{"q":"foo","namespace":"demo","displayName":"Diego","username":"diego.braga"}')
+    expect(legacyDefault).toBe('{"q":"foo","namespace":"demo","displayName":"Jordan","username":"jordan.lee"}')
   })
 })
 

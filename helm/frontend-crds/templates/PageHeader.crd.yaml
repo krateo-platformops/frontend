@@ -1,8 +1,6 @@
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
-  annotations:
-    controller-gen.kubebuilder.io/version: v0.18.0
   name: pageheaders.widgets.templates.krateo.io
 spec:
   group: widgets.templates.krateo.io
@@ -25,23 +23,15 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
               type: string
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
               type: string
             metadata:
               type: object
             spec:
+              description: 'The widget''s contract: its own data, an optional binding to a RESTAction, the resources it references, and any templated overrides.'
               properties:
                 apiRef:
                   properties:
@@ -76,16 +66,12 @@ spec:
                               continue:
                                 type: boolean
                               offset:
-                                format: int32
                                 type: integer
                               page:
-                                format: int32
                                 type: integer
                               perPage:
-                                format: int32
                                 type: integer
                             required:
-                              - page
                               - perPage
                             type: object
                           verb:
@@ -105,16 +91,12 @@ spec:
                         continue:
                           type: boolean
                         offset:
-                          format: int32
                           type: integer
                         page:
-                          format: int32
                           type: integer
                         perPage:
-                          format: int32
                           type: integer
                       required:
-                        - page
                         - perPage
                       type: object
                   required:
@@ -148,6 +130,8 @@ spec:
                               - DELETE
                               - GET
                             type: string
+                        required:
+                          - id
                         type: object
                     type: object
                   type: array
@@ -155,9 +139,13 @@ spec:
                   description: the data that will be passed to the widget on the frontend
                   properties:
                     allowedResources:
-                      description: the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
                       items:
                         type: string
+                        enum:
+                          - buttongroups
+                          - buttons
+                          - flexes
                       type: array
                     counter:
                       description: an optional count rendered in brackets beside the title, on the title's own type step (e.g. '(397)'). Use for 'how many of these are there', never for a status
@@ -165,6 +153,9 @@ spec:
                       type: integer
                     counterLabel:
                       description: the noun the counter counts, rendered inside the same brackets (e.g. '23 blueprints'). Use it when WHAT is being counted changes — a bare '(23)' beside a filtered catalog does not say 23 of what
+                      type: string
+                    counterLabelKey:
+                      description: the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it.
                       type: string
                     items:
                       description: 'the page''s actions, rendered on ONE row on the right edge, vertically centred on the title and subtitle together (level with the title when there is no subtitle); never stacked (design rule P26). At most one should be `type: primary`'
@@ -177,8 +168,55 @@ spec:
                           - resourceRefId
                         type: object
                       type: array
+                    note:
+                      description: 'a quiet line of muted text after the pills on the title line, e.g. "about the previous version · updating": what the pills say is true but about to change. Absent or empty text, nothing is drawn'
+                      properties:
+                        text:
+                          description: the note, in plain words; an empty string draws nothing
+                          type: string
+                        textKey:
+                          description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                          type: string
+                        tooltip:
+                          description: the longer explanation shown on hover and focus
+                          type: string
+                        tooltipKey:
+                          description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+                          type: string
+                      required:
+                        - text
+                      type: object
+                    progress:
+                      description: 'something on this page is in progress (an analysis, a check): one line under the title saying since when, with the time waited ticking in the browser while `live` is true ("Re-analysis since 21 Nov, 12:54 · 12 minutes"). No ETA. The page itself updates when the state changes; this line only keeps the wait visible. null means no progress line: a RESTAction that has nothing in progress sends null, because a widgetDataTemplate cannot leave the path unset (snowplow writes "" for no output) and the CRD must admit what it then writes.'
+                      nullable: true
+                      properties:
+                        hint:
+                          description: one muted line under it while live, e.g. "Usually 2–3 min; longer when the model is rate-limited."
+                          type: string
+                        hintKey:
+                          description: the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
+                          type: string
+                        label:
+                          description: what is happening, as the lead-in to the time, e.g. "Re-analysis since" or "Resolved at"
+                          type: string
+                        labelKey:
+                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                          type: string
+                        live:
+                          description: 'still running: show the time waited (an age, "12 minutes"), ticking, and a live mark. False or absent: a settled time only, nothing ticks'
+                          type: boolean
+                        since:
+                          description: RFC 3339 timestamp it started (or settled); shown as a moment in the viewer's time zone ("21 Nov, 12:54"), the full date on hover
+                          type: string
+                      required:
+                        - label
+                        - since
+                      type: object
                     subtitle:
-                      description: one line of supporting context below the title. Must NOT restate the title — say it once per page
+                      description: 'one line of supporting context below the title. Must NOT restate the title — say it once per page. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), e.g. "Composition · ns · created {ago:2026-11-04T10:10:27Z}". Never an age computed in jq: snowplow caches the rendered text with `now` frozen.'
+                      type: string
+                    subtitleKey:
+                      description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
                       type: string
                     tags:
                       description: status pills on the title line, vertically centred with it
@@ -187,16 +225,32 @@ spec:
                           color:
                             description: a palette colour NAME (resolved through the shared palette, never an antd preset or a hex)
                             enum:
-                              - blue
-                              - darkBlue
-                              - orange
+                              - success
+                              - warning
+                              - error
+                              - info
+                              - primary
                               - gray
-                              - red
+                              - faint
                               - green
+                              - orange
+                              - red
+                              - blue
                               - violet
+                              - cyan
+                              - magenta
+                              - olive
+                              - slate
+                              - gold
+                              - amber
+                              - teal
+                              - darkBlue
                             type: string
                           label:
                             description: 'the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss'
+                            type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                             type: string
                         required:
                           - label
@@ -204,6 +258,9 @@ spec:
                       type: array
                     title:
                       description: the page title (H1). The one required field — a page header without a title is not a page header
+                      type: string
+                    titleKey:
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                       type: string
                   required:
                     - title

@@ -20,9 +20,11 @@
  */
 import { dump, load, loadAll, YAMLException } from 'js-yaml'
 
-import { BLUEPRINT_DRAFT_MAX_BYTES } from '../../components/Autopilot/blueprintDraftStore'
-import { asRecord } from '../../components/Autopilot/kogRestDefSchema'
-import { utf8ByteLength } from '../../components/Autopilot/oasAttachment'
+import { BLUEPRINT_DRAFT_MAX_BYTES } from '../../components/Agentiko/blueprintDraftStore'
+import { asRecord } from '../../components/Agentiko/kogRestDefSchema'
+import { utf8ByteLength } from '../../components/Agentiko/oasAttachment'
+
+import { diag, type Diagnostic } from './diagnostic'
 
 /** The HTTP methods an OpenAPI path item can carry, in the spec's order. */
 export const OAS_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const
@@ -73,7 +75,7 @@ export interface OasImport {
 
 export type OasParseResult =
   | { ok: true; documents: OasImport[] }
-  | { ok: false; error: string; line: number | null }
+  | { ok: false; error: Diagnostic; line: number | null }
 
 /** The first path segment, or `(root)` for `/`. Braces are kept: `/{tenant}/x` files under `{tenant}`. */
 export const resourceGroupOf = (path: string): string => path.split('/').find((segment) => segment.length > 0) ?? '(root)'
@@ -188,20 +190,20 @@ export const summarizeOas = (doc: OasDocument, bytes: number): OasSummary => {
 }
 
 /** Why a parsed value is not an OpenAPI 3.x document (null when it is one). */
-const notOpenApiReason = (value: unknown): string | null => {
+const notOpenApiReason = (value: unknown): Diagnostic | null => {
   const doc = asRecord(value)
   if (!doc) {
-    return 'it is not an object'
+    return diag('oas.reason.not-object')
   }
   if (doc.swagger !== undefined) {
-    return `it is Swagger ${JSON.stringify(doc.swagger).replace(/"/g, '')}, and oasgen reads OpenAPI 3.x only — convert it first`
+    return diag('oas.reason.swagger', { version: JSON.stringify(doc.swagger).replace(/"/g, '') })
   }
   const version = versionOf(doc)
   if (version === null || !/^3\.\d+/.test(version)) {
-    return doc.openapi === undefined ? 'it has no openapi field' : `its openapi field is ${JSON.stringify(doc.openapi).replace(/"/g, '')}, not 3.x`
+    return doc.openapi === undefined ? diag('oas.reason.no-openapi') : diag('oas.reason.bad-openapi', { version: JSON.stringify(doc.openapi).replace(/"/g, '') })
   }
   if (!asRecord(doc.paths)) {
-    return 'it has no paths'
+    return diag('oas.reason.no-paths')
   }
   return null
 }
@@ -212,13 +214,12 @@ const dumpYaml = (doc: OasDocument): string => dump(doc, { lineWidth: -1, noRefs
 export const serializeOas = (doc: OasDocument, format: OasFormat): string =>
   (format === 'json' ? `${JSON.stringify(doc, null, 2)}\n` : dumpYaml(doc))
 
-const yamlFailure = (error: unknown): { ok: false; error: string; line: number | null } => {
+const yamlFailure = (error: unknown): { ok: false; error: Diagnostic; line: number | null } => {
   if (error instanceof YAMLException) {
     const line = typeof error.mark?.line === 'number' ? error.mark.line + 1 : null
-    const where = line === null ? '' : ` on line ${line}`
-    return { error: `The spec could not be read${where}: ${error.reason}.`, line, ok: false }
+    return { error: diag('oas.yaml-unreadable', { hasLine: line === null ? 'no' : 'yes', line: line ?? 0, reason: error.reason }), line, ok: false }
   }
-  return { error: `The spec could not be read: ${error instanceof Error ? error.message : String(error)}.`, line: null, ok: false }
+  return { error: diag('oas.unreadable', { message: error instanceof Error ? error.message : String(error) }), line: null, ok: false }
 }
 
 /**
@@ -228,7 +229,7 @@ const yamlFailure = (error: unknown): { ok: false; error: string; line: number |
 export const parseOas = (text: string): OasParseResult => {
   const bytes = utf8ByteLength(text)
   if (text.trim().length === 0) {
-    return { error: 'The spec is empty.', line: null, ok: false }
+    return { error: diag('oas.empty'), line: null, ok: false }
   }
   const trimmed = text.trimStart()
   let values: unknown[]
@@ -254,19 +255,18 @@ export const parseOas = (text: string): OasParseResult => {
     }
   }
   if (values.length === 0) {
-    return { error: 'The spec is empty.', line: null, ok: false }
+    return { error: diag('oas.empty'), line: null, ok: false }
   }
   // Before anything walks or writes a document out: an alias-sharing tree is refused unread (a
   // "billion laughs" document serializes exponentially).
   if (values.some(sharesNodes)) {
-    return { error: 'The spec uses YAML anchors and aliases, which this builder does not expand — a document that reuses nodes can grow without bound when written out. Expand them (or convert the document to JSON) first.', line: null, ok: false }
+    return { error: diag('oas.aliases'), line: null, ok: false }
   }
   const documents: OasImport[] = []
   for (const [index, value] of values.entries()) {
     const reason = notOpenApiReason(value)
     if (reason) {
-      const which = values.length > 1 ? `Document ${index + 1} of ${values.length}` : 'The spec'
-      return { error: `${which} is not an OpenAPI 3.x document: ${reason}.`, line: null, ok: false }
+      return { error: diag('oas.not-openapi', { count: values.length, index: index + 1, multiple: values.length > 1 ? 'yes' : 'no', reason }), line: null, ok: false }
     }
     const doc = value as OasDocument
     // One document: its bytes are the text's. Several: each is measured as it would be published alone.
@@ -448,7 +448,7 @@ export interface SecuritySchemeSupport {
   authKey: 'basic' | 'bearer' | 'apiKey' | null
   supported: boolean
   /** Why it is skipped (null when supported). */
-  reason: string | null
+  reason: Diagnostic | null
 }
 
 /**
@@ -462,24 +462,24 @@ export const securitySchemeSupport = (doc: OasDocument): SecuritySchemeSupport[]
     const scheme = deref(doc, value) ?? {}
     const type = typeof scheme.type === 'string' ? scheme.type : ''
     const httpScheme = typeof scheme.scheme === 'string' ? scheme.scheme.toLowerCase() : ''
-    const skipped = (reason: string): SecuritySchemeSupport => ({ authKey: null, name, reason, supported: false, type })
+    const skipped = (reason: Diagnostic): SecuritySchemeSupport => ({ authKey: null, name, reason, supported: false, type })
     if (type === 'http' && (httpScheme === 'basic' || httpScheme === 'bearer')) {
       return { authKey: httpScheme, name, reason: null, supported: true, type }
     }
     if (type === 'apiKey') {
       return scheme.in === 'header'
         ? { authKey: 'apiKey', name, reason: null, supported: true, type }
-        : skipped(`an apiKey in ${typeof scheme.in === 'string' ? scheme.in : 'an unnamed location'} is not generated (only a header apiKey is; a query key would put the credential in URLs and access logs)`)
+        : skipped(diag('oas.scheme.apikey-location', { hasLocation: typeof scheme.in === 'string' ? 'yes' : 'no', location: typeof scheme.in === 'string' ? scheme.in : '' }))
     }
     if (type === 'http') {
-      return skipped(`http scheme "${httpScheme || 'none'}" is not generated (only basic and bearer are)`)
+      return skipped(diag('oas.scheme.http', { hasScheme: httpScheme ? 'yes' : 'no', scheme: httpScheme }))
     }
     if (type === 'oauth2') {
-      return skipped('oauth2 is not generated: the controller has no token flow, so the generated Configuration would have no credentials field')
+      return skipped(diag('oas.scheme.oauth2'))
     }
     if (type === 'openIdConnect') {
-      return skipped('openIdConnect is not generated: the controller has no token flow, so the generated Configuration would have no credentials field')
+      return skipped(diag('oas.scheme.openid'))
     }
-    return skipped(`scheme type "${type || 'none'}" is not generated`)
+    return skipped(diag('oas.scheme.type', { hasType: type ? 'yes' : 'no', type }))
   })
 }

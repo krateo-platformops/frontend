@@ -1,24 +1,34 @@
-import { CloseOutlined, DownOutlined, MinusCircleOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
-import { Form as AntdForm, AutoComplete, Button, Card, Collapse, Input, InputNumber, Select, Space, Switch } from 'antd'
+import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Space, Switch } from 'antd'
+import type { FormItemProps } from 'antd'
 import type { DefaultOptionType } from 'antd/es/select'
 import type { JSONSchema4 } from 'json-schema'
 import { cloneElement, isValidElement, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 
+import { t, useTranslation } from '../../i18n'
 import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 
-import { collectDependencies, type FieldPath } from './fieldDependencies'
+import { checkboxItem, getCheckboxSpec } from './checkboxField'
+import { RefusedFieldsContext, useAdvancedPanels, useShowFailedSection } from './failedFields'
+import { helpAndCheck } from './fieldCheck'
+import type { ListRows } from './fieldConfig'
+import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
+import { LIST_ROWS_KEY, ROW_TITLE_KEY } from './fieldKeys'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
+import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
 import styles from './Form.module.css'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
+import { ObjectListRow } from './ObjectListRow'
 import { OptionsInput } from './OptionsInput'
+import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
-import { fieldLabel, itemCountRules, rulesFor } from './schemaRules'
+import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
 import { FormRefsContext } from './useFieldOptions'
+import { useHiddenKeys } from './useHiddenKeys'
 import type { SuggestionGroup } from './utils'
 import { getDefaultsFromSchema, getOptionsFromEnum, getSuggestionGroups, suggestionSearchText } from './utils'
-import { isVisible, VISIBLE_WHEN_KEY } from './visibleWhen'
 
 /** A control's onChange argument as a value: an input's event carries it in `target.value`. */
 const valueOf = (arg: unknown): unknown => {
@@ -41,6 +51,7 @@ const MapRowsInput = ({ onChange, value, valueSchema }: {
   value?: Record<string, unknown>
   valueSchema: JSONSchema4
 }): React.ReactNode => {
+  useTranslation()
   const [rows, setRows] = useState<Array<{ key: string; value: unknown }>>(() =>
     Object.entries(value ?? {}).map(([key, entry]) => ({ key, value: entry })))
 
@@ -67,24 +78,24 @@ const MapRowsInput = ({ onChange, value, valueSchema }: {
         <Space align='baseline' className={styles.mapRow} key={index}>
           <Space.Compact className={styles.mapRowFields}>
             <Input
-              aria-label={`key ${index + 1}`}
+              aria-label={t('app.widgets.form.entry-key', { index: index + 1 })}
               onChange={(event) => commit(rows.map((each, i) => (i === index ? { ...each, key: event.target.value } : each)))}
-              placeholder='key'
+              placeholder={t('app.widgets.form.key')}
               value={row.key}
             />
             {isValidElement(control)
               ? cloneElement(control as ReactElement<Record<string, unknown>>, {
-                'aria-label': `value ${index + 1}`,
+                'aria-label': t('app.widgets.form.entry-value', { index: index + 1 }),
                 onChange: (next: unknown) => commit(rows.map((each, i) => (i === index ? { ...each, value: valueOf(next) } : each))),
                 value: row.value,
               })
               : null}
           </Space.Compact>
-          <MinusCircleOutlined aria-label={`Remove entry ${index + 1}`} onClick={() => commit(rows.filter((_, i) => i !== index))} />
+          <MinusCircleOutlined aria-label={t('app.widgets.form.remove-entry', { index: index + 1 })} onClick={() => commit(rows.filter((_, i) => i !== index))} />
         </Space>
       ))}
       <Button block icon={<PlusOutlined />} onClick={() => setRows([...rows, { key: '', value: undefined }])} type='dashed'>
-        Add entry
+        {t('app.widgets.form.add-entry')}
       </Button>
     </>
   )
@@ -100,6 +111,7 @@ const isSecretMapNode = (node: JSONSchema4): boolean =>
  * — where a plain string list is a tags Select that would show every value as a chip.
  */
 const SecretListInput = ({ onChange, value }: { onChange?: (next: string[] | undefined) => void; value?: unknown }): React.ReactNode => {
+  useTranslation()
   const entries = Array.isArray(value) ? value.map((entry) => (typeof entry === 'string' ? entry : '')) : []
   const commit = (next: string[]) => { onChange?.(next.length ? next : undefined) }
   return (
@@ -107,16 +119,16 @@ const SecretListInput = ({ onChange, value }: { onChange?: (next: string[] | und
       {entries.map((entry, index) => (
         <Space align='baseline' className={styles.mapRow} key={index}>
           <Input.Password
-            aria-label={`entry ${index + 1}`}
+            aria-label={t('app.widgets.form.entry', { index: index + 1 })}
             autoComplete='new-password'
             onChange={(event) => { commit(entries.map((each, i) => (i === index ? event.target.value : each))) }}
             value={entry}
           />
-          <MinusCircleOutlined aria-label={`Remove entry ${index + 1}`} onClick={() => { commit(entries.filter((_, i) => i !== index)) }} />
+          <MinusCircleOutlined aria-label={t('app.widgets.form.remove-entry', { index: index + 1 })} onClick={() => { commit(entries.filter((_, i) => i !== index)) }} />
         </Space>
       ))}
       <Button block icon={<PlusOutlined />} onClick={() => { onChange?.([...entries, '']) }} type='dashed'>
-        Add entry
+        {t('app.widgets.form.add-entry')}
       </Button>
     </>
   )
@@ -200,7 +212,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
     return <MapRowsInput valueSchema={{ format: 'password', type: 'string' }} />
   }
 
-  // Options a RESTAction returns at runtime (`x-krateo-options`). Before the static suggestions
+  // Options a RESTAction returns at runtime (`autocomplete` / `dependencies`). Before the static suggestions
   // and `enum`: a node carrying both means the author added a live source to a list that used
   // to be fixed, and the live one is the one meant.
   const optionsSpec = getFieldOptionsSpec(node)
@@ -224,7 +236,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
           filterOption={filterSuggestion}
           mode='tags'
           options={options}
-          placeholder='Select or type…'
+          placeholder={t('app.widgets.options.select-or-type')}
           style={{ width: '100%' }}
         />
       )
@@ -237,11 +249,15 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
         allowClear
         filterOption={filterSuggestion}
         options={options}
-        placeholder='Select or type…'
+        placeholder={t('app.widgets.options.select-or-type')}
         style={{ width: '100%' }}
       />
     )
   }
+
+  // Labelled `oneOf` options (they win over a plain `enum`) and `textareas` — opt-in presentations.
+  const presented = presentationControlFor(node)
+  if (presented) { return presented }
 
   if (Array.isArray(node.enum)) {
     // `showSearch` because an enum is not always short — a server-side filter can hand this
@@ -253,7 +269,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
         allowClear
         optionFilterProp='label'
         options={getOptionsFromEnum(node.enum)}
-        placeholder='Select…'
+        placeholder={selectPlaceholderFor(node)}
         showSearch
         style={{ width: '100%' }}
       />
@@ -265,10 +281,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
   // e.g. the W3-1 fleet-rollout target-clusters field); checked before the free-text
   // `tags` fallback, which is for open string arrays only.
   if (node.type === 'array' && !Array.isArray(node.items) && Array.isArray(node.items?.enum)) {
-    return <Select allowClear mode='multiple' optionFilterProp='label' options={getOptionsFromEnum(node.items.enum)} placeholder='Select…' style={{ width: '100%' }} />
+    return <Select allowClear mode='multiple' optionFilterProp='label' options={getOptionsFromEnum(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
   }
   if (node.type === 'array' && !Array.isArray(node.items) && node.items?.type === 'string') {
-    return <Select allowClear mode='tags' placeholder='Add values…' style={{ width: '100%' }} />
+    return <Select allowClear mode='tags' placeholder={t('app.widgets.form.add-values')} style={{ width: '100%' }} />
   }
   if (isTypedMap(node)) {
     return <MapRowsInput valueSchema={node.additionalProperties as JSONSchema4} />
@@ -279,10 +295,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
     return <FreeObjectListInput label={fieldLabel(String(fieldPath[fieldPath.length - 1] ?? 'Item'), node)} />
   }
   if (node.type === 'object' || node.type === 'array' || isUntypedObject(node)) { return <JsonValueInput /> }
-  return <Input />
+  return textInputFor(node)
 }
 
-const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node.properties
+export const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node.properties
 
 /**
  * An array whose items are objects with DECLARED fields — a Table's `columns` ({title, valueKey,
@@ -293,91 +309,29 @@ const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node
  * elsewhere. An item with no declared fields (`x-kubernetes-preserve-unknown-fields` records, a
  * chart's `data`) stays JSON — there is nothing to build a row from.
  */
-const isObjectList = (node: JSONSchema4): boolean =>
+export const isObjectList = (node: JSONSchema4): boolean =>
   node.type === 'array' && !!node.items && !Array.isArray(node.items)
   && node.items.type === 'object' && !!node.items.properties
 
-/** The property a list row is read by: `x-krateo-row-title`, else its first required string field, else its first string field. */
+/**
+ * The field a list row is read by, as a dotted path in the row: the list's `objectFields`
+ * `displayField`, else its first required string field, else its first string field.
+ */
 export const rowTitleKey = (node: JSONSchema4): string | undefined => {
   const item = node.items as JSONSchema4
   const properties = item.properties ?? {}
-  const explicit = node['x-krateo-row-title'] as unknown
-  if (typeof explicit === 'string' && properties[explicit]) { return explicit }
+  const explicit = node[ROW_TITLE_KEY] as unknown
+  if (typeof explicit === 'string' && nodeAt(item, explicit.split('.'))) { return explicit }
   const required = Array.isArray(item.required) ? item.required : []
   return required.find((key) => properties[key]?.type === 'string')
     ?? Object.entries(properties).find(([, child]) => child.type === 'string')?.[0]
 }
 
+/** How the rows of a list behave, as its `objectFields` entry set them (fieldConfig.ts); none by default. */
+export const listRowsOf = (node: JSONSchema4): ListRows => (node[LIST_ROWS_KEY] as ListRows | undefined) ?? {}
+
 /** Rows at mount from this many on start collapsed: the list reads as its titles. */
 const COLLAPSE_FROM_ROWS = 3
-
-const startsWith = (path: Array<string | number>, prefix: Array<string | number>): boolean =>
-  prefix.every((key, index) => path[index] === key)
-
-/**
- * One row of a list of objects: a Card titled by the row's title field ("Hosts 2 · api.example.com")
- * that collapses to that title. Collapsed, its fields stay mounted — they validate and submit —
- * and a row holding a validation error opens itself, so an error is never hidden.
- */
-const ObjectListRow = ({ children, index, label, listPath, onRemove, removable, startCollapsed, titleKey }: {
-  children: React.ReactNode
-  index: number
-  label: string
-  listPath: FieldPath
-  onRemove: () => void
-  removable: boolean
-  startCollapsed: boolean
-  titleKey?: string
-}): React.ReactNode => {
-  const form = AntdForm.useFormInstance()
-  const [collapsed, setCollapsed] = useState(startCollapsed)
-  const rowPath = [...listPath, index]
-  const title = AntdForm.useWatch((values: unknown) => {
-    if (!titleKey) { return undefined }
-    const row = rowPath.reduce<unknown>((at, key) => (at && typeof at === 'object' ? (at as Record<string | number, unknown>)[key] : undefined), values)
-    const value = (row as Record<string, unknown> | undefined)?.[titleKey]
-    return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined
-  }, { form, preserve: true })
-  const name = `${label} ${index + 1}`
-
-  return (
-    <AntdForm.Item noStyle shouldUpdate>
-      {() => {
-        const hasError = form.getFieldsError().some(({ errors, name: at }) => errors.length > 0 && startsWith(at, rowPath))
-        const open = !collapsed || hasError
-        return (
-          <Card
-            extra={(
-              <Button
-                aria-label={`Remove ${name}`}
-                disabled={!removable}
-                icon={<CloseOutlined />}
-                onClick={onRemove}
-                size='small'
-                type='text'
-              />
-            )}
-            size='small'
-            title={(
-              <button
-                aria-expanded={open}
-                className={styles.listRowToggle}
-                onClick={() => { setCollapsed(open) }}
-                type='button'
-              >
-                {open ? <DownOutlined /> : <RightOutlined />}
-                <span>{name}</span>
-                {title ? <span className={styles.listRowTitle}>{title}</span> : null}
-              </button>
-            )}
-          >
-            <div style={open ? undefined : { display: 'none' }}>{children}</div>
-          </Card>
-        )
-      }}
-    </AntdForm.Item>
-  )
-}
 
 /**
  * An array whose items are objects with declared fields, as antd's dynamic nested form: one
@@ -385,8 +339,10 @@ const ObjectListRow = ({ children, index, label, listPath, onRemove, removable, 
  * row gets the required / Advanced split and its own dependsOn / visible-when scope), named
  * relative to the list. `minItems` / `maxItems` gate removing and adding rows, and are rules too.
  */
-const ObjectList = ({ fieldKey, isRequired, listPath, name, node }: {
+const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
   fieldKey: string
+  /** the enclosing optional object, whose presence decides whether a required list is owed */
+  group?: FieldPath
   isRequired: boolean
   /** the list's absolute path */
   listPath: FieldPath
@@ -394,6 +350,8 @@ const ObjectList = ({ fieldKey, isRequired, listPath, name, node }: {
   name: Array<string | number>
   node: JSONSchema4
 }): React.ReactNode => {
+  useTranslation()
+  const form = AntdForm.useFormInstance()
   const itemSchema = node.items as JSONSchema4
   const label = fieldLabel(fieldKey, node)
   const titleKey = rowTitleKey(node)
@@ -402,45 +360,52 @@ const ObjectList = ({ fieldKey, isRequired, listPath, name, node }: {
   const mountedKeys = useRef<Set<number> | null>(null)
   const max = typeof node.maxItems === 'number' ? node.maxItems : Infinity
   const min = typeof node.minItems === 'number' ? node.minItems : 0
+  const { fixedRows, hiddenFields = [], reorderable } = listRowsOf(node)
 
   return (
     <AntdForm.List
       name={name}
       // A required list keeps the rule the JSON editor had: something must be in it. A
-      // form that submits without validating (the composer's create form) is unaffected.
+      // form that submits without validating (the builder's create form) is unaffected.
       rules={[
         ...(isRequired
-          ? [{ validator: (_rule: unknown, rows: unknown) => (Array.isArray(rows) && rows.length ? Promise.resolve() : Promise.reject(new Error(`${label} is required`))) }]
+          ? [{ validator: (_rule: unknown, rows: unknown) => ((Array.isArray(rows) && rows.length) || (group && !hasValue(form.getFieldValue(group))) ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.form.required', { label })))) }]
           : []),
         ...itemCountRules(label, node),
       ]}
     >
-      {(fields, { add, remove }, { errors }) => {
+      {(fields, { add, move, remove }, { errors }) => {
+        // A list whose order is the person's to set starts with every row open, so what is being
+        // ordered is in view; the rest start folded from COLLAPSE_FROM_ROWS rows on.
         if (mountedKeys.current === null) {
-          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS ? fields.map((field) => field.key) : [])
+          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS && !reorderable ? fields.map((field) => field.key) : [])
         }
         const mounted = mountedKeys.current
         return (
           <div className={styles.listRows}>
             {fields.map((field) => (
               <ObjectListRow
+                fixed={fixedRows}
                 index={field.name}
                 key={field.key}
                 label={label}
                 listPath={listPath}
+                move={reorderable ? { down: () => { move(field.name, field.name + 1) }, last: field.name === fields.length - 1, up: () => { move(field.name, field.name - 1) } } : undefined}
                 onRemove={() => { remove(field.name) }}
                 removable={fields.length > min}
                 startCollapsed={mounted.has(field.key)}
                 titleKey={titleKey}
               >
                 {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
-                <SchemaFields hide={[]} namePath={[field.name]} schema={itemSchema} scopePath={[...listPath, field.name]} />
+                <SchemaFields hide={hiddenFields} namePath={[field.name]} schema={itemSchema} scopePath={[...listPath, field.name]} />
               </ObjectListRow>
             ))}
             {/* A new row starts from the item schema's defaults (a host's `path: /`), as a new form does. */}
-            <Button block disabled={fields.length >= max} icon={<PlusOutlined />} onClick={() => { add(getDefaultsFromSchema(itemSchema)) }} type='dashed'>
-              {fields.length >= max ? `${label}: at most ${max}` : `Add ${label}`}
-            </Button>
+            {fixedRows ? null : (
+              <Button block disabled={fields.length >= max} icon={<PlusOutlined />} onClick={() => { add(getDefaultsFromSchema(itemSchema)) }} type='dashed'>
+                {fields.length >= max ? t('app.widgets.form.at-most', { label, max }) : t('app.widgets.form.add-item', { label })}
+              </Button>
+            )}
             <AntdForm.ErrorList errors={errors} />
           </div>
         )
@@ -449,30 +414,11 @@ const ObjectList = ({ fieldKey, isRequired, listPath, name, node }: {
   )
 }
 
-/**
- * One COHERENT header for every property — the property's human `title` (the label the blueprint
- * author wrote in values.schema.json) falling back to the schema `key`, plus its `description`
- * (muted, if present). Used identically for scalars, toggles, maps and nested-object groups so the
- * whole form reads as one system. Preferring `title` means a novice sees "Availability zones", not
- * the raw key `azs`.
- */
-const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean): React.ReactNode => {
-  const description = typeof node.description === 'string' ? node.description : ''
-  const label = fieldLabel(key, node)
-  return (
-    <span className={styles.fieldLabel}>
-      <span className={styles.fieldName}>
-        {label}
-        {isRequired ? <span className={styles.req}> *</span> : null}
-      </span>
-      {description ? <span className={styles.fieldDesc}>{description}</span> : null}
-    </span>
-  )
-}
-
 interface SchemaFieldsProps {
   /** the (sub)schema whose `properties` become form fields */
   schema: JSONSchema4
+  /** the nearest enclosing OPTIONAL object: this schema's `required` binds only while it holds a value */
+  group?: FieldPath
   /** top-level property names to omit (e.g. legacy CustomForm `propertiesToHide`) */
   hide?: string[]
   /**
@@ -495,25 +441,28 @@ interface SchemaFieldsProps {
  * collapse) the property lands in, so submission + validation are identical to a flat render.
  */
 /** The rules a field's schema implies, plus a closed option field's "must be listed". */
-const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPath: FieldPath, registry?: OptionRegistry) => {
-  const rules = rulesFor(key, node, isRequired) ?? []
+const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPath: FieldPath, group: FieldPath | undefined, registry?: OptionRegistry) => {
+  const rules = rulesFor(key, node, isRequired && !group) ?? []
+  if (isRequired && group) {
+    rules.unshift(requiredInGroup(requiredMessageFor(key, node), group))
+  }
   if (getFieldOptionsSpec(node)?.closed) {
     rules.push(closedOptionRule(fieldLabel(key, node), fieldPath, registry))
   }
   return rules.length ? rules : undefined
 }
 
-function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, registry?: OptionRegistry): React.ReactNode {
+function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, group: FieldPath | undefined, registry: OptionRegistry | undefined, presentation: FieldPresentation, marks: Marks): React.ReactNode {
   const path = [...namePath, key]
   const scope = [...scopePath, key]
 
   if (isObjectList(node)) {
     return (
       <div className={styles.group} key={path.join('.')}>
-        {fieldHeader(key, node, isRequired)}
+        {fieldHeader(key, node, isRequired, marks)}
         <div className={styles.groupBody}>
           { }
-          <ObjectList fieldKey={key} isRequired={isRequired} listPath={scope} name={path} node={node} />
+          <ObjectList fieldKey={key} group={group} isRequired={isRequired} listPath={scope} name={path} node={node} />
         </div>
       </div>
     )
@@ -526,32 +475,43 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
         <div className={styles.groupBody}>
           {/* recursion — SchemaFields partitions this nested group's own required/optional split */}
           {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
-          <SchemaFields hide={hide} namePath={path} schema={node} scopePath={scope} />
+          <SchemaFields group={isRequired ? group : scope} hide={hide} namePath={path} schema={node} scopePath={scope} />
         </div>
       </div>
     )
   }
 
-  return (
-    // The label is a stacked name + (wrapping) description meant to sit ABOVE the control. Force
-    // full-width label/wrapper columns so that stays true even under a Form `layout='horizontal'`
-    // (otherwise antd puts the label beside the control and a long description crowds/overlaps it).
-    // A no-op for vertical/inline layouts (already stacked). #54 §0.4 / #57 #5.
-    <AntdForm.Item
-      className={styles.field}
-      colon={false}
-      hasFeedback={isRequired && node.type !== 'boolean'}
-      key={path.join('.')}
-      label={fieldHeader(key, node, isRequired)}
-      labelCol={{ span: 24 }}
-      name={path}
-      rules={fieldRules(key, node, isRequired, scope, registry)}
-      valuePropName={node.type === 'boolean' ? 'checked' : undefined}
-      wrapperCol={{ span: 24 }}
-    >
-      {controlFor(node, scope)}
-    </AntdForm.Item>
-  )
+  if (getCheckboxSpec(node)) {
+    return checkboxItem(key, node, path, isRequired, group, marks)
+  }
+
+  const rules = fieldRules(key, node, isRequired, scope, group, registry)
+  // The label is a stacked name + (wrapping) description meant to sit ABOVE the control. Force
+  // full-width label/wrapper columns so that stays true even under a Form `layout='horizontal'`
+  // (otherwise antd puts the label beside the control and a long description crowds/overlaps it).
+  // A no-op for vertical/inline layouts (already stacked). #54 §0.4 / #57 #5.
+  const item: FormItemProps = {
+    children: controlFor(node, scope),
+    className: styles.field,
+    colon: false,
+    hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',
+    label: fieldHeader(key, node, isRequired, marks),
+    labelCol: { span: 24 },
+    name: path,
+    rules,
+    valuePropName: node.type === 'boolean' ? 'checked' : undefined,
+    wrapperCol: { span: 24 },
+  }
+  // `fieldHelp` under the input, and `fieldChecks` as it is typed: both opt-in (fieldCheck.tsx).
+  const checked = helpAndCheck(item, node, path.join('.'), scope)
+  if (checked) { return checked }
+  // Feedback came with being required because, when it was added, only required fields had
+  // rules. `hasFeedback: rules` gives it to an optional field with a rule of its own (a pattern,
+  // a length, a bound) as well.
+  if (presentation.hasFeedback === 'rules' && !isRequired && rules && node.type !== 'boolean') {
+    return <OptionalFeedbackItem key={path.join('.')} watchPath={scope} {...item} />
+  }
+  return <AntdForm.Item key={path.join('.')} {...item} />
 }
 
 /**
@@ -581,52 +541,48 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
 const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
   useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema }), [schema])
 
-/**
- * The keys of `properties` an `x-krateo-visible-when` hides for the current values. A selector
- * watch, so the fields re-render only when that set changes, not on every keystroke.
- */
-const useHiddenKeys = (properties: Record<string, JSONSchema4> | undefined, scope: FieldPath): string[] => {
-  const form = AntdForm.useFormInstance()
-  const conditional = Object.entries(properties ?? {}).filter(([, node]) => node[VISIBLE_WHEN_KEY] !== undefined)
-  const hidden = AntdForm.useWatch(
-    (values: unknown) => conditional.filter(([, node]) => !isVisible(node, values, scope)).map(([key]) => key),
-    { form, preserve: true },
-  ) as string[] | undefined
-  return hidden ?? []
-}
-
-const SchemaFieldsBody = ({ hide = [], namePath = [], schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
+const SchemaFieldsBody = ({ group, hide = [], namePath = [], schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
+  useTranslation()
   const { options: registry } = useContext(FormRefsContext)
+  const presentation = useContext(FieldPresentationContext)
+  const marks = useMarks()
   const scope = scopePath ?? namePath
   const hiddenNow = useHiddenKeys(schema?.properties, scope)
+  const required = new Set(Array.isArray(schema?.required) ? schema.required : [])
+  const [openPanels, setOpenPanels] = useAdvancedPanels(scope, required)
   if (!schema?.properties) { return null }
-  const required = new Set(Array.isArray(schema.required) ? schema.required : [])
 
-  // A field `x-krateo-visible-when` hides is not rendered, so it is not validated, submitted or
+  // A field a `displayingDependencies` entry hides is not rendered, so it is not validated, submitted or
   // counted under "Advanced" (see visibleWhen.ts).
   const visible = Object.entries(schema.properties).filter(([key]) => !hide.includes(key) && !hiddenNow.includes(key))
   const requiredEntries = visible.filter(([key]) => required.has(key))
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 
-  if (requiredEntries.length === 0) {
-    return <>{optionalEntries.map(([key, node]) => renderEntry(key, node, hide, namePath, scope, false, registry))}</>
+  const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks)
+
+  // Under `requiredMark: optional` each optional field says so where it stands, in schema order:
+  // the mark sets it apart, not a collapse.
+  if (requiredEntries.length === 0 || marks.optional) {
+    return <>{visible.map(entry)}</>
   }
 
   return (
     <>
-      {requiredEntries.map(([key, node]) => renderEntry(key, node, hide, namePath, scope, true, registry))}
+      {requiredEntries.map(entry)}
       {optionalEntries.length > 0 ? (
         <Collapse
+          activeKey={openPanels}
           className={styles.advanced}
           items={[{
-            children: <>{optionalEntries.map(([key, node]) => renderEntry(key, node, hide, namePath, scope, false, registry))}</>,
+            children: <>{optionalEntries.map(entry)}</>,
             // Always mount the optional fields (they're just visually hidden while collapsed) so
             // they register with the form store and submit / validate identically to an up-front
             // field — the disclosure never drops a value, even if the collapse is never opened.
             forceRender: true,
             key: 'advanced',
-            label: `Advanced · ${optionalEntries.length} setting${optionalEntries.length === 1 ? '' : 's'}`,
+            label: t('app.widgets.form.advanced', { count: optionalEntries.length }),
           }]}
+          onChange={(keys) => { setOpenPanels(Array.isArray(keys) ? keys : [keys]) }}
         />
       ) : null}
     </>
@@ -660,22 +616,26 @@ interface Section { id: string; label: string }
  */
 export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: string[] }): React.ReactNode => {
   const properties = (schema.properties ?? {}) as Record<string, JSONSchema4>
-  // A section whose group `x-krateo-visible-when` hides leaves the rail with its fields.
+  // A section whose group a `displayingDependencies` entry hides leaves the rail with its fields.
   const hiddenGroups = useHiddenKeys(properties, [])
   const groupKeys = Object.keys(properties).filter((key) => !hide.includes(key) && !hiddenGroups.includes(key) && isGroup(properties[key]))
   const hasLoose = Object.keys(properties).some((key) => !hide.includes(key) && !isGroup(properties[key]))
 
   const sections: Section[] = []
-  if (hasLoose) { sections.push({ id: '__general__', label: 'Top-level values' }) }
+  if (hasLoose) { sections.push({ id: '__general__', label: t('app.widgets.form.top-level') }) }
   groupKeys.forEach((key) => {
     const groupTitle = properties[key].title
     sections.push({ id: key, label: typeof groupTitle === 'string' && groupTitle.trim() ? groupTitle : key })
   })
 
+  const refused = useContext(RefusedFieldsContext)
+  const refusedSections = new Set(refused.map((path) => (groupKeys.includes(String(path[0])) ? String(path[0]) : '__general__')))
   const [chosen, setActive] = useState<string>(sections[0]?.id ?? '__general__')
+  useShowFailedSection(groupKeys, setActive, '__general__')
   // The section in view was hidden by a change elsewhere: show the first one instead.
   const active = sections.some((section) => section.id === chosen) ? chosen : (sections[0]?.id ?? '__general__')
   const root = useSchemaRoot(schema)
+  const rootRequired: string[] = Array.isArray(schema.required) ? schema.required : []
 
   if (sections.length < 2) {
     return <SchemaFields hide={hide} schema={schema} />
@@ -697,6 +657,9 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
               type='button'
             >
               {section.label}
+              {refusedSections.has(section.id)
+                ? <span aria-label={t('app.widgets.form.refusal.section-errors')} className={styles.secDot} data-section-error role='img' title={t('app.widgets.form.refusal.section-errors')} />
+                : null}
             </button>
           ))}
         </nav>
@@ -705,7 +668,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
             <div key={section.id} style={active === section.id ? undefined : { display: 'none' }}>
               {section.id === '__general__'
                 ? <SchemaFields hide={[...hide, ...groupKeys]} schema={schema} />
-                : <SchemaFields hide={hide} namePath={[section.id]} schema={properties[section.id]} />}
+                : <SchemaFields group={rootRequired.includes(section.id) ? undefined : [section.id]} hide={hide} namePath={[section.id]} schema={properties[section.id]} />}
             </div>
           ))}
         </div>

@@ -22,21 +22,22 @@ import { Alert, Button, Checkbox, Form, Input, Modal, Radio, Space, Upload } fro
 import { useId, useMemo, useState } from 'react'
 
 import type { StartField } from '../../builders/builderSpec'
-import type { DraftRenderResultDetail } from '../../components/Autopilot/previewDraftRender'
+import type { DraftRenderResultDetail } from '../../components/Agentiko/previewDraftRender'
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useTranslation } from '../../i18n'
 import styles from '../BlueprintBuilder/BlueprintBuilder.module.css'
 
 import { SPEC_BUDGET_BYTES } from './controllerChart'
 import {
-  readSpec, readSpecUrl, servedAsSentence, serverRewriteSentence, SPEC_TEXT_MAX_BYTES, startController, validateStartController,
+  readSpec, readSpecUrl, servedAsDiagnosticForStart, serverRewriteDiagnostic, SPEC_TEXT_MAX_BYTES, startController, validateStartController,
   type StartControllerField, type StartControllerInput,
 } from './controllerStart'
+import { renderDiagnostic } from './diagnostic'
 import { trimOas } from './oasImport'
 
 type Source = 'paste' | 'upload' | 'url'
 
-const kib = (bytes: number): string => `${Math.max(1, Math.ceil(bytes / 1024))} KiB`
-const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
+const kibOf = (bytes: number): number => Math.max(1, Math.ceil(bytes / 1024))
 
 export const StartControllerModal = ({ fields, onCancel, onStart, open, pending, refusal }: {
   /** The Builder's declared start fields — labels, help and placeholders by name. */
@@ -47,6 +48,8 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   pending: boolean
   refusal: DraftRenderResultDetail | null
 }) => {
+  const { t } = useTranslation()
+  const kib = (bytes: number): string => t('app.controller.start.kib', { kib: kibOf(bytes) })
   const [input, setInput] = useState<StartControllerInput>({ apiGroup: '', baseUrl: '', name: '', paths: null, spec: '' })
   const [source, setSource] = useState<Source>('paste')
   const [url, setUrl] = useState('')
@@ -62,7 +65,8 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   const problems = useMemo(() => validateStartController(input, spec), [input, spec])
   const problemFor = (key: StartControllerField): string | undefined => {
     const typed = key === 'paths' ? input.spec.trim() !== '' : String(input[key] ?? '').trim() !== ''
-    return submitted || typed ? problems.find((problem) => problem.field === key)?.message : undefined
+    const found = submitted || typed ? problems.find((problem) => problem.field === key)?.message : undefined
+    return found ? renderDiagnostic(found) : undefined
   }
   const set = (key: 'name' | 'apiGroup' | 'baseUrl') => (event: React.ChangeEvent<HTMLInputElement>) =>
     setInput((current) => ({ ...current, [key]: event.target.value }))
@@ -74,7 +78,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   const readUrl = async () => {
     const target = url.trim()
     if (!/^https?:\/\//.test(target)) {
-      setReading({ busy: false, from: null, problem: 'An http(s) URL.' })
+      setReading({ busy: false, from: null, problem: t('app.controller.start.url-problem') })
       return
     }
     setReading({ busy: true, from: null, problem: null })
@@ -82,7 +86,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
     if ('text' in answer) {
       setSpec(answer.text, target)
     } else {
-      setReading({ busy: false, from: null, problem: answer.problem })
+      setReading({ busy: false, from: null, problem: renderDiagnostic(answer.problem) })
     }
   }
 
@@ -99,21 +103,22 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
   const paths = spec.oas ? Object.keys((spec.oas.doc.paths ?? {})) : []
   const trimmed = spec.oas && input.paths ? trimOas(spec.oas.doc, input.paths, spec.oas.format) : null
   const specProblem = problemFor('spec') ?? reading.problem ?? undefined
-  const specHelp = specProblem ?? (reading.from ? `Read from ${reading.from}.` : field('spec')?.help)
-  const rewritten = spec.oas ? serverRewriteSentence(spec.oas.doc, input.baseUrl) : null
+  const specHelp = specProblem ?? (reading.from ? t('app.controller.start.read-from', { from: reading.from }) : field('spec')?.help)
+  const rewrite = spec.oas ? serverRewriteDiagnostic(spec.oas.doc, input.baseUrl) : null
+  const rewritten = rewrite ? renderDiagnostic(rewrite) : null
 
   return (
     <Modal cancelButtonProps={dismissButtonProps}
-      cancelText='Cancel'
+      cancelText={t('app.common.action.cancel')}
       confirmLoading={pending}
-      okText='Start'
+      okText={t('app.blueprint.start.ok')}
       onCancel={onCancel}
       onOk={submit}
       open={open}
       title={(
         <div className={styles.modalHeading}>
-          <span className={styles.eyebrow}>Start a controller</span>
-          <span className={styles.modalTitle}>Name the controller; the Kinds follow</span>
+          <span className={styles.eyebrow}>{t('app.controller.empty.start')}</span>
+          <span className={styles.modalTitle}>{t('app.controller.start.title')}</span>
         </div>
       )}
       width={640}
@@ -122,7 +127,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
         <Form.Item
           help={problemFor('name') ?? field('name')?.help}
           htmlFor={ids.name}
-          label={label('name', 'Controller name')}
+          label={label('name', t('app.controller.start.name'))}
           required
           validateStatus={problemFor('name') ? 'error' : undefined}
         >
@@ -139,7 +144,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
         <Form.Item
           help={problemFor('apiGroup') ?? field('apiGroup')?.help}
           htmlFor={ids.apiGroup}
-          label={label('apiGroup', 'API group')}
+          label={label('apiGroup', t('app.controller.start.api-group'))}
           required
           validateStatus={problemFor('apiGroup') ? 'error' : undefined}
         >
@@ -156,16 +161,16 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
         <Form.Item
           help={specHelp}
           htmlFor={ids.spec}
-          label={label('spec', 'OpenAPI spec')}
+          label={label('spec', t('app.controller.start.spec'))}
           required
           validateStatus={specProblem ? 'error' : undefined}
         >
           <Space orientation='vertical' style={{ width: '100%' }}>
             <Radio.Group
-              aria-label='Where the document comes from'
+              aria-label={t('app.controller.start.source-aria')}
               onChange={(event) => setSource(event.target.value as Source)}
               optionType='button'
-              options={[{ label: 'Paste', value: 'paste' }, { label: 'Upload', value: 'upload' }, { label: 'URL', value: 'url' }]}
+              options={[{ label: t('app.controller.start.paste'), value: 'paste' }, { label: t('app.controller.start.upload'), value: 'upload' }, { label: t('app.controller.start.url'), value: 'url' }]}
               size='small'
               value={source}
             />
@@ -176,7 +181,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
                 className={styles.mono}
                 id={ids.spec}
                 onChange={(event) => setSpec(event.target.value, null)}
-                placeholder='openapi: 3.0.3 …'
+                placeholder={t('app.controller.start.paste-placeholder')}
                 rows={6}
                 value={input.spec}
               />
@@ -186,7 +191,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
                 accept='.json,.yaml,.yml'
                 beforeUpload={(file) => {
                   if (file.size > SPEC_TEXT_MAX_BYTES) {
-                    setReading({ busy: false, from: null, problem: `${file.name} is ${Math.ceil(file.size / 1024 / 1024)} MiB — over the ${SPEC_TEXT_MAX_BYTES / 1024 / 1024} MiB this builder reads.` })
+                    setReading({ busy: false, from: null, problem: t('app.controller.start.too-big', { limit: SPEC_TEXT_MAX_BYTES / 1024 / 1024, mib: Math.ceil(file.size / 1024 / 1024), name: file.name }) })
                     return false
                   }
                   void file.text().then((text) => setSpec(text, file.name))
@@ -195,29 +200,29 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
                 maxCount={1}
                 showUploadList={false}
               >
-                <Button id={ids.spec}>Choose a file…</Button>
+                <Button id={ids.spec}>{t('app.controller.start.choose-file')}</Button>
               </Upload>
             ) : null}
             {source === 'url' ? (
               <Space.Compact style={{ width: '100%' }}>
                 <Input
-                  aria-label='Document URL'
+                  aria-label={t('app.controller.start.url-aria')}
                   className={styles.mono}
                   id={ids.spec}
                   onChange={(event) => setUrl(event.target.value)}
                   onPressEnter={() => { void readUrl() }}
-                  placeholder='https://…/openapi.json'
+                  placeholder={t('app.controller.start.url-placeholder')}
                   value={url}
                 />
-                <Button loading={reading.busy} onClick={() => { void readUrl() }}>Read</Button>
+                <Button loading={reading.busy} onClick={() => { void readUrl() }}>{t('app.controller.start.read')}</Button>
               </Space.Compact>
             ) : null}
           </Space>
         </Form.Item>
         {spec.oas && (spec.overBudget || input.paths) ? (
           <Form.Item
-            help={problemFor('paths') ?? (trimmed ? `Trimmed to ${counted(input.paths?.length ?? 0, 'path')}: ${kib(trimmed.bytes)} of the ${kib(SPEC_BUDGET_BYTES)} a draft can hold beside its chart.` : undefined)}
-            label='Paths this controller serves'
+            help={problemFor('paths') ?? (trimmed ? t('app.controller.start.trimmed', { budget: kib(SPEC_BUDGET_BYTES), count: input.paths?.length ?? 0, size: kib(trimmed.bytes) }) : undefined)}
+            label={t('app.controller.start.paths')}
             required
             validateStatus={problemFor('paths') ? 'error' : undefined}
           >
@@ -231,7 +236,7 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
         <Form.Item
           help={problemFor('baseUrl') ?? field('baseUrl')?.help}
           htmlFor={ids.baseUrl}
-          label={label('baseUrl', 'Base URL the controller calls')}
+          label={label('baseUrl', t('app.controller.start.base-url'))}
           required
           validateStatus={problemFor('baseUrl') ? 'error' : undefined}
         >
@@ -248,34 +253,34 @@ export const StartControllerModal = ({ fields, onCancel, onStart, open, pending,
       </Form>
       {rewritten ? <Alert showIcon title={rewritten} type='info' /> : null}
       <div className={styles.derivedList}>
-        <span className={styles.eyebrow}>Derived — read before you commit to the name</span>
+        <span className={styles.eyebrow}>{t('app.blueprint.start.derived')}</span>
         <div className={styles.derived}>
-          <span className={styles.derivedLabel}>Spec</span>
+          <span className={styles.derivedLabel}>{t('app.controller.kind.spec')}</span>
           <span className={styles.derivedValue} data-testid='derived-spec'>
             {spec.oas
-              ? `OpenAPI ${spec.oas.summary.version} · ${spec.oas.summary.title || 'untitled'} · ${counted(spec.oas.summary.paths, 'path')} · ${counted(spec.oas.summary.operations, 'operation')} · ${counted(spec.oas.summary.securitySchemes.length, 'security scheme')} · ${kib(spec.bytes)}`
+              ? t('app.controller.start.derived-spec', { operations: spec.oas.summary.operations, paths: spec.oas.summary.paths, schemes: spec.oas.summary.securitySchemes.length, size: kib(spec.bytes), title: spec.oas.summary.title || t('app.controller.kind.untitled'), version: spec.oas.summary.version })
               : '—'}
           </span>
         </div>
         <div className={styles.derived}>
-          <span className={styles.derivedLabel}>Kinds served as</span>
-          <span className={styles.derivedValue} data-testid='derived-group'>{group ? servedAsSentence(group, spec.oas?.doc ?? null) : '—'}</span>
+          <span className={styles.derivedLabel}>{t('app.controller.start.kinds-served')}</span>
+          <span className={styles.derivedValue} data-testid='derived-group'>{group ? renderDiagnostic(servedAsDiagnosticForStart(group, spec.oas?.doc ?? null)) : '—'}</span>
         </div>
         <div className={styles.derived}>
-          <span className={styles.derivedLabel}>Registered as</span>
-          <span className={styles.derivedValue} data-testid='derived-registration'>{name ? `CompositionDefinition ${name}` : '—'}</span>
+          <span className={styles.derivedLabel}>{t('app.blueprint.start.registered-as')}</span>
+          <span className={styles.derivedValue} data-testid='derived-registration'>{name ? t('app.controller.start.registration', { name }) : '—'}</span>
         </div>
       </div>
       {refusal ? (
         <Alert
           description={refusal.problems?.length ? <ul>{refusal.problems.map((line) => <li key={line}>{line}</li>)}</ul> : undefined}
           showIcon
-          title={refusal.message ?? 'The controller was not started.'}
+          title={refusal.message ?? t('app.controller.start.not-started')}
           type='error'
         />
       ) : (
         <p className={styles.infoNote}>
-          The draft is saved in your drafts as you work. Nothing is published before the change request.
+          {t('app.controller.start.saved-note')}
         </p>
       )}
     </Modal>

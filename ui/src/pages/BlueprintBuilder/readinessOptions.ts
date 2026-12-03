@@ -13,6 +13,8 @@
  * may place — the same list a node was placed from — so the CRD is found there, never by pluralising
  * a Kind. A kind the palette does not list is said, in words.
  */
+import { t } from '../../i18n'
+
 import type { ResourceNode } from './architecture'
 import { apiGroup } from './architectureView'
 import type { PaletteRead } from './blueprintPalette'
@@ -48,8 +50,8 @@ export type StatusRead =
 
 /** A failed CRD read, in the words of the S4 spec (5.5). */
 export const crdReadSentence = (crd: string, error: string): string => (/\b403\b/.test(error)
-  ? `You may not read the CustomResourceDefinition ${crd}, so its status fields cannot be listed. Ask a platform admin for read access, or turn off Wait for readiness.`
-  : `Could not read ${crd} — ${error}.`)
+  ? t('app.blueprint.readiness.crd-denied', { crd })
+  : t('app.blueprint.readiness.crd-failed', { crd, error }))
 
 export interface ReadinessOption {
   /** The readyWhen this option writes — '' is the class default (no readyWhen). */
@@ -68,19 +70,20 @@ export interface ReadinessChoices {
   note: string | null
 }
 
-export const CUSTOM_NOTE = 'A custom resource has no default. These are the fields the CRD declares under status; nothing is guessed.'
+/** The English value, for callers that compare against it; the choices below read the catalog. */
+export const CUSTOM_NOTE = t('app.blueprint.readiness.custom-note')
 
-const fieldOption = (value: string): ReadinessOption => ({ hint: 'is set', label: value, value })
+const fieldOption = (value: string): ReadinessOption => ({ hint: t('app.blueprint.readiness.hint-set'), label: value, value })
 
 export const readinessOptions = (node: ResourceNode, read: StatusRead): ReadinessChoices => {
   const fields = read.state === 'ok' ? read.fields.fields.map(fieldOption) : []
   const conditions = read.state === 'ok' && read.fields.conditions && node.class === 'custom'
-    ? [{ hint: '== True', label: '.status.conditions[type=Ready]', value: conditionReadyWhen('Ready') }]
+    ? [{ hint: t('app.blueprint.readiness.hint-true'), label: '.status.conditions[type=Ready]', value: conditionReadyWhen('Ready') }]
     : []
   const fallback = defaultReadiness(node)
-  const options = [...(fallback ? [{ hint: 'default', label: fallback, value: '' }] : []), ...fields, ...conditions]
+  const options = [...(fallback ? [{ hint: t('app.blueprint.readiness.hint-default'), label: fallback, value: '' }] : []), ...fields, ...conditions]
   if (node.readyWhen && !options.some((option) => option.value === node.readyWhen)) {
-    options.unshift({ hint: 'declared', label: node.readyWhen, value: node.readyWhen })
+    options.unshift({ hint: t('app.blueprint.readiness.hint-declared'), label: node.readyWhen, value: node.readyWhen })
   }
   const top = read.state === 'ok' ? read.fields.fields.filter((path) => path.split('.').length === 3).map((path) => path.slice('.status.'.length)) : []
   const known = node.class === 'custom' ? knownReadyField(apiGroup(node.apiVersion), node.kind, top) : null
@@ -89,13 +92,13 @@ export const readinessOptions = (node: ResourceNode, read: StatusRead): Readines
   if (suggested === null && fallback) { suggested = '' }
   let sentence: string | null = null
   if (read.state === 'loading') {
-    sentence = `Reading ${node.kind}'s status fields…`
+    sentence = t('app.blueprint.readiness.reading', { kind: node.kind })
   } else if (read.state === 'unavailable') {
     sentence = read.sentence
   } else if (node.class === 'custom' && read.state === 'ok' && !fields.length && !conditions.length) {
-    sentence = `${node.kind}'s CRD declares no status fields, so there is nothing to wait on. Turn off Wait for readiness (it only has to exist).`
+    sentence = t('app.blueprint.readiness.no-status-fields', { kind: node.kind })
   } else if (node.class === 'native' && !fallback) {
-    sentence = `${node.kind} has no readiness the builder knows. Turn off Wait for readiness (it only has to exist).`
+    sentence = t('app.blueprint.readiness.no-readiness', { kind: node.kind })
   }
-  return { note: node.class === 'custom' && read.state === 'ok' && fields.length ? CUSTOM_NOTE : null, options, sentence, suggested }
+  return { note: node.class === 'custom' && read.state === 'ok' && fields.length ? t('app.blueprint.readiness.custom-note') : null, options, sentence, suggested }
 }

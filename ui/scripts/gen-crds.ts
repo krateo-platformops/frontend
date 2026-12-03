@@ -8,10 +8,48 @@ import chalk from 'chalk'
 import { glob } from 'glob'
 import yaml from 'js-yaml'
 
+import { containmentFor, HOLDS_NOTHING } from './containment'
+
 const asyncExec = promisify(exec)
 
 const WIDGETS_DIR = join(process.cwd(), 'src', 'widgets')
-const OUTPUT_DIR = join(process.cwd(), 'scripts', 'krateoctl-output')
+const OUTPUT_DIR = join(process.cwd(), 'scripts', 'generated-crds')
+
+/**
+ * The CRD generator, which lives in THIS repo (`crdgen/`) rather than in krateoctl.
+ *
+ * It used to be `krateoctl gen-widget`, a binary CI installed by piping a release script to bash
+ * at a version three workflows had to keep in agreement. That put the definition of this repo's
+ * own CRDs in another repository on another release cadence. The schemas are here and the CRDs
+ * ship from here, so the generator is here too — and `go build` replaces the `curl | bash`.
+ *
+ * It still calls krateo-platformops/plumbing/crdgen, so the output is unchanged: generation is
+ * validated through the apiserver's own structural check before anything is written. See
+ * crdgen/doc.go for why that property rules out a second implementation.
+ */
+const GENERATOR_DIR = join(process.cwd(), '..', 'crdgen')
+const GENERATOR_BIN = join(GENERATOR_DIR, 'bin', 'gencrd')
+
+/**
+ * Build the generator once per run.
+ *
+ * `go build` is incremental, so this is a no-op after the first call in a warm checkout and a few
+ * seconds in CI. Building rather than expecting a prebuilt binary keeps there being exactly one
+ * way to get the generator, which is the whole point of moving it in-repo: nothing to install,
+ * nothing to pin, nothing to drift.
+ */
+async function buildGenerator() {
+  console.log(`\u{1F528}  Building the CRD generator (${chalk.cyan('crdgen/')})...`)
+  try {
+    await asyncExec(`go build -o "${GENERATOR_BIN}" .`, { cwd: GENERATOR_DIR })
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new Error(
+      `could not build the CRD generator in ${GENERATOR_DIR}.\n`
+      + `It needs a Go toolchain at the version crdgen/go.mod declares.\n${detail}`,
+    )
+  }
+}
 
 async function ensureOutputDir() {
   await fs.mkdir(OUTPUT_DIR, { recursive: true })
@@ -27,102 +65,58 @@ async function moveFile(src: string, dest: string) {
   }
 }
 
-/**
- * krateoctl (via controller-gen) cannot express a JSON-Schema union like
- * `type: ["integer", "string"]` in a STRUCTURAL CRD schema — it collapses such a
- * node to `type: object`, which then rejects the real scalar values at apply time
- * (e.g. Statistic.widgetData.value `0` / `"1.4k"` → "must be of type object").
- * Post-process the generated CRD: any schema node whose `type` is an array (a
- * union) becomes the structural-schema-legal `x-kubernetes-int-or-string: true`,
- * which accepts an integer-or-string scalar (and still rejects objects) — type-
- * accurate, not relaxed. Today the only union across all widget schemas is
- * `Statistic.widgetData.value`.
+/*
+ * `normalizeUnionTypes` USED TO BE HERE. It is gone because plumbing/crdgen now does the job, as of
+ * v1.25.0 (krateo-platformops/plumbing#79), and this change bumps the dependency in the same commit
+ * so the two can never disagree.
+ *
+ * What it did: crdgen collapsed a JSON Schema `type: ["integer","string"]` union to its FIRST member
+ * — `Flex.gap` became `type: string`, the other four `type: integer` — so this pass re-read the
+ * SOURCE schema, found the union paths, and rewrote those nodes to `x-kubernetes-int-or-string`. It
+ * had to read the source because the union is gone by the time the CRD exists.
+ *
+ * Five sites, and the cost of not having it: `Image.width: "100%"` and `Flex.gap: 8` were both
+ * refused by the apiserver while the widget schema accepted them.
+ *
+ * MEASURED IN TWO STEPS so the bump and the deletion could not hide each other:
+ *
+ *   bump 1.19.0 -> 1.25.0, pass still in place   0 of 44 CRDs change
+ *   then delete the pass                          0 of 44 CRDs change
+ *
+ * The first number is the interesting one: six minors of plumbing move nothing in our output, so the
+ * bump carries no surprise of its own. The second is the proof the generator now produces what the
+ * pass used to repair.
+ *
+ * Its sibling `normalizeTypedMaps` went the same way in #619 and for the same reason. What remains
+ * in this file are the ENVELOPE injections (identityContext, keyExtras, freshness), the
+ * allowedResources container contract, and the vocabulary enum — none of which is a repair of a
+ * generator defect, so none of them is waiting on an upstream fix.
  */
-async function normalizeUnionTypes(schemaPath: string, crdPath: string): Promise<boolean> {
-  // The SOURCE schema still has the union (`type: ["integer","string"]`); krateoctl
-  // has already collapsed it to `type: object` in the CRD, so we can't detect it
-  // from the CRD alone. Find the union paths in the source `spec` subtree, then
-  // patch the same paths in the generated CRD's `spec` schema.
-  const schema = JSON.parse(await fs.readFile(schemaPath, 'utf8')) as Record<string, unknown>
-  const unionPaths: string[][] = []
-  const collect = (node: unknown, path: string[]): void => {
-    if (!node || typeof node !== 'object' || Array.isArray(node)) { return }
-    const obj = node as Record<string, unknown>
-    if (Array.isArray(obj.type)) { unionPaths.push(path) }
-    for (const [key, value] of Object.entries(obj)) { collect(value, [...path, key]) }
-  }
-  collect((schema.properties as Record<string, unknown> | undefined)?.spec, [])
-  if (unionPaths.length === 0) { return false }
 
-  const doc = yaml.load(await fs.readFile(crdPath, 'utf8')) as {
-    spec?: { versions?: Array<{ schema?: { openAPIV3Schema?: { properties?: { spec?: unknown } } } }> }
-  }
-  const crdSpec = doc.spec?.versions?.[0]?.schema?.openAPIV3Schema?.properties?.spec
-  if (!crdSpec) { return false }
-
-  let changed = false
-  for (const path of unionPaths) {
-    let node: unknown = crdSpec
-    for (const key of path) {
-      node = node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined
-    }
-    if (node && typeof node === 'object') {
-      const target = node as Record<string, unknown>
-      delete target.type
-      delete target['x-kubernetes-preserve-unknown-fields']
-      target['x-kubernetes-int-or-string'] = true
-      changed = true
-    }
-  }
-  if (changed) { await fs.writeFile(crdPath, yaml.dump(doc, { lineWidth: -1, noRefs: true })) }
-  return changed
-}
-
-/**
- * krateoctl renders a typed string/scalar map (`additionalProperties: { type: string }` in
- * the SOURCE schema — e.g. `itemTemplate.color.map`) as a lossy
- * `x-kubernetes-preserve-unknown-fields: true`, which accepts ANY value shape and erodes
- * validation. Restore the source's typed `additionalProperties` at those exact paths so
- * value-maps stay strongly typed. Genuinely free-form nodes (no typed `additionalProperties`
- * in the source) are untouched and keep `preserve-unknown` — the only legitimate use.
+/*
+ * `normalizeTypedMaps` USED TO BE HERE, and it is gone because it had become a no-op.
+ *
+ * It existed because krateoctl rendered a typed scalar map (`additionalProperties: {type: string}`
+ * in the source) as a lossy `x-kubernetes-preserve-unknown-fields: true`, eroding validation; it
+ * restored the typed `additionalProperties` at those exact paths. The generator this repo now uses
+ * — plumbing/crdgen via `crdgen/` — gets it right, so the pass found nothing to fix.
+ *
+ * MEASURED, not inferred, and that distinction is the reason this note exists rather than a silent
+ * deletion. Diffing the RAW generator output against the shipped chart across all 44 CRDs shows
+ * what the post-passes actually do: the envelope injections on 44 each, the int-or-string repair on
+ * 5, the allowedResources normalisation on 8 — and nothing at all from this one, on any of the 5
+ * scalar-map sites (LineChart/PieChart `colorMap`, Form `submitActionSelector.map`, Listy
+ * `itemTemplate.color.map` and `.bar.color.map`). Removing it leaves all 44 CRDs byte-identical.
+ *
+ * ITS SIBLING `normalizeUnionTypes` IS NOT DEAD and must not be removed by analogy: crdgen still
+ * collapses a `type: ["integer","string"]` union to its first member, so without that pass
+ * `Image.width: "100%"` and `Flex.gap: 8` are unappliable. plumbing#77 fixes it upstream; that pass
+ * goes when the fix is released, and not before.
+ *
+ * The risk a dead pass carries is not runtime cost — it is that its comment asserts the generator
+ * still has a defect it no longer has, which is the belief that cost a day on the allowedResources
+ * enum.
  */
-async function normalizeTypedMaps(schemaPath: string, crdPath: string): Promise<boolean> {
-  const schema = JSON.parse(await fs.readFile(schemaPath, 'utf8')) as Record<string, unknown>
-  const mapPaths: Array<{ additionalProperties: unknown; path: string[] }> = []
-  const collect = (node: unknown, path: string[]): void => {
-    if (!node || typeof node !== 'object' || Array.isArray(node)) { return }
-    const obj = node as Record<string, unknown>
-    const ap = obj.additionalProperties
-    if (obj.type === 'object' && ap !== null && typeof ap === 'object' && !Array.isArray(ap) && typeof (ap as Record<string, unknown>).type === 'string') {
-      mapPaths.push({ additionalProperties: ap, path })
-    }
-    for (const [key, value] of Object.entries(obj)) { collect(value, [...path, key]) }
-  }
-  collect((schema.properties as Record<string, unknown> | undefined)?.spec, [])
-  if (mapPaths.length === 0) { return false }
-
-  const doc = yaml.load(await fs.readFile(crdPath, 'utf8')) as {
-    spec?: { versions?: Array<{ schema?: { openAPIV3Schema?: { properties?: { spec?: unknown } } } }> }
-  }
-  const crdSpec = doc.spec?.versions?.[0]?.schema?.openAPIV3Schema?.properties?.spec
-  if (!crdSpec) { return false }
-
-  let changed = false
-  for (const { additionalProperties, path } of mapPaths) {
-    let node: unknown = crdSpec
-    for (const key of path) {
-      node = node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined
-    }
-    if (node && typeof node === 'object' && (node as Record<string, unknown>)['x-kubernetes-preserve-unknown-fields'] === true) {
-      const target = node as Record<string, unknown>
-      delete target['x-kubernetes-preserve-unknown-fields']
-      target.additionalProperties = additionalProperties
-      changed = true
-    }
-  }
-  if (changed) { await fs.writeFile(crdPath, yaml.dump(doc, { lineWidth: -1, noRefs: true })) }
-  return changed
-}
 
 /**
  * Inject `spec.identityContext` into every widget CRD (A6 §1.1). snowplow reads
@@ -131,7 +125,7 @@ async function normalizeTypedMaps(schemaPath: string, crdPath: string): Promise<
  * L1 cache key + resolve input. The apiserver PRUNES fields absent from a structural CRD schema,
  * so the field MUST be declared in the CRD or snowplow's DeclaredIdentity always reads empty and
  * the whole author-declared cache-identity feature is silently dead. Applied here (CRD post-
- * process, mirroring normalizeUnionTypes/normalizeTypedMaps) so ALL widget kinds get it from ONE
+ * process, mirroring the retired normalize passes) so ALL widget kinds get it from ONE
  * place — the field is a uniform envelope member, not per-widget. See snowplow
  * docs/A6-chart-enablement-spec-2026-07-07.md §1.1.
  */
@@ -199,32 +193,27 @@ async function injectFreshness(crdPath: string): Promise<void> {
 /**
  * Normalize `spec.widgetData.allowedResources` into the COMMON container contract.
  *
- * Every widget that resolves children declares this field, and it is typed `string[]` with NO
- * enum. Both halves of that are deliberate.
+ * Every widget that resolves children declares this field. It was on seven kinds and absent from
+ * others that resolve children just as dynamically (`Card`, `Filters`, `Form`, `Steps`), with no
+ * principle separating the two groups, and a field that means something on `Flex` and nothing on
+ * `Card` is not a contract. `Breadcrumb` and `Descriptions` are the exception: their `items` are
+ * plain data, so they lose the field here (HOLDS_NOTHING).
  *
- * WHY IT IS ON EVERY CONTAINER: it was on seven kinds and absent from six others that resolve
- * children just as dynamically (`Breadcrumb`, `Card`, `Descriptions`, `Filters`, `Form`, `Steps`),
- * with no principle separating the two groups. A field that means something on `Flex` and nothing
- * on `Card` is not a contract.
+ * TWO LEVELS, AND THEY ANSWER DIFFERENT QUESTIONS:
  *
- * WHY NO ENUM: the per-widget enums were hand-maintained and had drifted into nonsense. `Flex`
- * listed 28 kinds, `Col` and `Row` 23, `Table` 11, and `Menu` named exactly two — `navmenuitems`
- * and `pages` — BOTH of which the registry documents as removed in the routing refactor. Dead
- * values in a live enum. Nothing could tell whether `Flex` permitting `images` while `Col` did not
- * was design or drift, and adding one widget kind meant editing six frozen lists by hand (adding
- * `pageheaders` did exactly that, and deliberately skipping `Tabs` is now indistinguishable from
- * forgetting it).
+ *   the CRD enum  = the KIND. What this kind can ever hold, by role (scripts/containment.ts).
+ *                   Written by `injectContainment` once every plural is known. It refuses a typo
+ *                   (`buton`), a non-widget kind (`deployments`) and a kind this one has no use for.
+ *   the X5 lint   = the INSTANCE. Every actual child is within that CR's own declaration, which
+ *                   says what THAT slot is for: of 97 live Flex CRs, each lists between 1 and 11.
  *
- * The enum also bought nothing: `allowedResources` is enforced by NOTHING at runtime — not by
- * OpenAPI, not by a webhook, not by the renderer, which resolves `resourceRefId` without
- * consulting it. So the enum was a maintenance burden pretending to be a constraint.
- *
- * Enforcement therefore lives in the chart lint (design rule X5), which can check declarations
- * against the REAL widget registry instead of a list frozen at schema-authoring time.
+ * The enums hand-written in the schemas were deleted because they had drifted: seeding from them
+ * would have refused live CRs in four kinds. That rules out those lists, not a kind-level rule,
+ * which is why the rule now lives in one table and derives what it can.
  */
 async function normalizeAllowedResources(crdPath: string): Promise<boolean> {
   const doc = yaml.load(await fs.readFile(crdPath, 'utf8')) as {
-    spec?: { versions?: Array<{ schema?: { openAPIV3Schema?: { properties?: { spec?: { properties?: { widgetData?: { properties?: Record<string, unknown> } } } } } } }> }
+    spec?: { names?: { kind?: string }; versions?: Array<{ schema?: { openAPIV3Schema?: { properties?: { spec?: { properties?: { widgetData?: { properties?: Record<string, unknown> } } } } } } }> }
   }
   const wd = doc.spec?.versions?.[0]?.schema?.openAPIV3Schema?.properties?.spec?.properties?.widgetData
   // Only containers. Most declare children through `items`, but not all: `Table` resolves them
@@ -233,15 +222,93 @@ async function normalizeAllowedResources(crdPath: string): Promise<boolean> {
   // first pass. Already having the field is therefore also proof of containerhood.
   const isContainer = !!wd?.properties && ('items' in wd.properties || 'allowedResources' in wd.properties)
   if (!isContainer || !wd?.properties) { return false }
+  if (HOLDS_NOTHING.includes(doc.spec?.names?.kind ?? '')) {
+    if (!('allowedResources' in wd.properties)) { return false }
+    delete wd.properties.allowedResources
+    await fs.writeFile(crdPath, yaml.dump(doc, { lineWidth: -1, noRefs: true }))
+    return true
+  }
   const before = JSON.stringify(wd.properties.allowedResources ?? null)
   wd.properties.allowedResources = {
-    description: 'the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.',
+    description: 'the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.',
     items: { type: 'string' },
     type: 'array',
   }
   if (JSON.stringify(wd.properties.allowedResources) === before) { return false }
   await fs.writeFile(crdPath, yaml.dump(doc, { lineWidth: -1, noRefs: true }))
   return true
+}
+
+/**
+ * Every retired widget plural we know of. They are in the vocabulary so that the enum refuses typos
+ * and not history: a live CR naming one must stay writable.
+ *
+ * Read from the CRDs on krateo-demo-alpitour, an older portal generation, on 2026-11-05: every
+ * widget plural there that the current 44 do not have. Three of the ten (`navmenuitems`, `pages`,
+ * `panels`) were also seen live in `allowedResources`; the other seven are listed because they are
+ * known to have existed, which costs a few enum values and keeps a cluster we cannot reach writable.
+ *
+ * They are NOT an invitation: X5 checks real children against an instance's declaration, so a page
+ * that newly declares one and holds such a child is caught in this repo at lint time.
+ *
+ * FOUR CLUSTERS IS A FLOOR, NOT THE POPULATION, and this list does not make the enum safe on the
+ * rest. Three more contexts were unreachable and customer clusters are outside it entirely. A live
+ * value naming a retired kind that none of the four carried is refused on its next write, so
+ * re-take the census against the release actually cut, not against the day this was written.
+ */
+const LEGACY_ALLOWED_RESOURCES = [
+  'columns', 'datagrids', 'eventlists', 'navmenuitems', 'navmenus',
+  'pages', 'panels', 'routes', 'routesloaders', 'tablists',
+] as const
+
+/**
+ * Write each container's kind-level enum (scripts/containment.ts) into its `allowedResources`, AFTER
+ * every CRD exists.
+ *
+ * A second pass rather than part of the per-schema one, because a general layout's list is every
+ * widget's plural and no single-schema pass knows them. The plurals are read from the GENERATED CRDs rather
+ * than derived from the kind: 9 of the 44 are not `kind.toLowerCase() + 's'` — `Listy` is
+ * `listies`, `Flex` is `flexes`, `Checkbox` is `checkboxes`, `Switch` is `switches`, `Progress` is
+ * `progresses`, and `Descriptions`/`Filters`/`Steps`/`Tabs` are already plural — so a derivation
+ * rule would be wrong for a fifth of them and wrong in a way that REJECTS valid values.
+ */
+async function injectContainment(expectedKinds: number): Promise<number> {
+  const files = await glob('*.crd.yaml', { absolute: true, cwd: OUTPUT_DIR })
+  const plurals: string[] = []
+  const docs = new Map<string, Record<string, unknown>>()
+  for (const file of files) {
+    // eslint-disable-next-line no-await-in-loop
+    const doc = yaml.load(await fs.readFile(file, 'utf8')) as Record<string, unknown>
+    const names = ((doc.spec as Record<string, unknown> | undefined)?.names ?? {}) as { plural?: string }
+    if (names.plural) { plurals.push(names.plural) }
+    docs.set(file, doc)
+  }
+
+  // A TRUNCATED VOCABULARY WOULD REJECT LIVE VALUES, so a partial run must not write one. This is
+  // the one failure mode of this pass that reaches a cluster: every other way it can go wrong
+  // produces a generation error, while a short enum produces a valid CRD that refuses real pages.
+  if (plurals.length < expectedKinds) {
+    throw new Error(
+      `refusing to write the allowedResources enums from ${plurals.length} CRD(s) when `
+      + `${expectedKinds} schemas were processed: a truncated vocabulary is a valid CRD that `
+      + `refuses values live pages already use`,
+    )
+  }
+
+  const vocabulary = [...new Set([...plurals, ...LEGACY_ALLOWED_RESOURCES])].sort()
+  let touched = 0
+  for (const [file, doc] of docs) {
+    const wd = (doc as { spec?: { versions?: Array<{ schema?: { openAPIV3Schema?: { properties?: { spec?: { properties?: { widgetData?: { properties?: Record<string, { items?: Record<string, unknown> }> } } } } } } }> } })
+      .spec?.versions?.[0]?.schema?.openAPIV3Schema?.properties?.spec?.properties?.widgetData
+    const ar = wd?.properties?.allowedResources
+    if (!ar?.items) { continue }
+    const { kind = '' } = ((doc.spec as Record<string, unknown> | undefined)?.names ?? {}) as { kind?: string }
+    ar.items.enum = containmentFor(kind, vocabulary)
+    // eslint-disable-next-line no-await-in-loop
+    await fs.writeFile(file, yaml.dump(doc, { lineWidth: -1, noRefs: true }))
+    touched += 1
+  }
+  return touched
 }
 
 async function runKrateoctl(schemaPath: string) {
@@ -252,8 +319,8 @@ async function runKrateoctl(schemaPath: string) {
   console.log(`⚙️  Generating CRD for ${chalk.cyan(schemaName)}...`)
 
   try {
-    // Esegue il comando krateoctl
-    await asyncExec(`krateoctl gen-widget "${schemaPath}"`, { cwd: widgetDir })
+    // Run the generator: crdgen/, built above. (Was `krateoctl gen-widget`, retired in #604.)
+    await asyncExec(`"${GENERATOR_BIN}" "${schemaName}"`, { cwd: widgetDir })
 
     // Il file generato è sempre <path>.crd.yaml (nella stessa cartella)
     const generatedPath = join(widgetDir, `${base}.schema.crd.yaml`)
@@ -269,18 +336,16 @@ async function runKrateoctl(schemaPath: string) {
     await moveFile(generatedPath, destinationPath)
 
     // krateoctl can't emit JSON-Schema unions or typed maps as structural CRDs — fix them up.
-    const normalized = await normalizeUnionTypes(schemaPath, destinationPath)
-    const mapsFixed = await normalizeTypedMaps(schemaPath, destinationPath)
     // A6 §1.1: every widget CRD carries the author-declared identity-variance field.
     await injectIdentityContext(destinationPath)
     // F6 (snowplow#130): every widget CRD carries the author-declared extras-variance field.
     await injectKeyExtras(destinationPath)
     // Opt-in staleness badge: every widget CRD carries the `freshness` opt-in flag.
     await injectFreshness(destinationPath)
-    // X5: every CONTAINER carries `allowedResources`, typed string[] with no enum.
+    // X5: every CONTAINER carries `allowedResources`; its enum is written after the loop.
     const containment = await normalizeAllowedResources(destinationPath)
 
-    console.log(`✅ ${chalk.green(finalName)} moved to ${chalk.gray(OUTPUT_DIR)}${normalized ? chalk.yellow(' (union → x-kubernetes-int-or-string)') : ''}${mapsFixed ? chalk.yellow(' (typed maps → additionalProperties)') : ''}${containment ? chalk.yellow(' (allowedResources → common contract)') : ''}`)
+    console.log(`✅ ${chalk.green(finalName)} moved to ${chalk.gray(OUTPUT_DIR)}${containment ? chalk.yellow(' (allowedResources → common contract)') : ''}`)
     return true
   } catch (err) {
     console.error(`❌ Failed to generate CRD for ${chalk.red(schemaName)}:`)
@@ -292,6 +357,9 @@ async function runKrateoctl(schemaPath: string) {
 async function main() {
   console.log(chalk.blue('🚀 Starting Krateo widget CRD generation...\n'))
 
+  // Before anything else: a generator that will not build must stop the run here, not partway
+  // through the schemas with some CRDs regenerated and others stale.
+  await buildGenerator()
   await ensureOutputDir()
 
   const schemaFiles = await glob('**/*.schema.json', {
@@ -318,6 +386,12 @@ async function main() {
       failureCount += 1
     }
   }
+
+  // AFTER the loop: a general layout takes every widget's plural, so its list is only knowable once
+  // every CRD exists. Failing here fails the run: a CRD set whose enum was never written is a CRD
+  // set that silently stops refusing typos.
+  const enumsWritten = await injectContainment(schemaFiles.length)
+  console.log(`\n🔤 allowedResources enums written into ${enumsWritten} container CRD(s)`)
 
   console.log('\n📊 Summary:')
   console.log(`Total schemas: ${schemaFiles.length}`)

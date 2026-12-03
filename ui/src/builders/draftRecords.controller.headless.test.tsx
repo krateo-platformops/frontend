@@ -2,7 +2,7 @@
 /**
  * GENERIC DRAFT RECORDS, HEADLESS: a CONTROLLER draft through the engine (T3, frontend#409).
  *
- * No composer is mounted — the Controller Builder's composer is T8's. The controller Builder is loaded
+ * No page is mounted — the Controller Builder's page is T8's. The controller Builder is loaded
  * from its fixture like the other two, and a controller draft goes through the same engine code a
  * page or a blueprint does: the store, the autosave, the record, Resume. Every assertion is one of the
  * issue's acceptance lines:
@@ -19,10 +19,10 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CHART_YAML_PATH, VALUES_SCHEMA_PATH } from '../components/Autopilot/blueprintDraft'
-import { BLUEPRINT_DRAFT_MAX_BYTES, createBlueprintDraftStore, type BlueprintDraftStore } from '../components/Autopilot/blueprintDraftStore'
-import { createBlueprintGate, type BlueprintGate } from '../components/Autopilot/blueprintGate'
-import type { SandboxWriter } from '../components/Autopilot/blueprintRenderSandbox'
+import { CHART_YAML_PATH, VALUES_SCHEMA_PATH } from '../components/Agentiko/blueprintDraft'
+import { BLUEPRINT_DRAFT_MAX_BYTES, createBlueprintDraftStore, type BlueprintDraftStore } from '../components/Agentiko/blueprintDraftStore'
+import { createBlueprintGate, type BlueprintGate } from '../components/Agentiko/blueprintGate'
+import type { SandboxWriter } from '../components/Agentiko/blueprintRenderSandbox'
 import {
   DRAFT_RECORD_KEY,
   draftRecordName,
@@ -32,16 +32,16 @@ import {
   readDraftRecord,
   treeHash,
   type DraftRecordBody,
-} from '../components/Autopilot/draftRecord'
-import { isDraftRecordName, readDraftRecordByName, restoredBannerCopy, wrongBuilderMessage } from '../components/Autopilot/draftResume'
-import { closeDraftCopy } from '../components/Autopilot/DraftSaveIndicator'
-import { draftSaveStatus } from '../components/Autopilot/draftSaveStatus'
-import { claimPreviewSurface, previewSurfaceClaimed } from '../components/Autopilot/previewDraftChanged'
-import { emitDraftResume, onDraftReapply, onDraftResumeResult, type DraftResumeResultDetail } from '../components/Autopilot/previewDraftResume'
-import { heldDraftIdentity } from '../components/Autopilot/publishCompile'
-import { PUBLISH_VERBS, publisherOfVerb } from '../components/Autopilot/publishDraft'
-import { createDraftAutosave, DRAFT_AUTOSAVE_DEBOUNCE_MS, draftRecordDisplayName } from '../components/Autopilot/useDraftAutosave'
-import { heldDraftName, useDraftResumeBus } from '../components/Autopilot/useDraftResumeBus'
+} from '../components/Agentiko/draftRecord'
+import { isDraftRecordName, readDraftRecordByName, restoredBannerCopy, wrongBuilderMessage } from '../components/Agentiko/draftResume'
+import { closeDraftCopy } from '../components/Agentiko/DraftSaveIndicator'
+import { draftSaveStatus } from '../components/Agentiko/draftSaveStatus'
+import { claimPreviewSurface, previewSurfaceClaimed } from '../components/Agentiko/previewDraftChanged'
+import { emitDraftResume, onDraftReapply, onDraftResumeResult, type DraftResumeResultDetail } from '../components/Agentiko/previewDraftResume'
+import { heldDraftIdentity } from '../components/Agentiko/publishCompile'
+import { PUBLISH_VERBS, publisherOfVerb } from '../components/Agentiko/publishDraft'
+import { createDraftAutosave, DRAFT_AUTOSAVE_DEBOUNCE_MS, draftRecordDisplayName } from '../components/Agentiko/useDraftAutosave'
+import { heldDraftName, useDraftResumeBus } from '../components/Agentiko/useDraftResumeBus'
 import type { WriteOp } from '../components/BlastRadius/buildBlastRadius'
 import type { SetDispatchOptions, WriteOpResult } from '../hooks/runRestSet'
 
@@ -80,7 +80,7 @@ const writerFake = (answers: number[] = []) => {
 }
 
 const setup = (answers?: number[]) => {
-  const autosave = createDraftAutosave({ now: () => NOW, username: () => 'Diego.Braga' })
+  const autosave = createDraftAutosave({ now: () => NOW, username: () => 'Jordan.Lee' })
   const store = createBlueprintDraftStore(autosave.onHeldChange)
   const { seen, writer } = writerFake(answers)
   autosave.setWriter(writer)
@@ -117,7 +117,7 @@ describe('a controller draft is a draft record like any other', () => {
     const saved = records(seen)
     expect(saved).toHaveLength(1)
     expect(saved[0].verb).toBe('POST')
-    expect(saved[0].name).toBe('draft-controller-diego-braga-github-provider')
+    expect(saved[0].name).toBe('draft-controller-jordan-lee-github-provider')
     expect(labelsOf(saved[0])).toMatchObject({ [LABEL_KIND]: 'controller', [LABEL_PREVIEWED]: 'false', [LABEL_STATE]: 'open' })
     const body = bodyOf(saved[0])
     expect(body).toMatchObject({ kind: 'controller', name: 'github-provider', state: 'open' })
@@ -145,7 +145,7 @@ describe('a controller draft is a draft record like any other', () => {
     // A Preview: flush first, then the render writes into the sandbox (T9 wires the controller render).
     await autosave.flush()
     await writer.handleActionSet([{ path: `/api/v1/namespaces/${SANDBOX}/configmaps`, payload: { metadata: { name: 'cb-preview-github-provider-x' } }, verb: 'POST' }])
-    expect(seen.map((write) => write.name)).toEqual(['draft-controller-diego-braga-github-provider', 'cb-preview-github-provider-x'])
+    expect(seen.map((write) => write.name)).toEqual(['draft-controller-jordan-lee-github-provider', 'cb-preview-github-provider-x'])
     expect(bodyOf(seen[0])?.files['values.yaml']).toBe('{}\n# edited\n')
     await elapse()
     expect(records(seen)).toHaveLength(1)
@@ -207,14 +207,14 @@ describe('Resume and Discard, for a controller', () => {
     version: 1,
     ...over,
   })
-  const configMap = (body: unknown) => ({ apiVersion: 'v1', data: { [DRAFT_RECORD_KEY]: JSON.stringify(body) }, kind: 'ConfigMap', metadata: { name: 'draft-controller-diego-braga-github-provider' } })
+  const configMap = (body: unknown) => ({ apiVersion: 'v1', data: { [DRAFT_RECORD_KEY]: JSON.stringify(body) }, kind: 'ConfigMap', metadata: { name: 'draft-controller-jordan-lee-github-provider' } })
   const answer = (status: number, json: unknown = {}) => vi.fn(() => Promise.resolve({ json: () => Promise.resolve(json), ok: status >= 200 && status < 300, status }))
 
   it('a controller record reads back; a kind no Builder declares does not', async () => {
     expect(readDraftRecord(configMap(record()))).toMatchObject({ kind: 'controller' })
     expect(readDraftRecord(configMap(record({ kind: 'workflow' as never })))).toBeNull()
     vi.stubGlobal('fetch', answer(200, configMap(record())))
-    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-diego-braga-github-provider')
+    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-jordan-lee-github-provider')
     expect(read).toMatchObject({ ok: true, record: { kind: 'controller', name: 'github-provider' } })
   })
 
@@ -269,8 +269,8 @@ describe('Resume and Discard, for a controller', () => {
 
   it('DISCARDED from Your drafts: resuming it says it is gone; discarded while held, the autosave stores it again', async () => {
     vi.stubGlobal('fetch', answer(404))
-    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-diego-braga-github-provider')
-    expect(read).toEqual({ message: 'The draft draft-controller-diego-braga-github-provider is not in your drafts any more — it was discarded, or it was never saved.', ok: false })
+    const read = await readDraftRecordByName('https://snowplow.test', SANDBOX, 'draft-controller-jordan-lee-github-provider')
+    expect(read).toEqual({ message: 'The draft draft-controller-jordan-lee-github-provider is not in your drafts any more — it was discarded, or it was never saved.', ok: false })
 
     // Held in this tab while the list's Discard deleted it: the next PUT answers 404, and it is created again.
     const { seen, store } = setup([201, 404, 201])

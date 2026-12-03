@@ -1,19 +1,45 @@
 import { Statistic as AntdStatistic } from 'antd'
 
+import TimeText from '../../components/TimeText'
 import type { WidgetProps } from '../../types/Widget'
+import { toInstant } from '../../utils/dateFormat'
 
 import styles from './Statistic.module.css'
 import type { Statistic as WidgetType } from './Statistic.type'
 
 export type StatisticWidgetData = WidgetType['spec']['widgetData']
 
-const Statistic = ({ uid, widgetData }: WidgetProps<StatisticWidgetData>) => {
+// The time left, "54:12", or "1:04:12" from an hour up. antd's Timer redraws it every second.
+const countdownFormat = (endsAt: number) => (endsAt - Date.now() >= 3_600_000 ? 'H:mm:ss' : 'mm:ss')
+
+const Statistic = ({ uid, widgetData: { countdownTo, format, ...widgetData } }: WidgetProps<StatisticWidgetData>) => {
   // Distinguish a GENUINE computed value (including 0) from data-missing: null / undefined /
   // empty-string means the source produced nothing, so render a MUTED em-dash instead of a
   // bare blank that a viewer would read as a real zero. A genuine 0 still renders as "0".
+  // `countdownTo`: the end time, as an ISO time; the time left ticks in the browser, so it is never a stale
+  // jq-computed remainder in snowplow's cache. A value that is not a time falls through to `value`.
+  const endsAt = countdownTo ? toInstant(countdownTo)?.getTime() : undefined
+  if (endsAt !== undefined) {
+    return (
+      <AntdStatistic.Timer
+        className={styles.statistic}
+        format={countdownFormat(endsAt)}
+        key={uid}
+        prefix={widgetData.prefix}
+        styles={{ content: widgetData.valueStyle }}
+        suffix={widgetData.suffix}
+        title={widgetData.title}
+        type='countdown'
+        value={endsAt}
+      />
+    )
+  }
+
   const isMissing = widgetData.value === undefined || widgetData.value === null || widgetData.value === ''
   if (!isMissing) {
-    return <AntdStatistic className={styles.statistic} key={uid} {...widgetData} />
+    // `format`: the value is an ISO time, written in its form in the browser (utils/dateFormat), full date on hover.
+    const time = format && toInstant(widgetData.value) ? { formatter: () => <TimeText form={format} value={widgetData.value} /> } : {}
+    return <AntdStatistic className={styles.statistic} key={uid} {...widgetData} {...time} />
   }
 
   return (

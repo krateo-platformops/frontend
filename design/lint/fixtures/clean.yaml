@@ -324,15 +324,35 @@ spec:
   resourcesRefs:
     items: []
 ---
-# T8 clean — the legacy --*-color alias, which cssVariables emits for every palette key.
+# T8 clean — a Statistic's valueStyle is CSS handed to the element, so a theme var is right there;
+# a Tag's `style` likewise; a chart's colorMap by name; and jq that emits a name.
 kind: Statistic
 apiVersion: widgets.templates.krateo.io/v1beta1
 metadata:
-  name: t8-good-alias
+  name: t8-good-css-style
 spec:
   widgetData:
     title: Fine
-    color: var(--green-color)
+    valueStyle:
+      color: var(--green-color)
+  widgetDataTemplate:
+  - forPath: valueStyle.color
+    expression: '${ if .bad then "var(--error-color)" else "var(--gray-color)" end }'
+  resourcesRefs:
+    items: []
+---
+kind: LineChart
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: t8-good-colormap
+spec:
+  widgetData:
+    colorField: series
+    colorMap:
+      "401": violet
+  widgetDataTemplate:
+  - forPath: data
+    expression: '${ [ .rows[] | {series: .s, color: (if .bad then "red" else "gray" end)} ] }'
   resourcesRefs:
     items: []
 ---
@@ -370,7 +390,7 @@ spec:
     items:
       - title: Home
 ---
-# A4: the Autopilot entry point among the header's actions: filled, wand icon, 'Ask Autopilot →'.
+# A4: the Agentiko entry point among the header's actions: `intent: agentiko`, 'Ask Agentiko →'.
 kind: PageHeader
 apiVersion: widgets.templates.krateo.io/v1beta1
 metadata: {name: good-autopilot-header}
@@ -402,9 +422,8 @@ apiVersion: widgets.templates.krateo.io/v1beta1
 metadata: {name: good-ask}
 spec:
   widgetData:
-    label: Ask Autopilot →
-    icon: fa-wand-magic-sparkles
-    type: primary
+    label: Ask Agentiko →
+    intent: agentiko
     clickActionId: ask
     actions:
       navigate:
@@ -438,7 +457,7 @@ spec:
     - forPath: actions
       expression: '${ { navigate: [ { id: "open", type: "navigate", path: .blueprintHref } ] } }'
 ---
-# C26: the dismiss role amber, the destroy role red.
+# C26: the dismiss role the neutral outline, the destroy role red.
 kind: Button
 apiVersion: widgets.templates.krateo.io/v1beta1
 metadata: {name: good-cancel}
@@ -463,3 +482,25 @@ spec:
     actions:
       navigate:
         - {id: del, type: navigate, path: /compositions/delete}
+---
+# T1: a palette name computed into a cell, a URL fragment, and a chart mark (exempt) stay silent.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata: {name: good-palette-cell}
+spec:
+  widgetData:
+    columns:
+      - valueKey: sev
+  widgetDataTemplate:
+    - forPath: dataSource
+      expression: '${ [ .rows[] | [ {valueKey:"sev",kind:"jsonSchemaType",type:"string",stringValue:.sev,color:"red"}, {valueKey:"doc",kind:"jsonSchemaType",type:"string",stringValue:"/docs#section"} ] ] }'
+---
+kind: LineChart
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata: {name: good-chart-mark}
+spec:
+  widgetData:
+    title: Throughput
+  widgetDataTemplate:
+    - forPath: annotations
+      expression: '${ [ { style: { fill: "#F2A33C" } } ] }'

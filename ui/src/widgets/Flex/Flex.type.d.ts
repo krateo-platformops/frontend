@@ -18,36 +18,7 @@ export interface Flex {
       /**
        * the list of resources that are allowed to be children of this widget or referenced by it
        */
-      allowedResources: (
-        | 'barcharts'
-        | 'buttongroups'
-        | 'buttons'
-        | 'cards'
-        | 'cols'
-        | 'dividers'
-        | 'filters'
-        | 'flexes'
-        | 'flowcharts'
-        | 'forms'
-        | 'images'
-        | 'inputs'
-        | 'linecharts'
-        | 'listies'
-        | 'markdowns'
-        | 'menus'
-        | 'pageheaders'
-        | 'paragraphs'
-        | 'piecharts'
-        | 'rangepickers'
-        | 'rows'
-        | 'selects'
-        | 'statistics'
-        | 'steps'
-        | 'tables'
-        | 'tabs'
-        | 'tags'
-        | 'yamlviewers'
-      )[]
+      allowedResources: string[]
       /**
        * antd Flex vertical (column direction)
        */
@@ -69,6 +40,31 @@ export interface Flex {
        */
       wrap?: boolean
       /**
+       * ARIA role of the Flex element (antd Flex renders a div and passes it through). `search` makes a filter bar a search landmark, `region` a named section, `group` and `toolbar` a set of related controls, and `status` a polite live region, for a result count that should be announced when it changes. Absent, the Flex has no role.
+       */
+      role?: 'group' | 'region' | 'search' | 'status' | 'toolbar'
+      /**
+       * accessible name of the Flex element (`aria-label`), e.g. "Filter incidents". A `search` or `region` landmark needs one to be told apart from the page's others.
+       */
+      ariaLabel?: string
+      /**
+       * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+       */
+      ariaLabelKey?: string
+      /**
+       * address parameters this Flex puts in the address when the page is opened without them, once per browser session: a person's own default Namespace (`projects`), say, filled from their saved settings by a widgetDataTemplate. A parameter the address already carries is left alone, and so is one the person has since cleared: the default applies on the first landing of the session only, never again after a change they made. Meant for the Flex that is a page's root.
+       */
+      queryDefaults?: {
+        /**
+         * the address parameter, as the page's widgets read it (`projects`)
+         */
+        name: string
+        /**
+         * the value to put there, comma-joined for a list (`team-a,team-b`). Empty: nothing is applied.
+         */
+        value: string
+      }[]
+      /**
        * the child widgets rendered inside the Flex
        */
       items: {
@@ -76,6 +72,14 @@ export interface Flex {
          * Handle of the child to render here, matching an `id` in spec.resourcesRefs.
          */
         resourceRefId: string
+        /**
+         * An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays).
+         */
+        showFrom?: string
+        /**
+         * An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays).
+         */
+        showUntil?: string
       }[]
     }
     /**

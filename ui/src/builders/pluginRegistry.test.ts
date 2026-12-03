@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { summarizeChart, summarizeDraft } from '../components/Autopilot/draftStructure'
+import { summarizeChart, summarizeDraft } from '../components/Agentiko/draftStructure'
 import { architectureGraphCanvas, kindsPalette, nodeInspector } from '../pages/BlueprintBuilder/blueprintSlots'
 import { openapiPalette, restdefGraphCanvas, restdefMappingInspector } from '../pages/ControllerBuilder/controllerSlots'
 import { objectTreeInspector, pageGridCanvas, widgetsPalette } from '../pages/PageBuilder/pageSlots'
@@ -9,7 +9,7 @@ import type { SlotPlugin } from './host/hostTypes'
 import { checkNames, pendingPluginNames, pluginNames, resolveCheck, resolvePlugin, type PluginSlot } from './pluginRegistry'
 
 describe('the plugin registry', () => {
-  it('registers today\'s composer pieces under their names', () => {
+  it('registers today\'s builder pieces under their names', () => {
     const expected: [PluginSlot, string, unknown][] = [
       ['palette', 'widgets', widgetsPalette],
       ['palette', 'kinds', kindsPalette],

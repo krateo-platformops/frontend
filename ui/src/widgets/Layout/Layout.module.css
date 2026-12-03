@@ -9,15 +9,31 @@
   padding: var(--spacing-lg) var(--spacing-xl);
 }
 
-/* Sider: by default the rail equals colorBgContainer (the app surface), so it BLENDS into the app
-   and has no colour of its own (issue #52, per the maintainer's clarification). --krateo-nav-gradient-*
-   is emitted flat (identical stops = the surface colour) by cssVariables() (tokens.ts); nav text is
-   mode-aware (dark on the light-mode surface). A tenant Theme CR's custom.sidebar can still set a
-   distinct/branded two-stop gradient. The divider uses --border-color (not the now-invisible
-   gradient end) so there's a subtle separation from the content when the rail matches the surface. */
-.shell :global(.ant-layout-sider) {
+/* Sider: black in both modes (T11, the Agentiko style) — --krateo-nav-gradient-* is emitted flat
+   (identical stops) by cssVariables() (tokens.ts). A tenant Theme CR's custom.sidebar can still set
+   a distinct two-stop gradient (inline style wins).
+
+   Everything INSIDE the rail sits on black whatever the page mode, so the rail re-points the text
+   and line aliases its children read (the sider footer's name and build line, chart-declared
+   widgets in the sider) to light values for its own subtree. The rail's edge is a faint light
+   hairline: against the pale canvas the black needs none, against the dark canvas it needs one.
+
+   A class of its own rather than "the Sider inside .shell": below `md` the same Sider renders in
+   the navigation Drawer, which antd portals out of .shell (Layout.tsx, R1). */
+.siderRegion:global(.ant-layout-sider) {
+  --border-color: rgb(255 255 255 / 12%);
+  --gray-color: var(--krateo-nav-item);
+  --line-color: rgb(255 255 255 / 12%);
+  --text-color: var(--krateo-nav-item-active);
+
   background: linear-gradient(180deg, var(--krateo-nav-gradient-start), var(--krateo-nav-gradient-end));
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid rgb(255 255 255 / 8%);
+}
+
+/* In the navigation Drawer the Sider is not a flex child of a Layout, so nothing stretches it: fill
+   the drawer's body so the rail's black runs to the bottom and the user block stays pinned there. */
+.drawerSider {
+  height: 100%;
 }
 
 /* Sider column: a scrollable body (the declarative brand logo + nav, both from
@@ -26,6 +42,27 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+/* The CR's sider header (sider.header / sider.collapsedHeader, a brand logo): a band pinned above
+   the scrolling body, the top bar's height, so its hairline is level with the top bar's bottom line
+   (--header-h, as .header below). Its content is centred vertically and starts at x = 24, the
+   rail's one left edge: the nav's icons and group headings start there too (Menu.module.css). The
+   body's own 16px top padding is the gap before the first nav entry. In the collapsed icon rail
+   the compact logo is centred instead. visual/sidebar.spec.ts measures all of it in Chromium. */
+.siderHeader {
+  align-items: center;
+  border-bottom: 1px solid var(--line-color);
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  height: var(--header-h, 64px);
+  padding: 0 var(--spacing-lg);
+}
+
+.siderHeaderCollapsed {
+  justify-content: center;
+  padding: 0;
 }
 
 /* The sider region's content padding — engine chrome, same layer as .content /
@@ -48,7 +85,7 @@
   gap: var(--spacing-md);
 
   /* #86 §0.10: shared header-height token (fallback 64px for the pre-paint window before
-     cssVariables() runs). The Autopilot rail header reads the same var → they stay in sync. */
+     cssVariables() runs). The Agentiko rail header reads the same var → they stay in sync. */
   height: var(--header-h, 64px);
   justify-content: space-between;
   padding: 0 var(--spacing-md);

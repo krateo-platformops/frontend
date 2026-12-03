@@ -36,9 +36,105 @@ export interface Button {
            */
           requireConfirmation?: boolean
           /**
+           * the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).
+           */
+          confirmation?: {
+            /**
+             * the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
+             */
+            message: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
+            /**
+             * an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+             */
+            alert?: {
+              /**
+               * the Alert's type: warning (amber), info or error
+               */
+              type: 'warning' | 'info' | 'error'
+              /**
+               * the Alert's text, e.g. "1 composition was created from it."
+               */
+              message: string
+              /**
+               * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+               */
+              messageKey?: string
+              /**
+               * the objects the Alert is about, one line each under its text
+               */
+              items?: {
+                /**
+                 * the object's name
+                 */
+                label: string
+                /**
+                 * where the label links to; it opens in a new tab, so the confirmation stays open
+                 */
+                href?: string
+                /**
+                 * a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
+                 */
+                tag?: string
+                /**
+                 * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                 */
+                tagKey?: string
+              }[]
+            }
+            /**
+             * the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+             */
+            changes?: {
+              /**
+               * the Form field's name: the key the Form collects the value under
+               */
+              name: string
+              /**
+               * what the person calls the field, e.g. "Primary colour"
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * filled in by the Form, not authored: the value the form opened with; empty when the field had none
+               */
+              from?: string
+              /**
+               * filled in by the Form, not authored: the value being saved; empty when the field is now empty
+               */
+              to?: string
+            }[]
+            /**
+             * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
+             */
+            okLabel: string
+            /**
+             * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+             */
+            okLabelKey?: string
+          }
+          /**
            * a message that will be displayed inside a toast in case of error
            */
           errorMessage?: string
+          /**
+           * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+           */
+          errorMessageKey?: string
           /**
            * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
            */
@@ -76,6 +172,40 @@ export interface Button {
            */
           successMessage?: string
           /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
+           * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
+           */
+          confirmAgentOnly?: boolean
+          /**
+           * makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.
+           */
+          undo?: {
+            /**
+             * the Undo button's text. Absent, "Undo".
+             */
+            label?: string
+            /**
+             * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+             */
+            labelKey?: string
+            /**
+             * the payload fields the undo puts back, each as it was before the action
+             */
+            restore: {
+              /**
+               * path of the field in the request body
+               */
+              name: string
+              /**
+               * the field's value as it was, as literal text
+               */
+              value: string
+            }[]
+          }
+          /**
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
@@ -103,6 +233,10 @@ export interface Button {
              * message to display while waiting for the event
              */
             loadingMessage?: string
+            /**
+             * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+             */
+            loadingMessageKey?: string
           }
           /**
            * type of action to execute
@@ -110,6 +244,8 @@ export interface Button {
           type: 'rest'
           /**
            * array of headers as strings, format 'key: value'
+           *
+           * Items: key and value as a single, example: 'x-custom-header: value'
            */
           headers: string[]
           /**
@@ -204,6 +340,10 @@ export interface Button {
            */
           title?: string
           /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -237,6 +377,10 @@ export interface Button {
            * title shown in the modal header
            */
           title?: string
+          /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
           /**
            * Whether this action shows an in-flight indicator while it runs.
            */
@@ -285,9 +429,9 @@ export interface Button {
        */
       danger?: boolean
       /**
-       * Krateo button role, not an antd prop (design rule C26). `dismiss`: the button closes or backs out without deleting anything (Cancel, Close) and is drawn amber and outlined; `type`, `color`, `variant` and `danger` are ignored. A button that deletes content uses `danger` instead
+       * Krateo button role, not an antd prop (design rules C26, A4). `dismiss`: the button closes or backs out without deleting anything (Cancel, Close) and is drawn as the neutral default outline; `type`, `color`, `variant` and `danger` are ignored. A button that deletes content uses `danger` instead. `agentiko`: the button opens the Agentiko agent with a seeded prompt (a `?ask=` link; label it `Ask Agentiko →`) and is drawn filled with the Agentiko gradient and mark, or outlined with a lock when the agent is not licensed; `type`, `color`, `variant`, `danger`, `ghost` and `icon` are ignored
        */
-      intent?: 'dismiss'
+      intent?: 'dismiss' | 'agentiko'
       /**
        * antd Button disabled
        */
@@ -305,9 +449,17 @@ export interface Button {
        */
       label?: string
       /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
        * WCAG accessible name for icon-only buttons (no visible label). When the button renders only an icon, the browser needs a text alternative for screen readers. Provide a short human-readable description (e.g. "Delete", "Refresh"). Falls back to the action id when omitted.
        */
       ariaLabel?: string
+      /**
+       * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+       */
+      ariaLabelKey?: string
       /**
        * the icon of the button (font awesome icon name eg: `fa-inbox`)
        */
@@ -328,6 +480,14 @@ export interface Button {
        * the visual style of the button
        */
       type?: 'default' | 'text' | 'link' | 'primary' | 'dashed'
+      /**
+       * a short note shown on hover and focus, and read as the button's description. Its main use is a disabled button, to say why it cannot be used ("Personalization isn't enabled on this installation"): a disabled control gets no hover of its own, so the note rides on a wrapper that keeps it.
+       */
+      tooltip?: string
+      /**
+       * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+       */
+      tooltipKey?: string
       /**
        * the id of the action to be executed when the button is clicked
        */

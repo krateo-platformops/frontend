@@ -1,21 +1,22 @@
 /**
  * Review of #428 — the guards that are not the kernel's: reading a spec from a URL (item 5), and what a
- * publish LOCKS reaching the composer through the draft record (item 6).
+ * publish LOCKS reaching the builder through the draft record (item 6).
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createBlueprintDraftStore } from '../../components/Autopilot/blueprintDraftStore'
-import type { SandboxWriter } from '../../components/Autopilot/blueprintRenderSandbox'
-import { DRAFT_RECORD_KEY, readDraftRecord, treeHash, type DraftRecordBody } from '../../components/Autopilot/draftRecord'
-import { lintHeldDraft } from '../../components/Autopilot/proposedChart'
-import { lockedFor, publishedLocks } from '../../components/Autopilot/publishedLocks'
-import { createDraftAutosave } from '../../components/Autopilot/useDraftAutosave'
+import { createBlueprintDraftStore } from '../../components/Agentiko/blueprintDraftStore'
+import type { SandboxWriter } from '../../components/Agentiko/blueprintRenderSandbox'
+import { DRAFT_RECORD_KEY, readDraftRecord, treeHash, type DraftRecordBody } from '../../components/Agentiko/draftRecord'
+import { lintHeldDraft } from '../../components/Agentiko/proposedChart'
+import { lockedFor, publishedLocks } from '../../components/Agentiko/publishedLocks'
+import { createDraftAutosave } from '../../components/Agentiko/useDraftAutosave'
 
 import { controllerCompositionDefinition, oasConfigMapPath, planPlaceGroup, restDefinitionPath, type ControllerPlan } from './controllerChart'
 import { readSpecUrl, SPEC_TEXT_MAX_BYTES, startController } from './controllerStart'
+import { englishOf, renderEnglish } from './diagnostic'
 
 const PETSTORE = readFileSync(join(__dirname, '__fixtures__', 'petstore-v3.openapi.json'), 'utf8')
 
@@ -41,7 +42,7 @@ describe('item 5 — a spec read from a URL', () => {
   it('a declared Content-Length over the cap is refused before the body is read', async () => {
     const text = vi.fn(() => Promise.resolve('never read'))
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ headers: new Headers({ 'content-length': String(SPEC_TEXT_MAX_BYTES + 1) }), ok: true, status: 200, text })))
-    expect(await readSpecUrl('https://specs.example/huge.json')).toEqual({ problem: 'The URL serves 9 MiB — over the 8 MiB this builder reads. Nothing more was downloaded.' })
+    expect(englishOf(await readSpecUrl('https://specs.example/huge.json'))).toEqual({ problem: 'The URL serves 9 MiB — over the 8 MiB this builder reads. Nothing more was downloaded.' })
     expect(text).not.toHaveBeenCalled()
   })
 
@@ -52,13 +53,13 @@ describe('item 5 — a spec read from a URL', () => {
     })))
     const read = readSpecUrl('https://slow.example/spec.json')
     await vi.advanceTimersByTimeAsync(20_000)
-    expect(await read).toEqual({ problem: 'The URL did not answer within 20 s — paste or upload the document instead.' })
+    expect(englishOf(await read)).toEqual({ problem: 'The URL did not answer within 20 s — paste or upload the document instead.' })
   })
 })
 
 describe('item 6 — what a publish locked reaches the builder, and survives a resume', () => {
   const apply = (files: Record<string, string>, plan: ControllerPlan): Record<string, string> => {
-    if (!plan.ok) { throw new Error(plan.reason) }
+    if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
     return { ...files, ...(plan.add ?? {}), ...(plan.edit ?? {}) }
   }
   const petstore = (): Record<string, string> => {
@@ -81,7 +82,7 @@ describe('item 6 — what a publish locked reaches the builder, and survives a r
   }
 
   it('a landed publish snapshots the locked fields onto the record and into publishedLocks; the lint then refuses a locked change', async () => {
-    const autosave = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'diego' })
+    const autosave = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'jordan' })
     const store = createBlueprintDraftStore(autosave.onHeldChange)
     const { seen, writer: sandbox } = writer()
     autosave.setWriter(sandbox)
@@ -100,7 +101,7 @@ describe('item 6 — what a publish locked reaches the builder, and survives a r
   })
 
   it('a resumed published record restores the lock; an open one clears it', () => {
-    const autosave = createDraftAutosave({ now: () => new Date(), username: () => 'diego' })
+    const autosave = createDraftAutosave({ now: () => new Date(), username: () => 'jordan' })
     const locked = { [restDefinitionPath('Store')]: { identifiers: ['orderId'], kind: 'Store', resourceGroup: 'petstore.example.io' } }
     const body: DraftRecordBody = { files: petstore(), kind: 'controller', name: 'petstore', publish: { locked, repo: 'krateo-platformops/petstore' }, renderedHash: treeHash(petstore()), state: 'published', updatedAt: '2026-09-30T10:00:00Z', version: 1 }
     // The record reads back with its lock (the ConfigMap round trip).

@@ -16,6 +16,10 @@ export interface Markdown {
      */
     widgetData: {
       /**
+       * the alignment of the text: `left`, `center` or `right`. Absent: the alignment it inherits
+       */
+      align?: 'left' | 'center' | 'right'
+      /**
        * displays a copy button on top of the widget to allow copy to clipboard
        */
       allowCopy?: boolean
@@ -28,9 +32,17 @@ export interface Markdown {
        */
       downloadFileExtension?: string
       /**
-       * markdown string to be displayed
+       * markdown string to be displayed, GitHub-flavoured (pipe tables, strikethrough, task lists, bare URLs as links). Raw HTML is shown as text, except an `<a href="…">…</a>` anchor whose href is a quoted absolute http, https or mailto URL: it renders as a link, like `[text](url)`, and its other attributes are dropped A time in the text is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}`, `{moment:…}` ("4 Nov, 11:10") or `{date:…}`; inside `code` it is shown as written; a copy or download of the whole text carries every token as its words, code included. Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache.
        */
       markdown: string
+      /**
+       * the i18n message key for `markdown`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `markdown` is shown, so keep writing it.
+       */
+      markdownKey?: string
+      /**
+       * `secondary`: the text in the secondary text colour at the small size, as a muted line (links keep the link colour). Absent: the body text colour and size
+       */
+      tone?: 'secondary'
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

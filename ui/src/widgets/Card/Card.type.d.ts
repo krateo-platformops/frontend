@@ -16,9 +16,184 @@ export interface Card {
      */
     widgetData: {
       /**
+       * children of the card (by `resourceRefId`, among `items`) that render just after the card instead of in its body, in `items` order — one placement, so the reading order is the body, then these. The card and these form a column that takes `centered` and `maxWidth`. On a `brand` + `centered` + `maxWidth` card, at 480px and under the column is one surface the screen's height and these are its last row (inside the card's surface, as the sign-in card's "Need access?" line); on any other card they render after the card at every width. An entry naming no item is ignored
+       */
+      afterCard?: {
+        /**
+         * the resourceRefId of one of the card's `items`
+         */
+        resourceRefId: string
+      }[]
+      /**
+       * the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
+       */
+      allowedResources?: string[]
+      /**
        * renders this panel with a DOM id so an in-page `[text](#anchorId)` link (e.g. a summary/table-of-contents Markdown widget) scrolls to it
        */
       anchorId?: string
+      /**
+       * draws the sign-in card's brand: the brand band with the logo across the top of the card (above any `cover`), the sign-in card's radius, elevation and body padding, and the installation line ("to Krateo PlatformOps · <installation>") under the heading of the content — the `title` of a Form in the card — so the line goes with that heading when a Result replaces the form. The logo and the installation's name come from the frontend's own config (`login.logoUrl`, `login.logoAlt`, `login.installationName`), never from the CR
+       */
+      brand?: boolean
+      /**
+       * centres the card horizontally in its container; with `maxWidth`, a narrow centred column
+       */
+      centered?: boolean
+      /**
+       * the id of the action to be executed when the panel is clicked
+       */
+      clickActionId?: string
+      /**
+       * resourceRefId of a widget rendered as the antd Card cover
+       */
+      cover?: string
+      /**
+       * antd Card extra — content shown top-right of the card header (renamed from `headerRight`). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache.
+       */
+      extra?: string
+      /**
+       * the i18n message key for `extra`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `extra` is shown, so keep writing it.
+       */
+      extraKey?: string
+      /**
+       * resourceRefId of a widget (e.g. a Button) rendered top-right of the card header — a real, independently-actioned slot with its own icon/size/navigation, distinct from the plain-text `extra`. Mirrors the `cover`/`footer` widget slots; renders a nested WidgetRenderer, so it does NOT make the whole card the click target the way `extra` + `clickActionId` does.
+       */
+      extraRefId?: string
+      /**
+       * colour token: antd Badge status for `extraVariant: badge`; antd Tag color for `extraVariant: tag`
+       */
+      extraStatus?:
+        'success' | 'processing' | 'warning' | 'error' | 'default' | 'green' | 'gold' | 'red' | 'blue' | 'violet'
+      /**
+       * how `extra` renders top-right: `text` (default, plain), `badge` (glow dot + uppercase mono, for CONVERGED/DRIFT/DEGRADED), or `tag` (soft antd Tag pill — for Up to date / status labels)
+       */
+      extraVariant?: 'text' | 'badge' | 'tag'
+      /**
+       * footer section of the panel containing additional items
+       */
+      footer?: {
+        /**
+         * the identifier of the k8s custom resource that should be represented, usually a widget
+         */
+        resourceRefId: string
+      }[]
+      /**
+       * optional text to be displayed under the title, on the left side of the Card
+       */
+      headerLeft?: string
+      /**
+       * the i18n message key for `headerLeft`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `headerLeft` is shown, so keep writing it.
+       */
+      headerLeftKey?: string
+      /**
+       * icon displayed in the panel header
+       */
+      icon?: {
+        /**
+         * name of the icon to display (font awesome icon name eg: `fa-inbox`)
+         */
+        name: string
+        /**
+         * color of the icon
+         */
+        color?: string
+      }
+      /**
+       * list of resource references to display as main content in the panel
+       */
+      items: {
+        /**
+         * the identifier of the k8s custom resource that should be represented, usually a widget
+         */
+        resourceRefId: string
+        /**
+         * An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays).
+         */
+        showFrom?: string
+        /**
+         * An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays).
+         */
+        showUntil?: string
+      }[]
+      /**
+       * optional legend key shown top-right of the card header (e.g. the reconciliation-rail actual/drift/target swatches): each item is a small colour swatch + label
+       */
+      legend?: {
+        /**
+         * swatch colour (palette name, e.g. cyan / magenta / amber)
+         */
+        color: string
+        /**
+         * swatch label (e.g. actual / drift / target)
+         */
+        label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+      }[]
+      /**
+       * show a pulsing "Live" badge next to the card title (for cards backed by a live/SSE feed)
+       */
+      live?: boolean
+      /**
+       * the widest the card grows, in pixels; it fills its container up to that width. Absent: it fills its container
+       */
+      maxWidth?: number
+      /**
+       * antd Card size
+       */
+      size?: 'default' | 'small'
+      /**
+       * list of string tags to be displayed in the footer
+       */
+      tags?: string[]
+      /**
+       * text to be displayed as the panel title
+       */
+      title?: string
+      /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
+       * how the panel title is rendered. 'heading' (default) = readable card heading (marketplace tiles, detail headers). 'eyebrow' = small mono uppercase letter-spaced muted caption (flight-deck section/panel labels).
+       */
+      titleVariant?: 'heading' | 'eyebrow'
+      /**
+       * optional tooltip text shown on the top right side of the card to provide additional context
+       */
+      tooltip?: string
+      /**
+       * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+       */
+      tooltipKey?: string
+      /**
+       * antd Card variant
+       */
+      variant?: 'outlined' | 'borderless'
+      /**
+       * live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget.
+       */
+      watch?: {
+        /**
+         * group/version, e.g. composition.krateo.io/v1alpha1
+         */
+        apiVersion: string
+        /**
+         * e.g. DemoClaim
+         */
+        kind: string
+        /**
+         * scope to a namespace; omit to match any
+         */
+        namespace?: string
+        /**
+         * a specific object; omit to match any object of this kind ("GVR-level")
+         */
+        name?: string
+      }[]
       /**
        * the Krateo event actions of the widget (renamed from `actions`, which collides with antd Card.actions)
        */
@@ -40,9 +215,105 @@ export interface Card {
            */
           requireConfirmation?: boolean
           /**
+           * the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).
+           */
+          confirmation?: {
+            /**
+             * the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
+             */
+            message: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
+            /**
+             * an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+             */
+            alert?: {
+              /**
+               * the Alert's type: warning (amber), info or error
+               */
+              type: 'warning' | 'info' | 'error'
+              /**
+               * the Alert's text, e.g. "1 composition was created from it."
+               */
+              message: string
+              /**
+               * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+               */
+              messageKey?: string
+              /**
+               * the objects the Alert is about, one line each under its text
+               */
+              items?: {
+                /**
+                 * the object's name
+                 */
+                label: string
+                /**
+                 * where the label links to; it opens in a new tab, so the confirmation stays open
+                 */
+                href?: string
+                /**
+                 * a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
+                 */
+                tag?: string
+                /**
+                 * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                 */
+                tagKey?: string
+              }[]
+            }
+            /**
+             * the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+             */
+            changes?: {
+              /**
+               * the Form field's name: the key the Form collects the value under
+               */
+              name: string
+              /**
+               * what the person calls the field, e.g. "Primary colour"
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * filled in by the Form, not authored: the value the form opened with; empty when the field had none
+               */
+              from?: string
+              /**
+               * filled in by the Form, not authored: the value being saved; empty when the field is now empty
+               */
+              to?: string
+            }[]
+            /**
+             * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
+             */
+            okLabel: string
+            /**
+             * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+             */
+            okLabelKey?: string
+          }
+          /**
            * a message that will be displayed inside a toast in case of error
            */
           errorMessage?: string
+          /**
+           * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+           */
+          errorMessageKey?: string
           /**
            * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
            */
@@ -80,6 +351,40 @@ export interface Card {
            */
           successMessage?: string
           /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
+           * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
+           */
+          confirmAgentOnly?: boolean
+          /**
+           * makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.
+           */
+          undo?: {
+            /**
+             * the Undo button's text. Absent, "Undo".
+             */
+            label?: string
+            /**
+             * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+             */
+            labelKey?: string
+            /**
+             * the payload fields the undo puts back, each as it was before the action
+             */
+            restore: {
+              /**
+               * path of the field in the request body
+               */
+              name: string
+              /**
+               * the field's value as it was, as literal text
+               */
+              value: string
+            }[]
+          }
+          /**
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
@@ -107,6 +412,10 @@ export interface Card {
              * message to display while waiting for the event
              */
             loadingMessage?: string
+            /**
+             * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+             */
+            loadingMessageKey?: string
           }
           /**
            * type of action to execute
@@ -114,6 +423,8 @@ export interface Card {
           type: 'rest'
           /**
            * array of headers as strings, format 'key: value'
+           *
+           * Items: key and value as a single, example: 'x-custom-header: value'
            */
           headers: string[]
           /**
@@ -208,6 +519,10 @@ export interface Card {
            */
           title?: string
           /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -242,6 +557,10 @@ export interface Card {
            */
           title?: string
           /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -260,128 +579,6 @@ export interface Card {
           size?: 'default' | 'large' | 'fullscreen' | 'custom'
         }[]
       }
-      /**
-       * the id of the action to be executed when the panel is clicked
-       */
-      clickActionId?: string
-      /**
-       * footer section of the panel containing additional items
-       */
-      footer?: {
-        /**
-         * the identifier of the k8s custom resource that should be represented, usually a widget
-         */
-        resourceRefId: string
-      }[]
-      /**
-       * optional text to be displayed under the title, on the left side of the Card
-       */
-      headerLeft?: string
-      /**
-       * antd Card extra — content shown top-right of the card header (renamed from `headerRight`)
-       */
-      extra?: string
-      /**
-       * how `extra` renders top-right: `text` (default, plain), `badge` (glow dot + uppercase mono, for CONVERGED/DRIFT/DEGRADED), or `tag` (soft antd Tag pill — for Up to date / status labels)
-       */
-      extraVariant?: 'text' | 'badge' | 'tag'
-      /**
-       * colour token: antd Badge status for `extraVariant: badge`; antd Tag color for `extraVariant: tag`
-       */
-      extraStatus?:
-        'success' | 'processing' | 'warning' | 'error' | 'default' | 'green' | 'gold' | 'red' | 'blue' | 'violet'
-      /**
-       * resourceRefId of a widget (e.g. a Button) rendered top-right of the card header — a real, independently-actioned slot with its own icon/size/navigation, distinct from the plain-text `extra`. Mirrors the `cover`/`footer` widget slots; renders a nested WidgetRenderer, so it does NOT make the whole card the click target the way `extra` + `clickActionId` does.
-       */
-      extraRefId?: string
-      /**
-       * show a pulsing "Live" badge next to the card title (for cards backed by a live/SSE feed)
-       */
-      live?: boolean
-      /**
-       * optional legend key shown top-right of the card header (e.g. the reconciliation-rail actual/drift/target swatches): each item is a small colour swatch + label
-       */
-      legend?: {
-        /**
-         * swatch colour (palette name, e.g. cyan / magenta / amber)
-         */
-        color: string
-        /**
-         * swatch label (e.g. actual / drift / target)
-         */
-        label: string
-      }[]
-      /**
-       * antd Card variant
-       */
-      variant?: 'outlined' | 'borderless'
-      /**
-       * antd Card size
-       */
-      size?: 'default' | 'small'
-      /**
-       * resourceRefId of a widget rendered as the antd Card cover
-       */
-      cover?: string
-      /**
-       * icon displayed in the panel header
-       */
-      icon?: {
-        /**
-         * name of the icon to display (font awesome icon name eg: `fa-inbox`)
-         */
-        name: string
-        /**
-         * color of the icon
-         */
-        color?: string
-      }
-      /**
-       * list of resource references to display as main content in the panel
-       */
-      items: {
-        /**
-         * the identifier of the k8s custom resource that should be represented, usually a widget
-         */
-        resourceRefId: string
-      }[]
-      /**
-       * list of string tags to be displayed in the footer
-       */
-      tags?: string[]
-      /**
-       * text to be displayed as the panel title
-       */
-      title?: string
-      /**
-       * how the panel title is rendered. 'heading' (default) = readable card heading (marketplace tiles, detail headers). 'eyebrow' = small mono uppercase letter-spaced muted caption (flight-deck section/panel labels).
-       */
-      titleVariant?: 'heading' | 'eyebrow'
-      /**
-       * optional tooltip text shown on the top right side of the card to provide additional context
-       */
-      tooltip?: string
-      /**
-       * live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget.
-       */
-      watch?: {
-        /**
-         * group/version, e.g. composition.krateo.io/v1alpha1
-         */
-        apiVersion: string
-        /**
-         * e.g. DemoClaim
-         */
-        kind: string
-        /**
-         * scope to a namespace; omit to match any
-         */
-        namespace?: string
-        /**
-         * a specific object; omit to match any object of this kind ("GVR-level")
-         */
-        name?: string
-      }[]
     }
     /**
      * The resources this widget references by id. Each entry is resolved server-side and its endpoint handed to the widget; entries the caller may not read are removed before the widget renders, so a denied reference reads as absence rather than as an error.

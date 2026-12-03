@@ -18,31 +18,7 @@ export interface Row {
       /**
        * the list of resources that are allowed to be children of this widget or referenced by it
        */
-      allowedResources: (
-        | 'barcharts'
-        | 'buttongroups'
-        | 'buttons'
-        | 'cards'
-        | 'cols'
-        | 'dividers'
-        | 'filters'
-        | 'flexes'
-        | 'flowcharts'
-        | 'forms'
-        | 'linecharts'
-        | 'listies'
-        | 'markdowns'
-        | 'pageheaders'
-        | 'paragraphs'
-        | 'piecharts'
-        | 'rangepickers'
-        | 'rows'
-        | 'statistics'
-        | 'tables'
-        | 'tabs'
-        | 'tags'
-        | 'yamlviewers'
-      )[]
+      allowedResources: string[]
       /**
        * vertical alignment of items in the row (antd Row `align`). Default is 'stretch' (columns fill the row height so sibling cards stay equal-height when one wraps); set 'top'/'middle'/'bottom' to opt out
        */
@@ -87,6 +63,14 @@ export interface Row {
          * Krateo-only: horizontal alignment of the widget inside its cell (no antd Col equivalent; applied via flex justify-content). Default is 'left'
          */
         alignment?: 'center' | 'left' | 'right'
+        /**
+         * An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays).
+         */
+        showFrom?: string
+        /**
+         * An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays).
+         */
+        showUntil?: string
       }[]
     }
     /**

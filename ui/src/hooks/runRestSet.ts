@@ -21,20 +21,41 @@
  */
 
 import { buildBlastRadiusSet, parseTargetFromPath, type WriteOp } from '../components/BlastRadius/buildBlastRadius'
+import { t } from '../i18n'
+import type { RestActionConfirmation } from '../types/Widget'
 import { redactSecretValues } from '../utils/secretFields'
 import { countNoun } from '../utils/utils'
 
-import { recordProvenance, type WriteOrigin } from './provenance'
+import { beginWriteProvenance, type WriteOrigin } from './provenance'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
+import { carriesBody, contentTypeOf } from './writeContentType'
 
 export type { WriteOp }
 
 /**
- * Dispatch options for the previewPage v2 SANDBOX flow (Addendum A.2.3) — the ONLY
- * caller that may relax the fabric's defaults. Every other set keeps the full gate.
+ * Dispatch options. The RELAXATIONS (`skipConfirmForSandbox`, `silent`, `skipRevalidate`) are for
+ * the previewPage v2 SANDBOX flow (Addendum A.2.3) and the draft record — the ONLY callers that may
+ * relax the fabric's defaults; every other set keeps the full gate. `onConfirmed` relaxes nothing:
+ * it only tells the caller WHEN the gate was passed.
  */
 export interface SetDispatchOptions {
+  /**
+   * The rest action's own words for the set's ONE confirm (actions.schema.json `confirmation`):
+   * title, message, Alert and OK label, with the ordered op list folded under "What will be sent".
+   * It relaxes nothing; absent, the confirm reads as it always has.
+   */
+  confirmation?: RestActionConfirmation
+  /**
+   * Called ONCE, the moment the set is past the gate — the person confirmed the blast radius (or
+   * the set is sandbox-confined and no confirm interposes) — and BEFORE the first op is sent. Never
+   * called for a declined (or timed-out) confirm, nor for an empty set: nothing was committed.
+   *
+   * Why a caller needs the moment: an X5 interaction span is measured from COMMITTED intent, and
+   * the confirm is the commitment. `krateo.page.publish` starts here (BuilderHost, through the
+   * publish-confirmed bus), exactly as `krateo.form.submit` starts in `runRest` past the same gate.
+   */
+  onConfirmed?: () => void
   /**
    * Skip the aggregated blast-radius confirm IFF every op targets EXACTLY this
    * namespace (parsed from the op's own /call path — never trusted from the caller's
@@ -74,6 +95,8 @@ export interface WriteOpResult {
   /** HTTP status of the response; 0 when the request itself failed (network error / timeout abort). */
   status: number
   message: string
+  /** The written object's uid, from the apiserver's answer; absent on a failure. */
+  uid?: string
 }
 
 /**
@@ -83,34 +106,36 @@ export interface WriteOpResult {
  */
 export type RunRestSetContext = Pick<
   ActionContext,
-  'apiBaseUrl' | 'confirm' | 'getAccessToken' | 'invalidateQueries' | 'message' | 'notification' | 'provenanceEnabled' | 'registerCleanup' | 'setLoading'
+  'apiBaseUrl' | 'confirm' | 'getAccessToken' | 'invalidateQueries' | 'message' | 'notification' | 'provenanceEnabled' | 'registerCleanup' | 'setLoading' | 'supportsCallProvenance'
 >
-
-/** The op's request Content-Type: merge-patch for PATCH (apiserver semantics), JSON otherwise. */
-const contentTypeOf = (verb: WriteOp['verb']): string =>
-  (verb === 'PATCH' ? 'application/merge-patch+json' : 'application/json')
 
 /** Human identity of one op for the failure toast (e.g. "DELETE fireworksapps/my-app"). */
 const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string }): string =>
   `${op.verb} ${op.gvr.resource || 'object'}${op.name ? `/${op.name}` : ''}`
 
-/** Dispatch ONE op through the same fetch path runRest uses; never throws (errors → result). */
-const dispatchOp = async (op: WriteOp, index: number, ctx: RunRestSetContext): Promise<WriteOpResult> => {
+/**
+ * Dispatch ONE op through the same fetch path runRest uses; never throws (errors → result).
+ * `provenanceHeader` is this op's X-Krateo-Provenance fragment (empty on the record path).
+ */
+const dispatchOp = async (op: WriteOp, index: number, ctx: RunRestSetContext, provenanceHeader: Record<string, string>): Promise<WriteOpResult> => {
   try {
     const res = await fetchWithTimeout(ctx.apiBaseUrl + op.path, {
-      // Same body rule as runRest: only POST/PUT/PATCH carry one (DELETE never does).
-      body: op.verb === 'DELETE' ? undefined : JSON.stringify(op.payload ?? {}),
+      // Same body rule as runRest: only POST/PUT/PATCH carry one — and with it its Content-Type
+      // (merge-patch for PATCH). DELETE carries neither.
+      body: carriesBody(op.verb) ? JSON.stringify(op.payload ?? {}) : undefined,
       headers: {
         Accept: 'application/json',
         Authorization: `Bearer ${ctx.getAccessToken()}`,
-        'Content-Type': contentTypeOf(op.verb),
+        ...(carriesBody(op.verb) ? { 'Content-Type': contentTypeOf(op.verb) } : {}),
+        ...provenanceHeader,
       },
       method: op.verb,
     })
     const body = parseJsonResponse(await res.text())
     const message = body.message ?? (res.ok ? 'OK' : `HTTP ${res.status}`)
     // A form with secret fields: an apiserver message can quote the value ("Invalid value: …").
-    return { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: res.ok, status: res.status }
+    const uid = res.ok ? body.metadata?.uid : undefined
+    return { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: res.ok, status: res.status, ...(uid ? { uid } : {}) }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: false, status: 0 }
@@ -135,21 +160,27 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   const radius = buildBlastRadiusSet(ops)
   const sandboxConfined = options?.skipConfirmForSandbox !== undefined
     && isSetConfinedToNamespace(ops, options.skipConfirmForSandbox)
-  if (!sandboxConfined && !(await ctx.confirm(radius))) {
+  if (!sandboxConfined && !(await ctx.confirm(radius, options?.confirmation))) {
     ctx.setLoading(false)
 
     return null
   }
+  // Past the gate, nothing sent yet: the caller's commitment point (SetDispatchOptions.onConfirmed).
+  options?.onConfirmed?.()
 
-  // W0-3 provenance: requestedAt covers the whole ordered dispatch (pre-dispatch timestamp).
+  // W0-3 provenance, decided once for the whole set (hooks/provenance.ts beginWriteProvenance):
+  // the header on every op's /call — one confirmationId, one hash, op = the index — where snowplow
+  // advertises `call.provenance`, else ONE AuditRecord after the set resolves. requestedAt is the
+  // browser clock at the confirmation. A sandbox-confined set passed no confirm, and says so.
   const requestedAt = new Date().toISOString()
-
   ctx.setLoading(true)
+  // Never rejects; on the first write of a session it waits on the one /capabilities read.
+  const provenance = await beginWriteProvenance(ctx, origin, radius, { confirmed: !sandboxConfined, requestedAt })
   const results: WriteOpResult[] = []
   try {
     for (const [index, op] of ops.entries()) {
       // eslint-disable-next-line no-await-in-loop -- ORDERED dispatch is the contract: op N+1 must not fire until op N succeeded
-      const result = await dispatchOp(op, index, ctx)
+      const result = await dispatchOp(op, index, ctx, provenance.headerFor(index))
       results.push(result)
       if (!result.ok) {
         break
@@ -164,14 +195,13 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // failure — never the apiserver's message, even scrubbed. The toast keeps the scrubbed message.
   const auditDetail = (result: WriteOpResult): string => (ops.some((op) => op.secretValues) ? `HTTP ${result.status}` : result.message)
 
-  // W0-3 provenance: ONE AuditRecord per SET (count = ops.length; the summary lists every
-  // op) — never per op — emitted after the set resolves (full success OR stop-on-first-
-  // error). The gated set radius is reused verbatim. Fire-and-forget inside
-  // recordProvenance; a declined confirm returned above, so it records NOTHING.
-  recordProvenance(ctx, origin, radius, failed
+  // W0-3 provenance (record path): ONE AuditRecord per SET (count = ops.length; the summary lists
+  // every op) — never per op — emitted after the set resolves (full success OR stop-on-first-
+  // error). The gated set radius is reused verbatim. Fire-and-forget inside recordProvenance; a
+  // declined confirm returned above, so it records NOTHING. A no-op on the header path.
+  provenance.settle(failed
     ? { message: `op ${failed.index + 1} of ${ops.length} (${opLabel(radius.ops[failed.index])}) failed: ${auditDetail(failed)}`, ok: false, status: failed.status }
-    : { message: ops.length === 1 ? 'the 1 write applied' : `all ${countNoun(ops.length, 'write')} applied in order`, ok: true, status: results[results.length - 1]?.status ?? 0 },
-  requestedAt)
+    : { message: ops.length === 1 ? 'the 1 write applied' : `all ${countNoun(ops.length, 'write')} applied in order`, ok: true, status: results[results.length - 1]?.status ?? 0 })
 
   // `silent` (previewPage v2): the caller renders the outcome itself (drawer content /
   // chip) — suppress ONLY the toasts; results, provenance and invalidation are intact.
@@ -179,8 +209,8 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
     ctx.message.destroy()
     if (!failed) {
       ctx.notification.success({
-        description: `All ${ops.length} write${ops.length === 1 ? '' : 's'} applied in order.`,
-        message: 'Write set applied',
+        description: t('app.common.actions.set.all-applied', { count: ops.length }),
+        message: t('app.common.actions.set.applied'),
         placement: 'bottomLeft',
       })
     } else {
@@ -188,15 +218,9 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       // (NOT rolled back), and state that the remaining ops were NOT executed.
       const applied = failed.index
       const remaining = ops.length - failed.index - 1
-      const appliedText = applied > 0
-        ? `The first ${applied} op${applied === 1 ? ' was' : 's were'} already applied (not rolled back).`
-        : 'No ops were applied.'
-      const remainingText = remaining > 0
-        ? ` The remaining ${remaining} op${remaining === 1 ? ' was' : 's were'} NOT executed.`
-        : ''
       ctx.notification.error({
-        description: `Op ${failed.index + 1} of ${ops.length} (${opLabel(radius.ops[failed.index])}) failed: ${failed.message}. ${appliedText}${remainingText}`,
-        message: applied > 0 ? 'Write set partially applied' : 'Write set not applied',
+        description: t('app.common.actions.set.failed', { applied, index: failed.index + 1, label: opLabel(radius.ops[failed.index]), reason: failed.message, remaining, total: ops.length }),
+        message: applied > 0 ? t('app.common.actions.set.partially-applied') : t('app.common.actions.set.not-applied'),
         placement: 'bottomLeft',
       })
     }

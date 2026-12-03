@@ -16,6 +16,10 @@ export interface Steps {
      */
     widgetData: {
       /**
+       * the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
+       */
+      allowedResources?: string[]
+      /**
        * the index of the current step (0-based)
        */
       current?: number
@@ -23,6 +27,55 @@ export interface Steps {
        * the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes.
        */
       reviewCurrent?: number
+      /**
+       * the steps to display
+       */
+      items: {
+        /**
+         * the title of the step
+         */
+        title: string
+        /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
+        /**
+         * a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase
+         */
+        eyebrow?: string
+        /**
+         * the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `eyebrow` is shown, so keep writing it.
+         */
+        eyebrowKey?: string
+        /**
+         * the description of the step
+         */
+        description?: string
+        /**
+         * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+         */
+        descriptionKey?: string
+        /**
+         * the subtitle of the step
+         */
+        subTitle?: string
+        /**
+         * the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it.
+         */
+        subTitleKey?: string
+        /**
+         * the status of this step
+         */
+        status?: 'wait' | 'process' | 'finish' | 'error'
+        /**
+         * a font awesome icon name for the step (eg: `fa-user`)
+         */
+        icon?: string
+        /**
+         * optional id of a widget to render inline below this step's description (e.g. an action button for the active step)
+         */
+        resourceRefId?: string
+      }[]
       /**
        * the layout orientation of the steps (antd Steps `orientation`)
        */
@@ -43,39 +96,6 @@ export interface Steps {
        * the visual type of the steps
        */
       type?: 'default' | 'navigation' | 'inline'
-      /**
-       * the steps to display
-       */
-      items: {
-        /**
-         * the title of the step
-         */
-        title: string
-        /**
-         * a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase
-         */
-        eyebrow?: string
-        /**
-         * the description of the step
-         */
-        description?: string
-        /**
-         * the subtitle of the step
-         */
-        subTitle?: string
-        /**
-         * the status of this step
-         */
-        status?: 'wait' | 'process' | 'finish' | 'error'
-        /**
-         * a font awesome icon name for the step (eg: `fa-user`)
-         */
-        icon?: string
-        /**
-         * optional id of a widget to render inline below this step's description (e.g. an action button for the active step)
-         */
-        resourceRefId?: string
-      }[]
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

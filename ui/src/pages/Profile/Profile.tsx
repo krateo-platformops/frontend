@@ -1,6 +1,8 @@
 import { Avatar, Card, Col, Descriptions, Row, Space, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
+import { useTranslation } from '../../i18n'
+
 import styles from './Profile.module.css'
 
 type UserData = {
@@ -14,6 +16,7 @@ type UserData = {
 } | undefined
 
 const Profile = () => {
+  const { t } = useTranslation()
   const lsUserData = localStorage.getItem('K_user')
   const [userData, setUserData] = useState<UserData>(undefined)
 
@@ -31,7 +34,7 @@ const Profile = () => {
     <Card>
       <Row>
         <Col className={styles.avatar} md={8} sm={24}>
-          <Avatar size={200} src={userData?.user.avatarURL} />
+          <Avatar size={200} src={userData?.user.avatarURL || undefined} />
         </Col>
         <Col md={16} sm={24}>
           <Space direction='vertical' size='large'>
@@ -41,10 +44,10 @@ const Profile = () => {
             </div>
 
             <Descriptions column={1}>
-              <Descriptions.Item label='Username'>
+              <Descriptions.Item label={t('app.auth.profile.username')}>
                 {userData?.user.username}
               </Descriptions.Item>
-              <Descriptions.Item label='Groups'>
+              <Descriptions.Item label={t('app.auth.profile.groups')}>
                 {userData?.groups.join(', ')}
               </Descriptions.Item>
             </Descriptions>

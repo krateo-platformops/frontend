@@ -20,6 +20,10 @@ export interface ShellSlots {
   siderHeader?: ReactNode
   /** User block + build marker pinned to the bottom of the Sider. */
   siderFooter?: ReactNode
+  /** Changes on every navigation (the routed pathname). On a phone the Sider is a drawer over the
+   * page, and picking a page from it has to close it; this is how the router-free Layout learns
+   * that a navigation happened. */
+  routeKey?: string
 }
 
 const ShellSlotsContext = createContext<ShellSlots>({})
@@ -27,3 +31,16 @@ const ShellSlotsContext = createContext<ShellSlots>({})
 export const ShellSlotsProvider = ShellSlotsContext.Provider
 
 export const useShellSlots = (): ShellSlots => useContext(ShellSlotsContext)
+
+/**
+ * The /call endpoint of the widget the app-shell Layout declares for the header's context slot
+ * (`headerContext` in the Layout's widgetData, resolved from its resourcesRefs). The Layout provides
+ * it to its subtree; the shell's HeaderContext (in the header, and at the top of the navigation
+ * drawer below `md`) renders the widget it names. Undefined when the Layout declares none: nothing
+ * renders there, and no endpoint is built from code.
+ */
+const HeaderContextEndpointContext = createContext<string | undefined>(undefined)
+
+export const HeaderContextEndpointProvider = HeaderContextEndpointContext.Provider
+
+export const useHeaderContextEndpoint = (): string | undefined => useContext(HeaderContextEndpointContext)

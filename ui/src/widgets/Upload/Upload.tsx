@@ -5,8 +5,9 @@ import { Button, Upload as AntdUpload, type UploadProps } from 'antd'
 import useApp from 'antd/es/app/useApp'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { t } from '../../i18n'
+import { SIGN_IN_TO_ACT, useWidgetTransport } from '../../transport/widgetTransport'
 import type { WidgetProps } from '../../types/Widget'
-import { getAccessToken } from '../../utils/getAccessToken'
 import { getResourceRef } from '../../utils/utils'
 
 import type { Upload as WidgetType } from './Upload.type'
@@ -21,13 +22,23 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
   const { config } = useConfigContext()
   const { notification } = useApp()
   const queryClient = useQueryClient()
+  // An upload is a write, so it needs the signed-in session; a public page has none (the anonymous
+  // transport), and the upload is refused before any request is opened.
+  const { session, writes } = useWidgetTransport()
 
   const resourceRef = getResourceRef(resourceRefId, resourcesRefs)
 
   const customRequest: UploadProps['customRequest'] = ({ file, onError, onProgress, onSuccess }) => {
+    if (!writes || !session) {
+      const error = new Error(SIGN_IN_TO_ACT)
+      notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+      onError?.(error)
+      return
+    }
+
     if (!resourceRef?.path) {
       const error = new Error(`Upload target not found (resourceRefId: ${resourceRefId})`)
-      notification.error({ description: error.message, message: 'Upload failed', placement: 'bottomLeft' })
+      notification.error({ description: error.message, message: t('app.widgets.upload.failed'), placement: 'bottomLeft' })
       onError?.(error)
       return
     }
@@ -38,7 +49,7 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
 
     const xhr = new XMLHttpRequest()
     xhr.open(resourceRef.verb || 'POST', url)
-    xhr.setRequestHeader('Authorization', `Bearer ${getAccessToken()}`)
+    xhr.setRequestHeader('Authorization', `Bearer ${session.getAccessToken()}`)
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
@@ -49,20 +60,20 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         onSuccess?.(xhr.response)
-        notification.success({ message: successMessage || 'Upload complete', placement: 'bottomLeft' })
+        notification.success({ message: successMessage || t('app.widgets.upload.complete'), placement: 'bottomLeft' })
         // Refresh widget data only (key ['widgets', ...]); don't blow away the SSE events cache.
         void queryClient.invalidateQueries({ queryKey: ['widgets'] })
       } else {
         const error = new Error(`Upload failed: ${xhr.status} ${xhr.statusText}`)
         onError?.(error)
-        notification.error({ description: error.message, message: errorMessage || 'Upload failed', placement: 'bottomLeft' })
+        notification.error({ description: error.message, message: errorMessage || t('app.widgets.upload.failed'), placement: 'bottomLeft' })
       }
     }
 
     xhr.onerror = () => {
       const error = new Error('Upload failed: network error')
       onError?.(error)
-      notification.error({ description: error.message, message: errorMessage || 'Upload failed', placement: 'bottomLeft' })
+      notification.error({ description: error.message, message: errorMessage || t('app.widgets.upload.failed'), placement: 'bottomLeft' })
     }
 
     xhr.send(formData)
@@ -80,7 +91,7 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
       maxCount={maxCount}
       multiple={multiple}
     >
-      {isCard ? (label || 'Upload') : <Button icon={<FontAwesomeIcon icon={['fas', 'upload'] as IconProp} />}>{label || 'Upload'}</Button>}
+      {isCard ? (label || t('app.widgets.upload.label')) : <Button icon={<FontAwesomeIcon icon={['fas', 'upload'] as IconProp} />}>{label || t('app.widgets.upload.label')}</Button>}
     </AntdUpload>
   )
 }

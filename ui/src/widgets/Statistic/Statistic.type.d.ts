@@ -29,9 +29,21 @@ export interface Statistic {
        */
       title?: string
       /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
        * the statistic value
        */
-      value: number | string
+      value?: number | string
+      /**
+       * when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Written in the browser, so it is never stale in snowplow's cache as a jq-computed "5m ago" is. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came.
+       */
+      format?: 'age' | 'ago' | 'moment' | 'date'
+      /**
+       * an ISO (RFC3339) time to count down to: the statistic shows the time left, ticking in the browser ("54:12", or "1:04:12" from an hour up), and "0:00" once the time has passed. When set, `value` and `format` are ignored. Send the end time, never a pre-computed remainder: a remainder is stale in snowplow's cache. A value that is not a time is ignored and the statistic shows `value` as usual.
+       */
+      countdownTo?: string
       /**
        * the number of decimal places
        */
@@ -41,9 +53,17 @@ export interface Statistic {
        */
       prefix?: string
       /**
+       * the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it.
+       */
+      prefixKey?: string
+      /**
        * text shown after the value
        */
       suffix?: string
+      /**
+       * the i18n message key for `suffix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `suffix` is shown, so keep writing it.
+       */
+      suffixKey?: string
       /**
        * antd Statistic `valueStyle` — inline style for the numeral, primarily `color` for a semantic value (e.g. Healthy=cyan, Failed=crimson). Accepts a CSS color incl. theme vars like var(--cyan-color).
        */

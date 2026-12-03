@@ -28,6 +28,8 @@ Filed as “four different implementations, three different inconsistencies.” 
 
 Worth stating because of what follows: the ring is **not** broken. It applies to nothing in C11–C13 because those elements never receive focus at all. Fix focusability and the ring works for free.
 
+> **2026-11-11.** One exception to "for free" was antd's Button. antd paints its own outline on it with a more specific selector (`.ant-btn:not(:disabled):focus-visible`, (0,3,0)), in the pale `colorPrimaryBorder`: 2.57:1 on the light panel and 1.72:1 on the dark one, under 1.4.11's 3:1. The same rule now names that selector too, so every Button type wears the one ring. Any other antd part that draws its own ring needs the same treatment. `tokens.contrast.test.ts` pins the ring's contrast, and `ui/visual/focus.spec.ts` checks it in Chromium.
+
 *Evidence: verified `ui/index.css:112-115`*
 
 ### C4 — A non-modal docked panel implements its own focus trap and Escape handling.
@@ -384,11 +386,11 @@ A unit test asserts the confirm outranks everything and that no two surfaces sha
 trapped-gate bug — a publish confirm opening behind the preview and becoming untouchable — is the
 reason this is a test rather than a comment.
 
-There are **three independent drawer surfaces**, each owning its own open state, with nothing coordinating them: the widget `Drawer` mounted once in the shell, the `Notifications` drawer, and the Autopilot `previewSurface`. Any of them can be open while another is.
+There are **three independent drawer surfaces**, each owning its own open state, with nothing coordinating them: the widget `Drawer` mounted once in the shell, the `Notifications` drawer, and the Agentiko `previewSurface`. Any of them can be open while another is.
 
 Within the widget drawer there is exactly one instance — a module-level `{isOpen, properties}` object that `openDrawer` overwrites. That is deliberate: the drawer sits in a subtree React remounts whenever the router version bumps or the layout refreshes, so React state would close an open drawer under the user every 30–90 seconds.
 
-**The replacement consequence:** calling `openDrawer` while a widget drawer is open swaps its contents silently, and `destroyOnHidden` tears the old content down. A partly-filled form is gone — no prompt, no undo. So never place an `openDrawer` action inside a drawer, and if the dead `openDrawer` Autopilot verb (A6) is implemented it must refuse rather than replace.
+**The replacement consequence:** calling `openDrawer` while a widget drawer is open swaps its contents silently, and `destroyOnHidden` tears the old content down. A partly-filled form is gone — no prompt, no undo. So never place an `openDrawer` action inside a drawer, and if the dead `openDrawer` Agentiko verb (A6) is implemented it must refuse rather than replace.
 
 **Cross-surface stacking is real, and in one case intended.** During a portal-builder preview the preview drawer deliberately drops its dimming mask and shifts left by the rail's width so the preview and the conversation stay visible and interactive together. That is a designed side-by-side, not an accident.
 
@@ -531,38 +533,48 @@ today, and stop the seventh being added.
 *Evidence: measured across 44 `ui/src/widgets/*/*.schema.json` (2,317 properties, 799 described) and
 the 44 widget `.tsx` files (30 import their own antd namesake, 14 do not)*
 
-### C26 — A button's colour says what it does to the work: closing is amber, deleting is red.
+### C26 — A button's colour says what it does to the work: closing is the neutral outline, deleting is red.
 
 **Status:** **enforced** — app side (`ui/src/test/buttonRoles.test.ts`) and chart side (the composition lint's `button-role` rule)
 
 Three roles, decided by what the button does, not by where it sits:
 
 - **Dismiss** — it closes or backs out and deletes nothing stored: *Cancel*, *Close*, *Close draft*,
-  *Keep editing*, *Dismiss*. **Amber, outlined** (`--krateo-color-status-warning-text`, the hover on
-  `…-warning-subtle`). In the app: `components/DismissButton`, or `dismissButtonProps` where antd
+  *Keep editing*, *Dismiss*. **The neutral default outline** — antd's default button, the look of
+  *Reset*, *Discard* in a form and *Reject*; never primary, never amber. In the app: `components/DismissButton`, or `dismissButtonProps` where antd
   builds the button itself — every `Popconfirm`'s and `Modal`'s Cancel, and `modal.confirm`'s. In a
   CR: `intent: dismiss` on the `Button` widget. The `Form` widget's secondary takes it on its own
-  when it navigates away (`secondary.navigateTo`); a `Reset`, which clears unsaved input in place,
-  stays neutral.
+  when it navigates away (`secondary.navigateTo`), and looks like the `Reset` it replaces.
 - **Destroy** — it deletes content: *Delete*, *Remove*, *Discard* a draft, *Uninstall*. **Red**:
   antd's `danger`, on the button that opens the confirmation and on the confirmation's own OK. When
   one dialog can do either — *Close draft* keeps the draft if it was saved and discards it if not —
   its OK is red only in the case that deletes.
+- **Ask Agentiko** — it opens the agent with a seeded prompt. **Filled with the Agentiko gradient
+  under white, the Agentiko mark** (outlined with a lock when the agent is not licensed):
+  `intent: agentiko` on the `Button` widget, which ignores the CR's colour, type, variant and icon. That is A4's look ([05-agent-parity.md](05-agent-parity.md)), carried by a role
+  for the same reason Dismiss is: the look should not be re-spelled on every CR.
 - **Everything else** keeps its place in the primary / secondary hierarchy
   ([P6](03-composition.md#p6--one-primary-action-per-container--a-page-header-or-a-self-contained-panel)).
 
-Amber and red are kept apart on purpose: if closing a dialog and deleting a chart shared a colour,
-the colour would stop warning about the one that cannot be undone.
+Closing is neutral and deleting is red on purpose: if closing a dialog and deleting a chart shared a
+colour, the colour would stop warning about the one that cannot be undone. Amber is kept for real
+warnings, the transitional and the cautionary, so the safest button on a form does not wear it.
 
 The check reads labels, because a label is the only place a CR — or a `<Button>` in the app — says
 which role it has. The app-side test also requires the Cancel that antd draws inside every
 `Popconfirm`, `Modal` and confirm dialog to carry `dismissButtonProps`, since no label in the code
-names that button. A native `<button>` is outside both checks: the one there is (the Autopilot voice
-row's *Cancel*) is styled amber in its own stylesheet.
+names that button. A native `<button>` is outside both checks: the one there is (the Agentiko voice
+row's *Cancel*) draws the same neutral outline in its own stylesheet.
 
 > **Decided 2026-10-08.** Reported on *Close draft*, which looked exactly like *Preview* and *Undo*
 > beside it. The product call extends it to every Cancel, "so the role of something that closes is
 > defined", and keeps red for a real deletion of content.
+>
+> **Revised 2026-11-25: closing is no longer amber.** The UX audit (COL-2, portal#516) found
+> *Cancel*, *Close* and *Dismiss* drawn as amber outlines beside a neutral *Reset*, *Discard* and
+> *Reject*: amber means transitional or warning, so the safest button on the form looked like a
+> caution. Approved: the dismiss role keeps its definition, its component, `intent: dismiss` and
+> both checks (a Cancel is still never primary), and draws the neutral default outline.
 
 *Evidence: the first run of the app-side check found 32 sites — 15 Cancel buttons drawn by
 `Popconfirm`/`Modal`/`modal.confirm`, 5 dismiss `<Button>`s, 12 deletions without `danger`. Against

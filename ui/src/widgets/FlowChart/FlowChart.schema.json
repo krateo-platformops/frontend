@@ -38,8 +38,13 @@
                     "description": "optional date value to be shown in the node, formatted as ISO 8601 string"
                   },
                   "detail": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "architecture variant: the one line under the name, such as the readiness field and its value, a count, or what the node waits for"
+                  },
+                  "detailKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it."
                   },
                   "exception": {
                     "type": "object",
@@ -78,20 +83,38 @@
                       },
                       "color": {
                         "type": "string",
-                        "description": "CSS color value for the icon background",
+                        "description": "the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                         "enum": [
-                          "blue",
-                          "darkBlue",
-                          "orange",
+                          "success",
+                          "warning",
+                          "error",
+                          "info",
+                          "primary",
                           "gray",
-                          "red",
+                          "faint",
                           "green",
-                          "violet"
+                          "orange",
+                          "red",
+                          "blue",
+                          "violet",
+                          "cyan",
+                          "magenta",
+                          "olive",
+                          "slate",
+                          "gold",
+                          "amber",
+                          "teal",
+                          "darkBlue"
                         ]
                       },
                       "message": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "optional tooltip message displayed on hover"
+                      },
+                      "messageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                       }
                     }
                   },
@@ -106,20 +129,38 @@
                       },
                       "color": {
                         "type": "string",
-                        "description": "CSS color value for the status icon background",
+                        "description": "the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                         "enum": [
-                          "blue",
-                          "darkBlue",
-                          "orange",
+                          "success",
+                          "warning",
+                          "error",
+                          "info",
+                          "primary",
                           "gray",
-                          "red",
+                          "faint",
                           "green",
-                          "violet"
+                          "orange",
+                          "red",
+                          "blue",
+                          "violet",
+                          "cyan",
+                          "magenta",
+                          "olive",
+                          "slate",
+                          "gold",
+                          "amber",
+                          "teal",
+                          "darkBlue"
                         ]
                       },
                       "message": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "optional tooltip message describing the status"
+                      },
+                      "messageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                       }
                     }
                   },
@@ -163,20 +204,38 @@
                             },
                             "color": {
                               "type": "string",
-                              "description": "CSS color value for the icon background",
+                              "description": "the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                               "enum": [
-                                "blue",
-                                "darkBlue",
-                                "orange",
+                                "success",
+                                "warning",
+                                "error",
+                                "info",
+                                "primary",
                                 "gray",
-                                "red",
+                                "faint",
                                 "green",
-                                "violet"
+                                "orange",
+                                "red",
+                                "blue",
+                                "violet",
+                                "cyan",
+                                "magenta",
+                                "olive",
+                                "slate",
+                                "gold",
+                                "amber",
+                                "teal",
+                                "darkBlue"
                               ]
                             },
                             "message": {
+                              "x-krateo-translatable": true,
                               "type": "string",
                               "description": "optional tooltip message"
+                            },
+                            "messageKey": {
+                              "type": "string",
+                              "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                             }
                           }
                         },
@@ -191,20 +250,38 @@
                             },
                             "color": {
                               "type": "string",
-                              "description": "CSS color value for the status icon background",
+                              "description": "the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode",
                               "enum": [
-                                "blue",
-                                "darkBlue",
-                                "orange",
+                                "success",
+                                "warning",
+                                "error",
+                                "info",
+                                "primary",
                                 "gray",
-                                "red",
+                                "faint",
                                 "green",
-                                "violet"
+                                "orange",
+                                "red",
+                                "blue",
+                                "violet",
+                                "cyan",
+                                "magenta",
+                                "olive",
+                                "slate",
+                                "gold",
+                                "amber",
+                                "teal",
+                                "darkBlue"
                               ]
                             },
                             "message": {
+                              "x-krateo-translatable": true,
                               "type": "string",
                               "description": "optional tooltip message"
+                            },
+                            "messageKey": {
+                              "type": "string",
+                              "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
                             }
                           }
                         },
@@ -268,6 +345,22 @@
                   }
                 }
               }
+            },
+            "direction": {
+              "type": "string",
+              "description": "architecture variant: which way the graph runs. LR, when absent: one column per rank, left to right. TB: one row per rank, top to bottom, for a box narrower than the chain is long; the drawing is then as wide as its broadest row. The resource variant ignores it.",
+              "enum": [
+                "LR",
+                "TB"
+              ]
+            },
+            "density": {
+              "type": "string",
+              "description": "architecture variant: the card size. regular, when absent: 240x84, with the kind, the name and the detail line. compact: 180x56, with the name on up to two lines and then cut with an ellipsis (the full name and the kind in its tooltip), the detail line, and an exception drawn as the dot alone; closer gaps between cards. The resource variant ignores it.",
+              "enum": [
+                "regular",
+                "compact"
+              ]
             },
             "variant": {
               "type": "string",

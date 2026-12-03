@@ -5,6 +5,10 @@
 name: lint
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
   push:
     branches: [main]
@@ -13,14 +17,52 @@ permissions:
   contents: read
 
 jobs:
+  # Every `uses:` is pinned to a commit SHA (2026-11-23): 1.8.70's release path changed with no
+  # commit here when the shared release-oci gained a required input on @main. scripts/lint-pinned-uses.py
+  # refuses a tag or a branch, and runs its own control first.
+  pinned-uses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - name: Every uses is pinned to a commit SHA
+        run: python3 scripts/lint-pinned-uses.py
+
+  # No tracked file carries a person's name (public repository). Compared by sha256 of each token, so the
+  # lint holds no name; its test builds the tokens at runtime and proves the lint sees them.
+  no-personal-names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - name: The lint sees what it guards against
+        run: python3 -I scripts/test_no_personal_names.py
+      - name: No personal names in tracked files
+        run: python3 -I scripts/lint-no-personal-names.py
+
+  # Every workflow that runs in the merge queue and has two or more jobs ends in `<name>-result`, a job that
+  # needs all the others: those result jobs are the queue's required checks. A job added without its line in
+  # that `needs:` would run, not be required, and nothing would say so. scripts/lint-result-jobs.py fails it;
+  # its test plants such a job in a copy of test.yaml and expects the failure.
+  result-jobs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5 @ 2026-11-23
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --quiet pyyaml
+      - name: The lint fails on a job missing from a result job's needs
+        run: python3 scripts/test-lint-result-jobs.py
+      - name: Every merge_group workflow's jobs are in its result job
+        run: python3 scripts/lint-result-jobs.py
+
   lint:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
 
       - name: Install Helm
-        uses: azure/setup-helm@v5.0.0
+        uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0 @ 2026-11-23
         with:
           version: v3.19.0
 
@@ -60,3 +102,23 @@ jobs:
             echo "::endgroup::"
           done
           exit $fail
+
+  # The ONE required check for this workflow (merge queue ruleset): it needs every other job here, runs
+  # even when one of them fails or is cancelled, and is red unless each finished `success` or `skipped`
+  # (a job skipped by its own `if:` is a pass). Its log lists every job's result, so a red run names the
+  # job. Add a job to this workflow and it MUST be added to `needs:` below: scripts/lint-result-jobs.py fails otherwise.
+  lint-result:
+    if: always()
+    needs:
+      - pinned-uses
+      - result-jobs
+      - no-personal-names
+      - lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

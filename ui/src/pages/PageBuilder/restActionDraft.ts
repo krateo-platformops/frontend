@@ -3,14 +3,14 @@
  *
  * WHY THIS EXISTS AT ALL. Every widget CRD carries `spec.apiRef`, and an apiRef names a RESTAction
  * — so "give this widget data" has always been two ordinary objects, not a special capability. The
- * composer did not see it that way: the only door it offered was `bind-data`, a three-question form
+ * builder did not see it that way: the only door it offered was `bind-data`, a three-question form
  * that generates BOTH objects from one API path and a map of field paths. That form is a good
  * shortcut and a bad ceiling. A page that needs two sources joined — pod requests from the
  * apiserver against live usage from metrics.k8s.io — cannot be asked for through three questions,
  * so it looked like something only the agent could do. It was not: the agent was simply not going
  * through that door.
  *
- * The RESTAction CRD is an ordinary schema (`spec.api[]` + `spec.filter`), the composer already
+ * The RESTAction CRD is an ordinary schema (`spec.api[]` + `spec.filter`), the builder already
  * renders CRD schemas as forms (CreateWidgetModal over all forty-four widget kinds), and snowplow
  * already lists a category under the caller's RBAC (`/list?category=actions` — the CRD declares
  * `categories: [krateo, rest, actions]`). So this module is wiring, not new machinery.
@@ -23,7 +23,8 @@
  */
 import { dump } from 'js-yaml'
 
-import { pageDraftSlug } from '../../components/Autopilot/pageDraft'
+import { pageDraftSlug } from '../../components/Agentiko/pageDraft'
+import { t } from '../../i18n'
 
 import type { GeneratedFile } from './generateBinding'
 import { WIDGET_KINDS } from './widgetKinds.generated'
@@ -61,36 +62,36 @@ export type RestActionResult =
  */
 export const validateRestAction = (input: RestActionInput): string | null => {
   if (!DNS_1123.test(input.name)) {
-    return 'name must be lower-case letters, digits and dashes — it becomes the RESTAction\'s name'
+    return t('app.page.logic.action.name')
   }
   if (!DNS_1123.test(input.namespace)) {
-    return 'the draft declares no namespace — open a page draft first'
+    return t('app.page.logic.action.namespace')
   }
   if (!input.steps.length) {
-    return 'add at least one API step — a RESTAction with no call fetches nothing'
+    return t('app.page.logic.action.no-steps')
   }
   const seen = new Set<string>()
   for (const [index, step] of input.steps.entries()) {
-    const at = `step ${index + 1}`
+    const at = t('app.page.logic.action.step', { index: index + 1 })
     if (!DNS_1123.test(step.name)) {
       // The step name becomes a jq key (`.pods`, `.metrics`), so it has to be addressable as one.
-      return `${at}: the name must be lower-case letters, digits and dashes — the filter reads it back as .${step.name || '<name>'}`
+      return t('app.page.logic.action.step-name', { at, name: step.name || '<name>' })
     }
     if (seen.has(step.name)) {
-      return `${at}: "${step.name}" is already the name of an earlier step — the second would overwrite the first`
+      return t('app.page.logic.action.step-duplicate', { at, name: step.name })
     }
     if (!step.path.startsWith('/')) {
-      return `${at}: the path must start with "/" — it is an apiserver path, not a URL`
+      return t('app.page.logic.action.step-path', { at })
     }
     if (step.dependsOn && !seen.has(step.dependsOn)) {
       // Forward and self references both land here. The CRD accepts the string either way and the
       // call simply never resolves, which is the silent failure this check exists to make loud.
-      return `${at}: dependsOn "${step.dependsOn}" is not an EARLIER step — a step can only depend on one already listed`
+      return t('app.page.logic.action.step-depends', { at, dependsOn: step.dependsOn })
     }
     seen.add(step.name)
   }
   if (!input.filter.trim()) {
-    return 'add a filter — without one the widget receives the raw responses keyed by step name'
+    return t('app.page.logic.action.filter')
   }
 
   return null
@@ -167,7 +168,7 @@ export interface RefsTemplateEntry {
 }
 
 /**
- * The OTHER half of binding, and the half the composer never exposed.
+ * The OTHER half of binding, and the half the builder never exposed.
  *
  * `apiRef` says WHERE the data comes from. `widgetDataTemplate` says what to DO with it: each entry
  * is a jq expression and the `widgetData` path it fills, so a Table's `dataSource`, a chart's
@@ -230,19 +231,19 @@ export const dataPathsFor = (kind: string | null): { paths: string[]; initial: s
 export const validateDataTemplate = (entries: readonly DataTemplateEntry[]): string | null => {
   const seen = new Set<string>()
   for (const [index, entry] of entries.entries()) {
-    const at = `template ${index + 1}`
+    const at = t('app.page.logic.action.template', { index: index + 1 })
     const path = entry.forPath.trim()
     if (!path) {
-      return `${at}: forPath is required — it names the widgetData field this fills`
+      return t('app.page.logic.action.for-path', { at })
     }
     if (!/^[A-Za-z_][A-Za-z0-9_.[\]]*$/.test(path)) {
-      return `${at}: "${path}" is not a widgetData path — use forms like dataSource or series[0].data`
+      return t('app.page.logic.action.not-a-path', { at, path })
     }
     if (seen.has(path)) {
-      return `${at}: "${path}" is filled twice — the second would overwrite the first`
+      return t('app.page.logic.action.filled-twice', { at, path })
     }
     if (!entry.expression.trim()) {
-      return `${at}: the expression is empty — ${path} would be set to nothing`
+      return t('app.page.logic.action.expression-empty', { at, path })
     }
     seen.add(path)
   }
@@ -253,17 +254,17 @@ export const validateDataTemplate = (entries: readonly DataTemplateEntry[]): str
 /** Same shape of rule for the refs template: the iterator and the plural are what the CRD needs. */
 export const validateRefsTemplate = (entries: readonly RefsTemplateEntry[]): string | null => {
   for (const [index, entry] of entries.entries()) {
-    const at = `refs template ${index + 1}`
+    const at = t('app.page.logic.action.refs-template', { index: index + 1 })
     if (!entry.iterator.trim()) {
-      return `${at}: the iterator is required — it selects the list each ref is built from`
+      return t('app.page.logic.action.iterator', { at })
     }
     if (!entry.template.resource?.trim()) {
       // Without a plural the ref addresses no kind, and the child silently never resolves — the
       // same empty-hole failure placeChild refuses for a hand-placed widget.
-      return `${at}: resource is required — the PLURAL of the kind each ref points at`
+      return t('app.page.logic.action.resource', { at })
     }
     if (!entry.template.name?.trim()) {
-      return `${at}: name is required — usually a jq expression reading the current item`
+      return t('app.page.logic.action.ref-name', { at })
     }
   }
 

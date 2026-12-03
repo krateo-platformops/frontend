@@ -24,6 +24,10 @@ export interface Select {
        */
       label?: string
       /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
        * add a required validation rule
        */
       required?: boolean
@@ -40,6 +44,10 @@ export interface Select {
          */
         label?: string
         /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
          * option value
          */
         value: string
@@ -47,6 +55,26 @@ export interface Select {
          * antd option `disabled`
          */
         disabled?: boolean
+        /**
+         * the heading this option is listed under (antd OptGroup). Options of one group are drawn together, groups in the order they first appear; options without one have no heading. One select lists every group's options alike
+         */
+        group?: string
+        /**
+         * the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
+         */
+        groupKey?: string
+        /**
+         * what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: "acme", "tenant-acme")
+         */
+        hint?: string
+        /**
+         * the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
+         */
+        hintKey?: string
+        /**
+         * how many items carry this value (a facet count), shown beside the label and read as part of the option's accessible name ("Alert, 47"). When options carry counts, the multi-select panel's master row shows their sum instead of the number of options.
+         */
+        count?: number
       }[]
       /**
        * antd Select `mode`
@@ -56,6 +84,18 @@ export interface Select {
        * antd Select `placeholder`
        */
       placeholder?: string
+      /**
+       * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
+       */
+      placeholderKey?: string
+      /**
+       * antd Select `prefix`: text drawn inside the trigger before the value, e.g. the facet name ("Kind"), so a row of filter Selects reads "Kind · All", "Repo · All".
+       */
+      prefix?: string
+      /**
+       * the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it.
+       */
+      prefixKey?: string
       /**
        * antd Select `size`
        */
@@ -72,6 +112,22 @@ export interface Select {
        * when set, the Select is STANDALONE and URL-query-bound (not a Form.Item control): its value reads from / writes to this URL search param (e.g. 'project'), flowing to server-side `extras` like RangePicker. Omit for the default Form control behavior.
        */
       queryParam?: string
+      /**
+       * how several picked values read in the closed control, with {count} replaced ("{count} namespaces"); one reads as its label (URL-bound `mode: multiple` only). Absent, each picked value is a removable tag
+       */
+      summary?: string
+      /**
+       * the i18n message key for `summary`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summary` is shown, so keep writing it.
+       */
+      summaryKey?: string
+      /**
+       * the footnote under the multi-select panel's Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher's own footnote, "scope persists across pages via ?<queryParam>="; an empty string draws no footnote.
+       */
+      panelFooter?: string
+      /**
+       * the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it.
+       */
+      panelFooterKey?: string
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

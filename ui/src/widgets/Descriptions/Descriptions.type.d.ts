@@ -16,46 +16,66 @@ export interface Descriptions {
      */
     widgetData: {
       /**
-       * the title displayed above the description list
+       * whether to render cell borders (antd Descriptions `bordered`)
        */
-      title?: string
+      bordered?: boolean
       /**
        * the number of label/value pairs per row (antd Descriptions `column`)
        */
       column?: number
       /**
-       * whether to render cell borders (antd Descriptions `bordered`)
-       */
-      bordered?: boolean
-      /**
-       * the size of the description list
-       */
-      size?: 'default' | 'middle' | 'small'
-      /**
-       * rendering style. 'default' = antd Descriptions definition list; 'form' = read-only mirror of the create Form's property layout — each item a connector-rail field (bold label above a mono value), grouped into sections by the item's `section` (nested objects each become a labelled section)
-       */
-      variant?: 'default' | 'form'
-      /**
        * the label/value pairs to display
        */
       items: {
+        /**
+         * when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came.
+         */
+        format?: 'age' | 'ago' | 'moment' | 'date'
+        /**
+         * makes the value a link: a page of this app (`/blueprints/ns/name`) opens through the router in the same tab; anything else opens in a new tab
+         */
+        href?: string
         /**
          * the label of the item
          */
         label: string
         /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
          * (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section
          */
         section?: string
         /**
-         * the value of the item (rendered as the antd Descriptions item children)
+         * the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it.
          */
-        value: string
+        sectionKey?: string
         /**
          * how many columns this item spans (antd Descriptions item `span`)
          */
         span?: number
+        /**
+         * the value of the item (rendered as the antd Descriptions item children)
+         */
+        value: string
       }[]
+      /**
+       * the size of the description list
+       */
+      size?: 'default' | 'middle' | 'small'
+      /**
+       * the title displayed above the description list
+       */
+      title?: string
+      /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
+       * rendering style. 'default' = antd Descriptions definition list; 'form' = read-only mirror of the create Form's property layout — each item a connector-rail field (bold label above a mono value), grouped into sections by the item's `section` (nested objects each become a labelled section)
+       */
+      variant?: 'default' | 'form'
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

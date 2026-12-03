@@ -5,9 +5,10 @@
  */
 import { load } from 'js-yaml'
 
-import { asRecord } from '../../components/Autopilot/kogRestDefSchema'
+import { asRecord } from '../../components/Agentiko/kogRestDefSchema'
 
 import { RESTDEFINITION_PATH } from './controllerModel'
+import { diag, renderEnglish, renderEnglishAll, type Diagnostic } from './diagnostic'
 import { IMMUTABLE_REST_DEF_FIELDS, immutableFieldDiff } from './immutableDiff'
 import { parseOas } from './oasImport'
 import { CONFIGMAP_PATH, SERVED_VERSION_UNKNOWN, servedVersionUnknown, specInfoVersion, unescapeHelm } from './servedVersion'
@@ -62,10 +63,13 @@ export const completeLockedSnapshot = (locked: LockedSnapshot, files: Readonly<R
   return next ?? locked
 }
 
-/** Why a controller whose published served version is unknown cannot be published — one sentence per document. */
-export const servedVersionUnknownProblems = (files: Readonly<Record<string, string>>, locked: LockedSnapshot | null | undefined): string[] =>
+/** Why a controller whose published served version is unknown cannot be published — one diagnostic per document. */
+export const servedVersionUnknownDiagnostics = (files: Readonly<Record<string, string>>, locked: LockedSnapshot | null | undefined): Diagnostic[] =>
   Object.keys(files).filter((path) => CONFIGMAP_PATH.test(path) && servedVersionUnknown(locked, path)).sort()
-    .map((path) => `${path}: the served version is unknown — this controller was published before its version was pinned, and the document changed since it rendered. Set its info.version to the version the cluster serves (see the published CRD) and preview again.`)
+    .map((path) => diag('served.unknown', { path }))
+
+export const servedVersionUnknownProblems = (files: Readonly<Record<string, string>>, locked: LockedSnapshot | null | undefined): string[] =>
+  renderEnglishAll(servedVersionUnknownDiagnostics(files, locked))
 
 const LOCKED_RESOURCE_FIELDS = IMMUTABLE_REST_DEF_FIELDS.filter((field) => field !== 'resourceGroup')
 
@@ -100,23 +104,29 @@ const publishedSkeleton = (locked: Record<string, unknown>): Record<string, unkn
 
 export const show = (value: unknown): string => (value === undefined ? 'unset' : JSON.stringify(value))
 
-/** The sentence a change to a locked field is refused with (the mockup's screen 11). */
-export const lockedSentence = (kind: string, field: string, before: unknown, after: unknown): string =>
-  `cannot update ${kind} in place: ${field} is locked once published (${show(before)} → ${show(after)}). Changing it means deleting the RestDefinition — and every ${kind} it serves — and recreating it; undo the change, or place a new Kind instead.`
+/** What a change to a locked field is refused with (the mockup's screen 11). */
+export const lockedDiagnostic = (kind: string | null, field: string, before: unknown, after: unknown): Diagnostic =>
+  diag('locked.field', { after: show(after), before: show(before), field, hasKind: kind ? 'yes' : 'no', kind: kind ?? '' })
 
-/** Each locked field a held RestDefinition changed since it was published, as refusal sentences. */
-export const lockedChangesOf = (path: string, restDefinition: Record<string, unknown>, locked: LockedSnapshot | null | undefined): string[] => {
+export const lockedSentence = (kind: string | null, field: string, before: unknown, after: unknown): string =>
+  renderEnglish(lockedDiagnostic(kind, field, before, after))
+
+/** Each locked field a held RestDefinition changed since it was published, as diagnostics. */
+export const lockedChangeDiagnosticsOf = (path: string, restDefinition: Record<string, unknown>, locked: LockedSnapshot | null | undefined): Diagnostic[] => {
   const baseline = locked?.[path]
   if (!baseline) { return [] }
   const published = publishedSkeleton(baseline)
   const held = asRecord(asRecord(restDefinition.spec)?.resource)?.kind
-  let kind = typeof held === 'string' ? held : 'this Kind'
+  let kind = typeof held === 'string' ? held : null
   if (typeof baseline.kind === 'string') { kind = baseline.kind }
-  return immutableFieldDiff(published, restDefinition).map((change) => lockedSentence(kind, change.field, change.before, change.after))
+  return immutableFieldDiff(published, restDefinition).map((change) => lockedDiagnostic(kind, change.field, change.before, change.after))
 }
 
-/** Every locked-field change the held draft carries, one sentence each. */
-export const lockedChanges = (files: Readonly<Record<string, string>>, locked: LockedSnapshot | null | undefined): string[] => {
+export const lockedChangesOf = (path: string, restDefinition: Record<string, unknown>, locked: LockedSnapshot | null | undefined): string[] =>
+  renderEnglishAll(lockedChangeDiagnosticsOf(path, restDefinition, locked))
+
+/** Every locked-field change the held draft carries, one diagnostic each. */
+export const lockedChangeDiagnostics = (files: Readonly<Record<string, string>>, locked: LockedSnapshot | null | undefined): Diagnostic[] => {
   if (!locked) { return [] }
   return Object.keys(locked).flatMap((path) => {
     if (!Object.prototype.hasOwnProperty.call(files, path)) { return [] }
@@ -124,14 +134,17 @@ export const lockedChanges = (files: Readonly<Record<string, string>>, locked: L
       const before = locked[path].servedVersion
       const after = configMapVersion(files[path])
       return before !== undefined && after !== before
-        ? [`cannot update the controller in place: the version its Kinds are served under is locked once published (${show(before)} → ${show(after ?? undefined)}). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${path}'s info.version back to ${typeof before === 'string' ? before : JSON.stringify(before)}.`]
+        ? [diag('locked.version', { after: show(after ?? undefined), before: show(before), path, restore: typeof before === 'string' ? before : JSON.stringify(before) })]
         : []
     }
     try {
       const restDefinition = asRecord(load(files[path]))
-      return restDefinition ? lockedChangesOf(path, restDefinition, locked) : []
+      return restDefinition ? lockedChangeDiagnosticsOf(path, restDefinition, locked) : []
     } catch {
       return []
     }
   })
 }
+
+export const lockedChanges = (files: Readonly<Record<string, string>>, locked: LockedSnapshot | null | undefined): string[] =>
+  renderEnglishAll(lockedChangeDiagnostics(files, locked))

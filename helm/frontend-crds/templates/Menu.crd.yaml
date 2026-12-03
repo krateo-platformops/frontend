@@ -1,8 +1,6 @@
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
-  annotations:
-    controller-gen.kubebuilder.io/version: v0.18.0
   name: menus.widgets.templates.krateo.io
 spec:
   group: widgets.templates.krateo.io
@@ -25,23 +23,15 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
               type: string
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
               type: string
             metadata:
               type: object
             spec:
+              description: 'The widget''s contract: its own data, an optional binding to a RESTAction, the resources it references, and any templated overrides.'
               properties:
                 apiRef:
                   properties:
@@ -76,16 +66,12 @@ spec:
                               continue:
                                 type: boolean
                               offset:
-                                format: int32
                                 type: integer
                               page:
-                                format: int32
                                 type: integer
                               perPage:
-                                format: int32
                                 type: integer
                             required:
-                              - page
                               - perPage
                             type: object
                           verb:
@@ -105,16 +91,12 @@ spec:
                         continue:
                           type: boolean
                         offset:
-                          format: int32
                           type: integer
                         page:
-                          format: int32
                           type: integer
                         perPage:
-                          format: int32
                           type: integer
                       required:
-                        - page
                         - perPage
                       type: object
                   required:
@@ -148,6 +130,8 @@ spec:
                               - DELETE
                               - GET
                             type: string
+                        required:
+                          - id
                         type: object
                     type: object
                   type: array
@@ -155,24 +139,42 @@ spec:
                   description: The properties Menu renders. Where Menu wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them.
                   properties:
                     allowedResources:
-                      description: the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
                       items:
                         type: string
+                        enum:
+                          - flexes
+                          - navmenuitems
+                          - pages
                       type: array
                     items:
                       description: navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention. A label-less item registers a route with no sidebar entry.
                       items:
                         properties:
+                          group:
+                            description: sidebar section the entry belongs to (a page's krateo.io/nav-group). Consecutive entries with the same group render under one heading with this name; an entry without one has no heading
+                            type: string
+                          home:
+                            description: 'the page `/` opens, when it is allowed to the viewer (a page''s krateo.io/nav-home). THE LANDING RULE, over this one resolved Menu: take the items that register a route (a `path`, and not `linkOnly`) in `order` (a stable sort, as the routes are registered), and call one ALLOWED when it has no resourceRefId, or its resourceRefId names a ref that is present in the resolved resourcesRefs (a ref snowplow answered `allowed: false` is dropped before the Menu sees it), or snowplow reported the ref failed (`failedRefs`: not checked, so not denied); and when no ref was checked or denied at all, every item is allowed. `/` opens the first allowed item with `home: true`; if there is none, the first allowed route item; if no route item is allowed, the first route item. Label-less (route-only) items count like any other route item. Several items with `home: true` are not an error: the first in order wins'
+                            type: boolean
                           icon:
                             description: FontAwesome icon name shown beside the label (e.g. 'fa-inbox')
                             type: string
                           label:
                             description: menu entry label; omit for a route-only (hidden) item
                             type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            type: string
+                          linkOnly:
+                            description: 'the entry is a link to a path another entry''s route serves (a page''s krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId'
+                            type: boolean
+                          namespace:
+                            description: the namespace the page lives in, used when its address comes from the flexes/page-<slug> convention; omit for the portal's own namespace. A resourceRefId that resolved wins over it
+                            type: string
                           order:
                             default: 100
                             description: sort weight for the entry
-                            format: int32
                             type: integer
                           page:
                             description: convention page-slug override → content is flexes/page-<slug>; set this for templated paths to avoid list-vs-detail collisions.

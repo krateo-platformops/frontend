@@ -18,6 +18,7 @@ Exit code is the number of violations (0 = clean), so CI fails on any.
 """
 import argparse
 import glob
+import json
 import os
 import re
 import shutil
@@ -533,15 +534,27 @@ def rule_missing_target(crs):
 def rule_containment(crs):
     """X5 — a child whose kind is not in its container's declared `allowedResources`.
 
-    This is the ONLY enforcement there is. `allowedResources` is validated by nothing at runtime:
-    not by OpenAPI (the CRD types it `string[]` with no enum, deliberately — the per-widget enums
-    drifted and `Menu` carried two kinds removed in the routing refactor), not by a webhook, and
-    not by the renderer, which resolves a `resourceRefId` without ever consulting it.
+    THIS IS THE INSTANCE HALF OF TWO ENFORCEMENT POINTS, and the division is not redundancy.
 
-    So the field is a DECLARATION OF INTENT that nothing checks. A container that says it holds
-    `paragraphs` and is handed a `Table` renders the Table quite happily. The declaration is still
-    worth having — it is how an author says what a slot is for, and how the next reader knows
-    whether a new child belongs — but only if something reads it back.
+    The CRD carries a KIND-LEVEL enum on this field, by role (ui/scripts/containment.ts): a general
+    layout takes every widget plural except `layouts` and `themes`, and a purpose-built kind takes
+    what it exists for. It refuses a typo (`buton`), a non-widget kind (`deployments`) and a kind
+    that one has no use for. What it does not express is what a given CR is for:
+    `allowedResources` is a PER-INSTANCE declaration, and of 97 live Flex CRs each names between one
+    and eleven plurals describing what THAT slot is for.
+
+    So the two halves answer different questions and neither covers the other:
+
+        the CRD enum  can this KIND ever hold that DECLARED value?       (kind)
+        this rule     is every ACTUAL CHILD within this CR's own list?   (instance)
+
+    This rule never inspects the declaration against the kind, and the enum never inspects
+    children, which is why a Flex declaring `paragraphs` and holding a Table passes the enum.
+    Nothing but this rule catches that.
+
+    The enums once hand-written in the schemas were deleted for cause: seeding from them would have
+    refused live CRs in four kinds. That rules out those lists, which had drifted, and not a
+    kind-level rule. The rule now lives in one table and derives its general lists.
 
     Checked against the CHART, not against a frozen list: the child's real plural comes from its
     own `resourcesRefs` entry, so this stays correct as widget kinds are added and cannot go stale
@@ -817,7 +830,12 @@ def rule_page_header(crs):
 ASK_PATH = re.compile(r'[?&]ask=')
 
 
-ASK_LABEL = re.compile(r'^\s*ask autopilot\b', re.I)
+# BOTH SPELLINGS, and that is the whole point. This rule DETECTS a button by its label, so a
+# rename that moves the label without moving this regex does not make the rule fail — it makes the
+# rule stop looking, and a gate that has stopped looking reports clean. `autopilot` is kept here
+# for exactly as long as any chart, anywhere, might still carry the old label: matching it is what
+# turns an un-renamed button into a reported violation instead of an unexamined one.
+ASK_LABEL = re.compile(r'^\s*ask (autopilot|agentiko)\b', re.I)
 
 
 def _rest_actions(crs):
@@ -826,10 +844,10 @@ def _rest_actions(crs):
 
 
 def _is_autopilot_entry(button_doc, rest_actions=None):
-    """A Button that opens the Autopilot rail seeded with a prompt.
+    """A Button that opens the Agentiko rail seeded with a prompt.
 
     Recognised by where it GOES, because the chart spells that four ways: A4's canonical label
-    ("Ask Autopilot"), a static `?ask=` navigate path, a widgetDataTemplate computing the navigate
+    ("Ask Agentiko"), a static `?ask=` navigate path, a widgetDataTemplate computing the navigate
     actions from an `askHref` (Alerts does that, so a path-only check missed it), or one computing
     them from ANY field its `apiRef` RESTAction builds with `?ask=`.
 
@@ -858,14 +876,19 @@ def _is_autopilot_entry(button_doc, rest_actions=None):
     return False
 
 
-AUTOPILOT_LABEL = 'Ask Autopilot →'
-AUTOPILOT_ICON = 'fa-wand-magic-sparkles'
+AUTOPILOT_LABEL = 'Ask Agentiko →'
+AGENTIKO_INTENT = 'agentiko'
 
 
 def rule_autopilot_button(crs):
-    """A4 — every Autopilot entry point looks the same: a filled (`type: primary`) Button labelled
-    "Ask Autopilot →" with the magic-wand icon. Never a link: the product's decision, recorded once
-    here instead of re-litigated per page.
+    """A4 — every agent entry point looks the same: a Button labelled "Ask Agentiko →" with
+    `intent: agentiko`, which the widget draws filled with the Agentiko gradient and mark —
+    ignoring the CR's `type`, `color`, `variant`, `danger`, `ghost` and `icon`. Never a link: the
+    product's decision, recorded once here instead of re-litigated per page. (Until 2026-11-03 the
+    look was spelled out per CR — `type: primary` plus the wand icon; the role now carries it, the
+    way `intent: dismiss` carries C26's. Since 2026-11-06 the agent is named Agentiko in the UI, so
+    the label is "Ask Agentiko →"; the old "Ask Autopilot" spelling is still recognised as an entry
+    point, and flagged for its label. The intent is `agentiko`.)
 
     Recognised by what the Button does, not what it says (a `?ask=` link or an `askHref` template),
     as well as by its label — the sweep that resolved A4 the first time missed a CTA precisely
@@ -876,13 +899,11 @@ def rule_autopilot_button(crs):
         if doc.get('kind') != 'Button' or not _is_autopilot_entry(doc, rest_actions):
             continue
         data = widget_data(doc)
-        label, icon, kind = str(data.get('label') or ''), str(data.get('icon') or ''), data.get('type')
+        label, intent = str(data.get('label') or ''), data.get('intent')
         if label != AUTOPILOT_LABEL:
-            out.append((fname, f'Autopilot entry point labelled "{label}" — the canonical label is "{AUTOPILOT_LABEL}"'))
-        if icon != AUTOPILOT_ICON:
-            out.append((fname, f'Autopilot entry point with icon "{icon or "none"}" — it carries {AUTOPILOT_ICON}'))
-        if kind != 'primary':
-            out.append((fname, f'Autopilot entry point is a `type: {kind or "default"}` Button — it is a filled `type: primary` button, not a link'))
+            out.append((fname, f'Agentiko entry point labelled "{label}" — the canonical label is "{AUTOPILOT_LABEL}"'))
+        if intent != AGENTIKO_INTENT and 'intent' not in templated_paths(doc):
+            out.append((fname, f'Agentiko entry point without `intent: {AGENTIKO_INTENT}` — the role draws it filled with the Agentiko gradient and mark'))
     return out
 
 
@@ -928,7 +949,7 @@ def rule_one_primary(crs):
             name = (doc.get('metadata') or {}).get('name')
             out.append((fname, f'{doc.get("kind")} `{name}` has {len(primaries)} primary buttons '
                                f'({", ".join(primaries)}) — one is the container\'s action, the rest '
-                               f'are `type: default` (an Autopilot entry point does not count)'))
+                               f'are `type: default` (an Agentiko entry point does not count)'))
     return out
 
 
@@ -940,7 +961,7 @@ def rule_button_role(crs):
     """C26 — a Button says what it does to the work in front of you.
 
     DISMISS — it closes or backs out without deleting anything (Cancel, Close): `intent: dismiss`,
-    which draws it amber and outlined. DESTROY — it deletes content (Delete, Remove, Discard):
+    which draws it as the neutral default outline (never primary; amber until 2026-11-25). DESTROY — it deletes content (Delete, Remove, Discard):
     `danger: true`, red. Read from the label, the only place a CR says which it is; a label that is
     neither is not judged."""
     out = []
@@ -950,7 +971,7 @@ def rule_button_role(crs):
         data = widget_data(doc)
         label = str(data.get('label') or '')
         if DISMISS_LABEL.match(label) and data.get('intent') != 'dismiss':
-            out.append((fname, f'"{label}" dismisses — give it `intent: dismiss` (amber), not a {data.get("type") or "primary"} button'))
+            out.append((fname, f'"{label}" dismisses — give it `intent: dismiss` (the neutral outline), not a {data.get("type") or "primary"} button'))
         if DESTROY_LABEL.match(label) and data.get('danger') is not True and data.get('color') != 'danger':
             out.append((fname, f'"{label}" deletes — give it `danger: true` (red)'))
     return out
@@ -992,93 +1013,172 @@ def rule_root_coverage(crs):
     return out
 
 
-# The widget-CR colour vocabulary: every key of `color` in ui/src/theme/tokens.ts. A CR names a
-# colour by KEY — `color: red` — or through the legacy alias `var(--red-color)`, which
-# `cssVariables` emits as `--${key}-color` for every key, so both forms reduce to the same check.
+# The widget-CR colour vocabulary: the enum of ui/src/schemas/color.schema.json in the frontend
+# (frontend#805), which every palette-colour field of a widget CRD copies. A CR names a colour by
+# NAME — `color: red` — and getColorCode resolves it per mode. The `var(--red-color)` alias that
+# cssVariables still emits is CSS, not a name: it reached the cell's inline style unresolved, so it
+# worked only where a widget passed the string through, and an enum field refuses it.
 #
-# Embedded so the rule works when it runs from a CHART repo, where ui/src is not present.
-# discover_palette() prefers the real file when it is, and test_lint asserts the two agree — a key
-# added or renamed in tokens.ts without updating this list fails the frontend's own CI.
-PALETTE_KEYS = {
-    'accent2', 'accentSoft', 'amber', 'background', 'blue', 'border',
-    'cyan', 'dark', 'darkBlue', 'error', 'errorSoft', 'faint',
-    'gold', 'gray', 'green', 'info', 'light', 'lightgray',
-    'line', 'magenta', 'menubgend', 'menubgstart', 'olive', 'onmenubg',
-    'orange', 'panelbg', 'primary', 'red', 'slate', 'success',
-    'successSoft', 'teal', 'text', 'violet', 'warning', 'warningSoft',
+# Embedded so the rule works when it runs from a CHART repo, where the frontend is not present.
+# discover_vocabulary() prefers the real schema when it is, and test_lint asserts the two agree.
+COLOUR_VOCABULARY = {
+    'success', 'warning', 'error', 'info', 'primary',
+    'gray', 'faint',
+    'green', 'orange', 'red', 'blue', 'violet', 'cyan', 'magenta', 'olive', 'slate',
 }
+# Retired names (frontend#805), each already drawn as the value of its replacement, so the rename
+# changes no pixel. The frontend still accepts them until the portal has moved off them.
+RETIRED_COLOURS = {'gold': 'orange', 'amber': 'orange', 'teal': 'cyan', 'darkBlue': 'blue'}
 
 CSS_VAR_COLOUR = re.compile(r'^var\(\s*--([A-Za-z0-9_]+)-color\s*\)$')
+QUOTED_VAR_COLOUR = re.compile(r'"var\(--([A-Za-z0-9_]+)-color\)"')
+QUOTED_RETIRED = re.compile(r'"(' + '|'.join(RETIRED_COLOURS) + r')"')
+# Fields that take a CSS colour, not a palette name: a `style`/`valueStyle` object is handed to the
+# element as is, and Button's `color` is antd's own preset (frontend: NOT_PALETTE_COLORS).
+CSS_COLOUR_SEGMENT = re.compile(r'(^|[a-z])[sS]tyle$')
+NOT_PALETTE_COLOUR_PATHS = {('Button', 'color')}
 
 
-def discover_palette():
-    """Palette keys from the real tokens.ts when it is reachable, else () so the caller falls back."""
-    for pattern in ('ui/src/theme/tokens.ts', '**/ui/src/theme/tokens.ts'):
+def discover_vocabulary():
+    """The colour enum from the real color.schema.json when it is reachable, else set()."""
+    for pattern in ('ui/src/schemas/color.schema.json', '**/ui/src/schemas/color.schema.json'):
         for path in glob.glob(pattern, recursive=True)[:5]:
             try:
-                src = open(path, encoding='utf-8').read()
-            except OSError:
+                enum = json.load(open(path, encoding='utf-8')).get('enum') or []
+            except (OSError, ValueError):
                 continue
-            m = re.search(r'export const color\s*:?[^=]*=\s*\{', src)
-            if not m:
-                continue
-            depth, i = 0, m.end() - 1
-            while i < len(src):
-                if src[i] == '{':
-                    depth += 1
-                elif src[i] == '}':
-                    depth -= 1
-                    if depth == 0:
-                        break
-                i += 1
-            keys = set(re.findall(r"(\w+)\s*:\s*'#", src[m.end():i]))
-            if keys:
-                return keys
+            if enum:
+                return set(enum) - set(RETIRED_COLOURS)
     return set()
 
 
+def _segments(path):
+    return [re.sub(r'\[\d+\]$', '', seg) for seg in path.split('.')]
+
+
+def is_palette_colour_path(kind, path):
+    """A string at `path` names a palette colour: some segment is a colour slot (`color`, `colors`,
+    `colorMap`, `iconColor`, `strokeColor`…), and none is a CSS style object. `colorField` names a
+    DATA field, not a colour, so it is not a slot."""
+    segs = _segments(path)
+    if (kind, path) in NOT_PALETTE_COLOUR_PATHS:
+        return False
+    if any(CSS_COLOUR_SEGMENT.search(seg) for seg in segs):
+        return False
+    return any(seg.lower() in ('color', 'colors', 'colormap') or seg.endswith('Color') for seg in segs)
+
+
 def rule_colour_vocabulary(crs):
-    """T8 — a widget CR naming a colour that is not in the palette.
+    """T8 — a widget CR naming a colour that is not in the CR colour vocabulary.
 
-    `getColorCode` resolves a CR's colour NAME against the palette and, on a miss, returns
-    `palette.dark` — near-black — with no error. So `color: blu`, a key someone renamed, or a key
-    someone deleted all render as almost-black text that reads as a styling choice. The palette is a
-    public API consumed by chart authors, and nothing checked it.
+    `getColorCode` resolves a colour NAME against the palette; a miss is drawn gray with a console
+    warning (it was near-black until frontend#805). So `color: blu`, a retired key or a CSS alias
+    all render as a colour nobody chose, and the CRDs' enum refuses them where a field has one.
 
-    Both authoring forms are accepted because both are in live use and both resolve to a key:
-    the bare name (`color: red`) and the legacy alias (`color: var(--red-color)`), which
-    `cssVariables` emits for every key.
-
-    A `var(--x)` that is not a `--*-color` alias is left alone — that is ordinary CSS custom-property
-    use and none of this rule's business.
+    Read in three places: static `widgetData`, `widgetDataTemplate` expressions, and RESTAction jq,
+    which is where a row's colour is computed (`sevColor`, `tilePaint`). In jq only a QUOTED alias
+    or retired name is judged, the form a string literal takes. A `{…}` placeholder is the widget's
+    own itemTemplate substitution and is skipped; a `style` object is CSS and is skipped.
     """
-    palette = discover_palette() or PALETTE_KEYS
+    vocabulary = discover_vocabulary() or COLOUR_VOCABULARY
     out = []
-    for fname, doc in widget_crs(crs):
+
+    def judge_jq(fname, where, text):
+        for key in sorted(set(QUOTED_VAR_COLOUR.findall(text))):
+            hint = f'emit the name "{key}"' if key in vocabulary else f'`{key}` is not a palette name'
+            out.append((fname, f'{where} emits "var(--{key}-color)", a CSS alias, where a palette '
+                               f'name belongs: {hint}'))
+        for name in sorted(set(QUOTED_RETIRED.findall(text))):
+            out.append((fname, f'{where} emits the retired colour "{name}": emit "{RETIRED_COLOURS[name]}"'))
+
+    for fname, doc in crs:
+        kind = doc.get('kind')
+        spec = doc.get('spec') or {}
+        if kind == 'RESTAction':
+            for path, text in walk_strings(spec):
+                judge_jq(fname, path, text)
+            continue
+        if not str(doc.get('apiVersion', '')).startswith(WIDGET_API):
+            continue
+        for i, entry in enumerate(spec.get('widgetDataTemplate') or []):
+            if not isinstance(entry, dict) or not isinstance(entry.get('expression'), str):
+                continue
+            if any(CSS_COLOUR_SEGMENT.search(seg) for seg in _segments(str(entry.get('forPath') or ''))):
+                continue
+            judge_jq(fname, f'widgetDataTemplate[{i}]', entry['expression'])
         for path, value in walk_strings(widget_data(doc)):
-            if path.rsplit('.', 1)[-1] != 'color':
+            if not is_palette_colour_path(kind, path):
                 continue
             value = value.strip()
-            if not value:
-                continue
-            alias = CSS_VAR_COLOUR.match(value)
-            if alias:
-                key = alias.group(1)
-                if key not in palette:
-                    out.append((fname, f'{path} -> `{value}` names `--{key}-color`, and `{key}` is '
-                                       f'not a palette key — cssVariables emits an alias per key, so '
-                                       f'this variable is never defined and the colour falls back'))
-                continue
-            if value.startswith('var(') or value.startswith('#'):
-                continue      # a non-colour custom property, or an explicit hex (that is T1's business)
+            if not value or value.startswith('#'):
+                continue      # an explicit hex is T1's business
             if '{' in value:
                 # `{{ ... }}` is helm; `{readyColor}` is the widget's OWN itemTemplate placeholder,
                 # substituted per row from the RA's data. Neither is knowable here, and judging a
                 # placeholder as a literal is how a rule earns a false positive and gets switched off.
                 continue
-            if value not in palette:
-                out.append((fname, f'{path} -> `{value}` is not a palette key, so getColorCode '
-                                   f'returns palette.dark (near-black) with NO error'))
+            alias = CSS_VAR_COLOUR.match(value)
+            if alias:
+                key = alias.group(1)
+                hint = f'write `{key}`' if key in vocabulary else f'`{key}` is not a palette name either'
+                out.append((fname, f'{path} -> `{value}` is a CSS alias, not a palette name: {hint}'))
+            elif value in RETIRED_COLOURS:
+                out.append((fname, f'{path} -> `{value}` is retired (frontend#805): write '
+                                   f'`{RETIRED_COLOURS[value]}`, drawn the same'))
+            elif value.startswith('var('):
+                continue      # a non-colour custom property
+            elif value not in vocabulary:
+                out.append((fname, f'{path} -> `{value}` is not a palette colour name, so it is drawn '
+                                   f'gray and the CRD enum refuses it'))
+    return out
+
+
+QUOTED_HEX = re.compile(r'"(#(?:[0-9A-Fa-f]{3}){1,2}(?:[0-9A-Fa-f]{2})?)"')
+STATIC_HEX = re.compile(r'^#(?:[0-9A-Fa-f]{3}){1,2}(?:[0-9A-Fa-f]{2})?$')
+# Charts hand their mark `style` to G2 as is: there is no palette name a mark spec can use, so a hex
+# there is the only way to colour a mark. Exempt until the chart widgets resolve palette names.
+HEX_EXEMPT_KINDS = {'LineChart', 'BarChart', 'PieChart', 'FlowChart'}
+
+
+def rule_hex_colour(crs):
+    """T1 — a colour written as a hex literal in a CR, where a palette name belongs.
+
+    The palette is mode-aware: `gray` is one value in light and another in dark, each pinned AA by
+    T7. A hex is one value in both modes, and it is the value of the palette it was copied from. The
+    portal's tables carried antd v4's greys and reds (`#8c8c8c`, `#cf1322`) and a cell in the
+    retired Krateo blue `#11B2E2`, a week after the portal moved to Agentiko violet; `#595959` was
+    under AA on the dark panel.
+
+    WHY THE TEMPLATES. T8 reads static `widgetData` and leaves hex to "T1's business", but T1 had no
+    check, and the hex lived where no rule looked: inside `widgetDataTemplate` expressions and the
+    RESTAction jq that computes a row's colour (`sevColor`, `resultColor`). So this rule reads both,
+    and flags a QUOTED hex (`"#cf1322"`) — the only form a jq string literal can take, which keeps a
+    URL fragment or a `#` in prose from matching.
+    """
+    out = []
+    for fname, doc in crs:
+        kind = doc.get('kind')
+        if kind in HEX_EXEMPT_KINDS:
+            continue
+        spec = doc.get('spec') or {}
+        if str(doc.get('apiVersion', '')).startswith(WIDGET_API):
+            for path, value in walk_strings(widget_data(doc)):
+                if path.rsplit('.', 1)[-1] == 'color' and STATIC_HEX.match(value.strip()):
+                    out.append((fname, f'{path} -> `{value.strip()}` is a hex literal: name a palette '
+                                       f'key (gray, red, orange, green, primary...) so it follows the mode'))
+            sources = [(f'widgetDataTemplate[{i}]', e.get('expression'))
+                       for i, e in enumerate(spec.get('widgetDataTemplate') or []) if isinstance(e, dict)]
+        elif kind == 'RESTAction':
+            sources = list(walk_strings(spec))
+        else:
+            continue
+        for path, text in sources:
+            if not isinstance(text, str):
+                continue
+            found = sorted(set(QUOTED_HEX.findall(text)))
+            if found:
+                out.append((fname, f'{path} computes a colour as a hex literal ({", ".join(found)}): '
+                                   f'emit a palette name — it follows the mode'))
     return out
 
 
@@ -1125,6 +1225,7 @@ RULES = {
     'section-rhythm': (rule_section_rhythm, 'P9'),
     'root-coverage': (rule_root_coverage, 'P9+P25'),
     'colour-vocabulary': (rule_colour_vocabulary, 'T8'),
+    'hex-colour': (rule_hex_colour, 'T1'),
 }
 
 
@@ -1145,8 +1246,14 @@ def main():
     total = 0
     for name in selected:
         if name not in RULES:
-            print(f'unknown rule: {name}', file=sys.stderr)
-            return 2
+            # EXIT 64, NOT 2: this script's exit code IS the violation count (see the docstring), so
+            # returning a small number for a usage error is indistinguishable from finding that many
+            # violations. A peer hit exactly this: a typo'd `--rule` (the function name
+            # `rule_dead_kind` instead of the registry key `dead-kind`) exited 2, which reads as two
+            # real findings. CI fails either way, but whoever opens the red run chases two phantom
+            # violations instead of fixing a typo. 64 is EX_USAGE and cannot collide with a count.
+            print(f'unknown rule: {name}\n  known rules: ' + ', '.join(RULES), file=sys.stderr)
+            return 64
         fn, rule_id = RULES[name]
         hits = fn(crs)
         total += len(hits)

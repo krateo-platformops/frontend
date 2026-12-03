@@ -23,6 +23,14 @@ export const getEndpointUrl = (resourceRefId: string, resourcesRefs: ResourcesRe
   return backendEndpoint?.path
 }
 
+/** snowplow's read route: a widget's endpoint is a `GET /call` read (getResourceEndpoint, or a
+ * resourcesRefs `path` snowplow emitted), relative to `SNOWPLOW_API_BASE_URL`. */
+export const SNOWPLOW_CALL_PATH = '/call'
+
+/** snowplow's export route (`POST /export`, snowplow#970), mounted on the same mux as `/call`, so a
+ * sibling of it under `SNOWPLOW_API_BASE_URL`. A POST to `/call` itself is the WRITE passthrough. */
+export const SNOWPLOW_EXPORT_PATH = '/export'
+
 export const getResourceEndpoint = ({
   apiVersion,
   name,
@@ -38,39 +46,44 @@ export const getResourceEndpoint = ({
 }): string => {
   const ns = namespace ? `&namespace=${namespace}` : ''
 
-  return `/call?resource=${resource}&apiVersion=${apiVersion}&name=${name}${ns}`
+  return `${SNOWPLOW_CALL_PATH}?resource=${resource}&apiVersion=${apiVersion}&name=${name}${ns}`
 }
 
-export const formatISODate = (value: string, showTime: boolean = false) => {
-  return showTime
-    ? new Date(value).toLocaleDateString('en', {
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    })
-    : new Date(value).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })
+/**
+ * The query of a `/call` read endpoint (`resource`, `apiVersion`, `name`, `namespace`, and whatever
+ * else it carries), verbatim — or null when `endpoint` is not a `/call` read.
+ */
+export const getCallReadQuery = (endpoint: string): string | null => {
+  const queryStart = endpoint.indexOf('?')
+  const path = queryStart === -1 ? endpoint : endpoint.slice(0, queryStart)
+
+  return path === SNOWPLOW_CALL_PATH ? endpoint.slice(path.length + 1) : null
 }
 
-/** Compact relative time ("now", "12s", "5m", "3h", "2d", "2w") — flight-deck
- * telemetry style, no " ago" suffix, with a weeks tier; falls back to the absolute
- * date beyond ~8 weeks. Used by feed/list rows + table cells. */
-export const formatRelativeTime = (value: string): string => {
-  const then = new Date(value).getTime()
-  if (Number.isNaN(then)) { return value }
-  const seconds = Math.round((Date.now() - then) / 1000)
-  if (seconds < 10) { return 'now' }
-  if (seconds < 60) { return `${seconds}s` }
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) { return `${minutes}m` }
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) { return `${hours}h` }
-  const days = Math.round(hours / 24)
-  if (days < 7) { return `${days}d` }
-  const weeks = Math.round(days / 7)
-  if (days < 60) { return `${weeks}w` }
-  return formatISODate(value)
+/** The read's window. An export must not carry it: see getExportEndpoint. */
+const READ_WINDOW_PARAMS: ReadonlySet<string> = new Set(['page', 'perPage'])
+
+/**
+ * The endpoint that exports a `/call` read: the read's own query (`getCallReadQuery`) without its
+ * window, on snowplow's export route, followed by `exportQuery` (widgets/Table/tableExport.ts).
+ *
+ * snowplow's export strips its own parameters and re-dispatches the request through the `/call`
+ * read lane with every other one, so the read's identifying parameters must arrive exactly as the
+ * read sends them: every parameter but the window is kept byte-for-byte.
+ *
+ * `page` and `perPage` are dropped. A widget endpoint carries them when its ref declares a bounded
+ * window (`resourcesRefs.items[].slice`), and snowplow exports exactly the window it is given. With
+ * neither, it walks the full list (`page=N&perPage=500`) and concatenates, so the export covers
+ * every row rather than the slice on screen.
+ */
+export const getExportEndpoint = (readQuery: string, exportQuery: string): string => {
+  const readParams = readQuery.split('&').filter((param) => {
+    const separator = param.indexOf('=')
+    return param.length > 0 && !READ_WINDOW_PARAMS.has(separator === -1 ? param : param.slice(0, separator))
+  })
+  const query = [...readParams, exportQuery].filter((part) => part.length > 0).join('&')
+
+  return `${SNOWPLOW_EXPORT_PATH}${query ? `?${query}` : ''}`
 }
 
 export const getHeadersObject = (headers: string[]): Record<string, string> | undefined => {
@@ -101,11 +114,15 @@ export const getHeadersObject = (headers: string[]): Record<string, string> | un
  * so calling it there throws "crypto.randomUUID is not a function" and crashes the app.
  * `crypto.getRandomValues()` IS available in insecure contexts, so derive the UUID from
  * it (with a Math.random fallback for ancient runtimes). These IDs are non-security-
- * sensitive (Autopilot session/message keys); cryptographic strength is not required. */
+ * sensitive (Agentiko session/message keys); cryptographic strength is not required.
+ *
+ * ALWAYS LOWER-CASE, on every branch: it is also the provenance header's `confirmationId`, which
+ * snowplow accepts only as a canonical lower-case UUID — and refuses together with the rest of
+ * the confirmation when it is not (hooks/callProvenance.ts). */
 export const randomId = (): string => {
   const webCrypto = globalThis.crypto
   if (webCrypto && typeof webCrypto.randomUUID === 'function') {
-    return webCrypto.randomUUID()
+    return webCrypto.randomUUID().toLowerCase()
   }
   const bytes = new Uint8Array(16)
   if (webCrypto && typeof webCrypto.getRandomValues === 'function') {

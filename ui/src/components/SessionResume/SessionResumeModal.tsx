@@ -24,39 +24,61 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, theme } from 'antd'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import logo from '../../assets/images/logo_big.svg'
 import { useConfigContext } from '../../context/ConfigContext'
+import { useModalFocus } from '../../hooks/useModalFocus'
+import { useTranslation } from '../../i18n'
 import AuthMethods from '../../pages/Login/AuthMethods'
 import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '../../pages/Login/Login.types'
+import type { AuthFailureCause } from '../../utils/authFailureCause'
+import { authFailurePresentation } from '../../utils/authFailureCopy'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
+import { credentialUrlFailureOf } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
-import { registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
+import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
+import { credentialLoginUrlOf } from '../../utils/strategies'
+import { DEFAULT_LOGO_ALT } from '../BrandFrame'
 
 const SessionResumeModal = () => {
+  const { t } = useTranslation()
   const { config } = useConfigContext()
   const queryClient = useQueryClient()
   const { token } = theme.useToken()
 
   const [open, setOpen] = useState(false)
+  /**
+   * Why the session failed, which decides what this surface offers (snowplow#1029).
+   *
+   * It arrives on the event's `detail`, because the discriminator is in the 401 response body and
+   * only the fetch site ever holds that. `pendingSessionCause()` is the fallback for a surface
+   * that mounts after the event fired.
+   */
+  const [cause, setCause] = useState<AuthFailureCause>(DEFAULT_CAUSE)
   const [methods, setMethods] = useState<AuthModeType[] | null>(null)
   const [strategiesError, setStrategiesError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const headingId = useId()
+
   const authBaseUrl = config?.api.AUTHN_API_BASE_URL
   // Config-driven branding, mirroring the real Login page (falls back to the built-in logo).
   const logoSrc = config?.login?.logoUrl || logo
-  const logoAlt = config?.login?.logoAlt ?? 'Krateo | PlatformOps'
+  const logoAlt = config?.login?.logoAlt ?? DEFAULT_LOGO_ALT
 
   // Single app-level mount: open on the module-level event, and register this surface so
   // raiseSessionExpired knows an in-place resume is possible (otherwise it falls back).
   useEffect(() => {
-    const handleOpen = () => {
+    const handleOpen = (event: Event) => {
       setSubmitError(null)
       setMethods(null)
+      const { detail } = event as CustomEvent<AuthFailureCause | undefined>
+      setCause(detail ?? pendingSessionCause())
       // Stash where the user was so a social/OIDC re-auth (a full IdP redirect) can land them
       // back here via the /auth callback. Harmless for the in-place basic/ldap flows, which
       // clear it on success; a fresh visit to /login clears it too.
@@ -111,17 +133,25 @@ const SessionResumeModal = () => {
   }, [])
 
   // In-place resume for the credential strategies (basic AND ldap): the same authn flow the
-  // Login page uses — a Basic-auth GET against the chosen strategy's path.
+  // Login page uses — a Basic-auth GET against the chosen strategy's URL, which for LDAP must carry
+  // the LDAPConfig's name (see credentialLoginUrlOf; without it authn refuses every LDAP resume with
+  // 400 MissingConfigName).
   const onCredentialSubmit = useCallback(async (
     { password, username }: LoginFormType,
     _kind: FormType,
     method: AuthModeType,
   ) => {
     if (!authBaseUrl) { return }
+    const target = credentialLoginUrlOf(authBaseUrl, method)
+    if (!target.ok) {
+      const cause = credentialUrlFailureOf(target.reason)
+      setSubmitError(t('app.auth.login-failure.with-reason', { reason: cause.reason, text: cause.text }))
+      return
+    }
     setSubmitting(true)
     setSubmitError(null)
     try {
-      const res = await fetch(`${authBaseUrl}${method.path}`, {
+      const res = await fetch(target.url, {
         headers: {
           Authorization: `Basic ${btoa(`${username}:${password}`)}`,
         },
@@ -129,8 +159,8 @@ const SessionResumeModal = () => {
       })
       if (!res.ok) {
         setSubmitError(res.status === 401 || res.status === 403
-          ? 'Wrong username or password, try again.'
-          : `Sign-in failed (${res.status}: ${res.statusText}), please retry.`)
+          ? t('app.shell.session-resume.wrong-credentials')
+          : t('app.shell.session-resume.sign-in-failed', { detail: `${res.status}: ${res.statusText}` }))
         return
       }
       const data = await res.json() as AuthResponseType
@@ -146,11 +176,16 @@ const SessionResumeModal = () => {
       // widget queries on screen) refetch with the fresh token; no navigation, no state loss.
       await queryClient.invalidateQueries()
     } catch {
-      setSubmitError('Could not reach the authentication service, please retry.')
+      setSubmitError(t('app.shell.session-resume.unreachable-retry'))
     } finally {
       setSubmitting(false)
     }
-  }, [authBaseUrl, queryClient])
+  }, [authBaseUrl, queryClient, t])
+
+  const presentation = authFailurePresentation(cause)
+  // A modal dialog over the whole app (audit X4 K1): focus moves in, Tab stays in, the app behind
+  // is inert, and focus goes back on close. See useModalFocus.
+  useModalFocus(open, dialogRef, headingRef, presentation.showAuthForm && methods !== null)
 
   // A background 401 must NOT leave the errored dashboard peeking through a floating modal
   // (that read as "broken"). Instead this renders a FULL-VIEWPORT opaque login surface that
@@ -161,8 +196,9 @@ const SessionResumeModal = () => {
   }
   return (
     <div
-      aria-label='Session expired'
+      aria-labelledby={headingId}
       aria-modal='true'
+      ref={dialogRef}
       role='dialog'
       style={{
         alignItems: 'center',
@@ -188,13 +224,25 @@ const SessionResumeModal = () => {
         }}
       >
         <img alt={logoAlt} src={logoSrc} style={{ display: 'block', height: 40, marginBottom: 'var(--spacing-lg)' }} />
-        <h2 style={{ color: token.colorText, marginBottom: 'var(--spacing-sm)', marginTop: 0 }}>Session expired</h2>
+        <h2 id={headingId} ref={headingRef} style={{ color: token.colorText, marginBottom: 'var(--spacing-sm)', marginTop: 0 }} tabIndex={-1}>
+          {presentation.title}
+        </h2>
         <p style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-lg)', marginTop: 0 }}>
-          Your session has expired. Sign in to continue right where you left off.
+          {presentation.description}
         </p>
-        {strategiesError && (
+        {!presentation.showAuthForm && cause.reason !== null && (
+          // The raw reason, so the person can quote it to whoever administers the cluster.
+          // Without it, "ask an administrator" sends them to ask about nothing in particular.
           <Alert
-            message='Unable to reach the authentication service. Retry in a moment, or log out.'
+            message={t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
+            showIcon
+            style={{ marginBottom: 'var(--spacing-md)' }}
+            type='warning'
+          />
+        )}
+        {presentation.showAuthForm && strategiesError && (
+          <Alert
+            message={t('app.shell.session-resume.unreachable-log-out')}
             showIcon
             style={{ marginBottom: 'var(--spacing-md)' }}
             type='error'
@@ -203,7 +251,7 @@ const SessionResumeModal = () => {
         {submitError && (
           <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
         )}
-        {methods && (
+        {presentation.showAuthForm && methods && (
           <AuthMethods
             isLoading={submitting}
             methods={methods}
@@ -211,7 +259,7 @@ const SessionResumeModal = () => {
           />
         )}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
-          <Button onClick={onLogout} type='text'>Log out</Button>
+          <Button onClick={onLogout} type='text'>{t('app.shell.session-resume.log-out')}</Button>
         </div>
       </div>
     </div>

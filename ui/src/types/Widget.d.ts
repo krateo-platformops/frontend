@@ -1,7 +1,25 @@
 import type { WidgetActions } from './actions.generated'
 
+/**
+ * Why snowplow could not load a referenced part (snowplow >= 1.12.75): a k8s-style Status, present ONLY
+ * on a failure entry (`allowed: false`, no `path`). A plain permission denial has `allowed: false` and
+ * no `error`. snowplow builds `message` from the ref's coordinates only, never apiserver text or
+ * identity, so it is safe to show. Classes: a type not installed (424 FailedDependency, cause
+ * TypeNotInstalled), a failed discovery (the cluster's own code, else 500), an invalid apiVersion (500).
+ */
+export interface RefFailure {
+  code?: number
+  details?: { causes?: Array<{ field?: string; message?: string; reason?: string }>; group?: string; kind?: string }
+  kind?: 'Status'
+  message?: string
+  reason?: string
+  status?: 'Failure'
+}
+
 export interface ResourceRef {
   allowed: boolean
+  /** Only on a part snowplow could not load; see RefFailure. */
+  error?: RefFailure
   id: string
   path: string
   verb: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT'
@@ -45,10 +63,10 @@ export interface Widget<WidgetDataType = unknown> {
   }
   status:
     | {
-        actions: WidgetActions
-        widgetData: WidgetDataType
-        resourcesRefs?: ResourcesRefs
-      }
+      actions: WidgetActions
+      widgetData: WidgetDataType
+      resourcesRefs?: ResourcesRefs
+    }
     | string
 }
 
@@ -64,6 +82,9 @@ type OpenDrawerAction = NonNullable<WidgetActions['openDrawer']>[number]
 type OpenModalAction = NonNullable<WidgetActions['openModal']>[number]
 
 export type WidgetAction = RestAction | NavigateAction | OpenDrawerAction | OpenModalAction
+
+/** A rest action's own words for the write confirmation (actions.schema.json `confirmation`). */
+export type RestActionConfirmation = NonNullable<RestAction['confirmation']>
 
 /**
  * Classic server-side pager controls, produced by `useWidgetQuery` for widgets
@@ -86,6 +107,11 @@ export type WidgetProps<T = unknown> = {
    * error). Without it the two are byte-identical once the filter has run.
    */
   deniedRefIds?: string[]
+  /**
+   * Parts snowplow reported as FAILED (`allowed: false` WITH an `error`), by ref id. Not in
+   * `deniedRefIds`: a failure is shown in its slot (components/RefChild/FailedPart), a denial is not.
+   */
+  failedRefs?: Record<string, RefFailure>
   resourcesRefs: ResourcesRefs
   serverPagination?: ServerPagination
   /**
@@ -96,8 +122,9 @@ export type WidgetProps<T = unknown> = {
    * be omitted.
    *
    * Returns the URL and the widget's `extras` SEPARATELY, because snowplow's POST /export takes
-   * extras in the body while every other parameter stays on the query. Undefined for widgets
-   * rendered outside a query.
+   * extras in the body while every other parameter stays on the query. The URL is on snowplow's
+   * `/export` route, never the widget's `/call` (a POST there is the write passthrough). Undefined
+   * for widgets rendered outside a query, and for a widget whose endpoint is not a `/call` read.
    */
   exportRequestFor?: (exportQuery: string) => { url: string; extras: string | null }
   uid: string

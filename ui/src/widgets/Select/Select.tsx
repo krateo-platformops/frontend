@@ -1,13 +1,66 @@
-import { Button, Form, Select as AntdSelect } from 'antd'
-import { type ReactNode, useEffect, useState } from 'react'
+import { Button, Form, Select as AntdSelect, type RefSelectProps } from 'antd'
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { t, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Select.module.css'
 import type { Select as WidgetType } from './Select.type'
 
 export type SelectWidgetData = WidgetType['spec']['widgetData']
+
+/**
+ * The multi-mode switcher's "all" choice as a VALUE (C1, X4 audit). An empty scope means every
+ * project, and the trigger used to say so through antd's placeholder, so "All projects" was drawn
+ * in placeholder grey and exposed as a hint rather than as the control's value. While nothing is
+ * staged the Select now holds this one entry instead, which renders through `tagRender` like any
+ * selection. It never leaves the component: staging strips it, so the URL still carries no
+ * `?<queryParam>=` for "all". `*` cannot collide with an option, because a namespace is a DNS label.
+ */
+const ALL_SCOPE = '*'
+
+type SelectOption = SelectWidgetData['options'][number]
+interface OptionGroup { label: string; options: SelectOption[]; title: string }
+
+const hasCount = (option: SelectOption): option is SelectOption & { count: number } => typeof option.count === 'number'
+
+/** A count and a hint are part of what a screen reader announces, not only drawn beside the label. */
+const spoken = (option: SelectOption): SelectOption => {
+  const beside = [option.hint, hasCount(option) ? String(option.count) : ''].filter(Boolean)
+  return beside.length ? { ...option, 'aria-label': [option.label ?? option.value, ...beside].join(', ') } as SelectOption : option
+}
+
+/**
+ * The options as antd receives them. Without counts, hints or groups this is the CR's own array, untouched, so a
+ * Select that sets none renders what it always did (Select.unchanged.test.tsx). A count or a hint becomes an
+ * `aria-label`: rc-select copies an option's aria-* attributes onto its `role=option` element, AFTER its own
+ * label-only name. They stay on the option: optionRender reads them back from `data`, and rc-select passes only
+ * aria-*, data-* and role attributes of an option to the DOM. Groups are antd's own (nested options).
+ */
+const toAntdOptions = (options: SelectOption[] | undefined): SelectOption[] | undefined => {
+  if (!options?.some((option) => hasCount(option) || option.hint || option.group)) { return options }
+  const groups = [...new Set(options.map(({ group }) => group ?? ''))]
+  if (groups.length === 1 && groups[0] === '') { return options.map(spoken) }
+  const entries = groups.flatMap((group): (OptionGroup | SelectOption)[] => {
+    const members = options.filter((option) => (option.group ?? '') === group).map(spoken)
+    return group ? [{ label: group, options: members, title: group }] : members
+  })
+  // antd takes a group as an entry of the same list; its types infer the list's from optionRender's leaf.
+  return entries as SelectOption[]
+}
+
+/** A facet count beside its option's label (single mode and the Form control; the multi panel draws its own row). */
+const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; value?: number | string }) => {
+  const { count } = option.data
+  if (typeof count !== 'number') { return option.label ?? String(option.value) }
+  return (
+    <span className={styles.countOption}>
+      <span className={styles.countOptionLabel}>{option.label ?? String(option.value)}</span>
+      <span className={styles.optionCount}>{count}</span>
+    </span>
+  )
+}
 
 /**
  * Faithful wrapper of antd `Select`. Two modes:
@@ -20,7 +73,12 @@ export type SelectWidgetData = WidgetType['spec']['widgetData']
  *    → Clear / Apply → `?<queryParam>=` footer.
  */
 const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
-  const { allowClear, defaultValue, disabled, label, mode, name, options, placeholder, queryParam, required, size } = widgetData
+  const { tRich } = useTranslation()
+  const { allowClear, defaultValue, disabled, label, mode, name, options, panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
+  const counted = options?.some(hasCount) ?? false
+  const antdOptions = toAntdOptions(options)
+  // Only a Select whose options carry counts gets an optionRender; the rest keep antd's own.
+  const countedOptionRender = counted ? renderCountedOption : undefined
   const [searchParams, setSearchParams] = useSearchParams()
   // The multi-mode switcher popup owns its own open-state. Previously the panel relied on a bare
   // click on "Apply"/"Clear" NATIVELY blurring the Select to close the popup — but rc-select's
@@ -29,6 +87,18 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   // Apply button did nothing (bug: "clicco su Apply, non succede nulla"). Controlling `open` here
   // lets Apply/Clear close (or keep) the popup deterministically instead of hoping for a blur.
   const [open, setOpen] = useState(false)
+
+  // The open switcher panel's keyboard stops, in the order they read on screen: the "All projects"
+  // row, the option list, Clear, Apply. The list is antd's combobox input (`selectRef.focus()` lands
+  // there), which lives in the trigger while the rest sit in the popup portal, so the browser's own
+  // Tab order cannot join them: rc-select's list takes Tab as "select the active option" and
+  // prevents it, and the portal is mounted at the end of <body>. Tab / Shift+Tab therefore step
+  // through this ring, wrapping at either end while the panel is open; Escape leaves it.
+  const selectRef = useRef<RefSelectProps>(null)
+  const masterRef = useRef<HTMLButtonElement>(null)
+  const clearRef = useRef<HTMLButtonElement>(null)
+  const applyRef = useRef<HTMLButtonElement>(null)
+  const panelStops: RefObject<{ focus: () => void } | null>[] = [masterRef, selectRef, clearRef, applyRef]
 
   // STAGED multi-select: toggles do NOT apply. `staged` is a working copy the user edits while the
   // popup is open; Apply commits it to `?<queryParam>=`, closing without Apply discards it. While the
@@ -51,8 +121,10 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     // Multi model mirrors the mockup's checkbox switcher: an EMPTY selection means "All projects" —
     // the master row is lit and individual boxes reflect the STAGED (working) selection, applied to
     // the URL only on Apply. (Single mode keeps the scalar value, applied immediately.)
-    const value = isMulti ? staged : (raw || undefined)
     const isAll = staged.length === 0
+    const allLabel = placeholder ?? 'All'
+    const multiValue = isAll ? [ALL_SCOPE] : staged
+    const value = isMulti ? multiValue : (raw || undefined)
     const commit = (selected: string[]) => {
       setSearchParams((prev) => {
         const params = new URLSearchParams(prev)
@@ -76,18 +148,49 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     }
     // Multi-select: toggling a checkbox only STAGES it; nothing is applied until Apply commits the
     // staged set. (Single mode keeps `onChange` above, which applies immediately.)
+    // Picking a project while "all" is the value hands back [ALL_SCOPE, project]; removing the "all"
+    // entry hands back []. Both resolve by dropping ALL_SCOPE: the staged set holds projects only.
     const onStage = (next?: string | string[]) => {
-      if (Array.isArray(next)) {
-        setStaged(next)
-
-        return
-      }
-      setStaged(next ? [next] : [])
+      setStaged(([] as string[]).concat(next ?? []).filter((entry) => entry !== ALL_SCOPE))
     }
-    // Apply: commit the staged selection to the URL and close the popup.
+    // Apply: commit the staged selection to the URL, close the popup and give focus back to the
+    // picker (from the keyboard, focus was on Apply, which closing the popup would leave on <body>).
+    // That holds while the picker stays mounted. In the portal shell today a changed scope re-keys
+    // the root `app-shell` widget (Shell.tsx, INIT in `page` scope), which remounts the header with
+    // this picker in it, and the new picker does not hold the focus.
     const apply = () => {
       commit(staged)
       setOpen(false)
+      selectRef.current?.focus()
+    }
+
+    // Tab / Shift+Tab from panel stop `index` moves to the next / previous stop of the ring.
+    const tabFrom = (index: number, event: KeyboardEvent) => {
+      event.preventDefault()
+      const step = event.shiftKey ? -1 : 1
+      panelStops[(index + step + panelStops.length) % panelStops.length].current?.focus()
+    }
+
+    // The option list (the combobox input), while the panel is open. Tab is caught here, on the
+    // input, before it bubbles to rc-select's root handler, whose list would take it as "toggle the
+    // active option". Closed, Tab is left alone and moves on through the page.
+    const onListKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (open && event.key === 'Tab') {
+        event.stopPropagation()
+        tabFrom(panelStops.indexOf(selectRef), event)
+      }
+    }
+
+    // A panel button: Tab walks the ring; Escape discards the staged selection (closing resyncs
+    // `staged` from the URL) and returns focus to the picker, as Escape does from the list.
+    const onPanelButtonKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === 'Tab') {
+        tabFrom(panelStops.findIndex((stop) => stop.current === event.currentTarget), event)
+      } else if (event.key === 'Escape') {
+        event.stopPropagation()
+        setOpen(false)
+        selectRef.current?.focus()
+      }
     }
 
     if (!isMulti) {
@@ -97,11 +200,13 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
           disabled={disabled}
           key={uid}
           onChange={onChange}
-          options={options}
+          optionRender={countedOptionRender}
+          options={antdOptions}
           placeholder={placeholder}
           // Let the dropdown grow to fit the longest option (e.g. a long composition Kind) rather
           // than truncate to the compact trigger width.
           popupMatchSelectWidth={false}
+          prefix={prefix}
           size={size}
           value={value}
         />
@@ -114,14 +219,16 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     const longestLabelChars = Math.max(
       (placeholder ?? '').length,
       0,
-      ...(options ?? []).map((option) => String(option.label ?? option.value ?? '').length),
+      // A count adds its digits and the gap before it (none without counts, so the width is unchanged).
+      ...(options ?? []).map((option) => String(option.label ?? option.value ?? '').length + (hasCount(option) ? String(option.count).length + 2 : 0) + (option.hint ? option.hint.length + 2 : 0)),
     )
     const popupWidth = Math.min(460, Math.max(220, Math.ceil(longestLabelChars * 7.4) + 90))
 
     // each option → a checkbox row (left amber-fill box + mono name); antd's default right tick
     // is suppressed by `.checkPopup`. `optionRender` reads the live `staged` for on/off.
-    const renderCheckOption = (option: { label?: ReactNode; value?: number | string }) => {
+    const renderCheckOption = (option: { data: SelectOption; label?: ReactNode; value?: number | string }) => {
       const checked = staged.includes(String(option.value))
+      const { count, hint } = option.data
       return (
         <span className={styles.checkOption}>
           <span className={`${styles.checkBox} ${checked ? styles.checkBoxOn : ''}`}>{checked ? '✓' : ''}</span>
@@ -129,90 +236,124 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
               ReactNode, so it is only usable as a title attribute when it is actually a string —
               String()-ing a node yields "[object Object]", which is worse than no tooltip. */}
           <span className={styles.checkOptionLabel} title={typeof option.label === 'string' ? option.label : String(option.value)}>{option.label ?? String(option.value)}</span>
+          {(hint || typeof count === 'number') && <span className={styles.optionCount}>{hint}{typeof count === 'number' ? <span className={styles.hintCount}>{count}</span> : null}</span>}
         </span>
       )
     }
 
-    // the §02 switcher panel, rendered around antd's option `menu`. Interactive bits use
-    // onMouseDown + preventDefault so the click doesn't blur/close the popup.
+    // The master row's figure. With counts it is how many items "all" covers, their sum; without,
+    // how many values there are to pick from.
+    const masterCount = counted
+      ? (options ?? []).reduce((sum, option) => sum + (hasCount(option) ? option.count : 0), 0)
+      : optionValues.length
+
+    // The footnote: the project switcher's own sentence unless the CR says otherwise, and none for
+    // an empty string.
+    let footnote: ReactNode = tRich('app.widgets.select.footnote', { param: <b>{`?${queryParam}=`}</b> })
+    if (panelFooter !== undefined) { footnote = panelFooter || null }
+
+    // the §02 switcher panel, rendered around antd's option `menu`. Its buttons act on click, so
+    // Enter / Space work as for any button; their mousedown is prevented only so that a pointer
+    // press keeps focus on the list rather than moving it into the panel.
+    const keepListFocus = (event: { preventDefault: () => void }) => { event.preventDefault() }
+    // The closed control's one line: the picked value's own label, or how many.
+    const summaryText = (one: ReactNode, count: number): ReactNode => one ?? (summary ?? '').replaceAll('{count}', String(count))
     const renderPanel = (menu: ReactNode) => (
       <div>
-        <div className={styles.panelHead}>{label ?? placeholder ?? 'Projects'}</div>
+        <div className={styles.panelHead}>{label ?? placeholder ?? name}</div>
         <button
           className={`${styles.masterRow} ${isAll ? styles.masterOn : ''}`}
-          onMouseDown={(event) => { event.preventDefault(); setStaged([]) }}
+          onClick={() => setStaged([])}
+          onKeyDown={onPanelButtonKeyDown}
+          onMouseDown={keepListFocus}
+          ref={masterRef}
           type='button'
         >
           <span className={`${styles.checkBox} ${isAll ? styles.checkBoxOn : ''}`}>{isAll ? '✓' : ''}</span>
-          <span className={styles.checkOptionLabel} title={placeholder ?? 'All projects'}>{placeholder ?? 'All projects'}</span>
-          <span className={styles.optionCount}>{optionValues.length} ns</span>
+          <span className={styles.checkOptionLabel} title={allLabel}>{allLabel}</span>
+          <span className={styles.optionCount}>{masterCount}</span>
         </button>
         <div className={styles.panelHr} />
         {menu}
         <div className={styles.panelApply}>
           {/* Clear stages "all" (setStaged([])) but keeps the popup OPEN so the user can keep
-              picking — preventDefault stops the mousedown from stealing focus mid-interaction.
-              Apply is "done": it COMMITS the staged selection to the URL and closes the popup via
-              the controlled `open` state. It must NOT rely on a native blur to close — in antd 6 an
-              in-popup mousedown re-opens the popup (see the `open` state above), which is why the
-              old blur-only Apply silently did nothing. */}
-          <Button onMouseDown={(event) => { event.preventDefault(); setStaged([]) }} size='small'>Clear</Button>
+              picking. Apply is "done": it COMMITS the staged selection to the URL and closes the
+              popup via the controlled `open` state. It must NOT rely on a native blur to close — in
+              antd 6 an in-popup mousedown re-opens the popup (see the `open` state above), which is
+              why the old blur-only Apply silently did nothing. */}
+          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.blueprint.node.clear')}</Button>
           <Button
-            onMouseDown={(event) => { event.preventDefault(); apply() }}
+            onClick={apply}
+            onKeyDown={onPanelButtonKeyDown}
+            onMouseDown={keepListFocus}
+            ref={applyRef}
             size='small'
             type='primary'
           >
-            {isAll ? 'Apply' : `Apply · ${staged.length}`}
+            {isAll ? t('app.widgets.filters.apply') : t('app.widgets.select.apply-count', { count: staged.length })}
           </Button>
         </div>
-        <div className={styles.panelFoot}>scope persists across pages via <b>?{queryParam}=</b></div>
+        {footnote && <div className={styles.panelFoot}>{footnote}</div>}
       </div>
     )
 
     return (
       <AntdSelect
-        className={styles.checkSelect}
+        // The combobox's accessible name: the panel's own heading. The control shows only its value
+        // ("All projects", or the picked projects): what is selected, not what the control selects.
+        aria-label={label ?? placeholder ?? name}
+        className={isAll || summary ? `${styles.checkSelect} ${styles.checkSelectAll}` : styles.checkSelect}
         classNames={{ popup: { root: styles.checkPopup } }}
         disabled={disabled}
         key={uid}
-        maxTagCount='responsive'
-        maxTagPlaceholder={(omitted) => <span className={styles.pill}>+{omitted.length}</span>}
+        // With a `summary`, the picked values read as one line ("3 namespaces", or the one's label) and are
+        // changed in the panel; without, each is a removable tag.
+        maxTagCount={summary && !isAll ? 0 : 'responsive'}
+        maxTagPlaceholder={(omitted) => (summary && !isAll
+          ? summaryText(omitted.length === 1 ? omitted[0].label : undefined, omitted.length)
+          : <span className={styles.pill}>+{omitted.length}</span>)}
         mode={mode}
         // Stage-only: a toggle updates `staged`, it does NOT touch the URL. Apply commits.
         onChange={onStage}
+        onInputKeyDown={onListKeyDown}
         // Own the popup open-state so Apply/Clear can close/keep it deterministically instead of
         // relying on a native blur that antd 6 no longer produces for an in-popup click.
         onOpenChange={setOpen}
         open={open}
         optionRender={renderCheckOption}
-        options={options}
-        placeholder={placeholder}
+        options={antdOptions}
         popupMatchSelectWidth={popupWidth}
         popupRender={renderPanel}
+        prefix={prefix}
+        ref={selectRef}
         // #86 §0.1: the leading prefix dot was removed — it read as a stray indicator, and the
-        // "All projects" placeholder now centres in the control (Select.module.css .checkSelect).
+        // "All projects" value centres in the control (Select.module.css .allScope).
         // #80 §0.6: this multi-select filters via its custom checkbox popup (popupRender), so antd's
         // inline search input isn't needed. `showSearch={false}` alone does NOT remove it in antd 6
-        // multi-mode (the readonly `.ant-select-input` stays and blinks a text caret), so the
-        // `.checkSelect` class above pairs it with a CSS rule hiding that input (Select.module.css).
+        // multi-mode: the readonly `.ant-select-input` stays, because it is the combobox itself (it
+        // takes focus and keyboard input). The `.checkSelect` class above hides only its caret
+        // (Select.module.css); the input must stay rendered or the picker leaves the Tab order.
         showSearch={false}
         size={size}
         // #86 §0.2: was a fixed `minWidth: 170` that pinned the switcher to its content width so it
         // couldn't shrink with the header (colliding with the search box at narrow widths). Now a
-        // 170px flex-basis that CAN shrink to 0 (the placeholder ellipsises) — matching the search
-        // trigger's responsive behaviour so the whole left cluster yields together.
+        // 170px flex-basis that CAN shrink to 0 (the "All projects" value ellipsises) — matching the
+        // search trigger's responsive behaviour so the whole left cluster yields together.
         style={{ flex: '0 1 170px', minWidth: 0 }}
-        tagRender={(props) => (
+        tagRender={(props) => (props.value === ALL_SCOPE || summary ? (
+          // The "all" value, and a summary: plain text in the control, no pill and nothing to remove.
+          <span className={styles.allScope} title={props.value === ALL_SCOPE ? allLabel : undefined}>{props.value === ALL_SCOPE ? allLabel : props.label}</span>
+        ) : (
           // C8 exception: not a control; it only stops the mousedown reaching the Select, which would open the dropdown.
           // eslint-disable-next-line jsx-a11y/no-static-element-interactions
           <span className={styles.ptag} onMouseDown={(event) => event.stopPropagation()}>
             {props.label}
             {/* C8: a real button, so the tag can be removed from the keyboard and is named for what it removes. */}
             {props.closable ? (
-              <button aria-label={typeof props.label === 'string' ? `Remove ${props.label}` : 'Remove'} className={styles.ptagClose} onClick={props.onClose} type='button'>✕</button>
+              <button aria-label={typeof props.label === 'string' ? t('app.widgets.form.remove', { name: props.label }) : t('app.blueprint.node.remove')} className={styles.ptagClose} onClick={props.onClose} type='button'>✕</button>
             ) : null}
           </span>
-        )}
+        ))}
         value={value}
       />
     )
@@ -224,14 +365,16 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       key={uid}
       label={label}
       name={name}
-      rules={required ? [{ message: `${label ?? name} is required`, required: true }] : undefined}
+      rules={required ? [{ message: t('app.widgets.form.required', { label: label ?? name }), required: true }] : undefined}
     >
       <AntdSelect
         allowClear={allowClear}
         disabled={disabled}
         mode={mode}
-        options={options}
+        optionRender={countedOptionRender}
+        options={antdOptions}
         placeholder={placeholder}
+        prefix={prefix}
         size={size}
         // #78 (reiteration 4): inside a Form.Item the antd Select defaults to its content width, so a
         // long option label (e.g. a "Chart version" like `1.2.3-rc.1`) pushed it past its grid column

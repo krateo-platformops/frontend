@@ -21,8 +21,8 @@ const useEnvelope = () => {
   return buildExtrasParam(
     scope === 'chrome' ? new URLSearchParams() : searchParams,
     scope === 'chrome' ? {} : matched,
-    'Diego',
-    'diego',
+    'Jordan',
+    'jordan',
   )
 }
 
@@ -47,17 +47,17 @@ describe('widget extras scope (snowplow#777)', () => {
     const { result } = at('/compositions/krateo-system/publish-spring-boot-app?range=24h')
     const extras = JSON.parse(result.current) as Record<string, string>
     expect(extras).toEqual({
-      displayName: 'Diego',
+      displayName: 'Jordan',
       name: 'publish-spring-boot-app',
       namespace: 'krateo-system',
       range: '24h',
-      username: 'diego',
+      username: 'jordan',
     })
   })
 
   it('a CHROME widget inherits neither the params nor the query', () => {
     const { result } = at('/compositions/krateo-system/publish-spring-boot-app?range=24h', CHROME)
-    expect(JSON.parse(result.current)).toEqual({ displayName: 'Diego', username: 'diego' })
+    expect(JSON.parse(result.current)).toEqual({ displayName: 'Jordan', username: 'jordan' })
   })
 
   it('chrome keeps ONE envelope across pages — this is the 74 declines', () => {
@@ -76,6 +76,6 @@ describe('widget extras scope (snowplow#777)', () => {
 
   it('identity is not route input, so chrome still carries it', () => {
     const { result } = at('/compositions/krateo-system/x', CHROME)
-    expect(JSON.parse(result.current)).toHaveProperty('username', 'diego')
+    expect(JSON.parse(result.current)).toHaveProperty('username', 'jordan')
   })
 })

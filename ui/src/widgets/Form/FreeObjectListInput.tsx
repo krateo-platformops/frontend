@@ -2,6 +2,8 @@ import { CloseOutlined, MinusCircleOutlined, PlusOutlined } from '@ant-design/ic
 import { Button, Card, Input, Space } from 'antd'
 import { useEffect, useState } from 'react'
 
+import { t, useTranslation } from '../../i18n'
+
 import styles from './Form.module.css'
 import { JsonValueInput } from './JsonValueInput'
 
@@ -53,6 +55,7 @@ export const FreeObjectListInput = ({ id, label = 'Item', onChange, value }: {
   onChange?: (next: unknown) => void
   value?: unknown
 }): React.ReactNode => {
+  useTranslation()
   const [asJson, setAsJson] = useState(() => value !== undefined && value !== null && !isFlatObjectList(value))
   const [rows, setRows] = useState<Entry[][]>(() => (isFlatObjectList(value) ? value.map(toEntries) : []))
 
@@ -72,10 +75,10 @@ export const FreeObjectListInput = ({ id, label = 'Item', onChange, value }: {
   const toggle = asJson
     ? (
       <Button disabled={value !== undefined && !isFlatObjectList(value)} onClick={() => { setRows(isFlatObjectList(value) ? value.map(toEntries) : []); setAsJson(false) }} size='small' type='link'>
-        Edit as rows
+        {t('app.widgets.form.edit-rows')}
       </Button>
     )
-    : <Button onClick={() => { setAsJson(true) }} size='small' type='link'>Edit as JSON</Button>
+    : <Button onClick={() => { setAsJson(true) }} size='small' type='link'>{t('app.widgets.form.edit-json')}</Button>
 
   if (asJson) {
     return (
@@ -90,37 +93,37 @@ export const FreeObjectListInput = ({ id, label = 'Item', onChange, value }: {
     <div className={styles.listRows} id={id}>
       {rows.map((entries, index) => (
         <Card
-          extra={<Button aria-label={`Remove ${label} ${index + 1}`} icon={<CloseOutlined />} onClick={() => { commit(rows.filter((_, at) => at !== index)) }} size='small' type='text' />}
+          extra={<Button aria-label={t('app.widgets.form.remove-item', { index: index + 1, label })} icon={<CloseOutlined />} onClick={() => { commit(rows.filter((_, at) => at !== index)) }} size='small' type='text' />}
           key={index}
           size='small'
-          title={`${label} ${index + 1}`}
+          title={t('app.widgets.form.item-title', { index: index + 1, label })}
         >
           {entries.map((entry, at) => (
             <Space align='baseline' className={styles.mapRow} key={at}>
               <Space.Compact className={styles.mapRowFields}>
                 <Input
-                  aria-label={`${label} ${index + 1} key ${at + 1}`}
+                  aria-label={t('app.widgets.form.item-key', { at: at + 1, index: index + 1, label })}
                   onChange={(event) => { editRow(index, entries.map((each, i) => (i === at ? { ...each, key: event.target.value } : each))) }}
-                  placeholder='key'
+                  placeholder={t('app.widgets.form.key')}
                   value={entry.key}
                 />
                 <Input
-                  aria-label={`${label} ${index + 1} value ${at + 1}`}
+                  aria-label={t('app.widgets.form.item-value', { at: at + 1, index: index + 1, label })}
                   onChange={(event) => { editRow(index, entries.map((each, i) => (i === at ? { ...each, value: event.target.value } : each))) }}
-                  placeholder='value'
+                  placeholder={t('app.widgets.form.value')}
                   value={entry.value}
                 />
               </Space.Compact>
-              <MinusCircleOutlined aria-label={`Remove ${label} ${index + 1} key ${at + 1}`} onClick={() => { editRow(index, entries.filter((_, i) => i !== at)) }} />
+              <MinusCircleOutlined aria-label={t('app.widgets.form.remove-item-key', { at: at + 1, index: index + 1, label })} onClick={() => { editRow(index, entries.filter((_, i) => i !== at)) }} />
             </Space>
           ))}
           <Button icon={<PlusOutlined />} onClick={() => { setRows(rows.map((each, at) => (at === index ? [...each, { key: '', value: '' }] : each))) }} size='small' type='dashed'>
-            Add key
+            {t('app.widgets.form.add-key')}
           </Button>
         </Card>
       ))}
       <Button block icon={<PlusOutlined />} onClick={() => { setRows([...rows, [{ key: '', value: '' }]]) }} type='dashed'>
-        Add {label}
+        {t('app.widgets.form.add-item', { label })}
       </Button>
       <div>{toggle}</div>
     </div>

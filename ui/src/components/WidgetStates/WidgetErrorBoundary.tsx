@@ -1,6 +1,9 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 
+import { t } from '../../i18n'
+import { reloadOnceOnStaleChunk } from '../../utils/staleChunkReload'
+
 import { WidgetError } from './WidgetStates'
 
 interface Props {
@@ -57,6 +60,8 @@ class WidgetErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // A lazily imported widget chunk missing after a roll: reload once for the new build.
+    reloadOnceOnStaleChunk(error)
     // The stack is the only place the offending component is named, so keep it out of the
     // user-facing copy but always log it.
     console.error(`Widget render error${this.props.widgetId ? ` (${this.props.widgetId})` : ''}:`, error, info.componentStack)
@@ -67,7 +72,7 @@ class WidgetErrorBoundary extends Component<Props, State> {
     if (error) {
       return (
         <WidgetError
-          subtitle={`This widget could not be displayed: ${error.message || 'unknown render error'}`}
+          subtitle={t('app.common.widget-states.render-error', { reason: error.message || t('app.common.widget-states.render-error.unknown') })}
         />
       )
     }

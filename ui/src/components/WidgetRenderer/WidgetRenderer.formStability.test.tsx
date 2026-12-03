@@ -20,11 +20,13 @@ import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { signedInTransport } from '../../transport/signedInTransport'
+import { WidgetTransportProvider } from '../../transport/widgetTransport'
 import type { Widget } from '../../types/Widget'
 import FormModule from '../../widgets/Form'
 import { registerWidget } from '../../widgets/registry'
 import type { WidgetModule } from '../../widgets/widget-module'
-import { AgentDraftProvider } from '../Autopilot/agentDraft'
+import { AgentDraftProvider } from '../Agentiko/agentDraft'
 
 import WidgetRenderer from './WidgetRenderer'
 
@@ -148,12 +150,16 @@ const makeFormWidget = (opts: { clusterOptions?: string[]; freshness?: boolean; 
   }
 }
 
+// Inside the signed-in transport, as every widget in the shell is: live refresh (and with it the
+// freshness badge) is a signed-in channel, and the context default is the anonymous transport.
 const renderWidget = (ui?: React.ReactNode) => render(
-  <MemoryRouter>
-    <App>
-      {ui ?? <WidgetRenderer widgetEndpoint={ENDPOINT} />}
-    </App>
-  </MemoryRouter>
+  <WidgetTransportProvider value={signedInTransport}>
+    <MemoryRouter>
+      <App>
+        {ui ?? <WidgetRenderer widgetEndpoint={ENDPOINT} />}
+      </App>
+    </MemoryRouter>
+  </WidgetTransportProvider>
 )
 
 const getInput = (): HTMLInputElement => {
@@ -307,7 +313,7 @@ describe('Form widget survives a live-refresh refetch (issue #33)', () => {
     await assertWrapperStable(true)
   })
 
-  it('an Autopilot draft applies once per draft — a refetch does NOT re-clobber a user edit, a NEW draft does apply', async () => {
+  it('an Agentiko draft applies once per draft — a refetch does NOT re-clobber a user edit, a NEW draft does apply', async () => {
     await setQueryState({ data: makeFormWidget(), dataUpdatedAt: Date.now() })
     const { rerender } = renderWidget(
       <AgentDraftProvider value={{ draft: { clusterName: 'drafted' }, nonce: 1 }}>
@@ -326,7 +332,7 @@ describe('Form widget survives a live-refresh refetch (issue #33)', () => {
     await simulateRefetch(makeFormWidget())
     expect(getInput().value).toBe('user-edit')
 
-    // A genuinely NEW draft (nonce bump) still applies — the Autopilot path keeps working.
+    // A genuinely NEW draft (nonce bump) still applies — the Agentiko path keeps working.
     rerender(
       <MemoryRouter>
         <App>

@@ -1,24 +1,27 @@
 /**
- * What the Controller Composer shows when there is no controller for it to edit (T8, frontend#412).
+ * What the Controller Builder shows when there is no controller for it to edit (T8, frontend#412).
  *
- * TWO CASES, as the Blueprint Composer's:
+ * TWO CASES, as the Blueprint Builder's:
  *   - Nothing is held: say so, and offer Start.
- *   - Another builder's draft is held. One store holds one draft, so this composer cannot start a
+ *   - Another builder's draft is held. One store holds one draft, so this builder cannot start a
  *     controller while it is there — and it never reads a chart or a page as a controller. The draft is
- *     PARKED: named by its kind, with the way to the composer that edits it, and a way to discard it.
+ *     PARKED: named by its kind, with the way to the builder that edits it, and a way to discard it.
  */
 import { Button, Popconfirm, Space } from 'antd'
 import { Link } from 'react-router'
 
 import { findBuilderOf } from '../../builders/builderRegistry'
 import { findDraftKindPlugin } from '../../builders/draftKinds'
+import { draftNoun, sentenceCase } from '../../builders/draftNoun'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { t, useTranslation } from '../../i18n'
 
-export const CONTROLLER_EMPTY = 'No controller open. Start one here, or ask Autopilot to draft one — either way you review every file before anything is published.'
+/** The English value, for callers that compare against it; the state reads the catalog. */
+export const CONTROLLER_EMPTY = t('app.controller.empty.none')
 
 export const ControllerEmptyState = ({ builder, held, onDiscard, onStart, parked }: {
-  /** This composer's Builder label. */
+  /** This page's Builder label. */
   builder: string
   /** The kind of the draft that is held, when one is. */
   held: string | null
@@ -26,26 +29,28 @@ export const ControllerEmptyState = ({ builder, held, onDiscard, onStart, parked
   onStart: () => void
   parked: boolean
 }) => {
+  const { t } = useTranslation()
   if (parked) {
     const owner = findBuilderOf(held)
-    const artifact = findDraftKindPlugin(held)?.nouns.artifact ?? 'another builder\'s'
+    const plugin = findDraftKindPlugin(held)
+    const artifact = plugin ? draftNoun(plugin, 'artifact') : t('app.controller.empty.another-builder')
     return (
       <WidgetEmpty
-        description={`${artifact.charAt(0).toUpperCase()}${artifact.slice(1)} draft is open in this thread. The ${builder} edits controllers — finish or publish it${owner ? ` in the ${owner.label}` : ''}, or discard it to start a controller here.`}
+        description={t('app.controller.empty.parked', { artifact: sentenceCase(artifact), builder, hasOwner: owner ? 'yes' : 'no', owner: owner?.label ?? '' })}
       >
         <Space wrap>
           {/* Client-side: the held draft lives in this tab's memory, and a full load would drop it. */}
-          {owner ? <Link to={owner.route}>{`Open it in the ${owner.label}`}</Link> : null}
-          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText='Keep it' okButtonProps={{ danger: true }} okText='Discard' onConfirm={onDiscard} title='Discard that draft? Its unpublished files are deleted.'>
-            <Button danger>Discard the draft</Button>
+          {owner ? <Link to={owner.route}>{t('app.controller.empty.open-owner', { owner: owner.label })}</Link> : null}
+          <Popconfirm cancelButtonProps={dismissButtonProps} cancelText={t('app.blueprint.empty.keep')} okButtonProps={{ danger: true }} okText={t('app.blueprint.empty.discard')} onConfirm={onDiscard} title={t('app.controller.empty.discard-title')}>
+            <Button danger>{t('app.controller.empty.discard')}</Button>
           </Popconfirm>
         </Space>
       </WidgetEmpty>
     )
   }
   return (
-    <WidgetEmpty description={CONTROLLER_EMPTY}>
-      <Button onClick={onStart} type='primary'>Start a controller</Button>
+    <WidgetEmpty description={t('app.controller.empty.none')}>
+      <Button onClick={onStart} type='primary'>{t('app.controller.empty.start')}</Button>
     </WidgetEmpty>
   )
 }

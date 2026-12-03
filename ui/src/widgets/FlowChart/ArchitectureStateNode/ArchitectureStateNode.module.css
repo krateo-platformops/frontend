@@ -1,5 +1,8 @@
 /* FlowChart's architecture node: one resource a chart declares, in the state the composition is in.
-   220×84, the box ARCHITECTURE_NODE_SIZE tells dagre. The same tokens as the Blueprint Composer's
+   240 wide and at least 84 tall, ARCHITECTURE_NODE_SIZE (pinned to it by architectureFit.test.ts).
+   Taller where the name needs more lines: the name is shown in full, and FlowChart reserves the
+   tallest card's height for every card, handing it to each as its `height`.
+   240, not 220: at the 12px floor a forEach kind and the exception chip share the eyebrow in full. The same tokens as the Blueprint Builder's
    node card (ArchitectureCanvas.module.css), so the author's graph and the live one read alike.
 
    G6 renders the card in its own React root, outside the page's DOM subtree, so no rule here may
@@ -15,10 +18,10 @@
   flex-direction: column;
   font-family: var(--font-family);
   gap: var(--spacing-xxs);
-  height: 84px;
   justify-content: center;
+  min-height: 84px;
   padding: var(--spacing-sm) var(--spacing-smd);
-  width: 220px;
+  width: 240px;
 }
 
 .eyebrow {
@@ -29,7 +32,6 @@
 }
 
 .kind,
-.name,
 .detail {
   min-width: 0;
   overflow: hidden;
@@ -40,15 +42,21 @@
 .kind {
   color: var(--gray-color);
   font-family: var(--font-mono);
-  font-size: var(--krateo-text-label-xs);
+  font-size: var(--krateo-text-caption);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
+/* THE NAME IN FULL, on as many lines as it needs. It breaks after a hyphen or a dot (the component
+   puts a <wbr> there), and `anywhere` breaks a single token longer than the line rather than let it
+   run out of the card. Never an ellipsis: the end of the name is what tells the resources apart. */
 .name {
   font-size: var(--krateo-text-body-sm);
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .detail {
@@ -65,7 +73,7 @@
   display: inline-flex;
   flex: none;
   font-family: var(--font-mono);
-  font-size: var(--krateo-text-label-xs);
+  font-size: var(--krateo-text-caption);
   gap: var(--spacing-xs);
 }
 
@@ -88,7 +96,7 @@
 
 /* Not rendered yet: a later state brings it. A see-through dashed outline, its text in `faint`.
 
-   FADED BY COLOUR, NOT OPACITY. The composer's card fades withheld content with `opacity`; here the
+   FADED BY COLOUR, NOT OPACITY. The builder's card fades withheld content with `opacity`; here the
    detail line is live status (what the node waits for), and `opacity: 0.6` put the gray kind and
    detail lines at 2.6–2.7:1 in light mode and 3.2–3.3:1 in dark, under AA's 4.5:1. `faint` is the
    palette's receding grey, pinned at 4.5:1 or better on every surface in both modes (T7), so the
@@ -118,4 +126,46 @@
 .card[data-state='unknown'] .name {
   color: var(--gray-color);
   font-weight: var(--font-weight-light);
+}
+
+/* COMPACT (`data-density='compact'`): 180×56, the box ARCHITECTURE_COMPACT_NODE_SIZE tells dagre.
+   For a narrow box (the trace page's ~415px services column), where three regular cards left to
+   right were 980px and only the first was in view.
+
+   Two lines of name, then an ellipsis: 154px of text holds `krateo-agent-gateway-platform` on two
+   lines (it breaks after a hyphen), and `overflow-wrap: anywhere` lets a name with no hyphen wrap
+   rather than run out of the card. The full name is the line's `title`. The detail line stays one
+   line. No vertical padding: the content (2 × 15px of name, 2px, 14px of detail) is centred in the
+   54px inside the border. A fixed box, unlike the regular card's: compact is the step a box too
+   narrow for the regular card takes, and the clamp is what keeps it 56px. The state rules above
+   apply as they are. */
+.card[data-density='compact'] {
+  height: 56px;
+  min-height: 56px;
+  padding: 0 var(--spacing-smd);
+  position: relative;
+  width: 180px;
+}
+
+.card[data-density='compact'] .name {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card[data-density='compact'] .detail {
+  line-height: 1.2;
+}
+
+/* The compact card's exception: the dot alone, in the top-right corner, inside the 12px side
+   padding so it never sits over the name. Its tooltip and the card's accessible name carry the
+   condition, reason and message, as the chip's label does on the regular card. */
+.corner {
+  display: flex;
+  position: absolute;
+  right: var(--spacing-xs);
+  top: var(--spacing-xs);
 }

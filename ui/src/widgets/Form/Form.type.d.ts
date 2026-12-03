@@ -16,21 +16,9 @@ export interface Form {
      */
     widgetData: {
       /**
-       * antd Form layout
-       */
-      layout?: 'horizontal' | 'vertical' | 'inline'
-      /**
-       * antd Form size
-       */
-      size?: 'small' | 'middle' | 'large'
-      /**
-       * antd Form disabled (disables all fields)
-       */
-      disabled?: boolean
-      /**
        * the actions of the widget
        */
-      actions: {
+      actions?: {
         /**
          * rest api call actions triggered by the widget
          */
@@ -48,9 +36,105 @@ export interface Form {
            */
           requireConfirmation?: boolean
           /**
+           * the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).
+           */
+          confirmation?: {
+            /**
+             * the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
+             */
+            message: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
+            /**
+             * an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+             */
+            alert?: {
+              /**
+               * the Alert's type: warning (amber), info or error
+               */
+              type: 'warning' | 'info' | 'error'
+              /**
+               * the Alert's text, e.g. "1 composition was created from it."
+               */
+              message: string
+              /**
+               * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+               */
+              messageKey?: string
+              /**
+               * the objects the Alert is about, one line each under its text
+               */
+              items?: {
+                /**
+                 * the object's name
+                 */
+                label: string
+                /**
+                 * where the label links to; it opens in a new tab, so the confirmation stays open
+                 */
+                href?: string
+                /**
+                 * a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
+                 */
+                tag?: string
+                /**
+                 * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                 */
+                tagKey?: string
+              }[]
+            }
+            /**
+             * the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+             */
+            changes?: {
+              /**
+               * the Form field's name: the key the Form collects the value under
+               */
+              name: string
+              /**
+               * what the person calls the field, e.g. "Primary colour"
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * filled in by the Form, not authored: the value the form opened with; empty when the field had none
+               */
+              from?: string
+              /**
+               * filled in by the Form, not authored: the value being saved; empty when the field is now empty
+               */
+              to?: string
+            }[]
+            /**
+             * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
+             */
+            okLabel: string
+            /**
+             * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+             */
+            okLabelKey?: string
+          }
+          /**
            * a message that will be displayed inside a toast in case of error
            */
           errorMessage?: string
+          /**
+           * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+           */
+          errorMessageKey?: string
           /**
            * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
            */
@@ -88,6 +172,40 @@ export interface Form {
            */
           successMessage?: string
           /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
+           * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
+           */
+          confirmAgentOnly?: boolean
+          /**
+           * makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.
+           */
+          undo?: {
+            /**
+             * the Undo button's text. Absent, "Undo".
+             */
+            label?: string
+            /**
+             * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+             */
+            labelKey?: string
+            /**
+             * the payload fields the undo puts back, each as it was before the action
+             */
+            restore: {
+              /**
+               * path of the field in the request body
+               */
+              name: string
+              /**
+               * the field's value as it was, as literal text
+               */
+              value: string
+            }[]
+          }
+          /**
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
@@ -115,6 +233,10 @@ export interface Form {
              * message to display while waiting for the event
              */
             loadingMessage?: string
+            /**
+             * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+             */
+            loadingMessageKey?: string
           }
           /**
            * type of action to execute
@@ -122,6 +244,8 @@ export interface Form {
           type: 'rest'
           /**
            * array of headers as strings, format 'key: value'
+           *
+           * Items: key and value as a single, example: 'x-custom-header: value'
            */
           headers: string[]
           /**
@@ -216,6 +340,10 @@ export interface Form {
            */
           title?: string
           /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -250,6 +378,10 @@ export interface Form {
            */
           title?: string
           /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -269,6 +401,44 @@ export interface Form {
         }[]
       }
       /**
+       * the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
+       */
+      allowedResources?: string[]
+      /**
+       * Configuration for the Autocomplete form fields. The field options could be configured using enum values coming from the schema or via an API call made using a RESTAction which sould be defined below. The RESTActions shuold contain a `status` field, which is an array of object with the `{ label, value }` format.
+       */
+      autocomplete?: {
+        /**
+         * parameter to be added to the RESTAction call
+         */
+        extra?: {
+          /**
+           * the key of the additional parameter
+           */
+          key: string
+        }
+        /**
+         * the name of the autocomplete field
+         */
+        name: string
+        /**
+         * the identifier of the RESTAction that should be called to retrieve autocomplete data
+         */
+        resourceRefId?: string
+        /**
+         * true: only a listed value is accepted (a select); false: the list suggests and typed text is kept. Default false (the previous frontend rendered autocomplete fields as an autocomplete)
+         */
+        closed?: boolean
+        /**
+         * with `extra`: the typed text is sent once it has this many characters. Default 2
+         */
+        minChars?: number
+        /**
+         * `manual`: a closed field whose options cannot be loaded (the RESTAction fails, or answers an empty list) takes a typed value instead of blocking the form
+         */
+        fallback?: 'manual'
+      }[]
+      /**
        * custom labels and icons for form buttons
        */
       buttonConfig?: {
@@ -281,9 +451,21 @@ export interface Form {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * icon name for primary button
            */
           icon?: string
+          /**
+           * when true, the primary button spans the whole action bar (antd Button `block`), with any other button stacked above it
+           */
+          block?: boolean
+          /**
+           * antd Button `size` of the primary button
+           */
+          size?: 'small' | 'middle' | 'large'
         }
         /**
          * secondary button configuration
@@ -294,6 +476,10 @@ export interface Form {
            */
           label?: string
           /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
            * icon name for secondary button
            */
           icon?: string
@@ -301,6 +487,10 @@ export interface Form {
            * when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form
            */
           navigateTo?: string
+          /**
+           * when true, the secondary button (Reset, or the Cancel of `navigateTo`) is not shown
+           */
+          hidden?: boolean
         }
         /**
          * draft button configuration — only rendered when widgetData.draftActionId is also set; clicking it persists the current (un-validated) field values via that action
@@ -310,6 +500,10 @@ export interface Form {
            * text label for draft button
            */
           label?: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
           /**
            * icon name for draft button
            */
@@ -323,6 +517,10 @@ export interface Form {
            * text label for the Review button
            */
           label?: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
         }
         /**
          * Review-step back button label when reviewBeforeSubmit is set (returns to editing; default '← Back to edit')
@@ -332,8 +530,505 @@ export interface Form {
            * text label for the back-to-edit button
            */
           label?: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
         }
       }
+      /**
+       * boolean fields drawn as a Checkbox whose text is the field's label (its schema `title`, else its key), where a boolean is otherwise a Switch. The label is plain text; one phrase of it can be a link. A REQUIRED checkbox must be ticked to submit
+       */
+      checkboxes?: {
+        /**
+         * the dotted path of a boolean field; an entry naming any other field is ignored
+         */
+        name: string
+        /**
+         * one link in the label: the first occurrence of `text` in the label becomes a link to `href`, opened in a new tab (when `text` is not in the label, the link follows it)
+         */
+        link?: {
+          /**
+           * the phrase of the label that is the link
+           */
+          text: string
+          /**
+           * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+           */
+          textKey?: string
+          /**
+           * an http(s) or mailto URL, or a path on the portal (`/…`), with no whitespace or control characters; any other is not drawn as a link
+           */
+          href: string
+        }
+        /**
+         * the message under a required checkbox left unticked
+         */
+        requiredMessage?: string
+        /**
+         * the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
+         */
+        requiredMessageKey?: string
+        /**
+         * `true`: no "(optional)" after this checkbox when it is optional and the form has `requiredMark: optional` — for a box whose sentence already says it is a choice. A required checkbox is unaffected
+         */
+        hideOptionalMark?: boolean
+      }[]
+      /**
+       * Configuration for the form fields who are dependent from other form fields. The field options are set via an API call made using a RESTAction which sould be defined below. The RESTActions shuold contain a `status` field, which is an array of object with the `{ label, value }` format.
+       */
+      dependencies?: {
+        /**
+         * the field on which this field depends on
+         */
+        dependsOn: {
+          /**
+           * the name of the field on which this field depends on
+           */
+          name: string
+        }
+        /**
+         * parameter to be added to the RESTAction call
+         */
+        extra: {
+          /**
+           * the key of the additional parameter
+           */
+          key: string
+        }
+        /**
+         * the name of the autocomplete field
+         */
+        name: string
+        /**
+         * the identifier of the RESTAction that should be called to retrieve dependency data
+         */
+        resourceRefId: string
+        /**
+         * true: only a listed value is accepted (a select); false: the list suggests and typed text is kept. Default true (the previous frontend rendered dependent fields as a select)
+         */
+        closed?: boolean
+        /**
+         * `manual`: a closed field whose options cannot be loaded (the RESTAction fails, or answers an empty list) takes a typed value instead of blocking the form
+         */
+        fallback?: 'manual'
+      }[]
+      /**
+       * antd Form disabled (disables all fields)
+       */
+      disabled?: boolean
+      /**
+       * Configuration for the form fields whose displaying is dependent from other form fields.
+       */
+      displayingDependencies?: {
+        /**
+         * the name of the field
+         */
+        name: string
+        /**
+         * the field on which this field depends on
+         */
+        dependsOn: {
+          /**
+           * the name of the field on which this field depends on
+           */
+          name: string
+          /**
+           * `notEmpty` (default) indicates that the current field is displayed if the dependency field has a non-empty value. `value` indicates that the current field is displayed only when the dependency field matches a specific value.
+           */
+          conditionType: 'notEmpty' | 'value'
+          /**
+           * Expected value used when `type = value`.
+           */
+          value?: {
+            /**
+             * Expected dependency value type.
+             */
+            type: 'string' | 'integer' | 'boolean' | 'array' | 'option' | 'null'
+            /**
+             * Value if type = string
+             */
+            stringValue?: string
+            /**
+             * Value if type = integer
+             */
+            integerValue?: number
+            /**
+             * Value if type = boolean
+             */
+            booleanValue?: boolean
+            /**
+             * Value if type = array
+             */
+            arrayValue?: string[]
+            /**
+             * Value if type = option: includes a single value or a { label, value } object
+             */
+            optionValue?: {
+              /**
+               * Label of the option
+               */
+              label?: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * Value of the option. A number or a boolean is compared with type integer or boolean.
+               */
+              value: string
+            }
+          }
+        }
+      }[]
+      /**
+       * optional id of an action fired by a 'Save draft' button that captures the CURRENT field values WITHOUT running form validation (so an incomplete form can be persisted). Pair with buttonConfig.draft to show the button.
+       */
+      draftActionId?: string
+      /**
+       * fields checked against a same-origin endpoint as they are typed: after typing pauses and on blur, the field's value (with `bodyExtras`) is POSTed as JSON and the answer becomes the field's validation status and message. A newer value aborts the check in flight; an answer for an old value is never applied. An empty value, or one failing the field's own rules, is not checked. While a check runs the field shows antd's validating spinner, and a submit waits for that answer
+       */
+      fieldChecks?: {
+        /**
+         * the dotted path of the field to check (a text-like field: not a boolean, object or list)
+         */
+        name: string
+        /**
+         * the same-origin path to POST JSON to. Sent through the page transport's allow-listed post: the path must be under one of the installation's PUBLIC_POST_PATHS, and no credential is ever sent (public page or signed in). Any other path is refused unsent
+         */
+        path: string
+        /**
+         * the body key the value is sent under; the last segment of `name` when absent
+         */
+        bodyKey?: string
+        /**
+         * body key → the name of one of the page's fragment extras (the keys its root declares in `krateo.io/fragment-keys`), e.g. `{ submission: s, token: t }`: those values are sent in the request BODY, never in a URL, and never enter the form. A key the page was not opened with is left out
+         */
+        bodyExtras?: {
+          [k: string]: string
+        }
+        /**
+         * how long typing must pause before the check is sent, in milliseconds; 500 when absent. Blur sends it at once
+         */
+        debounceMs?: number
+        /**
+         * the client timeout in milliseconds; 10000 when absent. A timeout is `otherwise`. Leave room for an endpoint that holds its answer
+         */
+        timeoutMs?: number
+        /**
+         * what each answer means for the field, tried in order (first match wins)
+         */
+        answers?: {
+          /**
+           * which answers this entry is for. Every condition given must hold; one left out matches anything. Entries are tried in order and the first match wins. An entry with no `when` matches every answer (entries after it are never reached). A request that got no answer (a network error, the client timeout) matches no entry: it is `otherwise`
+           */
+          when?: {
+            /**
+             * HTTP statuses, e.g. [429]
+             */
+            status?: number[]
+            /**
+             * a dotted path into the JSON response body, e.g. `status`; the entry matches only when that field is a string listed in `equals`
+             */
+            bodyField?: string
+            /**
+             * the values `bodyField` may hold for this entry to match
+             */
+            equals?: string[]
+          }
+          /**
+           * the field's validation status for this answer (`warning` when absent). `error` blocks submitting, `warning` does not; `success` shows `message` as the field's help
+           */
+          validateStatus?: 'success' | 'warning' | 'error'
+          /**
+           * the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}`
+           */
+          message?: string
+          /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
+          /**
+           * the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
+           */
+          retryAfterMessage?: string
+          /**
+           * the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
+           */
+          retryAfterMessageKey?: string
+          /**
+           * a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message`
+           */
+          ruleFrom?: string
+          /**
+           * rule → message, for `ruleFrom`
+           */
+          ruleMessages?: {
+            [k: string]: string
+          }
+          /**
+           * an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+           */
+          result?: {
+            /**
+             * antd Result `status`
+             */
+            status: 'success' | 'info' | 'warning' | 'error'
+            /**
+             * antd Result `title`
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * antd Result `subTitle`
+             */
+            subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
+            /**
+             * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+             */
+            icon?: string
+            /**
+             * the Result's actions, in order
+             */
+            extra?: {
+              /**
+               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               */
+              kind: 'button' | 'link'
+              /**
+               * the button's or the link's text
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+               */
+              href: string
+              /**
+               * plain text before a `link`, e.g. `Already have an account?`
+               */
+              text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
+            }[]
+          }
+        }[]
+        /**
+         * the answer for anything no entry matched, a network error and the timeout; when absent, a warning "We couldn't check this right now."
+         */
+        otherwise?: {
+          /**
+           * which answers this entry is for. Every condition given must hold; one left out matches anything. Entries are tried in order and the first match wins. An entry with no `when` matches every answer (entries after it are never reached). A request that got no answer (a network error, the client timeout) matches no entry: it is `otherwise`
+           */
+          when?: {
+            /**
+             * HTTP statuses, e.g. [429]
+             */
+            status?: number[]
+            /**
+             * a dotted path into the JSON response body, e.g. `status`; the entry matches only when that field is a string listed in `equals`
+             */
+            bodyField?: string
+            /**
+             * the values `bodyField` may hold for this entry to match
+             */
+            equals?: string[]
+          }
+          /**
+           * the field's validation status for this answer (`warning` when absent). `error` blocks submitting, `warning` does not; `success` shows `message` as the field's help
+           */
+          validateStatus?: 'success' | 'warning' | 'error'
+          /**
+           * the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}`
+           */
+          message?: string
+          /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
+          /**
+           * the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
+           */
+          retryAfterMessage?: string
+          /**
+           * the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
+           */
+          retryAfterMessageKey?: string
+          /**
+           * a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message`
+           */
+          ruleFrom?: string
+          /**
+           * rule → message, for `ruleFrom`
+           */
+          ruleMessages?: {
+            [k: string]: string
+          }
+          /**
+           * an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+           */
+          result?: {
+            /**
+             * antd Result `status`
+             */
+            status: 'success' | 'info' | 'warning' | 'error'
+            /**
+             * antd Result `title`
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * antd Result `subTitle`
+             */
+            subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
+            /**
+             * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+             */
+            icon?: string
+            /**
+             * the Result's actions, in order
+             */
+            extra?: {
+              /**
+               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               */
+              kind: 'button' | 'link'
+              /**
+               * the button's or the link's text
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+               */
+              href: string
+              /**
+               * plain text before a `link`, e.g. `Already have an account?`
+               */
+              text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
+            }[]
+          }
+        }
+      }[]
+      /**
+       * help text shown UNDER a field's input (antd Form.Item `extra`), where it stays in view while a validation message shows above it. Plain text
+       */
+      fieldHelp?: {
+        /**
+         * the dotted path of a field (not an object or a list)
+         */
+        name: string
+        /**
+         * the help text
+         */
+        text: string
+        /**
+         * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+         */
+        textKey?: string
+      }[]
+      /**
+       * a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored
+       */
+      fieldInputs?: {
+        /**
+         * the input's `autocapitalize` attribute: how a phone's keyboard capitalises what is typed. `none` for a username or a code
+         */
+        autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters'
+        /**
+         * the input's `autocomplete` attribute: one autofill field name of the HTML standard (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill), or `on` / `off`. Credential and payment tokens are not offered: a secret field has its own
+         */
+        autoComplete?:
+          | 'off'
+          | 'on'
+          | 'name'
+          | 'honorific-prefix'
+          | 'given-name'
+          | 'additional-name'
+          | 'family-name'
+          | 'honorific-suffix'
+          | 'nickname'
+          | 'username'
+          | 'organization-title'
+          | 'organization'
+          | 'street-address'
+          | 'address-line1'
+          | 'address-line2'
+          | 'address-line3'
+          | 'address-level4'
+          | 'address-level3'
+          | 'address-level2'
+          | 'address-level1'
+          | 'country'
+          | 'country-name'
+          | 'postal-code'
+          | 'language'
+          | 'bday'
+          | 'bday-day'
+          | 'bday-month'
+          | 'bday-year'
+          | 'sex'
+          | 'url'
+          | 'photo'
+          | 'email'
+          | 'impp'
+          | 'tel'
+          | 'tel-country-code'
+          | 'tel-national'
+          | 'tel-area-code'
+          | 'tel-local'
+          | 'tel-extension'
+        /**
+         * the dotted path of a field
+         */
+        name: string
+        /**
+         * the text the empty control shows
+         */
+        placeholder?: string
+        /**
+         * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
+         */
+        placeholderKey?: string
+        /**
+         * the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt
+         */
+        spellCheck?: boolean
+        /**
+         * the text Input's HTML type: the keyboard a phone shows and what the browser offers to fill. The form's own rules still validate the value: with a `type`, the form turns off the browser's constraint validation (`novalidate`), so its errors show under the field like every other
+         */
+        type?: 'text' | 'email' | 'tel' | 'url'
+      }[]
+      /**
+       * which fields of a schema form show antd's validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included
+       */
+      hasFeedback?: 'rules' | 'none'
       /**
        * optional object with initial values for form fields. Keys should match form field names (supports nested objects). These values override schema defaults.
        */
@@ -348,33 +1043,104 @@ export interface Form {
         resourceRefId: string
       }[]
       /**
-       * JSON schema (e.g. a blueprint CRD's openAPIV3Schema spec) rendered as form fields — the schema-driven alternative to `items`. Usually populated server-side via a widgetDataTemplate jq expression that extracts the spec schema. Note: a schema sourced from a CRD's openAPIV3Schema has its `properties` map serialized alphabetically (order lost); use `stringSchema` to preserve the source values.schema.json authoring order.
+       * antd Form layout
        */
-      schema?: Record<string, unknown>
+      layout?: 'horizontal' | 'vertical' | 'inline'
       /**
-       * Same JSON schema as `schema`, but as a raw JSON STRING. Preferred over `schema` when present: the client JSON.parses it, preserving key insertion order, so fields render in the source values.schema.json order rather than the alphabetized order a CRD-sourced object schema yields. Typically populated server-side from the blueprint's per-version jsonschema ConfigMap (which keeps authoring order). Falls back to `schema` when absent or not valid JSON.
+       * a message shown above the fields of a schema form (e.g. the blueprint formdef's note that the form was built from the CRD)
        */
-      stringSchema?: string
+      notice?: string
+      /**
+       * the i18n message key for `notice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `notice` is shown, so keep writing it.
+       */
+      noticeKey?: string
+      /**
+       * how `notice` is drawn: `alert` (absent), an info Alert; `text`, a line of secondary text. Either goes with the form when a Result replaces it
+       */
+      noticeVariant?: 'alert' | 'text'
+      /**
+       * notices shown above the fields of a schema form, after `notice`: each an Alert with a title, optional paragraphs, and optional details text in a collapsed Details section (e.g. the blueprint form's note that its inputs were inferred from the chart's default values, with the provider's condition message as the details)
+       */
+      notices?: {
+        /**
+         * paragraphs under the title, in order
+         */
+        description?: string[]
+        /**
+         * text shown verbatim, in monospace, when the reader opens Details (e.g. a controller's condition message)
+         */
+        details?: string
+        /**
+         * the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it.
+         */
+        detailsKey?: string
+        /**
+         * the notice's one-line title
+         */
+        title: string
+        /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
+        /**
+         * the notice's tone: `info` (absent), or `warning` for something that will stop the person (e.g. a value the blueprint's served version refuses)
+         */
+        type?: 'info' | 'warning'
+        [k: string]: unknown
+      }[]
+      /**
+       * configuration for object fields in the form
+       */
+      objectFields?: {
+        /**
+         * the path of the object field
+         */
+        path: string
+        /**
+         * the field to display in the objects list
+         */
+        displayField: string
+        /**
+         * draws Move up and Move down on each row, and opens every row, so the order of the list is the person's to set and they can see it. The rows come out of the form in the order shown.
+         */
+        reorderable?: boolean
+        /**
+         * the list has exactly the rows it started with: no Add and no Remove. For a list whose rows are known to the page (the sections of a dashboard) and are only to be set, not made or deleted.
+         */
+        fixedRows?: boolean
+        /**
+         * names of fields of each row that go with the row but are not drawn: its identifier, or the field `displayField` already shows as the row's title. Their values are submitted as they were loaded.
+         */
+        hiddenFields?: string[]
+      }[]
       /**
        * top-level schema property names to omit from the schema-driven form
        */
       propertiesToHide?: string[]
       /**
+       * antd Form requiredMark. `optional`: required fields carry no mark and every other field reads "(optional)"; in a schema form the optional fields then render in place, in schema order, instead of in the "Advanced" collapse. Absent: required fields are marked with an asterisk. `hidden`: no field carries a mark, required or not (antd `requiredMark={false}`)
+       */
+      requiredMark?: 'optional' | 'hidden'
+      /**
        * when true (inline render only), the primary button validates and reveals an in-place read-only Review of the entered values before the real submit — the form stays mounted so 'Back to edit' preserves every value. Pair with buttonConfig.review / buttonConfig.reviewBack for custom labels.
        */
       reviewBeforeSubmit?: boolean
       /**
-       * when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
+       * JSON schema (e.g. a blueprint CRD's openAPIV3Schema spec) rendered as form fields — the schema-driven alternative to `items`. Usually populated server-side via a widgetDataTemplate jq expression that extracts the spec schema. Note: a schema sourced from a CRD's openAPIV3Schema has its `properties` map serialized alphabetically (order lost); use `stringSchema` to preserve the source values.schema.json authoring order.
        */
-      submitDisabledWhenPristine?: boolean
+      schema?: Record<string, unknown>
       /**
-       * the id of the action to be called when the form is submitted
+       * antd Form size
        */
-      submitActionId: string
+      size?: 'small' | 'middle' | 'large'
       /**
-       * optional id of an action fired by a 'Save draft' button that captures the CURRENT field values WITHOUT running form validation (so an incomplete form can be persisted). Pair with buttonConfig.draft to show the button.
+       * Same JSON schema as `schema`, but as a raw JSON STRING. Preferred over `schema` when present: the client JSON.parses it, preserving key insertion order, so fields render in the source values.schema.json order rather than the alphabetized order a CRD-sourced object schema yields. Typically populated server-side from the blueprint's per-version jsonschema ConfigMap (which keeps authoring order). Falls back to `schema` when absent or not valid JSON.
        */
-      draftActionId?: string
+      stringSchema?: string
+      /**
+       * the id of the action to be called when the form is submitted. A Form submits EITHER through `actions` + `submitActionId` OR through `submitPost`; with neither or both it renders an error
+       */
+      submitActionId?: string
       /**
        * optional field-conditional submit routing: when present, the submit action is chosen at submit time from the value of the named field. Routes one form to different create targets (e.g. a 'target cluster' select where 'local' posts the blueprint instance and a remote spoke posts a RemoteInstall). Falls back to `default` (or `submitActionId`) when the field value has no mapping.
        */
@@ -394,6 +1160,396 @@ export interface Form {
          */
         default?: string
       }
+      /**
+       * when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before.
+       */
+      submitDisabled?: boolean
+      /**
+       * when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
+       */
+      submitDisabledWhenPristine?: boolean
+      /**
+       * submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
+       */
+      submitPost?: {
+        /**
+         * the same-origin path to POST JSON to. Sent through the page transport's allow-listed post: the path must be under one of the installation's PUBLIC_POST_PATHS, and no credential is ever sent (public page or signed in). Any other path is refused unsent
+         */
+        path: string
+        /**
+         * body key → the name of one of the page's fragment extras (the keys its root declares in `krateo.io/fragment-keys`), e.g. `{ submission: s, token: t }`: those values are sent in the request BODY, never in a URL, and never enter the form. A key the page was not opened with is left out
+         */
+        bodyExtras?: {
+          [k: string]: string
+        }
+        /**
+         * the client timeout in milliseconds; 10000 when absent. A timeout is `otherwise`. Leave room for an endpoint that holds its answer
+         */
+        timeoutMs?: number
+        /**
+         * what each response means, tried in order (first match wins)
+         */
+        responses?: {
+          /**
+           * which answers this entry is for. Every condition given must hold; one left out matches anything. Entries are tried in order and the first match wins. An entry with no `when` matches every answer (entries after it are never reached). A request that got no answer (a network error, the client timeout) matches no entry: it is `otherwise`
+           */
+          when?: {
+            /**
+             * HTTP statuses, e.g. [429]
+             */
+            status?: number[]
+            /**
+             * a dotted path into the JSON response body, e.g. `status`; the entry matches only when that field is a string listed in `equals`
+             */
+            bodyField?: string
+            /**
+             * the values `bodyField` may hold for this entry to match
+             */
+            equals?: string[]
+          }
+          /**
+           * an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+           */
+          result?: {
+            /**
+             * antd Result `status`
+             */
+            status: 'success' | 'info' | 'warning' | 'error'
+            /**
+             * antd Result `title`
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * antd Result `subTitle`
+             */
+            subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
+            /**
+             * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+             */
+            icon?: string
+            /**
+             * the Result's actions, in order
+             */
+            extra?: {
+              /**
+               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               */
+              kind: 'button' | 'link'
+              /**
+               * the button's or the link's text
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+               */
+              href: string
+              /**
+               * plain text before a `link`, e.g. `Already have an account?`
+               */
+              text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
+            }[]
+          }
+          /**
+           * errors on the fields the response names. A field's message is `ruleMessages[<the body's ruleFrom>]`, else `fieldMessages[<field>]`, else `message`, else "Check this field.". Names the form does not have are ignored; if none is left, `message` shows as an error Alert
+           */
+          fieldErrors?: {
+            /**
+             * dotted field paths, always named
+             */
+            names?: string[]
+            /**
+             * a dotted path into the response body holding an array of field names, e.g. `fields`
+             */
+            namesFrom?: string
+            /**
+             * a dotted path into the response body naming a rule, e.g. `rule`
+             */
+            ruleFrom?: string
+            /**
+             * rule → message
+             */
+            ruleMessages?: {
+              [k: string]: string
+            }
+            /**
+             * field (dotted path) → message
+             */
+            fieldMessages?: {
+              [k: string]: string
+            }
+            /**
+             * the message for a field with no other
+             */
+            message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
+          }
+          /**
+           * an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
+           */
+          alert?: {
+            /**
+             * antd Alert `type`
+             */
+            type: 'warning' | 'error' | 'info'
+            /**
+             * antd Alert `title`
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * antd Alert `description`
+             */
+            description?: string
+            /**
+             * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+             */
+            descriptionKey?: string
+            /**
+             * the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
+             */
+            retryAfterDescription?: string
+            /**
+             * the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+             */
+            retryAfterDescriptionKey?: string
+          }
+        }[]
+        /**
+         * the outcome for anything no entry matched, a network error and the timeout; when absent, an error Alert "We couldn't send this form."
+         */
+        otherwise?: {
+          /**
+           * an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+           */
+          result?: {
+            /**
+             * antd Result `status`
+             */
+            status: 'success' | 'info' | 'warning' | 'error'
+            /**
+             * antd Result `title`
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * antd Result `subTitle`
+             */
+            subtitle?: string
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
+            /**
+             * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+             */
+            icon?: string
+            /**
+             * the Result's actions, in order
+             */
+            extra?: {
+              /**
+               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               */
+              kind: 'button' | 'link'
+              /**
+               * the button's or the link's text
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+               */
+              href: string
+              /**
+               * plain text before a `link`, e.g. `Already have an account?`
+               */
+              text?: string
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
+            }[]
+          }
+          /**
+           * errors on the fields the response names. A field's message is `ruleMessages[<the body's ruleFrom>]`, else `fieldMessages[<field>]`, else `message`, else "Check this field.". Names the form does not have are ignored; if none is left, `message` shows as an error Alert
+           */
+          fieldErrors?: {
+            /**
+             * dotted field paths, always named
+             */
+            names?: string[]
+            /**
+             * a dotted path into the response body holding an array of field names, e.g. `fields`
+             */
+            namesFrom?: string
+            /**
+             * a dotted path into the response body naming a rule, e.g. `rule`
+             */
+            ruleFrom?: string
+            /**
+             * rule → message
+             */
+            ruleMessages?: {
+              [k: string]: string
+            }
+            /**
+             * field (dotted path) → message
+             */
+            fieldMessages?: {
+              [k: string]: string
+            }
+            /**
+             * the message for a field with no other
+             */
+            message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
+          }
+          /**
+           * an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
+           */
+          alert?: {
+            /**
+             * antd Alert `type`
+             */
+            type: 'warning' | 'error' | 'info'
+            /**
+             * antd Alert `title`
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * antd Alert `description`
+             */
+            description?: string
+            /**
+             * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+             */
+            descriptionKey?: string
+            /**
+             * the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
+             */
+            retryAfterDescription?: string
+            /**
+             * the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+             */
+            retryAfterDescriptionKey?: string
+          }
+        }
+      }
+      /**
+       * a static, open catalogue for a field: the options are offered, and any typed value is kept
+       */
+      suggestions?: {
+        /**
+         * the name of the field
+         */
+        name: string
+        /**
+         * the catalogue, in the order it is shown
+         */
+        options: {
+          /**
+           * the value written into the field
+           */
+          value: string
+          /**
+           * shown instead of the value
+           */
+          label?: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
+           * a muted second line
+           */
+          description?: string
+          /**
+           * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+           */
+          descriptionKey?: string
+          /**
+           * the heading the option is grouped under
+           */
+          group?: string
+          /**
+           * the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
+           */
+          groupKey?: string
+        }[]
+      }[]
+      /**
+       * string fields drawn as a multi-line TextArea instead of a one-line Input. An entry naming a field that is not a string, or that has an `enum` or a `oneOf`, is ignored
+       */
+      textareas?: {
+        /**
+         * the dotted path of a string field
+         */
+        name: string
+        /**
+         * the TextArea's height in rows; 3 when absent
+         */
+        rows?: number
+      }[]
+      /**
+       * a heading above the form's fields. It goes with the form when a `submitPost` or `fieldChecks` result replaces it, so a page's heading can live in the Form
+       */
+      title?: string
+      /**
+       * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+       */
+      titleKey?: string
+      /**
+       * the messages a field's validation shows, in place of the generated ones. A checkbox has its own, in `checkboxes`
+       */
+      validationMessages?: {
+        /**
+         * the dotted path of a field
+         */
+        name: string
+        /**
+         * shown when the field is required and left empty, in place of "<Label> is required"
+         */
+        requiredMessage?: string
+        /**
+         * the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
+         */
+        requiredMessageKey?: string
+      }[]
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 
 import RefChild from '../../components/RefChild'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Tabs.module.css'
@@ -11,7 +12,8 @@ import type { Tabs as WidgetType } from './Tabs.type'
 
 export type TabsWidgetData = WidgetType['spec']['widgetData']
 
-const Tabs = ({ deniedRefIds, resourcesRefs, uid, widgetData }: WidgetProps<TabsWidgetData>) => {
+const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TabsWidgetData>) => {
+  const { t } = useTranslation()
   const { centered, items, size, tabPlacement, type } = widgetData
 
   const tabItems = useMemo(() => {
@@ -24,8 +26,8 @@ const Tabs = ({ deniedRefIds, resourcesRefs, uid, widgetData }: WidgetProps<Tabs
                 behaviour became the contract. It now uses the shared component rather than its own
                 copy — `label='tab'` reproduces the previous strings byte-for-byte. */}
             <RefChild
-              deniedRefIds={deniedRefIds}
-              label='tab'
+              deniedRefIds={deniedRefIds} failedRefs={failedRefs}
+              label={t('app.widgets.noun.tab')}
               resourceRefId={resourceRefId}
               resourcesRefs={resourcesRefs}
             />
@@ -37,7 +39,7 @@ const Tabs = ({ deniedRefIds, resourcesRefs, uid, widgetData }: WidgetProps<Tabs
 
       return acc
     }, [])
-  }, [deniedRefIds, items, resourcesRefs, uid])
+  }, [deniedRefIds, failedRefs, items, resourcesRefs, t, uid])
 
   // Deep-linkable active tab: a `?tab=<label>` query param selects the initial tab (matched by
   // label, case-insensitive). Lets hand-offs open a specific tab — e.g. the Observability page's
@@ -54,11 +56,29 @@ const Tabs = ({ deniedRefIds, resourcesRefs, uid, widgetData }: WidgetProps<Tabs
     return index >= 0 ? `${uid}-${index}` : undefined
   }, [items, uid])
 
-  if (!items.length) {
-    return <WidgetEmpty description='No tabs to show' />
+  // ...and keeps the address in step: choosing a tab REPLACES `?tab=<label>` in the current entry
+  // (no new history entry, so Back still leaves the page), so the address always names the open
+  // tab, a copied link reopens it, and a same-page navigation keeps it (utils/navigation
+  // PAGE_STATE_PARAMS: the /observability range chips no longer jump back to the first tab).
+  // `history.replaceState` with the current state, as context/pageFragment does: the router is not
+  // asked to navigate, so no widget re-renders or refetches, and `tab` is page state that widget
+  // queries leave out (useWidgetQuery buildExtrasParam).
+  const keepTabInAddress = (key: string) => {
+    if (typeof window === 'undefined') { return }
+    const index = tabItems.findIndex((item) => item.key === key)
+    const label = (items[index]?.label ?? '').trim()
+    if (!label) { return }
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('tab') === label) { return }
+    url.searchParams.set('tab', label)
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
   }
 
-  return <AntdTabs centered={centered} className={styles.tabs} defaultActiveKey={defaultActiveKey} items={tabItems} key={uid} size={size} tabPlacement={tabPlacement} type={type} />
+  if (!items.length) {
+    return <WidgetEmpty description={t('app.widgets.tabs.none')} />
+  }
+
+  return <AntdTabs centered={centered} className={styles.tabs} defaultActiveKey={defaultActiveKey} items={tabItems} key={uid} onChange={keepTabInAddress} size={size} tabPlacement={tabPlacement} type={type} />
 }
 
 export default Tabs

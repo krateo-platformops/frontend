@@ -7,9 +7,8 @@
  * nobody ran. What the portal does know is the LINT (it refuses before anything is sent) and the
  * RENDER (the blueprint-render RESTAction's answer), so the outcome says exactly those.
  */
-import type { DraftRenderResultDetail } from '../../components/Autopilot/previewDraftRender'
-
-import { counted } from './architectureView'
+import type { DraftRenderResultDetail } from '../../components/Agentiko/previewDraftRender'
+import { t } from '../../i18n'
 
 export interface OutcomeCopy {
   type: 'success' | 'info' | 'warning' | 'error'
@@ -19,30 +18,31 @@ export interface OutcomeCopy {
 }
 
 /** The stale answer, verbatim across every surface that reports it. */
-export const STALE_OUTCOME = 'The chart changed while it rendered — preview again.'
+/** The English value, for callers that compare against it; the copy below reads the catalog. */
+export const STALE_OUTCOME = t('app.blueprint.render.stale')
 
 const COPY: Record<DraftRenderResultDetail['outcome'], (detail: DraftRenderResultDetail) => OutcomeCopy> = {
   failed: (detail) => ({
     // A controller preview's failure is a list of problems (controller-render-draft) — said here too.
     ...(detail.problems?.length ? { lines: detail.problems } : {}),
-    title: `${detail.message ?? 'The chart did not render, so it cannot be published yet.'} The render error is in Source.`,
+    title: t('app.blueprint.render.failed', { message: detail.message ?? t('app.blueprint.render.failed-default') }),
     type: 'error',
   }),
   refused: (detail) => ({
     lines: detail.problems,
-    title: detail.message ?? 'Nothing was sent to the cluster.',
+    title: detail.message ?? t('app.blueprint.render.refused-default'),
     type: 'warning',
   }),
   rendered: (detail) => ({
     // Which gates Preview opened with stand-ins, when it did: a render that includes gated
     // resources says so where the person reads the verdict, not only in Source.
     ...(detail.payload?.summary?.length ? { lines: detail.payload.summary } : {}),
-    title: `Rendered ${counted(detail.payload?.objects?.length ?? 0, 'object')} — read them in Source. Publish is on until the chart changes.`,
+    title: t('app.blueprint.render.rendered', { count: detail.payload?.objects?.length ?? 0 }),
     type: 'success',
   }),
-  stale: () => ({ title: STALE_OUTCOME, type: 'info' }),
+  stale: () => ({ title: t('app.blueprint.render.stale'), type: 'info' }),
   unavailable: (detail) => ({
-    title: detail.message ?? 'This portal cannot render charts, so the chart cannot be previewed here. It is still held.',
+    title: detail.message ?? t('app.blueprint.render.unavailable'),
     type: 'warning',
   }),
 }

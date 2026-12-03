@@ -33,6 +33,10 @@ export interface Badge {
        */
       text?: string
       /**
+       * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+       */
+      textKey?: string
+      /**
        * the status style
        */
       status?: 'success' | 'processing' | 'default' | 'error' | 'warning'

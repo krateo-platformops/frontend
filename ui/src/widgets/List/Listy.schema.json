@@ -96,12 +96,22 @@
               "description": "When there are no items, render nothing (null) instead of the antd Empty 'No data' placeholder. Enables a server-driven conditional section: the RA emits items only when a condition holds (e.g. compositions count == 0), so the section appears/disappears with the data without any client-side logic."
             },
             "header": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd List header (ReactNode in antd; string here)"
             },
+            "headerKey": {
+              "type": "string",
+              "description": "the i18n message key for `header`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `header` is shown, so keep writing it."
+            },
             "footer": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd List footer (ReactNode in antd; string here)"
+            },
+            "footerKey": {
+              "type": "string",
+              "description": "the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it."
             },
             "footerNavigateTo": {
               "type": "string",
@@ -145,27 +155,32 @@
               "properties": {
                 "primaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the row's main label."
+                  "description": "{dot.path} to the row's main label. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a chip and a statistic tile's title always are)."
                 },
                 "secondaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the value shown opposite the primary text."
+                  "description": "{dot.path} to the value shown opposite the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a statistic tile's value always is: give it `formats`)."
                 },
                 "subPrimaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the line beneath the primary text."
+                  "description": "{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill)."
                 },
                 "subSecondaryText": {
                   "type": "string",
-                  "description": "{dot.path} to the line beneath the secondary text."
+                  "description": "{dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written."
                 },
                 "description": {
                   "type": "string",
-                  "description": "longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description)"
+                  "description": "longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written."
                 },
                 "cardCta": {
+                  "x-krateo-translatable": true,
                   "type": "string",
                   "description": "card-footer call-to-action cue (e.g. \"Configure\") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)"
+                },
+                "cardCtaKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it."
                 },
                 "icon": {
                   "type": "string",
@@ -180,15 +195,28 @@
                   ],
                   "description": "leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo)"
                 },
+                "tileVariant": {
+                  "type": "string",
+                  "enum": [
+                    "outlined",
+                    "borderless"
+                  ],
+                  "description": "statistic rowVariant: the tile's antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card"
+                },
+                "highlight": {
+                  "type": "string",
+                  "description": "statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile's border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight"
+                },
                 "rowVariant": {
                   "type": "string",
                   "enum": [
                     "default",
                     "tree",
                     "card",
-                    "chip"
+                    "chip",
+                    "statistic"
                   ],
-                  "description": "row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: connector + status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item's active flag is set — the data-driven Marketplace facet chips)"
+                  "description": "row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item's active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name \"Remove filter: <primaryText>\", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows)"
                 },
                 "secondaryTextAsTag": {
                   "type": "boolean",
@@ -205,6 +233,10 @@
                 "navigateTo": {
                   "type": "string",
                   "description": "per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route)"
+                },
+                "health": {
+                  "type": "string",
+                  "description": "tree rowVariant only: {dot.path} template to the child's health as the page header's worst-child pill counts it: ready | pending | unknown | notSynced | notReady, or excluded (not judged at all, e.g. a managed Secret the chart deliberately does not read). A row that resolves to one of these is counted as exactly that; any other value, or no health, falls back to the row's raw conditions, then its colour"
                 },
                 "color": {
                   "type": "object",
@@ -282,6 +314,10 @@
                       "type": "string",
                       "description": "optional trailing {dot.path} label (e.g. the % text or 7/7)"
                     },
+                    "tooltip": {
+                      "type": "string",
+                      "description": "{dot.path} tooltip text shown when the bar's label is hovered or focused (e.g. {rail.reason}). Resolving to empty leaves the label without a tooltip."
+                    },
                     "variant": {
                       "type": "string",
                       "enum": [
@@ -300,37 +336,53 @@
                       "type": "string",
                       "enum": [
                         "text",
+                        "age",
+                        "ago",
+                        "moment",
+                        "date",
                         "datetime",
                         "relative"
                       ],
-                      "description": "How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago."
+                      "description": "How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer's time zone with the full date (\"Wed 4 November 2026, 11:10:27 (UTC+1)\") on hover and focus: `age` how old (\"7 weeks\"), `ago` how long ago, in a sentence (\"52 minutes ago\"), `moment` a point in time (\"4 Nov, 11:10\"; \"10 Sep 2025, 09:30\" in another year), `date` the day alone (\"4 Nov\"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came."
                     },
                     "secondaryText": {
                       "type": "string",
                       "enum": [
                         "text",
+                        "age",
+                        "ago",
+                        "moment",
+                        "date",
                         "datetime",
                         "relative"
                       ],
-                      "description": "How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago."
+                      "description": "How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer's time zone with the full date (\"Wed 4 November 2026, 11:10:27 (UTC+1)\") on hover and focus: `age` how old (\"7 weeks\"), `ago` how long ago, in a sentence (\"52 minutes ago\"), `moment` a point in time (\"4 Nov, 11:10\"; \"10 Sep 2025, 09:30\" in another year), `date` the day alone (\"4 Nov\"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came."
                     },
                     "subPrimaryText": {
                       "type": "string",
                       "enum": [
                         "text",
+                        "age",
+                        "ago",
+                        "moment",
+                        "date",
                         "datetime",
                         "relative"
                       ],
-                      "description": "How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago."
+                      "description": "How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer's time zone with the full date (\"Wed 4 November 2026, 11:10:27 (UTC+1)\") on hover and focus: `age` how old (\"7 weeks\"), `ago` how long ago, in a sentence (\"52 minutes ago\"), `moment` a point in time (\"4 Nov, 11:10\"; \"10 Sep 2025, 09:30\" in another year), `date` the day alone (\"4 Nov\"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came."
                     },
                     "subSecondaryText": {
                       "type": "string",
                       "enum": [
                         "text",
+                        "age",
+                        "ago",
+                        "moment",
+                        "date",
                         "datetime",
                         "relative"
                       ],
-                      "description": "How the resolved value is rendered: `text` verbatim, `datetime` as an absolute timestamp, `relative` as a time-ago."
+                      "description": "How the resolved value is rendered: `text` verbatim; or, when it is an ISO (RFC3339) time, in the viewer's time zone with the full date (\"Wed 4 November 2026, 11:10:27 (UTC+1)\") on hover and focus: `age` how old (\"7 weeks\"), `ago` how long ago, in a sentence (\"52 minutes ago\"), `moment` a point in time (\"4 Nov, 11:10\"; \"10 Sep 2025, 09:30\" in another year), `date` the day alone (\"4 Nov\"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came."
                     }
                   },
                   "description": "Per-field rendering applied after each {dot.path} resolves."
@@ -351,16 +403,29 @@
                         "description": "id of an action defined in widgetData.actions to fire when this menu item is clicked"
                       },
                       "label": {
+                        "x-krateo-translatable": true,
                         "type": "string",
-                        "description": "menu item label"
+                        "description": "menu item label. On a card row (rowVariant: card) it may carry {path} placeholders resolved against the row's data like the itemTemplate's own slots (e.g. '{actionLabel}'), so rows can name different verbs; a card action whose label resolves empty is not rendered on that row. A label without placeholders is shown as written, and so is every label outside the card rowVariant."
+                      },
+                      "labelKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                       },
                       "icon": {
                         "type": "string",
-                        "description": "optional Font Awesome icon name for the menu item"
+                        "description": "optional Font Awesome icon name for the menu item; on a card row, {path} placeholders resolve against the row's data like the label's"
                       },
                       "danger": {
                         "type": "boolean",
                         "description": "render the menu item in a destructive (red) style"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "primary",
+                          "default"
+                        ],
+                        "description": "the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu."
                       }
                     }
                   }
@@ -414,9 +479,147 @@
                         "type": "boolean",
                         "description": "whether user confirmation is required before triggering the action"
                       },
+                      "confirmation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "title",
+                          "message",
+                          "okLabel"
+                        ],
+                        "description": "the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed \"What will be sent\" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).",
+                        "properties": {
+                          "title": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "the dialog title: a question naming what will happen, e.g. \"Uninstall my-blueprint?\""
+                          },
+                          "titleKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                          },
+                          "message": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "one or two sentences under the title saying what the action does, e.g. \"This removes the blueprint my-blueprint from the Platform.\""
+                          },
+                          "messageKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
+                          },
+                          "alert": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "type",
+                              "message"
+                            ],
+                            "description": "an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "warning",
+                                  "info",
+                                  "error"
+                                ],
+                                "description": "the Alert's type: warning (amber), info or error"
+                              },
+                              "message": {
+                                "x-krateo-translatable": true,
+                                "type": "string",
+                                "description": "the Alert's text, e.g. \"1 composition was created from it.\""
+                              },
+                              "messageKey": {
+                                "type": "string",
+                                "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
+                              },
+                              "items": {
+                                "type": "array",
+                                "description": "the objects the Alert is about, one line each under its text",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "label"
+                                  ],
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "description": "the object's name"
+                                    },
+                                    "href": {
+                                      "type": "string",
+                                      "description": "where the label links to; it opens in a new tab, so the confirmation stays open"
+                                    },
+                                    "tag": {
+                                      "x-krateo-translatable": true,
+                                      "type": "string",
+                                      "description": "a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)"
+                                    },
+                                    "tagKey": {
+                                      "type": "string",
+                                      "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "changes": {
+                            "type": "array",
+                            "description": "the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "name",
+                                "label"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "the Form field's name: the key the Form collects the value under"
+                                },
+                                "label": {
+                                  "x-krateo-translatable": true,
+                                  "type": "string",
+                                  "description": "what the person calls the field, e.g. \"Primary colour\""
+                                },
+                                "labelKey": {
+                                  "type": "string",
+                                  "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "description": "filled in by the Form, not authored: the value the form opened with; empty when the field had none"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "description": "filled in by the Form, not authored: the value being saved; empty when the field is now empty"
+                                }
+                              }
+                            }
+                          },
+                          "okLabel": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "the OK button's label: the verb the action performs, e.g. \"Uninstall\". The button is danger-styled when the write deletes, as without a confirmation"
+                          },
+                          "okLabelKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it."
+                          }
+                        }
+                      },
                       "errorMessage": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of error"
+                      },
+                      "errorMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
                       },
                       "fanOutPath": {
                         "type": "string",
@@ -467,8 +670,58 @@
                         }
                       },
                       "successMessage": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of success"
+                      },
+                      "successMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+                      },
+                      "confirmAgentOnly": {
+                        "type": "boolean",
+                        "description": "for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting."
+                      },
+                      "undo": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "restore"
+                        ],
+                        "description": "makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.",
+                        "properties": {
+                          "label": {
+                            "x-krateo-translatable": true,
+                            "type": "string",
+                            "description": "the Undo button's text. Absent, \"Undo\"."
+                          },
+                          "labelKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                          },
+                          "restore": {
+                            "type": "array",
+                            "description": "the payload fields the undo puts back, each as it was before the action",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "name",
+                                "value"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "path of the field in the request body"
+                                },
+                                "value": {
+                                  "type": "string",
+                                  "description": "the field's value as it was, as literal text"
+                                }
+                              }
+                            }
+                          }
+                        }
                       },
                       "onSuccessNavigateTo": {
                         "type": "string",
@@ -501,8 +754,13 @@
                             "description": "Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens."
                           },
                           "loadingMessage": {
+                            "x-krateo-translatable": true,
                             "type": "string",
                             "description": "message to display while waiting for the event"
+                          },
+                          "loadingMessageKey": {
+                            "type": "string",
+                            "description": "the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it."
                           }
                         }
                       },
@@ -657,8 +915,13 @@
                         "description": "drawer size to be displayed"
                       },
                       "title": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "title shown in the drawer header"
+                      },
+                      "titleKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
                       },
                       "loading": {
                         "type": "object",
@@ -709,8 +972,13 @@
                         "description": "whether user confirmation is required before opening"
                       },
                       "title": {
+                        "x-krateo-translatable": true,
                         "type": "string",
                         "description": "title shown in the modal header"
+                      },
+                      "titleKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
                       },
                       "loading": {
                         "type": "object",

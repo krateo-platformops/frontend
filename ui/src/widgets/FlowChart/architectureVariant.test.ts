@@ -65,15 +65,15 @@ describe('architectureEdgeAppearance — dashed into a withheld node, and nothin
 })
 
 describe('the card', () => {
-  it('reserves 220×84 per node, the card\'s CSS box (C19)', () => {
-    expect(ARCHITECTURE_NODE_SIZE).toEqual([220, 84])
+  it('reserves 240×84 per node, the card\'s CSS box (C19)', () => {
+    expect(ARCHITECTURE_NODE_SIZE).toEqual([240, 84])
   })
 
   it('draws a state it does not know as unknown, never as done', () => {
     for (const state of ['done', 'waiting', 'withheld', 'unreadable', 'unavailable', 'unknown']) {
       expect(architectureState(state)).toBe(state)
     }
-    // `orthogonal` is the composer's word for a lifecycle shim; the RESTAction drops shims, and a
+    // `orthogonal` is the builder's word for a lifecycle shim; the RESTAction drops shims, and a
     // state from a newer RESTAction must not be drawn as though it were finished.
     expect(architectureState('orthogonal')).toBe('unknown')
     expect(architectureState(undefined)).toBe('unknown')

@@ -370,17 +370,36 @@ spec:
   resourcesRefs:
     items: []
 ---
-# T8 — a --*-color alias for a key that does not exist, so the variable is never emitted.
-kind: Statistic
+# T8 — a CSS alias where a palette name belongs (the cell's inline style got the string raw).
+kind: Tag
 apiVersion: widgets.templates.krateo.io/v1beta1
 metadata:
   name: t8-bad-alias
 spec:
   widgetData:
-    title: Nope
-    color: var(--nope-color)
+    label: Nope
+    color: var(--gray-color)
   resourcesRefs:
     items: []
+---
+# T8 — a retired name in a chart's colorMap, and one computed in a RESTAction's jq.
+kind: PieChart
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: t8-bad-retired
+spec:
+  widgetData:
+    colorMap:
+      Drift: gold
+  resourcesRefs:
+    items: []
+---
+kind: RESTAction
+apiVersion: templates.krateo.io/v1
+metadata:
+  name: t8-bad-jq
+spec:
+  filter: '{ rows: [ .items[] | { sevColor: ({ Open: "var(--red-color)" }[.state] // "teal") } ] }'
 ---
 kind: Breadcrumb
 apiVersion: widgets.templates.krateo.io/v1beta1
@@ -398,14 +417,42 @@ spec:
     variant: eyebrow
     text: "Controller Builder / Compose"
 ---
-# A4: an Autopilot entry point as a link, with the old label and no icon.
+# A4: an Agentiko entry point as a link, with a truncated label and no icon.
 kind: Button
 apiVersion: widgets.templates.krateo.io/v1beta1
 metadata: {name: bad-ask-link}
 spec:
   widgetData:
-    label: Ask Autopilot
+    label: Ask Agentiko
     type: link
+    clickActionId: ask
+    actions:
+      navigate:
+        - {id: ask, type: navigate, path: "/controller-builder/compose?ask=help"}
+---
+# A4: THE PRE-RENAME LABEL, and nothing else to find it by — no `?ask=` path, no `askHref`, no
+# apiRef. The only thing that can see this button is ASK_LABEL, so it pins the one failure the
+# autopilot -> agentiko rename could have caused: narrow that regex to the new spelling and this
+# button stops being examined instead of being reported. Its intent is correct on purpose, so
+# the single violation it must produce is the label.
+kind: Button
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata: {name: bad-ask-old-label}
+spec:
+  widgetData:
+    label: Ask Autopilot →
+    intent: agentiko
+---
+# A4: the pre-2026-11-03 canonical look — filled, wand, right label — but no `intent: agentiko`,
+# so it is drawn as an ordinary primary button, not as the agent's entry point.
+kind: Button
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata: {name: bad-ask-no-intent}
+spec:
+  widgetData:
+    label: Ask Agentiko →
+    icon: fa-wand-magic-sparkles
+    type: primary
     clickActionId: ask
     actions:
       navigate:
@@ -502,3 +549,24 @@ spec:
     actions:
       navigate:
         - {id: del, type: navigate, path: /compositions/delete}
+---
+# T1 — a hex literal computed into a table cell, and one in a RESTAction's jq.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: t1-hex-cell
+spec:
+  widgetData:
+    columns:
+      - valueKey: sev
+  widgetDataTemplate:
+    - forPath: dataSource
+      expression: '${ [ .rows[] | [ {valueKey:"sev",kind:"jsonSchemaType",type:"string",stringValue:.sev,color:"#cf1322"} ] ] }'
+---
+kind: RESTAction
+apiVersion: templates.krateo.io/v1
+metadata:
+  name: t1-hex-restaction
+spec:
+  filter: '{ rows: [ .items[] | { sevColor: ({ Open: "#cf1322" }[.state] // "#8c8c8c") } ] }'
+

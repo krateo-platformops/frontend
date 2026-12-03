@@ -6,8 +6,10 @@ import { useNavigate } from 'react-router'
 import { buildBlastRadius, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
 import { useRoutesContext } from '../context/RoutesContext'
-import type { ResourceRef, ResourcesRefs, Widget, WidgetAction } from '../types/Widget'
-import { getAccessToken } from '../utils/getAccessToken'
+import { t } from '../i18n'
+import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
+import { SIGN_IN_TO_ACT, useWidgetTransport } from '../transport/widgetTransport'
+import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, WidgetAction } from '../types/Widget'
 import { jqText, useResolveJqExpression } from '../utils/jq-expression'
 import { navigateOrExternal } from '../utils/navigation'
 import { omitSecretPaths, redactSecretValues, secretValuesOf, type SecretPath } from '../utils/secretFields'
@@ -17,23 +19,31 @@ import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
+import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
+import { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
 import { writeTargetName } from './callPath'
+import { withoutProvenanceHeader } from './callProvenance'
+import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { buildConfirmModalProps, confirmWithTimeout } from './confirmModalProps'
-import { recordProvenance, stampAgentCreated, type WriteOrigin } from './provenance'
+import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
+import { handedToForm, type RefusalCause } from './refusalCauses'
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
-import { subscribeSse } from './sseClient'
+import { snowplowReadsCallProvenance } from './snowplowCapabilities'
+import type { SseSubscriber } from './sseClient'
+import { restoredPayload, undoToastOptions } from './undoToast'
+import { carriesBody, contentTypeOf, declaresContentType } from './writeContentType'
 
 /**
  * How long a blast-radius confirm may sit unanswered before it DENIES.
  *
- * Deliberately the same five minutes as the Autopilot approval governor
- * (`components/Autopilot/approval.ts`), and deliberately duplicated rather than imported: this
+ * Deliberately the same five minutes as the Agentiko approval governor
+ * (`components/Agentiko/approval.ts`), and deliberately duplicated rather than imported: this
  * hook gates every portal write, human or agent, and must not take a dependency on the
- * Autopilot component tree to do it. If one moves, move the other.
+ * Agentiko component tree to do it. If one moves, move the other.
  */
 const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
 
@@ -53,129 +63,13 @@ interface EventData {
  */
 export const POST_WRITE_REVALIDATE_DELAYS_MS = [800, 2200]
 
-/**
- * Interpolates a route template using values from a nested payload object.
- * Placeholders in the route must follow the format `${path.to.value}`.
- * If any placeholder cannot be resolved or is not a primitive, the function returns null.
- *
- * Example:
- *   interpolateRedirectUrl({ user: { id: 123 } }, "/profile/${user.id}")
- *   → "/profile/123"
- *
- * @param payload - The object used to resolve placeholders (supports nested values)
- * @param route - The route string containing `${...}` placeholders to be replaced
- * @returns The interpolated route string or null if a placeholder could not be resolved
- */
-export const interpolateRedirectUrl = (payload: Record<string, unknown>, route: string): string | null => {
-  let allReplacementsSuccessful = true
-
-  const interpolatedRoute = route.replace(/\$\{([^}]+)\}/g, (_, key: string) => {
-    const parts = key.split('.')
-
-    let value: unknown = payload
-    for (const part of parts) {
-      if (typeof value === 'object' && value !== null && Object.prototype.hasOwnProperty.call(value, part)) {
-        value = (value as Record<string, unknown>)[part]
-      } else {
-        value = undefined
-        break
-      }
-    }
-
-    if (
-      typeof value === 'string'
-      || typeof value === 'number'
-      || typeof value === 'boolean'
-      || typeof value === 'bigint'
-      || typeof value === 'symbol'
-    ) {
-      return String(value)
-    }
-
-    allReplacementsSuccessful = false
-    return ''
-  })
-
-  return allReplacementsSuccessful ? interpolatedRoute : null
-}
-
-/**
- * Adds or replaces `name` and `namespace` query parameters in a given URL.
- * Existing `name` and `namespace` parameters (if any) are removed before appending the new values.
- *
- * Example:
- *   updateNameNamespace("/api?foo=bar&name=old", "my-app", "prod")
- *   → "/api?foo=bar&name=my-app&namespace=prod"
- *
- * @param path - The original URL (may already include query parameters)
- * @param name - The new `name` parameter to set
- * @param namespace - The new `namespace` parameter to set
- * @returns The updated URL with the new query parameters
- */
-export const updateNameNamespace = (path: string, name?: string, namespace?: string) => {
-  const [base, queryString = ''] = path.split('?')
-  const qsParameters = queryString
-    .split('&')
-    .filter((el) => !el.startsWith('name=') && !el.startsWith('namespace='))
-    .join('&')
-
-  // A cluster-scoped target has no namespace, and snowplow distinguishes the two by the
-  // param being ABSENT (#156) — so it is omitted rather than interpolated. Interpolating
-  // an absent one sent `namespace=undefined`, which the apiserver read as a namespace of
-  // that name: POST /apis/kyverno.io/v1/namespaces/undefined/clusterpolicies -> 404.
-  const ns = namespace ? `&namespace=${namespace}` : ''
-
-  return `${base}?${qsParameters ? `${qsParameters}&` : ''}name=${name}${ns}`
-}
-
-/**
- * Resolve a navigate target, MERGING query parameters when it shares the current
- * pathname. Independent filter controls (the compositions status / time-range chips)
- * each navigate with only their own param — e.g. `/compositions?status=failed` and
- * `/compositions?range=7d`. Without merging, every click would clobber the others'
- * params; with it, `status` and `range` accumulate on the same URL and compose. Targets
- * to a DIFFERENT pathname replace the query as before (a filter must not leak across
- * pages). `window.location` is read at call time so the merge always sees the latest URL.
- */
-export const resolveNavigationTarget = (path: string): string => {
-  const [targetPath, targetQuery = ''] = path.split('?')
-  if (typeof window === 'undefined' || targetPath !== window.location.pathname || !targetQuery) {
-    return path
-  }
-
-  const merged = new URLSearchParams(window.location.search)
-  new URLSearchParams(targetQuery).forEach((value, key) => { merged.set(key, value) })
-  const queryString = merged.toString()
-
-  return queryString ? `${targetPath}?${queryString}` : targetPath
-}
-
-/**
- * fetch with an abort-based timeout so an action request can't hang forever
- * (no native fetch timeout). Aborts after `ms`; the AbortError propagates to the
- * caller's catch. The timer is always cleared, including when fetch rejects.
- */
-export const fetchWithTimeout = async (input: string, init: RequestInit, ms = 30000): Promise<Response> => {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), ms)
-  try {
-    return await fetch(input, { ...init, signal: controller.signal })
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-/**
- * Parse an action response body that may be empty. A successful DELETE (or any
- * 204) carries no body, so res.json() would throw on empty input; treat an
- * empty/whitespace body as {} (a valid, all-optional RestApiResponse).
- */
-export const parseJsonResponse = (text: string): RestApiResponse => {
-  return text.trim() ? (JSON.parse(text) as RestApiResponse) : {}
-}
+// fetchWithTimeout and parseJsonResponse moved to ./actionFetch (max-lines); re-exported for their importers.
+export { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 
 // buildPayload moved to ./buildPayload (max-lines); re-exported for its existing importers.
 export { buildPayload, buildPayloadDetailed, templateJqInput } from './buildPayload'
+// The three pure URL helpers moved to ./actionUrls, for the same reason; same re-export.
+export { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 
 /** Per-invocation data for an action (the widget instance it fires from). */
 export interface ActionRuntime {
@@ -196,8 +90,25 @@ export interface ActionRuntime {
   secretPaths?: readonly SecretPath[]
   widget?: Widget
   /** W0-3 origin tag: who initiated the write. Absent = a hand-clicked control ({actor:'human'});
-   * the Autopilot bridge sets actor:'agent' + the session/prompt context it holds. */
+   * the Agentiko bridge sets actor:'agent' + the session/prompt context it holds. */
   origin?: WriteOrigin
+  /**
+   * X5 — the SLO interaction this dispatch IS, and the templated route it happened on. Set only by
+   * the Form widget (`krateo.form.submit`); absent everywhere else, and absent when no templated
+   * route resolved, in which case nothing is measured rather than measured under a wrong route.
+   *
+   * THE SPAN IS STARTED HERE AND NOT BY THE CALLER, because the contract's boundary is "after
+   * validation AND after confirm": the caller cannot see the end of the HITL gate, and a gate the
+   * user can leave open for five minutes would dominate every p95 it entered.
+   */
+  interaction?: FormSubmitInteraction
+  /**
+   * Set only by the Form widget: handed the causes of a write refused with a 422 Invalid that carries
+   * `details.causes`, it answers whether it took the refusal over (showing it on its fields). When it
+   * does, the refusal is not also toasted; when it does not, or when this is absent, or when the
+   * refusal is anything else, the single error notification is today's, unchanged.
+   */
+  onRefused?: (causes: RefusalCause[]) => boolean
 }
 
 /**
@@ -206,7 +117,7 @@ export interface ActionRuntime {
  * tested with a mocked context (no RTL/jsdom) and turns the per-type cases into a
  * small registry.
  */
-export interface ActionContext {
+export interface ActionContext extends ModalHost {
   apiBaseUrl: string
   eventsBaseUrl: string
   navigate: (path: string) => void | Promise<void>
@@ -215,14 +126,28 @@ export interface ActionContext {
    * the structured BlastRadiusConfirm — the scalar verb+gvr+cluster/ns+count+diff shape, or
    * the aggregated W0-4 SET shape (ordered op list) for an applySet; otherwise it falls
    * back to the plain "Are you sure?" prompt (read-only navigate opt-in). Resolves true only
-   * when the human clicks Confirm.
+   * when the human clicks Confirm. `confirmation` is the rest action's own words for the SAME
+   * dialog (title, message, Alert, OK label; the facts fold under "What will be sent").
    */
-  confirm: (radius?: BlastRadius | BlastRadiusSet) => Promise<boolean>
+  confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation) => Promise<boolean>
   resolveJq: (expression: string, values: Record<string, unknown>) => Promise<unknown>
   setLoading: (loading: boolean) => void
   invalidateQueries: () => Promise<unknown>
   reloadRoutes: () => void | Promise<void>
   getAccessToken: () => string
+  /**
+   * The shared signed-in SSE client, for an action that waits on an event (`onEventNavigateTo`).
+   * The session's (transport/widgetTransport.ts), like `getAccessToken`: this module imports no SSE
+   * client, and without a session there is none — the action is refused before it would subscribe.
+   */
+  subscribeSse: (url: string, topic: string, subscriber: SseSubscriber) => () => void
+  /**
+   * False when the transport in scope makes no writes (`WidgetTransport.writes`) — a public page. A snowplow write
+   * (`rest`) is then refused before anything is sent: no capability probe, no /jq, no write, no
+   * audit record — the person is told to sign in. Absent means signed in, so a context built
+   * without it (every unit test) behaves exactly as before; the hook below always sets it.
+   */
+  writes?: boolean
   openDrawer: typeof openDrawer
   openModal: typeof openModal
   closeDrawer: typeof closeDrawer
@@ -231,9 +156,13 @@ export interface ActionContext {
   /** Register a teardown to run if the widget unmounts mid-action (e.g. close an SSE stream). */
   registerCleanup: (cleanup: () => void) => void
   /** W0-3 provenance flag (config.json api.PROVENANCE_ENABLED, default ON; only an explicit
-   * "false" opts out). When enabled, every
-   * resolved gated write fire-and-forgets ONE best-effort AuditRecord CR — see hooks/provenance.ts. */
+   * "false" opts out). When enabled, every gated write carries the X-Krateo-Provenance header
+   * (snowplow advertises `call.provenance`) or else fire-and-forgets ONE best-effort AuditRecord
+   * CR after it resolves — see hooks/provenance.ts beginWriteProvenance. */
   provenanceEnabled: boolean
+  /** Whether this snowplow advertises `call.provenance` (hooks/snowplowCapabilities.ts: read once
+   * per session, false on an older snowplow or an unreadable /capabilities). */
+  supportsCallProvenance: () => Promise<boolean>
 }
 
 const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
@@ -242,8 +171,8 @@ const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime:
     // `?widgetEndpoint=` content-swap bypass is removed.
     ctx.message.destroy()
     ctx.notification.error({
-      description: 'A navigate action must specify a `path` (the route to navigate to).',
-      message: 'Error while executing the action',
+      description: t('app.common.actions.navigate.no-path'),
+      message: t('app.common.actions.error-title'),
       placement: 'bottomLeft',
     })
 
@@ -281,7 +210,10 @@ const runRest = async (
   resourceRef: ResourceRef,
   url: string,
   runtime: ActionRuntime,
-  ctx: ActionContext
+  ctx: ActionContext,
+  // X5: filled in past the HITL gate, so the dispatcher's own catch-all can end the interaction
+  // span whatever threw. Shared rather than returned because `runRest` has many exits.
+  held: InteractionHeld = {}
 ): Promise<void> => {
   const { errorMessage, headers = [], onEventNavigateTo, onSuccessNavigateTo, successMessage } = action
   const { customPayload } = runtime
@@ -293,6 +225,11 @@ const runRest = async (
   const scrub = <T>(text: T): T => (secrets ? redactSecretValues(text, secrets) : text)
   const { verb } = resourceRef
 
+  // X5, BOTH SET-FABRIC BRANCHES BELOW ARE UNINSTRUMENTED, deliberately and not silently: one
+  // `krateo.form.submit` would have to span N gated writes with N confirms between them, and the
+  // contract excludes confirm time. Measuring that wrongly is worse than not measuring it, so a
+  // set / fan-out submit produces no span and the gap is recorded in docs/observability.md.
+  //
   // W3-2: `ops` routes the whole submit through the set fabric — N DISTINCT writes
   // (each entry resolves its own ref + builds its own payload) as ONE gated set.
   // Checked FIRST so ops×fanOutPath surfaces as runRestOps' mutual-exclusion error.
@@ -315,8 +252,8 @@ const runRest = async (
   if (onSuccessNavigateTo && onEventNavigateTo) {
     ctx.message.destroy()
     ctx.notification.error({
-      description: 'Action has defined both the "onSuccessNavigateTo" and "onEventNavigateTo" properties',
-      message: 'Warning while executing the action',
+      description: t('app.common.actions.both-navigate'),
+      message: t('app.common.actions.warning-title'),
       placement: 'bottomLeft',
     })
     ctx.setLoading(false)
@@ -336,22 +273,44 @@ const runRest = async (
   // must confirm the structured BlastRadius (verb+gvr+cluster/ns+object-count+diff) — regardless
   // of the CR's `requireConfirmation` opt-in (which is thus superseded for writes; it still gates
   // a read-only ref that opts in). This single chokepoint covers Form submit, row actions, AND
-  // the Autopilot runAction (which already routes through this dispatcher).
+  // the Agentiko runAction (which already routes through this dispatcher).
   // The gated radius is kept for W0-3 provenance: the SAME shape the human confirmed is
   // logged verbatim on the audit record (reused, never rebuilt). undefined = read-only ref.
+  //
+  // ONE opt-out, `confirmAgentOnly`: a write to the person's own preferences, pressed by the person
+  // themselves, goes straight through (they just chose it on the page). Pressed by an agent it is
+  // gated like any other, and an origin that is not known to be human is never waved through.
+  // Nothing was confirmed, so the provenance asserts none (`confirmed: false` below); the write is
+  // audited all the same.
+  const personalChoice = action.confirmAgentOnly === true && runtime.origin?.actor !== 'agent'
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
     radius = buildBlastRadius({ maskTargets: secretTargets, path: resourceRef.path, payload, verb })
-    if (!(await ctx.confirm(radius))) {
+    if (!personalChoice && !(await ctx.confirm(radius, action.confirmation))) {
       ctx.setLoading(false)
 
       return
     }
-  } else if (action.requireConfirmation && !(await ctx.confirm())) {
+  } else if (action.requireConfirmation && !(await ctx.confirm(undefined, action.confirmation))) {
     ctx.setLoading(false)
 
     return
   }
+
+  // X5 — THE INTERACTION STARTS HERE: validation has passed, the gate (if any) has been confirmed,
+  // and from this point on every millisecond is the portal's. A declined confirm returned above
+  // and starts nothing: the user never waited on us. `verb` is the ref's, known on every path from
+  // here, which is why `http.request.method` can be always-present on this span name.
+  if (runtime.interaction) { held.span = startFormSubmit({ method: verb, route: runtime.interaction.route }) }
+
+  // W0-3 provenance, decided here — past the gate, before anything is sent: the X-Krateo-Provenance
+  // header on the write where snowplow advertises `call.provenance`, else the AuditRecord POST after
+  // it resolves (hooks/provenance.ts beginWriteProvenance). requestedAt is the browser clock at the
+  // confirmation. Only a gated write (radius set) has provenance; a declined confirm returned above.
+  const requestedAt = new Date().toISOString()
+  const provenance: WriteProvenance | undefined = radius
+    ? await beginWriteProvenance(ctx, runtime.origin, radius, { confirmed: !personalChoice, requestedAt })
+    : undefined
 
   let resourceUid: string | null = null
   let eventReceived = false
@@ -373,7 +332,7 @@ const runRest = async (
     // Subscribed here, where the connection used to be opened. `processEvent` is assigned
     // further down and `resourceUid` is set by the POST response, but both are declared
     // above and only ever READ inside this callback, which fires later.
-    const unsubscribeEvents = subscribeSse(eventsEndpoint, 'krateo', {
+    const unsubscribeEvents = ctx.subscribeSse(eventsEndpoint, 'krateo', {
       onMessage: (raw) => {
         // Guarded like every other subscriber (useGetEvents, useLiveRefresh, useSseStream):
         // the stream is shared, so a malformed frame must be this subscriber's problem alone.
@@ -399,7 +358,7 @@ const runRest = async (
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
 
-    let description = `Timeout waiting for event ${onEventNavigateTo.eventReason}`
+    let description = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
     if (errorMessage) {
       description = errorMessage.startsWith('${')
         ? jqText(await ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
@@ -410,7 +369,11 @@ const runRest = async (
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        ctx.notification.error({ description, message: 'Error while executing the action', placement: 'bottomLeft' })
+        ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+        // X5: the outcome the user got is this error. ERROR status and NO status code — the write
+        // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
+        // reads "ERROR with no code" as the failure anyway.
+        held.span?.failed('timeout waiting for the awaited event')
       }
       ctx.message.destroy()
     }, eventTimeoutSeconds * 1000)
@@ -429,7 +392,7 @@ const runRest = async (
     // plain message would abort the very action it was announcing.
     const loadingMessage = onEventNavigateTo.loadingMessage?.startsWith('${')
       ? jqText(await ctx.resolveJq(onEventNavigateTo.loadingMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
-      : onEventNavigateTo.loadingMessage || 'Waiting for resource and redirecting...'
+      : onEventNavigateTo.loadingMessage || t('app.common.actions.waiting-redirect')
 
     ctx.message.loading(loadingMessage, eventTimeoutSeconds)
 
@@ -466,15 +429,16 @@ const runRest = async (
         if (!redirectUrl) {
           ctx.message.destroy()
           ctx.notification.error({
-            description: 'Impossible to redirect, the route contains an undefined value',
-            message: 'Error while redirecting',
+            description: t('app.common.actions.redirect.undefined-route'),
+            message: t('app.common.actions.redirect.error-title'),
             placement: 'bottomLeft',
           })
+          held.span?.failed('the awaited event resolved no redirect target')
 
           return
         }
 
-        let successDescription = 'The action has been executed successfully'
+        let successDescription = t('app.common.actions.success.description')
         if (successMessage) {
           successDescription = successMessage.startsWith('${')
             ? jqText(await ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)))
@@ -482,13 +446,18 @@ const runRest = async (
         }
 
         ctx.message.destroy()
-        ctx.notification.success({ description: successDescription, message: 'Successfully executed action', placement: 'bottomLeft' })
+        ctx.notification.success({ description: successDescription, message: t('app.common.actions.success.title'), placement: 'bottomLeft' })
+        // X5: the outcome is on screen, so the interaction ends HERE — before the detach check
+        // below, which decides only whether to also REDIRECT. The toast is raised app-wide whether
+        // or not the widget is still mounted, so this is never an abandonment: what ended the span
+        // is the awaited event, not the user leaving.
+        held.span?.ok()
 
         ctx.setLoading(false)
         if (detached && typeof window !== 'undefined' && window.location.pathname !== startPath) {
           return
         }
-        ctx.closeDrawer()
+        closeHost(ctx)
         void ctx.navigate(redirectUrl)
       })()
     }
@@ -501,24 +470,29 @@ const runRest = async (
   const headersObject = getHeadersObject(headers)
   if (!headersObject) {
     ctx.message.destroy()
-    ctx.notification.error({ description: 'Headers are not in the key: value format', message: 'Error while executing the action', placement: 'bottomLeft' })
+    ctx.notification.error({ description: t('app.common.actions.headers-format'), message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+    held.span?.failed('the action\'s headers are not in the key: value format')
 
     return
   }
 
+  const shouldSendPayload = carriesBody(verb)
+
   const requestHeaders = {
-    ...headersObject,
+    // A body without a declared type goes out as text/plain, which the apiserver refuses (415):
+    // default it the way the set fabric does. One the chart declares (json-patch, strategic-merge…)
+    // wins unchanged — matched case-insensitively, so it is never sent twice.
+    ...(shouldSendPayload && !declaresContentType(headersObject) ? { 'Content-Type': contentTypeOf(verb) } : {}),
+    // A widget's own headers never assert provenance: that header is the portal's, sent once.
+    ...withoutProvenanceHeader(headersObject),
     Accept: 'application/json',
     Authorization: `Bearer ${ctx.getAccessToken()}`,
+    // A scalar write is op 0 of a confirmed set of one.
+    ...provenance?.headerFor(0),
   }
 
-  const shouldSendPayload = ['POST', 'PUT', 'PATCH'].includes(verb)
-
-  // W0-3 provenance: requestedAt is captured pre-dispatch; the record itself is emitted only
-  // AFTER the write resolves (success, HTTP failure, or network throw), and only for a gated
-  // write (radius set). A declined confirm returned above — it records NOTHING.
-  const requestedAt = new Date().toISOString()
-
+  // W0-3 provenance (record path): settled only AFTER the write resolves — success, HTTP failure,
+  // or network throw. On the header path settling is a no-op: snowplow recorded the write.
   const res = await fetchWithTimeout(updatedUrl, {
     body: shouldSendPayload ? JSON.stringify(payload) : undefined,
     headers: requestHeaders,
@@ -526,9 +500,7 @@ const runRest = async (
   }).catch((error: unknown) => {
     // The request itself failed (network error / timeout abort) — still an attempted write:
     // record it (fire-and-forget, best-effort), then rethrow to the dispatcher's catch.
-    if (radius) {
-      recordProvenance(ctx, runtime.origin, radius, { message: scrub(error instanceof Error ? error.message : String(error)), ok: false, status: 0 }, requestedAt)
-    }
+    provenance?.settle({ message: scrub(error instanceof Error ? error.message : String(error)), ok: false, status: 0 })
     throw error
   })
 
@@ -542,11 +514,16 @@ const runRest = async (
   // W0-3: ONE audit record per resolved gated write — success AND failure both land here,
   // carrying the radius the human confirmed. Fire-and-forget inside recordProvenance (void,
   // never awaited): it can never block, delay, or fail the primary write.
-  if (radius) {
-    recordProvenance(ctx, runtime.origin, radius, { message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status }, requestedAt)
-  }
+  provenance?.settle({ message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status })
 
   if (!res.ok) {
+    // A 422 Invalid with field causes is the form's to show on its fields (Form.tsx onRefused).
+    if (handedToForm(res.status, jsonResponse, runtime.onRefused, scrub)) {
+      ctx.message.destroy()
+      held.span?.failed('the write was refused')
+
+      return
+    }
     let description = scrub(jsonResponse.message)
     if (errorMessage) {
       description = errorMessage.startsWith('${')
@@ -556,6 +533,11 @@ const runRest = async (
 
     ctx.message.destroy()
     ctx.notification.error({ description, message: `${jsonResponse.status} - ${jsonResponse.reason}`, placement: 'bottomLeft' })
+    // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
+    // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
+    // no default), and a network failure or an event timeout has no status to carry — so carrying
+    // it here would split `krateo.form.submit` into two series. Resist adding it.
+    held.span?.failed('the write was refused')
 
     return
   }
@@ -570,7 +552,7 @@ const runRest = async (
   }
 
   if (!onEventNavigateTo) {
-    ctx.closeDrawer()
+    closeHost(ctx)
 
     const actionName = (() => {
       switch (verb) {
@@ -602,13 +584,30 @@ const runRest = async (
     // a title-less (effectively invisible) toast. Fall back to a verb-aware headline so every widget
     // action reliably shows a titled success toast.
     const successTitle = scrub(jsonResponse.message) || `Successfully ${actionName}`
-    ctx.notification.success({ description, message: successTitle, placement: 'bottomLeft' })
+    // An action that can be taken back says so, and carries the way (undoToast.tsx): Undo sends the same
+    // request again with the fields it replaced put back. It is a write of its own, so it goes through
+    // this same function (its confirmation, its audit record), pressed by a person whoever pressed the
+    // action first.
+    const undoKey = `undo-${resourceRef.path}`
+    ctx.notification.success({
+      ...undoToastOptions(action, undoKey, () => {
+        ctx.notification.destroy(undoKey)
+        void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: 'Undone.', undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
+      }),
+      description,
+      message: successTitle,
+      placement: 'bottomLeft',
+    })
+    // X5: the outcome is rendered — the span ends OK here. Everything after it (cache
+    // invalidation, an onSuccess redirect, the staggered re-invalidations) is the portal catching
+    // up with a write the user has already been told about.
+    held.span?.ok()
   }
 
   await ctx.invalidateQueries()
 
   if (onSuccessNavigateTo) {
-    ctx.closeDrawer()
+    closeHost(ctx)
 
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
       ? jqText(await ctx.resolveJq(onSuccessNavigateTo, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
@@ -616,7 +615,7 @@ const runRest = async (
 
     if (onSuccessUrl) {
       // SPA navigation — NOT window.location.replace. A hard reload remounted the whole app,
-      // which (a) closed the Autopilot rail + wiped its conversation and (b) 404'd because the
+      // which (a) closed the Agentiko rail + wiped its conversation and (b) 404'd because the
       // server was asked for a client-only route. Routes are static conventions now, so no full
       // reload is needed; invalidate first so the destination reflects the just-written object.
       await ctx.invalidateQueries()
@@ -647,6 +646,11 @@ const runRest = async (
  * unit-testable without React — the hook below is a thin wrapper that builds `ctx`.
  */
 export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  // X5: the interaction span, once `runRest` is past the gate and has started one. Held in a box
+  // rather than returned so the catch below — the dispatcher's existing catch-all for every
+  // unhandled throw — is also the span's, whatever path threw. First end wins, so a throw on the
+  // tail of an already-reported outcome cannot overwrite it.
+  const held: InteractionHeld = {}
   if (action.loading?.display) {
     ctx.setLoading(true)
   }
@@ -669,15 +673,32 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
     //
     // Deliberately says only that the action is not permitted, never which resource was withheld:
     // naming it would leak the existence of something outside the viewer's scope, which is the
-    // same reason a denied child renders as absence rather than as an announcement.
+    // same reason a denied child renders as absence rather than as an announcement. It does name the
+    // ACTION (the widget's own action id, which the viewer's page already carries), so "which button"
+    // is answerable without saying which ref or namespace was withheld.
     const denied = !!action.resourceRefId && !!runtime.deniedRefIds?.includes(action.resourceRefId)
     ctx.notification[denied ? 'warning' : 'error']({
       description: denied
-        ? 'You do not have permission to perform this action.'
-        : `The widget definition does not include a resource reference for resource (ID: ${action.resourceRefId})`,
-      message: denied ? 'Action not permitted' : 'Error while executing the action',
+        ? t('app.common.actions.denied.description', { action: action.id })
+        : t('app.common.actions.missing-ref', { id: action.resourceRefId ?? '' }),
+      message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
       placement: 'bottomLeft',
     })
+    // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
+    // returns here, before the try/finally that owns setLoading(false).
+    ctx.setLoading(false)
+
+    return
+  }
+
+  // A public page's transport makes no writes. Refused HERE, before runRest builds
+  // anything: building a write already reaches the network (the provenance capability probe, /jq
+  // for payload overrides), and none of that may run on an anonymous transport. Drawers and modals
+  // still open, and `navigate` was handled above.
+  if (action.type === 'rest' && ctx.writes === false) {
+    ctx.setLoading(false)
+    ctx.message.destroy()
+    ctx.notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
 
     return
   }
@@ -693,19 +714,21 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
         runOpenModal(action, resourceRef, ctx)
         break
       case 'rest':
-        await runRest(action, resourceRef, url, runtime, ctx)
+        await runRest(action, resourceRef, url, runtime, ctx, held)
         break
       default:
         break
     }
   } catch (error) {
     ctx.message.destroy()
+    // X5: whatever threw, the interaction failed and the notification below IS its outcome.
+    held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
     // A refused secret-bearing override is a definition problem, stated as such — nothing was sent.
     ctx.notification.error(error instanceof SecretExpressionError
-      ? { description: error.message, message: 'Not submitted — a secret field would have left the browser', placement: 'bottomLeft' }
+      ? { description: error.message, message: t('app.common.actions.secret-refused'), placement: 'bottomLeft' }
       : {
-        description: `Unhandled error: ${error instanceof Error ? error.message : String(error)}`,
-        message: 'Error while executing the action',
+        description: t('app.common.actions.unhandled', { reason: error instanceof Error ? error.message : String(error) }),
+        message: t('app.common.actions.error-title'),
         placement: 'bottomLeft',
       })
   } finally {
@@ -713,14 +736,28 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
   }
 }
 
+/** The token getter and SSE client of a transport without a session: there are none, and asking is a bug. */
+const noSession = (): never => {
+  throw new Error('No signed-in session: this page reads with the anonymous transport.')
+}
+
 export const useHandleAction = () => {
   const navigate = useNavigate()
+  // The transport owns the credential (transport/widgetTransport.ts). Signed in, its session's
+  // token getter is the same `getAccessToken` this hook used to import; anonymous, there is no
+  // session, writes are refused in dispatchAction, and the getter only throws.
+  const { session, writes } = useWidgetTransport()
+  const getAccessToken = session?.getAccessToken ?? noSession
+  const subscribeSse = session?.subscribeSse ?? noSession
   const queryClient = useQueryClient()
   const { message, modal, notification } = useApp()
   const { config } = useConfigContext()
-  const { reloadRoutes } = useRoutesContext()
+  // `routes` is the router's live table — the source of the TEMPLATED route an interaction span
+  // carries (X5). `reloadRoutes` is the existing consumer.
+  const { reloadRoutes, routes } = useRoutesContext()
   const [isActionLoading, setIsActionLoading] = useState<boolean>(false)
   const resolveJq = useResolveJqExpression()
+  const modalHost = useModalHost()
 
   // Teardowns for in-flight actions (e.g. open SSE streams) — run on unmount so a
   // pending action doesn't leak its connection past the component's lifetime.
@@ -742,10 +779,10 @@ export const useHandleAction = () => {
     // BlastRadiusConfirm — the scalar verb+gvr+cluster/ns+object-count+diff shape, or the
     // aggregated ordered-op list for a W0-4 set — as the modal body and title the intent;
     // otherwise keep the plain "Are you sure?" prompt (read-only opt-in). The props (incl.
-    // the raised zIndex that keeps this gate ABOVE the Autopilot preview Drawer) are built by
+    // the raised zIndex that keeps this gate ABOVE the Agentiko preview Drawer) are built by
     // the pure buildConfirmModalProps so the fix is unit-testable. The Confirm button goes
     // danger for anything irreversible (a DELETE, or a set containing one).
-    confirm: (radius?: BlastRadius | BlastRadiusSet) => new Promise<boolean>((resolve) => {
+    confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation) => new Promise<boolean>((resolve) => {
       // Re-entrancy guard for the ONE HITL gate. A single user gesture could dispatch the
       // action twice, stacking a second identical confirm that then lingered on screen after
       // the first write had already run (and could double-submit if confirmed). While a
@@ -763,13 +800,14 @@ export const useHandleAction = () => {
       // subsequent action into a silent no-op. confirmWithTimeout denies after the window,
       // destroys the dialog, and clears the flag through the same settle path as a click.
       void confirmWithTimeout(
-        (onOk, onCancel) => modal.confirm(buildConfirmModalProps(radius, onOk, onCancel)),
+        (onOk, onCancel) => modal.confirm(buildConfirmModalProps(radius, onOk, onCancel, confirmation)),
         CONFIRM_TIMEOUT_MS,
         () => { confirmOpenRef.current = false },
       ).then(resolve)
     }),
     eventsBaseUrl: config?.api.EVENTS_PUSH_API_BASE_URL ?? '',
     getAccessToken,
+    ...modalHost,
     // Scope post-action invalidation to widget queries (key ['widgets', ...]) instead of
     // ALL queries — a blank invalidate also refetched the SSE-maintained `events` cache
     // and everything else. Any widget may show the mutated resource, so refresh them all.
@@ -790,6 +828,9 @@ export const useHandleAction = () => {
     reloadRoutes,
     resolveJq,
     setLoading: setIsActionLoading,
+    subscribeSse,
+    supportsCallProvenance: () => snowplowReadsCallProvenance(config?.api.SNOWPLOW_API_BASE_URL ?? '', getAccessToken),
+    writes: writes && !!session,
   })
 
   const handleAction = async (
@@ -798,16 +839,26 @@ export const useHandleAction = () => {
     customPayload?: Record<string, unknown>,
     widget?: Widget,
     // W0-3 origin tag — omitted by every widget call site (default {actor:'human'});
-    // only the Autopilot bridge passes an agent origin.
+    // only the Agentiko bridge passes an agent origin.
     origin?: WriteOrigin,
     // X2 — the caller's `deniedRefIds` prop. Optional so a call site that has none behaves exactly
     // as before: an absent ref is still reported as a broken definition, which is correct when
     // nothing was filtered.
     deniedRefIds?: string[],
     // The submitting Form's secret fields (utils/secretFields.ts); only the Form passes them.
-    secretPaths?: readonly SecretPath[]
+    secretPaths?: readonly SecretPath[],
+    // X5 — the SLO interaction this dispatch is. Only the Form passes it ('form.submit'); the
+    // ROUTE is resolved here rather than by the caller, because the templated route comes from the
+    // router's table and a widget has no business matching URLs.
+    interaction?: 'form.submit',
+    // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
+    onRefused?: (causes: RefusalCause[]) => boolean
   ) => {
-    await dispatchAction(action, { customPayload, deniedRefIds, origin, resourcesRefs, secretPaths, widget }, buildCtx())
+    // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
+    // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
+    // series cap, and a missing key would split the span name into two series.
+    const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
+    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onRefused, origin, resourcesRefs, secretPaths, widget }, buildCtx())
   }
 
   /**
@@ -819,8 +870,14 @@ export const useHandleAction = () => {
    * sandbox relaxation (confirm-skip verified per-op against the named namespace,
    * silent toasts) — see SetDispatchOptions; every other caller omits it.
    */
-  const handleActionSet = async (ops: readonly WriteOp[], origin?: WriteOrigin, options?: SetDispatchOptions): Promise<WriteOpResult[] | null> =>
-    runRestSet(ops, buildCtx(), origin, options)
+  const handleActionSet = async (ops: readonly WriteOp[], origin?: WriteOrigin, options?: SetDispatchOptions): Promise<WriteOpResult[] | null> => {
+    // A write-set is writes; on a transport that makes none it is refused unsent, like a scalar `rest`.
+    if (!writes || !session) {
+      notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+      return null
+    }
+    return runRestSet(ops, buildCtx(), origin, options)
+  }
 
   return { handleAction, handleActionSet, isActionLoading }
 }

@@ -24,6 +24,10 @@ export interface Layout {
        */
       header?: string
       /**
+       * resourceRefId of the widget rendered in the header's context slot: beside the shell chrome in the header (a tenant label and project switcher, for example), and at the top of the navigation drawer below the `md` breakpoint, where the header has no room. Only the app shell has a context slot; it is not the antd Layout.Header (that is `header`). Listing the widget in resourcesRefs puts it in the declared tree and has it read with the Layout's other children
+       */
+      headerContext?: string
+      /**
        * resourceRefId of the widget rendered in antd Layout.Content
        */
       content?: string
@@ -44,6 +48,14 @@ export interface Layout {
          */
         resourceRefId?: string
         /**
+         * resourceRefId of the widget rendered at the top of the Sider, above its content (a brand logo, for example). It shows while the Sider is expanded, and while it is collapsed too unless `collapsedHeader` is set
+         */
+        header?: string
+        /**
+         * resourceRefId of the widget rendered at the top of the Sider in place of `header` while the Sider is collapsed to its icon rail (a compact logo, for example). Unset, `header` shows in both states
+         */
+        collapsedHeader?: string
+        /**
          * antd Sider `width` in px
          */
         width?: number
@@ -56,7 +68,7 @@ export interface Layout {
          */
         collapsedWidth?: number
         /**
-         * antd Sider responsive `breakpoint`; auto-collapses below it
+         * antd Sider responsive `breakpoint`; auto-collapses below it, to `collapsedWidth`. When unset the Sider collapses below `lg`. Below `md` a Layout with a header shows the Sider's content in a drawer opened from a header button instead
          */
         breakpoint?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl'
         /**

@@ -18,6 +18,17 @@
   white-space: nowrap;
 }
 
+/* A sentence in a table that sizes its columns to their content (`scroll.x: max-content`) wraps
+   inside its cell instead of widening the table (TBL-1). An inline-block's max-content width is
+   capped by its max-width, so the column asks for at most 60ch (SENTENCE_CHARS in
+   tableColumnWidths.ts) and the text wraps there; a shorter sentence keeps its one line. */
+.sentence {
+  display: inline-block;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 /* `bar` cell — the reconciliation-rail gauge (Progress fill in the state colour + an
    amber "desired/target" target-tick at the 100% edge). Ports the List railBar marker. */
 .railBar {
@@ -107,4 +118,192 @@
 .exportBar {
   display: flex;
   justify-content: flex-end;
+}
+
+/* A `tag` cell carrying an explicit `tooltip` (TableCellTooltip): the focusable wrapper is bounded
+   by the cell, so the Tag inside keeps its own 100% cap and ellipsis, and it takes the Tag's
+   inline-block box so the focus ring outlines the pill rather than one line of text. */
+.tooltipTag {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* Column resize handle (TableResizableHeaderCell, #556): a grab strip along the header cell's right
+   edge, over antd's own column split line. It sits INSIDE the th, not straddling its border: an
+   ellipsis column's th clips its overflow, so a handle hanging past the edge would be cut in half.
+   The strip is invisible at rest, so a table nobody resizes looks as it did; on hover, while
+   dragged and when focused it draws a line where the new edge will be. */
+.resizeHandle {
+  cursor: col-resize;
+  inset-block: 0;
+  inset-inline-end: 0;
+  position: absolute;
+
+  /* A pointer drag must not scroll the page on touch screens. */
+  touch-action: none;
+  width: 8px;
+  z-index: 1;
+}
+
+.resizeHandle::after {
+  background: var(--primary-color);
+  content: '';
+  inset-block: 25%;
+  inset-inline-end: 0;
+  opacity: 0;
+  position: absolute;
+  transition: opacity var(--motion-fast) ease-in-out;
+  width: 2px;
+}
+
+.resizeHandle:hover::after,
+.resizeHandle:active::after,
+.resizeHandle:focus-visible::after {
+  opacity: 1;
+}
+
+/* The portal's focus ring (index.css `*:focus-visible`), drawn inward: outside the strip it would be
+   clipped by the th, and the next column's header would cover its right side. */
+.resizeHandle:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The `rowActions` column header (#700): named for assistive tech, invisible on screen, as the
+   controls below it name themselves. */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* The `rowActions` cell (#700): outside the row's interaction, so it drops the row's pointer cursor;
+   the controls inside it keep their own. */
+.actionsCell {
+  cursor: default;
+}
+
+/* A control sitting on the text baseline adds the descender gap beneath it, and the row grew 1.8px
+   past a row of text (measured: 39.5 against 37.7px) — past a virtual table's row estimate too.
+   Top-aligned, the control (controlHeightSM) stays inside the cell's line. */
+.actionsCell > :global(.ant-btn),
+.actionsCell > :global(.ant-space) {
+  vertical-align: top;
+}
+
+/* The same for the buttons inside the Space: each item is a block holding an inline-block button,
+   so it drew a line box of its own, taller than the button (the row measured 39.5 against 37.7px
+   with top alignment alone). As a flex container the item is exactly its button's height. */
+.actionsCell :global(.ant-space-item) {
+  display: flex;
+}
+
+/* `span` cell — a waterfall bar (the trace page's spans, approved charts mockup 2026-11-25): a track with
+   quarter rules, the bar placed inline from the cell's offset and width, and the duration after it in a
+   fixed-width slot so every row's track starts and ends in the same place. */
+.span {
+  --span-value-width: calc(4.5 * var(--krateo-text-caption));
+
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-xsm);
+  min-width: 0;
+}
+
+.spanTrack {
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line-color) calc(25% - 1px) 25%);
+  flex: 1 1 auto;
+  height: 18px;
+  min-width: 60px;
+  position: relative;
+}
+
+.spanBar {
+  border-radius: 2px;
+  height: 10px;
+  min-width: 2px;
+  position: absolute;
+  top: 4px;
+}
+
+.spanValue {
+  flex: none;
+  font-size: var(--krateo-text-caption);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: var(--span-value-width);
+}
+
+/* A waterfall column's ruler (`rulerStart`/`rulerEnd` on the column): one label at each end of the bars'
+   track, which stops short of the duration slot after it (.spanValue and the gap before it). The header's
+   face, but as written, not upper-cased. */
+.ruler {
+  color: var(--gray-color);
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  font-weight: var(--font-weight-medium);
+  gap: var(--spacing-xsm);
+  justify-content: space-between;
+  letter-spacing: 0;
+  margin-inline-end: calc(4.5 * var(--krateo-text-caption) + var(--spacing-xsm));
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* A string cell with `secondaryText`: the value, and under it a muted, smaller line. Each line wraps, or
+   ellipsizes in a truncating table, as the cell's text does (it inherits the cell's white-space). */
+.twoLines {
+  display: grid;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.lineMain,
+.lineSecondary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lineSecondary {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+}
+
+/* `meter` cell — a quantity against its limit: the written reading above a plain thin progress bar. NOT the
+   `.railBar` gauge: no hatched remainder, no target tick, no glow. The track is the quiet line colour, the fill the
+   cell's colour (set inline, the neutral gray unless the author flags an exception). */
+.meter {
+  display: grid;
+  gap: var(--spacing-xxs);
+  min-width: 120px;
+}
+
+.meterLabel {
+  font-variant-numeric: tabular-nums;
+}
+
+.meter :global(.ant-progress) {
+  line-height: 1;
+  margin: 0;
+}
+
+.meter :global(.ant-progress-rail),
+.meter :global(.ant-progress-inner) {
+  background-color: var(--line-color);
+}
+
+/* A SELECTED row (`rowSelectedKey`): the selected background on every cell, over antd's own row and hover fills.
+   Chained to out-rank antd's `.ant-table-tbody > tr.ant-table-row:hover > td` (the module class sits on the same
+   node as antd's row class). Only a marked row carries the class, so no other table changes. */
+.selectedRow:global(.ant-table-row) > :global(.ant-table-cell),
+.selectedRow:global(.ant-table-row):hover > :global(.ant-table-cell) {
+  background: var(--krateo-color-background-selected);
 }

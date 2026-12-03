@@ -1,5 +1,5 @@
 import type { Table as WidgetType } from './Table.type'
-import { isBlank, NUMERIC_RE } from './tableSorting'
+import { EMPTY_CELL, isBlank, NUMERIC_RE } from './tableSorting'
 
 type WidgetData = WidgetType['spec']['widgetData']
 type Column = WidgetData['columns'][number]
@@ -123,7 +123,7 @@ export const headerWidth = (column: Column, tokens: ColumnTokens): number => (
 const longestValue = (rows: Row[], valueKey: string, accept: (cell: Cell) => boolean): number => rows.reduce((longest, row) => {
   const cell = cellOf(row, valueKey)
   if (!cell || !accept(cell)) { return longest }
-  return Math.max(longest, (cell.kind === 'tag' ? cell.stringValue ?? '-' : cellText(cell) ?? '-').length)
+  return Math.max(longest, (cell.kind === 'tag' ? cell.stringValue ?? EMPTY_CELL : cellText(cell) ?? EMPTY_CELL).length)
 }, 0)
 
 /**
@@ -149,12 +149,35 @@ export const numericColumnWidth = (column: Column, rows: Row[], tokens: ColumnTo
   return Math.max(fit, headerWidth(column, tokens), pxWidth(column) ?? 0, column.minWidth ?? 0)
 }
 
+/**
+ * The measure a sentence wraps at inside a cell, in characters: Table.module.css `.sentence` caps the
+ * cell's text at this many `ch`. Text longer than this with a space in it is a sentence; a name, a
+ * path or an id (no space) keeps its one line.
+ */
+export const SENTENCE_CHARS = 60
+
+/** Whether a cell's text is a sentence that wraps at SENTENCE_CHARS rather than widening its column. */
+export const isSentence = (text: string): boolean => text.length > SENTENCE_CHARS && /\s/.test(text.trim())
+
+/**
+ * How far below their header floors a fitContent table's text columns are squeezed rather than the
+ * table scroll sideways: 24px, or a tenth of the floors when that is more. A fitContent table whose
+ * floors overran its container by a few px drew a full-width scrollbar under the table for those few
+ * px (UX audit TBL-1: /agents' token tables, 470px of room for 478px of floors). Within this slack
+ * the text columns share the room as a virtual table's do, their headers ellipsized with the full
+ * title on hover; past it the table really does not fit, and scrolls.
+ */
+export const squeezeSlack = (floorSum: number): number => Math.max(24, Math.round(floorSum / 10))
+
 export type ColumnLayout = {
   /** Whether each column is numeric (right-aligned). */
   numeric: boolean[]
-  /** Fixed width per column index, undefined where antd sizes it. */
+  /** Fixed width per column index, undefined where antd sizes it. A virtual table sizes every column. */
   widths: (number | undefined)[]
-  /** The table's horizontal scroll floor (fitContent only), undefined when nothing is sized. */
+  /**
+   * The table's numeric scroll.x, undefined when nothing is sized. A fitContent table's is its floor
+   * (every column at its least); a virtual table's is exactly the sum of `widths`.
+   */
   scrollX?: number
 }
 
@@ -169,10 +192,19 @@ export type ColumnLayout = {
  *   two-line width, and the rest is split in proportion to how much more its content asks for.
  * - A virtual table cannot scroll sideways in view (its scrollbar is hidden at rest, at the foot of
  *   the viewport), so when the text columns' headers do not fit it squeezes them proportionally and
- *   their headers ellipsize, full title on hover. A fitContent table keeps them and scrolls.
+ *   their headers ellipsize, full title on hover. A fitContent table does the same within
+ *   `squeezeSlack` of fitting, and past it keeps their floors and scrolls.
  *
- * Before the container is measured the text columns are left to antd (an equal share). A table with
- * no tag or numeric column is left exactly as it was.
+ * A VIRTUAL table gets a width for EVERY column, and a scroll.x that is their sum. antd draws it as
+ * two pieces lined up only by those widths: a fixed-layout header table, and a virtual list whose
+ * cells are positioned from each column's width. A column antd sizes itself, or a scroll.x that is
+ * not the sum (antd reads a non-numeric one as 1), lets the two disagree, and the body drifts under
+ * the header. So a virtual table's text columns are sized even with no tag or numeric column beside
+ * them, and sit at their floors until the container is measured; a column whose author width is a
+ * CSS length, which a sum cannot hold, shares the room as a text column.
+ *
+ * Before the container is measured a fitContent table's text columns are left to antd (an equal
+ * share). A fitContent table with no tag or numeric column is left exactly as it was.
  */
 export const columnLayout = (
   columns: Column[],
@@ -182,24 +214,41 @@ export const columnLayout = (
 ): ColumnLayout => {
   const numeric = columns.map((column) => isNumericColumn(rows, column.valueKey))
   const sized = columns.map((column, index) => tagColumnWidth(column, rows, tokens) ?? (numeric[index] ? numericColumnWidth(column, rows, tokens) : undefined))
-  if (sized.every((width) => width === undefined)) { return { numeric, widths: sized } }
+  if (!virtual && sized.every((width) => width === undefined)) { return { numeric, widths: sized } }
 
   // The author's px width counts as fixed; every other unsized column is a text column.
   const fixed = sized.map((width, index) => width ?? pxWidth(columns[index]))
-  const text = columns.map((_, index) => index).filter((index) => fixed[index] === undefined && typeof columns[index].width !== 'string')
+  const text = columns.map((_, index) => index).filter((index) => fixed[index] === undefined && (virtual || typeof columns[index].width !== 'string'))
   const floors = new Map(text.map((index) => [index, Math.max(headerWidth(columns[index], tokens), columns[index].minWidth ?? 0)]))
   const floorSum = [...floors.values()].reduce((sum, floor) => sum + floor, 0)
   const fixedSum = fixed.reduce<number>((sum, width) => sum + (width ?? 0), 0)
-  const scrollX = virtual ? undefined : fixedSum + floorSum
+  const scrollX = fixedSum + floorSum
+  // Every column of a virtual table has a width (the author's px width where nothing else sized it),
+  // and its scroll.x is exactly their sum.
+  const virtualLayout = (widths: (number | undefined)[]): ColumnLayout => {
+    const every = fixed.map((width, index) => width ?? widths[index] ?? floors.get(index) ?? 0)
+    return { numeric, scrollX: every.reduce((sum, width) => sum + width, 0), widths: every }
+  }
 
   const room = containerWidth - fixedSum
-  if (containerWidth <= 0 || !text.length || (room < floorSum && !virtual)) { return { numeric, scrollX, widths: sized } }
+  const scrolls = room < floorSum && floorSum - room > squeezeSlack(floorSum)
+  if (containerWidth <= 0 || !text.length || (scrolls && !virtual)) {
+    // A virtual table not measured yet, or with nothing to share, takes each text column at its floor.
+    return virtual ? virtualLayout([]) : { numeric, scrollX, widths: sized }
+  }
 
   const widths = [...sized]
   if (room < floorSum) {
-    // Squeezed: every text column keeps the same share of its floor. Never below a column's padding.
-    text.forEach((index) => { widths[index] = Math.max(tokens.cellPadding, Math.floor((floors.get(index) ?? 0) * room / floorSum)) })
-    return { numeric, scrollX, widths }
+    // Squeezed (a virtual table, or a fitContent one within squeezeSlack of fitting): every text
+    // column keeps the same share of its floor, and the last one the rounding, so together they fill
+    // the room exactly. Never below a column's padding.
+    let left = room
+    text.forEach((index, position) => {
+      const share = position === text.length - 1 ? left : Math.floor((floors.get(index) ?? 0) * room / floorSum)
+      widths[index] = Math.max(tokens.cellPadding, share)
+      left -= share
+    })
+    return virtual ? virtualLayout(widths) : { numeric, scrollX: fixedSum + room, widths }
   }
   const wants = new Map(text.map((index) => {
     const content = Math.ceil(longestValue(rows, columns[index].valueKey, () => true) * tokens.cellFontSize * TEXT_GLYPH_EM + tokens.cellPadding)
@@ -214,5 +263,46 @@ export const columnLayout = (
     widths[index] = width
     left -= width
   })
-  return { numeric, scrollX, widths }
+  return virtual ? virtualLayout(widths) : { numeric, scrollX, widths }
+}
+
+/**
+ * Advance width of one Button-label glyph, in em of the button's font size. Labels render in Inter
+ * (about 0.55em on average); 0.6 errs wide, because a cut verb is worse than a roomy cell.
+ */
+export const BUTTON_GLYPH_EM = 0.6
+
+/** The antd Button and Space tokens the `rowActions` column is sized from. */
+export type RowActionsTokens = {
+  /** antd Table cell inline padding, both sides, for the table's size (border included). */
+  cellPadding: number
+  /** antd Button font size (`fontSize`). */
+  buttonFontSize: number
+  /** A small antd Button's inline padding plus its border, both sides. */
+  buttonChrome: number
+  /** A Button's icon (`fontSize`) plus the gap before its label (`marginXS`). */
+  iconWidth: number
+  /** antd Space `small` gap (`paddingXS`). */
+  spaceGap: number
+  /** The kebab: a small icon-only antd Button is square, `controlHeightSM` wide. */
+  kebabWidth: number
+}
+
+/**
+ * The width (px) the `rowActions` column needs (#700): the kebab, or every button in a row with the
+ * Space gaps between them. Only a TRUNCATING table takes it (Table.tsx): its layout is fixed, the
+ * text columns share exactly the container less every sized column, and an unsized actions column
+ * would get what is left of that, which is nothing. A max-content table sizes the column to its
+ * buttons already.
+ */
+export const rowActionsColumnWidth = (
+  rowActions: readonly { label: string; icon?: string }[],
+  display: 'menu' | 'buttons' | undefined,
+  tokens: RowActionsTokens,
+): number => {
+  if (display !== 'buttons') { return tokens.kebabWidth + tokens.cellPadding }
+  const buttons = rowActions.reduce((sum, rowAction) => (
+    sum + Math.ceil(rowAction.label.length * tokens.buttonFontSize * BUTTON_GLYPH_EM) + tokens.buttonChrome + (rowAction.icon ? tokens.iconWidth : 0)
+  ), 0)
+  return buttons + (rowActions.length - 1) * tokens.spaceGap + tokens.cellPadding
 }

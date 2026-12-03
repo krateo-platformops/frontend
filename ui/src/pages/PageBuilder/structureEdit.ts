@@ -26,7 +26,8 @@
  */
 import { dump, load } from 'js-yaml'
 
-import { pageDraftSlug } from '../../components/Autopilot/pageDraft'
+import { pageDraftSlug } from '../../components/Agentiko/pageDraft'
+import { t } from '../../i18n'
 
 export interface PlaceChild {
   /** metadata.name of the widget being placed — also used as the reference id. */
@@ -79,10 +80,10 @@ const parse = (yaml: string): { doc: Doc } | { error: string } => {
   try {
     loaded = load(yaml)
   } catch (error) {
-    return { error: `could not parse the parent: ${(error as Error).message}` }
+    return { error: t('app.page.logic.edit.parse', { reason: (error as Error).message }) }
   }
   if (typeof loaded !== 'object' || loaded === null || Array.isArray(loaded)) {
-    return { error: 'the parent is not a YAML object' }
+    return { error: t('app.page.logic.edit.not-object') }
   }
   return { doc: loaded }
 }
@@ -172,10 +173,10 @@ export interface ChildAt {
 const at = (items: { resourceRefId?: string }[], child: ChildAt): string | null => {
   const item = items[child.index]
   if (!item) {
-    return `"${child.refId}" is no longer placed on this container`
+    return t('app.page.logic.edit.no-longer', { ref: child.refId })
   }
   if (item.resourceRefId !== child.refId) {
-    return `this container changed under the tree — reopen it and try again`
+    return t('app.page.logic.edit.stale')
   }
   return null
 }
@@ -204,7 +205,7 @@ export const removeChild = (parentYaml: string, child: ChildAt): StructureResult
   return { content: dump(parsed.doc, DUMP), ok: true }
 }
 
-/** The container kinds the composer can insert, with the CRD plural each publishes under. */
+/** The container kinds the builder can insert, with the CRD plural each publishes under. */
 export const LAYOUT_KINDS = {
   Card: 'cards',
   Col: 'cols',
@@ -222,9 +223,9 @@ export type LayoutKind = keyof typeof LAYOUT_KINDS
  * semantics, and the reason the field is required). `canAccept` then honours any non-empty list as
  * a statement of intent. Put together, those two correct rules produced a wrong one: the first
  * thing dropped into a fresh container permanently narrowed it to that kind, and the declaration
- * being honoured had been written by the composer a moment earlier rather than by any author.
+ * being honoured had been written by the builder a moment earlier rather than by any author.
  *
- * The list cannot say where it came from, so the container does. A container the composer created
+ * The list cannot say where it came from, so the container does. A container the builder created
  * carries this annotation and its list is read as a DESCRIPTION of what it currently holds; one
  * without it — hand-written, chart-supplied, or agent-proposed — is read as a DECLARATION and
  * honoured exactly as before. Editing the file in the Files tab is how an author converts the one
@@ -250,7 +251,7 @@ export const DERIVED_ALLOWED_ANNOTATION = 'krateo.io/allowed-resources'
  * guessed up front.
  */
 /**
- * The YAML for a widget the composer is CREATING — any kind, not just the five layout ones.
+ * The YAML for a widget the builder is CREATING — any kind, not just the five layout ones.
  *
  * `newContainerYaml` writes one shape that happens to satisfy Flex, Row, Col, Card and Tabs. It
  * cannot serve the rest: thirty-seven of the forty-four kinds have REQUIRED widgetData fields, and
@@ -296,7 +297,7 @@ export const newContainerYaml = (kind: LayoutKind, name: string, namespace: stri
 /**
  * The held key a new container is added under — `templates/<lowercase kind>.<name>.yaml`.
  *
- * Delegates to `pageDraftSlug` rather than building the string, so a container the composer
+ * Delegates to `pageDraftSlug` rather than building the string, so a container the builder
  * inserts and a widget CR the agent proposed land under the same key for the same object. They
  * were computed in two places once, and the double-prefix bug this comment used to describe came
  * from exactly that: two vocabularies for one thing.
@@ -323,7 +324,7 @@ export const moveChild = (parentYaml: string, child: ChildAt, direction: 'up' | 
   if (target < 0 || target >= items.length) {
     // Already at the end it is being moved toward. Refused rather than silently doing nothing, so
     // the caller can leave the control disabled instead of offering a no-op.
-    return { error: `"${child.refId}" is already ${direction === 'up' ? 'first' : 'last'}`, ok: false }
+    return { error: t('app.page.logic.edit.at-end', { end: direction === 'up' ? 'first' : 'last', ref: child.refId }), ok: false }
   }
   const [moved] = items.splice(index, 1)
   items.splice(target, 0, moved)
@@ -368,7 +369,7 @@ export const wrapChild = (
   if (!entry?.name || !entry.resource) {
     // Without the resolved name and plural there is nothing to place in the container, and
     // inventing either would produce a container referencing a widget that does not resolve.
-    return { error: `"${child.refId}" has no resourcesRefs entry to move`, ok: false }
+    return { error: t('app.page.logic.edit.no-entry', { ref: child.refId }), ok: false }
   }
 
   // The container, holding the child. Built through placeChild so the three places a child lives

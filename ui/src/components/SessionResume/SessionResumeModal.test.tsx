@@ -49,7 +49,7 @@ const FRESH_LOGIN = {
   accessToken: 'fresh-token',
   data: null,
   groups: ['admins'],
-  user: { avatarURL: '', displayName: 'Diego', username: 'diego' },
+  user: { avatarURL: '', displayName: 'Jordan', username: 'jordan' },
 }
 
 /** fetch stub routed by URL: /strategies discovery + any strategy's login GET. */
@@ -64,7 +64,16 @@ const installFetchMock = (opts: { loginStatus?: number; strategies?: unknown[] }
     if (url.endsWith('/strategies')) {
       return Promise.resolve(new Response(JSON.stringify(strategies), { status: 200 }))
     }
-    // Any other URL is a strategy login GET (basic or ldap).
+    // Any other URL is a strategy login GET (basic or ldap). An LDAP one without `?name=` gets what
+    // authn really answers — 400 MissingConfigName (ldap/login.go:97-99) — so a stub that said 200 to
+    // anything can no longer hide a nameless LDAP request, as it did.
+    const parsed = new URL(url)
+    if (parsed.pathname.endsWith('/ldap/login') && !parsed.searchParams.get('name')) {
+      return Promise.resolve(new Response(
+        JSON.stringify({ code: 400, details: { causes: [{ reason: 'MissingConfigName' }] }, kind: 'Status' }),
+        { status: 400, statusText: 'Bad Request' },
+      ))
+    }
     return loginStatus === 200
       ? Promise.resolve(new Response(JSON.stringify(FRESH_LOGIN), { status: 200 }))
       : Promise.resolve(new Response('nope', { status: loginStatus, statusText: 'Unauthorized' }))
@@ -98,7 +107,7 @@ const raiseAndOpen = async (): Promise<{ outcome: Promise<'logout' | 'resumed'> 
   return { outcome }
 }
 
-const submitCredentials = (username: string, password: string, buttonName = 'Sign In') => {
+const submitCredentials = (username: string, password: string, buttonName = 'Sign in') => {
   // The session-expired surface is a full-viewport role=dialog overlay (not an .ant-modal card),
   // so query the inputs by the dialog role rather than the antd modal class.
   const [usernameInput, passwordInput] = Array.from(document.querySelectorAll<HTMLInputElement>('[role="dialog"] input'))
@@ -160,9 +169,9 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     expect(await screen.findByText('Session expired')).toBeTruthy()
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Sign In' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
     })
-    submitCredentials('diego', 'secret')
+    submitCredentials('jordan', 'secret')
 
     await waitFor(() => { expect(isSessionResumePending()).toBe(false) })
 
@@ -184,12 +193,15 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
 
     const { outcome } = await raiseAndOpen()
     // LDAP renders a credential form with its own button label.
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'LDAP Sign In' })).toBeTruthy() })
-    submitCredentials('diego', 'secret', 'LDAP Sign In')
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'LDAP sign in' })).toBeTruthy() })
+    submitCredentials('jordan', 'secret', 'LDAP sign in')
 
+    // The in-place resume hit the LDAP strategy's path, not a hard-coded /basic/login — and named
+    // the LDAPConfig, which /ldap/login requires. (This used to assert the bare path, pinning the bug.)
+    // Asserted BEFORE the outcome: a nameless request is refused, the outcome then never settles, and
+    // the failure should name the URL rather than time out.
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledWith('http://authn.test/ldap/login?name=ldap', expect.anything()) })
     await expect(outcome).resolves.toBe('resumed')
-    // The in-place resume hit the LDAP strategy's path, not a hard-coded /basic/login.
-    expect(fetchMock).toHaveBeenCalledWith('http://authn.test/ldap/login', expect.anything())
     expect(forceLogout).not.toHaveBeenCalled()
   })
 
@@ -199,19 +211,19 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
 
     await raiseAndOpen()
     // basic → username/password form…
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign In' })).toBeTruthy() })
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
     // …and the social/OIDC strategy → its branded redirect button (the bug: it used to be hidden).
     expect(screen.getByRole('button', { name: /Sign in with GitHub/ })).toBeTruthy()
   })
 
-  it('shows a single "or continue with" divider between stacked credential forms and social', async () => {
+  it('shows a single "or" divider between stacked credential forms and social', async () => {
     installFetchMock({ strategies: [BASIC_STRATEGY, LDAP_STRATEGY, GITHUB_OIDC] })
     renderModal()
 
     await raiseAndOpen()
     await waitFor(() => { expect(screen.getByRole('button', { name: /Sign in with GitHub/ })).toBeTruthy() })
     // Exactly one divider — between the ldap form and the github button, NOT between basic and ldap.
-    expect(screen.getAllByText('or continue with')).toHaveLength(1)
+    expect(screen.getAllByText('or', { exact: true })).toHaveLength(1)
   })
 
   it('wrong credentials keep the modal open with an inline error (still pending)', async () => {
@@ -219,8 +231,8 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     renderModal()
 
     await raiseAndOpen()
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign In' })).toBeTruthy() })
-    submitCredentials('diego', 'wrong')
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
+    submitCredentials('jordan', 'wrong')
 
     expect(await screen.findByText('Wrong username or password, try again.')).toBeTruthy()
     expect(isSessionResumePending()).toBe(true)

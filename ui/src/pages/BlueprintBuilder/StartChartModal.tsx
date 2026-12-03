@@ -17,7 +17,7 @@
  * THE ANSWER IS THE PROVIDER'S. Start emits the files on the chart-start bus and the provider holds
  * them — or refuses, and says why. A refusal (a draft is already open, the tree is over the cap)
  * stays in this modal, where the person can act on it; anything else means the chart is held, and
- * the composer takes over.
+ * the builder takes over.
  *
  * A REFUSAL IS HEARD, NOT ONLY SEEN. Each field names the text under it as its description and says
  * when it is invalid, and a refused Start moves focus to the first refused field — so a screen reader
@@ -30,8 +30,9 @@
 import { Alert, Form, Input, Modal, type InputRef } from 'antd'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import type { DraftRenderResultDetail } from '../../components/Autopilot/previewDraftRender'
+import type { DraftRenderResultDetail } from '../../components/Agentiko/previewDraftRender'
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useTranslation } from '../../i18n'
 
 import styles from './BlueprintBuilder.module.css'
 import { claimApiVersion, compositionKind, ociChartLocation, startChart, startChartWarnings, validateStartChart, type StartChartInput } from './startChart'
@@ -49,6 +50,7 @@ export const StartChartModal = ({ onCancel, onStart, open, owner, pending, refus
   /** The provider's refusal of the last start, if it refused. */
   refusal: DraftRenderResultDetail | null
 }) => {
+  const { t } = useTranslation()
   const [input, setInput] = useState<StartChartInput>({ description: '', name: '', version: DEFAULT_VERSION })
   // Problems show for a field once it holds something, or everywhere once Start was pressed — not
   // on an empty form that nobody has typed into yet.
@@ -105,16 +107,16 @@ export const StartChartModal = ({ onCancel, onStart, open, owner, pending, refus
 
   return (
     <Modal cancelButtonProps={dismissButtonProps}
-      cancelText='Cancel'
+      cancelText={t('app.common.action.cancel')}
       confirmLoading={pending}
-      okText='Start'
+      okText={t('app.blueprint.start.ok')}
       onCancel={onCancel}
       onOk={submit}
       open={open}
       title={(
         <div className={styles.modalHeading}>
-          <span className={styles.eyebrow}>Start a chart</span>
-          <span className={styles.modalTitle}>Name the chart; the Kind follows</span>
+          <span className={styles.eyebrow}>{t('app.blueprint.empty.start')}</span>
+          <span className={styles.modalTitle}>{t('app.blueprint.start.title')}</span>
         </div>
       )}
       width={560}
@@ -123,11 +125,11 @@ export const StartChartModal = ({ onCancel, onStart, open, owner, pending, refus
         <Form.Item
           help={(
             <span id={ids.nameHelp}>
-              {nameProblem ?? nameWarning ?? `Lower-case, dashes. It becomes the repository name${owner ? ` under ${owner}` : ''} and the OCI chart name.`}
+              {nameProblem ?? nameWarning ?? t('app.blueprint.start.name-help', { hasOwner: owner ? 'yes' : 'no', owner: owner ?? '' })}
             </span>
           )}
           htmlFor={ids.name}
-          label='Chart name'
+          label={t('app.blueprint.start.chart-name')}
           required
           validateStatus={nameStatus}
         >
@@ -139,7 +141,7 @@ export const StartChartModal = ({ onCancel, onStart, open, owner, pending, refus
             id={ids.name}
             onChange={set('name')}
             onPressEnter={submit}
-            placeholder='builder-publish'
+            placeholder={t('app.blueprint.start.name-placeholder')}
             ref={fields.name}
             value={input.name}
           />
@@ -148,7 +150,7 @@ export const StartChartModal = ({ onCancel, onStart, open, owner, pending, refus
           <Form.Item
             help={versionProblem ? <span id={ids.versionHelp}>{versionProblem}</span> : undefined}
             htmlFor={ids.version}
-            label='Version'
+            label={t('app.blueprint.start.version')}
             required
             validateStatus={versionProblem ? 'error' : undefined}
           >
@@ -164,24 +166,24 @@ export const StartChartModal = ({ onCancel, onStart, open, owner, pending, refus
               value={input.version}
             />
           </Form.Item>
-          <Form.Item htmlFor={ids.description} label='Description'>
-            <Input id={ids.description} onChange={set('description')} onPressEnter={submit} placeholder='What a consumer gets when they install it' value={input.description} />
+          <Form.Item htmlFor={ids.description} label={t('app.blueprint.start.description')}>
+            <Input id={ids.description} onChange={set('description')} onPressEnter={submit} placeholder={t('app.blueprint.start.description-placeholder')} value={input.description} />
           </Form.Item>
         </div>
       </Form>
       <div className={styles.derivedList}>
-        <span className={styles.eyebrow}>Derived — read before you commit to the name</span>
+        <span className={styles.eyebrow}>{t('app.blueprint.start.derived')}</span>
         <div className={styles.derived}>
-          <span className={styles.derivedLabel}>Generated Kind</span>
+          <span className={styles.derivedLabel}>{t('app.blueprint.start.generated-kind')}</span>
           <span className={styles.derivedValue} data-testid='derived-kind'>{name ? compositionKind(name) : '—'}</span>
         </div>
         <div className={styles.derived}>
-          <span className={styles.derivedLabel}>apiVersion of every claim</span>
+          <span className={styles.derivedLabel}>{t('app.blueprint.start.claim-api-version')}</span>
           <span className={styles.derivedValue} data-testid='derived-api-version'>{input.version.trim() ? claimApiVersion(input.version) : '—'}</span>
         </div>
         {owner ? (
           <div className={styles.derived}>
-            <span className={styles.derivedLabel}>Registered as</span>
+            <span className={styles.derivedLabel}>{t('app.blueprint.start.registered-as')}</span>
             <span className={styles.derivedValue} data-testid='derived-oci'>{location ?? '—'}</span>
           </div>
         ) : null}
@@ -190,12 +192,12 @@ export const StartChartModal = ({ onCancel, onStart, open, owner, pending, refus
         <Alert
           description={refusal.problems?.length ? <ul>{refusal.problems.map((line) => <li key={line}>{line}</li>)}</ul> : undefined}
           showIcon
-          title={refusal.message ?? 'The chart was not started.'}
+          title={refusal.message ?? t('app.blueprint.start.not-started')}
           type='error'
         />
       ) : (
         <p className={styles.infoNote}>
-          The draft is held in this browser until you publish. Nothing reaches the cluster before the change request.
+          {t('app.blueprint.start.held-note')}
         </p>
       )}
     </Modal>

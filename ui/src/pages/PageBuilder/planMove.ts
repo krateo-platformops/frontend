@@ -28,6 +28,8 @@
  * The target file needs no pin either: a target that gained a child under the drag is simply
  * appended to, which is the correct outcome rather than a conflict.
  */
+import { t } from '../../i18n'
+
 import { legalTargets } from './dropTargets'
 import type { TreeNode } from './objectTree'
 import { reparentChild } from './structureTx'
@@ -63,26 +65,26 @@ export const planMove = (
 ): MovePlan => {
   const from = placement(moving)
   if (!from) {
-    return { ok: false, reason: `"${moving.name}" is a page root — it is not placed on anything, so there is nothing to move` }
+    return { ok: false, reason: t('app.page.logic.plan.page-root', { name: moving.name }) }
   }
   // The plural is what the target's enum is checked against, and what the new parent must write
   // down. Read from the parent's own resourcesRefs entry; never guessed from the kind.
   if (!moving.resource) {
-    return { ok: false, reason: `"${moving.name}" has no resource declared on its reference — the draft cannot say what kind of thing it is` }
+    return { ok: false, reason: t('app.page.logic.plan.no-resource', { name: moving.name }) }
   }
   // Required by the widget CRDs and undefaulted by snowplow: a placement without it renders nothing.
   if (!moving.namespace) {
-    return { ok: false, reason: `"${moving.name}" has no namespace declared on its reference — re-placing it would render an empty slot` }
+    return { ok: false, reason: t('app.page.logic.plan.no-ref-namespace', { name: moving.name }) }
   }
   if (!target.path) {
-    return { ok: false, reason: `"${target.name}" is not carried in this draft, so it has no file to place a child in` }
+    return { ok: false, reason: t('app.page.logic.plan.not-carried', { name: target.name }) }
   }
 
   // One authority for legality, shared with the tree and with whatever highlights drop zones.
   if (!legalTargets(roots, { node: moving, plural: moving.resource }).includes(target)) {
     return target === moving
-      ? { ok: false, reason: `"${moving.name}" cannot be dropped into itself` }
-      : { ok: false, reason: `"${target.name}" cannot hold a ${moving.resource}` }
+      ? { ok: false, reason: t('app.page.logic.plan.into-itself', { name: moving.name }) }
+      : { ok: false, reason: t('app.page.logic.plan.cannot-hold', { name: target.name, resource: moving.resource }) }
   }
 
   const result = reparentChild(files, {

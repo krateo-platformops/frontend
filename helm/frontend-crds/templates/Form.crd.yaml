@@ -1,8 +1,6 @@
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
-  annotations:
-    controller-gen.kubebuilder.io/version: v0.18.0
   name: forms.widgets.templates.krateo.io
 spec:
   group: widgets.templates.krateo.io
@@ -25,23 +23,15 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
               type: string
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
               type: string
             metadata:
               type: object
             spec:
+              description: 'The widget''s contract: its own data, an optional binding to a RESTAction, the resources it references, and any templated overrides.'
               properties:
                 apiRef:
                   properties:
@@ -76,16 +66,12 @@ spec:
                               continue:
                                 type: boolean
                               offset:
-                                format: int32
                                 type: integer
                               page:
-                                format: int32
                                 type: integer
                               perPage:
-                                format: int32
                                 type: integer
                             required:
-                              - page
                               - perPage
                             type: object
                           verb:
@@ -105,16 +91,12 @@ spec:
                         continue:
                           type: boolean
                         offset:
-                          format: int32
                           type: integer
                         page:
-                          format: int32
                           type: integer
                         perPage:
-                          format: int32
                           type: integer
                       required:
-                        - page
                         - perPage
                       type: object
                   required:
@@ -148,6 +130,8 @@ spec:
                               - DELETE
                               - GET
                             type: string
+                        required:
+                          - id
                         type: object
                     type: object
                   type: array
@@ -223,6 +207,9 @@ spec:
                               title:
                                 description: title shown in the drawer header
                                 type: string
+                              titleKey:
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of drawer action
                                 enum:
@@ -270,6 +257,9 @@ spec:
                               title:
                                 description: title shown in the modal header
                                 type: string
+                              titleKey:
+                                description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of modal action
                                 enum:
@@ -285,8 +275,104 @@ spec:
                           description: rest api call actions triggered by the widget
                           items:
                             properties:
+                              confirmAgentOnly:
+                                description: 'for a write to the person''s OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person''s own setting.'
+                                type: boolean
+                              confirmation:
+                                description: 'the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).'
+                                properties:
+                                  alert:
+                                    description: an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+                                    properties:
+                                      items:
+                                        description: the objects the Alert is about, one line each under its text
+                                        items:
+                                          properties:
+                                            href:
+                                              description: where the label links to; it opens in a new tab, so the confirmation stays open
+                                              type: string
+                                            label:
+                                              description: the object's name
+                                              type: string
+                                            tag:
+                                              description: a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
+                                              type: string
+                                            tagKey:
+                                              description: the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                                              type: string
+                                          required:
+                                            - label
+                                          type: object
+                                        type: array
+                                      message:
+                                        description: the Alert's text, e.g. "1 composition was created from it."
+                                        type: string
+                                      messageKey:
+                                        description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                        type: string
+                                      type:
+                                        description: 'the Alert''s type: warning (amber), info or error'
+                                        enum:
+                                          - warning
+                                          - info
+                                          - error
+                                        type: string
+                                    required:
+                                      - message
+                                      - type
+                                    type: object
+                                  changes:
+                                    description: the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+                                    items:
+                                      properties:
+                                        from:
+                                          description: 'filled in by the Form, not authored: the value the form opened with; empty when the field had none'
+                                          type: string
+                                        label:
+                                          description: what the person calls the field, e.g. "Primary colour"
+                                          type: string
+                                        labelKey:
+                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                          type: string
+                                        name:
+                                          description: 'the Form field''s name: the key the Form collects the value under'
+                                          type: string
+                                        to:
+                                          description: 'filled in by the Form, not authored: the value being saved; empty when the field is now empty'
+                                          type: string
+                                      required:
+                                        - label
+                                        - name
+                                      type: object
+                                    type: array
+                                  message:
+                                    description: one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
+                                    type: string
+                                  messageKey:
+                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                    type: string
+                                  okLabel:
+                                    description: 'the OK button''s label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation'
+                                    type: string
+                                  okLabelKey:
+                                    description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+                                    type: string
+                                  title:
+                                    description: 'the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"'
+                                    type: string
+                                  titleKey:
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                    type: string
+                                required:
+                                  - message
+                                  - okLabel
+                                  - title
+                                type: object
                               errorMessage:
                                 description: a message that will be displayed inside a toast in case of error
+                                type: string
+                              errorMessageKey:
+                                description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
                                 type: string
                               fanOutPath:
                                 description: 'name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action'
@@ -294,6 +380,7 @@ spec:
                               headers:
                                 description: 'array of headers as strings, format ''key: value'''
                                 items:
+                                  description: 'key and value as a single, example: ''x-custom-header: value'''
                                   type: string
                                 type: array
                               id:
@@ -317,13 +404,15 @@ spec:
                                   loadingMessage:
                                     description: message to display while waiting for the event
                                     type: string
+                                  loadingMessageKey:
+                                    description: the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+                                    type: string
                                   reloadRoutes:
                                     description: Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens.
                                     type: boolean
                                   timeout:
                                     default: 50
                                     description: the timeout in seconds to wait for the event
-                                    format: int32
                                     type: integer
                                   url:
                                     description: url to navigate to when the event is received
@@ -393,11 +482,41 @@ spec:
                               successMessage:
                                 description: a message that will be displayed inside a toast in case of success
                                 type: string
+                              successMessageKey:
+                                description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+                                type: string
                               type:
                                 description: type of action to execute
                                 enum:
                                   - rest
                                 type: string
+                              undo:
+                                description: 'makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.'
+                                properties:
+                                  label:
+                                    description: the Undo button's text. Absent, "Undo".
+                                    type: string
+                                  labelKey:
+                                    description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                    type: string
+                                  restore:
+                                    description: the payload fields the undo puts back, each as it was before the action
+                                    items:
+                                      properties:
+                                        name:
+                                          description: path of the field in the request body
+                                          type: string
+                                        value:
+                                          description: the field's value as it was, as literal text
+                                          type: string
+                                      required:
+                                        - name
+                                        - value
+                                      type: object
+                                    type: array
+                                required:
+                                  - restore
+                                type: object
                             required:
                               - headers
                               - id
@@ -407,9 +526,57 @@ spec:
                           type: array
                       type: object
                     allowedResources:
-                      description: the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
                       items:
                         type: string
+                        enum:
+                          - checkboxes
+                          - colorpickers
+                          - datepickers
+                          - inputnumbers
+                          - inputs
+                          - radios
+                          - rangepickers
+                          - rows
+                          - selects
+                          - sliders
+                          - switches
+                          - uploads
+                      type: array
+                    autocomplete:
+                      description: 'Configuration for the Autocomplete form fields. The field options could be configured using enum values coming from the schema or via an API call made using a RESTAction which sould be defined below. The RESTActions shuold contain a `status` field, which is an array of object with the `{ label, value }` format. '
+                      items:
+                        properties:
+                          closed:
+                            description: 'true: only a listed value is accepted (a select); false: the list suggests and typed text is kept. Default false (the previous frontend rendered autocomplete fields as an autocomplete)'
+                            type: boolean
+                          extra:
+                            description: parameter to be added to the RESTAction call
+                            properties:
+                              key:
+                                description: the key of the additional parameter
+                                type: string
+                            required:
+                              - key
+                            type: object
+                          fallback:
+                            description: '`manual`: a closed field whose options cannot be loaded (the RESTAction fails, or answers an empty list) takes a typed value instead of blocking the form'
+                            enum:
+                              - manual
+                            type: string
+                          minChars:
+                            description: 'with `extra`: the typed text is sent once it has this many characters. Default 2'
+                            minimum: 1
+                            type: integer
+                          name:
+                            description: the name of the autocomplete field
+                            type: string
+                          resourceRefId:
+                            description: the identifier of the RESTAction that should be called to retrieve autocomplete data
+                            type: string
+                        required:
+                          - name
+                        type: object
                       type: array
                     buttonConfig:
                       description: custom labels and icons for form buttons
@@ -423,15 +590,31 @@ spec:
                             label:
                               description: text label for draft button
                               type: string
+                            labelKey:
+                              description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                              type: string
                           type: object
                         primary:
                           description: primary button configuration
                           properties:
+                            block:
+                              description: when true, the primary button spans the whole action bar (antd Button `block`), with any other button stacked above it
+                              type: boolean
                             icon:
                               description: icon name for primary button
                               type: string
                             label:
                               description: text label for primary button
+                              type: string
+                            labelKey:
+                              description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                              type: string
+                            size:
+                              description: antd Button `size` of the primary button
+                              enum:
+                                - small
+                                - middle
+                                - large
                               type: string
                           type: object
                         review:
@@ -440,6 +623,9 @@ spec:
                             label:
                               description: text label for the Review button
                               type: string
+                            labelKey:
+                              description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                              type: string
                           type: object
                         reviewBack:
                           description: Review-step back button label when reviewBeforeSubmit is set (returns to editing; default '← Back to edit')
@@ -447,26 +633,551 @@ spec:
                             label:
                               description: text label for the back-to-edit button
                               type: string
+                            labelKey:
+                              description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                              type: string
                           type: object
                         secondary:
                           description: secondary button configuration
                           properties:
+                            hidden:
+                              description: when true, the secondary button (Reset, or the Cancel of `navigateTo`) is not shown
+                              type: boolean
                             icon:
                               description: icon name for secondary button
                               type: string
                             label:
                               description: text label for secondary button
                               type: string
+                            labelKey:
+                              description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                              type: string
                             navigateTo:
                               description: when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form
                               type: string
                           type: object
                       type: object
+                    checkboxes:
+                      description: boolean fields drawn as a Checkbox whose text is the field's label (its schema `title`, else its key), where a boolean is otherwise a Switch. The label is plain text; one phrase of it can be a link. A REQUIRED checkbox must be ticked to submit
+                      items:
+                        properties:
+                          hideOptionalMark:
+                            description: '`true`: no "(optional)" after this checkbox when it is optional and the form has `requiredMark: optional` — for a box whose sentence already says it is a choice. A required checkbox is unaffected'
+                            type: boolean
+                          link:
+                            description: 'one link in the label: the first occurrence of `text` in the label becomes a link to `href`, opened in a new tab (when `text` is not in the label, the link follows it)'
+                            properties:
+                              href:
+                                description: an http(s) or mailto URL, or a path on the portal (`/…`), with no whitespace or control characters; any other is not drawn as a link
+                                pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
+                                type: string
+                              text:
+                                description: the phrase of the label that is the link
+                                type: string
+                              textKey:
+                                description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                type: string
+                            required:
+                              - href
+                              - text
+                            type: object
+                          name:
+                            description: the dotted path of a boolean field; an entry naming any other field is ignored
+                            type: string
+                          requiredMessage:
+                            description: the message under a required checkbox left unticked
+                            type: string
+                          requiredMessageKey:
+                            description: the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
+                            type: string
+                        required:
+                          - name
+                        type: object
+                      type: array
+                    dependencies:
+                      description: 'Configuration for the form fields who are dependent from other form fields. The field options are set via an API call made using a RESTAction which sould be defined below. The RESTActions shuold contain a `status` field, which is an array of object with the `{ label, value }` format. '
+                      items:
+                        properties:
+                          closed:
+                            description: 'true: only a listed value is accepted (a select); false: the list suggests and typed text is kept. Default true (the previous frontend rendered dependent fields as a select)'
+                            type: boolean
+                          dependsOn:
+                            description: the field on which this field depends on
+                            properties:
+                              name:
+                                description: the name of the field on which this field depends on
+                                type: string
+                            required:
+                              - name
+                            type: object
+                          extra:
+                            description: parameter to be added to the RESTAction call
+                            properties:
+                              key:
+                                description: the key of the additional parameter
+                                type: string
+                            required:
+                              - key
+                            type: object
+                          fallback:
+                            description: '`manual`: a closed field whose options cannot be loaded (the RESTAction fails, or answers an empty list) takes a typed value instead of blocking the form'
+                            enum:
+                              - manual
+                            type: string
+                          name:
+                            description: the name of the autocomplete field
+                            type: string
+                          resourceRefId:
+                            description: the identifier of the RESTAction that should be called to retrieve dependency data
+                            type: string
+                        required:
+                          - dependsOn
+                          - extra
+                          - name
+                          - resourceRefId
+                        type: object
+                      type: array
                     disabled:
                       description: antd Form disabled (disables all fields)
                       type: boolean
+                    displayingDependencies:
+                      description: Configuration for the form fields whose displaying is dependent from other form fields.
+                      items:
+                        properties:
+                          dependsOn:
+                            description: the field on which this field depends on
+                            properties:
+                              conditionType:
+                                description: '`notEmpty` (default) indicates that the current field is displayed if the dependency field has a non-empty value. `value` indicates that the current field is displayed only when the dependency field matches a specific value.'
+                                enum:
+                                  - notEmpty
+                                  - value
+                                type: string
+                              name:
+                                description: the name of the field on which this field depends on
+                                type: string
+                              value:
+                                description: Expected value used when `type = value`.
+                                properties:
+                                  arrayValue:
+                                    description: Value if type = array
+                                    items:
+                                      type: string
+                                    type: array
+                                  booleanValue:
+                                    description: Value if type = boolean
+                                    type: boolean
+                                  integerValue:
+                                    description: Value if type = integer
+                                    type: integer
+                                  optionValue:
+                                    description: 'Value if type = option: includes a single value or a { label, value } object'
+                                    properties:
+                                      label:
+                                        description: Label of the option
+                                        type: string
+                                      labelKey:
+                                        description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                        type: string
+                                      value:
+                                        description: Value of the option. A number or a boolean is compared with type integer or boolean.
+                                        type: string
+                                    required:
+                                      - value
+                                    type: object
+                                  stringValue:
+                                    description: Value if type = string
+                                    type: string
+                                  type:
+                                    description: Expected dependency value type.
+                                    enum:
+                                      - string
+                                      - integer
+                                      - boolean
+                                      - array
+                                      - option
+                                      - 'null'
+                                    type: string
+                                required:
+                                  - type
+                                type: object
+                            required:
+                              - conditionType
+                              - name
+                            type: object
+                          name:
+                            description: the name of the field
+                            type: string
+                        required:
+                          - dependsOn
+                          - name
+                        type: object
+                      type: array
                     draftActionId:
                       description: optional id of an action fired by a 'Save draft' button that captures the CURRENT field values WITHOUT running form validation (so an incomplete form can be persisted). Pair with buttonConfig.draft to show the button.
+                      type: string
+                    fieldChecks:
+                      description: 'fields checked against a same-origin endpoint as they are typed: after typing pauses and on blur, the field''s value (with `bodyExtras`) is POSTed as JSON and the answer becomes the field''s validation status and message. A newer value aborts the check in flight; an answer for an old value is never applied. An empty value, or one failing the field''s own rules, is not checked. While a check runs the field shows antd''s validating spinner, and a submit waits for that answer'
+                      items:
+                        properties:
+                          answers:
+                            description: what each answer means for the field, tried in order (first match wins)
+                            items:
+                              properties:
+                                message:
+                                  description: the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}`
+                                  type: string
+                                messageKey:
+                                  description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                  type: string
+                                result:
+                                  description: an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+                                  properties:
+                                    extra:
+                                      description: the Result's actions, in order
+                                      items:
+                                        properties:
+                                          href:
+                                            description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+                                            pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
+                                            type: string
+                                          kind:
+                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                            enum:
+                                              - button
+                                              - link
+                                            type: string
+                                          label:
+                                            description: the button's or the link's text
+                                            type: string
+                                          labelKey:
+                                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                            type: string
+                                          text:
+                                            description: plain text before a `link`, e.g. `Already have an account?`
+                                            type: string
+                                          textKey:
+                                            description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                            type: string
+                                        required:
+                                          - href
+                                          - kind
+                                          - label
+                                        type: object
+                                      type: array
+                                    icon:
+                                      description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+                                      type: string
+                                    status:
+                                      description: antd Result `status`
+                                      enum:
+                                        - success
+                                        - info
+                                        - warning
+                                        - error
+                                      type: string
+                                    subtitle:
+                                      description: antd Result `subTitle`
+                                      type: string
+                                    subtitleKey:
+                                      description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+                                      type: string
+                                    title:
+                                      description: antd Result `title`
+                                      type: string
+                                    titleKey:
+                                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                      type: string
+                                  required:
+                                    - status
+                                    - title
+                                  type: object
+                                retryAfterMessage:
+                                  description: 'the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown'
+                                  type: string
+                                retryAfterMessageKey:
+                                  description: the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
+                                  type: string
+                                ruleFrom:
+                                  description: a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message`
+                                  type: string
+                                ruleMessages:
+                                  additionalProperties:
+                                    type: string
+                                  description: rule → message, for `ruleFrom`
+                                  type: object
+                                validateStatus:
+                                  description: the field's validation status for this answer (`warning` when absent). `error` blocks submitting, `warning` does not; `success` shows `message` as the field's help
+                                  enum:
+                                    - success
+                                    - warning
+                                    - error
+                                  type: string
+                                when:
+                                  description: 'which answers this entry is for. Every condition given must hold; one left out matches anything. Entries are tried in order and the first match wins. An entry with no `when` matches every answer (entries after it are never reached). A request that got no answer (a network error, the client timeout) matches no entry: it is `otherwise`'
+                                  properties:
+                                    bodyField:
+                                      description: a dotted path into the JSON response body, e.g. `status`; the entry matches only when that field is a string listed in `equals`
+                                      type: string
+                                    equals:
+                                      description: the values `bodyField` may hold for this entry to match
+                                      items:
+                                        type: string
+                                      type: array
+                                    status:
+                                      description: HTTP statuses, e.g. [429]
+                                      items:
+                                        maximum: 599
+                                        minimum: 100
+                                        type: integer
+                                      type: array
+                                  type: object
+                              type: object
+                            type: array
+                          bodyExtras:
+                            additionalProperties:
+                              type: string
+                            description: 'body key → the name of one of the page''s fragment extras (the keys its root declares in `krateo.io/fragment-keys`), e.g. `{ submission: s, token: t }`: those values are sent in the request BODY, never in a URL, and never enter the form. A key the page was not opened with is left out'
+                            type: object
+                          bodyKey:
+                            description: the body key the value is sent under; the last segment of `name` when absent
+                            type: string
+                          debounceMs:
+                            description: how long typing must pause before the check is sent, in milliseconds; 500 when absent. Blur sends it at once
+                            maximum: 5000
+                            minimum: 0
+                            type: integer
+                          name:
+                            description: 'the dotted path of the field to check (a text-like field: not a boolean, object or list)'
+                            type: string
+                          otherwise:
+                            description: the answer for anything no entry matched, a network error and the timeout; when absent, a warning "We couldn't check this right now."
+                            properties:
+                              message:
+                                description: the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}`
+                                type: string
+                              messageKey:
+                                description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                type: string
+                              result:
+                                description: an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+                                properties:
+                                  extra:
+                                    description: the Result's actions, in order
+                                    items:
+                                      properties:
+                                        href:
+                                          description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+                                          pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
+                                          type: string
+                                        kind:
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          enum:
+                                            - button
+                                            - link
+                                          type: string
+                                        label:
+                                          description: the button's or the link's text
+                                          type: string
+                                        labelKey:
+                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                          type: string
+                                        text:
+                                          description: plain text before a `link`, e.g. `Already have an account?`
+                                          type: string
+                                        textKey:
+                                          description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                          type: string
+                                      required:
+                                        - href
+                                        - kind
+                                        - label
+                                      type: object
+                                    type: array
+                                  icon:
+                                    description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+                                    type: string
+                                  status:
+                                    description: antd Result `status`
+                                    enum:
+                                      - success
+                                      - info
+                                      - warning
+                                      - error
+                                    type: string
+                                  subtitle:
+                                    description: antd Result `subTitle`
+                                    type: string
+                                  subtitleKey:
+                                    description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+                                    type: string
+                                  title:
+                                    description: antd Result `title`
+                                    type: string
+                                  titleKey:
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                    type: string
+                                required:
+                                  - status
+                                  - title
+                                type: object
+                              retryAfterMessage:
+                                description: 'the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown'
+                                type: string
+                              retryAfterMessageKey:
+                                description: the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
+                                type: string
+                              ruleFrom:
+                                description: a dotted path into the response body naming a rule, e.g. `rule`; its `ruleMessages` entry replaces `message`
+                                type: string
+                              ruleMessages:
+                                additionalProperties:
+                                  type: string
+                                description: rule → message, for `ruleFrom`
+                                type: object
+                              validateStatus:
+                                description: the field's validation status for this answer (`warning` when absent). `error` blocks submitting, `warning` does not; `success` shows `message` as the field's help
+                                enum:
+                                  - success
+                                  - warning
+                                  - error
+                                type: string
+                              when:
+                                description: 'which answers this entry is for. Every condition given must hold; one left out matches anything. Entries are tried in order and the first match wins. An entry with no `when` matches every answer (entries after it are never reached). A request that got no answer (a network error, the client timeout) matches no entry: it is `otherwise`'
+                                properties:
+                                  bodyField:
+                                    description: a dotted path into the JSON response body, e.g. `status`; the entry matches only when that field is a string listed in `equals`
+                                    type: string
+                                  equals:
+                                    description: the values `bodyField` may hold for this entry to match
+                                    items:
+                                      type: string
+                                    type: array
+                                  status:
+                                    description: HTTP statuses, e.g. [429]
+                                    items:
+                                      maximum: 599
+                                      minimum: 100
+                                      type: integer
+                                    type: array
+                                type: object
+                            type: object
+                          path:
+                            description: 'the same-origin path to POST JSON to. Sent through the page transport''s allow-listed post: the path must be under one of the installation''s PUBLIC_POST_PATHS, and no credential is ever sent (public page or signed in). Any other path is refused unsent'
+                            pattern: ^/[^/\\\s\x00-\x1f\x7f][^\\\s\x00-\x1f\x7f]*$
+                            type: string
+                          timeoutMs:
+                            description: the client timeout in milliseconds; 10000 when absent. A timeout is `otherwise`. Leave room for an endpoint that holds its answer
+                            maximum: 60000
+                            minimum: 1000
+                            type: integer
+                        required:
+                          - name
+                          - path
+                        type: object
+                      type: array
+                    fieldHelp:
+                      description: help text shown UNDER a field's input (antd Form.Item `extra`), where it stays in view while a validation message shows above it. Plain text
+                      items:
+                        properties:
+                          name:
+                            description: the dotted path of a field (not an object or a list)
+                            type: string
+                          text:
+                            description: the help text
+                            type: string
+                          textKey:
+                            description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                            type: string
+                        required:
+                          - name
+                          - text
+                        type: object
+                      type: array
+                    fieldInputs:
+                      description: 'a field''s input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored'
+                      items:
+                        properties:
+                          autoCapitalize:
+                            description: 'the input''s `autocapitalize` attribute: how a phone''s keyboard capitalises what is typed. `none` for a username or a code'
+                            enum:
+                              - none
+                              - sentences
+                              - words
+                              - characters
+                            type: string
+                          autoComplete:
+                            description: 'the input''s `autocomplete` attribute: one autofill field name of the HTML standard (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill), or `on` / `off`. Credential and payment tokens are not offered: a secret field has its own'
+                            enum:
+                              - 'off'
+                              - 'on'
+                              - name
+                              - honorific-prefix
+                              - given-name
+                              - additional-name
+                              - family-name
+                              - honorific-suffix
+                              - nickname
+                              - username
+                              - organization-title
+                              - organization
+                              - street-address
+                              - address-line1
+                              - address-line2
+                              - address-line3
+                              - address-level4
+                              - address-level3
+                              - address-level2
+                              - address-level1
+                              - country
+                              - country-name
+                              - postal-code
+                              - language
+                              - bday
+                              - bday-day
+                              - bday-month
+                              - bday-year
+                              - sex
+                              - url
+                              - photo
+                              - email
+                              - impp
+                              - tel
+                              - tel-country-code
+                              - tel-national
+                              - tel-area-code
+                              - tel-local
+                              - tel-extension
+                            type: string
+                          name:
+                            description: the dotted path of a field
+                            type: string
+                          placeholder:
+                            description: the text the empty control shows
+                            type: string
+                          placeholderKey:
+                            description: the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
+                            type: string
+                          spellCheck:
+                            description: the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt
+                            type: boolean
+                          type:
+                            description: 'the text Input''s HTML type: the keyboard a phone shows and what the browser offers to fill. The form''s own rules still validate the value: with a `type`, the form turns off the browser''s constraint validation (`novalidate`), so its errors show under the field like every other'
+                            enum:
+                              - text
+                              - email
+                              - tel
+                              - url
+                            type: string
+                        required:
+                          - name
+                        type: object
+                      type: array
+                    hasFeedback:
+                      description: 'which fields of a schema form show antd''s validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included'
+                      enum:
+                        - rules
+                        - none
                       type: string
                     initialValues:
                       description: optional object with initial values for form fields. Keys should match form field names (supports nested objects). These values override schema defaults.
@@ -490,11 +1201,86 @@ spec:
                         - vertical
                         - inline
                       type: string
+                    notice:
+                      description: a message shown above the fields of a schema form (e.g. the blueprint formdef's note that the form was built from the CRD)
+                      type: string
+                    noticeKey:
+                      description: the i18n message key for `notice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `notice` is shown, so keep writing it.
+                      type: string
+                    noticeVariant:
+                      description: 'how `notice` is drawn: `alert` (absent), an info Alert; `text`, a line of secondary text. Either goes with the form when a Result replaces it'
+                      enum:
+                        - alert
+                        - text
+                      type: string
+                    notices:
+                      description: 'notices shown above the fields of a schema form, after `notice`: each an Alert with a title, optional paragraphs, and optional details text in a collapsed Details section (e.g. the blueprint form''s note that its inputs were inferred from the chart''s default values, with the provider''s condition message as the details)'
+                      items:
+                        properties:
+                          description:
+                            description: paragraphs under the title, in order
+                            items:
+                              type: string
+                            type: array
+                          details:
+                            description: text shown verbatim, in monospace, when the reader opens Details (e.g. a controller's condition message)
+                            type: string
+                          detailsKey:
+                            description: the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it.
+                            type: string
+                          title:
+                            description: the notice's one-line title
+                            type: string
+                          titleKey:
+                            description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                            type: string
+                          type:
+                            description: 'the notice''s tone: `info` (absent), or `warning` for something that will stop the person (e.g. a value the blueprint''s served version refuses)'
+                            enum:
+                              - info
+                              - warning
+                            type: string
+                        required:
+                          - title
+                        type: object
+                      type: array
+                    objectFields:
+                      description: configuration for object fields in the form
+                      items:
+                        properties:
+                          displayField:
+                            description: the field to display in the objects list
+                            type: string
+                          fixedRows:
+                            description: 'the list has exactly the rows it started with: no Add and no Remove. For a list whose rows are known to the page (the sections of a dashboard) and are only to be set, not made or deleted.'
+                            type: boolean
+                          hiddenFields:
+                            description: 'names of fields of each row that go with the row but are not drawn: its identifier, or the field `displayField` already shows as the row''s title. Their values are submitted as they were loaded.'
+                            items:
+                              type: string
+                            type: array
+                          path:
+                            description: the path of the object field
+                            type: string
+                          reorderable:
+                            description: draws Move up and Move down on each row, and opens every row, so the order of the list is the person's to set and they can see it. The rows come out of the form in the order shown.
+                            type: boolean
+                        required:
+                          - displayField
+                          - path
+                        type: object
+                      type: array
                     propertiesToHide:
                       description: top-level schema property names to omit from the schema-driven form
                       items:
                         type: string
                       type: array
+                    requiredMark:
+                      description: 'antd Form requiredMark. `optional`: required fields carry no mark and every other field reads "(optional)"; in a schema form the optional fields then render in place, in schema order, instead of in the "Advanced" collapse. Absent: required fields are marked with an asterisk. `hidden`: no field carries a mark, required or not (antd `requiredMark={false}`)'
+                      enum:
+                        - optional
+                        - hidden
+                      type: string
                     reviewBeforeSubmit:
                       description: when true (inline render only), the primary button validates and reveals an in-place read-only Review of the entered values before the real submit — the form stays mounted so 'Back to edit' preserves every value. Pair with buttonConfig.review / buttonConfig.reviewBack for custom labels.
                       type: boolean
@@ -513,7 +1299,7 @@ spec:
                       description: 'Same JSON schema as `schema`, but as a raw JSON STRING. Preferred over `schema` when present: the client JSON.parses it, preserving key insertion order, so fields render in the source values.schema.json order rather than the alphabetized order a CRD-sourced object schema yields. Typically populated server-side from the blueprint''s per-version jsonschema ConfigMap (which keeps authoring order). Falls back to `schema` when absent or not valid JSON.'
                       type: string
                     submitActionId:
-                      description: the id of the action to be called when the form is submitted
+                      description: the id of the action to be called when the form is submitted. A Form submits EITHER through `actions` + `submitActionId` OR through `submitPost`; with neither or both it renders an error
                       type: string
                     submitActionSelector:
                       description: 'optional field-conditional submit routing: when present, the submit action is chosen at submit time from the value of the named field. Routes one form to different create targets (e.g. a ''target cluster'' select where ''local'' posts the blueprint instance and a remote spoke posts a RemoteInstall). Falls back to `default` (or `submitActionId`) when the field value has no mapping.'
@@ -525,20 +1311,399 @@ spec:
                           description: form field whose current value selects the submit action
                           type: string
                         map:
-                          description: map of field-value → action id
-                          type: object
                           additionalProperties:
                             type: string
+                          description: map of field-value → action id
+                          type: object
                       required:
                         - field
                         - map
                       type: object
+                    submitDisabled:
+                      description: 'when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before.'
+                      type: boolean
                     submitDisabledWhenPristine:
                       description: when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
                       type: boolean
-                  required:
-                    - actions
-                    - submitActionId
+                    submitPost:
+                      description: submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
+                      properties:
+                        bodyExtras:
+                          additionalProperties:
+                            type: string
+                          description: 'body key → the name of one of the page''s fragment extras (the keys its root declares in `krateo.io/fragment-keys`), e.g. `{ submission: s, token: t }`: those values are sent in the request BODY, never in a URL, and never enter the form. A key the page was not opened with is left out'
+                          type: object
+                        otherwise:
+                          description: the outcome for anything no entry matched, a network error and the timeout; when absent, an error Alert "We couldn't send this form."
+                          properties:
+                            alert:
+                              description: an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
+                              properties:
+                                description:
+                                  description: antd Alert `description`
+                                  type: string
+                                descriptionKey:
+                                  description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                                  type: string
+                                retryAfterDescription:
+                                  description: 'the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown'
+                                  type: string
+                                retryAfterDescriptionKey:
+                                  description: the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+                                  type: string
+                                title:
+                                  description: antd Alert `title`
+                                  type: string
+                                titleKey:
+                                  description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                  type: string
+                                type:
+                                  description: antd Alert `type`
+                                  enum:
+                                    - warning
+                                    - error
+                                    - info
+                                  type: string
+                              required:
+                                - title
+                                - type
+                              type: object
+                            fieldErrors:
+                              description: errors on the fields the response names. A field's message is `ruleMessages[<the body's ruleFrom>]`, else `fieldMessages[<field>]`, else `message`, else "Check this field.". Names the form does not have are ignored; if none is left, `message` shows as an error Alert
+                              properties:
+                                fieldMessages:
+                                  additionalProperties:
+                                    type: string
+                                  description: field (dotted path) → message
+                                  type: object
+                                message:
+                                  description: the message for a field with no other
+                                  type: string
+                                messageKey:
+                                  description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                  type: string
+                                names:
+                                  description: dotted field paths, always named
+                                  items:
+                                    type: string
+                                  type: array
+                                namesFrom:
+                                  description: a dotted path into the response body holding an array of field names, e.g. `fields`
+                                  type: string
+                                ruleFrom:
+                                  description: a dotted path into the response body naming a rule, e.g. `rule`
+                                  type: string
+                                ruleMessages:
+                                  additionalProperties:
+                                    type: string
+                                  description: rule → message
+                                  type: object
+                              type: object
+                            result:
+                              description: an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+                              properties:
+                                extra:
+                                  description: the Result's actions, in order
+                                  items:
+                                    properties:
+                                      href:
+                                        description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+                                        pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
+                                        type: string
+                                      kind:
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        enum:
+                                          - button
+                                          - link
+                                        type: string
+                                      label:
+                                        description: the button's or the link's text
+                                        type: string
+                                      labelKey:
+                                        description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                        type: string
+                                      text:
+                                        description: plain text before a `link`, e.g. `Already have an account?`
+                                        type: string
+                                      textKey:
+                                        description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                        type: string
+                                    required:
+                                      - href
+                                      - kind
+                                      - label
+                                    type: object
+                                  type: array
+                                icon:
+                                  description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+                                  type: string
+                                status:
+                                  description: antd Result `status`
+                                  enum:
+                                    - success
+                                    - info
+                                    - warning
+                                    - error
+                                  type: string
+                                subtitle:
+                                  description: antd Result `subTitle`
+                                  type: string
+                                subtitleKey:
+                                  description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+                                  type: string
+                                title:
+                                  description: antd Result `title`
+                                  type: string
+                                titleKey:
+                                  description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                  type: string
+                              required:
+                                - status
+                                - title
+                              type: object
+                          type: object
+                        path:
+                          description: 'the same-origin path to POST JSON to. Sent through the page transport''s allow-listed post: the path must be under one of the installation''s PUBLIC_POST_PATHS, and no credential is ever sent (public page or signed in). Any other path is refused unsent'
+                          pattern: ^/[^/\\\s\x00-\x1f\x7f][^\\\s\x00-\x1f\x7f]*$
+                          type: string
+                        responses:
+                          description: what each response means, tried in order (first match wins)
+                          items:
+                            properties:
+                              alert:
+                                description: an antd Alert directly above the form's buttons (not a toast); cleared when the next submit starts. Strings may name `{body.<dotted>}` and `{retryAfter}`
+                                properties:
+                                  description:
+                                    description: antd Alert `description`
+                                    type: string
+                                  descriptionKey:
+                                    description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                                    type: string
+                                  retryAfterDescription:
+                                    description: 'the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown'
+                                    type: string
+                                  retryAfterDescriptionKey:
+                                    description: the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
+                                    type: string
+                                  title:
+                                    description: antd Alert `title`
+                                    type: string
+                                  titleKey:
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                    type: string
+                                  type:
+                                    description: antd Alert `type`
+                                    enum:
+                                      - warning
+                                      - error
+                                      - info
+                                    type: string
+                                required:
+                                  - title
+                                  - type
+                                type: object
+                              fieldErrors:
+                                description: errors on the fields the response names. A field's message is `ruleMessages[<the body's ruleFrom>]`, else `fieldMessages[<field>]`, else `message`, else "Check this field.". Names the form does not have are ignored; if none is left, `message` shows as an error Alert
+                                properties:
+                                  fieldMessages:
+                                    additionalProperties:
+                                      type: string
+                                    description: field (dotted path) → message
+                                    type: object
+                                  message:
+                                    description: the message for a field with no other
+                                    type: string
+                                  messageKey:
+                                    description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+                                    type: string
+                                  names:
+                                    description: dotted field paths, always named
+                                    items:
+                                      type: string
+                                    type: array
+                                  namesFrom:
+                                    description: a dotted path into the response body holding an array of field names, e.g. `fields`
+                                    type: string
+                                  ruleFrom:
+                                    description: a dotted path into the response body naming a rule, e.g. `rule`
+                                    type: string
+                                  ruleMessages:
+                                    additionalProperties:
+                                      type: string
+                                    description: rule → message
+                                    type: object
+                                type: object
+                              result:
+                                description: an antd Result that REPLACES the form (and its buttons). Its strings may name `{body.<dotted>}` (a value from the response, e.g. `{body.username}`), `{value}` (a checked field's value) and `{retryAfter}`; they are plain text, never markup
+                                properties:
+                                  extra:
+                                    description: the Result's actions, in order
+                                    items:
+                                      properties:
+                                        href:
+                                          description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+                                          pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
+                                          type: string
+                                        kind:
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          enum:
+                                            - button
+                                            - link
+                                          type: string
+                                        label:
+                                          description: the button's or the link's text
+                                          type: string
+                                        labelKey:
+                                          description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                          type: string
+                                        text:
+                                          description: plain text before a `link`, e.g. `Already have an account?`
+                                          type: string
+                                        textKey:
+                                          description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                          type: string
+                                      required:
+                                        - href
+                                        - kind
+                                        - label
+                                      type: object
+                                    type: array
+                                  icon:
+                                    description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+                                    type: string
+                                  status:
+                                    description: antd Result `status`
+                                    enum:
+                                      - success
+                                      - info
+                                      - warning
+                                      - error
+                                    type: string
+                                  subtitle:
+                                    description: antd Result `subTitle`
+                                    type: string
+                                  subtitleKey:
+                                    description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+                                    type: string
+                                  title:
+                                    description: antd Result `title`
+                                    type: string
+                                  titleKey:
+                                    description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                    type: string
+                                required:
+                                  - status
+                                  - title
+                                type: object
+                              when:
+                                description: 'which answers this entry is for. Every condition given must hold; one left out matches anything. Entries are tried in order and the first match wins. An entry with no `when` matches every answer (entries after it are never reached). A request that got no answer (a network error, the client timeout) matches no entry: it is `otherwise`'
+                                properties:
+                                  bodyField:
+                                    description: a dotted path into the JSON response body, e.g. `status`; the entry matches only when that field is a string listed in `equals`
+                                    type: string
+                                  equals:
+                                    description: the values `bodyField` may hold for this entry to match
+                                    items:
+                                      type: string
+                                    type: array
+                                  status:
+                                    description: HTTP statuses, e.g. [429]
+                                    items:
+                                      maximum: 599
+                                      minimum: 100
+                                      type: integer
+                                    type: array
+                                type: object
+                            type: object
+                          type: array
+                        timeoutMs:
+                          description: the client timeout in milliseconds; 10000 when absent. A timeout is `otherwise`. Leave room for an endpoint that holds its answer
+                          maximum: 60000
+                          minimum: 1000
+                          type: integer
+                      required:
+                        - path
+                      type: object
+                    suggestions:
+                      description: 'a static, open catalogue for a field: the options are offered, and any typed value is kept'
+                      items:
+                        properties:
+                          name:
+                            description: the name of the field
+                            type: string
+                          options:
+                            description: the catalogue, in the order it is shown
+                            items:
+                              properties:
+                                description:
+                                  description: a muted second line
+                                  type: string
+                                descriptionKey:
+                                  description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                                  type: string
+                                group:
+                                  description: the heading the option is grouped under
+                                  type: string
+                                groupKey:
+                                  description: the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
+                                  type: string
+                                label:
+                                  description: shown instead of the value
+                                  type: string
+                                labelKey:
+                                  description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                  type: string
+                                value:
+                                  description: the value written into the field
+                                  type: string
+                              required:
+                                - value
+                              type: object
+                            type: array
+                        required:
+                          - name
+                          - options
+                        type: object
+                      type: array
+                    textareas:
+                      description: string fields drawn as a multi-line TextArea instead of a one-line Input. An entry naming a field that is not a string, or that has an `enum` or a `oneOf`, is ignored
+                      items:
+                        properties:
+                          name:
+                            description: the dotted path of a string field
+                            type: string
+                          rows:
+                            description: the TextArea's height in rows; 3 when absent
+                            maximum: 50
+                            minimum: 1
+                            type: integer
+                        required:
+                          - name
+                        type: object
+                      type: array
+                    title:
+                      description: a heading above the form's fields. It goes with the form when a `submitPost` or `fieldChecks` result replaces it, so a page's heading can live in the Form
+                      type: string
+                    titleKey:
+                      description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                      type: string
+                    validationMessages:
+                      description: the messages a field's validation shows, in place of the generated ones. A checkbox has its own, in `checkboxes`
+                      items:
+                        properties:
+                          name:
+                            description: the dotted path of a field
+                            type: string
+                          requiredMessage:
+                            description: shown when the field is required and left empty, in place of "<Label> is required"
+                            type: string
+                          requiredMessageKey:
+                            description: the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
+                            type: string
+                        required:
+                          - name
+                        type: object
+                      type: array
                   type: object
                 widgetDataTemplate:
                   items:

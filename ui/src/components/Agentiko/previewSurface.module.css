@@ -1,0 +1,128 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.yaml {
+  max-height: 600px;
+  overflow-y: auto;
+
+  /* Match YamlViewer's inset code-surface treatment: re-base the highlighter's own
+     background to the theme surface + a hairline so the YAML reads as one coherent block. */
+  :global(pre) {
+    background: var(--background-color) !important;
+    border: 1px solid var(--border-color, rgb(230 237 243 / 10%));
+    border-radius: var(--radius-md);
+  }
+}
+
+/* previewPage v2 "Rendered (live)" tab: give the real page render room to lay out
+   (a Flex root stacks children) and keep long pages scrollable inside the drawer. */
+.live {
+  max-height: 75vh;
+  min-height: 240px;
+  overflow-y: auto;
+}
+
+.headline {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--spacing-xsm);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xsm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.errorText {
+  font-family: inherit;
+  margin: 0;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+/* FE-K1 validation/immutability lines inside the drawer's Alert blocks. */
+.issueList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding-left: var(--spacing-md);
+}
+
+/* Unified preview: the "Files" tab (one committed file per block) + its destination-path header. */
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-smd);
+}
+
+.filePath {
+  font-size: var(--krateo-text-caption);
+  opacity: 0.85;
+}
+
+/* FE-K(edit): the "Files"-tab per-file header — the destination path + the inline Edit affordance. */
+.fileHead {
+  align-items: baseline;
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+}
+
+/* The publish-target header line ("Publishes to <repo> · PR into <base>"). */
+.target {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xsm);
+  margin-bottom: var(--spacing-smd);
+}
+
+/* FE-K(edit): the editable RestDefinition source block (headline + textarea + apply row). */
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.editHead {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xsm);
+}
+
+/* The source editor: a monospaced code surface matching the read-only YAML view above.
+   The dark variant re-bases the antd TextArea onto the theme surface so the two modes cohere. */
+.edit :global(textarea) {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--krateo-text-caption);
+}
+
+.editAreaDark {
+  background: var(--background-color) !important;
+  border-color: var(--border-color, rgb(230 237 243 / 10%)) !important;
+}
+
+/* A generated block lit in Files (the Blueprint Builder's krateo:gate), and the sentence that says
+   whose it is. A tint and a rule in the primary hue — a selection, not a status. */
+.gateLine {
+  background: var(--krateo-color-background-selected);
+  border-inline-start: 2px solid var(--primary-color);
+  display: block;
+}
+
+.gateCaption {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin-bottom: var(--spacing-xs);
+}

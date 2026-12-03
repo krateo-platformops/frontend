@@ -12,6 +12,8 @@
  * same child twice (so the refId repeats). The triple is what `objectTree` already uses to mean
  * "this placement", and it is why a move can be told from a copy.
  */
+import { t } from '../../i18n'
+
 import type { TreeNode } from './objectTree'
 import type { PalettePick } from './PalettePanel'
 
@@ -58,10 +60,10 @@ export const resolveDrop = (
   over: DropPayload | undefined,
 ): DropIntent => {
   if (!dragged) {
-    return { do: 'nothing', why: 'nothing was being dragged' }
+    return { do: 'nothing', why: t('app.page.logic.drop.none-dragged') }
   }
   if (!over) {
-    return { do: 'nothing', why: 'the drop landed outside every container' }
+    return { do: 'nothing', why: t('app.page.logic.drop.outside') }
   }
   const at = over.at === 'gap' ? over.index : undefined
   if (dragged.from === 'palette') {
@@ -70,7 +72,7 @@ export const resolveDrop = (
   // Onto its own container with no index: the person aimed at where it already is. Not a refusal —
   // nothing was asked for, and reporting a refusal for it would be noise.
   if (dragged.node === over.node && at === undefined) {
-    return { do: 'nothing', why: 'it was dropped where it already is' }
+    return { do: 'nothing', why: t('app.page.logic.drop.same-place') }
   }
   return { at, do: 'move', moving: dragged.node, target: over.node }
 }

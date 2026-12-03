@@ -9,39 +9,61 @@
   height: 100%;
 }
 
-:global(.ant-tabs-tabpane) {
-  height: 100%;
-}
-
 :global(.ant-tabs-content) {
   height: 100%;
 }
 
-/* The architecture variant, at the cards' true size (fit="natural"): a fixed height, the width the
-   page gives it, and DependencyGraph observes the box and resizes its canvas. It sits inside the
-   page's own Card, so it paints no surface of its own. */
+/* The architecture variant, at the cards' true size (fit="natural"): the width the page gives it,
+   and DependencyGraph observes the box and resizes its canvas. LR's height is the drawing's, set by
+   FlowChart as --architecture-height (the baseline row, the arcs above it, the branch rows below,
+   and the placement's margins); TB's is a fixed 360px, which its fit closes the rank gap into. It
+   sits inside the page's own Card, so it paints no surface of its own. */
 .architecture {
-  height: 360px;
+  height: var(--architecture-height, 360px);
+
+  /* Never wider than the parent: a flex or grid item's `min-width: auto` is its content's width, and
+     the canvas is as wide as the drawing, so without this the box would grow to the drawing and an
+     ancestor's `overflow-x: hidden` (Row, Col, Card) would clip it before this box could scroll. */
+  max-width: 100%;
+  min-width: 0;
   position: relative;
 }
 
-/* portal#310: the graph runs past this box. `fit="natural"` pins its LEFT edge, so what is missing
-   is always on the RIGHT, and a card clipped mid-name reads as damage unless something says the
-   drawing continues. A fade over the last 48px does that without moving or shrinking anything — the
-   cards keep their designed 220x84 and their type floor, which is why the variant draws at true size
-   in the first place.
+/* The cards FlowChart measures before it lays the graph out (EVERY NAME IN FULL): laid out at their
+   true size, so each is as tall as its lines need, but drawn nowhere. Zero height with the overflow
+   hidden, so they take no room and add no scroll; hidden, so nothing paints, takes a pointer or is
+   announced (the element is aria-hidden as well). Absolute, against the box, so it moves nothing. */
+.probe {
+  height: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+}
 
-   Decorative and inert: `pointer-events: none` so it never eats a drag (dragging is how the rest is
-   reached), and no accessible name, since the clipped card is itself the signal. Painted only when
-   the component has measured an overflow. The colour is the page's own surface, so it reads as the
-   drawing running under the card's edge rather than as a band of its own. */
-.architecture[data-overflows='true']::after {
-  background: linear-gradient(to right, transparent, var(--background-color));
+/* A drawing wider than the box scrolls INSIDE it, at true size — the design system's rule: a diagram
+   wider than its container sits in its own `overflow-x: auto` container, so it never clips a card and
+   never pushes the page wider. Replaces portal#310's right-edge fade, which only said that a card was
+   cut; the scrollbar says it and fixes it. FlowChart sets the box's tabindex and label, and gives
+   DependencyGraph the drawing's width, so the canvas is as wide as the drawing. Off when the drawing
+   fits, so a box that fits shows no scrollbar. */
+.architecture[data-overflows='true'] {
+  overflow: auto hidden;
+}
+
+/* At the BOTTOM, for a `direction: TB` graph deeper than the box: the placement pins its
+   top edge, so the rows that do not fit are below. Measured only in TB (the LR diagram has never had
+   one). Painted by ::before. */
+.architecture[data-overflows-below='true']::before {
+  background: linear-gradient(to bottom, transparent, var(--background-color));
   bottom: 0;
   content: '';
+  height: 48px;
+  left: 0;
   pointer-events: none;
   position: absolute;
   right: 0;
-  top: 0;
-  width: 48px;
+  z-index: 1;
 }

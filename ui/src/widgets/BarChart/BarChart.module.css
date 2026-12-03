@@ -34,12 +34,15 @@
       width: 100%;
     }
 
-    :global .ant-progress-steps-outer {
-      justify-content: space-between;
-    }
 
     :global .ant-progress-inner {
       vertical-align: top;
     }
   }
+}
+
+/* A chart with slot marks ("so far", "no data") and their legend under it. */
+.withSlotLegend {
+  flex: 1 1 auto;
+  width: 100%;
 }

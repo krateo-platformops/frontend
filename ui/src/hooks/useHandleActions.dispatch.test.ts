@@ -14,6 +14,20 @@ import type { ResourcesRefs, WidgetAction } from '../types/Widget'
 import { restAction, type RestAction } from './__fixtures__/restAction'
 import { dispatchAction, type ActionContext } from './useHandleActions'
 
+// The session's SSE client for the onEventNavigateTo tests below (see their header).
+const { fakeSubscribeSse, sseSubscriptions } = vi.hoisted(() => {
+  const subscriptions = [] as { url: string; topic: string; onMessage: (raw: string) => void; closed: boolean }[]
+  return {
+    // The session's shared SSE client, as the action context carries it (ctx.subscribeSse).
+    fakeSubscribeSse: (url: string, topic: string, subscriber: { onMessage: (raw: string) => void }) => {
+      const entry = { closed: false, onMessage: subscriber.onMessage, topic, url }
+      subscriptions.push(entry)
+      return () => { entry.closed = true }
+    },
+    sseSubscriptions: subscriptions,
+  }
+})
+
 // A fully-mocked ActionContext so the (formerly React-bound) dispatcher is unit-testable.
 const makeCtx = (over: Partial<ActionContext> = {}): ActionContext => ({
   apiBaseUrl: 'http://sp',
@@ -32,6 +46,9 @@ const makeCtx = (over: Partial<ActionContext> = {}): ActionContext => ({
   reloadRoutes: vi.fn(),
   resolveJq: vi.fn((expr: string) => Promise.resolve(`jq:${expr}`)),
   setLoading: vi.fn(),
+  subscribeSse: fakeSubscribeSse,
+  // An older snowplow (no `call.provenance`): the AuditRecord path these tests pin.
+  supportsCallProvenance: () => Promise.resolve(false),
   ...over,
 })
 
@@ -63,6 +80,29 @@ describe('X2 — a denied action ref is not a broken widget definition', () => {
     // `Mock<Procedure>`, whose args are `any`, so reading `.mock.calls` out of it checks nothing.
     const warned = ctx.notification.warning as unknown as Mock<(config: Record<string, unknown>) => void>
     const [[arg]] = warned.mock.calls
+    expect(JSON.stringify(arg)).not.toContain('hidden')
+  })
+
+  it('clears the spinner it raised when the ref is denied or missing (the button must not spin forever)', async () => {
+    await Promise.all([['hidden'], []].map(async (deniedRefIds) => {
+      const ctx = makeCtx()
+      await dispatchAction(
+        { headers: [], id: 'submit', loading: { display: true }, resourceRefId: 'hidden', type: 'rest' },
+        { deniedRefIds, resourcesRefs: refs([]) }, ctx)
+      const calls = (ctx.setLoading as unknown as Mock<(on: boolean) => void>).mock.calls.map(([on]) => on)
+      expect(calls[0]).toBe(true)
+      expect(calls[calls.length - 1]).toBe(false)
+    }))
+  })
+
+  it('names the denied ACTION, not the withheld ref', async () => {
+    const ctx = makeCtx()
+    await dispatchAction(
+      { headers: [], id: 'submit', resourceRefId: 'hidden', type: 'rest' },
+      { deniedRefIds: ['hidden'], resourcesRefs: refs([]) }, ctx)
+    const warned = ctx.notification.warning as unknown as Mock<(config: Record<string, unknown>) => void>
+    const [[arg]] = warned.mock.calls
+    expect(String(arg.description)).toContain('submit')
     expect(JSON.stringify(arg)).not.toContain('hidden')
   })
 
@@ -193,9 +233,69 @@ describe('dispatchAction — routing + non-SSE rest paths', () => {
 })
 
 /**
+ * The single-op write's Content-Type. A string body with no declared type goes out as
+ * `text/plain;charset=UTF-8` (Fetch spec, body extraction); snowplow forwards it, and the apiserver
+ * refuses the write with 415. So runRest defaults it exactly as the set fabric does — merge-patch
+ * for PATCH, JSON otherwise — and leaves a chart-declared one alone.
+ */
+describe('dispatchAction — the single-op rest write declares its Content-Type', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  const ref = (verb: 'DELETE' | 'PATCH' | 'POST' | 'PUT') =>
+    ({ allowed: true, id: 'ref', path: '/api/v1/namespaces/demo/configmaps/cm', payload: { data: { k: 'v' } }, verb })
+
+  /** Dispatch one rest action against `verb` and return the init of the ONE request it sent. */
+  const sentInit = async (verb: 'DELETE' | 'PATCH' | 'POST' | 'PUT', headers?: string[]): Promise<RequestInit> => {
+    const fetchMock = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const action = { id: 'a', resourceRefId: 'ref', type: 'rest', ...(headers ? { headers } : {}) } as WidgetAction
+    await dispatchAction(action, { resourcesRefs: refs([ref(verb)]) }, makeCtx())
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    return fetchMock.mock.calls[0][1]
+  }
+
+  const sentHeaders = async (verb: 'DELETE' | 'PATCH' | 'POST' | 'PUT', headers?: string[]): Promise<Record<string, string>> =>
+    (await sentInit(verb, headers)).headers as Record<string, string>
+
+  /** Every header the request carries whose name is Content-Type, in any case. */
+  const contentTypes = (headers: Record<string, string>): string[] =>
+    Object.entries(headers).filter(([name]) => name.toLowerCase() === 'content-type').map(([, value]) => value)
+
+  it('a PATCH with `headers: []` goes out as a merge-patch', async () => {
+    expect(contentTypes(await sentHeaders('PATCH', []))).toEqual(['application/merge-patch+json'])
+  })
+
+  it('a POST with no headers goes out as JSON', async () => {
+    expect(contentTypes(await sentHeaders('POST'))).toEqual(['application/json'])
+  })
+
+  it('a PUT with no headers goes out as JSON', async () => {
+    expect(contentTypes(await sentHeaders('PUT', []))).toEqual(['application/json'])
+  })
+
+  it('a declared json-patch Content-Type on a PATCH is sent unchanged', async () => {
+    const headers = await sentHeaders('PATCH', ['Content-Type: application/json-patch+json'])
+    expect(contentTypes(headers)).toEqual(['application/json-patch+json'])
+    expect(headers['Content-Type']).toBe('application/json-patch+json')
+  })
+
+  it('a lower-case `content-type` header is respected and not duplicated', async () => {
+    const headers = await sentHeaders('PATCH', ['content-type: application/strategic-merge-patch+json'])
+    expect(contentTypes(headers)).toEqual(['application/strategic-merge-patch+json'])
+    expect(headers['Content-Type']).toBeUndefined()
+  })
+
+  it('a DELETE sends no body and no Content-Type', async () => {
+    const init = await sentInit('DELETE', [])
+    expect(init.body).toBeUndefined()
+    expect(contentTypes(init.headers as Record<string, string>)).toEqual([])
+  })
+})
+
+/**
  * Controllable subscription on the shared SSE client, for the onEventNavigateTo path.
  *
- * Mocked at the sseClient seam rather than at the global: the transport (fetch + Bearer,
+ * Handed in as the context's `subscribeSse` (the session's shared client) rather than stubbed at the global: the transport (fetch + Bearer,
  * connection sharing, frame parsing) is sseClient.test.ts's subject, and these tests are
  * about dispatchAction's event race and cleanup. Stubbing a global EventSource would also
  * no longer work — the client uses `fetch`, which these tests already stub for the REST
@@ -204,18 +304,6 @@ describe('dispatchAction — routing + non-SSE rest paths', () => {
  * `vi.hoisted` because a `vi.mock` factory runs before the file body, so a plain
  * module-level const would still be in its TDZ when the factory reads it.
  */
-const { sseSubscriptions } = vi.hoisted(() => ({
-  sseSubscriptions: [] as { url: string; topic: string; onMessage: (raw: string) => void; closed: boolean }[],
-}))
-
-vi.mock('./sseClient', () => ({
-  subscribeSse: (url: string, topic: string, subscriber: { onMessage: (raw: string) => void }) => {
-    const entry = { closed: false, onMessage: subscriber.onMessage, topic, url }
-    sseSubscriptions.push(entry)
-
-    return () => { entry.closed = true }
-  },
-}))
 
 /** Deliver one event on the most recent subscription, as the server would. */
 const emitSse = (data: unknown) => { sseSubscriptions.at(-1)?.onMessage(JSON.stringify(data)) }
@@ -461,5 +549,58 @@ describe('dispatchAction — W3-1 fanOutPath (one submit → N ordered writes vi
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(ctx.notification.error).toHaveBeenCalled()
     expect(ctx.navigate).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * A rest action's `confirmation` reaches the ONE gate with its radius — the dialog that opens
+ * anyway — on every path: a scalar write, a read-only opt-in, and a set (fan-out). Without the
+ * field the gate gets no words, so it renders as it always has.
+ */
+describe('dispatchAction — the action\'s confirmation reaches the one gate', () => {
+  const confirmation = { message: 'This removes the blueprint my-blueprint from the Platform.', okLabel: 'Uninstall', title: 'Uninstall my-blueprint?' }
+  const deleteRef = { allowed: true, id: 'ref', path: '/call?resource=compositiondefinitions&apiVersion=core.krateo.io/v1alpha1&name=my-blueprint&namespace=krateo-system', payload: {}, verb: 'DELETE' as const }
+  const getRef = { allowed: true, id: 'ref', path: '/api/x', payload: {}, verb: 'GET' as const }
+  const confirmCalls = (ctx: ActionContext) => (ctx.confirm as unknown as Mock).mock.calls as unknown[][]
+
+  it('a scalar write: ONE confirm, carrying the radius and the action\'s words', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    const ctx = makeCtx()
+    await dispatchAction(restAction({ confirmation }), { resourcesRefs: refs([deleteRef]) }, ctx)
+    expect(ctx.confirm).toHaveBeenCalledTimes(1)
+    const [[radius, words]] = confirmCalls(ctx)
+    expect((radius as { verb: string }).verb).toBe('DELETE')
+    expect(words).toEqual(confirmation)
+  })
+
+  it('without the field the gate gets no words', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    const ctx = makeCtx()
+    await dispatchAction(restAction(), { resourcesRefs: refs([deleteRef]) }, ctx)
+    expect(ctx.confirm).toHaveBeenCalledTimes(1)
+    const [[, words]] = confirmCalls(ctx)
+    expect(words).toBeUndefined()
+  })
+
+  it('a read-only opt-in (requireConfirmation) carries the words with no radius', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    const ctx = makeCtx()
+    await dispatchAction(restAction({ confirmation, requireConfirmation: true }), { resourcesRefs: refs([getRef]) }, ctx)
+    expect(ctx.confirm).toHaveBeenCalledTimes(1)
+    expect(confirmCalls(ctx)[0]).toEqual([undefined, confirmation])
+  })
+
+  it('a fan-out set: its ONE aggregated confirm carries the words', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    const ctx = makeCtx({ resolveJq: vi.fn((_expr: string, vals: Record<string, unknown>) => Promise.resolve((vals.json as { items: string }).items)) })
+    await dispatchAction(
+      restAction({ confirmation, fanOutPath: 'items', payloadToOverride: [{ name: 'metadata.name', value: '${ .json.items }' }] }),
+      { customPayload: { items: ['a', 'b'] }, resourcesRefs: refs([postRef]) },
+      ctx
+    )
+    expect(ctx.confirm).toHaveBeenCalledTimes(1)
+    const [[radius, words]] = confirmCalls(ctx)
+    expect((radius as { kind: string }).kind).toBe('set')
+    expect(words).toEqual(confirmation)
   })
 })

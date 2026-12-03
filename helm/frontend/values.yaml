@@ -10,6 +10,16 @@ global:
 
 replicaCount: 1
 
+# The orchestrator Agent the portal talks to, in both gateway modes. One knob for both:
+#   - agent gateway on: the chart appends `/api/a2a/<release namespace>/<agentName>` to the
+#     gateway origin in `config.AUTOPILOT_API_BASE_URL` (see `agentgateway` below);
+#   - otherwise, when values set neither `config.AGENTIKO_API_BASE_URL` nor
+#     `config.AUTOPILOT_API_BASE_URL`, the base is `/<agentName>`, the same-origin nginx location
+#     named after it (ui/nginx.conf serves `/agentiko/` and `/autopilot/`).
+# An explicitly set base URL wins over the derived one. The default `agentiko` needs Agent
+# `agentiko` to exist; `autopilot` renders the same config.json as frontend 1.8.33.
+agentName: agentiko
+
 image:
   registry: ghcr.io
   repository: krateo-platformops/frontend
@@ -127,15 +137,16 @@ affinity: {}
 
 # An agentgateway data plane in front of kagent (krateo-agentiko/agentgateway-policies) that
 # validates the caller's JWT and forwards it down. The portal always sends the logged-in user's
-# Bearer on its Autopilot A2A calls; when enabled, those calls go to the GATEWAY instead of to
+# Bearer on its Agentiko A2A calls; when enabled, those calls go to the GATEWAY instead of to
 # kagent-ui, so the token is actually validated and the gateway's per-user agent/tool/delegation
-# RBAC applies. Off, they keep going to kagent-ui through the nginx `/autopilot/` proxy.
+# RBAC applies. Off, they keep going to kagent-ui through the nginx `/<agentName>/` proxy.
 #
 # `enabled` turns `config.AUTOPILOT_API_BASE_URL` from the gateway's ORIGIN into the full A2A URL
-# for this release's namespace — the installer supplies that origin the same way it supplies the
-# snowplow/authn/events ones (exposure model), so the browser calls the gateway directly, exactly
-# like every other Krateo backend. A relative value (the chart default `/autopilot`) is left alone,
-# so a not-yet-resolved origin degrades to the old path instead of rendering a broken URL.
+# `<origin>/api/a2a/<release namespace>/<agentName>` (top-level `agentName`) — the installer
+# supplies that origin the same way it supplies the snowplow/authn/events ones (exposure model), so
+# the browser calls the gateway directly, exactly like every other Krateo backend. A relative value
+# (including the derived `/<agentName>`) is left alone, so a not-yet-resolved origin degrades to the
+# same-origin proxy path instead of rendering a broken URL.
 #
 # Needs `cors.enabled` on the gateway (the installer's features.agentGateway sets both): a
 # cross-origin browser call is preceded by an unauthenticated OPTIONS preflight that the gateway's
@@ -145,17 +156,28 @@ affinity: {}
 agentgateway:
   enabled: false
 
+# The namespace a short public address (`/public/<slug>`) reads its page from: config.json
+# `params.PUBLIC_NAMESPACE`. A public page is served to snowplow's public identity
+# (`krateo:public`, snowplow#1334), and its grant is a Role bound to that identity, so the pages
+# live in a namespace of their own, isolated, whose only Role is that one, rather than as
+# resourceNames grants in this release's namespace. `/public/<namespace>/<slug>` reads in the
+# namespace the address names, and is unaffected. The chart does not create the namespace: the
+# page set that ships a public page ships its namespace and Role too.
+publicNamespace: krateo-public
+
 config:
   SNOWPLOW_API_BASE_URL: http://localhost:8081
   AUTHN_API_BASE_URL: http://localhost:8082
   EVENTS_PUSH_API_BASE_URL: http://localhost:8083
   EVENTS_API_BASE_URL: http://localhost:8083
-  # Autopilot copilot. Default: the same-origin path served by the nginx `location /autopilot/`
-  # reverse proxy to kagent-ui (no cross-origin → no CORS). The rail renders only when this is set.
-  # With `agentgateway.enabled` this is instead the agent gateway's ORIGIN (e.g.
-  # http://gateway.example.com:8080) and the chart appends the A2A path — so set the origin only.
-  AUTOPILOT_API_BASE_URL: /autopilot
-  # Autopilot availability. Controls CLICKABILITY of the header toggle, NOT its visibility (the
+  # AUTOPILOT_API_BASE_URL (or AGENTIKO_API_BASE_URL): the Agentiko copilot's A2A base. DELIBERATELY
+  # NOT SET HERE: unset, the chart derives `/<agentName>`, the same-origin nginx location that
+  # reverse-proxies to kagent-ui and that Agent (no cross-origin → no CORS). Set it explicitly to
+  # override; "" hides the rail. With `agentgateway.enabled` it is instead the agent gateway's
+  # ORIGIN (e.g. http://gateway.example.com:8080) and the chart appends the A2A path for
+  # `agentName` — so set the origin only. Typed in values.schema.json, never defaulted there: a
+  # schema default is written into the composition spec, where it would count as explicitly set.
+  # Agentiko availability. Controls CLICKABILITY of the header toggle, NOT its visibility (the
   # toggle stays visible whenever AUTOPILOT_API_BASE_URL is set, so the capability is discoverable).
   # "" (default) leaves clickability to the frontend's runtime reachability probe of the endpoint.
   # The installer sets this to "false" when agents are not deployed (features.coreAgents=false), which
@@ -164,6 +186,19 @@ config:
   # Entry point: the app-shell Layout (antd-pure INIT→Layout convention).
   # NavMenu + RoutesLoader were removed (#15/#18) — routing is data via the sidebar Menu.
   INIT: /call?resource=layouts&apiVersion=widgets.templates.krateo.io/v1beta1&name=app-shell&namespace=krateo-system
+  # The navigation Menu (the sidebar's, portal's sidebar-nav): read at mount, in parallel with INIT, so
+  # the routes and the `/` redirect are known before the sidebar renders and the page request does not
+  # wait for it (snowplow bench run 30: the dashboard request started 215 ms after the shell's last
+  # response). The Menu then renders from the same cached read. "" turns it off: the Menu stays the
+  # only route source.
+  NAV: /call?resource=menus&apiVersion=widgets.templates.krateo.io/v1beta1&name=sidebar-nav&namespace=krateo-system
+  # The language a person sees: the portal's user-locale RESTAction, read AS THE PERSON at sign-in (their
+  #   own choice, kept in their per-person ConfigMap, else the Platform's default, ConfigMap portal-language).
+  #   The shell's first paint waits for it. "" = no read: English, and the account menu's language item is
+  #   disabled. A failed read (the portal predates it) falls back the same way and is logged.
+  #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT): core-provider copies schema defaults
+  #   into the composition spec, where a default freezes the value over this file.
+  USER_LOCALE: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=user-locale&namespace=krateo-system
   # Browser OpenTelemetry collector endpoint. Empty by default: the browser OTel
   # SDK stays OFF until a non-empty endpoint is set (frontend gates on config.api.OTEL_COLLECTOR_URL).
   OTEL_COLLECTOR_URL: ""
@@ -180,9 +215,10 @@ config:
   # trap: JS !"false" is falsy, so "false" would mean inject OFF — never set it; use "" for hold-off.)
   # See snowplow docs/frontend-1.2.0-config-type-conflict-spec-2026-07-07.md + A6 §1.2/§4.1.
   SNOWPLOW_IDENTITY_INJECTION: ""
-  # W0-3 provenance: emits one AuditRecord (audit.krateo.io) per gated portal write (human or
-  # agent) — the audit + remediation-outcome loop depends on it. Default ON (only explicit
-  # "false" disables; "" also resolves ON in the frontend). Needs the AuditRecord CRD (portal chart).
+  # W0-3 provenance for every gated portal write (human or agent). Where snowplow advertises
+  # `call.provenance`, the write carries an X-Krateo-Provenance header and snowplow records it;
+  # otherwise the frontend POSTs one AuditRecord (audit.krateo.io), which needs the AuditRecord
+  # CRD (portal chart). Default ON (only explicit "false" disables both; "" also resolves ON).
   PROVENANCE_ENABLED: "true"
   # Portal-builder live preview (previewPage v2): the namespace the frontend applies
   # draft widget CRs into and renders them from through the real snowplow. Empty/absent
@@ -197,7 +233,7 @@ config:
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT): core-provider copies schema
   #   defaults into the composition spec, where a default freezes the value over this file.
   BUILDERS_NAMESPACE: krateo-system
-  # Autopilot builder publish DESTINATIONS — the "owner/repo" slug each authoring builder publishes
+  # Agentiko builder publish DESTINATIONS — the "owner/repo" slug each authoring builder publishes
   # against. Config-driven so an org/repo rename is an install-values change, NOT a frontend image
   # rebuild (the krateo org migration braghettos → krateo-platformops proved that). The frontend has
   # NO hardcoded fallback repo: these are the ONLY source of the default destination (plus the human's
@@ -254,7 +290,7 @@ config:
   #   in); the REPO segment is only a fallback prefill that the per-artifact name overrides. The
   #   default SCM-agnostic path discriminates Portal-Builder listings by the krateo.io/builder LABEL,
   #   not the repo, so per-artifact repos are safe.
-  # BLUEPRINT: krateo-blueprints owns the new repos. It is the OWNER the Blueprint Composer shows a
+  # BLUEPRINT: krateo-blueprints owns the new repos. It is the OWNER the Blueprint Builder shows a
   #   chart will be registered under, and the one the publish form prefills; with this key empty
   #   both were blank and every publish asked the person for an org.
   #   The repo segment is `<chart>` on purpose, because nothing should ever publish to it. A publish
@@ -296,15 +332,15 @@ config:
   # Changing the host also moves where the builder templates above are cloned from.
   AUTOPILOT_GIT_SCM: github
   AUTOPILOT_GIT_HOST: github.com
-  # Autopilot SPEAK-BACK — reads an answer aloud when the question was asked BY VOICE (a
-  # composer draft made purely of dictated segments; one typed character and the turn is
+  # Agentiko SPEAK-BACK — reads an answer aloud when the question was asked BY VOICE (a
+  # chat composer draft made purely of dictated segments; one typed character and the turn is
   # silent). ON by default; set "off" to remove the feature and its rail-header control on
   # this install. Uses the BROWSER's speech synthesis with a LOCAL (on-device) voice only:
   # no request leaves the browser, no microphone is opened, no HTTPS is required, and a
   # machine with no local voice simply reports the feature unavailable rather than falling
   # back to a cloud voice that would ship the answer text to a voice vendor.
   AUTOPILOT_VOICE_SPEAK_BACK: "on"
-  # Autopilot DICTATION — hold-to-speak into the rail's composer. ITS PRESENCE IS THE
+  # Agentiko DICTATION — hold-to-speak into the chat composer. ITS PRESENCE IS THE
   # ON/OFF SWITCH: empty (the default) and no microphone control renders at all. Set it to
   # the FULL absolute URL of an OpenAI-shaped /chat/completions on the agent gateway —
   # the dedicated guardrail-free /stt/v1 route once the platform ships it, otherwise
@@ -314,7 +350,7 @@ config:
   # BEFORE ENABLING, know what it does: dictated microphone audio is sent to GOOGLE VERTEX
   # AI (region "global" — no region guarantee), because the gateway's /llm/v1 backend is
   # Vertex regardless of any ModelConfig, INCLUDING on installs that have moved the agent
-  # fleet to a local model. The audio is used only to produce text in the composer; only
+  # fleet to a local model. The audio is used only to produce text in the chat composer; only
   # the user pressing Send transmits anything to an agent. It also requires HTTPS on the
   # portal AND on every backend origin in config.json — a plain-HTTP portal is not a secure
   # context, so no microphone control appears no matter what this key says.
@@ -344,6 +380,30 @@ config:
   AUTOPILOT_VOICE_TTS_URL: ""
   # The Cloud TTS voice. Only consulted when AUTOPILOT_VOICE_TTS_URL is set.
   AUTOPILOT_VOICE_NAME: en-US-Chirp3-HD-Achernar
+  # An optional label for the Agentiko rail header, e.g. "Staging", "Preview" or "Training",
+  # shown as a tag beside the title. While it is set, the header's live/streaming pill is hidden.
+  # Unset by default, and deliberately left out of the defaults: unset, empty or blank, the rail
+  # renders as it always has. A new key, so it has only the AGENTIKO_ name.
+  # AGENTIKO_RAIL_BADGE: Staging
+
+# ── Login screen ─────────────────────────────────────────────────────────────
+# Optional branding for the login screen, rendered as the "login" object of config.json (beside
+# "api" and "params") and read by the SPA as `config.login`. Every key is off when unset, so the
+# block is deliberately left out of the defaults and has no schema default: unset, config.json has
+# no "login" object and the login screen shows its built-in defaults. Set, config.json carries
+# exactly the keys that are set. The schema refuses an empty string, more than five highlights, a
+# highlight over 120 characters, and a requestAccountUrl that is neither an absolute https URL nor
+# a same-origin path starting with '/'.
+# login:
+#   installationName: krateo-057          # "to Krateo PlatformOps · krateo-057"
+#   requestAccountUrl: /request-access    # shows "Request an account", linked here
+#   logoUrl: https://example.com/logo.svg # a light mark; unset: the bundled Krateo logo
+#   logoAlt: Example Corp
+#   headline: Ship platform resources without the YAML toil.
+#   subtitle: Self-service infrastructure for your developers.
+#   highlights:
+#     - Compose cloud resources across your clusters
+#     - GitOps reconciliation in real time
 
 # ── Preview sandbox (portal-builder live preview; w4 spec Addendum A) ─────────
 # Provisions the quarantined namespace where the portal-builder applies DRAFT

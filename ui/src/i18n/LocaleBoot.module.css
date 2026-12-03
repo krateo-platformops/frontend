@@ -1,0 +1,9 @@
+.loading {
+  inset: 0;
+  position: fixed;
+}
+
+/* No box of its own: the wrapper must not change the shell's layout, only carry its visibility. */
+.shell {
+  display: contents;
+}

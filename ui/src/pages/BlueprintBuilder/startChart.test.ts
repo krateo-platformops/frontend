@@ -1,7 +1,7 @@
 import { load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 
-import { draftDisplayName, lintBlueprintDraft } from '../../components/Autopilot/blueprintDraft'
+import { draftDisplayName, lintBlueprintDraft } from '../../components/Agentiko/blueprintDraft'
 
 import { ARCHITECTURE_TEMPLATE_PATH, deriveStates, parseArchitecture, serializeArchitecture, unwrapFromConfigMapTemplate } from './architecture'
 import { PUBLISH_NAME_MAX, chartIdentityProblems, pluralGrowthBound } from './chartIdentity'
@@ -27,7 +27,7 @@ describe('startChart — the seeded draft', () => {
   it('Chart.yaml is an application chart that draftDisplayName reads the name back out of', () => {
     const files = started()
     expect(draftDisplayName(files)).toBe('builder-publish')
-    expect(files['Chart.yaml']).toBe('apiVersion: v2\nname: builder-publish\ndescription: Publishes a page set as a pull request\nicon: https://raw.githubusercontent.com/krateo-platformops/.github/main/brand/logo.svg\ntype: application\nversion: 0.1.0\n')
+    expect(files['Chart.yaml']).toBe('apiVersion: v2\nname: builder-publish\ndescription: Publishes a page set as a pull request\nicon: https://raw.githubusercontent.com/krateo-platformops/.github/main/brand/logo.svg\ntype: application\nversion: 0.1.0\nkeywords:\n  - blueprint\n')
   })
 
   it('an empty description is left out rather than written blank; an awkward one is quoted by YAML', () => {

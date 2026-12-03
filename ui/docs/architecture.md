@@ -153,7 +153,7 @@ even when server-driven pages fail) and the authenticated **Shell layout route**
   hosts the sidebar `Menu` widget, content routes render into its `<Outlet/>`. It guards
   auth client-side: no `localStorage['K_user']` → redirect to `/login`
   (`Shell.tsx:73-74`). It also mounts the imperative `Drawer`/`Modal` overlays, the
-  notifications bell, command palette, theme + Autopilot toggles.
+  notifications bell, command palette, theme + Agentiko toggles.
 - The sidebar **`Menu`** widget's inline `widgetData.items` are the single route source
   (`src/widgets/Menu/Menu.tsx:22-40`): `buildNavModel`
   (`src/widgets/Menu/navModel.ts:89`) turns each item with a `path` into an `AppRoute`,
@@ -186,8 +186,8 @@ route-registration widgets are **gone**, as is the `ROUTES_LOADER` config key �
 ## Build/codegen scripts
 
 `scripts/` (run via `tsx` from `ui/`, see `package.json` `scripts`) are dev/CI tooling,
-not runtime: `gen-crds.ts` (widget `schema.json` → CRD via `krateoctl gen-widget`, output
-to `scripts/krateoctl-output/`, gitignored), `generate-types.ts` (schema → `.type.d.ts`),
+not runtime: `gen-crds.ts` (widget `schema.json` → CRD via this repo's own `crdgen/` Go module,
+output to `scripts/generated-crds/`, gitignored), `generate-types.ts` (schema → `.type.d.ts`),
 `scaffold-widget.ts`, `gen-antd-widgets.ts`, `validate-schemas.ts`,
 `update-readme-widgets.ts` (regenerates
 [widgets-api-reference.md](./widgets-api-reference.md)), and the example-portal runners

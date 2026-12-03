@@ -3,7 +3,7 @@
  *
  * A data-driven widget is three fields, and every one of the forty-four widget CRDs declares all
  * three: `apiRef` (which RESTAction), `widgetDataTemplate` (jq into widgetData paths), and
- * `resourcesRefsTemplate` (jq generating child refs). The composer exposed none of them. It offered
+ * `resourcesRefsTemplate` (jq generating child refs). The builder exposed none of them. It offered
  * `bind-data`, which writes a RESTAction, an apiRef and exactly ONE widgetDataTemplate entry
  * (`forPath: dataSource`) from three questions over a single API path.
  *
@@ -30,6 +30,7 @@ import { Alert, AutoComplete, Button, Form, Input, Modal, Radio, Select, Space, 
 import { useEffect, useMemo, useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { useTranslation } from '../../i18n'
 
 import { draftActions } from './objectTree'
 import { listPlaceableActions } from './placeableWidgets'
@@ -68,6 +69,7 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
   widgetName: string
   widgetYaml: string
 }): React.ReactNode => {
+  const { t, tRich } = useTranslation()
   const inDraft = useMemo(() => draftActions(files), [files])
   const { initial: initialPath, paths: dataPaths } = useMemo(() => dataPathsFor(widgetKindOf(widgetYaml)), [widgetYaml])
   const [mode, setMode] = useState<'existing' | 'new'>('existing')
@@ -104,7 +106,7 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
 
     if (mode === 'existing') {
       if (!picked) {
-        setError('pick a RESTAction, or author a new one')
+        setError(t('app.page.data.pick'))
         return
       }
       if (picked.startsWith(DRAFT_PREFIX)) {
@@ -155,20 +157,20 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
     <Space.Compact key={index} style={{ display: 'flex', marginBottom: 'var(--spacing-sm)' }}>
       <Input
         onChange={(event) => setSteps(steps.map((each, i) => (i === index ? { ...each, name: event.target.value } : each)))}
-        placeholder='pods'
+        placeholder={t('app.page.data.step-name-placeholder')}
         style={{ width: 140 }}
         value={step.name}
       />
       <Input
         onChange={(event) => setSteps(steps.map((each, i) => (i === index ? { ...each, path: event.target.value } : each)))}
-        placeholder='/api/v1/namespaces/krateo-system/pods'
+        placeholder={t('app.page.data.step-path-placeholder')}
         value={step.path}
       />
       <Select
         allowClear
         onChange={(value: string | undefined) => setSteps(steps.map((each, i) => (i === index ? { ...each, dependsOn: value } : each)))}
-        options={steps.slice(0, index).map((prior) => ({ label: `after ${prior.name || '…'}`, value: prior.name }))}
-        placeholder='runs first'
+        options={steps.slice(0, index).map((prior) => ({ label: t('app.page.data.after', { name: prior.name || '…' }), value: prior.name }))}
+        placeholder={t('app.page.data.runs-first')}
         style={{ width: 150 }}
         value={step.dependsOn}
       />
@@ -176,7 +178,7 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
   )
 
   return (
-    <Modal cancelButtonProps={dismissButtonProps} okText='Apply' onCancel={onCancel} onOk={submit} open={open} title={`Data for ${widgetName}`} width={860}>
+    <Modal cancelButtonProps={dismissButtonProps} okText={t('app.page.data.ok')} onCancel={onCancel} onOk={submit} open={open} title={t('app.page.data.title', { name: widgetName })} width={860}>
       {error ? <Alert message={error} showIcon style={{ marginBottom: 'var(--spacing-smd)' }} type='error' /> : null}
       <Tabs
         items={[
@@ -187,8 +189,8 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                   onChange={(event) => setMode(event.target.value as 'existing' | 'new')}
                   optionType='button'
                   options={[
-                    { label: 'Use one that exists', value: 'existing' },
-                    { label: 'Write a new one', value: 'new' },
+                    { label: t('app.page.data.mode-existing'), value: 'existing' },
+                    { label: t('app.page.data.mode-new'), value: 'new' },
                   ]}
                   style={{ marginBottom: 'var(--spacing-smd)' }}
                   value={mode}
@@ -205,18 +207,18 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                       options={[
                         ...(inDraft.length
                           ? [{
-                            label: 'In this draft',
+                            label: t('app.page.data.in-draft'),
                             options: inDraft.map((action) => ({ label: action.name, value: `${DRAFT_PREFIX}${action.name}` })),
                           }]
                           : []),
                         ...(actions.length
                           ? [{
-                            label: 'On the cluster',
+                            label: t('app.page.data.on-cluster'),
                             options: actions.map((action) => ({ label: action.name, value: `${CLUSTER_PREFIX}${action.name}` })),
                           }]
                           : []),
                       ]}
-                      placeholder={inDraft.length ? 'a RESTAction in this draft or this namespace' : 'a RESTAction in this namespace'}
+                      placeholder={inDraft.length ? t('app.page.data.picker-both') : t('app.page.data.picker-namespace')}
                       showSearch
                       style={{ width: '100%' }}
                       value={picked}
@@ -224,25 +226,26 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                   </>
                 ) : (
                   <Form layout='vertical'>
-                    <Form.Item label='Name' required>
-                      <Input onChange={(event) => setName(event.target.value)} placeholder='pod-sizing' value={name} />
+                    <Form.Item label={t('app.page.bind.name')} required>
+                      <Input onChange={(event) => setName(event.target.value)} placeholder={t('app.page.data.new-name-placeholder')} value={name} />
                     </Form.Item>
                     <Form.Item
-                      help='Each step is named, and a later one may depend on an earlier — that is how two sources are joined.'
-                      label='API steps'
+                      help={t('app.page.data.steps-help')}
+                      label={t('app.page.data.steps')}
                       required
                     >
                       {steps.map(stepRow)}
-                      <Button onClick={() => setSteps([...steps, blankStep()])} size='small'>Add a step</Button>
+                      <Button onClick={() => setSteps([...steps, blankStep()])} size='small'>{t('app.page.data.add-step')}</Button>
                     </Form.Item>
                     <Form.Item
-                      help='jq over the steps, read back by name (.pods, .metrics). If it does not run, the preview shows what the server said.'
-                      label='Filter'
+                      help={t('app.page.data.filter-help')}
+                      label={t('app.page.data.filter')}
                       required
                     >
                       <Input.TextArea
                         autoSize={{ maxRows: 16, minRows: 6 }}
                         onChange={(event) => setFilter(event.target.value)}
+                        // eslint-disable-next-line no-restricted-syntax -- a jq module sample, code the person types, not prose
                         placeholder={'include "quantity";\n{ items: [ .pods.items[] | { … } ] }'}
                         value={filter}
                       />
@@ -252,23 +255,20 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
               </>
             ),
             key: 'source',
-            label: 'Where the data comes from',
+            label: t('app.page.data.tab-source'),
           },
           {
             children: (
               <>
                 <Typography.Paragraph type='secondary'>
-                  Each row fills one widgetData path with a field of the RESTAction&rsquo;s result —
-                  a Table&rsquo;s <code>dataSource</code>, a chart&rsquo;s <code>data</code>, a
-                  Statistic&rsquo;s <code>value</code>. The path list is this widget&rsquo;s own; a
-                  nested path such as <code>series[0].data</code> can be typed.
+                  {tRich('app.page.data.templates-intro', { data: <code>data</code>, dataSource: <code>dataSource</code>, nested: <code>series[0].data</code>, value: <code>value</code> })}
                 </Typography.Paragraph>
                 {templates.map((entry, index) => (
                   <Space.Compact key={index} style={{ display: 'flex', marginBottom: 'var(--spacing-sm)' }}>
                     {/* AutoComplete, not Select: the list is the kind's top-level fields, and a
                         nested path is a legitimate target the list cannot enumerate. */}
                     <AutoComplete
-                      aria-label={`widgetData path ${index + 1}`}
+                      aria-label={t('app.page.data.path-aria', { index: index + 1 })}
                       filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.trim().toLowerCase())}
                       onChange={(value: string) => setTemplates(templates.map((row, i) => (i === index ? { ...row, forPath: value } : row)))}
                       options={dataPaths.map((path) => ({ label: path, value: path }))}
@@ -277,7 +277,7 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                       value={entry.forPath}
                     />
                     <Input.TextArea
-                      aria-label={`expression ${index + 1}`}
+                      aria-label={t('app.page.data.expression-aria', { index: index + 1 })}
                       autoSize={{ maxRows: 10, minRows: 2 }}
                       onChange={(event) => setTemplates(templates.map((row, i) => (i === index ? { ...row, expression: event.target.value } : row)))}
                       placeholder={initialPath === 'data' ? '.items' : '[ .items[] | … ]'}
@@ -286,48 +286,50 @@ export const DataBindingModal = ({ files = {}, namespace, onCancel, onDone, open
                   </Space.Compact>
                 ))}
                 <Button onClick={() => setTemplates([...templates, { expression: '', forPath: '' }])} size='small'>
-                  Add a template
+                  {t('app.page.data.add-template')}
                 </Button>
               </>
             ),
             key: 'data',
-            label: 'What fills the widget',
+            label: t('app.page.data.tab-data'),
           },
           {
             children: (
               <>
                 <Typography.Paragraph type='secondary'>
-                  Optional, and the one that generates a page&rsquo;s CHILDREN from data — one ref per
-                  item, instead of a list written by hand.
+                  {t('app.page.data.refs-intro')}
                 </Typography.Paragraph>
                 {refs.map((entry, index) => (
                   <Space.Compact key={index} style={{ display: 'flex', marginBottom: 'var(--spacing-sm)' }}>
                     <Input
                       onChange={(event) => setRefs(refs.map((row, i) => (i === index ? { ...row, iterator: event.target.value } : row)))}
+                      // eslint-disable-next-line no-restricted-syntax -- a jq path sample, code the person types, not prose
                       placeholder='.items[]'
                       style={{ width: 180 }}
                       value={entry.iterator}
                     />
                     <Input
                       onChange={(event) => setRefs(refs.map((row, i) => (i === index ? { ...row, template: { ...row.template, resource: event.target.value } } : row)))}
+                      // eslint-disable-next-line no-restricted-syntax -- a resource plural sample (an identifier of the API), not prose
                       placeholder='cards'
                       style={{ width: 160 }}
                       value={entry.template.resource}
                     />
                     <Input
                       onChange={(event) => setRefs(refs.map((row, i) => (i === index ? { ...row, template: { ...row.template, name: event.target.value } } : row)))}
+                      // eslint-disable-next-line no-restricted-syntax -- a jq path sample, code the person types, not prose
                       placeholder='.name'
                       value={entry.template.name}
                     />
                   </Space.Compact>
                 ))}
                 <Button onClick={() => setRefs([...refs, { iterator: '', template: {} }])} size='small'>
-                  Add a refs template
+                  {t('app.page.data.add-refs')}
                 </Button>
               </>
             ),
             key: 'refs',
-            label: 'Children from data',
+            label: t('app.page.data.tab-refs'),
           },
         ]}
       />

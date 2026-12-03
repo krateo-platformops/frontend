@@ -1,7 +1,7 @@
 ---
 type: API
 title: frontend — api
-description: The contract frontend exposes — the 43 owned widget CRDs (widgets.templates.krateo.io/v1beta1), the shared widget spec model, and the HTTP surface the container serves.
+description: The contract frontend exposes — the 47 owned widget CRDs (widgets.templates.krateo.io/v1beta1), the shared widget spec model, and the HTTP surface the container serves.
 resource: widgets.templates.krateo.io
 tags: [crds, widgets, api]
 timestamp: 2026-08-07T00:00:00Z
@@ -11,19 +11,20 @@ timestamp: 2026-08-07T00:00:00Z
 
 ## Owned CRDs — the widget catalog
 
-frontend owns the **43 widget CRDs** in group `widgets.templates.krateo.io`, version
+frontend owns the **52 widget CRDs** in group `widgets.templates.krateo.io`, version
 `v1beta1` — one per widget kind (Alert, Badge, BarChart, Breadcrumb, Button,
-ButtonGroup, Card, Checkbox, Col, DatePicker, Descriptions, Divider, Filters, Flex,
-FlowChart, Form, Image, Input, InputNumber, Layout, LineChart, **Listy**, Markdown,
-Menu, Paragraph, PieChart, Progress, QRCode, Radio, RangePicker, Result, Row, Select,
-Slider, Statistic, Steps, Switch, Table, Tabs, Tag, Theme, Upload, YamlViewer). The
+ButtonGroup, Card, Checkbox, Col, Collapse, DatePicker, Descriptions, Divider, Dropdown,
+Filters, Flex, FlowChart, Form, Image, Input, InputNumber, Layout, LineChart, **Listy**,
+Markdown, Menu, PageHeader, Paragraph, PieChart, Progress, QRCode, Radio, RangePicker,
+Result, Row, Segmented, Select, Slider, Statistic, Steps, Switch, Table, Tabs, Tag, Theme, Timeline, Tree,
+Upload, YamlViewer). The
 plural is the lowercase kind (`buttons`, `flexes`, `listies`, …). The list widget's kind
 is `Listy` because Kubernetes reserves `List`.
 
 - **Shipped** as the [`frontend-crds` chart](../helm/frontend-crds/templates/)
   (`oci://ghcr.io/krateo-platformops/charts/frontend-crds`).
 - **Generated** from each widget's `ui/src/widgets/<Kind>/<Kind>.schema.json` via
-  krateoctl — the schema, the TypeScript types and the CRD all come from one source
+  `crdgen/` — the schema, the TypeScript types and the CRD all come from one source
   (see [release](./release.md) for the sync pipeline).
 - **Per-kind reference** (every `widgetData` property, generated):
   [ui/docs/widgets-api-reference.md](../ui/docs/widgets-api-reference.md).
@@ -55,8 +56,8 @@ the requesting user. There is no frontend controller.
 ## HTTP surface
 
 The container itself exposes no application API — it serves the static SPA (nginx,
-`try_files` fallback on the chart's `service.port`) and reverse-proxies `/autopilot/*`
-to the kagent A2A endpoint on the same origin, forwarding the caller's Bearer. With
+`try_files` fallback on the chart's `service.port`) and reverse-proxies `/agentiko/*`
+(and `/autopilot/*`, until Agent `autopilot` is retired) to the kagent A2A endpoint on the same origin, forwarding the caller's Bearer. With
 `agentgateway.enabled` the rail calls the agent gateway directly instead and this proxy is
 unused. The portal's data plane is entirely
 **consumed** upstream APIs (authn `/strategies`, snowplow `/call` + `/refreshes`,
@@ -68,4 +69,6 @@ events `/events` + `/notifications`) — contracts in
 `RESTAction` (`templates.krateo.io/v1`) is owned by snowplow; widgets reference it via
 `apiRef` ([ui/docs/restactions.md](../ui/docs/restactions.md)). The optional provenance
 feature writes `AuditRecord` CRs (`audit.krateo.io/v1alpha1`) whose CRD ships with the
-portal blueprint, not with this repo.
+portal blueprint, not with this repo, but only against a snowplow that does not list
+`call.provenance` on `/capabilities`; against one that does, it sends the
+`X-Krateo-Provenance` header on the write instead.

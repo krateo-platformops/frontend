@@ -1,15 +1,19 @@
 name: release-pullrequest
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
     branches:
       - main
 
 jobs:
   lint-docs:
-    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@main
+    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@7da11cb60cee5cbfc7d9e8c9328692807b43cefd # 2.0.0
   build:
-    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@main
+    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@7da11cb60cee5cbfc7d9e8c9328692807b43cefd # 2.0.0
     permissions:
       contents: read
       packages: write
@@ -23,9 +27,10 @@ jobs:
       # Plain X.Y.Z, matching the shape release-tag.yaml feeds in: the patch component is the PR
       # number, so each PR build is still unique, and every build in this repo carries the same
       # version shape. 0.0.x sorts below any real release. The image is never pushed here
-      # (push: false), so this only has to be a valid npm version.
+      # (push: false), so this only has to be a valid npm version. In a merge-queue run (merge_group) there is
+      # no pull request, the number is empty and `0.0.` is not a version, so the run number stands in.
       build_args: |
-        VERSION=0.0.${{ github.event.pull_request.number }}
+        VERSION=0.0.${{ github.event.pull_request.number || github.run_number }}
         APP_BUILD=${{ github.sha }}
   crds:
     name: Generate crds
@@ -37,22 +42,22 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Install krateoctl v0.8.9
-        # The version MUST be passed to the piped shell as `bash -s 0.8.9`, NOT as
-        # `install.sh 0.8.9 | bash`: in the latter the `0.8.9` is a positional arg to
-        # `curl` (silently ignored), so install.sh runs with no args and falls through to
-        # its "latest release" path — which today resolves to v1.3.0-rc1 (a non-prerelease
-        # tag). That krateoctl regresses on Theme.schema.json: `gen-widget` spins ~3min in
-        # controller-gen then exits 1 (empty output), red-lighting this whole job while the
-        # step still claims "v0.8.9". v0.8.9 generates every widget CRD (Theme included) fine.
-        run: curl -sL https://raw.githubusercontent.com/krateoplatformops/krateoctl/main/install.sh | bash -s 0.8.9
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 @ 2026-11-23
+      - name: Set up Go for the CRD generator
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 @ 2026-11-23
+        with:
+          # From crdgen/go.mod, not a literal. The krateoctl install this replaced carried a
+          # version pinned by hand in THREE workflows with a comment in each saying "if one moves,
+          # move both" — which is a drift surface maintained by hope. The generator's own go.mod is
+          # the single place its toolchain floor is declared.
+          go-version-file: crdgen/go.mod
+          cache-dependency-path: crdgen/go.sum
 
       # Every step below runs in ui/: that is where package.json lives (there is no root one, so
       # `npm run generate-crds` failed with 'Missing script'), and where scripts/gen-crds.ts and its
-      # krateoctl-output live. The job still assumed the pre-`ui/` layout the image build already moved
+      # generated-crds live. The job still assumed the pre-`ui/` layout the image build already moved
       # past — its context is `ui`.
       - name: Install tsx, chalk
         working-directory: ui
@@ -64,14 +69,33 @@ jobs:
         run: |
           npm run generate-crds
 
-      - name: List files in scripts/krateoctl-output
+      - name: List files in scripts/generated-crds
         working-directory: ui
         run: |
-          ls -la ./scripts/krateoctl-output
+          ls -la ./scripts/generated-crds
 
       # working-directory does not apply to `uses:` steps, so this path is spelled out.
-      - name: Upload .yaml files from scripts/krateoctl-output
-        uses: actions/upload-artifact@v4
+      - name: Upload .yaml files from scripts/generated-crds
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 @ 2026-11-23
         with:
           name: frontend-crds-yaml-files
-          path: ${{ github.workspace }}/ui/scripts/krateoctl-output/*.yaml
+          path: ${{ github.workspace }}/ui/scripts/generated-crds/*.yaml
+
+  # The ONE required check for this workflow (merge queue ruleset): it needs every other job here, runs
+  # even when one of them fails or is cancelled, and is red unless each finished `success` or `skipped`
+  # (a job skipped by its own `if:` is a pass). Its log lists every job's result, so a red run names the
+  # job. Add a job to this workflow and it MUST be added to `needs:` below: scripts/lint-result-jobs.py fails otherwise.
+  release-pullrequest-result:
+    if: always()
+    needs:
+      - lint-docs
+      - build
+      - crds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

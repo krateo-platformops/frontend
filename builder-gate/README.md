@@ -36,11 +36,11 @@ RBAC beyond reading its own Builder and emulates nothing snowplow does.
 | # | Step | What it does |
 |---|---|---|
 | 0 | `builder` | Reads the Builder, as the gate's ServiceAccount (its only grant). Refuses a `draftKind` with no plan, and refuses any declared lint the plan does not know by name. Enforces the Builder's byte cap. |
-| 1 | `builder-lint` | Runs `lintPageDrafts` and `pageRootProblem` from `ui/src/components/Autopilot/pageLint.ts`, imported rather than copied, with the `ui/src/widgets/*/*.schema.json` schemas and the plurals from `widgetKinds.generated.ts`. Adds **the portal's secrets rule** (`src/pages/secrets.ts`, ported function for function from portal `scripts/lint-ra-secrets.py` at the commit in `test/secrets/PORTAL_REF`). No RESTAction step may name Secrets, however encoded. No path may climb with `..` or `%2e`. A data-driven or character-building `${ }` path passes only as `${ .<field> }`, behind an iterator that begins with `portal.fetchableDefs` verbatim and applies `(.<field> \| fetchablePath)`. |
+| 1 | `builder-lint` | Runs `lintPageDrafts` and `pageRootProblem` from `ui/src/components/Agentiko/pageLint.ts`, imported rather than copied, with the `ui/src/widgets/*/*.schema.json` schemas and the plurals from `widgetKinds.generated.ts`. Adds **the portal's secrets rule** (`src/pages/secrets.ts`, ported function for function from portal `scripts/lint-ra-secrets.py` at the commit in `test/secrets/PORTAL_REF`). No RESTAction step may name Secrets, however encoded. No path may climb with `..` or `%2e`. A data-driven or character-building `${ }` path passes only as `${ .<field> }`, behind an iterator that begins with `portal.fetchableDefs` verbatim and applies `(.<field> \| fetchablePath)`. |
 | 2 | `references` | Checks every widget's `resourcesRefs` items, every literal `resourcesRefsTemplate` entry and every `spec.apiRef`. Each must resolve to the draft, or to an object snowplow reads **raw** (stored, not resolved) as the caller. An existing RESTAction the page binds is held to the secrets rule too. |
 | 3 | `jq-compile` | Compiles every RESTAction `spec.filter`, per-api `filter` and `widgetDataTemplate` expression with snowplow's gojq fork and modules (`jqcheck/`). It only compiles. |
 | 4 | `live-dry-run` | Sends every object to snowplow `POST /call/dry-run?…&dryRun=All&fieldValidation=Strict` as the caller. Classifies an echoed reply as `validated`, `rejected` or `notChecked`; an unechoed reply is `notChecked`. |
-| 5 | `data` | Asks snowplow to resolve each draft RESTAction inline (`POST /call/read`, the draft in the body), as the caller, persisting nothing. Reads stage outcomes from the `X-Snowplow-Stage-Outcomes` header, which a filter cannot hide. A write-verb stage refused by design, a failed stage the draft marks `continueOnError`, and a `NotRun` stage the resolve skipped because of either, are notes. Any other failed stage, an unknown reason code, or a truncated or missing header is red. Reports a count and a short sample, with anything Secret-shaped dropped first. |
+| 5 | `data` | Asks snowplow to resolve each draft RESTAction inline (`POST /call/read`, the draft in the body), as the caller, persisting nothing. Reads stage outcomes from the `X-Snowplow-Stage-Outcomes` header, which a filter cannot hide. A write-verb stage refused by design, a failed stage the draft marks `continueOnError`, and a `NotRun` stage the resolve skipped because of either, are notes. A stage snowplow would not send because the draft's template is wrong (`InvalidPath`, `TemplateError`) is red whatever `continueOnError` says; `Timeout` and `NotSent` are `notChecked`. Any other failed stage, an unknown reason code, or a truncated or missing header is red. The reason codes are listed in `docs/snowplow-contract.md`. Reports a count and a short sample, with anything Secret-shaped dropped first. |
 | 6 | `coverage` | Informational. It names what the API server accepted. |
 
 **What is red:**
@@ -92,6 +92,13 @@ Each instance, named `builder-gate-<name>`, gets:
 | `BUILDERS_NAMESPACE` | Where Builder CRs live (`krateo-system`). |
 | `SANDBOX_NAMESPACE` | The only namespace a dry-run or an inline resolve names (`krateo-preview`). |
 | `SNOWPLOW_URL` | snowplow, which the gate calls as the caller. |
+| `JQ_MODULES_PATH` | Set to `/jq-modules` only when values `snowplowJqModulesConfigMap` names snowplow's operator-modules ConfigMap, which the chart mounts there. jqcheck then loads operator modules (`include "custom"`) with snowplow's rules: a built-in name always wins, a name that climbs out of the directory is refused, and only a missing file is "not found". |
+
+`snowplowJqModulesConfigMap` must name **the ConfigMap snowplow itself mounts** at its own
+`JQ_MODULES_PATH`: snowplow's chart creates `<fullname>-jq-custom-modules`, which is
+`snowplow-jq-custom-modules` on a standard install. It must be in the gate's namespace. Empty (the
+default) means built-in modules only, so a draft that includes an operator module is red although
+snowplow would run it. A name that does not exist keeps the pod from starting, by design.
 
 ## Examples
 
@@ -123,10 +130,23 @@ SNOWPLOW_URL=http://<snowplow> node dist/cli.cjs --kubeconfig ~/.kube/config --c
   - the example, offline;
   - the secrets corpus through **the portal's own** `lint-ra-secrets.py` at
     `test/secrets/PORTAL_REF`;
-  - a diff of the snowplow modules against `SNOWPLOW_REF`;
+  - jqcheck's Go tests: every vendored module is embedded, and a module name outside the vendored
+    set is "not found", as in snowplow's loader;
+  - a diff of the snowplow modules against `SNOWPLOW_REF`, at every depth (nested names such as
+    `krateo/architecture/v1` included), both the file list and each file's content;
+  - `npm run test:drift`, which needs the network (and helm), so `npm test` leaves it out:
+    - the gate's stage reason codes against snowplow's `stage_outcomes.go`, at the snowplow
+      version installer `main` pins;
+    - `SNOWPLOW_REF` against the snowplow version the **released** installer chart pins;
+    - `jqcheck/go.mod`'s gojq `replace` against snowplow's `go.mod` at `SNOWPLOW_REF`;
   - a kind job, against a real API server as the chart's own ServiceAccount. It proves the gate
     reads its own Builder and no other, may not create, get or list widgets, RESTActions or
     Secrets, and is red with no caller token.
 - The image is built multi-arch by the shared `component-image-build` workflow, on PRs without
   pushing and on tags with pushing. Never push it from a workstation.
-- `SNOWPLOW_REF` and `jqcheck/go.mod` follow the snowplow tag the installer pins.
+- `SNOWPLOW_REF` follows the snowplow version the **released** installer chart pins, and CI fails
+  when it does not. Released, not `main`: a module vendored ahead of the cluster would let the
+  gate accept an `include` the deployed snowplow cannot resolve. To move it, set the tag, then
+  copy snowplow's `go/snowplow/internal/support/jq/modules/` at that tag into `jqcheck/modules/`
+  (every file, nested directories included), and add any new directory to jqcheck's `//go:embed`
+  line. `jqcheck/go.mod`'s gojq replace follows snowplow's `go.mod` at the same tag (CI checks it).

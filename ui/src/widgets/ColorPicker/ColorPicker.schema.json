@@ -1,0 +1,128 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "default": "ColorPicker",
+      "description": "ColorPicker is a form-control widget wrapping Ant Design ColorPicker. It renders inside a Form widget's context and binds its value by `name`, as a hex string (empty when no colour is set).",
+      "type": "string"
+    },
+    "spec": {
+      "additionalProperties": false,
+      "description": "The widget's contract: its own data, an optional binding to a RESTAction, and any templated overrides applied to that data.",
+      "properties": {
+        "apiRef": {
+          "additionalProperties": false,
+          "description": "Binds this widget to a RESTAction whose response feeds widgetDataTemplate expressions. Omit it for a widget whose data is entirely static.",
+          "properties": {
+            "name": {
+              "description": "Name of the RESTAction resource to call.",
+              "type": "string"
+            },
+            "namespace": {
+              "description": "Namespace of the RESTAction resource.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "namespace"
+          ],
+          "type": "object"
+        },
+        "widgetData": {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "description": "form field key — antd Form.Item `name`",
+              "type": "string"
+            },
+            "label": {
+              "x-krateo-translatable": true,
+              "description": "antd Form.Item `label`",
+              "type": "string"
+            },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+            },
+            "required": {
+              "description": "add a required validation rule",
+              "type": "boolean"
+            },
+            "defaultValue": {
+              "description": "antd Form.Item `initialValue`: a hex colour such as #1668dc",
+              "type": "string"
+            },
+            "allowClear": {
+              "description": "antd ColorPicker `allowClear`: lets the person remove the colour; the field then holds an empty string",
+              "type": "boolean"
+            },
+            "placeholder": {
+              "x-krateo-translatable": true,
+              "description": "the text written beside the swatch while no colour is set, for example \"Default\" when an empty field means the default. antd writes \"Transparent\" for no value, which is wrong for a field that is empty rather than clear; with no placeholder an empty field writes nothing. Not used once a colour is set.",
+              "type": "string"
+            },
+            "placeholderKey": {
+              "type": "string",
+              "description": "the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it."
+            },
+            "showText": {
+              "description": "antd ColorPicker `showText`: write the hex value beside the swatch (default true)",
+              "type": "boolean"
+            },
+            "size": {
+              "description": "antd ColorPicker `size`",
+              "type": "string",
+              "enum": [
+                "small",
+                "middle",
+                "large"
+              ]
+            },
+            "disabled": {
+              "description": "antd ColorPicker `disabled`",
+              "type": "boolean"
+            }
+          }
+        },
+        "widgetDataTemplate": {
+          "description": "Per-field overrides evaluated against the apiRef response, so one authored widget can render live cluster data. Each entry replaces one value inside widgetData.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "expression": {
+                "description": "A jq expression evaluated server-side against the apiRef response. Its result replaces the value at forPath.",
+                "type": "string"
+              },
+              "forPath": {
+                "description": "Dot-path inside widgetData whose value this expression replaces, for example `items[0].title`.",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "widgetData"
+      ],
+      "type": "object"
+    },
+    "version": {
+      "default": "v1beta1",
+      "description": "Widget API version. Defaults to v1beta1.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind",
+    "spec",
+    "version"
+  ],
+  "type": "object"
+}

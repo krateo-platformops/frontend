@@ -12,27 +12,46 @@
  *    thing sse-proxy's `/events` route accepts (it has no query fallback at all).
  *
  * The transport itself — the Bearer header on the stream, connection sharing, frame
- * parsing — is sseClient.test.ts's subject, so sseClient is mocked at its seam here.
+ * parsing — is sseClient.test.ts's subject. Here the hook gets its bearer and its SSE client from
+ * the signed-in session on the widget transport, which the wrapper provides with a fake client.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { type WidgetTransport, WidgetTransportProvider } from '../transport/widgetTransport'
+
+import type { SseSubscriber } from './sseClient'
 import { useGetEvents } from './useGetEvents'
 import { LIVE_REFRESH_FIREHOSE_ENABLED, useLiveRefreshFirehose } from './useLiveRefresh'
 
+type Subscriber = { onMessage?: (raw: string) => void; onOpen?: (info: { reopened: boolean }) => void }
+
 const { sseSubscriptions } = vi.hoisted(() => ({
-  sseSubscriptions: [] as { url: string; topic: string; onOpen?: (info: { reopened: boolean }) => void }[],
+  sseSubscriptions: [] as ({ url: string; topic: string } & Subscriber)[],
 }))
 
-vi.mock('./sseClient', () => ({
-  subscribeSse: (url: string, topic: string, subscriber: { onOpen?: (info: { reopened: boolean }) => void }) => {
-    sseSubscriptions.push({ onOpen: subscriber.onOpen, topic, url })
+/** A signed-in transport whose session carries a synthetic bearer and a recording SSE client. */
+const signedIn: WidgetTransport = {
+  fetch: () => Promise.reject(new Error('not used here')),
+  identity: 'signed-in',
+  live: true,
+  onUnauthorized: () => undefined,
+  session: {
+    getAccessToken: () => 'header.payload.signature',
+    isResumePending: () => false,
+    resume: () => Promise.resolve('resumed'),
+    signInAgain: () => undefined,
+    subscribeSse: (url: string, topic: string, subscriber: SseSubscriber) => {
+      // Recorded loosely: the tests below open a stream with only `reopened`, no scope.
+      sseSubscriptions.push({ onMessage: subscriber.onMessage, onOpen: subscriber.onOpen as Subscriber['onOpen'], topic, url })
 
-    return () => undefined
+      return () => undefined
+    },
   },
-}))
+  writes: true,
+}
 
 vi.mock('../context/ConfigContext', () => ({
   useConfigContext: () => ({
@@ -46,13 +65,14 @@ vi.mock('../context/ConfigContext', () => ({
   }),
 }))
 
-vi.mock('../utils/getAccessToken', () => ({ getAccessToken: () => 'header.payload.signature' }))
-
-const wrapper = ({ children }: { children: ReactNode }) => {
+const anonymousWrapper = ({ children }: { children: ReactNode }) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return QueryClientProvider({ children, client })
 }
+
+/** Inside the signed-in shell, as the bell always is. */
+const wrapper = ({ children }: { children: ReactNode }) => createElement(WidgetTransportProvider, { value: signedIn }, anonymousWrapper({ children }))
 
 describe('useGetEvents — installer#395: no credential in any url', () => {
   afterEach(() => {
@@ -90,6 +110,18 @@ describe('useGetEvents — installer#395: no credential in any url', () => {
     expect(url).toBe('https://portal.krateo.dev/events/events')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer header.payload.signature')
     expect(url).not.toContain('access_token')
+  })
+
+  it('outside the signed-in shell there is no session: nothing is fetched and no stream opens', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ json: () => Promise.resolve([]), ok: true } as unknown as Response))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { result } = renderHook(() => useGetEvents({ topic: 'krateo' }), { wrapper: anonymousWrapper })
+
+    await new Promise<void>((resolve) => { setTimeout(resolve, 20) })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(sseSubscriptions).toHaveLength(0)
+    expect(result.current.data).toBeUndefined()
   })
 
   it('does not subscribe when the caller opts out of the stream', async () => {
@@ -182,5 +214,78 @@ describe('useGetEvents — a reopened stream refetches the baseline', () => {
     sseSubscriptions[0]?.onOpen?.({ reopened: false })
     await new Promise<void>((resolve) => { setTimeout(resolve, 20) })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * An event burst (sse-proxy replaying a stalled backlog) must neither grow the list nor copy it per
+ * event. In a background tab react-query's notifications are deferred, and each pending notification
+ * pins the list it carries. The /events baseline is bounded too, on first load and on every reopen.
+ */
+describe('useGetEvents — an event burst stays bounded', () => {
+  afterEach(() => {
+    sseSubscriptions.length = 0
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const eventObject = (seq: number) => ({
+    involvedObject: { kind: 'Pod', name: `pod-${seq}` },
+    message: `event-${seq}`,
+    reason: 'Started',
+    type: 'Normal',
+  })
+  const event = (seq: number) => JSON.stringify(eventObject(seq))
+  const baseline = (size: number) => Array.from({ length: size }, (_, seq) => eventObject(seq))
+
+  const mount = async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve([]), ok: true, status: 200 })))
+    const { result } = renderHook(() => useGetEvents({}), { wrapper })
+    await waitFor(() => { expect(result.current.data).toEqual([]) })
+
+    return { push: (seq: number) => { sseSubscriptions[0]?.onMessage?.(event(seq)) }, result }
+  }
+
+  it('caps an oversized /events baseline on first load', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve(baseline(500)), ok: true, status: 200 })))
+    const { result } = renderHook(() => useGetEvents({}), { wrapper })
+
+    await waitFor(() => { expect(result.current.data).toHaveLength(200) })
+    expect(result.current.data?.[0]?.message).toBe('event-0')
+  })
+
+  it('caps the baseline a reopened stream refetches', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ json: () => Promise.resolve(baseline(10)), ok: true, status: 200 })
+      .mockResolvedValueOnce({ json: () => Promise.resolve(baseline(600)), ok: true, status: 200 })
+    vi.stubGlobal('fetch', fetchMock)
+    const { result } = renderHook(() => useGetEvents({}), { wrapper })
+    await waitFor(() => { expect(result.current.data).toHaveLength(10) })
+
+    sseSubscriptions[0]?.onOpen?.({ reopened: true })
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(2) })
+    await waitFor(() => { expect(result.current.data).toHaveLength(200) })
+  })
+
+  it('never holds more than 200 events during a burst', async () => {
+    const { push, result } = await mount()
+    for (let seq = 0; seq < 500; seq++) { push(seq) }
+
+    await waitFor(() => { expect(result.current.data?.[0]?.message).toBe('event-499') })
+    expect(result.current.data).toHaveLength(200)
+    expect(result.current.data?.[199]?.message).toBe('event-300')
+  })
+
+  it('prepends without copying the events already in the list', async () => {
+    const { push, result } = await mount()
+    push(0)
+    push(1)
+    await waitFor(() => { expect(result.current.data?.[0]?.message).toBe('event-1') })
+    const [newest, older] = result.current.data ?? []
+
+    push(2)
+    await waitFor(() => { expect(result.current.data?.[0]?.message).toBe('event-2') })
+    expect(result.current.data?.[1]).toBe(newest)
+    expect(result.current.data?.[2]).toBe(older)
   })
 })

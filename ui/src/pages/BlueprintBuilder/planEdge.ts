@@ -1,7 +1,7 @@
 /**
  * Edges — the kernel behind drawing one, the inspector's Depends-on rows, a node's Ready when, and
  * Remove from chart. Pure: each takes the held files and answers with the batch that makes the change,
- * or the refusal that says why not and where the edge COULD go. Nothing here writes; the composer
+ * or the refusal that says why not and where the edge COULD go. Nothing here writes; the builder
  * emits the plan on the batch bus, and the provider writes all of it or none (previewFilesBatch).
  *
  * ONE KERNEL, WHOEVER ASKS — a person dragging, a person choosing in a Select, and (S5) the agent's
@@ -30,8 +30,10 @@
  * draft store's to regenerate (`settle`), from the descriptor this plan writes.
  *
  * A HAND-WRITTEN GATE IS NEVER TOUCHED: a template carrying a `lookup` outside a marked block is
- * refused, with its line — the composer will not add a second gate beside a person's.
+ * refused, with its line — the builder will not add a second gate beside a person's.
  */
+import { t } from '../../i18n'
+
 import {
   ARCHITECTURE_TEMPLATE_PATH,
   lifecycleRefusal,
@@ -63,13 +65,11 @@ export type RemovePlan = { ok: true; edit: Record<string, string>; remove: strin
 
 type Files = Readonly<Record<string, string>>
 
-const NOTHING_WRITTEN = 'Nothing was written.'
-
 const refuse = (code: EdgeRefusalCode, reason: string, extra: Partial<EdgeRefusal> = {}): EdgeRefusal => ({ code, ok: false, reason, where: [], ...extra })
 
 /** "a", "a or b", "a, b or c". */
 export const orList = (items: readonly string[]): string =>
-  (items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}` : items.join(''))
+  (items.length > 1 ? t('app.common.list.or', { head: items.slice(0, -1).join(t('app.common.list.separator')), last: items[items.length - 1] }) : items.join(''))
 
 /** Own keys only: a template path named `constructor` is not a file the chart holds. */
 const holds = (files: Files, path: string): boolean => Object.prototype.hasOwnProperty.call(files, path)
@@ -105,13 +105,13 @@ export const legalEdgeTargets = (arch: ChartArchitecture, from: string): { legal
   for (const node of arch.resources) {
     if (node.id === from) { continue }
     if (source.lifecycle) {
-      refused[node.id] = `${from} is lifecycle: ${source.lifecycle} — it waits for nothing`
+      refused[node.id] = t('app.blueprint.plan.refused.source-lifecycle', { from, lifecycle: source.lifecycle })
     } else if (node.lifecycle) {
-      refused[node.id] = `lifecycle: ${node.lifecycle} — nothing can wait on it`
+      refused[node.id] = t('app.blueprint.plan.refused.target-lifecycle', { lifecycle: node.lifecycle })
     } else if (already.has(node.id)) {
-      refused[node.id] = 'already a dependency'
+      refused[node.id] = t('app.blueprint.plan.refused.already')
     } else if (waiting.has(node.id)) {
-      refused[node.id] = 'would be a cycle'
+      refused[node.id] = t('app.blueprint.plan.refused.cycle')
     } else {
       legal.push(node.id)
     }
@@ -144,8 +144,8 @@ const dependencyPath = (arch: ChartArchitecture, start: string, goal: string): s
 /** Why `ready` onto `target` has nothing to wait for — or null when its readiness compiles. */
 const readinessGap = (target: ResourceNode): string | null => {
   if (readinessGuard(target, 0, '""').ok) { return null }
-  const why = target.class === 'custom' ? 'a custom resource has no default' : `the builder knows no default for ${target.kind}`
-  return `Pick what “ready” means for ${target.id} — ${why}. Or turn off Wait for readiness: then it only has to exist.`
+  const why = target.class === 'custom' ? t('app.blueprint.plan.gap.custom') : t('app.blueprint.plan.gap.kind', { kind: target.kind })
+  return t('app.blueprint.plan.gap', { id: target.id, why })
 }
 
 const withNode = (arch: ChartArchitecture, id: string, change: (node: ResourceNode) => ResourceNode): ChartArchitecture =>
@@ -172,24 +172,24 @@ export const checkEdge = (arch: ChartArchitecture, op: EdgeOp): { ok: true; next
   const to = arch.resources.find((node) => node.id === op.to)
   const where = (): string[] => legalEdgeTargets(arch, op.from).legal
   if (!from || !to) {
-    return refuse('unknown-node', `${from ? op.to : op.from} is not a resource of this chart. ${NOTHING_WRITTEN}`)
+    return refuse('unknown-node', t('app.blueprint.plan.unknown-node', { id: from ? op.to : op.from }))
   }
   const existing = from.dependsOn?.find((dep) => dep.ref === to.id)
   if (op.op === 'remove') {
-    if (!existing) { return refuse('missing-edge', `${from.id} does not depend on ${to.id} — there is no edge to remove. ${NOTHING_WRITTEN}`) }
+    if (!existing) { return refuse('missing-edge', t('app.blueprint.plan.missing-remove', { from: from.id, to: to.id })) }
     return { next: withNode(arch, from.id, (node) => ({ ...node, dependsOn: (node.dependsOn ?? []).filter((dep) => dep.ref !== to.id) })), ok: true }
   }
   if (from === to) {
-    return refuse('self', `${from.id} cannot depend on itself. ${NOTHING_WRITTEN}`, { where: where() })
+    return refuse('self', t('app.blueprint.plan.self', { id: from.id }), { where: where() })
   }
   if (op.op === 'add' && existing) {
-    return refuse('duplicate', `${from.id} already depends on ${to.id} — change that edge in the inspector instead.`, { where: where() })
+    return refuse('duplicate', t('app.blueprint.plan.duplicate', { from: from.id, to: to.id }), { where: where() })
   }
   if (op.op === 'set' && !existing) {
-    return refuse('missing-edge', `${from.id} does not depend on ${to.id} — there is no edge to change. ${NOTHING_WRITTEN}`)
+    return refuse('missing-edge', t('app.blueprint.plan.missing-change', { from: from.id, to: to.id }))
   }
   if (from.lifecycle) {
-    return refuse('lifecycle-source', `"${from.id}" is lifecycle: ${from.lifecycle} — outside the sequence, so it waits for nothing. ${NOTHING_WRITTEN}`)
+    return refuse('lifecycle-source', t('app.blueprint.plan.lifecycle-source', { id: from.id, lifecycle: from.lifecycle }))
   }
   if (to.lifecycle) {
     return refuse('lifecycle', lifecycleRefusal(to.id, to.lifecycle), { where: where() })
@@ -199,13 +199,12 @@ export const checkEdge = (arch: ChartArchitecture, op: EdgeOp): { ok: true; next
     if (path) {
       const cycle = [...path, to.id]
       const legal = where()
-      const instead = legal.length ? ` It could depend on ${orList(legal)} instead.` : ''
-      return refuse('cycle', `${cycle.join(' → ')} would be a cycle. ${NOTHING_WRITTEN}${instead}`, { cycle, where: legal })
+      return refuse('cycle', t('app.blueprint.plan.cycle', { cycle: cycle.join(' → '), hasInstead: legal.length ? 'yes' : 'no', instead: orList(legal) }), { cycle, where: legal })
     }
   }
   if (typeof op.readyWhen === 'string') {
     const parsed = parseReadyWhen(op.readyWhen)
-    if (!parsed.ok) { return refuse('bad-readyWhen', `${parsed.reason}. ${NOTHING_WRITTEN}`, { where: where() }) }
+    if (!parsed.ok) { return refuse('bad-readyWhen', t('app.blueprint.plan.reason', { reason: parsed.reason }), { where: where() }) }
   }
   const target = withReadyWhen(to, op.readyWhen)
   const ready = op.ready ?? (op.op === 'set' ? existing?.ready === true : false)
@@ -236,7 +235,7 @@ const withNames = (files: Files, arch: ChartArchitecture, gated: readonly string
     const target = next.resources.find((node) => node.id === id)
     if (!target || target.name) { continue }
     if (!holds(files, target.template)) {
-      return refuse('no-name', `The builder cannot tell what ${id} is named: its template ${target.template} is not in the chart. ${NOTHING_WRITTEN}`, { path: target.template })
+      return refuse('no-name', t('app.blueprint.plan.no-name', { id, template: target.template }), { path: target.template })
     }
     const named = nameExpressionOf(files[target.template], { id, path: target.template })
     if (!named.ok) { return refuse('no-name', named.reason, { path: target.template }) }
@@ -257,22 +256,22 @@ const gatePlan = (files: Files, read: Extract<DescriptorRead, { ok: true }>, arc
     if (!node) { continue }
     const path = node.template
     if (!holds(files, path)) {
-      return refuse('no-template', `${id}'s template ${path} is not in the chart, so there is nothing to gate. ${NOTHING_WRITTEN}`, { path })
+      return refuse('no-template', t('app.blueprint.plan.no-template', { id, path }), { path })
     }
     const text = files[path]
     const hand = unmanagedLookups(text)
     if (hand.length) {
-      return refuse('unmanaged-gate', `${path} already gates itself with a hand-written lookup (line ${hand[0]}), so the builder will not add a second gate there. ${NOTHING_WRITTEN}`, { line: hand[0], path })
+      return refuse('unmanaged-gate', t('app.blueprint.plan.unmanaged-gate', { line: hand[0], path }), { line: hand[0], path })
     }
     let result: ApplyResult
     if (node.dependsOn?.length) {
       const preamble = renderGatePreamble(node, next)
-      if (!preamble.ok) { return refuse(GATE_CODES[preamble.code], `${preamble.reason}. ${NOTHING_WRITTEN}`, { path }) }
+      if (!preamble.ok) { return refuse(GATE_CODES[preamble.code], t('app.blueprint.plan.reason', { reason: preamble.reason }), { path }) }
       result = applyGate(text, preamble.block)
     } else {
       result = removeGate(text)
     }
-    if (!result.ok) { return refuse('malformed-gate', `${path}: ${result.reason}. ${NOTHING_WRITTEN}`, { path }) }
+    if (!result.ok) { return refuse('malformed-gate', t('app.blueprint.plan.path-reason', { path, reason: result.reason }), { path }) }
     if (result.text !== text) {
       edit[path] = result.text
       expect[path] = text
@@ -282,8 +281,8 @@ const gatePlan = (files: Files, read: Extract<DescriptorRead, { ok: true }>, arc
   const reparsed = parseArchitecture(descriptor)
   const rewrapped = reparsed.ok ? rewrapDescriptor(read.template, descriptor) : null
   if (!reparsed.ok || rewrapped === null) {
-    const problem = reparsed.ok ? 'the architecture file carries no data.architecture block' : `${reparsed.problems[0].path} — ${reparsed.problems[0].message}`
-    return refuse('descriptor', `The architecture file would not be readable after this change (${problem}). ${NOTHING_WRITTEN}`)
+    const problem = reparsed.ok ? t('app.blueprint.plan.no-block') : t('app.blueprint.canvas.problem', { message: reparsed.problems[0].message, path: reparsed.problems[0].path })
+    return refuse('descriptor', t('app.blueprint.plan.unreadable', { problem }))
   }
   edit[ARCHITECTURE_TEMPLATE_PATH] = rewrapped
   expect[ARCHITECTURE_TEMPLATE_PATH] = read.template
@@ -296,10 +295,10 @@ const held = (files: Files): Extract<DescriptorRead, { ok: true }> | EdgeRefusal
 }
 
 /**
- * EVERY node's gate regenerated from the descriptor — for a tree that arrives WHOLE (Autopilot's
- * previewBlueprint), where no edge was drawn in the composer to trigger `planEdge`. The agent
+ * EVERY node's gate regenerated from the descriptor — for a tree that arrives WHOLE (Agentiko's
+ * previewBlueprint), where no edge was drawn in the builder to trigger `planEdge`. The agent
  * declares edges and never writes a gate; without this the edges it declared were drawn on the
- * canvas and the detail page but NOT enforced when the chart rendered. The same kernel the composer
+ * canvas and the detail page but NOT enforced when the chart rendered. The same kernel the builder
  * uses for one edge (gatePlan), over all nodes: idempotent, and it never touches a hand-written
  * lookup. A refusal leaves the tree as it came — the lint and the gate report why.
  */
@@ -350,18 +349,18 @@ export const planReadyWhen = (files: Files, id: string, readyWhen: string | null
   const read = held(files)
   if (!read.ok) { return read }
   const node = read.architecture.resources.find((resource) => resource.id === id)
-  if (!node) { return refuse('unknown-node', `${id} is not a resource of this chart. ${NOTHING_WRITTEN}`) }
+  if (!node) { return refuse('unknown-node', t('app.blueprint.plan.unknown-node', { id })) }
   if (readyWhen !== null) {
     const parsed = parseReadyWhen(readyWhen)
-    if (!parsed.ok) { return refuse('bad-readyWhen', `${parsed.reason}. ${NOTHING_WRITTEN}`) }
+    if (!parsed.ok) { return refuse('bad-readyWhen', t('app.blueprint.plan.reason', { reason: parsed.reason })) }
   }
   if ((readyWhen ?? undefined) === node.readyWhen) {
-    return refuse('unchanged', `${id} is already ready ${readyWhen ? `when ${readyWhen}` : 'by its class default'} — nothing to change.`)
+    return refuse('unchanged', t('app.blueprint.plan.unchanged', { hasReadyWhen: readyWhen ? 'yes' : 'no', id, readyWhen: readyWhen ?? '' }))
   }
   const dependents = readyDependents(read.architecture, id)
   const target = withReadyWhen(node, readyWhen)
   if (dependents.length && readinessGap(target)) {
-    return refuse('needs-readyWhen', `${orList(dependents)} ${dependents.length === 1 ? 'waits' : 'wait'} for ${id} to be ready, and without a readyWhen there is nothing to wait for — turn off their Wait for readiness first. ${NOTHING_WRITTEN}`)
+    return refuse('needs-readyWhen', t('app.blueprint.plan.dependents-wait', { count: dependents.length, id, names: orList(dependents) }))
   }
   return gatePlan(files, read, withNode(read.architecture, id, () => target), dependents, dependents)
 }
@@ -374,7 +373,7 @@ export const planRemoveNode = (files: Files, id: string): RemovePlan => {
   const read = held(files)
   if (!read.ok) { return read }
   const node = read.architecture.resources.find((resource) => resource.id === id)
-  if (!node) { return refuse('unknown-node', `${id} is not a resource of this chart. ${NOTHING_WRITTEN}`) }
+  if (!node) { return refuse('unknown-node', t('app.blueprint.plan.unknown-node', { id })) }
   const dependents = read.architecture.resources.filter((resource) => resource.dependsOn?.some((dep) => dep.ref === id)).map((resource) => resource.id)
   const next: ChartArchitecture = {
     ...read.architecture,
@@ -401,9 +400,9 @@ export const planSetForEach = (files: Files, id: string, forEach: string | null)
   const read = held(files)
   if (!read.ok) { return read }
   const node = read.architecture.resources.find((resource) => resource.id === id)
-  if (!node) { return refuse('unknown-node', `${id} is not a resource of this chart. ${NOTHING_WRITTEN}`) }
+  if (!node) { return refuse('unknown-node', t('app.blueprint.plan.unknown-node', { id })) }
   const ungated = holds(files, node.template) ? removeGate(files[node.template]) : null
-  if (ungated && !ungated.ok) { return refuse('malformed-gate', `${node.template}: ${ungated.reason}. ${NOTHING_WRITTEN}`, { path: node.template }) }
+  if (ungated && !ungated.ok) { return refuse('malformed-gate', t('app.blueprint.plan.path-reason', { path: node.template, reason: ungated.reason }), { path: node.template }) }
   const staged = ungated ? { ...files, [node.template]: ungated.text } : files
   const ranged = setForEach(staged, id, forEach)
   if (!ranged.ok) { return refuse('for-each', ranged.reason) }

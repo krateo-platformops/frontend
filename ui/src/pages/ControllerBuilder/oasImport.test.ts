@@ -7,8 +7,9 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { BLUEPRINT_DRAFT_MAX_BYTES } from '../../components/Autopilot/blueprintDraftStore'
+import { BLUEPRINT_DRAFT_MAX_BYTES } from '../../components/Agentiko/blueprintDraftStore'
 
+import { type Diagnostic, englishOf, renderEnglish } from './diagnostic'
 import { listOperations, type OasImport, parseOas, securitySchemeSupport, trimOas } from './oasImport'
 
 const fixture = (file: string): string => readFileSync(join(__dirname, '__fixtures__', file), 'utf8')
@@ -18,12 +19,12 @@ const REPOSITORY = fixture('github-kog-repository.oas.yaml')
 
 const only = (text: string): OasImport => {
   const result = parseOas(text)
-  if (!result.ok) { throw new Error(result.error) }
+  if (!result.ok) { throw new Error(renderEnglish(result.error)) }
   expect(result.documents).toHaveLength(1)
   return result.documents[0]
 }
 
-const failure = (text: string): { error: string; line: number | null } => {
+const failure = (text: string): { error: Diagnostic; line: number | null } => {
   const result = parseOas(text)
   if (result.ok) { throw new Error('expected a parse failure') }
   return result
@@ -85,21 +86,21 @@ describe('parseOas', () => {
 
   it('reads a YAML stream of several documents as several documents', () => {
     const result = parseOas(`${LABEL}\n---\n${REPOSITORY}`)
-    if (!result.ok) { throw new Error(result.error) }
+    if (!result.ok) { throw new Error(renderEnglish(result.error)) }
     expect(result.documents.map((document) => document.summary.title)).toEqual(['GitHub v3 REST API - Labels', 'GitHub v3 REST API - Repositories'])
     expect(result.documents.map((document) => document.summary.operations)).toEqual([4, 3])
   })
 
   it('refuses the whole stream when one document is not OpenAPI 3.x', () => {
-    expect(failure(`${LABEL}\n---\nswagger: '2.0'\npaths: {}\n`).error)
+    expect(englishOf(failure(`${LABEL}\n---\nswagger: '2.0'\npaths: {}\n`).error))
       .toBe('Document 2 of 2 is not an OpenAPI 3.x document: it is Swagger 2.0, and oasgen reads OpenAPI 3.x only — convert it first.')
   })
 
   it('says what is wrong with a document that parses but is not a spec', () => {
-    expect(failure('openapi: 2.9\npaths: {}\n').error).toBe('The spec is not an OpenAPI 3.x document: its openapi field is 2.9, not 3.x.')
-    expect(failure('openapi: 3.1.0\ninfo: {}\n').error).toBe('The spec is not an OpenAPI 3.x document: it has no paths.')
-    expect(failure('- a\n- b\n').error).toBe('The spec is not an OpenAPI 3.x document: it is not an object.')
-    expect(failure('   \n').error).toBe('The spec is empty.')
+    expect(englishOf(failure('openapi: 2.9\npaths: {}\n').error)).toBe('The spec is not an OpenAPI 3.x document: its openapi field is 2.9, not 3.x.')
+    expect(englishOf(failure('openapi: 3.1.0\ninfo: {}\n').error)).toBe('The spec is not an OpenAPI 3.x document: it has no paths.')
+    expect(englishOf(failure('- a\n- b\n').error)).toBe('The spec is not an OpenAPI 3.x document: it is not an object.')
+    expect(englishOf(failure('   \n').error)).toBe('The spec is empty.')
     // An unquoted `openapi: 3.1` is a YAML float, and still a 3.x document.
     const float = parseOas('openapi: 3.1\npaths: {}\n')
     expect(float.ok && float.documents[0].summary.version).toBe('3.1')
@@ -109,14 +110,14 @@ describe('parseOas', () => {
     const broken = 'openapi: 3.0.3\ninfo:\n  title: x\npaths:\n  /a:\n    get: {\n'
     const result = failure(broken)
     expect(result.line).toBe(7)
-    expect(result.error).toMatch(/^The spec could not be read on line 7: .+\.$/)
+    expect(englishOf(result.error)).toMatch(/^The spec could not be read on line 7: .+\.$/)
   })
 
   it('reports a JSON error as a sentence with its line', () => {
     const broken = '{\n  "openapi": "3.0.3",\n  "paths": {\n    "/a": {,}\n  }\n}\n'
     const result = failure(broken)
     expect(result.line).toBe(4)
-    expect(result.error).toMatch(/^The spec could not be read on line 4: .+\.$/)
+    expect(englishOf(result.error)).toMatch(/^The spec could not be read on line 4: .+\.$/)
   })
 })
 
@@ -199,7 +200,7 @@ describe('securitySchemeSupport', () => {
       { authKey: null, name: 'petstore_auth', supported: false },
       { authKey: 'apiKey', name: 'api_key', supported: true },
     ])
-    expect(support[0].reason).toMatch(/^oauth2 is not generated/)
+    expect(englishOf(support[0].reason)).toMatch(/^oauth2 is not generated/)
   })
 
   it('github-provider-kog: http bearer is generated', () => {
@@ -227,7 +228,7 @@ describe('securitySchemeSupport', () => {
       ['oidc', null, false],
       ['queryKey', null, false],
     ])
-    expect(support[2].reason).toMatch(/^openIdConnect is not generated/)
-    expect(support[3].reason).toMatch(/apiKey in query/)
+    expect(englishOf(support[2].reason)).toMatch(/^openIdConnect is not generated/)
+    expect(englishOf(support[3].reason)).toMatch(/apiKey in query/)
   })
 })

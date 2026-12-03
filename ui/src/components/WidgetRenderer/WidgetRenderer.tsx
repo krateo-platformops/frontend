@@ -1,21 +1,41 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo } from 'react'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../../context/pageFragment'
+import { FragmentExtrasProvider, PageRootReset, usePageRoot } from '../../context/PageRootContext'
+import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
+import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
-import useCatchError from '../../hooks/useCatchError'
+import { useTimeSwitches } from '../../hooks/useTimeSwitches'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
+import { useLocale, useTranslation } from '../../i18n'
+import { resolveWidgetKeys } from '../../i18n/resolveWidget'
+import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
+import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
 import { useFilter } from '../FiltesProvider/FiltersProvider'
 import { FreshnessBadge } from '../FreshnessBadge/FreshnessBadge'
 import { ScrollPagination } from '../Pagination/ScrollPagination'
+import { partitionRefs } from '../RefChild/partitionRefs'
+import { NavigationNotice } from '../WidgetPage/NavigationNotice'
+import { classifyRouteSourceFailure } from '../WidgetPage/routeSource'
 import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, WidgetLoading, WidgetNotFound, WidgetTimeout } from '../WidgetStates'
 
 import styles from './WidgetRenderer.module.css'
 
 type WidgetRendererProps = {
+  /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
+   *  of the full error card, which does not fit the column and which the page area explains in full. */
+  failureNotice?: 'navigation'
   invisible?: boolean
+  /**
+   * The widget may not exist. A 404 for it means "nothing to apply" and renders nothing: no retry
+   * loop, no not-found card, no console error. Set for a Layout's `effects` (the tenant Theme is
+   * absent until an admin first saves one); every other widget keeps today's 404 handling.
+   */
+  optional?: boolean
   onLoadingChange?: (isLoading: boolean) => void
   prefix?: string
   widgetEndpoint: string
@@ -45,16 +65,20 @@ const parseWidget = (
     status: { resourcesRefs, widgetData },
   } = widget
 
+  const partitioned = partitionRefs(resourcesRefs)
   const props = {
     // X4/X2: the filter below is what `navModel.isNavEntryAllowed` keys on, so it stays. The ids it
     // removes are carried alongside instead, so a container can tell a denied child from a typo'd
     // one without either of them becoming visible to the other's audience.
-    deniedRefIds: resourcesRefs?.items?.filter(({ allowed }) => !allowed).map(({ id }) => id) ?? [],
+    // A FAILED part (allowed: false WITH an error, snowplow >= 1.12.75) is not a denial: it is shown
+    // in its slot (RefChild → FailedPart), so it is kept out of deniedRefIds and passed by id instead.
+    deniedRefIds: partitioned.deniedRefIds,
     // The widget's own read, as an export request. The hook owns request assembly: it supplies
     // this widget's `extras` SEPARATELY from the URL, because POST /export takes extras in the
     // body, and it omits page/perPage so snowplow's own walk covers every row. A widget supplies
     // only the query built from its columns. Undefined when there is nothing to export from.
     exportRequestFor,
+    failedRefs: partitioned.failedRefs,
     resourcesRefs: { ...resourcesRefs, items: resourcesRefs?.items?.filter(({ allowed }) => allowed) ?? [] },
     // Classic server-side pager controls, threaded down to widgets that opt into
     // bounded pagination (e.g. the compositions Table). Undefined for all others.
@@ -94,7 +118,7 @@ const parseWidget = (
   return element
 }
 
-const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // X6: widgets render widgets, and nothing bounded that. A CR whose resourcesRefs points back at
   // an ancestor — directly or through a cycle — recursed until the browser's stack gave out. The
   // check runs BEFORE the fetch: a cycle should cost zero requests, not a request per turn of it.
@@ -102,8 +126,11 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
   const chainVerdict = inspectChain(renderChain, widgetEndpoint)
 
   const { isWidgetFilteredByProps } = useFilter()
-  const { catchError } = useCatchError()
+  // Showing an error is shared; REACTING to one (a session resume, a trip to /login) is the signed-in
+  // transport's, so a public page cannot reach either (hooks/errorNotice.tsx).
+  const { showError } = useErrorNotice()
   const { config } = useConfigContext()
+  const transport = useWidgetTransport()
 
   if (!widgetEndpoint?.includes('widgets.templates.krateo.io')) {
     console.warn(`WidgetRenderer received widgetEndpoint=${widgetEndpoint}, which is probably invalid. An url is expected.`)
@@ -115,15 +142,45 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
   // params client-side keyed every `tables` widget apart from its seed and missed L1 on every
   // request (portal#235). `useWidgetQuery` still accepts `defaultPageSize` for a caller that has a
   // window of its own; nothing in the SPA has one.
-  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint)
+  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
+  // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
+  // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of
+  // each of the 37 doing it (and the next one forgetting). It runs AFTER the fetch, on the data: the
+  // query key and the cache hold the server's widget exactly as it came, and the locale is no part of
+  // either, so a language change re-resolves this memo without a request. The same widget object
+  // comes back when it carries no key, so a widget that has not adopted keys is unchanged.
+  const locale = useLocale()
+  const { t } = useTranslation()
+  const resolvedWidget = useMemo(
+    // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
+    () => (widget ? resolveWidgetKeys(widget, `${widget.kind} @ ${widgetEndpoint}`) : widget),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [widget, widgetEndpoint, locale],
+  )
+  // THE ONE PLACE A WIDGET'S TIME SWITCHES ARE WRITTEN (utils/timeSwitch). `{until:<ISO>|…}`, `{from:<ISO>|…}`,
+  // `{count:…}` and an entry's `showFrom` / `showUntil` are decided from the page's clock, here, AFTER the
+  // fetch and on the data: the cache keeps the widget as the server wrote it, so a result that was cached
+  // an hour ago is right now. Written again at the instant one changes (hooks/useTimeSwitches); the same
+  // widget object comes back when it has none.
+  const dataToTime = resolvedWidget && typeof resolvedWidget.status === 'object' && resolvedWidget.status !== null ? resolvedWidget.status.widgetData : undefined
+  const dataInTime = useTimeSwitches(dataToTime)
+  const resolvedInTime = useMemo(
+    () => (!resolvedWidget || dataInTime === dataToTime || typeof resolvedWidget.status !== 'object'
+      ? resolvedWidget
+      : { ...resolvedWidget, status: { ...resolvedWidget.status, widgetData: dataInTime } }),
+    [resolvedWidget, dataInTime, dataToTime],
+  )
+  // FailedPart's Try again: re-read this widget, whose status listed the failed child.
+  const retryParent = useCallback(() => { void refetch() }, [refetch])
 
   // Freshness signal fed to the FreshnessBadge overlaid on the rendered widget.
   // `liveArmed` is the HONEST arm-state: this widget currently has a live `/refreshes`
   // subscription open on the tab-wide stream (isWidgetArmed(widgetId)), so the green
   // "Live" dot means a push channel is genuinely open — not merely that the last fetch
   // succeeded. Replaces the earlier render-local `isSuccess && !isStale` proxy.
-  const liveRefreshEnabled = isWidgetLiveRefreshEnabled(config)
+  // Live refresh is a signed-in channel; a transport that is not `live` (a public page) never arms it.
+  const liveRefreshEnabled = isWidgetLiveRefreshEnabled(config) && transport.live
   const liveArmed = liveRefreshEnabled && isWidgetArmed(widgetId)
 
   useEffect(() => {
@@ -132,6 +189,53 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
     }
   }, [isLoading, onLoadingChange])
 
+  // THE PAGE ROOT (context/PageRootContext.tsx). The page wraps its root renderer in a PageRoot whose
+  // endpoint is this one; only that renderer is the root, and it clears the context for everything
+  // below it. Outside a page (chrome, a drawer, a test) there is no PageRoot and none of this runs.
+  const pageRoot = usePageRoot()
+  const isPageRoot = !!pageRoot && pageRoot.endpoint === widgetEndpoint
+  // The page root's first commit with an answer: the page content is on screen (krateo:page-drawn).
+  const rootDrawn = isPageRoot && !!widget
+  useLayoutEffect(() => {
+    if (rootDrawn) { markTiming(TIMING_PAGE_DRAWN, widgetEndpoint) }
+  }, [rootDrawn, widgetEndpoint])
+  const resolvedRoot = isPageRoot && widget && typeof widget.status === 'object' ? widget : undefined
+  // A Status-kind body (string status) is snowplow answering an error in the body; it carries the code.
+  const rootFailure = ((): { status: number | undefined } | undefined => {
+    if (!isPageRoot || isPending) { return undefined }
+    if (error) { return { status: (error as { status?: number } | null)?.status } }
+    if (widget && typeof widget.status === 'string') { return { status: widget.code } }
+    return undefined
+  })()
+  // The descendants' fragment extras, computed DURING render so a child's first read already has
+  // them — the root draws its children in this same render.
+  const fragmentExtras = useMemo(
+    () => (pageRoot && resolvedRoot ? pickFragment(pageRoot.fragment, fragmentKeysOf(resolvedRoot)) : undefined),
+    [pageRoot, resolvedRoot],
+  )
+  // A 401 snowplow answered IN THE BODY (a Status with code 401 on a 200). The transport decides what
+  // it means, exactly as for an HTTP 401 (hooks/useWidgetQuery.ts). Signed in: the in-place session
+  // resume, with the cause classified from this body (what useCatchError's 401 branch did here). On a
+  // public page: public serving is off — never a session resume, which with no resume surface
+  // mounted falls through to a real logout. An effect, not a call during render: on a public page it
+  // changes the page's own state.
+  const bodyUnauthorized = !!widget && typeof widget.status === 'string' && widget.kind === 'Status' && widget.code === 401
+  const bodyUnauthorizedMessage = bodyUnauthorized ? widget.message : undefined
+  useEffect(() => {
+    if (bodyUnauthorized) { transport.onUnauthorized({ message: bodyUnauthorizedMessage }) }
+  }, [bodyUnauthorized, bodyUnauthorizedMessage, transport])
+
+  // Layout effects, so a page that swaps itself for a state of its own on a failed root (the
+  // public page on a 403) does so before this renderer's own error card is ever painted.
+  useLayoutEffect(() => {
+    if (pageRoot && resolvedRoot) { pageRoot.resolved(resolvedRoot) }
+  }, [pageRoot, resolvedRoot])
+  const rootFailureStatus = rootFailure?.status
+  const rootFailed = !!rootFailure
+  useLayoutEffect(() => {
+    if (pageRoot && rootFailed) { pageRoot.failed(rootFailureStatus) }
+  }, [pageRoot, rootFailed, rootFailureStatus])
+
   // `isPending` (not `isLoading`) keeps the loading state visible across retry
   // backoff gaps, so a not-yet-ready backend shows a skeleton — not the error
   // "red cross" — until retries are exhausted (see useWidgetQuery retry config).
@@ -139,8 +243,16 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
     return <WidgetLoading />
   }
 
+  // An optional widget that does not exist is not a failure: nothing to apply, nothing to say.
+  if (error && optional && (error as { status?: number } | null)?.status === 404) {
+    return null
+  }
+
   if (error) {
     console.error(error)
+    if (failureNotice === 'navigation') {
+      return <NavigationNotice failure={classifyRouteSourceFailure(error, widgetEndpoint)} />
+    }
     // A slow/still-warming server (request deadline, cancelled fetch, 503/504) gets a
     // CALM, distinct timeout state — not the hard-error red cross — with a working Retry.
     // `timedOut` is the Freshness layer's classification of THIS error (useWidgetQuery),
@@ -174,65 +286,61 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
     // Prefer the backend's OWN words when the failure response carried them; `res.statusText`
     // alone is a generic HTTP phrase that says nothing about the cause.
     const subtitle = failedToFetch
-      ? "Couldn't reach the server. It may still be starting up."
-      : detail ?? `There has been an error while fetching the widget: ${error instanceof Error ? error.message : 'unknown error'}`
+      ? t('app.common.widget-renderer.unreachable')
+      : detail ?? t('app.common.widget-renderer.fetch-error', { reason: error instanceof Error ? error.message : t('app.common.widget-renderer.unknown-error') })
     return <WidgetError onRetry={() => { void refetch() }} subtitle={subtitle} />
   }
 
   if (!widget) {
     // P17: "widget" is our word, not the reader's. They are looking at a page that is missing
     // a piece; say that.
-    return invisible ? null : <WidgetError subtitle={'This part of the page could not be loaded'} />
+    return invisible ? null : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
   }
 
   const { code, kind, message, status } = widget
 
   if (!status) {
-    return <WidgetError subtitle={`Widget ${kind} does not have a status specification`} />
+    return <WidgetError subtitle={t('app.common.widget-renderer.no-status', { kind })} />
   }
 
   if (typeof status === 'string') {
     if (kind === 'Status') {
-      if (code === 401) {
-        catchError(
+      // A credentials failure sends a signed-in person back to sign in — through the session, which
+      // a public page does not have: there it shows the widget's error below instead.
+      const { session } = transport
+      if (session && code === 500 && status === 'Failure' && message?.includes('credentials')) {
+        showError(
           {
             data: { message },
-            message: `Authentication error (code: ${code})`,
+            message: t('app.common.widget-renderer.credentials-error', { code: code ?? '' }),
             status: code,
           },
-          'notification'
+          'notification',
+          { suppressed: session.isResumePending },
         )
+
+        session.signInAgain()
       }
-
-      if (code === 500 && status === 'Failure' && message?.includes('credentials')) {
-        catchError(
-          {
-            data: { message },
-            message: `Credentials error (code: ${code})`,
-            status: code,
-          },
-          'notification'
-        )
-
-        window.location.replace('/login')
+      if (failureNotice === 'navigation' && typeof code === 'number' && code >= 400) {
+        return <NavigationNotice failure={classifyRouteSourceFailure({ detail: message, status: code }, widgetEndpoint)} />
       }
 
       const params = new URLSearchParams(widgetEndpoint)
 
       return (
-        <WidgetError subtitle={`There has been an error while rendering a widget with the following specification:`}>
+        <WidgetError subtitle={t('app.common.widget-renderer.spec-error')}>
           <div className={styles.content}>
             <pre className={styles.pre}>
-              <b>Name:</b> {params.get('name')}
+              <b>{t('app.common.widget-renderer.spec.name')}</b> {params.get('name')}
               {'\n'}
-              <b>Namespace:</b> {params.get('namespace')}
+              <b>{t('app.common.widget-renderer.spec.namespace')}</b> {params.get('namespace')}
               {'\n'}
-              <b>Version:</b> {params.get('apiVersion')}
+              <b>{t('app.common.widget-renderer.spec.version')}</b> {params.get('apiVersion')}
               {'\n'}
-              <b>Endpoint:</b> {widgetEndpoint}
+              <b>{t('app.common.widget-renderer.spec.endpoint')}</b> {widgetEndpoint}
               {'\n'}
               {'\n'}
-              <b>Widget:</b> {JSON.stringify(widget, null, 2)}
+              <b>{t('app.common.widget-renderer.spec.widget')}</b> {JSON.stringify(widget, null, 2)}
               {'\n'}
             </pre>
           </div>
@@ -240,7 +348,7 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
       )
     }
 
-    return <WidgetError subtitle={`Status for ${kind} widget is in string format: ${status}`} />
+    return <WidgetError subtitle={t('app.common.widget-renderer.status-string', { kind, status })} />
   }
 
   if (prefix && isWidgetFilteredByProps(status.widgetData, prefix)) {
@@ -255,7 +363,10 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
   // transiently-bad payload does not leave the widget permanently stuck on its first bad render.
   const renderedWidget = (
     <WidgetErrorBoundary resetKey={dataUpdatedAt} widgetId={`${kind} @ ${widgetEndpoint}`}>
-      {parseWidget(widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)}
+      {/* A child snowplow reported as failed is a line in THIS widget's status: retrying it re-reads this widget. */}
+      <ParentRefetchContext.Provider value={retryParent}>
+        {parseWidget(resolvedInTime ?? widget, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchingResourcesRefs, serverPagination, exportRequestFor)}
+      </ParentRefetchContext.Provider>
     </WidgetErrorBoundary>
   )
 
@@ -313,8 +424,15 @@ const WidgetRenderer = ({ invisible = false, onLoadingChange, prefix, widgetEndp
   }
 
   // Every descendant sees this endpoint in its chain, so the check above fires one level down.
+  // The page root also hands its descendants the page's fragment extras, and stops any of them
+  // from taking itself for the root. Decided by `isPageRoot`, which is fixed for this renderer's
+  // life, so the subtree's shape never flips (a flip would remount every widget below).
   const withChain = (content: React.ReactNode) => (
-    <RenderChainProvider endpoint={widgetEndpoint}>{content}</RenderChainProvider>
+    <RenderChainProvider endpoint={widgetEndpoint}>
+      {isPageRoot
+        ? <PageRootReset><FragmentExtrasProvider value={fragmentExtras ?? EMPTY_FRAGMENT_EXTRAS}>{content}</FragmentExtrasProvider></PageRootReset>
+        : content}
+    </RenderChainProvider>
   )
 
   if (wrapper) {

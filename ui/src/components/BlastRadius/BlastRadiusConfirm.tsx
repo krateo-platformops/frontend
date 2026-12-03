@@ -16,7 +16,7 @@
  */
 
 import type { BlastRadius, BlastRadiusDiff, BlastRadiusSet, BlastRadiusSetOp, Gvr } from '../../hooks/blastRadius.types'
-import { countNoun } from '../../utils/utils'
+import { t, useTranslation } from '../../i18n'
 import SharedYamlBlock from '../YamlBlock'
 
 import styles from './BlastRadiusConfirm.module.css'
@@ -24,10 +24,11 @@ import styles from './BlastRadiusConfirm.module.css'
 /** Human phrasing per verb — the plain-language intent shown next to the raw verb tag, and the
  * word the confirm BUTTON names (P18). Exported so the gate's okText cannot drift from the body. */
 export const VERB_INTENT: Record<BlastRadius['verb'], string> = {
-  DELETE: 'delete',
-  PATCH: 'update',
-  POST: 'create',
-  PUT: 'replace',
+  // Getters: read when shown, in the locale then in force.
+  get DELETE() { return t('app.common.blast-radius.verb.delete') },
+  get PATCH() { return t('app.common.blast-radius.verb.update') },
+  get POST() { return t('app.common.blast-radius.verb.create') },
+  get PUT() { return t('app.common.blast-radius.verb.replace') },
 }
 
 /** Render a GVR as the familiar `resource.group/version` (core group → `resource/version`). */
@@ -49,17 +50,18 @@ const DiffBlock = ({ label, tone, value }: { label: string; tone: 'before' | 'af
 
 /** The verb-specific diff surface: create body, before↔after update, or delete identity. */
 const DiffView = ({ diff }: { diff: BlastRadiusDiff }) => {
+  const { t } = useTranslation()
   if (diff.kind === 'create') {
-    return <DiffBlock label='Will create' tone='after' value={diff.after} />
+    return <DiffBlock label={t('app.common.blast-radius.diff.will-create')} tone='after' value={diff.after} />
   }
   if (diff.kind === 'delete') {
-    return <DiffBlock label='Will delete' tone='before' value={diff.before} />
+    return <DiffBlock label={t('app.common.blast-radius.diff.will-delete')} tone='before' value={diff.before} />
   }
   // update: show both sides when a current object is known, else just the change body.
   return (
     <div className={styles.diffPair}>
-      {diff.before !== undefined && <DiffBlock label='Current' tone='before' value={diff.before} />}
-      <DiffBlock label='After' tone='after' value={diff.after} />
+      {diff.before !== undefined && <DiffBlock label={t('app.common.blast-radius.diff.current')} tone='before' value={diff.before} />}
+      <DiffBlock label={t('app.common.blast-radius.diff.after')} tone='after' value={diff.after} />
     </div>
   )
 }
@@ -74,18 +76,18 @@ const humanizeOp = (op: BlastRadiusSetOp): string | null => {
   const str = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined)
   switch (op.gvr.resource) {
     case 'compositiondefinitions':
-      return op.name ? `Register blueprint “${op.name}”` : 'Register a blueprint'
+      return op.name ? t('app.common.blast-radius.op.register-blueprint-named', { name: op.name }) : t('app.common.blast-radius.op.register-blueprint')
     case 'gitrefs': {
       const ref = str(spec?.ref)
-      return ref ? `Create branch ${ref.replace(/^refs\/heads\//, '')}` : 'Create a branch'
+      return ref ? t('app.common.blast-radius.op.create-branch-named', { name: ref.replace(/^refs\/heads\//, '') }) : t('app.common.blast-radius.op.create-branch')
     }
     case 'pullrequests': {
       const title = str(spec?.title)
-      return title ? `Open change request — “${title}”` : 'Open a change request'
+      return title ? t('app.common.blast-radius.op.open-change-request-titled', { title }) : t('app.common.blast-radius.op.open-change-request')
     }
     case 'repocontents': {
       const path = str(spec?.path)
-      return path ? `Create file ${path}` : 'Commit a file'
+      return path ? t('app.common.blast-radius.op.create-file-named', { path }) : t('app.common.blast-radius.op.commit-file')
     }
     case 'builderpublishes': {
       // The SCM-agnostic claim (composition.krateo.io): ONE op that IS the whole change request —
@@ -94,10 +96,7 @@ const humanizeOp = (op: BlastRadiusSetOp): string | null => {
       const target = rec(spec?.target)
       const repo = [str(target?.namespace), str(target?.repo)].filter(Boolean).join('/')
       const files = Array.isArray(spec?.files) ? spec.files.length : 0
-      const where = repo ? ` to ${repo}` : ''
-      const onBranch = branch ? ` on ${branch}` : ''
-      const count = files ? ` (${countNoun(files, 'file')})` : ''
-      return `Open a change request${where}${onBranch}${count}`
+      return t('app.common.blast-radius.op.publish', { branch: branch ?? '', files, hasBranch: branch ? 'yes' : 'no', hasRepo: repo ? 'yes' : 'no', repo })
     }
     default:
       return null
@@ -110,7 +109,7 @@ const claimPublishMeta = (op: BlastRadiusSetOp): string => {
   const spec = (payload?.spec && typeof payload.spec === 'object' ? payload.spec as Record<string, unknown> : undefined)
   const files = Array.isArray(spec?.files) ? spec.files.length : 0
   const branch = typeof spec?.branch === 'string' ? spec.branch : ''
-  return [files ? countNoun(files, 'file') : '', branch ? `→ ${branch}` : ''].filter(Boolean).join(' ')
+  return [files ? t('app.common.blast-radius.count.files', { count: files }) : '', branch ? t('app.common.blast-radius.claim-branch', { branch }) : ''].filter(Boolean).join(' ')
 }
 
 /** True when the radius is the aggregated W0-4 set shape (vs a scalar write). */
@@ -124,7 +123,7 @@ const GIT_PUBLISH_KINDS = new Set(['gitrefs', 'repocontents', 'pullrequests'])
 /**
  * The W0-4 SET decision surface. A PUBLISH set — the single `builderpublishes` claim every builder
  * publishes through, OR a set made only of github.krateo.io write kinds (gitrefs/repocontents/
- * pullrequests — a FORM may still write those; Autopilot no longer can) — reads as a CHANGE REQUEST: a plain "Open a change request" summary
+ * pullrequests — a FORM may still write those; Agentiko no longer can) — reads as a CHANGE REQUEST: a plain "Open a change request" summary
  * (branch/files counts) + one plain-language line per op ("Create file …", "Open a change
  * request …"), with the raw GVR dropped — the human decides on WHAT it does, not on kubernetes
  * resource strings. Copy is host-neutral ("change request") because a publish may land as a
@@ -133,6 +132,7 @@ const GIT_PUBLISH_KINDS = new Set(['gitrefs', 'repocontents', 'pullrequests'])
  * ordered set (stops at the first failure).
  */
 const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
+  const { t } = useTranslation()
   const irreversibleCount = radius.ops.filter((op) => op.irreversible).length
   const isGitPublish = radius.ops.length > 0 && radius.ops.every((op) => GIT_PUBLISH_KINDS.has(op.gvr.resource))
   // The builders' publish: ONE builderpublishes claim POST (composition.krateo.io) that the composition
@@ -144,37 +144,38 @@ const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
   const files = radius.ops.filter((op) => op.gvr.resource === 'repocontents').length
   const prs = radius.ops.filter((op) => op.gvr.resource === 'pullrequests').length
   const publishMeta = claimOp ? claimPublishMeta(claimOp) : [
-    branches ? countNoun(branches, 'branch', 'branches') : '',
-    files ? countNoun(files, 'file') : '',
-    prs ? countNoun(prs, 'change request') : '',
+    branches ? t('app.common.blast-radius.count.branches', { count: branches }) : '',
+    files ? t('app.common.blast-radius.count.files', { count: files }) : '',
+    prs ? t('app.common.blast-radius.count.change-requests', { count: prs }) : '',
   ].filter(Boolean).join(' · ')
 
   return (
     <div className={styles.root} data-testid='blast-radius-confirm'>
       {isPublish ? (
         <div className={styles.gitCard}>
-          <div className={styles.gitHeadline}>Open a change request</div>
-          <div className={styles.gitMeta}>{publishMeta}{publishMeta ? ' · ' : ''}nothing merges without your review</div>
+          <div className={styles.gitHeadline}>{t('app.common.blast-radius.op.open-change-request')}</div>
+          <div className={styles.gitMeta}>{t('app.common.blast-radius.publish-meta', { hasMeta: publishMeta ? 'yes' : 'no', meta: publishMeta })}</div>
         </div>
       ) : (
         <>
           <div className={styles.headline}>
+            {/* eslint-disable-next-line no-restricted-syntax -- the literal HTTP-verb token the confirm repeats (data-verb carries the same token), not a word of prose */}
             <span className={styles.verb} data-verb='SET'>SET</span>
-            <span className={styles.intent}>apply {countNoun(radius.count, 'object')}, in order</span>
+            <span className={styles.intent}>{t('app.common.blast-radius.set.apply', { count: radius.count })}</span>
           </div>
           <dl className={styles.facts}>
             <div className={styles.factRow}>
-              <dt className={styles.factKey}>Objects</dt>
+              <dt className={styles.factKey}>{t('app.common.blast-radius.fact.objects')}</dt>
               <dd className={styles.factVal} data-testid='blast-radius-count'>{radius.count}</dd>
             </div>
             <div className={styles.factRow}>
-              <dt className={styles.factKey}>Order</dt>
-              <dd className={styles.factVal}>sequential — stops at the first failure</dd>
+              <dt className={styles.factKey}>{t('app.common.blast-radius.fact.order')}</dt>
+              <dd className={styles.factVal}>{t('app.common.blast-radius.fact.order-value')}</dd>
             </div>
             {irreversibleCount > 0 && (
               <div className={styles.factRow}>
-                <dt className={styles.factKey}>Irreversible</dt>
-                <dd className={styles.factVal}>{irreversibleCount} delete{irreversibleCount === 1 ? '' : 's'}</dd>
+                <dt className={styles.factKey}>{t('app.common.blast-radius.fact.irreversible')}</dt>
+                <dd className={styles.factVal}>{t('app.common.blast-radius.fact.irreversible-value', { count: irreversibleCount })}</dd>
               </div>
             )}
           </dl>
@@ -193,7 +194,7 @@ const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
               <div className={styles.opHumanRow} data-testid='blast-radius-op-human'>
                 <span className={styles.opIndex}>{index + 1}</span>
                 <span className={styles.opHumanText}>{human}</span>
-                {op.irreversible && <span className={styles.irreversible}>irreversible</span>}
+                {op.irreversible && <span className={styles.irreversible}>{t('app.common.blast-radius.irreversible')}</span>}
               </div>
             </li>
           ) : (
@@ -203,7 +204,7 @@ const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
                 <span className={styles.verb} data-verb={op.verb}>{op.verb}</span>
                 <span className={styles.target}>{formatGvr(op.gvr)}{op.name ? ` · ${op.name}` : ''}</span>
                 <span className={styles.opNs}>{op.namespace || '—'}</span>
-                {op.irreversible && <span className={styles.irreversible}>irreversible</span>}
+                {op.irreversible && <span className={styles.irreversible}>{t('app.common.blast-radius.irreversible')}</span>}
               </div>
               {op.payloadPreview !== undefined && (
                 <YamlBlock value={op.payloadPreview} />
@@ -227,6 +228,7 @@ export interface BlastRadiusConfirmProps {
  * (SetView) instead of the scalar diff.
  */
 const BlastRadiusConfirm = ({ radius }: BlastRadiusConfirmProps) => {
+  const { t } = useTranslation()
   if (isSetRadius(radius)) {
     return <SetView radius={radius} />
   }
@@ -243,19 +245,19 @@ const BlastRadiusConfirm = ({ radius }: BlastRadiusConfirmProps) => {
 
       <dl className={styles.facts}>
         <div className={styles.factRow}>
-          <dt className={styles.factKey}>Resource</dt>
+          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.resource')}</dt>
           <dd className={styles.factVal}>{formatGvr(gvr)}</dd>
         </div>
         <div className={styles.factRow}>
-          <dt className={styles.factKey}>Cluster</dt>
+          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.cluster')}</dt>
           <dd className={styles.factVal}>{cluster}</dd>
         </div>
         <div className={styles.factRow}>
-          <dt className={styles.factKey}>Namespace</dt>
+          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.namespace')}</dt>
           <dd className={styles.factVal}>{namespace || '—'}</dd>
         </div>
         <div className={styles.factRow}>
-          <dt className={styles.factKey}>Objects</dt>
+          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.objects')}</dt>
           <dd className={styles.factVal} data-testid='blast-radius-count'>{count}</dd>
         </div>
       </dl>

@@ -22,6 +22,10 @@
 name: eslint
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
   push:
     branches: [main]
@@ -33,10 +37,13 @@ jobs:
   eslint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 @ 2026-11-23
         with:
-          node-version: '22'
+          # Matches ui/Dockerfile's build stage (node:24.2.0-alpine3.22). CI validating on an
+          # older Node than the one that produces the artifact is backwards, and it was also what
+          # held @types/node at 22 while the build had already moved on.
+          node-version: '24'
       - name: Install ui deps
         working-directory: ui
         run: npm ci --no-audit --no-fund

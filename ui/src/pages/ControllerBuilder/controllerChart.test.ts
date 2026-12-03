@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 
-import { lintValuesSchemaDefaults } from '../../components/Autopilot/blueprintDraft'
+import { lintValuesSchemaDefaults } from '../../components/Agentiko/blueprintDraft'
 
 import {
   controllerCompositionDefinition,
@@ -32,6 +32,7 @@ import {
   type ControllerPlan,
 } from './controllerChart'
 import { apiGroupProblem, baseUrlProblem, readSpec, serverRewriteSentence, SPEC_TEXT_MAX_BYTES, startController, validateStartController, type StartControllerInput } from './controllerStart'
+import { englishOf, renderEnglish, verbatim } from './diagnostic'
 
 const PETSTORE = readFileSync(join(__dirname, '__fixtures__', 'petstore-v3.openapi.json'), 'utf8')
 
@@ -51,7 +52,7 @@ const started = (): Record<string, string> => {
 }
 
 const apply = (files: Record<string, string>, plan: ControllerPlan): Record<string, string> => {
-  if (!plan.ok) { throw new Error(plan.reason) }
+  if (!plan.ok) { throw new Error(renderEnglish(plan.reason)) }
   for (const [path, bytes] of Object.entries(plan.expect ?? {})) { expect(files[path]).toBe(bytes) }
   const removed = new Set(plan.remove ?? [])
   return Object.fromEntries(Object.entries({ ...files, ...(plan.add ?? {}), ...(plan.edit ?? {}) }).filter(([path]) => !removed.has(path)))
@@ -79,8 +80,8 @@ describe('start', () => {
   it('refuses each field in words', () => {
     const problems = validateStartController(input({ apiGroup: 'petstore', baseUrl: 'ftp://x', name: 'Pet Store', spec: '{"swagger": "2.0"}' }))
     expect(problems.map((problem) => problem.field).sort()).toEqual(['apiGroup', 'baseUrl', 'name', 'spec'])
-    expect(problems.find((problem) => problem.field === 'spec')?.message).toMatch(/Swagger 2\.0/)
-    expect(validateStartController(input({ spec: 'openapi: 3.0.0\npaths: {\n' }))[0].message).toMatch(/line/)
+    expect(englishOf(problems.find((problem) => problem.field === 'spec')?.message)).toMatch(/Swagger 2\.0/)
+    expect(englishOf(validateStartController(input({ spec: 'openapi: 3.0.0\npaths: {\n' }))[0].message)).toMatch(/line/)
   })
 
   it('over the budget, asks for paths — and trims to them', () => {
@@ -89,7 +90,7 @@ describe('start', () => {
     const text = JSON.stringify(huge)
     expect(validateStartController(input({ spec: text })).map((problem) => problem.field)).toEqual(['paths'])
     // The trim keeps top-level fields; with the huge description it is still over — said, not held.
-    expect(validateStartController(input({ paths: ['/pet'], spec: text }))[0].message).toMatch(/still/)
+    expect(englishOf(validateStartController(input({ paths: ['/pet'], spec: text }))[0].message)).toMatch(/still/)
     const trimmed = startController(input({ paths: ['/pet', '/pet/{petId}'] }))
     expect(trimmed.ok).toBe(true)
     if (trimmed.ok) { expect(Object.keys(readController(trimmed.files).spec?.oas.doc.paths as object)).toEqual(['/pet', '/pet/{petId}']) }
@@ -112,7 +113,7 @@ describe('placing and mapping', () => {
     const [pet] = readController(files).kinds
     expect(pet.kind).toBe('Pet')
     expect(pet.path).toBe(restDefinitionPath('Pet'))
-    const { resource } = (pet.restDefinition.spec as { resource: Record<string, unknown> })
+    const { resource } = pet.restDefinition.spec as { resource: Record<string, unknown> }
     // PUT /pet is on the collection, so it is no update by rule (round 2) — the person maps it.
     expect((resource.verbsDescription as { action: string }[]).map((verb) => verb.action)).toEqual(['create', 'get', 'delete'])
     expect((resource.verbsDescription as { fieldMapping?: unknown }[])[1].fieldMapping).toEqual([{ inCustomResource: 'status.id', inPath: 'petId' }])
@@ -124,7 +125,7 @@ describe('placing and mapping', () => {
       'Pet: 2 operations look like findby (GET /pet/findByStatus, GET /pet/findByTags) — choose one in the inspector, or leave findby out.',
       'Pet: PUT /pet may be the update — a PUT on the collection whose body carries the id (id), not on the item, so it needs a confirm — choose one in the inspector, or leave update out.',
     ])
-    expect(planPlaceGroup(files, 'pet')).toEqual({ ok: false, reason: 'pet is already placed as Pet.' })
+    expect(englishOf(planPlaceGroup(files, 'pet'))).toEqual({ ok: false, reason: 'pet is already placed as Pet.' })
   })
 
   it('a chosen findby settles the conflict and validates; an omitted one is remembered as omitted', () => {
@@ -146,7 +147,7 @@ describe('placing and mapping', () => {
     files = apply(files, planToggleField(files, path, 'additionalStatusFields', 'status'))
     files = apply(files, planCompareScope(files, path, 'fullSpec'))
     files = apply(files, planToggleConfigurationField(files, path, { actions: ['delete'], in: 'header', name: 'api_key' }))
-    const { resource } = (readController(files).kinds[0].restDefinition.spec as { resource: Record<string, unknown> })
+    const { resource } = readController(files).kinds[0].restDefinition.spec as { resource: Record<string, unknown> }
     expect(resource.additionalStatusFields).toEqual(['status'])
     expect(resource.compareScope).toBe('fullSpec')
     expect(resource.configurationFields).toEqual([{ fromOpenAPI: { in: 'header', name: 'api_key' }, fromRestDefinition: { actions: ['delete'] } }])
@@ -219,8 +220,8 @@ describe('item 3 — the base URL is the only destination', () => {
   })
 
   it('refuses a base URL with a variable, or braces anywhere', () => {
-    expect(baseUrlProblem('https://{host}/api')).toMatch(/variable/)
-    expect(baseUrlProblem('https://api.example/{v}')).toMatch(/variable/)
+    expect(englishOf(baseUrlProblem('https://{host}/api'))).toMatch(/variable/)
+    expect(englishOf(baseUrlProblem('https://api.example/{v}'))).toMatch(/variable/)
     expect(baseUrlProblem('https://api.example/v3')).toBeNull()
     expect(withServers({ paths: {} }, '')).toEqual({ paths: {} })
   })
@@ -230,20 +231,20 @@ describe('item 5 — huge and bomb specs', () => {
   it('does not parse text over 8 MiB', () => {
     const reading = readSpec(`${'#'.repeat(SPEC_TEXT_MAX_BYTES)}\nopenapi: 3.0.0\n`)
     expect(reading.oas).toBeNull()
-    expect(reading.error).toMatch(/over the 8 MiB this builder reads/)
+    expect(englishOf(reading.error)).toMatch(/over the 8 MiB this builder reads/)
   })
 
   it('refuses YAML anchors and aliases (the billion-laughs shape) before writing anything out', () => {
     const bomb = ['openapi: 3.0.0', 'info: { title: b, version: "1" }', 'x-a: &a [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]', 'x-b: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]', 'x-c: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b]', 'x-d: [*c, *c, *c, *c, *c, *c, *c, *c, *c, *c]', 'paths: {}'].join('\n')
     const reading = readSpec(bomb)
     expect(reading.oas).toBeNull()
-    expect(reading.error).toMatch(/YAML anchors and aliases/)
+    expect(englishOf(reading.error)).toMatch(/YAML anchors and aliases/)
   })
 
   it('a caller that has the reading passes it in, and nothing is parsed again', () => {
     const reading = readSpec(PETSTORE, 'https://petstore3.swagger.io/api/v3')
-    const forged = { ...reading, error: 'from the reading' }
-    expect(validateStartController(input(), forged).find((problem) => problem.field === 'spec')?.message).toBe('from the reading')
+    const forged = { ...reading, error: verbatim('from the reading') }
+    expect(englishOf(validateStartController(input(), forged).find((problem) => problem.field === 'spec')?.message)).toBe('from the reading')
   })
 })
 
@@ -260,8 +261,8 @@ describe('item 6 — locked once published', () => {
     const path = restDefinitionPath('Pet')
     expect(locked[path]).toMatchObject({ identifiers: ['id'], kind: 'Pet', resourceGroup: 'petstore.example.io' })
     const identifier = planToggleField(files, path, 'identifiers', 'name', locked)
-    expect(identifier).toEqual({ ok: false, reason: 'cannot update Pet in place: identifiers is locked once published (["id"] → ["id","name"]). Changing it means deleting the RestDefinition — and every Pet it serves — and recreating it; undo the change, or place a new Kind instead.' })
-    const reasonOf = (plan: ControllerPlan): string => (plan.ok ? '' : plan.reason)
+    expect(englishOf(identifier)).toEqual({ ok: false, reason: 'cannot update Pet in place: identifiers is locked once published (["id"] → ["id","name"]). Changing it means deleting the RestDefinition — and every Pet it serves — and recreating it; undo the change, or place a new Kind instead.' })
+    const reasonOf = (plan: ControllerPlan): string => (plan.ok ? '' : renderEnglish(plan.reason))
     expect(reasonOf(planToggleField(files, path, 'additionalStatusFields', 'status', locked))).toMatch(/^cannot update Pet in place: additionalStatusFields is locked/)
     expect(reasonOf(planToggleConfigurationField(files, path, { actions: ['delete'], in: 'header', name: 'api_key' }, locked))).toMatch(/configurationFields is locked/)
     expect(planCompareScope(files, path, 'fullSpec', locked).ok).toBe(true)
@@ -292,7 +293,7 @@ describe('item 7 — reserved API groups', () => {
     ['core', /Kubernetes core group/],
     ['', /core \(empty\) group/],
   ])('%s is refused, and the sentence says why', (group, reason) => {
-    expect(apiGroupProblem(group)).toMatch(reason)
+    expect(englishOf(apiGroupProblem(group))).toMatch(reason)
   })
 
   it('a group of your own, even under a krateo subdomain nobody reserved, is taken', () => {

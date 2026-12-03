@@ -7,22 +7,24 @@
  * without rendering the hook, and to keep useHandleActions.ts under its line cap.
  */
 import type { ModalFuncProps } from 'antd/es/modal/interface'
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 
+import ActionConfirmation from '../components/BlastRadius/ActionConfirmation'
 import BlastRadiusConfirm, { VERB_INTENT } from '../components/BlastRadius/BlastRadiusConfirm'
 import { dismissButtonProps } from '../components/DismissButton'
+import { t } from '../i18n'
 import { LAYER } from '../theme/layers'
-import { countNoun } from '../utils/utils'
+import type { RestActionConfirmation } from '../types/Widget'
 
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 
 /**
- * The blast-radius confirm modal's z-index. It MUST sit above the Autopilot preview
+ * The blast-radius confirm modal's z-index. It MUST sit above the Agentiko preview
  * Drawer (previewSurface.tsx). Root cause of the "confirm opens BEHIND the preview"
  * bug (item Q): in antd 6 BOTH surfaces default to `token.zIndexPopupBase`
  * (1000) — the persistent, mask-less preview Drawer and the confirm Modal wrapper get
  * the SAME z-index, so DOM source order decides stacking and the always-mounted drawer
- * (rendered by AutopilotProvider) wins, trapping the confirm beneath the `size='large'`
+ * (rendered by AgentikoProvider) wins, trapping the confirm beneath the `size='large'`
  * panel where the user can neither see nor click it. Raising ONLY the confirm to 1100
  * guarantees it paints above the 1000 drawer regardless of stacking context, for EVERY
  * mutating path (apply via runRest, publish/set via runRestSet, runRestOps, runRestFanOut)
@@ -48,18 +50,25 @@ export const BLAST_RADIUS_CONFIRM_Z_INDEX = ABOVE_PREVIEW_DRAWER_Z_INDEX
  * "Are you sure?" read-only opt-in; a scalar/set radius renders the structured
  * BlastRadiusConfirm as the body and titles the intent. The Confirm button goes danger
  * for anything irreversible (a DELETE, or a set containing one).
+ *
+ * `confirmation` is the rest action's own words (actions.schema.json). With it, the SAME gate takes
+ * the action's title, message, optional Alert and OK label, and folds the facts above under a
+ * collapsed "What will be sent" (ActionConfirmation); danger, zIndex and width do not change.
+ * Without it, every prop is exactly what it was before the field existed. It never opens a second
+ * dialog: it is the words of this one.
  */
 export const buildConfirmModalProps = (
   radius: BlastRadius | BlastRadiusSet | undefined,
   onOk: () => void,
-  onCancel: () => void
+  onCancel: () => void,
+  confirmation?: RestActionConfirmation
 ): ModalFuncProps => {
   const isSet = radius !== undefined && 'ops' in radius
   const irreversible = radius !== undefined
     && (isSet ? radius.ops.some((op) => op.irreversible) : radius.verb === 'DELETE')
-  let title = radius ? 'Confirm write' : 'Are you sure?'
+  let title = radius ? t('app.common.confirm-modal.title-write') : t('app.common.confirm-modal.title-default')
   if (isSet) {
-    title = `Confirm ${countNoun(radius.count, 'write')}`
+    title = t('app.common.confirm-modal.title-set', { count: radius.count })
   }
 
   // P18: the button names the outcome it confirms. This is the ONE gate every mutating write
@@ -67,17 +76,26 @@ export const buildConfirmModalProps = (
   // — so a button reading "Confirm" makes the reader carry the verb in their head from the body
   // to the button. VERB_INTENT is the same map the body renders, imported rather than restated so
   // the two cannot drift: the body says "delete", the button says "Confirm delete".
-  let okText = 'Confirm'
+  let okText = t('app.common.confirm-modal.ok')
   if (isSet) {
-    okText = `Confirm ${countNoun(radius.count, 'write')}`
+    okText = t('app.common.confirm-modal.title-set', { count: radius.count })
   } else if (radius) {
-    okText = `Confirm ${VERB_INTENT[radius.verb]}`
+    okText = t('app.common.confirm-modal.ok-verb', { verb: VERB_INTENT[radius.verb] })
+  }
+
+  let content: ReactElement | undefined = radius ? createElement(BlastRadiusConfirm, { radius }) : undefined
+  if (confirmation) {
+    // A templated confirmation can arrive without a field the schema requires (widgetDataTemplate
+    // output is not validated by the CRD): a missing title or label keeps the gate's own words.
+    title = confirmation.title || title
+    okText = confirmation.okLabel || okText
+    content = createElement(ActionConfirmation, { confirmation, radius })
   }
 
   return {
     cancelButtonProps: dismissButtonProps,
-    cancelText: 'Cancel',
-    content: radius ? createElement(BlastRadiusConfirm, { radius }) : undefined,
+    cancelText: t('app.common.action.cancel'),
+    content,
     okButtonProps: irreversible ? { danger: true } : undefined,
     okText,
     onCancel,

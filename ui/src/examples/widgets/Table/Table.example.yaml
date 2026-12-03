@@ -427,3 +427,272 @@ spec:
           kind: jsonSchemaType
           type: string
           stringValue: "Echo"
+---
+# Per-row buttons (rowActions, #700)
+# Target: a button in each row that runs its action with THAT row's values, next to a whole-row link.
+# Expected behavior: a trailing column holds "Logs" (primary) and "Events" on every row. Each
+# navigates to /compositions/<ns>/<name>/<logs|events> for the row it sits on; a click anywhere else on
+# the row still follows rowNavigateTo. The same field, shape and values as List's itemTemplate.rowActions;
+# omit rowActionsDisplay (or set menu) for a kebab menu instead of buttons.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-row-actions
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: [barcharts, buttons, filters, flowcharts, linecharts, markdowns, paragraphs, piecharts, yamlviewers]
+    rowNavigateTo: /compositions/{ns}/{name}
+    rowActionsDisplay: buttons
+    rowActions:
+      - actionId: open-logs
+        label: Logs
+        icon: fa-file-lines
+      - actionId: open-events
+        label: Events
+    actions:
+      navigate:
+        - id: open-logs
+          type: navigate
+          path: /compositions/${ns}/${name}/logs
+        - id: open-events
+          type: navigate
+          path: /compositions/${ns}/${name}/events
+    columns:
+      - valueKey: name
+        title: Name
+      - valueKey: ns
+        title: Namespace
+    dataSource:
+      - - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "payments-api"
+        - valueKey: ns
+          kind: jsonSchemaType
+          type: string
+          stringValue: "team-a"
+      - - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "orders-api"
+        - valueKey: ns
+          kind: jsonSchemaType
+          type: string
+          stringValue: "team-b"
+---
+# A trace waterfall (`span` cells): each span is a bar that starts where it started and is as long as it lasted,
+# its name indented under the span that called it (`indent`, any cell kind) with its service under it
+# (`secondaryText`). Offsets and widths are percentages of the trace's length, which the column's ruler names
+# (`rulerStart`/`rulerEnd`).
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-waterfall
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    fitContent: true
+    resizableColumns: false
+    columns:
+      - valueKey: span
+        title: Span
+      - valueKey: timeline
+        title: Timeline
+        rulerStart: "0"
+        rulerEnd: "5.81 s"
+        minWidth: 240
+      - valueKey: status
+        title: Status
+    dataSource:
+      - - valueKey: span
+          kind: jsonSchemaType
+          type: string
+          stringValue: "POST /api/a2a/krateo-system/agentiko"
+          secondaryText: agentgateway
+        - valueKey: timeline
+          kind: span
+          offsetPercent: 0.0
+          widthPercent: 100.0
+          color: gray
+          stringValue: "5.81 s"
+          tooltip: "starts at 0.000 s, lasts 5.81 s"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unset"
+          color: gray
+      - - valueKey: span
+          kind: jsonSchemaType
+          type: string
+          stringValue: "message/send"
+          secondaryText: agentiko
+          indent: 1
+        - valueKey: timeline
+          kind: span
+          offsetPercent: 0.07
+          widthPercent: 99.66
+          color: gray
+          stringValue: "5.79 s"
+          tooltip: "starts at 0.004 s, lasts 5.79 s"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unset"
+          color: gray
+      - - valueKey: span
+          kind: jsonSchemaType
+          type: string
+          stringValue: "POST /llm/v1/chat/completions"
+          secondaryText: agentgateway
+          indent: 2
+        - valueKey: timeline
+          kind: span
+          offsetPercent: 0.53
+          widthPercent: 36.14
+          color: gray
+          stringValue: "2.10 s"
+          tooltip: "starts at 0.031 s, lasts 2.10 s"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unset"
+          color: gray
+      - - valueKey: span
+          kind: jsonSchemaType
+          type: string
+          stringValue: "POST / (x-kagent-host k8s-agent)"
+          secondaryText: agentgateway
+          indent: 2
+        - valueKey: timeline
+          kind: span
+          offsetPercent: 37.18
+          widthPercent: 24.1
+          color: gray
+          stringValue: "1.40 s"
+          tooltip: "starts at 2.160 s, lasts 1.40 s"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unset"
+          color: gray
+      - - valueKey: span
+          kind: jsonSchemaType
+          type: string
+          stringValue: "message/send"
+          secondaryText: k8s-agent
+          indent: 3
+        - valueKey: timeline
+          kind: span
+          offsetPercent: 37.35
+          widthPercent: 23.75
+          color: gray
+          stringValue: "1.38 s"
+          tooltip: "starts at 2.170 s, lasts 1.38 s"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unset"
+          color: gray
+      - - valueKey: span
+          kind: jsonSchemaType
+          type: string
+          stringValue: "POST /llm/v1/chat/completions"
+          secondaryText: agentgateway
+          indent: 4
+        - valueKey: timeline
+          kind: span
+          offsetPercent: 61.96
+          widthPercent: 37.52
+          color: gray
+          stringValue: "2.18 s"
+          tooltip: "starts at 3.600 s, lasts 2.18 s"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unset"
+          color: gray
+---
+# Meter cells: a quantity against its limit
+# Target: a thin neutral progress bar beneath a written reading, with a colour only where the author flags an exception.
+# Expected behavior: each CPU cell shows its reading ("7.5 of 8 cores") above a 4px bar filled to the percent in stringValue;
+# the bar is the neutral gray, except the one the author coloured orange. The bar is named by its reading and announces
+# its percent; the tooltip shows on hover and focus. There is no hatch and no target mark (that is `bar`). The column sorts
+# by percent.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-meter
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    columns:
+      - valueKey: tenant
+        title: Tenant
+      - valueKey: cpu
+        title: CPU
+    dataSource:
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "acme"
+        - valueKey: cpu
+          kind: meter
+          stringValue: "50"
+          label: "4 of 8 cores"
+          tooltip: "50% of the limit"
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "globex"
+        - valueKey: cpu
+          kind: meter
+          stringValue: "94"
+          label: "7.5 of 8 cores"
+          color: orange
+          tooltip: "94% of the limit"
+---
+# A selected row
+# Target: mark one row of a navigating table as the current one, from the data.
+# Expected behavior: the row whose `selected` cell reads "true" is drawn in the selected background and announced
+# (aria-current, because a row that navigates is a button); the other rows, and a table with no rowSelectedKey, are drawn as before.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-selected-row
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    rowNavigateTo: '{route}'
+    rowSelectedKey: selected
+    columns:
+      - valueKey: tenant
+        title: Tenant
+    dataSource:
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "globex"
+        - valueKey: route
+          kind: jsonSchemaType
+          type: string
+          stringValue: "/dashboard?projects=tenant-globex"
+        - valueKey: selected
+          kind: jsonSchemaType
+          type: string
+          stringValue: "true"
+      - - valueKey: tenant
+          kind: jsonSchemaType
+          type: string
+          stringValue: "acme"
+        - valueKey: route
+          kind: jsonSchemaType
+          type: string
+          stringValue: "/dashboard?projects=tenant-acme"
+        - valueKey: selected
+          kind: jsonSchemaType
+          type: string
+          stringValue: "false"

@@ -9,7 +9,7 @@
 
      IT IS NOT SINGLE-CONSUMER ANY MORE, AND THE RULE DOES NOT GENERALISE. Centring against the
      panel means the taller the body, the further the button travels INTO it. On the portal-builder
-     card — a four-step Steps, roughly 200px of body — "Ask Autopilot" landed on top of step four's
+     card — a four-step Steps, roughly 200px of body — "Ask Agentiko" landed on top of step four's
      description and overprinted it: "Publishing commits every file — the page ro̶o̶t̶, e̶a̶c̶h̶".
      Observed in a recording of the live page, not theorised.
 
@@ -162,6 +162,7 @@
     /* Content-width (not flex:1) so a trailing "Live" badge hugs the title text
        instead of being pushed to the far edge of the header. Still ellipsizes
        long titles — the antd title slot bounds the width and flex-shrink applies. */
+    /* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
     .text {
       flex: 0 1 auto;
       min-width: 0;
@@ -255,3 +256,119 @@
   width: 9px;
 }
 
+/* `centered`: the card sits in the middle of its container (with `maxWidth`, a narrow column). */
+.centered {
+  margin-inline: auto;
+}
+
+/* `maxWidth`: the card fills its container up to the width the CR gives (--card-max-width, set
+   inline from it). */
+.capped {
+  max-width: var(--card-max-width);
+  width: 100%;
+}
+
+/* `afterCard`: the card, then the children it names, as one column. On a wide screen they sit just
+   below the card, a step apart (the sign-in page's "Need access?" spacing); the column takes the
+   `centered` and `maxWidth` classes in place of the card. */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.afterCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* `brand`: the band is the cover's first child. antd draws every cover child `display: block`
+   with its own top radius, which undid the band's flex (the logo sat at the band's top edge, half
+   outside it); the card's own radius clips the band. */
+.panel.branded :global(.ant-card-cover) > :first-child {
+  border-radius: 0;
+  display: flex;
+}
+
+/* `brand`: the sign-in card's frame (pages/Login .card and .body), on the same tokens — the
+   larger radius, the small elevation, and the body's padding under the band. Two and three
+   classes, to outrank antd's own `:where(…).ant-card` radius and body padding. */
+.panel.branded {
+  /* The sign-in card's hairline (pages/Login .card: --line-color), where antd's outlined card draws
+     the stronger --border-color: #CBC6DD against the mockup's #E5E2F0 in light; one value in dark. */
+  border-color: var(--line-color);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-sm);
+  overflow: hidden;
+}
+
+.panel.branded .brandBody {
+  padding: var(--spacing-lg) var(--spacing-xl) var(--spacing-xl);
+}
+
+/* Phone (the sign-in page's breakpoint): a centred, capped card is a column of the page, so it
+   fills the width edge to edge, with no border, radius or shadow, as the sign-in card does there.
+   The page around it drops its own gutter at the same width (public/PublicPage.module.css). A
+   branded card's body takes the narrower gutter the sign-in card has. */
+@media (width <= 480px) {
+  .panel.centered.capped {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+  }
+
+  /* A branded one is the whole screen, on its own surface: it stretches to the viewport's height,
+     as the sign-in card does (pages/Login .card: min-height 100% of its full-height page). The
+     page keeps its own ground; nothing is painted behind the card. */
+  .panel.branded.centered.capped {
+    min-height: 100dvh;
+  }
+
+  .panel.branded .brandBody {
+    padding: var(--spacing-lg);
+  }
+
+  /* With `afterCard`, the centred, capped COLUMN is the edge-to-edge sheet: the card inside it loses
+     its box, and a branded column is one surface the screen's height, with the slot as its last
+     row, in the body's gutter — as the sign-in card draws its "Need access?" line inside on a phone.
+     The DOM is the same as on a wide screen; only the drawing changes. */
+  .column.centered.capped {
+    gap: 0;
+    max-width: none;
+  }
+
+  .column.centered.capped > .panel {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .column.columnBranded.centered.capped {
+    background-color: var(--panelbg-color);
+    min-height: 100dvh;
+  }
+
+  .column.columnBranded.centered.capped > .afterCard {
+    padding: 0 var(--spacing-lg) var(--spacing-lg);
+  }
+}
+
+
+/* Phone (575px and under): a header whose title and `extra` text do not fit on one line wraps the
+   extra under the title instead of printing it over the title. antd's head wrapper is a no-wrap
+   flex row; the extra is a plain string with no width of its own. A card whose extra is a pinned
+   action (`hasExtraAction`) keeps its own absolute placement. */
+@media (width <= 575px) {
+  .panel:not(.hasExtraAction) :global(.ant-card-head-wrapper) {
+    flex-wrap: wrap;
+    row-gap: var(--spacing-xs);
+  }
+
+  .panel:not(.hasExtraAction) :global(.ant-card-extra) {
+    margin-inline-start: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,8 +1,6 @@
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
-  annotations:
-    controller-gen.kubebuilder.io/version: v0.18.0
   name: flexes.widgets.templates.krateo.io
 spec:
   group: widgets.templates.krateo.io
@@ -25,23 +23,15 @@ spec:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+              description: 'APIVersion defines the versioned schema of this representation of an object. Servers should convert recognized schemas to the latest internal value, and may reject unrecognized values. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
               type: string
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+              description: 'Kind is a string value representing the REST resource this object represents. Servers may infer this from the endpoint the client submits requests to. Cannot be updated. In CamelCase. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
               type: string
             metadata:
               type: object
             spec:
+              description: 'The widget''s contract: its own data, an optional binding to a RESTAction, the resources it references, and any templated overrides.'
               properties:
                 apiRef:
                   properties:
@@ -76,16 +66,12 @@ spec:
                               continue:
                                 type: boolean
                               offset:
-                                format: int32
                                 type: integer
                               page:
-                                format: int32
                                 type: integer
                               perPage:
-                                format: int32
                                 type: integer
                             required:
-                              - page
                               - perPage
                             type: object
                           verb:
@@ -105,16 +91,12 @@ spec:
                         continue:
                           type: boolean
                         offset:
-                          format: int32
                           type: integer
                         page:
-                          format: int32
                           type: integer
                         perPage:
-                          format: int32
                           type: integer
                       required:
-                        - page
                         - perPage
                       type: object
                   required:
@@ -148,6 +130,8 @@ spec:
                               - DELETE
                               - GET
                             type: string
+                        required:
+                          - id
                         type: object
                     type: object
                   type: array
@@ -164,10 +148,77 @@ spec:
                         - baseline
                       type: string
                     allowedResources:
-                      description: the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
+                      description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
                       items:
                         type: string
+                        enum:
+                          - alerts
+                          - badges
+                          - barcharts
+                          - breadcrumbs
+                          - buttongroups
+                          - buttons
+                          - cards
+                          - checkboxes
+                          - collapses
+                          - colorpickers
+                          - cols
+                          - columns
+                          - datagrids
+                          - datepickers
+                          - descriptions
+                          - dividers
+                          - dropdowns
+                          - eventlists
+                          - filters
+                          - flexes
+                          - flowcharts
+                          - forms
+                          - images
+                          - inputnumbers
+                          - inputs
+                          - linecharts
+                          - listies
+                          - markdowns
+                          - menus
+                          - navmenuitems
+                          - navmenus
+                          - pageheaders
+                          - pages
+                          - panels
+                          - paragraphs
+                          - piecharts
+                          - progresses
+                          - qrcodes
+                          - radios
+                          - rangepickers
+                          - results
+                          - routes
+                          - routesloaders
+                          - rows
+                          - segmenteds
+                          - selects
+                          - sliders
+                          - splitters
+                          - statistics
+                          - steps
+                          - switches
+                          - tables
+                          - tablists
+                          - tabs
+                          - tags
+                          - themepreviews
+                          - timelines
+                          - trees
+                          - uploads
+                          - yamlviewers
                       type: array
+                    ariaLabel:
+                      description: accessible name of the Flex element (`aria-label`), e.g. "Filter incidents". A `search` or `region` landmark needs one to be told apart from the page's others.
+                      type: string
+                    ariaLabelKey:
+                      description: the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
+                      type: string
                     gap:
                       description: 'antd Flex gap: a SizeType preset string (small/middle/large) or a numeric pixel value'
                       x-kubernetes-int-or-string: true
@@ -177,6 +228,12 @@ spec:
                         properties:
                           resourceRefId:
                             description: Handle of the child to render here, matching an `id` in spec.resourcesRefs.
+                            type: string
+                          showFrom:
+                            description: An ISO (RFC 3339) time. The child is shown from this instant on and not before, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. Set both showFrom and showUntil for a window. A value that does not parse is ignored (the child stays).
+                            type: string
+                          showUntil:
+                            description: An ISO (RFC 3339) time. The child is shown until this instant and not after, judged by the browser's clock, so it changes with the page open and is right however long the page was cached. A value that does not parse is ignored (the child stays).
                             type: string
                         required:
                           - resourceRefId
@@ -191,6 +248,30 @@ spec:
                         - space-between
                         - space-around
                         - space-evenly
+                      type: string
+                    queryDefaults:
+                      description: 'address parameters this Flex puts in the address when the page is opened without them, once per browser session: a person''s own default Namespace (`projects`), say, filled from their saved settings by a widgetDataTemplate. A parameter the address already carries is left alone, and so is one the person has since cleared: the default applies on the first landing of the session only, never again after a change they made. Meant for the Flex that is a page''s root.'
+                      items:
+                        properties:
+                          name:
+                            description: the address parameter, as the page's widgets read it (`projects`)
+                            type: string
+                          value:
+                            description: 'the value to put there, comma-joined for a list (`team-a,team-b`). Empty: nothing is applied.'
+                            type: string
+                        required:
+                          - name
+                          - value
+                        type: object
+                      type: array
+                    role:
+                      description: ARIA role of the Flex element (antd Flex renders a div and passes it through). `search` makes a filter bar a search landmark, `region` a named section, `group` and `toolbar` a set of related controls, and `status` a polite live region, for a result count that should be announced when it changes. Absent, the Flex has no role.
+                      enum:
+                        - group
+                        - region
+                        - search
+                        - status
+                        - toolbar
                       type: string
                     vertical:
                       description: antd Flex vertical (column direction)

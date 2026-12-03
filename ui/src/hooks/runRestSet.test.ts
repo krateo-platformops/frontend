@@ -1,6 +1,6 @@
 /**
  * runRestSet — the P1 applySet fabric (W0-4). Pure-logic coverage (no RTL/jsdom),
- * matching the repo's other hook/Autopilot tests. Proves the fabric's contract:
+ * matching the repo's other hook/Agentiko tests. Proves the fabric's contract:
  *   - ONE aggregated set-level confirm for the WHOLE set; DECLINE = NOTHING dispatched
  *     (fetch never called, null returned, no toasts);
  *   - the radius passed to confirm carries the ordered per-op targets, payload previews,
@@ -43,6 +43,8 @@ const makeCtx = (over: Partial<RunRestSetContext> = {}): RunRestSetContext => ({
   provenanceEnabled: false,
   registerCleanup: vi.fn(),
   setLoading: vi.fn(),
+  // An older snowplow (no `call.provenance`): the AuditRecord path these tests pin.
+  supportsCallProvenance: () => Promise.resolve(false),
   ...over,
 })
 
@@ -106,6 +108,26 @@ describe('runRestSet — the ONE set-level gate (decline = nothing dispatched)',
     expect(await runRestSet([], ctx)).toBeNull()
     expect(ctx.confirm).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('runRestSet — each op declares the Content-Type of its body (the shared writeContentType rule)', () => {
+  const sentContentTypes = async (): Promise<(string | undefined)[]> => {
+    const fetchMock = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(fakeResponse(true, 200)))
+    vi.stubGlobal('fetch', fetchMock)
+    await runRestSet(OPS, makeCtx())
+    return fetchMock.mock.calls.map(([, init]) => (init.headers as Record<string, string>)['Content-Type'])
+  }
+
+  it('a POST op goes out as JSON and a PATCH op as a merge-patch', async () => {
+    const [post, patch] = await sentContentTypes()
+    expect(post).toBe('application/json')
+    expect(patch).toBe('application/merge-patch+json')
+  })
+
+  it('a DELETE op carries no body, so it declares no Content-Type', async () => {
+    const [, , del] = await sentContentTypes()
+    expect(del).toBeUndefined()
   })
 })
 
@@ -307,5 +329,44 @@ describe('runRestSet — SetDispatchOptions (previewPage v2 sandbox relaxation)'
     const audit = fetchMock.mock.calls.map((call) => String((call as unknown[])[0])).filter((url) => url.includes('auditrecords'))
     expect(audit).toHaveLength(1)
     expect(ctx.confirm).not.toHaveBeenCalled()
+  })
+})
+
+describe('runRestSet — onConfirmed (the commitment point an X5 span starts at)', () => {
+  it('fires ONCE after the confirm is answered and BEFORE the first op is sent', async () => {
+    const order: string[] = []
+    vi.stubGlobal('fetch', vi.fn(() => {
+      order.push('fetch')
+      return Promise.resolve(fakeResponse(true, 201, '{}'))
+    }))
+    const ctx = makeCtx({
+      confirm: vi.fn(() => {
+        order.push('confirm')
+        return Promise.resolve(true)
+      }),
+    })
+    const onConfirmed = vi.fn(() => { order.push('confirmed') })
+
+    await runRestSet(OPS, ctx, undefined, { onConfirmed })
+
+    expect(onConfirmed).toHaveBeenCalledTimes(1)
+    expect(order.slice(0, 3)).toEqual(['confirm', 'confirmed', 'fetch'])
+  })
+
+  it('a DECLINED confirm never fires it: nothing was committed', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, 201))))
+    const onConfirmed = vi.fn()
+
+    await runRestSet(OPS, makeCtx({ confirm: vi.fn(() => Promise.resolve(false)) }), undefined, { onConfirmed })
+
+    expect(onConfirmed).not.toHaveBeenCalled()
+  })
+
+  it('an empty set never fires it', async () => {
+    const onConfirmed = vi.fn()
+
+    await runRestSet([], makeCtx(), undefined, { onConfirmed })
+
+    expect(onConfirmed).not.toHaveBeenCalled()
   })
 })

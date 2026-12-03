@@ -1,11 +1,11 @@
-/* Page Composer — the authoring surface as a page rather than a drawer.
+/* Portal Builder — the authoring surface as a page rather than a drawer.
    Spacing follows the design-system tokens; no raw px, per design/lint/lint-css-tokens.py. */
 
 /*
  * A CONTAINER, and the height the columns measure against.
  *
  * `container-type: inline-size` rather than a media query for the same reason `.build` wraps rather
- * than breaking: the composer's width is set by the Autopilot rail, not by the viewport, so a
+ * than breaking: the builder's width is set by the Agentiko rail, not by the viewport, so a
  * viewport breakpoint would lay the page out for space it does not have. It also keeps T6 honest —
  * the lint stops a sixth `@media` width appearing, and this adds none.
  */
@@ -13,7 +13,7 @@
   /* border-box or the 16px of padding is ADDED to the 100% and the page overflows by exactly that,
      which reads as a stray 32px scrollbar rather than as a box-model mistake. */
   box-sizing: border-box;
-  container-name: composer;
+  container-name: builder;
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -49,7 +49,7 @@
 
    NO MEDIA QUERY, deliberately. `flex-wrap` collapses the columns when there is no room, which is
    what a breakpoint would give without inventing a sixth breakpoint value (design/lint T6). It also
-   reacts to the available width rather than the viewport, so it behaves with the Autopilot rail
+   reacts to the available width rather than the viewport, so it behaves with the Agentiko rail
    open. The bases are ordered palette < structure < canvas, so the palette is the last thing
    squeezed and the canvas the first thing grown. */
 .build {
@@ -151,6 +151,7 @@
 
 /* Grows first and hardest. min-width:0 so a deeply nested page scrolls inside its own frame
    instead of pushing the other two columns off the row. */
+/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
 .canvas {
   border: 1px solid var(--border-color, rgb(0 0 0 / 10%));
   border-radius: var(--border-radius, 8px);
@@ -172,6 +173,7 @@
 
 /* Lives inside `.centre` now, under the canvas and above nothing. See `.centre` for why it moved,
    and SplitDivider for what it cost to have it anywhere else. */
+/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
 .result {
   min-width: 0;
 }
@@ -193,11 +195,19 @@
   justify-content: space-between;
 }
 
-.counts { align-items: center; display: inline-flex; gap: var(--spacing-xsm); }
+.counts {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--spacing-xsm);
+}
 
 /* One row of the tree: name, kind, and the two badges that carry the meaning — `data` for an
    apiRef-bound widget, `placed` for one that exists on the cluster and is only referenced. */
-.node { align-items: center; display: inline-flex; gap: var(--spacing-xsm); }
+.node {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--spacing-xsm);
+}
 
 .kindTag { opacity: .75; }
 
@@ -215,7 +225,10 @@
  * alternative to dragging; this was the alternative, and it could not be seen.
  */
 @media (hover: hover) and (pointer: fine) {
-  .nodeActions { opacity: 0; transition: opacity .12s ease-in-out; }
+  .nodeActions {
+    opacity: 0;
+    transition: opacity .12s ease-in-out;
+  }
 
   .node:hover .nodeActions,
   .node:focus-within .nodeActions { opacity: 1; }
@@ -279,7 +292,7 @@
  * the columns actually ask for (200 + 420 + 300 bases, two 16px gaps, 16px of page padding either
  * side) rather than a round number chosen to look like a breakpoint.
  */
-@container composer (min-width: 1000px) {
+@container builder (min-width: 1000px) {
   .build {
     align-items: stretch;
     flex-wrap: nowrap;

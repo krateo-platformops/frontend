@@ -37,8 +37,13 @@
               "type": "integer"
             },
             "text": {
+              "x-krateo-translatable": true,
               "description": "the text shown next to a status dot",
               "type": "string"
+            },
+            "textKey": {
+              "type": "string",
+              "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
             },
             "status": {
               "description": "the status style",

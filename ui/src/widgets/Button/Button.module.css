@@ -1,0 +1,34 @@
+/* A4: the agent entry point ("Ask Agentiko →", `intent: agentiko`). The brand "sfumatura" — violet
+   → blue, left → right — under a WHITE label in both modes (the brand manual's pairing: white is
+   5.39:1 on the violet end, 10.18:1 on the blue end). Every other primary is antd's own solid fill;
+   these selectors out-rank antd's solid-primary rules, and the hover, focus and pressed states step
+   the brightness instead of switching colours, so the gradient stays the brand's. Disabled keeps
+   antd's disabled look. */
+.agentiko:global(.ant-btn.ant-btn-color-primary.ant-btn-variant-solid):not(:disabled, :global(.ant-btn-disabled)) {
+  background: linear-gradient(90deg, var(--krateo-color-agentiko-fill-start), var(--krateo-color-agentiko-fill-end));
+
+  /* Under the 1px transparent border: the gradient spans it rather than repeating into it (the
+     tile's violet end showed on the left edge, its blue start on the right). `background` resets
+     the origin, so it follows. */
+  background-origin: border-box;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--krateo-color-agentiko-on-fill);
+  font-family: var(--krateo-font-agentiko);
+}
+
+.agentiko:global(.ant-btn.ant-btn-color-primary.ant-btn-variant-solid):not(:disabled, :global(.ant-btn-disabled)):hover,
+.agentiko:global(.ant-btn.ant-btn-color-primary.ant-btn-variant-solid):not(:disabled, :global(.ant-btn-disabled)):focus-visible,
+.agentiko:global(.ant-btn.ant-btn-color-primary.ant-btn-variant-solid):not(:disabled, :global(.ant-btn-disabled)):active {
+  background: linear-gradient(90deg, var(--krateo-color-agentiko-fill-start), var(--krateo-color-agentiko-fill-end));
+  background-origin: border-box;
+  border-color: transparent;
+  color: var(--krateo-color-agentiko-on-fill);
+  filter: brightness(0.92);
+}
+
+/* The wrapper a `tooltip` puts around the button: a plain inline box, so the note anchors to the
+   button and the button keeps the place it had in its row. */
+.noted {
+  display: inline-block;
+}

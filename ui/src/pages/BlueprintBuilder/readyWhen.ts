@@ -21,6 +21,8 @@
  * written with `$.` throughout: a gate may sit inside the dependent's own `range`, where `.` is the
  * item. The lookup's name is the caller's, already scoped the same way.
  */
+import { t } from '../../i18n'
+
 import type { ResourceNode } from './architecture'
 import { nativeKindOf, type NativeReadiness } from './nativeKinds'
 
@@ -31,7 +33,7 @@ const FIELD = /^\.status((?:\.[A-Za-z_][A-Za-z0-9_]*)+)$/
 const CONDITION = /^\.status\.conditions\[\] \| select\(\.type == "(\w+)"\) \| \.status == "True"$/
 
 /** What the grammar accepts, said once — the parser's message and the picker's refusal. */
-export const READY_WHEN_EXPECTED = 'a status field (.status.ready) or a True condition (.status.conditions[] | select(.type == "Ready") | .status == "True")'
+export const readyWhenExpected = (): string => t('app.blueprint.ready-when.expected')
 
 export const parseReadyWhen = (text: string): { ok: true; form: ReadyWhenForm } | { ok: false; reason: string } => {
   const field = FIELD.exec(text)
@@ -42,7 +44,7 @@ export const parseReadyWhen = (text: string): { ok: true; form: ReadyWhenForm } 
   if (condition) {
     return { form: { kind: 'condition', type: condition[1] }, ok: true }
   }
-  return { ok: false, reason: `${JSON.stringify(text)} is not ${READY_WHEN_EXPECTED}` }
+  return { ok: false, reason: t('app.blueprint.ready-when.not-expected', { expected: readyWhenExpected(), text: JSON.stringify(text) }) }
 }
 
 /** The condition form for a condition type. */
@@ -52,7 +54,7 @@ export const conditionReadyWhen = (type: string): string => `.status.conditions[
 export const readyWhenLabel = (text: string): string => {
   const parsed = parseReadyWhen(text)
   if (!parsed.ok) { return text }
-  return parsed.form.kind === 'field' ? `${text} is set` : `.status.conditions[type=${parsed.form.type}] == True`
+  return parsed.form.kind === 'field' ? t('app.blueprint.ready-when.is-set', { text }) : `.status.conditions[type=${parsed.form.type}] == True`
 }
 
 /** A readyWhen as a predicate to put after "has": the path itself, or the condition's label. */
@@ -139,7 +141,7 @@ export const readinessGuard = (target: ResourceNode, idx: number, nameExpr: stri
   if (target.readyWhen) {
     const parsed = parseReadyWhen(target.readyWhen)
     if (!parsed.ok) {
-      return { ok: false, reason: `"${target.id}" readyWhen: ${parsed.reason}` }
+      return { ok: false, reason: t('app.blueprint.ready-when.invalid', { id: target.id, reason: parsed.reason }) }
     }
     const guard = parsed.form.kind === 'field' ? [fieldGuard(dep, parsed.form.path)] : conditionGuard(dep, `$ok${idx}`, parsed.form.type)
     return { lines: [lookup, ...guard], ok: true }
@@ -151,6 +153,6 @@ export const readinessGuard = (target: ResourceNode, idx: number, nameExpr: stri
   if (native) {
     return { lines: [lookup, ...nativeGuard(native.readiness, dep, idx, nameExpr)], ok: true }
   }
-  const why = target.class === 'custom' ? 'a custom resource has no default' : `${target.kind} has no readiness the builder knows`
-  return { ok: false, reason: `ready: true onto "${target.id}" has nothing to wait for — ${why}; declare its readyWhen, or wait only for it to exist` }
+  const why = target.class === 'custom' ? t('app.blueprint.plan.gap.custom') : t('app.blueprint.ready-when.no-readiness', { kind: target.kind })
+  return { ok: false, reason: t('app.blueprint.ready-when.nothing-to-wait', { id: target.id, why }) }
 }

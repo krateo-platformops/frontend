@@ -7,10 +7,11 @@
  */
 import { load } from 'js-yaml'
 
-import { CHART_YAML_PATH, chartYamlName, chartYamlVersion } from '../../components/Autopilot/blueprintDraft'
-import { REST_DEFINITION_KIND } from '../../components/Autopilot/kogMapping'
-import { asRecord, isNonEmptyString } from '../../components/Autopilot/kogRestDefSchema'
+import { CHART_YAML_PATH, chartYamlName, chartYamlVersion } from '../../components/Agentiko/blueprintDraft'
+import { REST_DEFINITION_KIND } from '../../components/Agentiko/kogMapping'
+import { asRecord, isNonEmptyString } from '../../components/Agentiko/kogRestDefSchema'
 
+import { diag, renderEnglish, type Diagnostic } from './diagnostic'
 import { deref, type OasDocument, type OasImport, type OasOperation, parseOas } from './oasImport'
 import {
   inferOperationMapping,
@@ -51,7 +52,7 @@ export interface UnconfirmedBinding {
   current: string
   /** Every field it could be bound to, the current one first. */
   choices: string[]
-  sentence: string
+  sentence: Diagnostic
 }
 
 export interface ControllerKind {
@@ -87,14 +88,14 @@ export interface ControllerModel {
   /** The ConfigMap's path, its key, and the document it carries. */
   spec: { path: string; key: string; oas: OasImport } | null
   /** Why there is no document to read, or null. */
-  specProblem: string | null
+  specProblem: Diagnostic | null
   /** The held document's info.version — v1alpha1, the version every Kind is served under (servedVersion.ts). */
   servedVersion: string | null
   /** The info.version the vendor's document came with (Chart.yaml's source-spec-version), or null. */
   sourceVersion: string | null
   kinds: ControllerKind[]
   /** Files that should be RestDefinitions and do not read as one. */
-  unreadable: { path: string; reason: string }[]
+  unreadable: { path: string; reason: Diagnostic }[]
 }
 
 export const annotationsOf = (record: Record<string, unknown>): Record<string, unknown> =>
@@ -109,26 +110,26 @@ const chartAnnotation = (chartText: string | undefined, key: string): string => 
   }
 }
 
-const readSpecConfigMap = (files: Readonly<Record<string, string>>): { spec: ControllerModel['spec']; problem: string | null } => {
+const readSpecConfigMap = (files: Readonly<Record<string, string>>): { spec: ControllerModel['spec']; problem: Diagnostic | null } => {
   const paths = Object.keys(files).filter((path) => CONFIGMAP_PATH.test(path)).sort()
   if (!paths.length) {
-    return { problem: 'No templates/configmap-oas-<name>.yaml holds the OpenAPI document, so no operation can be mapped.', spec: null }
+    return { problem: diag('model.no-configmap'), spec: null }
   }
   const [path] = paths
   let parsed: Record<string, unknown> | null
   try {
     parsed = asRecord(load(files[path]))
   } catch (error) {
-    return { problem: `${path} is not YAML: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`, spec: null }
+    return { problem: diag('model.configmap-not-yaml', { message: error instanceof Error ? error.message.split('\n')[0] : String(error), path }), spec: null }
   }
   const data = asRecord(parsed?.data) ?? {}
   const key = ['openapi.json', 'openapi.yaml'].find((entry) => typeof data[entry] === 'string') ?? Object.keys(data).find((entry) => typeof data[entry] === 'string')
   if (!key) {
-    return { problem: `${path} carries no document under data.`, spec: null }
+    return { problem: diag('model.configmap-no-data', { path }), spec: null }
   }
   const read = parseOas(unescapeHelm(data[key] as string))
   if (!read.ok) {
-    return { problem: `${path}: ${read.error}`, spec: null }
+    return { problem: diag('model.configmap-unreadable', { path, reason: read.error }), spec: null }
   }
   return { problem: null, spec: { key, oas: read.documents[0], path } }
 }
@@ -224,9 +225,9 @@ export interface PathIdBinding {
   /** The verbs whose path carries it. */
   actions: string[]
   /** Why it is read from there (the kernel's reason), or `set in the file`. */
-  reason: string
+  reason: Diagnostic
   /** Why it waits for a confirm, or null once confirmed / unambiguous. */
-  confirm: string | null
+  confirm: Diagnostic | null
   /** Every field it could be bound to, the held one first. */
   choices: string[]
 }
@@ -253,7 +254,7 @@ export const pathIdBindings = (kind: ControllerKind): PathIdBinding[] => {
         confirm: unconfirmed?.sentence ?? null,
         field,
         param,
-        reason: suggestion && suggestion.inCustomResource === field ? suggestion.reason : 'set in the file',
+        reason: suggestion && suggestion.inCustomResource === field ? suggestion.reason : diag('model.set-in-file'),
       })
     }
   }
@@ -299,32 +300,33 @@ export const specCarriesField = (doc: OasDocument | undefined, restDefinition: R
 }
 
 /** The sentence a PUBLISHED Kind carries for a status-bound path parameter its locked excludedSpecFields does not name. */
-export const askedOnCreateSentence = (param: string): string =>
-  `${param} is asked for on create because this controller was published before it was excluded; excluding it needs the RestDefinition recreated.`
+export const askedOnCreateDiagnostic = (param: string): Diagnostic => diag('model.asked-on-create', { param })
+
+export const askedOnCreateSentence = (param: string): string => renderEnglish(askedOnCreateDiagnostic(param))
 
 /**
  * What a published Kind's spec still asks for that status supplies — one sentence per parameter, for
  * the inspector and the agent's summary alike. excludedSpecFields is CEL-immutable, so nothing is
  * changed: an unpublished draft has the parameter excluded as it is bound (settleStatusBindings).
  */
-export const askedOnCreateNotes = (kind: ControllerKind, published: boolean, doc: OasDocument | undefined): string[] => {
+export const askedOnCreateNotes = (kind: ControllerKind, published: boolean, doc: OasDocument | undefined): Diagnostic[] => {
   if (!published) { return [] }
   const resource = asRecord(asRecord(kind.restDefinition.spec)?.resource) ?? {}
   const excluded = Array.isArray(resource.excludedSpecFields) ? resource.excludedSpecFields.filter(isNonEmptyString) : []
   return statusBoundPathParams(kind.restDefinition).filter((param) => !excluded.includes(param) && specCarriesField(doc, kind.restDefinition, param))
-    .map(askedOnCreateSentence)
+    .map(askedOnCreateDiagnostic)
 }
 
-const readKind = (path: string, text: string, spec: ControllerModel['spec']): ControllerKind | { path: string; reason: string } => {
+const readKind = (path: string, text: string, spec: ControllerModel['spec']): ControllerKind | { path: string; reason: Diagnostic } => {
   let restDefinition: Record<string, unknown> | null
   try {
     restDefinition = asRecord(load(text))
   } catch (error) {
-    return { path, reason: `not YAML: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}` }
+    return { path, reason: diag('model.kind-not-yaml', { message: error instanceof Error ? error.message.split('\n')[0] : String(error) }) }
   }
   const kind = asRecord(asRecord(restDefinition?.spec)?.resource)?.kind
   if (!restDefinition || restDefinition.kind !== REST_DEFINITION_KIND || !isNonEmptyString(kind)) {
-    return { path, reason: 'not a RestDefinition with a spec.resource.kind' }
+    return { path, reason: diag('model.kind-not-restdefinition') }
   }
   const annotated = annotationsOf(restDefinition)[OPERATIONS_ANNOTATION]
   const firstPath = verbsOf(restDefinition).map((verb) => verb.path).find(isNonEmptyString)

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { __resetSseConnections, subscribeSse } from './sseClient'
+// The signed-in binding: the SSE client with the (mocked) stored session's credential.
+import { __resetSseConnections, subscribeSse } from './signedInSseClient'
 
 /**
  * The real module's shape: a token that can change, and a listener registry the resume flow
@@ -45,7 +46,7 @@ class FakeStream {
   private done = false
 
   constructor(public url: string, public init: RequestInit, public status = 200,
-              public responseHeaders: Record<string, string> = {}) {
+    public responseHeaders: Record<string, string> = {}) {
     FakeStream.instances.push(this)
   }
 

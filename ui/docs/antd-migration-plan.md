@@ -10,7 +10,7 @@ timestamp: 2026-08-07T00:00:00Z
 
 # Complete Migration Plan — Ant Design Fidelity (fidelity-first / hard-break)
 
-_Status: executed (Phases D, 0, A, C, B on `ux-modernization`; Phase E — antd 5→6 — on `antd6-upgrade`). Notable deltas from the proposal: **BlueprintBuilder was dropped** (untested drag&drop composer), which let Phase A remove **reactflow entirely** rather than add a second graph engine; and **FlowChart's schema was left unchanged** (its `data` is a domain resource model, not a lib shape), so it needed no CR migration. Derived from the full audit (2026-06-15) of all 46 widgets + 11 components._
+_Status: executed (Phases D, 0, A, C, B on `ux-modernization`; Phase E — antd 5→6 — on `antd6-upgrade`). Notable deltas from the proposal: **BlueprintBuilder was dropped** (untested drag&drop builder), which let Phase A remove **reactflow entirely** rather than add a second graph engine; and **FlowChart's schema was left unchanged** (its `data` is a domain resource model, not a lib shape), so it needed no CR migration. Derived from the full audit (2026-06-15) of all 46 widgets + 11 components._
 
 > **Implemented reality (re-verified 2026-08-07, current tree):** the plan is executed —
 > `antd` is at 6.x, `reactflow` and `@dagrejs/dagre` are gone from `package.json`,
@@ -34,7 +34,7 @@ This replaces the earlier conservative "freeze the schema, swap only the rendere
 Audit baseline: **46 FAITHFUL, 7 STRUCTURAL, 4 DISCUSS** — but "FAITHFUL" still hides legacy props/aliases (below), which Phase 0 removes.
 
 ### Hard constraints (server-driven contracts)
-- Source of truth = `X.schema.json` → `generate-types` → `X.type.d.ts`; `gen-crds` → real `krateoctl`. **Every schema change → regenerate types + CRDs + migrate CRs.**
+- Source of truth = `X.schema.json` → `generate-types` → `X.type.d.ts`; `gen-crds` → the repo's own `crdgen/` Go module (was `krateoctl`, retired in #604). **Every schema change → regenerate types + CRDs + migrate CRs.**
 - `validate-schemas`: if `spec.actions` exists it must contain all of `rest`/`navigate`/`openDrawer`/`openModal`.
 - `widgetData` JSON-serializable; children via `resourcesRefs` → `WidgetRenderer`; events via `WidgetActions`/`useHandleAction`.
 - Registry auto-discovers widgets via `index.ts` `defineWidget`.
@@ -70,7 +70,7 @@ Remove the `aliases` from `defineWidget`, drop the `aliases` field from `widget-
 2. Delete the back-compat read in `X.tsx` (e.g. the `legacy` cast in `Table.tsx`, the `legacyGapToSize` map in `ButtonGroup.tsx`, the `actions` fallback in `Card.tsx`, `backgroundColor` handling in `Button.tsx`).
 3. `npm run generate-types` → regenerated `X.type.d.ts` (DEPRECATED entries vanish).
 4. Update `src/examples/widgets/**/*.example.yaml` to the new shape/kind.
-5. `npm run validate-schemas`; `npm run generate-crds` (needs krateoctl — see §Cutover).
+5. `npm run validate-schemas`; `npm run generate-crds` (needs a Go toolchain only — the generator is in-repo).
 6. Update `registry.test.ts`: replace the "aliases resolve" assertions with "legacy kinds **do not** resolve; only antd kinds do."
 
 **Effort:** M–L (touches ~8 widgets + registry + tests + examples). **Risk:** breaks any un-migrated CR → mitigated by the §Cutover migration mapping.

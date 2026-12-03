@@ -28,14 +28,16 @@ interface (`src/context/ConfigContext.tsx:4-96`). Required `api` keys:
 `AUTHN_API_BASE_URL`, `SNOWPLOW_API_BASE_URL`, `EVENTS_API_BASE_URL`,
 `EVENTS_PUSH_API_BASE_URL`, `INIT` (the bootstrap `/call` pointer to the app-shell
 `Layout` CR), `TERMINAL_SOCKET_URL`. Optional keys gate whole subsystems (each default-off
-or gracefully absent): `AUTOPILOT_API_BASE_URL` / `AUTOPILOT_AVAILABLE` (the Autopilot
+or gracefully absent): `AUTOPILOT_API_BASE_URL` / `AUTOPILOT_AVAILABLE` (the Agentiko
 rail + header toggle), `WIDGET_LIVE_REFRESH_ENABLED` (per-widget `/refreshes` SSE, on by
 default), `SNOWPLOW_IDENTITY_INJECTION` (identity-extras rollout flag),
 `PROVENANCE_ENABLED` (AuditRecord emission), `RENDER_API_BASE_URL` (helm-render dry-run
 preview), `PREVIEW_SANDBOX_NAMESPACE` (portal-builder live preview), `OTEL_COLLECTOR_URL`
 (browser tracing). `params` carries `FRONTEND_NAMESPACE` (the namespace convention pages
-resolve in) and `DELAY_SAVE_NOTIFICATION`; an optional `login` block carries login-screen
-branding.
+resolve in), `PUBLIC_NAMESPACE` (the namespace a short public address, `/public/<slug>`, reads
+its page from; absent, a short address opens nothing, with no fallback to `FRONTEND_NAMESPACE`)
+and `DELAY_SAVE_NOTIFICATION`; an optional `login` block carries login-screen
+branding, set through the chart's `login` value (docs/configuration.md).
 
 The production image mounts this file as a volume; the build-time `dist/config` is deleted
 (`Dockerfile`) so the running container reads the cluster-provided config, letting one
@@ -55,7 +57,7 @@ image serve any cluster. The chart renders it from `.Values.config`
 | **snowplow** | `SNOWPLOW_API_BASE_URL` | `GET /call?resource=…&apiVersion=…&name=…&namespace=…` → a `Widget` JSON; SSE `/refreshes` when live refresh is on | `useWidgetQuery.ts:137`, `hooks/refreshSse.ts` |
 | **events (list)** | `EVENTS_API_BASE_URL` | `GET /events` → seeded event list | `useGetEvents.ts:18` |
 | **events (stream)** | `EVENTS_PUSH_API_BASE_URL` | SSE `GET /notifications` (bell + per-action event waits) | `useGetEvents.ts:21`, `useSseStream.ts`, `useHandleActions.ts:357` |
-| **autopilot (optional)** | `AUTOPILOT_API_BASE_URL` | the kagent A2A endpoint, same-origin via the nginx `/autopilot/` proxy; every request carries the portal Bearer (agentgateway validates it, and the kagent controller reads the caller from it). The Evidence panel reads a delegation's stored activity from the sessions path derived off the same value | `components/Autopilot/transport.ts`, `components/Autopilot/evidence.ts`, `nginx.conf` |
+| **autopilot (optional)** | `AUTOPILOT_API_BASE_URL` | the kagent A2A endpoint, same-origin via the nginx `/autopilot/` proxy; every request carries the portal Bearer (agentgateway validates it, and the kagent controller reads the caller from it). The Evidence panel reads a delegation's stored activity from the sessions path derived off the same value | `components/Agentiko/transport.ts`, `components/Agentiko/evidence.ts`, `nginx.conf` |
 
 All widget content flows through snowplow's **`/call`** endpoint; the SPA never talks to
 the Kubernetes apiserver directly (portal writes also go through snowplow, against the
@@ -141,8 +143,16 @@ A widget's actions (declared in `widgetData.actions`, executed via
   message (`:353-382`); `onSuccessNavigateTo` and `onEventNavigateTo` are mutually
   exclusive (`:308-311`).
 
-Gated portal writes can additionally emit best-effort `AuditRecord` CRs when
-`PROVENANCE_ENABLED` is on (`hooks/provenance.ts`) and fan out through the set fabric
+Two `rest` fields are for a person's own settings (a saved dashboard layout), and nothing else:
+`confirmAgentOnly` lets the person's own click write without the write confirmation, while the same
+action pressed by Agentiko (`origin.actor === 'agent'`) still asks, in the words of `confirmation`; the
+provenance of the unconfirmed write asserts no confirmation. `undo` makes the success toast carry an Undo
+(`hooks/undoToast.tsx`): pressed, it sends the same request again with the `restore` fields put back.
+
+Gated portal writes carry provenance when `PROVENANCE_ENABLED` is on (`hooks/provenance.ts`):
+the `X-Krateo-Provenance` header on each `/call` where snowplow's `/capabilities` lists
+`call.provenance` (`hooks/callProvenance.ts`, `hooks/snowplowCapabilities.ts`), otherwise one
+best-effort `AuditRecord` CR after the write. They fan out through the set fabric
 (`hooks/runRestSet.ts`, `hooks/runRestFanOut.ts`).
 
 The authoritative per-action property tables are generated from the schemas:

@@ -26,7 +26,7 @@ export interface Menu {
       /**
        * the list of resources that are allowed to be children of this widget or referenced by it
        */
-      allowedResources: ('navmenuitems' | 'pages')[]
+      allowedResources: string[]
       /**
        * navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention. A label-less item registers a route with no sidebar entry.
        */
@@ -39,6 +39,10 @@ export interface Menu {
          * menu entry label; omit for a route-only (hidden) item
          */
         label?: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
         /**
          * FontAwesome icon name shown beside the label (e.g. 'fa-inbox')
          */
@@ -55,6 +59,22 @@ export interface Menu {
          * convention page-slug override → content is flexes/page-<slug>; set this for templated paths to avoid list-vs-detail collisions.
          */
         page?: string
+        /**
+         * the namespace the page lives in, used when its address comes from the flexes/page-<slug> convention; omit for the portal's own namespace. A resourceRefId that resolved wins over it
+         */
+        namespace?: string
+        /**
+         * the page `/` opens, when it is allowed to the viewer (a page's krateo.io/nav-home). THE LANDING RULE, over this one resolved Menu: take the items that register a route (a `path`, and not `linkOnly`) in `order` (a stable sort, as the routes are registered), and call one ALLOWED when it has no resourceRefId, or its resourceRefId names a ref that is present in the resolved resourcesRefs (a ref snowplow answered `allowed: false` is dropped before the Menu sees it), or snowplow reported the ref failed (`failedRefs`: not checked, so not denied); and when no ref was checked or denied at all, every item is allowed. `/` opens the first allowed item with `home: true`; if there is none, the first allowed route item; if no route item is allowed, the first route item. Label-less (route-only) items count like any other route item. Several items with `home: true` are not an error: the first in order wins
+         */
+        home?: boolean
+        /**
+         * the entry is a link to a path another entry's route serves (a page's krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId
+         */
+        linkOnly?: boolean
+        /**
+         * sidebar section the entry belongs to (a page's krateo.io/nav-group). Consecutive entries with the same group render under one heading with this name; an entry without one has no heading
+         */
+        group?: string
         /**
          * set to 'divider' to render a visual separator at this order position; no path or label needed
          */

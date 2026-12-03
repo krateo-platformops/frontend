@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /**
- * Derive the composer's knowledge of widget kinds FROM THE CRDs, at build time.
+ * Derive the builder's knowledge of widget kinds FROM THE CRDs, at build time.
  *
  * WHAT THIS REPLACES. Four separate hand-maintained facts, each of which had already drifted:
  *
@@ -40,6 +40,7 @@ const CRD_GLOB = join(process.cwd(), '..', 'helm', 'frontend-crds', 'templates',
 const OUTPUT = join(process.cwd(), 'src', 'pages', 'PageBuilder', 'widgetKinds.generated.ts')
 
 interface Schema {
+  enum?: string[]
   properties?: Record<string, Schema>
   required?: string[]
   items?: Schema
@@ -73,7 +74,7 @@ const holdsChildren = (widgetData: Schema | undefined): boolean => {
 }
 
 /**
- * NAMED SLOTS — the third containment shape, and the one the composer had no vocabulary for.
+ * NAMED SLOTS — the third containment shape, and the one the builder had no vocabulary for.
  *
  * A container holds an ordered `items[]`. A Card ALSO has `cover` and `extraRefId`, and a Layout
  * holds its children entirely through `content`, `header` and `footer`: single properties each
@@ -129,6 +130,7 @@ const build = async (): Promise<string> => {
       `    plural: ${JSON.stringify(plural)},`,
       `    container: ${holdsChildren(widgetData)},`,
       `    slots: ${JSON.stringify(namedSlots(widgetData))},`,
+      `    accepts: ${JSON.stringify(widgetData.properties?.allowedResources?.items?.enum ?? null)},`,
       `    required: ${JSON.stringify(widgetData.required ?? [])},`,
       `    schema: ${JSON.stringify(widgetData)},`,
       '  },',
@@ -149,6 +151,8 @@ const build = async (): Promise<string> => {
     '  container: boolean',
     '  /** NAMED single-reference slots — a Card\'s cover, a Layout\'s header. Each holds one refId. */',
     '  slots: readonly string[]',
+    '  /** What this KIND can ever hold, from its CRD enum. null: it declares no children. */',
+    '  accepts: readonly string[] | null',
     '  /** widgetData fields the CRD REQUIRES — what a drop has to ask for before it can create one. */',
     '  required: readonly string[]',
     '  /** The widgetData schema, for the drop form. It is JSON Schema, which SchemaForm renders. */',

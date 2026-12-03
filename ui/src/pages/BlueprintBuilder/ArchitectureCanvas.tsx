@@ -28,12 +28,13 @@ import { Button } from 'antd'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import DependencyGraph, { type EdgeAppearance, type EdgeDraw, type EdgeStateStyles, type GraphEdge, type GraphNode } from '../../components/DependencyGraph'
+import { useTranslation } from '../../i18n'
 
 import { ARCHITECTURE_TEMPLATE_PATH } from './architecture'
 import canvas from './ArchitectureCanvas.module.css'
 import { inReadingOrder, type ArchitectureEdgeData, type ArchitectureGraph, type ArchitectureNodeData } from './architectureGraph'
 import { ArchitectureNodeCard, NODE_SIZE } from './ArchitectureNodeCard'
-import { counted, elementStates, type ArchitectureView, type DrawingStates } from './architectureView'
+import { elementStates, type ArchitectureView, type DrawingStates } from './architectureView'
 import styles from './BlueprintBuilder.module.css'
 import type { StepperModel } from './stepperModel'
 
@@ -76,16 +77,17 @@ const CanvasState = ({ action, children, title }: CanvasStateProps) => (
 )
 
 const Stepper = ({ model, onLevel, steps }: { model: StepperModel | null; onLevel: (level: number) => void; steps: StepperModel[] }) => {
+  const { t } = useTranslation()
   if (!model) {
     return null
   }
   if (model.initial) {
     // The zero-state: one state, nothing in it. Named, so the stepper is never absent — the first
     // resource placed fills the same shape.
-    return <span className={styles.countPill}>{`${model.label} · ${model.name}`}</span>
+    return <span className={styles.countPill}>{t('app.blueprint.canvas.initial-state', { label: model.label, name: model.name })}</span>
   }
   return (
-    <div aria-label='States of the machine' className={canvas.stepper} role='group'>
+    <div aria-label={t('app.blueprint.canvas.states-aria')} className={canvas.stepper} role='group'>
       {steps.map((step) => (
         <button
           aria-pressed={step.level === model.level}
@@ -96,7 +98,7 @@ const Stepper = ({ model, onLevel, steps }: { model: StepperModel | null; onLeve
           type='button'
         >
           <span className={canvas.stepIndex}>{step.label}</span>
-          {step.name ?? `level ${step.level + 1}`}
+          {step.name ?? t('app.blueprint.canvas.level', { level: step.level + 1 })}
         </button>
       ))}
     </div>
@@ -141,6 +143,7 @@ export const ArchitectureCanvas = ({
   steps,
   view,
 }: ArchitectureCanvasProps) => {
+  const { t, tRich } = useTranslation()
   const graph: ArchitectureGraph | null = view.status === 'ok' || view.status === 'cycle' ? view.graph : null
   const cycle = view.status === 'cycle' ? view.cycle : NO_CYCLE
 
@@ -192,52 +195,47 @@ export const ArchitectureCanvas = ({
   )
 
   const openDescriptor = (
-    <Button onClick={() => onOpenFile(ARCHITECTURE_TEMPLATE_PATH)}>Open {ARCHITECTURE_TEMPLATE_PATH}</Button>
+    <Button onClick={() => onOpenFile(ARCHITECTURE_TEMPLATE_PATH)}>{t('app.blueprint.canvas.open-file', { path: ARCHITECTURE_TEMPLATE_PATH })}</Button>
   )
 
   let body: React.ReactNode
   if (view.status === 'absent') {
     body = (
       <CanvasState
-        action={<Button onClick={onAddDescriptor} type='primary'>Add {ARCHITECTURE_TEMPLATE_PATH}</Button>}
-        title='This chart has no architecture file'
+        action={<Button onClick={onAddDescriptor} type='primary'>{t('app.blueprint.canvas.add-file', { path: ARCHITECTURE_TEMPLATE_PATH })}</Button>}
+        title={t('app.blueprint.canvas.absent.title')}
       >
         <p className={canvas.canvasStateText}>
-          There is no <code>{ARCHITECTURE_TEMPLATE_PATH}</code>, so there is no graph to draw and no states to step.
-          Charts written before the composer — or by an agent that did not write one — look like this. Chart files,
-          Preview and Publish still work. Add the file to describe what the chart deploys and what waits for what;
-          it starts empty, and adding it means previewing again before you publish.
+          {tRich('app.blueprint.canvas.absent.text', { path: <code>{ARCHITECTURE_TEMPLATE_PATH}</code> })}
         </p>
       </CanvasState>
     )
   } else if (view.status === 'unreadable') {
     body = (
-      <CanvasState action={openDescriptor} title='The architecture file carries no descriptor'>
+      <CanvasState action={openDescriptor} title={t('app.blueprint.canvas.unreadable.title')}>
         <p className={canvas.canvasStateText}>
-          <code>{ARCHITECTURE_TEMPLATE_PATH}</code> is here, but not the <code>data.architecture</code> block the
-          composer and the composition detail page read the descriptor from. Put the block back in Chart files.
+          {tRich('app.blueprint.canvas.unreadable.text', { block: <code>data.architecture</code>, path: <code>{ARCHITECTURE_TEMPLATE_PATH}</code> })}
         </p>
       </CanvasState>
     )
   } else if (view.status === 'invalid') {
     body = (
-      <CanvasState action={openDescriptor} title='The architecture file cannot be drawn'>
+      <CanvasState action={openDescriptor} title={t('app.blueprint.canvas.invalid.title')}>
         <p className={canvas.canvasStateText}>
-          Fix these in Chart files — the same problems keep the chart from being published:
+          {t('app.blueprint.canvas.invalid.text')}
         </p>
         <ul className={canvas.problemList}>
           {view.problems.map((problem) => (
-            <li key={`${problem.path}:${problem.message}`}>{problem.path ? `${problem.path} — ${problem.message}` : problem.message}</li>
+            <li key={`${problem.path}:${problem.message}`}>{problem.path ? t('app.blueprint.canvas.problem', { message: problem.message, path: problem.path }) : problem.message}</li>
           ))}
         </ul>
       </CanvasState>
     )
   } else if (view.status === 'ok' && view.architecture.resources.length === 0) {
     body = (
-      <CanvasState action={openDescriptor} title='No resources yet'>
+      <CanvasState action={openDescriptor} title={t('app.blueprint.canvas.empty.title')}>
         <p className={canvas.canvasStateText}>
-          Add a Kubernetes resource, a custom resource this cluster knows, or another blueprint from the left. Each one
-          becomes a node here and a file in <code>templates/</code>. Draw an edge from A to B to say A depends on B.
+          {tRich('app.blueprint.canvas.empty.text', { dir: <code>templates/</code> })}
         </p>
       </CanvasState>
     )
@@ -246,7 +244,7 @@ export const ArchitectureCanvas = ({
       <>
         {view.status === 'cycle' ? (
           <p className={canvas.cycleNote} role='alert'>
-            {`The dependencies form a cycle: ${view.cycle.join(' → ')}. A chart with a cycle never leaves its first state, so there are no states to step — remove one of these dependsOn entries in ${ARCHITECTURE_TEMPLATE_PATH}.`}
+            {t('app.blueprint.canvas.cycle', { cycle: view.cycle.join(' → '), path: ARCHITECTURE_TEMPLATE_PATH })}
           </p>
         ) : null}
         <div className={canvas.graph} data-testid='architecture-graph'>
@@ -273,19 +271,19 @@ export const ArchitectureCanvas = ({
   const resources = view.status === 'ok' || view.status === 'cycle' ? view.architecture.resources.length : null
   let stateCount: string | null = null
   if (view.status === 'cycle') {
-    stateCount = 'no states'
+    stateCount = t('app.blueprint.canvas.no-states')
   } else if (model) {
-    stateCount = counted(model.total, 'state')
+    stateCount = t('app.common.count.state', { count: model.total })
   }
 
   return (
-    <section aria-label='Architecture' className={styles.pane}>
+    <section aria-label={t('app.blueprint.canvas.title')} className={styles.pane}>
       <div className={styles.paneHead}>
-        <span className={styles.paneTitle}>Architecture</span>
-        {resources === null ? null : <span className={styles.countPill}>{counted(resources, 'resource')}</span>}
+        <span className={styles.paneTitle}>{t('app.blueprint.canvas.title')}</span>
+        {resources === null ? null : <span className={styles.countPill}>{t('app.common.count.resource', { count: resources })}</span>}
         {stateCount ? <span className={styles.countPill}>{stateCount}</span> : null}
         <span className={styles.spacer} />
-        {edgeHead ?? (model ? <span className={styles.eyebrow}>{model.initial ? 'States' : 'Step the machine'}</span> : null)}
+        {edgeHead ?? (model ? <span className={styles.eyebrow}>{model.initial ? t('app.blueprint.canvas.states') : t('app.blueprint.canvas.step-machine')}</span> : null)}
         <Stepper model={model} onLevel={onLevel} steps={steps} />
       </div>
       {conditions}
@@ -293,8 +291,7 @@ export const ArchitectureCanvas = ({
       {model && !model.initial ? (
         <div className={styles.paneFoot}>
           <p className={canvas.caption}>
-            States are derived from the dependsOn edges, never written by hand — each column is one. Nothing here needs a
-            cluster: it is the machine <code>helm template</code> cannot show, because it has nothing to look up.
+            {tRich('app.blueprint.canvas.caption', { command: <code>helm template</code> })}
           </p>
         </div>
       ) : null}

@@ -2,14 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { anonymousFetch } from '../../public/anonymousTransport'
+import { type TransportFetch, useWidgetTransport } from '../../transport/widgetTransport'
 import type { ResourcesRefs } from '../../types/Widget'
-import { getAccessToken } from '../../utils/getAccessToken'
 
 import { type FieldOption, type OptionRegistry, parseFieldOptions } from './fieldOptions'
 
 /**
- * The resolved `resourcesRefs` of the Form a schema field belongs to, so a field with
- * `x-krateo-options` can find the RESTAction its `ref` names — and whether snowplow allowed it.
+ * The resolved `resourcesRefs` of the Form a schema field belongs to, so the field of an
+ * `autocomplete` or `dependencies` entry can find the RESTAction its `resourceRefId` names — and
+ * whether snowplow allowed it.
  */
 export interface FormRefs {
   resourcesRefs?: ResourcesRefs
@@ -47,9 +49,11 @@ export const FIELD_OPTIONS_TIMEOUT_MS = 15_000
 
 /**
  * GET the RESTAction path snowplow resolved for the ref, with `extras` merged over any the path
- * already carries. Same auth contract as the widget queries: the user's Bearer token.
+ * already carries. Same auth contract as the widget queries: whatever the widget transport in scope
+ * sends (`read`) — the bearer when signed in, nothing on a public page. Defaults to anonymous, so a
+ * caller that passes no transport sends no credential.
  */
-export const fetchFieldOptions = async (baseUrl: string, path: string, extras: Record<string, unknown> | undefined): Promise<FieldOption[]> => {
+export const fetchFieldOptions = async (baseUrl: string, path: string, extras: Record<string, unknown> | undefined, read: TransportFetch = anonymousFetch): Promise<FieldOption[]> => {
   const url = new URL(`${baseUrl}${path}`)
   if (extras && Object.keys(extras).length) {
     let base: Record<string, unknown> = {}
@@ -61,8 +65,7 @@ export const fetchFieldOptions = async (baseUrl: string, path: string, extras: R
     }
     url.searchParams.set('extras', JSON.stringify({ ...base, ...extras }))
   }
-  const res = await fetch(url.toString(), {
-    headers: { Authorization: `Bearer ${getAccessToken()}` },
+  const res = await read(url.toString(), {
     signal: AbortSignal.timeout(FIELD_OPTIONS_TIMEOUT_MS),
   })
   if (!res.ok) {
@@ -82,16 +85,20 @@ export const fetchFieldOptions = async (baseUrl: string, path: string, extras: R
 export const useFieldOptions = (ref: string, extras?: Record<string, unknown>, enabled = true): FieldOptionsResult => {
   const { deniedRefIds, resourcesRefs } = useContext(FormRefsContext)
   const { config } = useConfigContext()
+  const transport = useWidgetTransport()
   const baseUrl = config?.api.SNOWPLOW_API_BASE_URL ?? ''
 
   const resourceRef = resourcesRefs?.items?.find((item) => item.id === ref)
   const denied = !!resourceRef && (resourceRef.allowed === false || !!deniedRefIds?.includes(ref))
   const path = resourceRef && !denied ? resourceRef.path : ''
 
+  // The transport is not in the key: it is fixed for the tree this field renders in,
+  // and a public page — the only tree with a different one — reads through its own QueryClient.
+  // eslint-disable-next-line @tanstack/query/exhaustive-deps
   const { data, isError, isPending, refetch } = useQuery({
     enabled: enabled && !!path && !!baseUrl,
     gcTime: 5 * 60 * 1000,
-    queryFn: () => fetchFieldOptions(baseUrl, path, extras),
+    queryFn: () => fetchFieldOptions(baseUrl, path, extras, transport.fetch),
     queryKey: ['form-field-options', baseUrl, path, extras ?? null],
     retry: false,
     staleTime: 30 * 1000,

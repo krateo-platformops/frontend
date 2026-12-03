@@ -16,10 +16,11 @@
  *   - the document's info.version is held as v1alpha1 — the version every Kind is served under — and
  *     the vendor's own is kept on Chart.yaml (servedVersion.ts; the store re-pins it on every write).
  */
-import { CHART_YAML_PATH, VALUES_SCHEMA_PATH } from '../../components/Autopilot/blueprintDraft'
-import { kogValuesSchema } from '../../components/Autopilot/kogChart'
-import { KOG_MANAGED_BY_LABEL } from '../../components/Autopilot/kogMapping'
-import { utf8ByteLength } from '../../components/Autopilot/oasAttachment'
+import { CHART_YAML_PATH, VALUES_SCHEMA_PATH } from '../../components/Agentiko/blueprintDraft'
+import { CHART_ICON, CHART_KEYWORD } from '../../components/Agentiko/chartPublishing'
+import { kogValuesSchema } from '../../components/Agentiko/kogChart'
+import { KOG_MANAGED_BY_LABEL } from '../../components/Agentiko/kogMapping'
+import { utf8ByteLength } from '../../components/Agentiko/oasAttachment'
 import { chartIdentityProblems, publishNameProblem } from '../BlueprintBuilder/chartIdentity'
 
 import {
@@ -37,9 +38,10 @@ import {
   VALUES_YAML_PATH,
   withServers,
 } from './controllerChart'
+import { diag, type Diagnostic, renderEnglish, verbatim } from './diagnostic'
 import { type OasDocument, type OasFormat, type OasImport, parseOas, serializeOas, trimOas } from './oasImport'
 import { pinDocVersion, SERVED_VERSION, SERVED_VERSION_COMMENT, SOURCE_SPEC_VERSION_ANNOTATION, specInfoVersion } from './servedVersion'
-import { urlCredentialProblem } from './urlCredential'
+import { urlCredentialDiagnostic } from './urlCredential'
 
 // ── start ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -57,7 +59,7 @@ export type StartControllerField = 'name' | 'apiGroup' | 'spec' | 'baseUrl' | 'p
 
 export interface StartControllerProblem {
   field: StartControllerField
-  message: string
+  message: Diagnostic
 }
 
 /** A DNS subdomain with at least one dot — what the generated CRDs' group must be. */
@@ -82,32 +84,32 @@ export const RESERVED_KRATEO_GROUPS = [
   'git.krateo.io',
 ] as const
 
-export const apiGroupProblem = (raw: string): string | null => {
+export const apiGroupProblem = (raw: string): Diagnostic | null => {
   const group = raw.trim()
-  if (!group) { return 'Required — the API group the Kinds are served in. The core (empty) group is Kubernetes\' own.' }
+  if (!group) { return diag('start.group-required') }
   if (group === 'core' || group === 'v1') {
-    return `"${group}" names the Kubernetes core group — a controller's Kinds need a group of their own (e.g. petstore.example.io).`
+    return diag('start.group-core', { group })
   }
   if (/(^|\.)(x-)?k8s\.io$/.test(group) || /(^|\.)kubernetes\.io$/.test(group)) {
-    return `${group} is reserved for Kubernetes itself — the apiserver refuses CRDs there without an approved API review. Choose a group you own (e.g. petstore.example.io).`
+    return diag('start.group-k8s', { group })
   }
   const reserved = RESERVED_KRATEO_GROUPS.find((entry) => group === entry || (entry !== 'krateo.io' && group.endsWith(`.${entry}`)))
   if (reserved) {
-    return `${group} is a Krateo system group (${reserved}) — the platform's own CRDs live there, and a generated Kind beside them could shadow or collide with one. Choose a group you own (e.g. petstore.example.io).`
+    return diag('start.group-krateo', { group, reserved })
   }
   if (group.length > 253 || !GROUP_PATTERN.test(group)) {
-    return 'A DNS subdomain with at least one dot, lower-case (e.g. petstore.example.io) — the generated CRDs are refused otherwise.'
+    return diag('start.group-format')
   }
   return null
 }
 
-export const baseUrlProblem = (raw: string): string | null => {
+export const baseUrlProblem = (raw: string): Diagnostic | null => {
   const url = raw.trim()
-  if (!url) { return 'Required — the URL the controller sends every request to.' }
-  if (/[{}]/.test(url)) { return 'A server URL with a variable ({…}) is not a destination — write the URL the controller calls, with no braces.' }
-  const credential = urlCredentialProblem(url)
+  if (!url) { return diag('start.base-required') }
+  if (/[{}]/.test(url)) { return diag('start.base-variable') }
+  const credential = urlCredentialDiagnostic(url)
   if (credential) { return credential }
-  return URL_PATTERN.test(url) ? null : 'An absolute http(s) URL (e.g. https://petstore3.swagger.io/api/v3).'
+  return URL_PATTERN.test(url) ? null : diag('start.base-format')
 }
 
 /** The largest spec text read at all — past it, nothing is parsed (a paste, an upload, a URL body). */
@@ -117,18 +119,23 @@ export const SPEC_TEXT_MAX_BYTES = 8 * 1024 * 1024
 export interface SpecReading {
   oas: OasImport | null
   /** The one sentence a paste that does not read gets (with its line, when the parser named one). */
-  error: string | null
+  error: Diagnostic | null
   /** The document as it would be held, with `servers` set to the base URL — before any trim. */
   bytes: number
   overBudget: boolean
 }
 
 /** What Start will rewrite, in one sentence — or null when the document names no server beside the root. */
-export const serverRewriteSentence = (doc: OasDocument, baseUrl: string): string | null => {
+export const serverRewriteDiagnostic = (doc: OasDocument, baseUrl: string): Diagnostic | null => {
   const nested = serverLocations(doc).filter((where) => where !== 'servers')
   if (!nested.length || !baseUrl.trim()) { return null }
-  const listed = nested.length > 3 ? `${nested.slice(0, 3).join(', ')} and ${nested.length - 3} more` : nested.join(', ')
-  return `The document names its own servers beside the root (${listed}); each is rewritten to ${baseUrl.trim()}, so every request — and its credential — goes only there.`
+  const more = nested.length > 3
+  return diag('start.rewrite', { base: baseUrl.trim(), more: more ? 'yes' : 'no', rest: nested.length - 3, shown: (more ? nested.slice(0, 3) : nested).join(', ') })
+}
+
+export const serverRewriteSentence = (doc: OasDocument, baseUrl: string): string | null => {
+  const found = serverRewriteDiagnostic(doc, baseUrl)
+  return found ? renderEnglish(found) : null
 }
 
 export const readSpec = (text: string, baseUrl = ''): SpecReading => {
@@ -137,19 +144,19 @@ export const readSpec = (text: string, baseUrl = ''): SpecReading => {
   }
   const textBytes = utf8ByteLength(text)
   if (textBytes > SPEC_TEXT_MAX_BYTES) {
-    return { bytes: textBytes, error: `The spec is ${Math.ceil(textBytes / 1024 / 1024)} MiB — over the ${SPEC_TEXT_MAX_BYTES / 1024 / 1024} MiB this builder reads. Trim it to the paths this controller serves first.`, oas: null, overBudget: false }
+    return { bytes: textBytes, error: diag('start.spec-too-large', { max: SPEC_TEXT_MAX_BYTES / 1024 / 1024, mib: Math.ceil(textBytes / 1024 / 1024) }), oas: null, overBudget: false }
   }
   const parsed = parseOas(text)
   if (!parsed.ok) {
     return { bytes: utf8ByteLength(text), error: parsed.error, oas: null, overBudget: false }
   }
   if (parsed.documents.length !== 1) {
-    return { bytes: utf8ByteLength(text), error: `The spec holds ${parsed.documents.length} documents; a controller reads one — paste one of them.`, oas: null, overBudget: false }
+    return { bytes: utf8ByteLength(text), error: diag('start.spec-documents', { count: parsed.documents.length }), oas: null, overBudget: false }
   }
   const [oas] = parsed.documents
   const bytes = utf8ByteLength(serializeOas(withServers(oas.doc, baseUrl), oas.format))
   if (bytes > textBytes * 10 + 64 * 1024) {
-    return { bytes, error: `The spec reads as ${Math.ceil(bytes / 1024)} KiB from ${Math.ceil(textBytes / 1024)} KiB of text — more than ten times its size. It is refused rather than written out.`, oas: null, overBudget: false }
+    return { bytes, error: diag('start.spec-expands', { kib: Math.ceil(bytes / 1024), textKib: Math.ceil(textBytes / 1024) }), oas: null, overBudget: false }
   }
   return { bytes, error: null, oas, overBudget: bytes > SPEC_BUDGET_BYTES }
 }
@@ -170,27 +177,27 @@ export const validateStartController = (input: StartControllerInput, reading: Sp
   const name = input.name.trim()
   const nameProblems = chartIdentityProblems({ name, version: CONTROLLER_START_VERSION }).filter((problem) => problem.field === 'name')
   if (nameProblems.length) {
-    problems.push({ field: 'name', message: nameProblems[0].message })
+    problems.push({ field: 'name', message: verbatim(nameProblems[0].message) })
   } else {
     const publish = publishNameProblem(name)
-    if (publish) { problems.push({ field: 'name', message: publish }) }
+    if (publish) { problems.push({ field: 'name', message: verbatim(publish) }) }
   }
   const group = apiGroupProblem(input.apiGroup)
   if (group) { problems.push({ field: 'apiGroup', message: group }) }
   if (!input.spec.trim()) {
-    problems.push({ field: 'spec', message: 'Required — paste the OpenAPI 3.x document, upload it, or read it from a URL.' })
+    problems.push({ field: 'spec', message: diag('start.spec-required') })
   } else if (reading.error) {
     problems.push({ field: 'spec', message: reading.error })
   } else if (reading.oas) {
     if (reading.overBudget && !input.paths) {
-      problems.push({ field: 'paths', message: `The document is ${Math.ceil(reading.bytes / 1024)} KiB, over the ${Math.floor(SPEC_BUDGET_BYTES / 1024)} KiB a draft can hold beside its chart — choose the paths this controller serves.` })
+      problems.push({ field: 'paths', message: diag('start.paths-over', { budget: Math.floor(SPEC_BUDGET_BYTES / 1024), kib: Math.ceil(reading.bytes / 1024) }) })
     } else if (input.paths) {
       if (!input.paths.length) {
-        problems.push({ field: 'paths', message: 'Choose at least one path.' })
+        problems.push({ field: 'paths', message: diag('start.paths-none') })
       } else {
         const { bytes } = heldDocument(reading.oas, input)
         if (bytes > SPEC_BUDGET_BYTES) {
-          problems.push({ field: 'paths', message: `Trimmed to these paths it is still ${Math.ceil(bytes / 1024)} KiB — over ${Math.floor(SPEC_BUDGET_BYTES / 1024)} KiB. Choose fewer.` })
+          problems.push({ field: 'paths', message: diag('start.paths-still-over', { budget: Math.floor(SPEC_BUDGET_BYTES / 1024), kib: Math.ceil(bytes / 1024) }) })
         }
       }
     }
@@ -201,16 +208,14 @@ export const validateStartController = (input: StartControllerInput, reading: Sp
 }
 
 /**
- * The icon a started controller chart carries, the same brand path a started BLUEPRINT uses (#454).
- * The Marketplace's blueprints index (krateo-blueprints/charts publish-chart.yaml) REFUSES a chart
- * without an https icon — it logs "it needs an https icon in Chart.yaml" and the release's index job
- * is skipped — so without this a merged controller is released and silently left out of the
- * Marketplace, and nobody can Install it from there. #454 fixed that for the Blueprint Composer only.
- * The author can point it at another image in the Files tab like any other Chart.yaml line.
+ * Chart.yaml in the order Helm's own files read — built by assignment, since the order is the file's.
+ *
+ * The icon (chartPublishing.ts CHART_ICON) is the same brand path a started BLUEPRINT uses (#454):
+ * the Marketplace's blueprints index REFUSES a chart without an https icon, so without it a merged
+ * controller is released and silently left out of the Marketplace. Its one keyword is `controller`,
+ * its kind (the publishing standard's rule 3); `sources` is added at publish, once the destination
+ * repository is confirmed. The author can change any of them in the Files tab.
  */
-const CHART_ICON = 'https://raw.githubusercontent.com/krateo-platformops/.github/main/brand/logo.svg'
-
-/** Chart.yaml in the order Helm's own files read — built by assignment, since the order is the file's. */
 const chartYaml = (name: string, group: string, baseUrl: string, title: string, sourceVersion: string | null): string => {
   const chart: Record<string, unknown> = {}
   chart.apiVersion = 'v2'
@@ -219,6 +224,7 @@ const chartYaml = (name: string, group: string, baseUrl: string, title: string, 
   chart.icon = CHART_ICON
   chart.type = 'application'
   chart.version = CONTROLLER_START_VERSION
+  chart.keywords = [CHART_KEYWORD.controller]
   const annotations: Record<string, string> = {}
   annotations[GROUP_ANNOTATION] = group
   annotations[BASE_URL_ANNOTATION] = baseUrl
@@ -253,7 +259,7 @@ export type StartControllerResult =
 export const startController = (input: StartControllerInput, reading: SpecReading = readSpec(input.spec, input.baseUrl)): StartControllerResult => {
   const problems = validateStartController(input, reading)
   if (problems.length || !reading.oas) {
-    return { ok: false, problems: problems.length ? problems : [{ field: 'spec', message: 'The spec did not read.' }] }
+    return { ok: false, problems: problems.length ? problems : [{ field: 'spec', message: diag('start.spec-unread') }] }
   }
   const name = input.name.trim()
   const { doc } = heldDocument(reading.oas, input)
@@ -280,24 +286,24 @@ export const SPEC_FETCH_TIMEOUT_MS = 20_000
  * that lies about its length, or sends none, never makes this read more than the cap. The whole read
  * is abandoned after SPEC_FETCH_TIMEOUT_MS.
  */
-export const readSpecUrl = async (url: string, timeoutMs = SPEC_FETCH_TIMEOUT_MS): Promise<{ text: string } | { problem: string }> => {
-  const credential = urlCredentialProblem(url)
+export const readSpecUrl = async (url: string, timeoutMs = SPEC_FETCH_TIMEOUT_MS): Promise<{ text: string } | { problem: Diagnostic }> => {
+  const credential = urlCredentialDiagnostic(url)
   if (credential) {
     return { problem: credential }
   }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
-  const cap = `${SPEC_TEXT_MAX_BYTES / 1024 / 1024} MiB`
-  const over = { problem: `The URL served more than ${cap} — over what this builder reads. Nothing more was downloaded.` }
+  const mib = SPEC_TEXT_MAX_BYTES / 1024 / 1024
+  const over = { problem: diag('start.url-over-cap', { mib }) }
   try {
     const response = await fetch(url, { credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal })
     if (!response.ok) {
-      return { problem: `The URL answered ${response.status} — paste or upload the document instead.` }
+      return { problem: diag('start.url-status', { status: response.status }) }
     }
     const declared = Number(response.headers.get('content-length') ?? NaN)
     if (Number.isFinite(declared) && declared > SPEC_TEXT_MAX_BYTES) {
       controller.abort()
-      return { problem: `The URL serves ${Math.ceil(declared / 1024 / 1024)} MiB — over the ${cap} this builder reads. Nothing more was downloaded.` }
+      return { problem: diag('start.url-declared-over', { declared: Math.ceil(declared / 1024 / 1024), mib }) }
     }
     const reader = response.body?.getReader()
     if (!reader) {
@@ -323,19 +329,21 @@ export const readSpecUrl = async (url: string, timeoutMs = SPEC_FETCH_TIMEOUT_MS
     return { text: text + decoder.decode() }
   } catch (error) {
     if (controller.signal.aborted) {
-      return { problem: `The URL did not answer within ${Math.round(timeoutMs / 1000)} s — paste or upload the document instead.` }
+      return { problem: diag('start.url-timeout', { seconds: Math.round(timeoutMs / 1000) }) }
     }
-    return { problem: `This browser could not read the URL (${error instanceof Error ? error.message : String(error)}) — the server may not allow it, or it redirected, which is not followed. Paste or upload the document instead.` }
+    return { problem: diag('start.url-failed', { message: error instanceof Error ? error.message : String(error) }) }
   } finally {
     clearTimeout(timer)
   }
 }
 
 /** The Start modal's "served as" line: `<group>/v1alpha1`, and what the document's own version was. */
-export const servedAsSentence = (group: string, doc: OasDocument | null): string => {
+export const servedAsDiagnosticForStart = (group: string, doc: OasDocument | null): Diagnostic => {
   const source = doc ? specInfoVersion(doc) : null
-  const served = `${group.trim() || '<group>'}/${SERVED_VERSION}`
+  const shown = { group: group.trim(), hasGroup: group.trim() ? 'yes' : 'no', served: SERVED_VERSION }
   return source && source !== SERVED_VERSION
-    ? `${served} — pinned: the document says ${source}, and a vendor bump must not move the served version (kept as ${SOURCE_SPEC_VERSION_ANNOTATION})`
-    : served
+    ? diag('start.served-as-pinned', { ...shown, annotation: SOURCE_SPEC_VERSION_ANNOTATION, source })
+    : diag('start.served-as', shown)
 }
+
+export const servedAsSentence = (group: string, doc: OasDocument | null): string => renderEnglish(servedAsDiagnosticForStart(group, doc))

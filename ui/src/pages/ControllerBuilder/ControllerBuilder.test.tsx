@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * THE CONTROLLER COMPOSER, HEADLESS (T8, frontend#412) — petstore authored in the UI, with no rail.
+ * THE CONTROLLER BUILDER, HEADLESS (T8, frontend#412) — petstore authored in the UI, with no rail.
  *
- * The composer is mounted as its route mounts it (the composer host, from the Controller Builder
+ * The page is mounted as its route mounts it (the builder host, from the Controller Builder
  * fixture), beside the provider's REAL draft hooks: the store, the gate, the file buses and the
  * start/render buses. Nothing is stubbed between a click and the held files. The walk is the
  * acceptance line: start (the modal, the petstore document pasted) → place pet and store (one by its
@@ -10,9 +10,9 @@
  * to the Configuration) → the chart tree, which T7's validator passes Kind by Kind.
  *
  * STRUCTURE SNAPSHOTS of the four states the mockup draws — empty, started, a Kind placed with its
- * conflict, auth — pin the DOM the way builderStructure.test.tsx pins the other two composers.
+ * conflict, auth — pin the DOM the way builderStructure.test.tsx pins the other two builders.
  * Ids are normalised (as there); a code block is collapsed to its line count, so a snapshot pins the
- * composer, not the 20 KB of petstore JSON the files pane highlights.
+ * builder, not the 20 KB of petstore JSON the files pane highlights.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,21 +25,21 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { builderRoutes } from '../../builders/host/builderRoutes'
-import type { BlueprintDraftStore } from '../../components/Autopilot/blueprintDraftStore'
-import { createBlueprintGate } from '../../components/Autopilot/blueprintGate'
-import type { SandboxWriter } from '../../components/Autopilot/blueprintRenderSandbox'
-import type { BuilderTargets } from '../../components/Autopilot/builderTargets'
-import { readDraftRecord, treeHash, type DraftRecordBody } from '../../components/Autopilot/draftRecord'
-import { emitDraftChanged } from '../../components/Autopilot/previewDraftChanged'
-import { emitDraftResume } from '../../components/Autopilot/previewDraftResume'
-import { lintHeldDraft } from '../../components/Autopilot/proposedChart'
-import { heldDraftIdentity } from '../../components/Autopilot/publishCompile'
-import { publishDraft, REGISTRATION_PATH } from '../../components/Autopilot/publishDraft'
-import { publishedLocks } from '../../components/Autopilot/publishedLocks'
-import { CONTROLLER_RENDER_FAILED, CONTROLLER_RENDER_NOT_CONFIGURED, CONTROLLER_STARTED, useBlueprintAuthoringBuses } from '../../components/Autopilot/useBlueprintAuthoringBuses'
-import { createDraftAutosave, type DraftAutosave } from '../../components/Autopilot/useDraftAutosave'
-import { createBroadcastingDraftStore, useDraftFileBuses } from '../../components/Autopilot/useDraftFileBuses'
-import { useDraftResumeBus } from '../../components/Autopilot/useDraftResumeBus'
+import type { BlueprintDraftStore } from '../../components/Agentiko/blueprintDraftStore'
+import { createBlueprintGate } from '../../components/Agentiko/blueprintGate'
+import type { SandboxWriter } from '../../components/Agentiko/blueprintRenderSandbox'
+import type { BuilderTargets } from '../../components/Agentiko/builderTargets'
+import { readDraftRecord, treeHash, type DraftRecordBody } from '../../components/Agentiko/draftRecord'
+import { emitDraftChanged } from '../../components/Agentiko/previewDraftChanged'
+import { emitDraftResume } from '../../components/Agentiko/previewDraftResume'
+import { lintHeldDraft } from '../../components/Agentiko/proposedChart'
+import { heldDraftIdentity } from '../../components/Agentiko/publishCompile'
+import { publishDraft, REGISTRATION_PATH } from '../../components/Agentiko/publishDraft'
+import { publishedLocks } from '../../components/Agentiko/publishedLocks'
+import { CONTROLLER_RENDER_FAILED, CONTROLLER_RENDER_NOT_CONFIGURED, CONTROLLER_STARTED, useBlueprintAuthoringBuses } from '../../components/Agentiko/useBlueprintAuthoringBuses'
+import { createDraftAutosave, type DraftAutosave } from '../../components/Agentiko/useDraftAutosave'
+import { createBroadcastingDraftStore, useDraftFileBuses } from '../../components/Agentiko/useDraftFileBuses'
+import { useDraftResumeBus } from '../../components/Agentiko/useDraftResumeBus'
 import type { WriteOp } from '../../components/BlastRadius/buildBlastRadius'
 import { ConfigContext } from '../../context/ConfigContext'
 import { ThemeModeProvider } from '../../context/ThemeModeContext'
@@ -107,7 +107,7 @@ const page = (container: HTMLElement) => outline(container.firstElementChild as 
 
 const CONFIG = { config: { api: { AUTOPILOT_KOG_BUILDER_REPO: 'krateo-platformops/krateo-oas', AUTOPILOT_KOG_BUILDER_TEMPLATE: 'krateo-blueprints/builder-scaffold' } } }
 
-/** The composer beside the provider's real draft hooks; the store, once mounted. */
+/** The builder beside the provider's real draft hooks; the store, once mounted. */
 const mount = () => {
   const held: { store: BlueprintDraftStore | null } = { store: null }
   const Provider = () => {
@@ -161,7 +161,7 @@ describe('the Controller Builder has its builder', () => {
 describe('petstore, authored in the UI with no rail', () => {
   it('start → place pet and store → settle the findby conflict → auth → a chart tree T7\'s validator passes', () => {
     const { container, store } = mount()
-    expect(screen.getByText(/No controller open\. Start one here, or ask Autopilot to draft one/)).toBeTruthy()
+    expect(screen.getByText(/No controller open\. Start one here, or ask Agentiko to draft one/)).toBeTruthy()
     expect(page(container)).toMatchSnapshot('empty')
 
     startPetstore()
@@ -186,7 +186,7 @@ describe('petstore, authored in the UI with no rail', () => {
     expect(publishButton().disabled).toBe(true)
     expect(page(container)).toMatchSnapshot('kind placed with conflict')
 
-    // Settled by a person's choice, never by the composer.
+    // Settled by a person's choice, never by the builder.
     pickInInspector('GET /pet/findByStatus'); pickInInspector('PUT /pet')
     expect(inspector().queryAllByRole('radiogroup', { name: /^Which operation is / })).toEqual([])
 
@@ -207,7 +207,7 @@ describe('petstore, authored in the UI with no rail', () => {
     // THE CHART TREE.
     const held = store.get()
     expect(held?.kind).toBe('controller')
-    const { files } = (held!)
+    const { files } = held!
     expect(Object.keys(files).sort()).toEqual([
       'Chart.yaml',
       'templates/configmap-oas-petstore.yaml',
@@ -296,7 +296,7 @@ describe('petstore, authored in the UI with no rail', () => {
 /**
  * T9 (frontend#413) — PREVIEW RENDERS THE CONTROLLER, and the publish acceptance #412 moved here.
  *
- * The provider's real hooks as AutopilotProvider mounts them — the store with the draft-record
+ * The provider's real hooks as AgentikoProvider mounts them — the store with the draft-record
  * autosave, the gate, the file buses, the authoring buses WITH a config and the audited sandbox
  * writer, and the resume bus. The only fakes are at the wire: the sandbox writer (it records every
  * op and answers OK) and `fetch` — snowplow /call, answering controller-render-draft with the three
@@ -398,7 +398,7 @@ describe('T9 — Preview renders the controller through controller-render-draft'
     const Provider = () => {
       const [gate] = useState(() => createBlueprintGate())
       const [autosave] = useState((): DraftAutosave => {
-        const created = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'diego' })
+        const created = createDraftAutosave({ now: () => new Date('2026-09-30T10:00:00Z'), username: () => 'jordan' })
         created.setWriter(sandbox.writer)
         return created
       })
@@ -528,7 +528,8 @@ describe('T9 — Preview renders the controller through controller-render-draft'
     await waitFor(() => expect(publishButton().disabled).toBe(false))
 
     // THE PUBLISH PATH: one BuilderPublish claim, builder=controller, seeded from builder-scaffold,
-    // the chart files verbatim plus compositiondefinition.yaml.
+    // the chart files verbatim plus compositiondefinition.yaml — but for Chart.yaml, which gains the
+    // destination repository in `sources` (chartPublishing.ts) and nothing else.
     const { files } = store.get()!
     const published = await publishDraft(publishDeps(gate, store), { label: 'Publish', verb: 'publishRestDef' })
     expect(published.compiled.denial).toBeNull()
@@ -551,7 +552,7 @@ describe('T9 — Preview renders the controller through controller-render-draft'
       'values.yaml',
     ])
     for (const file of claim.spec.files.filter((entry) => entry.path !== REGISTRATION_PATH)) {
-      expect(file.content, file.path).toBe(files[file.path])
+      expect(file.content, file.path).toBe(file.path === 'Chart.yaml' ? `${files[file.path]}sources:\n  - https://github.com/krateo-platformops/petstore\n` : files[file.path])
     }
     expect(load(claim.spec.files.find((file) => file.path === REGISTRATION_PATH)!.content)).toMatchObject({
       kind: 'CompositionDefinition',

@@ -141,6 +141,29 @@
     position: sticky;
     top: 0;
 
+    /* CORRECTING AN EARLIER COMMENT HERE THAT REPORTED A BUG THAT NEVER EXISTED (frontend#590).
+
+       I wrote that "antd 6 moved the active marker up a level" and that the active section "had
+       stopped being bolded". Neither is true. antd 6 assigns BOTH classes, in one function:
+
+           AnchorLink.js:70   [`${prefixCls}-link-active`]: active         // on the wrapper div
+           AnchorLink.js:74   [`${prefixCls}-link-title-active`]: active   // on the <a> title
+
+       Nothing moved; both exist in antd 6 exactly as in antd 5, so the bolding never stopped
+       working. antd itself queries the title class at Anchor.js:106 to position its ink bar, which
+       is corroboration on its own: a library does not query a class it never sets.
+
+       The wrong claim came from grepping `antd/dist/antd.css`, where that name has zero selector
+       hits. That file lists what antd STYLES, not what it RENDERS — antd composes class names from
+       a prefix variable, so a composed name is absent from the stylesheet while being emitted on
+       every render.
+
+       The three selectors below are left as they are. They overlap, since the wrapper rule bolds
+       the title by inheritance and the other two target it directly, but each matches something
+       antd 6 really emits — and trimming them is a visual change to this panel that wants looking
+       at rather than doing on the way past. */
+    :global .ant-anchor-link-active,
+    :global .ant-anchor-link-active .ant-anchor-link-title,
     :global .ant-anchor-link-title-active {
       font-weight: 600;
     }
@@ -220,8 +243,33 @@
   line-height: 1.3;
 }
 
+/* The schema key beside a field's title, when the title is not the key ("Image pull secrets
+   imagePullSecrets"): what a chart author and `values.yaml` call the field. Hidden from assistive
+   technology, so the field's accessible name stays its title. */
+.fieldKey {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-caption);
+  font-weight: var(--font-weight-light);
+  margin-left: var(--spacing-xsm);
+}
+
 .req {
   color: var(--primary-color);
+}
+
+/* `requiredMark: optional` — antd's "(optional)" look (colorTextDescription, marginXXS), drawn
+   beside the name rather than after the whole label (see requiredMarkFor). */
+.optionalMark {
+  color: var(--gray-color);
+  font-weight: 400;
+  margin-inline-start: var(--spacing-xs);
+}
+
+/* A `checkboxes` field: its label is the checkbox's text, often a sentence or two. */
+.checkbox {
+  font-size: var(--krateo-text-body-sm);
+  line-height: 1.5;
 }
 
 .fieldDesc {
@@ -232,12 +280,32 @@
   white-space: normal;
 }
 
-/* A schema-level notice above the fields (`x-krateo-notice`). */
+/* The notice above the fields of a schema form (`widgetData.notice`). */
 .notice {
   margin-bottom: var(--spacing-md);
 }
 
-/* Why an `x-krateo-options` field shows no list (source missing, denied, failed load). */
+/* `widgetData.notices`: paragraphs under a notice's title, and its verbatim details. */
+.noticeParagraph:global(.ant-typography) {
+  margin-bottom: var(--spacing-xs);
+}
+
+.noticeDetails {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* `noticeVariant: text`: the notice as one muted line (antd Typography secondary). Two classes, to
+   outrank antd's own `div.ant-typography` margin. */
+.form .noticeText {
+  font-size: var(--krateo-text-body-sm);
+  margin: 0 0 var(--spacing-md);
+}
+
+/* Why an `autocomplete` / `dependencies` field shows no list (source missing, denied, failed load). */
 .fieldNote {
   align-items: center;
   color: var(--gray-color);
@@ -249,7 +317,7 @@
   margin-top: var(--spacing-xs);
 }
 
-/* An `x-krateo-suggestions` row: the value over what it IS. Same name-over-muted-caption
+/* A `suggestions` row: the value over what it IS. Same name-over-muted-caption
    shape as .fieldLabel/.fieldDesc above, so a dropdown entry reads like the form it belongs
    to. The row is a single line each, ellipsised — the full text is the option's `title`
    attribute, so hovering a truncated entry still shows it. */
@@ -273,26 +341,73 @@
   white-space: nowrap;
 }
 
-/* Connector rail — one consistent left line binds each property's name + description to its
-   value (a leaf's control, or a group's child fields) as a single unit. Nested groups nest
-   the rail, so depth is legible; the rail lights amber while its field is focused, making the
-   active name↔value pair obvious. */
+/* Connector rail. A FIELD's rail is invisible at rest and lights amber while the field is focused,
+   making the active name↔value pair obvious. Only a nested GROUP draws a line at rest (.group): one
+   continuous line down its fields. UX review round 3: a line on every field AND on every group drew
+   two broken lines at each level ("drop the first-level one and make the second continuous");
+   the rule was approved for every form (https://claude.ai/artifact/2DzX7yxTtVAb72mTgs1YE7, section 3).
+   The border stays 2px, transparent, so focusing a field never shifts the layout. */
 .field {
-  border-left: 2px solid color-mix(in srgb, var(--gray-color) 38%, transparent);
+  border-left: 2px solid transparent;
   margin-bottom: var(--spacing-md) !important;
   padding-left: var(--spacing-smd);
   transition: border-color 0.15s ease;
 }
 
-/* Valid (passed validation, via hasFeedback) → cyan rail — completes the rail's state
-   language (rest = graphite, valid = cyan, focus = amber). Focus wins while editing
-   (declared AFTER has-success, equal specificity). */
-.field:global(.ant-form-item-has-success) {
-  border-left-color: var(--cyan-color);
-}
+/* THE RAIL HAS NO "VALID" STATE, DELIBERATELY. It was removed, not lost — frontend#590.
 
+   The rail's state language is rest = graphite, focus = amber, and the error and warning states
+   below. There is no success colour, because the portal's indicators are EXCEPTION-ONLY: never mark
+   something healthy. A field that validated is the normal case, and colouring the normal case spends
+   the reader's attention on the 90% that is fine.
+
+   There used to be a `.field:global(.ant-form-item-has-success)` rule painting the rail cyan, and it
+   was WORKING — antd 6 composes that class at `antd/es/form/FormItem/ItemHolder.js:76`, which I
+   confirmed by rendering a Form.Item with validateStatus="success". So every validated field in the
+   portal carried a cyan border, in breach of the convention, unnoticed.
+
+   It went unnoticed because of how I audited: I grepped `antd/dist/antd.css` for the literal class
+   name and found nothing, and concluded the rule was dead. That file lists what antd STYLES, not what
+   it RENDERS — antd builds class names from a prefix variable, so a composed name never appears as
+   literal text in the stylesheet at all. The grep's false negative read as proof of absence, and I
+   wrote a comment here saying the rule was harmlessly dead. The opposite was true.
+
+   Recorded at this length because the rule is the kind of thing someone re-adds in good faith: a
+   success colour completes a palette and looks like an omission. It is not an omission. */
 .field:focus-within {
   border-left-color: var(--primary-color);
+}
+
+/* The error dot on a section of the navigator; on the phone the entries are chips and it rides on the chip. */
+.secDot {
+  background: var(--error-color);
+  border-radius: 50%;
+  display: inline-block;
+  height: 8px;
+  margin-left: var(--spacing-xs);
+  vertical-align: middle;
+  width: 8px;
+}
+
+/* The summary of a refused save, above the form. */
+.refusal {
+  margin-bottom: var(--spacing-md);
+}
+
+.refusalList {
+  list-style: none;
+  margin: var(--spacing-xxs) 0 0;
+  padding: 0;
+}
+
+.refusalPath {
+  color: var(--gray-color);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--krateo-text-caption);
+}
+
+.refusalAlso {
+  color: var(--gray-color);
 }
 
 /* The 6px label gap comes from the theme (`buildComponents` Form.verticalLabelPadding, T2). A
@@ -310,6 +425,7 @@
 }
 
 /* our own required asterisk lives in the title (.req) — suppress antd's native marks */
+/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
 .field :global(.ant-form-item-label) > label::before,
 .field :global(.ant-form-item-label) > label::after {
   display: none !important;
@@ -346,6 +462,11 @@
   letter-spacing: 0.02em;
 }
 
+/* antd 6 renamed the collapse body: .ant-collapse-content-box -> .ant-collapse-body (inside
+   .ant-collapse-panel). Both listed so this renders on antd 5 and antd 6 (frontend#590).
+   The owner is @rc-component/collapse — a TRANSITIVE dependency, so this can move without antd
+   itself appearing in a diff. */
+.advanced :global(.ant-collapse-body),
 .advanced :global(.ant-collapse-content-box) {
   padding-top: var(--spacing-xs);
 }
@@ -395,6 +516,7 @@
   font-family: var(--font-display, sans-serif);
   font-size: var(--krateo-text-caption);
   font-style: italic;
+  font-variant-numeric: lining-nums;
   letter-spacing: 0.01em;
   margin-bottom: var(--spacing-xsm);
   padding-bottom: var(--spacing-smd);
@@ -423,10 +545,14 @@
   min-width: 0;
 }
 
-/* The "Autopilot" provenance tag in the review step. Sized down and nudged so it reads as a
+/* The "Agentiko" provenance tag in the review step. Sized down and nudged so it reads as a
    mark ON the field label rather than a second label beside it — the field name must stay the
-   thing the eye lands on. */
+   thing the eye lands on. Agentiko violet, like every agent surface (theme/tokens.ts
+   `agentikoBrand`): the mark says WHO wrote the value, so it wears the agent's colours. */
 .agentTag {
+  background: var(--krateo-color-agentiko-subtle);
+  border-color: var(--krateo-color-agentiko-border);
+  color: var(--krateo-color-agentiko-accent);
   font-size: var(--krateo-text-label-xs);
   line-height: 16px;
   margin-inline-start: var(--spacing-xsm);
@@ -463,6 +589,14 @@
   content: '· ';
 }
 
+/* The title of a row in a fixed list is its name: no number before it, so no separator and full weight. */
+.listRowName {
+  font-weight: var(--font-weight-bold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .listRows {
   display: flex;
   flex-direction: column;
@@ -486,4 +620,120 @@
    auto table layout split the row in half, pushing every value to the middle of the page. */
 .reviewSummary :global(.ant-descriptions-item-label) {
   width: 25%;
+}
+
+/* A `submitPost` / `fieldChecks` result: the antd Result that replaces the form (FormResult.tsx).
+   No frame of its own: the page around the form is the frame. */
+.result {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* The plain "text + link" line of a result's `extra` ("Already have an account? Sign in"). */
+.resultLink {
+  margin-bottom: 0;
+}
+
+/* The Form's own `title`, above its fields; the form's gap spaces it, so antd's margin goes.
+   Two classes, to outrank antd's `h3.ant-typography` margin. */
+.form > .title {
+  margin: 0;
+}
+
+/* `buttonConfig.primary.block`: the primary button spans the action bar, any other button above it. */
+.actionColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+/* A field's `fieldHelp`, under its input (antd Form.Item `extra`). */
+.fieldHelp {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.45;
+}
+
+/* A Form inside a Card's `brand` frame is the SIGN-IN CARD'S form (pages/Login's LoginForm: plain
+   antd Form.Items). The connector rail, the medium-weight caption and the sticky bezel exist for
+   long blueprint forms; a one-column sign-in style form draws none of them. Opt-in through the
+   frame only — every other form keeps its look (Form.frameLookUnchanged). */
+.signInForm .field {
+  border-left: 0;
+  padding-left: 0;
+}
+
+/* antd's own label, at its own colour, size and weight. `height: auto` beats antd's `size: large`
+   label height (35px around a 17px name), which `.field … > label` loses to. */
+.signInForm .field :global(.ant-form-item-label) > label {
+  height: auto;
+}
+
+.signInForm .fieldName {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* A field the apiserver refused (a 422 with field causes): antd's error state on the control, and the
+   rail in the error colour, never the focus colour, whether or not the field has focus. */
+.field:global(.ant-form-item-has-error),
+.field:global(.ant-form-item-has-error):focus-within {
+  border-left-color: var(--error-color);
+}
+
+/* The last field's own margin and the form's column gap would put 32px over the button, where the
+   sign-in card has the one field margin (16px): the column gap is that step. `.field` sets its
+   margin with !important, so this must too. */
+.signInForm form > .field:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* A `noticeVariant: text` line under the heading is the sign-in card's pitch line (pages/Login
+   .pitch): it tucks under the installation line and leaves the card's --spacing-lg to the fields.
+   Three classes, to outrank `.form .noticeText`. */
+.form.signInForm .noticeText {
+  margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-lg);
+}
+
+/* The action bar in the flow: not pinned, no hairline, no bezel padding, so the full-width primary
+   lines up with the fields. Three classes, to outrank `.form .extra`. */
+.form.signInForm .extra {
+  background: none;
+  border-top: 0;
+  padding: 0;
+  position: static;
+}
+
+/* Phone (575px and under, antd's `xs` edge): the section navigator stacks above the fields instead
+   of sitting 196px to their left. At 390px the rail left the field column about 150px, so labels
+   broke mid-word and inputs shrank to ~50px. The rail becomes a horizontally scrolling row of
+   chips (no wrapping, no sticky offset), and the body takes the full width. */
+@media (width <= 575px) {
+  .sectioned {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+
+  .secNav {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: var(--spacing-xs);
+    overflow-x: auto;
+    position: static;
+  }
+
+  .secItem {
+    flex: 0 0 auto;
+  }
+
+  .secSynthetic {
+    border-bottom: 0;
+    margin-bottom: 0;
+    padding-bottom: var(--spacing-sm);
+  }
 }

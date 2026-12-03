@@ -14,12 +14,12 @@
  *   templates/restdefinition-<kind>.yaml ×N  one ogen.krateo.io/v1alpha1 RestDefinition per Kind
  *   compositiondefinition.yaml               written at PUBLISH (it names the destination owner)
  *
- * NOTHING ABOUT THE COMPOSER LIVES OUTSIDE THOSE FILES. What a Kind is — its verbs, identifiers,
+ * NOTHING ABOUT THE BUILDER LIVES OUTSIDE THOSE FILES. What a Kind is — its verbs, identifiers,
  * status fields, configuration fields — is its RestDefinition. The two facts a RestDefinition cannot
  * say ride on it as annotations: which resource group of the document it was placed from (so a verb
  * conflict the inference found is recomputed on every read, and a resumed draft shows the same
  * conflict it was saved with), and which verbs the person chose to leave out (so an omitted findby
- * is not mistaken for an unresolved one). A draft record therefore restores the composer exactly.
+ * is not mistaken for an unresolved one). A draft record therefore restores the builder exactly.
  *
  * NEVER RESOLVED BEHIND THE PERSON'S BACK. A verb two operations both look like is left OUT of the
  * RestDefinition and named as a conflict; only a person's choice (or omission) puts it in or settles
@@ -34,11 +34,11 @@
  */
 import { dump, load } from 'js-yaml'
 
-import { CHART_YAML_PATH } from '../../components/Autopilot/blueprintDraft'
-import { BLUEPRINT_DRAFT_MAX_BYTES } from '../../components/Autopilot/blueprintDraftStore'
-import { asRecord, isNonEmptyString } from '../../components/Autopilot/kogRestDefSchema'
+import { CHART_YAML_PATH } from '../../components/Agentiko/blueprintDraft'
+import { BLUEPRINT_DRAFT_MAX_BYTES } from '../../components/Agentiko/blueprintDraftStore'
+import { asRecord, isNonEmptyString } from '../../components/Agentiko/kogRestDefSchema'
 
-import { lockedChangesOf, lockedChanges, type LockedSnapshot } from './controllerLocks'
+import { lockedChangeDiagnostics, lockedChangeDiagnosticsOf, type LockedSnapshot } from './controllerLocks'
 import {
   CONFIRMED_ANNOTATION,
   confirmedOf,
@@ -56,17 +56,9 @@ import {
   statusBoundPathParams,
   verbsOf,
 } from './controllerModel'
+import { diag, type Diagnostic, renderEnglishAll } from './diagnostic'
 import { OAS_METHODS, type OasDocument, type OasFormat } from './oasImport'
-import {
-  type FieldMappingSuggestion,
-  inferOperationMapping,
-  requestBodySchema,
-  type RestAction,
-  scalarLeaves,
-  schemaHasField,
-  schemaProperties,
-  VERB_ORDER,
-} from './operationMapping'
+import { conflictStem, type FieldMappingSuggestion, inferOperationMapping, requestBodySchema, type RestAction, scalarLeaves, schemaHasField, schemaProperties, VERB_ORDER } from './operationMapping'
 import { operationsInGroup } from './paletteModel'
 import { buildRestDefinition } from './restDefinitionBuild'
 import {
@@ -75,11 +67,11 @@ import {
   HELM_LITERAL_OPEN,
   SERVED_VERSION,
   lockedServedVersion,
-  servedVersionProblems,
+  servedVersionDiagnostics,
   servedVersionUnknown,
   unescapeHelm,
 } from './servedVersion'
-import { shownUrl, urlCredentialProblem } from './urlCredential'
+import { shownUrlParam, urlCredentialDiagnostic } from './urlCredential'
 
 export { CONFIGMAP_PATH, escapeHelm, SERVED_VERSION, unescapeHelm }
 export * from './controllerModel'
@@ -117,8 +109,8 @@ const REGISTRATION_FILE = 'compositiondefinition.yaml'
 export const isControllerChartPath = (path: string): boolean =>
   path === CHART_YAML_PATH || /^values[^/]*$/.test(path) || RESTDEFINITION_PATH.test(path) || CONFIGMAP_PATH.test(path) || path === REGISTRATION_FILE
 
-/** Each OAS ConfigMap data key that carries a Helm action, as a sentence naming the file and key. */
-export const helmActionProblems = (files: Readonly<Record<string, string>>): string[] =>
+/** Each OAS ConfigMap data key that carries a Helm action, naming the file and key. */
+export const helmActionDiagnostics = (files: Readonly<Record<string, string>>): Diagnostic[] =>
   Object.keys(files).filter((path) => CONFIGMAP_PATH.test(path)).sort()
     .flatMap((path) => {
       let data: Record<string, unknown>
@@ -129,8 +121,10 @@ export const helmActionProblems = (files: Readonly<Record<string, string>>): str
       }
       return Object.entries(data)
         .filter(([, text]) => typeof text === 'string' && carriesHelmAction(text))
-        .map(([key]) => `${path}: data.${key} carries a Helm template action ({{ … }}) — the document must be literal, since Helm would evaluate it at install and the preview does not. Write a literal {{ as {{\`{{\`}}.`)
+        .map(([key]) => diag('lint.helm-action', { action: '{{ … }}', escaped: HELM_LITERAL_OPEN, key, open: '{{', path }))
     })
+
+export const helmActionProblems = (files: Readonly<Record<string, string>>): string[] => renderEnglishAll(helmActionDiagnostics(files))
 
 // ── naming ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -196,7 +190,7 @@ export const withServers = (doc: OasDocument, baseUrl: string): OasDocument => {
  * Every servers entry the HELD document names that is not the base URL — a hand edit in Chart files
  * that would send some operation's requests, and its credential, to another host.
  */
-const foreignServers = (model: ControllerModel): string[] => {
+const foreignServers = (model: ControllerModel): Diagnostic[] => {
   if (!model.spec) { return [] }
   const { doc } = model.spec.oas
   const urlsAt = (where: string): unknown => {
@@ -210,7 +204,7 @@ const foreignServers = (model: ControllerModel): string[] => {
     const urls = Array.isArray(list) ? list.map((entry) => asRecord(entry)?.url) : []
     const foreign = urls.filter((url) => url !== model.baseUrl)
     return foreign.length || !urls.length
-      ? [`${model.spec?.path ?? 'the document'}: ${where} names ${foreign.map(shownUrl).join(', ') || 'no URL'}, not the base URL ${model.baseUrl ? shownUrl(model.baseUrl) : '(unset)'} — the controller would send those requests, and their credential, elsewhere.`]
+      ? [diag('lint.foreign-servers', { base: model.baseUrl ? shownUrlParam(model.baseUrl) : '', hasBase: model.baseUrl ? 'yes' : 'no', hasPath: model.spec?.path ? 'yes' : 'no', hasUrls: foreign.length ? 'yes' : 'no', path: model.spec?.path ?? '', urls: foreign.map(shownUrlParam), where })]
       : []
   })
 }
@@ -220,35 +214,42 @@ const foreignServers = (model: ControllerModel): string[] => {
  * reads, no Kind is left with a conflict — or an ambiguous id binding — nobody settled, and T7's
  * validator passes every RestDefinition. Never throws — it runs inside the draft broadcast.
  */
-export const lintControllerDraft = (files: Readonly<Record<string, string>>, locked?: LockedSnapshot | null): string[] => {
+export const lintControllerDiagnostics = (files: Readonly<Record<string, string>>, locked?: LockedSnapshot | null): Diagnostic[] => {
   try {
     const model = readController(files)
+    const credential = model.baseUrl ? urlCredentialDiagnostic(model.baseUrl) : null
     return [
-      ...lockedChanges(files, locked),
-      ...(model.baseUrl && urlCredentialProblem(model.baseUrl) ? [`Chart.yaml: the base URL — ${urlCredentialProblem(model.baseUrl) ?? ''}`] : []),
+      ...lockedChangeDiagnostics(files, locked),
+      ...(credential ? [diag('lint.base-url', { problem: credential })] : []),
       ...Object.keys(files).filter((path) => !isControllerChartPath(path)).sort()
-        .map((path) => `${path}: a controller chart holds only Chart.yaml, values*, templates/restdefinition-<kind>.yaml and templates/configmap-oas-<name>.yaml — this file would be published without the preview ever rendering it. Remove it.`),
-      ...helmActionProblems(files),
+        .map((path) => diag('lint.stray-file', { path })),
+      ...helmActionDiagnostics(files),
       ...(model.specProblem ? [model.specProblem] : []),
-      ...(model.spec ? servedVersionProblems(model.spec.path, model.spec.oas.doc, lockedServedVersion(locked, model.spec.path) !== null || servedVersionUnknown(locked, model.spec.path)) : []),
+      ...(model.spec ? servedVersionDiagnostics(model.spec.path, model.spec.oas.doc, lockedServedVersion(locked, model.spec.path) !== null || servedVersionUnknown(locked, model.spec.path)) : []),
       ...foreignServers(model),
-      ...model.unreadable.map(({ path, reason }) => `${path}: ${reason}`),
+      ...model.unreadable.map(({ path, reason }) => diag('lint.unreadable', { path, reason })),
       ...model.kinds.flatMap((entry) => [
-        ...entry.conflicts.map((conflict) => `${entry.kind}: ${conflict.sentence.replace(/ — choose one\.$/, '')} — choose one in the inspector, or leave ${conflict.action} out.`),
-        ...entry.unconfirmed.map((binding) => `${entry.kind}: ${binding.sentence} Confirm {${binding.param}} → ${binding.current} in the inspector, or bind it to ${binding.choices.filter((choice) => choice !== binding.current).join(' or ') || 'another field'}.`),
-        ...(entry.validation?.errors ?? []).map((error) => `${entry.kind} (${entry.path}): ${error}`),
+        ...entry.conflicts.map((conflict) => diag('lint.conflict', { action: conflict.action, kind: entry.kind, stem: conflictStem(conflict) })),
+        ...entry.unconfirmed.map((binding) => {
+          const others = binding.choices.filter((choice) => choice !== binding.current)
+          return diag('lint.unconfirmed', { current: binding.current, hasOthers: others.length ? 'yes' : 'no', kind: entry.kind, others: others.join(' or '), param: `{${binding.param}}`, sentence: binding.sentence })
+        }),
+        ...(entry.validation?.errorDiagnostics ?? []).map((error) => diag('lint.validation', { error, kind: entry.kind, path: entry.path })),
       ]),
     ]
   } catch (error) {
-    return [`the controller could not be read — ${error instanceof Error ? error.message : String(error)}`]
+    return [diag('lint.unread', { message: error instanceof Error ? error.message : String(error) })]
   }
 }
+
+export const lintControllerDraft = (files: Readonly<Record<string, string>>, locked?: LockedSnapshot | null): string[] =>
+  renderEnglishAll(lintControllerDiagnostics(files, locked))
 
 // ── edits, each a plan for one files batch ──────────────────────────────────────────────────────
 
 export type ControllerPlan =
   | { ok: true; add?: Record<string, string>; edit?: Record<string, string>; remove?: string[]; expect?: Record<string, string>; path: string }
-  | { ok: false; reason: string }
+  | { ok: false; reason: Diagnostic }
 
 /** The record without `key` — a list or map left empty is dropped, never written as `[]` or `{}`. */
 const without = (record: Record<string, unknown>, key: string): Record<string, unknown> =>
@@ -317,23 +318,23 @@ const settleStatusBindings = (doc: OasDocument | undefined, restDefinition: Reco
 export const planPlaceGroup = (files: Readonly<Record<string, string>>, group: string): ControllerPlan => {
   const model = readController(files)
   if (!model.spec) {
-    return { ok: false, reason: model.specProblem ?? 'There is no OpenAPI document to place from.' }
+    return { ok: false, reason: model.specProblem ?? diag('plan.no-document') }
   }
   if (!model.name || !model.group) {
-    return { ok: false, reason: 'Chart.yaml names no controller or no API group, so a Kind cannot be named or served.' }
+    return { ok: false, reason: diag('plan.unnamed') }
   }
   const placed = model.kinds.find((entry) => entry.group === group)
   if (placed) {
-    return { ok: false, reason: `${group} is already placed as ${placed.kind}.` }
+    return { ok: false, reason: diag('plan.already-placed', { group, kind: placed.kind }) }
   }
   const operations = operationsInGroup(model.spec.oas.operations, group)
   if (!operations.length) {
-    return { ok: false, reason: `The document has no operations under ${group}.` }
+    return { ok: false, reason: diag('plan.no-operations', { group }) }
   }
   const kind = kindForGroup(group)
   const path = restDefinitionPath(kind)
   if (Object.prototype.hasOwnProperty.call(files, path) || model.kinds.some((entry) => entry.kind === kind)) {
-    return { ok: false, reason: `A Kind named ${kind} is already placed.` }
+    return { ok: false, reason: diag('plan.kind-exists', { kind }) }
   }
   const mapping = inferOperationMapping(model.spec.oas.doc, operations)
   const verbs: Parameters<typeof buildRestDefinition>[0]['verbs'] = {}
@@ -344,7 +345,7 @@ export const planPlaceGroup = (files: Readonly<Record<string, string>>, group: s
     verbs[action] = { method: choice.method, path: choice.path, ...(fieldMapping.length ? { fieldMapping } : {}) }
   }
   if (!Object.keys(verbs).length && !mapping.conflicts.length) {
-    return { ok: false, reason: `No operation under ${group} reads as a create, get, findby, update or delete — nothing to map.` }
+    return { ok: false, reason: diag('plan.nothing-to-map', { group }) }
   }
   // The identifier is the field the id is read from when status carries it (KOG's baseline), else the
   // first candidate the get response offers.
@@ -371,11 +372,11 @@ export const planPlaceGroup = (files: Readonly<Record<string, string>>, group: s
 const planMutation = (
   files: Readonly<Record<string, string>>,
   path: string,
-  mutate: (restDefinition: Record<string, unknown>, resource: Record<string, unknown>) => string | null,
+  mutate: (restDefinition: Record<string, unknown>, resource: Record<string, unknown>) => Diagnostic | null,
   locked?: LockedSnapshot | null,
 ): ControllerPlan => {
   if (!Object.prototype.hasOwnProperty.call(files, path)) {
-    return { ok: false, reason: `${path} is not held any more.` }
+    return { ok: false, reason: diag('plan.not-held', { path }) }
   }
   let restDefinition: Record<string, unknown> | null
   try {
@@ -386,14 +387,14 @@ const planMutation = (
   const spec = asRecord(restDefinition?.spec)
   const resource = asRecord(spec?.resource)
   if (!restDefinition || !resource) {
-    return { ok: false, reason: `${path} does not read as a RestDefinition — fix it in Chart files first.` }
+    return { ok: false, reason: diag('plan.not-restdefinition', { path }) }
   }
   const refused = mutate(restDefinition, resource)
   if (refused) {
     return { ok: false, reason: refused }
   }
   // Published: a change to a locked field is REFUSED, not merely labelled — the apiserver would.
-  const [lockedRefusal] = lockedChangesOf(path, restDefinition, locked)
+  const [lockedRefusal] = lockedChangeDiagnosticsOf(path, restDefinition, locked)
   if (lockedRefusal) {
     return { ok: false, reason: lockedRefusal }
   }
@@ -426,7 +427,7 @@ export const planSetVerb = (
     }
     const operation = model.spec?.oas.operations.find((entry) => entry.method === choice.method.toUpperCase() && entry.path === choice.path)
     if (model.spec && !operation) {
-      return `${choice.method.toUpperCase()} ${choice.path} is not an operation of the document.`
+      return diag('plan.not-an-operation', { method: choice.method.toUpperCase(), path: choice.path })
     }
     let suggestions = model.spec && held
       ? suggestedFieldMapping(heldMapping(model.spec, held.group, restDefinition, { action, choice }).fieldMappingSuggestions, action)
@@ -489,7 +490,7 @@ export const planBindPathParam = (
   const held = model.kinds.find((entry) => entry.path === path)
   return planMutation(files, path, (restDefinition, resource) => {
     if (!/^(spec|status)\.[A-Za-z0-9_$-]+(\.[A-Za-z0-9_$-]+)*$/.test(field)) {
-      return `${field} is not a field of the resource — bind {${param}} to spec.<field> or status.<field>.`
+      return diag('plan.not-a-field', { field, param: `{${param}}` })
     }
     const names = new Set([param, ...(held?.held?.paramAliases.find((alias) => alias.names.includes(param))?.names ?? [])])
     const verbs = verbsOf(restDefinition)
@@ -504,7 +505,7 @@ export const planBindPathParam = (
       return { ...verb, fieldMapping: [...kept, ...here.map((name) => ({ inCustomResource: field, inPath: name }))] }
     })
     if (!bound) {
-      return `No verb of ${held?.kind ?? 'this Kind'} has {${param}} in its path.`
+      return diag('plan.no-verb-has-param', { kind: held?.kind ?? 'this Kind', param: `{${param}}` })
     }
     const doc = model.spec?.oas.doc
     if (doc && field.startsWith('status.') && held?.held) {
@@ -512,7 +513,7 @@ export const planBindPathParam = (
       const offered = held.held.fieldMappingSuggestions.flatMap((entry) => [entry.inCustomResource, ...entry.alternatives])
       const known = [...held.held.identifierCandidates, ...held.held.statusFieldCandidates].map((entry) => entry.field)
       if (!offered.includes(field) && !known.includes(source)) {
-        return `${source} is not a field the ${held.held.verbs.get ? 'get response' : 'findby item'} returns, so status would never carry it.`
+        return diag('plan.not-returned', { from: held.held.verbs.get ? 'get' : 'findby', source })
       }
     }
     const confirmed = [...new Set([...confirmedOf(restDefinition), ...names])].sort()
@@ -536,7 +537,7 @@ export const planSetItemsPath = (
 ): ControllerPlan => planMutation(files, path, (restDefinition, held) => {
   const verbs = verbsOf(restDefinition)
   if (!verbs.some((verb) => verb.action === 'findby')) {
-    return 'There is no findby verb to set an itemsPath on — map findby first.'
+    return diag('plan.no-findby')
   }
   const trimmed = itemsPath?.trim() ?? ''
   let value: string | null = null
@@ -556,20 +557,20 @@ export const planSetItemsPath = (
  * status (statusBoundPathParams), then the create body's fields
  * (top-level, and nested leaves).
  */
-export const exclusionCandidates = (kind: ControllerKind, model: ControllerModel): { field: string; reason: string }[] => {
+export const exclusionCandidates = (kind: ControllerKind, model: ControllerModel): { field: string; reason: Diagnostic }[] => {
   const doc = model.spec?.oas.doc
   const create = heldVerb(kind.restDefinition, 'create')
   const body = doc && create ? requestBodySchema(doc, create.method, create.path) : null
-  const bound = (kind.held?.boundStatusFields ?? []).map((field) => ({ field, reason: 'status carries it — the id is read from there' }))
+  const bound = (kind.held?.boundStatusFields ?? []).map((field) => ({ field, reason: diag('exclusion.status-carries') }))
   for (const param of statusBoundPathParams(kind.restDefinition)) {
     if (!bound.some((entry) => entry.field === param) && specCarriesField(doc, kind.restDefinition, param)) {
-      bound.push({ field: param, reason: 'path parameter read from status — spec need not ask for it' })
+      bound.push({ field: param, reason: diag('exclusion.path-param-status') })
     }
   }
   const fields = doc && body
     ? [...Object.keys(schemaProperties(doc, body)), ...scalarLeaves(doc, body).map((leaf) => leaf.path).filter((path) => path.includes('.'))]
     : []
-  return [...bound, ...fields.filter((field) => !bound.some((entry) => entry.field === field)).map((field) => ({ field, reason: 'sent by create' }))]
+  return [...bound, ...fields.filter((field) => !bound.some((entry) => entry.field === field)).map((field) => ({ field, reason: diag('exclusion.sent-by-create') }))]
 }
 
 /**
@@ -577,9 +578,9 @@ export const exclusionCandidates = (kind: ControllerKind, model: ControllerModel
  * path item, not on an operation, and not in the create body — one sentence each, so the inspector
  * still says where the id comes from without offering an exclusion oasgen would reject.
  */
-export const pathParamsOutsideSpec = (kind: ControllerKind, model: ControllerModel): string[] =>
+export const pathParamsOutsideSpec = (kind: ControllerKind, model: ControllerModel): Diagnostic[] =>
   statusBoundPathParams(kind.restDefinition).filter((param) => !specCarriesField(model.spec?.oas.doc, kind.restDefinition, param))
-    .map((param) => `${param} is read from status, and spec never asks for it — the document declares it on the path, not on an operation, so there is nothing to exclude.`)
+    .map((param) => diag('model.path-param-outside-spec', { param }))
 
 /** One header or query parameter of a Kind's verbs that may move to its Configuration, and the verbs that carry it. */
 export interface ConfigurationCandidate {
@@ -642,7 +643,7 @@ export const planToggleConfigurationField = (
 export const planRemoveKind = (files: Readonly<Record<string, string>>, path: string): ControllerPlan =>
   (Object.prototype.hasOwnProperty.call(files, path)
     ? { expect: { [path]: files[path] }, ok: true, path, remove: [path] }
-    : { ok: false, reason: `${path} is not held any more.` })
+    : { ok: false, reason: diag('plan.not-held', { path }) })
 
 // ── registration ────────────────────────────────────────────────────────────────────────────────
 

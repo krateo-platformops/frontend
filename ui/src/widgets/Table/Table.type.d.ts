@@ -18,19 +18,7 @@ export interface Table {
       /**
        * the list of resources that are allowed to be children of this widget or referenced by it
        */
-      allowedResources: (
-        | 'barcharts'
-        | 'buttons'
-        | 'buttongroups'
-        | 'filters'
-        | 'flowcharts'
-        | 'linecharts'
-        | 'markdowns'
-        | 'paragraphs'
-        | 'piecharts'
-        | 'rangepickers'
-        | 'yamlviewers'
-      )[]
+      allowedResources: string[]
       /**
        * configuration of the table's columns
        */
@@ -38,11 +26,35 @@ export interface Table {
         /**
          * the color of the value (or the icon) to be represented. These are KRATEO PALETTE names resolved through the shared palette — not antd presets. The same name on a Button takes antd's vocabulary instead and renders a different shade.
          */
-        color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+        color?:
+          | 'success'
+          | 'warning'
+          | 'error'
+          | 'info'
+          | 'primary'
+          | 'gray'
+          | 'faint'
+          | 'green'
+          | 'orange'
+          | 'red'
+          | 'blue'
+          | 'violet'
+          | 'cyan'
+          | 'magenta'
+          | 'olive'
+          | 'slate'
+          | 'gold'
+          | 'amber'
+          | 'teal'
+          | 'darkBlue'
         /**
          * column header label
          */
         title: string
+        /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
         /**
          * key used to extract the value from row data
          */
@@ -55,6 +67,14 @@ export interface Table {
          * antd Table column minWidth in px. Mirrors antd ColumnType.minWidth. Usually the better lever under fitContent: a fixed width re-creates the overflow it was meant to fix, while a floor keeps a column readable and lets the others flex.
          */
         minWidth?: number
+        /**
+         * optional, for a column of `span` cells (a waterfall): the label at the start of the bars' scale, e.g. "0". With `rulerEnd`, the header shows the two labels at the ends of the bars' track, as written (not upper-cased), instead of the title; the title stays the column's name for assistive tech. A column with a ruler has no sorter.
+         */
+        rulerStart?: string
+        /**
+         * optional, for a column of `span` cells (a waterfall): the label at the end of the bars' scale, the length that 100% stands for, e.g. "5.81 s". See `rulerStart`.
+         */
+        rulerEnd?: string
       }[]
       /**
        * antd Table dataSource — the table rows (renamed from `data`; `data` still accepted for back-compat)
@@ -65,17 +85,17 @@ export interface Table {
          */
         valueKey: string
         /**
-         * type of cell value. `tag` renders the stringValue as a colored antd Tag (use the cell `color`). `bar` renders a reconciliation-rail Progress gauge (stringValue = percent 0-100, `color` = bar/state color, amber target-tick at 100%). `conditions` renders `arrayValue` (an array of {type,status}) as small status pills, each coloured cyan (True) / crimson (False).
+         * type of cell value. `tag` renders the stringValue as a colored antd Tag (use the cell `color`). `bar` renders a reconciliation-rail Progress gauge (stringValue = percent 0-100, `color` = bar/state color, amber target-tick at 100%). `conditions` renders `stringValue` (a JSON array of {type,status,color}) as small pills, one per entry: `type` is the text, `color` is painted as sent (gray when absent) and `status` is never mapped to a colour. Send green (health), red (failure), orange (transitional) or gray (unknown); cyan is for brand and interaction, never a status. `span` renders a waterfall bar, as the trace page draws a trace's spans: it starts `offsetPercent` of the way along the cell and is `widthPercent` long (both 0-100, of the column's whole scale; never thinner than 2px), in the cell `color` (else the column's, else the neutral gray), with `stringValue` (e.g. the duration, "2.10 s") written after it and `tooltip` on hover. It sorts by `offsetPercent`. Put the scale in the column title ("0 … 5.81 s"). Not `bar`, which is a progress gauge from 0 with a target mark at 100%. `meter` renders a plain thin progress bar beneath a written reading, for a quantity against its limit (CPU used of the quota): `stringValue` is the percent 0-100 the bar is filled to (clamped), `label` is the reading written above it ("7.5 of 8 cores") and the bar's accessible name, `color` is the bar's colour as a palette name (the neutral gray when absent), and `tooltip` is shown on hover and focus (the value, e.g. "94% of the limit"). It has no hatch and no target mark, so it says nothing about 100% being a goal: colour it only to flag an exception (orange past a threshold the RESTAction decides). It sorts by its percent.
          */
-        kind: 'jsonSchemaType' | 'icon' | 'widget' | 'tag' | 'bar' | 'conditions'
+        kind: 'jsonSchemaType' | 'icon' | 'widget' | 'tag' | 'bar' | 'conditions' | 'span' | 'meter'
         /**
-         * per-cell color — for a `tag` cell, an antd Tag color (e.g. green / red / gold / blue); for a jsonSchemaType cell it overrides the column color. Lets each row carry its own color (e.g. status).
+         * per-cell color — a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex, which is one value in both modes. On a jsonSchemaType cell it overrides the column color, and a value that is not a palette name is applied as CSS as written. Lets each row carry its own color (e.g. status).
          */
         color?: string
         /**
-         * optional display format for a string value — `relative` (e.g. "14d ago"), `date`, or `datetime`. The raw value stays in the data; only the rendering changes.
+         * optional time form for a string value that is an ISO (RFC3339) time, written in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old, for an age column ("7 weeks"); `ago` how long ago, in a sentence ("52 minutes ago"); `moment` a point in time ("4 Nov, 11:10", with the year when it is another year: "10 Sep 2025, 09:30"); `date` the day alone ("4 Nov"). `relative` is the older name for `age` and `datetime` for `moment`. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. The raw value stays in the data (and sorts as a date); only the rendering changes.
          */
-        format?: 'relative' | 'date' | 'datetime'
+        format?: 'age' | 'ago' | 'moment' | 'relative' | 'date' | 'datetime'
         /**
          * used if kind = widget
          */
@@ -88,6 +108,10 @@ export interface Table {
          * value if type = string
          */
         stringValue?: string
+        /**
+         * optional, on a jsonSchemaType string cell: a second line under the value, muted and small (e.g. the service under a span's name in a trace waterfall). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
+         */
+        secondaryText?: string
         /**
          * value if type = number or integer
          */
@@ -104,6 +128,26 @@ export interface Table {
          * value if type = array
          */
         arrayValue?: string[]
+        /**
+         * used if kind = span: where the bar starts, as a percentage (0-100) of the cell's width, e.g. (span start - trace start) / trace length * 100. A value outside 0-100 is clamped.
+         */
+        offsetPercent?: number
+        /**
+         * used if kind = span: how long the bar is, as a percentage (0-100) of the cell's width, e.g. span duration / trace length * 100; cut at the cell's end, and never drawn thinner than 2px.
+         */
+        widthPercent?: number
+        /**
+         * optional antd Tooltip text for this cell, shown on hover and on keyboard focus, for every cell kind (e.g. a span's OTel StatusMessage on its error tag). When set, it replaces the cell's own full-text-on-hover title, so a cell never shows two tooltips. Omitted or empty, the cell renders exactly as without it.
+         */
+        tooltip?: string
+        /**
+         * optional, any cell kind: the cell's content starts this many levels in (16px each), e.g. a span's depth under the span that called it in a trace waterfall. Omitted or 0, the cell is laid out exactly as without it.
+         */
+        indent?: number
+        /**
+         * used if kind = meter: the written reading shown above the bar ("13 of 16 GiB"), and the accessible name the bar announces with its percent. Omitted, the bar has no written reading and is named by its column's title.
+         */
+        label?: string
       }[][]
       /**
        * antd Table pagination config (subproperties mirror antd).
@@ -147,6 +191,10 @@ export interface Table {
        */
       fitContent?: boolean
       /**
+       * Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false.
+       */
+      resizableColumns?: boolean
+      /**
        * antd Table size. Defaults to 'middle' when omitted (matching Button), so an unset value has a documented, Brand-consistent density rather than antd's raw default
        */
       size?: 'large' | 'middle' | 'small'
@@ -158,6 +206,424 @@ export interface Table {
        * optional route path to navigate to on row click; `{valueKey}` placeholders are filled from that row's cells (e.g. /compositions/{ns}/{name})
        */
       rowNavigateTo?: string
+      /**
+       * per-row action controls, rendered in a trailing column of each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay) — the same field List takes as itemTemplate.rowActions. Each entry references an action id from widgetData.actions and is fired with the row's values as the action payload (customPayload): an object of each cell's valueKey to its value, so a navigate path of /x/${name} goes to that row's `name` cell. A click or key on a control never fires the row's rowNavigateTo, which keeps working everywhere else on the row.
+       */
+      rowActions?: {
+        /**
+         * id of an action defined in widgetData.actions to fire when this menu item is clicked
+         */
+        actionId: string
+        /**
+         * menu item label
+         */
+        label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * optional Font Awesome icon name for the menu item
+         */
+        icon?: string
+        /**
+         * render the menu item in a destructive (red) style
+         */
+        danger?: boolean
+        /**
+         * the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu.
+         */
+        type?: 'primary' | 'default'
+      }[]
+      /**
+       * how rowActions are presented: menu (a kebab (⋯) in the row's last cell, default) | buttons (antd Buttons in the row's last cell, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (rowNavigateTo) is unchanged either way. Same field and values as List's itemTemplate.rowActionsDisplay.
+       */
+      rowActionsDisplay?: 'menu' | 'buttons'
+      /**
+       * the actions of the widget (canonical map; see src/schemas/actions.schema.json). Referenced per-row by rowActions.
+       */
+      actions?: {
+        /**
+         * rest api call actions triggered by the widget
+         */
+        rest?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * the identifier of the k8s custom resource that should be represented
+           */
+          resourceRefId: string
+          /**
+           * whether user confirmation is required before triggering the action
+           */
+          requireConfirmation?: boolean
+          /**
+           * the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation).
+           */
+          confirmation?: {
+            /**
+             * the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"
+             */
+            title: string
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
+             */
+            message: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
+            /**
+             * an antd Alert under the message, for what the person should know before confirming (e.g. the compositions created from a blueprint). Leave it out when there is nothing to say.
+             */
+            alert?: {
+              /**
+               * the Alert's type: warning (amber), info or error
+               */
+              type: 'warning' | 'info' | 'error'
+              /**
+               * the Alert's text, e.g. "1 composition was created from it."
+               */
+              message: string
+              /**
+               * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+               */
+              messageKey?: string
+              /**
+               * the objects the Alert is about, one line each under its text
+               */
+              items?: {
+                /**
+                 * the object's name
+                 */
+                label: string
+                /**
+                 * where the label links to; it opens in a new tab, so the confirmation stays open
+                 */
+                href?: string
+                /**
+                 * a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)
+                 */
+                tag?: string
+                /**
+                 * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
+                 */
+                tagKey?: string
+              }[]
+            }
+            /**
+             * the form values this confirmation lists as old to new, one line each, so the person sees what a Save changes. Each entry names a field of the submitting Form and the words the person knows it by. The Form fills `from` (what the form opened with) and `to` (what is being saved) when it submits, and the dialog lists only the entries whose value changed. An action no Form submits has no form values, so lists nothing.
+             */
+            changes?: {
+              /**
+               * the Form field's name: the key the Form collects the value under
+               */
+              name: string
+              /**
+               * what the person calls the field, e.g. "Primary colour"
+               */
+              label: string
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * filled in by the Form, not authored: the value the form opened with; empty when the field had none
+               */
+              from?: string
+              /**
+               * filled in by the Form, not authored: the value being saved; empty when the field is now empty
+               */
+              to?: string
+            }[]
+            /**
+             * the OK button's label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation
+             */
+            okLabel: string
+            /**
+             * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
+             */
+            okLabelKey?: string
+          }
+          /**
+           * a message that will be displayed inside a toast in case of error
+           */
+          errorMessage?: string
+          /**
+           * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
+           */
+          errorMessageKey?: string
+          /**
+           * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
+           */
+          fanOutPath?: string
+          /**
+           * ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action's own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op's)
+           */
+          ops?: {
+            /**
+             * the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base
+             */
+            resourceRefId: string
+            /**
+             * static payload sent with this op's request
+             */
+            payload?: {
+              [k: string]: unknown
+            }
+            /**
+             * list of this op's payload fields to override dynamically (values interpolate against the same submitted values as every other op)
+             */
+            payloadToOverride?: {
+              /**
+               * name of the field to override
+               */
+              name: string
+              /**
+               * value to use for overriding the field
+               */
+              value: string
+            }[]
+          }[]
+          /**
+           * a message that will be displayed inside a toast in case of success
+           */
+          successMessage?: string
+          /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
+           * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
+           */
+          confirmAgentOnly?: boolean
+          /**
+           * makes the success toast carry an Undo button. Pressed, it sends the SAME request again (same target, verb and payload) with the fields of `restore` put back, so it undoes what the action replaced: give it the values as they were, which a widgetDataTemplate fills from the data (forPath: actions.rest[0].undo.restore). The values are literal text, never `${…}`. The toast stays for ten seconds, or until Undo is pressed. Undo is a write like any other: it is audited and, unless the action sets `confirmAgentOnly`, it asks for the standard write confirmation.
+           */
+          undo?: {
+            /**
+             * the Undo button's text. Absent, "Undo".
+             */
+            label?: string
+            /**
+             * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+             */
+            labelKey?: string
+            /**
+             * the payload fields the undo puts back, each as it was before the action
+             */
+            restore: {
+              /**
+               * path of the field in the request body
+               */
+              name: string
+              /**
+               * the field's value as it was, as literal text
+               */
+              value: string
+            }[]
+          }
+          /**
+           * url to navigate to after successful execution
+           */
+          onSuccessNavigateTo?: string
+          /**
+           * conditional navigation triggered by a specific event
+           */
+          onEventNavigateTo?: {
+            /**
+             * identifier of the awaited event reason
+             */
+            eventReason: string
+            /**
+             * url to navigate to when the event is received
+             */
+            url: string
+            /**
+             * the timeout in seconds to wait for the event
+             */
+            timeout?: number
+            /**
+             * Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens.
+             */
+            reloadRoutes?: boolean
+            /**
+             * message to display while waiting for the event
+             */
+            loadingMessage?: string
+            /**
+             * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
+             */
+            loadingMessageKey?: string
+          }
+          /**
+           * type of action to execute
+           */
+          type: 'rest'
+          /**
+           * array of headers as strings, format 'key: value'
+           *
+           * Items: key and value as a single, example: 'x-custom-header: value'
+           */
+          headers: string[]
+          /**
+           * static payload sent with the request
+           */
+          payload?: {
+            [k: string]: unknown
+          }
+          /**
+           * list of payload fields to override dynamically
+           */
+          payloadToOverride?: {
+            /**
+             * name of the field to override
+             */
+            name: string
+            /**
+             * value to use for overriding the field
+             */
+            value: string
+          }[]
+          /**
+           * Whether this action shows an in-flight indicator while it runs.
+           */
+          loading?: {
+            /**
+             * Show the in-flight indicator. Set false to run the action without one.
+             */
+            display: boolean
+          }
+        }[]
+        /**
+         * client-side navigation actions
+         */
+        navigate?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * Whether this action shows an in-flight indicator while it runs.
+           */
+          loading?: {
+            /**
+             * Show the in-flight indicator. Set false to run the action without one.
+             */
+            display: boolean
+          }
+          /**
+           * the identifier of the route to navigate to
+           */
+          path?: string
+          /**
+           * the identifier of the k8s custom resource that should be represented
+           */
+          resourceRefId?: string
+          /**
+           * whether user confirmation is required before navigating
+           */
+          requireConfirmation?: boolean
+          /**
+           * type of navigation action
+           */
+          type: 'navigate'
+        }[]
+        /**
+         * actions to open side drawer components
+         */
+        openDrawer?: {
+          /**
+           * unique identifier for the drawer action
+           */
+          id: string
+          /**
+           * type of drawer action
+           */
+          type: 'openDrawer'
+          /**
+           * the identifier of the k8s custom resource that should be represented
+           */
+          resourceRefId: string
+          /**
+           * whether user confirmation is required before opening
+           */
+          requireConfirmation?: boolean
+          /**
+           * drawer size to be displayed
+           */
+          size?: 'default' | 'large'
+          /**
+           * title shown in the drawer header
+           */
+          title?: string
+          /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
+           * Whether this action shows an in-flight indicator while it runs.
+           */
+          loading?: {
+            /**
+             * Show the in-flight indicator. Set false to run the action without one.
+             */
+            display: boolean
+          }
+        }[]
+        /**
+         * actions to open modal dialog components
+         */
+        openModal?: {
+          /**
+           * unique identifier for the modal action
+           */
+          id: string
+          /**
+           * type of modal action
+           */
+          type: 'openModal'
+          /**
+           * the identifier of the k8s custom resource that should be represented
+           */
+          resourceRefId: string
+          /**
+           * whether user confirmation is required before opening
+           */
+          requireConfirmation?: boolean
+          /**
+           * title shown in the modal header
+           */
+          title?: string
+          /**
+           * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+           */
+          titleKey?: string
+          /**
+           * Whether this action shows an in-flight indicator while it runs.
+           */
+          loading?: {
+            /**
+             * Show the in-flight indicator. Set false to run the action without one.
+             */
+            display: boolean
+          }
+          /**
+           * the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property
+           */
+          customWidth?: string
+          /**
+           * sets the Modal size, 'default' is 520px, 'large' is 80% of the screen width, 'fullscreen' is 100% of the screen width, 'custom' should be used with the 'customWidth' property
+           */
+          size?: 'default' | 'large' | 'fullscreen' | 'custom'
+        }[]
+      }
       /**
        * live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget.
        */
@@ -179,6 +645,10 @@ export interface Table {
          */
         name?: string
       }[]
+      /**
+       * optional: the valueKey of a cell that marks the row as SELECTED. A row whose cell at this key has `stringValue` "true" is drawn in the selected background and announced as selected (aria-selected on a plain row, aria-current on a row that navigates, which is a button); every other row is as before. The RESTAction decides which row, from the page's own filter (e.g. the ?projects= a row's click set), so the row stays marked as the page is shared or reloaded. The cell needs no column. Unset, no row is marked and the table is drawn exactly as without it.
+       */
+      rowSelectedKey?: string
     }
     /**
      * The resources this widget references by id. Each entry is resolved server-side and its endpoint handed to the widget; entries the caller may not read are removed before the widget renders, so a denied reference reads as absence rather than as an error.

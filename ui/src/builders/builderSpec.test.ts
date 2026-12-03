@@ -121,18 +121,39 @@ describe('parseBuilder', () => {
     expect(problemsOf(builder)).toEqual(['spec.canvas.plugins is not a Builder field', 'spec.palete is not a Builder field'])
   })
 
+  it('reads the guide, which is optional, and names what is wrong with one', () => {
+    const builder = valid()
+    specOf(builder).guide = { steps: [{ description: 'Name it.', icon: 'fa-eye', title: 'Start' }, { description: 'Publish it.', title: 'End' }], title: 'How it gets built' }
+    const result = parseBuilder(builder)
+    expect(result.ok && result.builder.spec.guide).toEqual(specOf(builder).guide)
+    const without = parseBuilder(valid())
+    expect(without.ok && 'guide' in without.builder.spec).toBe(false)
+
+    specOf(builder).guide = { steps: [{ eyebrow: 'Step 1', title: 'Start' }, 'End'] }
+    expect(problemsOf(builder)).toEqual([
+      'spec.guide.title is required', 'spec.guide.steps[0].description is required',
+      'spec.guide.steps[0].eyebrow is not a Builder field', 'spec.guide.steps[1] must be an object',
+    ])
+    specOf(builder).guide = { steps: [], title: 'How it gets built' }
+    expect(problemsOf(builder)).toEqual(['spec.guide.steps must be a list of 1 to 8 steps'])
+    // The portal's Card reference, as this was first drawn, is not a field.
+    delete specOf(builder).guide
+    specOf(builder).portal.guideCard = { name: 'demo-guide' }
+    expect(problemsOf(builder)).toEqual(['spec.portal.guideCard is not a Builder field'])
+  })
+
   it('holds the CRD\'s patterns and enums', () => {
     const builder = valid()
     specOf(builder).canvas.plugin = 'PageGrid'
     ;(builder.spec as Record<string, unknown>).route = 'portal-builder'
     specOf(builder).preview.mode = 'apply'
-    specOf(builder).publish.targetKey = 'autopilot_repo'
+    specOf(builder).publish.targetKey = 'agentiko_repo'
     const problems = problemsOf(builder)
     expect(problems).toHaveLength(4)
     expect(problems.join('\n')).toMatch(/spec\.canvas\.plugin "PageGrid"/)
     expect(problems.join('\n')).toMatch(/spec\.route "portal-builder"/)
     expect(problems.join('\n')).toMatch(/spec\.preview\.mode "apply" is not one of sandbox-apply, render/)
-    expect(problems.join('\n')).toMatch(/spec\.publish\.targetKey "autopilot_repo"/)
+    expect(problems.join('\n')).toMatch(/spec\.publish\.targetKey "agentiko_repo"/)
   })
 
   it('refuses a render preview with no RESTAction — the CRD\'s CEL rule', () => {

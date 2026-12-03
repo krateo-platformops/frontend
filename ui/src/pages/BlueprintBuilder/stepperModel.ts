@@ -21,6 +21,8 @@
  * nothing entering, nothing withheld, no way out (`initial: true`, `total: 1`). The page renders it
  * as "S1 · initial" over an empty canvas. It is the same shape the first real resource then fills.
  */
+import { t } from '../../i18n'
+
 import { levelOf, type ChartArchitecture, type DeriveResult, type ResourceNode } from './architecture'
 import { defaultReadiness, readyWhenPredicate } from './readyWhen'
 
@@ -28,7 +30,7 @@ import { defaultReadiness, readyWhenPredicate } from './readyWhen'
 export const INITIAL_STATE_NAME = 'initial'
 
 /** Shown in place of a predicate when a node has no readyWhen and no class default (a custom resource). */
-export const MISSING_READINESS = 'no readyWhen — declare one'
+export const MISSING_READINESS = t('app.blueprint.stepper.missing-readiness')
 
 export interface LeaveCondition {
   /** The dependency whose readiness is awaited. */

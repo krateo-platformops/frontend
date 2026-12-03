@@ -1,109 +1,38 @@
 /* eslint-disable sort-keys/sort-keys-fix */
 /* this rules conflicts with react-query ordering required for correct type inference */
 
-import { useInfiniteQuery, useIsFetching } from '@tanstack/react-query'
+import { useInfiniteQuery, useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { isTimeoutError } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
+import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../context/pageFragment'
+import { usePageParams } from '../context/PageParamsContext'
+import { useFragmentExtras, usePageRoot } from '../context/PageRootContext'
 import { useWidgetScope } from '../context/WidgetScopeContext'
-import type { Widget } from '../types/Widget'
-import { getAccessToken } from '../utils/getAccessToken'
+import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
-import { raiseSessionExpired } from '../utils/sessionResume'
+import { markTiming, TIMING_PAGE_ANSWER, TIMING_PAGE_READ_START } from '../utils/userTiming'
+import { getCallReadQuery, getExportEndpoint } from '../utils/utils'
 
 import type { WatchMatcher } from './liveRefresh'
-import { getRefreshEntry, isWidgetLiveRefreshEnabled, recordRefreshHeaders, wasRefetchEventTriggered } from './refreshSse'
+import { prefetchChildren } from './prefetchChildren'
+import { getRefreshEntry, isWidgetLiveRefreshEnabled, wasRefetchEventTriggered } from './refreshSse'
 import { useLiveWatch } from './useLiveRefresh'
 import { useWidgetLiveRefresh } from './useWidgetLiveRefresh'
+import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
+import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
+
+// Moved to ./widgetRequest (one read, shared with the children prefetch); re-exported for importers.
+export { readWithBodyExtras, WidgetFetchError } from './widgetRequest'
+// The retry policy moved to ./widgetRetry, which the children's prefetch uses too; re-exported for its importers.
+export { MAX_WIDGET_FETCH_RETRIES, shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
 
 function parseNumberParam(param: string | null) {
   const parsed = param ? parseInt(param) : undefined
   return isNaN(parsed!) ? undefined : parsed
 }
-
-/** Error carrying the HTTP status so retry logic can tell transient from permanent failures. */
-export class WidgetFetchError extends Error {
-  status?: number
-  /** The backend's OWN explanation, when the failure response carried one. */
-  detail?: string
-  constructor(message: string, status?: number, detail?: string) {
-    super(message)
-    this.name = 'WidgetFetchError'
-    this.status = status
-    this.detail = detail
-  }
-}
-
-/**
- * Best-effort read of a failure response's body for the backend's own message.
- *
- * Previously only `res.status` + `res.statusText` reached the UI — a generic HTTP phrase like
- * "Forbidden" — and the body was dropped on the floor, so whatever snowplow said about WHY was
- * never seen by anyone. The body is read once here (the response is being discarded anyway) and
- * the message hoisted onto the error.
- *
- * Deliberately total: a non-JSON body, an empty body, or a body that cannot be read must never
- * turn a failed fetch into a DIFFERENT failure — we are already on the error path.
- */
-const readErrorDetail = async (res: Response): Promise<string | undefined> => {
-  try {
-    const text = await res.text()
-    if (!text) { return undefined }
-    try {
-      const parsed = JSON.parse(text) as Record<string, unknown>
-      const message = parsed.message ?? parsed.error ?? parsed.reason
-      if (typeof message === 'string' && message) { return message.slice(0, 300) }
-    } catch { /* not JSON — fall through to the raw text */ }
-    return text.slice(0, 300)
-  } catch {
-    return undefined
-  }
-}
-
-export const MAX_WIDGET_FETCH_RETRIES = 3
-
-/**
- * Whether a failed widget fetch should be retried. The global QueryClient sets
- * `retry: false`, so without this a backend that has not answered yet (network
- * error / 5xx during startup) lands immediately in the error state — the
- * "red cross on initial render". We retry transient failures and never permanent
- * client errors.
- *
- * 404 is treated as TRANSIENT here: right after a page load/refresh snowplow can
- * answer 404 for a widget endpoint while its informer cache is still cold (the CR
- * exists but isn't listed yet) — that produced an "Error while rendering widget"
- * flash on first paint that recovered on the next fetch. Retrying 404 a few times
- * keeps the skeleton up until the cache warms; a genuinely-missing widget still
- * surfaces the error once the retries are exhausted. The other 4xx (400 bad
- * request, 401 auth, 403 forbidden) stay permanent — retrying them never helps.
- *
- * `eventTriggered` (#256) is the ONE exception, and it inverts only the 404 case. When the
- * refetch was triggered by a `refresh` frame, snowplow has just told us this object changed —
- * and from snowplow 1.12.6 a DELETE-semantics eviction publishes such a frame. A 404 answering
- * THAT is a confirmed delete, not a cold informer: the retries cannot discover anything new, and
- * at MAX_WIDGET_FETCH_RETRIES=3 with 700/1400/2800 ms backoff they cost 4 requests and ~4.9 s per
- * widget. On a bulk delete across a dense page that is a fourfold amplification of the very burst
- * the server's token bucket exists to pace. The render state for it already exists
- * (WidgetRenderer's WidgetNotFound), so failing fast shows the right thing sooner AND cheaper.
- *
- * The flag is read from the refresh transport through a single exported boolean
- * (`wasRefetchEventTriggered`) so this predicate stays pure and knows nothing about the stream.
- */
-export const shouldRetryWidgetFetch = (failureCount: number, error: unknown, eventTriggered = false): boolean => {
-  const status = (error as { status?: number } | null)?.status
-  if (typeof status === 'number' && status >= 400 && status < 500 && status !== 404) {
-    return false
-  }
-  if (status === 404 && eventTriggered) {
-    return false
-  }
-  return failureCount < MAX_WIDGET_FETCH_RETRIES
-}
-
-/** Exponential backoff (capped) between widget-fetch retries. */
-export const widgetFetchRetryDelay = (attemptIndex: number): number => Math.min(700 * 2 ** attemptIndex, 5000)
 
 /**
  * Build the `?extras=` JSON envelope snowplow forwards into the RESTAction jq dict
@@ -138,6 +67,10 @@ const EMPTY_SEARCH_PARAMS = new URLSearchParams()
 /** The caller extras of a widget that supplies none — frozen, so "nothing" is one object. */
 const EMPTY_CALLER_EXTRAS: Readonly<Record<string, unknown>> = Object.freeze({})
 
+/** Whether the browser volunteers the caller's identity in `?extras=` (the legacy default), or snowplow injects it. */
+export const shouldInjectIdentity = (config: { api: { SNOWPLOW_IDENTITY_INJECTION?: string | boolean } } | undefined, transport: { identity: string }): boolean =>
+  !config?.api.SNOWPLOW_IDENTITY_INJECTION && transport.identity === 'signed-in'
+
 export const buildExtrasParam = (
   searchParams: URLSearchParams,
   routeParams: Record<string, string | undefined> = {},
@@ -145,10 +78,26 @@ export const buildExtrasParam = (
   username?: string,
   injectIdentity: boolean = true,
   callerExtras: Readonly<Record<string, unknown>> = EMPTY_CALLER_EXTRAS,
+  fragmentExtras: Readonly<Record<string, string>> = EMPTY_FRAGMENT_EXTRAS,
 ): string => {
-  const extras: Record<string, unknown> = Object.fromEntries(searchParams.entries())
+  // `tab` is PAGE STATE (which Tabs tab is open, utils/navigation PAGE_STATE_PARAMS), not an input
+  // to any data source: leaving it out keeps every widget's key, and its snowplow L1 cell, the same
+  // whichever tab the address names, so opening a deep link or switching tabs refetches nothing.
+  const extras: Record<string, unknown> = Object.fromEntries([...searchParams.entries()].filter(([key]) => key !== 'tab'))
+  // The page's FRAGMENT extras (context/pageFragment.ts) beat the query string and nothing else:
+  // a fragment is exactly as easy to type as a query, so it must not override the identity (which
+  // the query cannot either) or a route param. Precedence, extended: caller > route > identity >
+  // fragment > query. Empty for every page that declares no fragment keys, which writes nothing and
+  // leaves the string — the react-query key and the L1 cache cell key — byte-identical.
+  for (const [key, value] of Object.entries(fragmentExtras)) {
+    extras[key] = value
+  }
+  // A page's route inputs are its NAMED params. `*` is react-router's splat, and it is how the shell
+  // serves its pages (RoutesProvider: descendant routes under one `*`), not something a page declared:
+  // in the envelope it is an undeclared key, so snowplow declines to cache the read and gives it no
+  // live-refresh key (1.8.75 to 1.8.82 sent it on every page read).
   for (const [key, value] of Object.entries(routeParams)) {
-    if (value !== undefined) { extras[key] = value }
+    if (value !== undefined && key !== '*') { extras[key] = value }
   }
   // Volunteer identity only when snowplow does NOT inject it server-side (capability flag).
   //
@@ -208,6 +157,14 @@ export const buildExtrasParam = (
  * whole dataset in the DOM — this is the request half of the paginate+virtualize
  * fix (the render half is antd `virtual` in the Table widget).
  */
+/**
+ * The extras a CHROME-scope widget (no route params, no query, no caller extras, no fragment) sends: what
+ * `useWidgetQuery` builds for it. The one source of that string for a read started outside React
+ * (hooks/prefetchNav), so its react-query key cannot drift from the widget's own.
+ */
+export const chromeExtrasParam = (displayName: string | undefined, username: string | undefined, injectIdentity: boolean): string =>
+  buildExtrasParam(EMPTY_SEARCH_PARAMS, EMPTY_ROUTE_PARAMS, displayName, username, injectIdentity)
+
 export type UseWidgetQueryOptions = {
   defaultPageSize?: number
   /**
@@ -221,6 +178,12 @@ export type UseWidgetQueryOptions = {
    * but a changing VALUE is a new cache cell, which is the point when the value is a search term.
    */
   extras?: Readonly<Record<string, unknown>>
+  /**
+   * The widget may not exist, and its absence is not a fault: a 404 for it is not retried (see
+   * shouldRetryWidgetFetch). The renderer then draws nothing instead of a not-found card. Only the
+   * shell's effects (a Layout's `effects`) set it; every other widget keeps the 404 handling it has.
+   */
+  optional?: boolean
 }
 
 /**
@@ -240,10 +203,14 @@ export const boundedWindow = (
 
 export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOptions = {}) => {
   const { config } = useConfigContext()
+  // The credential, if any, is the transport's (transport/widgetTransport.ts): signed in inside the
+  // shell, anonymous everywhere else. This hook never reads a token itself.
+  const transport = useWidgetTransport()
   const [searchParams] = useSearchParams()
-  const matchedParams = useParams()
-  // snowplow#777. react-router shares ONE params object across the matched branch, so a widget
-  // mounted ABOVE the outlet (the Shell's header chrome) sees the child route's params and the
+  // The OPEN PAGE's params, the same for the page and for a drawer or dialog over it (PageParamsContext).
+  const matchedParams = usePageParams()
+  // snowplow#777. Every widget in the shell can see the open page's params, so a widget mounted ABOVE
+  // the outlet (the Shell's header chrome) would carry the page's params and the
   // page's query string, reads neither, and has snowplow decline them — 74 declines in 7 days,
   // 33% of all logged /call declines, for a byte-identical body. A widget gets the route inputs
   // owned at or above its OWN level; chrome sits at the root layout and owns none.
@@ -254,25 +221,48 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const scope = useWidgetScope()
   const routeParams = scope === 'chrome' ? EMPTY_ROUTE_PARAMS : matchedParams
   const widgetSearchParams = scope === 'chrome' ? EMPTY_SEARCH_PARAMS : searchParams
-  const { defaultPageSize, extras: callerExtras } = options
+  const { defaultPageSize, extras: callerExtras, optional = false } = options
+  // The page's fragment extras, when this widget is below a page root that declares fragment keys
+  // the page was opened with. They must never reach a URL — a fragment exists precisely so they
+  // reach no server log — so a widget that carries any reads through POST /call/read, with the
+  // whole extras envelope in the body (snowplow#186; same chain, same RBAC as GET /call).
+  const fragmentExtras = useFragmentExtras()
+  const extrasInBody = Object.keys(fragmentExtras).length > 0
   // Extras envelope snowplow forwards into the RESTAction jq dict (`?extras=<json>`):
   // route params (e.g. /compositions/:namespace/:name) + browser URL query (search `q`)
   // + login identity `displayName` (greeting) + `username` (per-user server state, e.g.
   // blueprint drafts) — the identity pair ONLY when snowplow is not injecting it
   // server-side (capability flag api.SNOWPLOW_IDENTITY_INJECTION). See buildExtrasParam.
   const { displayName, username } = getUserInfo()
-  const injectIdentity = !config?.api.SNOWPLOW_IDENTITY_INJECTION
-  const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras)
+  // Only a SIGNED-IN read volunteers an identity. A public page renders with the anonymous transport
+  // and is the page anyone sees, so the identity an earlier sign-in left in storage must not ride on
+  // its reads either — it would also tell the RESTActions who is looking.
+  const injectIdentity = shouldInjectIdentity(config, transport)
+  const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras)
+  const queryClient = useQueryClient()
+  // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
+  // FragmentExtrasProvider value=pickFragment(pageRoot.fragment, fragmentKeysOf(root))), so the
+  // children prefetch must read them with those, not with the root's (none: the root is read before
+  // its declaration is known). Every other widget hands its own on unchanged.
+  const pageRoot = usePageRoot()
+  const isPageRoot = !!pageRoot && pageRoot.endpoint === widgetEndpoint
 
   const widgetFullUrl = `${config!.api.SNOWPLOW_API_BASE_URL}${widgetEndpoint}`
+  // The widget's `/call` query, for its export (`exportRequestFor`); null when it is not a /call read.
+  const exportReadQuery = getCallReadQuery(widgetEndpoint)
   const requestUrl = new URL(widgetFullUrl)
 
   // Per-widget live-refresh (snowplow `/refreshes` SSE). The `widgetId` is the
   // serialized query key — stable per (endpoint, extras) — used to key the captured
   // refresh headers and arm the stream. ON by default; per-install kill-switch in config
-  // (see refreshSse.isWidgetLiveRefreshEnabled).
-  const refreshEnabled = isWidgetLiveRefreshEnabled(config)
-  const widgetId = JSON.stringify(['widgets', widgetEndpoint, extrasParam])
+  // (see refreshSse.isWidgetLiveRefreshEnabled). A live stream is a signed-in channel (it
+  // authenticates with the session's bearer), so a transport that is not `live` — a public page's —
+  // never arms one, and never records the headers that would.
+  //
+  // A widget reading with extras in the body does not arm either: the refresh coordinates are built
+  // from the request URL's query, which then does not carry the extras the read was made with.
+  const refreshEnabled = isWidgetLiveRefreshEnabled(config) && transport.live && !extrasInBody
+  const widgetId = JSON.stringify(widgetQueryKey(widgetEndpoint, extrasParam))
 
   /* TO DEBUG BEFORE SNOWPLOW RETURNS THESE IN THE widgetEndpoint */
   // if (requestUrl.searchParams.get('resource') === 'datagrids') {
@@ -323,56 +313,31 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const initialPerPage = usesClassicPager ? boundedPerPage : endpointPerPage
   const initialPage = usesClassicPager ? serverPage : endpointPage
 
-  async function fetchWidget({ page, perPage }: { page?: number; perPage?: number }) {
-    /* set new page and perPage to the original requestUrl with updated values */
-    if (typeof page === 'number') {
-      requestUrl.searchParams.set('page', page.toString())
-    }
-    if (typeof perPage === 'number') {
-      requestUrl.searchParams.set('perPage', perPage.toString())
-    }
-    if (extrasParam) {
-      requestUrl.searchParams.set('extras', extrasParam)
-    }
-
-    const urlString = requestUrl.toString()
-
-    // console.log({
-    //   kind: url.searchParams.get('resource'),
-    //   page: url.searchParams.get('page'),
-    //   perPage: url.searchParams.get('perPage'),
-    //   urlString,
-    // })
-
-    const res = await fetch(urlString, {
-      headers: {
-        Authorization: `Bearer ${getAccessToken()}`,
-      },
+  // The read this widget's query makes (./widgetRequest), the same one a parent's prefetch makes. The
+  // key is (endpoint, extras[, page]); the read is a function of those plus the install's base URL
+  // and the transport in context, exactly as the inline fetch it replaces was.
+  // On the answer, the reads of the children it draws on first render start at once, under the keys
+  // their own queries use, instead of after this widget renders and they mount (./prefetchChildren).
+  async function fetchPage(pageParam: { page?: number; perPage?: number }, signal: AbortSignal) {
+    const read: WidgetRead = { extrasInBody, extrasParam, refreshWidgetId: refreshEnabled ? widgetId : undefined, transport, url: widgetFullUrl }
+    if (isPageRoot) { markTiming(TIMING_PAGE_READ_START, widgetEndpoint) }
+    const widget = await fetchWidgetPage(read, pageParam, signal)
+    if (isPageRoot) { markTiming(TIMING_PAGE_ANSWER, widgetEndpoint) }
+    // What a child rendered by RefChild sends: this widget's envelope without its caller extras (a
+    // child carries none), with the fragment extras the child will be handed.
+    const childFragment = isPageRoot && pageRoot && typeof widget.status === 'object' ? pickFragment(pageRoot.fragment, fragmentKeysOf(widget)) : fragmentExtras
+    const childExtrasInBody = Object.keys(childFragment).length > 0
+    // This widget's own query: still observed means still displayed (see ChildReadContext.isWanted).
+    const ownKey = widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined)
+    prefetchChildren(queryClient, widget, {
+      isWanted: () => (queryClient.getQueryCache().find({ exact: true, queryKey: ownKey })?.getObserversCount() ?? 0) > 0,
+      baseUrl: config!.api.SNOWPLOW_API_BASE_URL,
+      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, EMPTY_CALLER_EXTRAS, childFragment),
+      extrasInBody: childExtrasInBody,
+      liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live && !childExtrasInBody,
+      search: widgetSearchParams,
+      transport,
     })
-
-    if (res.status === 401) {
-      // Expired/invalid token → raise the IN-PLACE session-resume modal (single app-level
-      // mount, see components/SessionResume) instead of hard-wiping the session and dumping
-      // the user on /login. Concurrent 401s (every widget failing at once) coalesce into ONE
-      // pending resume; on successful re-auth the modal invalidates all queries so this very
-      // widget refetches with the fresh token and the page resumes where it was. Non-basic
-      // auth strategies fall back to the legacy forceLogout inside the flow.
-      void raiseSessionExpired()
-    }
-    if (!res.ok) {
-      const detail = await readErrorDetail(res)
-      throw new WidgetFetchError(`Widget fetch failed: ${res.status} ${res.statusText}`, res.status, detail)
-    }
-
-    // Capture the live-refresh coordination headers from THIS response (so coords +
-    // key always match the request that produced them). No-op / cleared when the
-    // headers are absent (cache-off, RBAC-skipped, or a snowplow without the class
-    // header). `requestUrl.searchParams` already carries the page/perPage/extras used.
-    if (refreshEnabled) {
-      recordRefreshHeaders(widgetId, requestUrl.searchParams, res.headers)
-    }
-
-    const widget = (await res.json()) as Widget
     return widget
   }
 
@@ -381,16 +346,16 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     // distinct, independently-cached query (jumping pages re-inits the infinite
     // query with the new page as its only page). Non-paged widgets keep the
     // stable 3-tuple key so their cache identity is unchanged.
-    queryKey: usesClassicPager
-      ? ['widgets', widgetEndpoint, extrasParam, serverPage]
-      : ['widgets', widgetEndpoint, extrasParam],
-    queryFn: ({ pageParam }) => fetchWidget(pageParam),
+    queryKey: widgetQueryKey(widgetEndpoint, extrasParam, usesClassicPager ? serverPage : undefined),
+    queryFn: ({ pageParam, signal }) => fetchPage(pageParam, signal),
+    // Read by the Agentiko page-status collector: an optional widget's 404 is absence, not a fault.
+    meta: optional ? { optional: true } : undefined,
     // Override the global `retry: false` for widget data: a backend that is not
     // ready yet should keep showing a loading state and retry, not flash the
     // error "red cross" on first paint. See shouldRetryWidgetFetch.
     // Evaluated at failure time, not render time: the flag is only true while a frame-triggered
     // refetch is actually in flight, which is exactly the window this decision belongs to.
-    retry: (failureCount: number, error: unknown) => shouldRetryWidgetFetch(failureCount, error, wasRefetchEventTriggered(widgetId)),
+    retry: (failureCount: number, error: unknown) => shouldRetryWidgetFetch(failureCount, error, wasRefetchEventTriggered(widgetId), optional),
     retryDelay: widgetFetchRetryDelay,
     initialPageParam: {
       page: initialPage,
@@ -486,7 +451,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // render AFTER the resolving fetch wrote them (the resolved query re-renders us);
   // the entry is undefined until the first cache-keyed response. ON by default.
   const refreshEntry = refreshEnabled ? getRefreshEntry(widgetId) : undefined
-  useWidgetLiveRefresh(widgetId, refreshEntry, queryResult.refetch, config?.api.SNOWPLOW_API_BASE_URL, refreshEnabled)
+  useWidgetLiveRefresh(widgetId, refreshEntry, queryResult.refetch, config?.api.SNOWPLOW_API_BASE_URL, refreshEnabled, transport.session)
 
   // Classify the query error as a TIMEOUT (deadline exceeded / canceled / 503/504) vs a
   // hard error, reusing the Freshness layer's `isTimeoutError` classifier (WidgetStates).
@@ -525,27 +490,25 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
      *    as an export that stops at a row bound without saying so.
      *  - `page`/`perPage` are NOT carried. snowplow re-dispatches the read with its own
      *    `page=N&perPage=500` walk and concatenates the pages, so the export covers every row
-     *    rather than the slice on screen. Sending a page would fight that walk.
+     *    rather than the slice on screen. Sending a page would fight that walk. That includes a
+     *    window the widget endpoint itself carries (a ref's `slice`): getExportEndpoint drops it.
      */
-    exportRequestFor: (exportQuery: string): { url: string; extras: string | null } => {
-      // A FRESH URL: `requestUrl` is mutated by fetchWidget (page/perPage/extras), so reusing it
-      // here would inherit whichever page was fetched last.
-      const url = new URL(widgetFullUrl)
-      // `extras` is NOT put on the URL. snowplow's POST /export takes it in the body
-      // (`{"extras": …}`, the same envelope and decoder as POST /call/read), which removes the URL
-      // length ceiling a large filter would otherwise hit — a Marketplace facet selection with
-      // many chips is the realistic case. A stray `?extras=` on a POST is ignored by snowplow, so
-      // sending it in both places would be silently redundant rather than harmlessly belt-and-braces.
-      //
-      // Everything else stays on the query: the widget's own identifying params from
-      // `widgetFullUrl`, plus the export's (`format`, `path`, `fields`, repeated `header`, `title`).
-      // `page`/`perPage` are still omitted — snowplow re-dispatches with its own perPage=500 walk
-      // and concatenates, so the export covers every row rather than the slice on screen.
-      const query = url.searchParams.toString()
-      return {
+    exportRequestFor: exportReadQuery === null
+      ? undefined
+      : (exportQuery: string): { url: string; extras: string | null } => ({
+        // `extras` is NOT put on the URL. snowplow's POST /export takes it in the body
+        // (`{"extras": …}`, the same envelope and decoder as POST /call/read), which removes the URL
+        // length ceiling a large filter would otherwise hit — a Marketplace facet selection with
+        // many chips is the realistic case. A stray `?extras=` on a POST is ignored by snowplow, so
+        // sending it in both places would be silently redundant rather than harmlessly belt-and-braces.
         extras: extrasParam || null,
-        url: `${url.origin}${url.pathname}?${query ? `${query}&` : ''}${exportQuery}`,
-      }
-    },
+        // The PATH is snowplow's /export, not the widget's /call: a POST to /call is snowplow's write
+        // passthrough (a create on the widget's resource, answered 400 by the apiserver). Everything
+        // else stays on the query: the widget's own identifying params, verbatim from its endpoint
+        // (NOT from a request URL, which fetchWidgetPage sets page/perPage/extras on) less any
+        // page/perPage window the endpoint itself carries (getExportEndpoint), plus the export's
+        // (`format`, `path`, `fields`, repeated `header`, `title`).
+        url: `${config!.api.SNOWPLOW_API_BASE_URL}${getExportEndpoint(exportReadQuery, exportQuery)}`,
+      }),
   }
 }

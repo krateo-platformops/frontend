@@ -23,10 +23,11 @@
  *   4. Notices — warnings, never errors (controllerNotices): a jq valueMapping on a request-direction
  *      fieldMapping, which oasgen ≤0.25.1 ignores, and a Kind with findby but no get.
  */
-import { REST_DEFINITION_API_VERSION, REST_DEFINITION_KIND, validateRestDefinitionDraft } from '../../components/Autopilot/kogMapping'
-import { asRecord, isNonEmptyString } from '../../components/Autopilot/kogRestDefSchema'
-import { restDefinitionWarnings } from '../../components/Autopilot/kogRestDefVerbs'
+import { REST_DEFINITION_API_VERSION, REST_DEFINITION_KIND, validateRestDefinitionDraft } from '../../components/Agentiko/kogMapping'
+import { asRecord, isNonEmptyString } from '../../components/Agentiko/kogRestDefSchema'
+import { restDefinitionWarnings } from '../../components/Agentiko/kogRestDefVerbs'
 
+import { type Diagnostic, diag, renderEnglishAll, verbatim } from './diagnostic'
 import { OAS_METHODS, type OasDocument, securitySchemeSupport, type SecuritySchemeSupport, deref } from './oasImport'
 import {
   findbyItemSchema,
@@ -70,10 +71,10 @@ export interface KindMapping {
 
 export type BuildResult =
   | { ok: true; restDefinition: Record<string, unknown> }
-  | { ok: false; errors: string[] }
+  | { ok: false; errors: Diagnostic[] }
 
 /** The verbs of an inferred mapping, with its fieldMapping suggestions attached — or its unresolved conflicts. */
-export const verbsFromInference = (mapping: OperationMapping): { ok: true; verbs: Partial<Record<RestAction, VerbMapping>> } | { ok: false; errors: string[] } => {
+export const verbsFromInference = (mapping: OperationMapping): { ok: true; verbs: Partial<Record<RestAction, VerbMapping>> } | { ok: false; errors: Diagnostic[] } => {
   if (mapping.conflicts.length > 0 || mapping.overrideErrors.length > 0) {
     return { errors: [...mapping.conflicts.map((conflict) => conflict.sentence), ...mapping.overrideErrors], ok: false }
   }
@@ -132,27 +133,34 @@ export const buildRestDefinition = (mapping: KindMapping): Record<string, unknow
 }
 
 export interface ControllerValidation {
-  /** Empty = publishable. */
+  /** Empty = publishable. The English of `errorDiagnostics`, which is what the agent is told. */
   errors: string[]
+  /** The English of `warningDiagnostics`. */
   warnings: string[]
+  /**
+   * The same findings as data (see ./diagnostic). The inspector renders these through the catalog and
+   * decides what to do with one by its `code`, never by its text.
+   */
+  errorDiagnostics: Diagnostic[]
+  warningDiagnostics: Diagnostic[]
   security: SecuritySchemeSupport[]
 }
 
 /** The findby's ENVELOPE, checked the way oasgen reads it: two array properties and no itemsPath is refused, and a declared itemsPath must name an array. */
-const findbyEnvelopeErrors = (doc: OasDocument, findby: { method: string; path: string; itemsPath: unknown }): string[] => {
+const findbyEnvelopeErrors = (doc: OasDocument, findby: { method: string; path: string; itemsPath: unknown }): Diagnostic[] => {
   const response = successResponseSchema(doc, findby.method, findby.path)
   if (!response) { return [] }
   const itemsPath = isNonEmptyString(findby.itemsPath) ? findby.itemsPath : null
   const item = findbyItemSchema(doc, response, itemsPath)
-  return item.ok ? [] : [`findby (${findby.method} ${findby.path}): ${item.reason}${item.candidates.length && itemsPath ? ` (its arrays: ${item.candidates.join(', ')})` : ''}`]
+  return item.ok ? [] : [diag('validation.findby-envelope', { arrays: item.candidates.join(', '), hasArrays: item.candidates.length && itemsPath ? 'yes' : 'no', method: findby.method, path: findby.path, reason: item.reason })]
 }
 
 /** The cross-check of a RestDefinition against the OAS document it points at. */
-export const oasCrossCheckErrors = (restDefinition: Record<string, unknown>, doc: OasDocument): string[] => {
+export const oasCrossCheckDiagnostics = (restDefinition: Record<string, unknown>, doc: OasDocument): Diagnostic[] => {
   const resource = asRecord(asRecord(restDefinition.spec)?.resource)
   const verbs = Array.isArray(resource?.verbsDescription) ? resource.verbsDescription.map(asRecord) : []
   const paths = asRecord(doc.paths) ?? {}
-  const errors: string[] = []
+  const errors: Diagnostic[] = []
   const found: Partial<Record<'get' | 'findby', { method: string; path: string; itemsPath: unknown }>> = {}
   const statusMappings: { at: string; field: string }[] = []
   verbs.forEach((verb, index) => {
@@ -162,13 +170,13 @@ export const oasCrossCheckErrors = (restDefinition: Record<string, unknown>, doc
     const at = `verbsDescription[${index}] (${String(verb.action)})`
     const pathItem = deref(doc, paths[verb.path])
     if (!pathItem) {
-      errors.push(`${at}: path ${verb.path} is not in the OAS document`)
+      errors.push(diag('validation.verb-path-missing', { at, path: verb.path }))
       return
     }
     const method = verb.method.toLowerCase()
     if (!(OAS_METHODS as readonly string[]).includes(method) || !asRecord(pathItem[method])) {
       const has = OAS_METHODS.filter((entry) => asRecord(pathItem[entry])).map((entry) => entry.toUpperCase())
-      errors.push(`${at}: ${verb.path} has no ${verb.method} operation in the OAS document (it has ${has.join(', ') || 'none'})`)
+      errors.push(diag('validation.verb-method-missing', { at, has: has.join(', ') || 'none', method: verb.method, path: verb.path }))
       return
     }
     if (verb.action === 'get' || verb.action === 'findby') {
@@ -184,7 +192,7 @@ export const oasCrossCheckErrors = (restDefinition: Record<string, unknown>, doc
     const mappings = Array.isArray(verb.fieldMapping) ? verb.fieldMapping.map(asRecord) : []
     mappings.forEach((entry, mappingIndex) => {
       if (isNonEmptyString(entry?.inPath) && !pathParams.includes(entry.inPath)) {
-        errors.push(`${at}.fieldMapping[${mappingIndex}]: inPath ${entry.inPath} is not a path parameter of ${verbPath}`)
+        errors.push(diag('validation.in-path-not-param', { at, inPath: entry.inPath, index: mappingIndex, verbPath }))
       }
       if (isNonEmptyString(entry?.inPath) && isNonEmptyString(entry.inCustomResource) && entry.inCustomResource.startsWith('status.')) {
         statusMappings.push({ at: `${at}.fieldMapping[${mappingIndex}]`, field: entry.inCustomResource.slice('status.'.length) })
@@ -200,7 +208,7 @@ export const oasCrossCheckErrors = (restDefinition: Record<string, unknown>, doc
   for (const { at, field } of statusMappings) {
     const carried = [...identifiers, ...statusFields].some((entry) => field === entry || field.startsWith(`${entry}.`))
     if (!carried) {
-      errors.push(`${at}: reads status.${field}, which is not a status field — add ${field} to identifiers or additionalStatusFields, or the request never has it`)
+      errors.push(diag('validation.status-not-carried', { at, field }))
     }
   }
   if (found.findby) {
@@ -214,25 +222,25 @@ export const oasCrossCheckErrors = (restDefinition: Record<string, unknown>, doc
   const sourceVerb = found.get ?? found.findby
   if (!sourceVerb) {
     if (identifiers.length > 0) {
-      errors.push('identifiers cannot be checked: there is no get or findby verb whose response declares them')
+      errors.push(diag('validation.identifiers-unchecked'))
     }
     return errors
   }
-  const label = found.get ? 'the get response' : 'the findby item'
+  const origin = found.get ? 'get' : 'findby'
   if (!source) {
     if (found.get) {
-      errors.push(`the get verb (${found.get.method} ${found.get.path}) declares no JSON success response, so no identifier can be found in it`)
+      errors.push(diag('validation.get-no-response', { method: found.get.method, path: found.get.path }))
     }
     return errors
   }
   for (const field of identifiers) {
     if (!schemaHasField(doc, source.schema, field)) {
-      errors.push(`identifier ${field} is not a field of ${label} (${sourceVerb.method} ${sourceVerb.path})`)
+      errors.push(diag('validation.identifier-missing', { field, method: sourceVerb.method, path: sourceVerb.path, source: origin }))
     }
   }
   for (const field of statusFields) {
     if (!schemaHasField(doc, source.schema, field)) {
-      errors.push(`additionalStatusField ${field} is not a field of ${label} (${sourceVerb.method} ${sourceVerb.path})`)
+      errors.push(diag('validation.status-field-missing', { field, method: sourceVerb.method, path: sourceVerb.path, source: origin }))
     }
   }
   return errors
@@ -243,13 +251,13 @@ export const oasCrossCheckErrors = (restDefinition: Record<string, unknown>, doc
  * on a request-direction fieldMapping (oasgen ≤0.25.1 drops it), and a Kind with findby but no get —
  * oasgen then builds status from the findby envelope's item (oasgen#146).
  */
-export const controllerNotices = (restDefinition: Record<string, unknown>): string[] => {
+export const controllerNoticeDiagnostics = (restDefinition: Record<string, unknown>): Diagnostic[] => {
   const resource = asRecord(asRecord(restDefinition.spec)?.resource)
   const actions = Array.isArray(resource?.verbsDescription) ? resource.verbsDescription.map((verb) => asRecord(verb)?.action) : []
   return [
-    ...restDefinitionWarnings(restDefinition),
+    ...restDefinitionWarnings(restDefinition).map(verbatim),
     ...(actions.includes('findby') && !actions.includes('get')
-      ? [`${typeof resource?.kind === 'string' ? resource.kind : 'This Kind'} has no get verb: oasgen builds its status from the findby response — one item of its envelope — and every observe walks the findby list (oasgen#146).`]
+      ? [diag('notice.no-get', { hasKind: typeof resource?.kind === 'string' ? 'yes' : 'no', kind: typeof resource?.kind === 'string' ? resource.kind : '' })]
       : []),
   ]
 }
@@ -257,16 +265,20 @@ export const controllerNotices = (restDefinition: Record<string, unknown>): stri
 /** Validate a built RestDefinition: the 0.25 CRD shape, the OAS cross-check, the security schemes, and the notices. */
 export const validateControllerRestDefinition = (restDefinition: Record<string, unknown>, doc: OasDocument): ControllerValidation => {
   const security = securitySchemeSupport(doc)
-  const warnings = security
+  const warnings: Diagnostic[] = security
     .filter((scheme) => !scheme.supported)
-    .map((scheme) => `security scheme ${scheme.name} (${scheme.type}) is skipped: ${scheme.reason}`)
+    .map((scheme) => diag('security.skipped', { name: scheme.name, reason: scheme.reason ?? undefined, type: scheme.type }))
   if (security.length > 0 && security.every((scheme) => !scheme.supported)) {
-    warnings.push('no security scheme in the spec is supported, so the generated Configuration has no credentials field')
+    warnings.push(diag('auth.no-credentials'))
   }
+  const errorDiagnostics = [...validateRestDefinitionDraft(restDefinition).map(verbatim), ...oasCrossCheckDiagnostics(restDefinition, doc)]
+  const warningDiagnostics = [...warnings, ...controllerNoticeDiagnostics(restDefinition)]
   return {
-    errors: [...validateRestDefinitionDraft(restDefinition), ...oasCrossCheckErrors(restDefinition, doc)],
+    errorDiagnostics,
+    errors: renderEnglishAll(errorDiagnostics),
     security,
-    warnings: [...warnings, ...controllerNotices(restDefinition)],
+    warningDiagnostics,
+    warnings: renderEnglishAll(warningDiagnostics),
   }
 }
 /** Build and validate in one step (what the inspector's "check" calls). */
@@ -274,3 +286,11 @@ export const buildAndValidate = (mapping: KindMapping, doc: OasDocument): Contro
   const restDefinition = buildRestDefinition(mapping)
   return { ...validateControllerRestDefinition(restDefinition, doc), restDefinition }
 }
+
+/** The English of `oasCrossCheckDiagnostics`: what the agent and the existing callers read. */
+export const oasCrossCheckErrors = (restDefinition: Record<string, unknown>, doc: OasDocument): string[] =>
+  renderEnglishAll(oasCrossCheckDiagnostics(restDefinition, doc))
+
+/** The English of `controllerNoticeDiagnostics`. */
+export const controllerNotices = (restDefinition: Record<string, unknown>): string[] =>
+  renderEnglishAll(controllerNoticeDiagnostics(restDefinition))

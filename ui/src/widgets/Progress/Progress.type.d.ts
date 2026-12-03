@@ -28,9 +28,29 @@ export interface Progress {
        */
       status?: 'success' | 'exception' | 'normal' | 'active'
       /**
-       * the color of the progress stroke
+       * the colour of the progress stroke: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
        */
-      strokeColor?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+      strokeColor?:
+        | 'success'
+        | 'warning'
+        | 'error'
+        | 'info'
+        | 'primary'
+        | 'gray'
+        | 'faint'
+        | 'green'
+        | 'orange'
+        | 'red'
+        | 'blue'
+        | 'violet'
+        | 'cyan'
+        | 'magenta'
+        | 'olive'
+        | 'slate'
+        | 'gold'
+        | 'amber'
+        | 'teal'
+        | 'darkBlue'
       /**
        * whether to display the progress value text
        */
@@ -48,9 +68,17 @@ export interface Progress {
        */
       label?: string
       /**
+       * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+       */
+      labelKey?: string
+      /**
        * optional secondary readout (muted graphite) rendered under `label` (e.g. "all conditions True")
        */
       description?: string
+      /**
+       * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+       */
+      descriptionKey?: string
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

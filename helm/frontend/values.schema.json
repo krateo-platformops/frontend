@@ -55,7 +55,7 @@
     "nameOverride": {
       "type": "string",
       "title": "Name override",
-      "default": ""
+      "default": "frontend"
     },
     "fullnameOverride": {
       "type": "string",
@@ -231,7 +231,15 @@
     "resources": {
       "type": "object",
       "title": "Resources",
-      "default": {}
+      "default": {
+        "requests": {
+          "cpu": "50m",
+          "memory": "64Mi"
+        },
+        "limits": {
+          "memory": "256Mi"
+        }
+      }
     },
     "livenessProbe": {
       "type": "object",
@@ -311,7 +319,10 @@
         "httpGet": {
           "path": "/",
           "port": "http"
-        }
+        },
+        "timeoutSeconds": 5,
+        "periodSeconds": 10,
+        "failureThreshold": 6
       }
     },
     "readinessProbe": {
@@ -392,7 +403,10 @@
         "httpGet": {
           "path": "/",
           "port": "http"
-        }
+        },
+        "timeoutSeconds": 5,
+        "periodSeconds": 10,
+        "failureThreshold": 3
       }
     },
     "autoscaling": {
@@ -502,11 +516,25 @@
         }
       }
     },
+    "agentName": {
+      "type": "string",
+      "title": "Agent name",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 63,
+      "description": "The orchestrator Agent the portal talks to, in both gateway modes. With agentgateway.enabled and a gateway origin as the base URL, the A2A URL is <origin>/api/a2a/<release-namespace>/<agentName>. Otherwise, when config sets neither AGENTIKO_API_BASE_URL nor AUTOPILOT_API_BASE_URL, the base URL is /<agentName>, the same-origin nginx location for that Agent. An explicitly set base URL wins. Not defaulted here: an unset key falls back to values.yaml (agentiko)."
+    },
+    "publicNamespace": {
+      "type": "string",
+      "title": "Public pages namespace",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 63,
+      "description": "The namespace a short public address (/public/<slug>) reads its page (flexes/page-<slug>) from, rendered as config.json params.PUBLIC_NAMESPACE. By convention krateo-public: an isolated namespace whose only Role grants the public identity (krateo:public, snowplow#1334) its pages, rather than resourceNames grants in the release namespace. /public/<namespace>/<slug> reads in the namespace it names and is unaffected. The chart does not create the namespace. Not defaulted here: an unset key falls back to values.yaml (krateo-public)."
+    },
     "agentgateway": {
       "type": "object",
       "title": "Agent gateway",
       "additionalProperties": false,
-      "description": "An agentgateway data plane in front of kagent that validates and forwards the caller's JWT. The portal always sends the user's Bearer on its Autopilot A2A calls; when enabled, an AUTOPILOT_API_BASE_URL holding the gateway's ORIGIN becomes <origin>/api/a2a/<release-namespace>/autopilot, so the browser calls the gateway directly (cross-origin, kagent-ui out of the path) and the token is validated with per-user agent/tool/delegation RBAC applied. The Evidence panel's session read is derived from the same value and authorized by the gateway's sessionTrace clause. A relative value is left untouched, keeping the same-origin nginx /autopilot/ proxy. Needs the kagent controller in trusted-proxy mode; the Krateo installer wires both from its own agentgateway.enabled.",
+      "description": "An agentgateway data plane in front of kagent that validates and forwards the caller's JWT. The portal always sends the user's Bearer on its Agentiko A2A calls; when enabled, an AUTOPILOT_API_BASE_URL holding the gateway's ORIGIN becomes <origin>/api/a2a/<release-namespace>/<agentName> (top-level agentName), so the browser calls the gateway directly (cross-origin, kagent-ui out of the path) and the token is validated with per-user agent/tool/delegation RBAC applied. The Evidence panel's session read is derived from the same value and authorized by the gateway's sessionTrace clause. A relative value is left untouched, keeping the same-origin nginx proxy (/<agentName>/ when the base URL is derived). Needs the kagent controller in trusted-proxy mode; the Krateo installer wires both from its own agentgateway.enabled.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -542,11 +570,6 @@
           "title": "Events API base URL",
           "default": "http://localhost:8083"
         },
-        "AUTOPILOT_API_BASE_URL": {
-          "type": "string",
-          "title": "Autopilot API base URL",
-          "default": "/autopilot"
-        },
         "AUTOPILOT_AVAILABLE": {
           "type": "string",
           "title": "Autopilot availability flag",
@@ -556,6 +579,15 @@
           "type": "string",
           "title": "Init route",
           "default": "/call?resource=layouts&apiVersion=widgets.templates.krateo.io/v1beta1&name=app-shell&namespace=krateo-system"
+        },
+        "NAV": {
+          "type": "string",
+          "title": "Navigation menu read at startup",
+          "default": "/call?resource=menus&apiVersion=widgets.templates.krateo.io/v1beta1&name=sidebar-nav&namespace=krateo-system"
+        },
+        "USER_LOCALE": {
+          "type": "string",
+          "title": "User Locale"
         },
         "OTEL_COLLECTOR_URL": {
           "type": "string",
@@ -644,32 +676,92 @@
           "type": "string",
           "title": "Autopilot Voice Name",
           "default": "en-US-Chirp3-HD-Achernar"
+        },
+        "AUTOPILOT_API_BASE_URL": {
+          "type": "string",
+          "title": "Autopilot API base URL",
+          "description": "Unset: derived as /<agentName>, the same-origin nginx location for that Agent. Set it to override; \"\" hides the rail. With agentgateway.enabled, the gateway ORIGIN, to which the chart appends /api/a2a/<release-namespace>/<agentName>."
+        },
+        "AGENTIKO_AVAILABLE": {
+          "type": "string",
+          "title": "Agentiko Available",
+          "description": "Agentiko name of AUTOPILOT_AVAILABLE; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_AVAILABLE."
+        },
+        "AGENTIKO_PAGE_BUILDER_REPO": {
+          "type": "string",
+          "title": "Agentiko Page Builder Repo",
+          "description": "Agentiko name of AUTOPILOT_PAGE_BUILDER_REPO; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_PAGE_BUILDER_REPO."
+        },
+        "AGENTIKO_PAGE_BUILDER_TEMPLATE": {
+          "type": "string",
+          "title": "Agentiko Page Builder Template",
+          "description": "Agentiko name of AUTOPILOT_PAGE_BUILDER_TEMPLATE; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_PAGE_BUILDER_TEMPLATE."
+        },
+        "AGENTIKO_BLUEPRINT_BUILDER_TEMPLATE": {
+          "type": "string",
+          "title": "Agentiko Blueprint Builder Template",
+          "description": "Agentiko name of AUTOPILOT_BLUEPRINT_BUILDER_TEMPLATE; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_BLUEPRINT_BUILDER_TEMPLATE."
+        },
+        "AGENTIKO_KOG_BUILDER_TEMPLATE": {
+          "type": "string",
+          "title": "Agentiko Kog Builder Template",
+          "description": "Agentiko name of AUTOPILOT_KOG_BUILDER_TEMPLATE; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_KOG_BUILDER_TEMPLATE."
+        },
+        "AGENTIKO_BLUEPRINT_BUILDER_REPO": {
+          "type": "string",
+          "title": "Agentiko Blueprint Builder Repo",
+          "description": "Agentiko name of AUTOPILOT_BLUEPRINT_BUILDER_REPO; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_BLUEPRINT_BUILDER_REPO."
+        },
+        "AGENTIKO_KOG_BUILDER_REPO": {
+          "type": "string",
+          "title": "Agentiko Kog Builder Repo",
+          "description": "Agentiko name of AUTOPILOT_KOG_BUILDER_REPO; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_KOG_BUILDER_REPO."
+        },
+        "AGENTIKO_GIT_SCM": {
+          "type": "string",
+          "title": "Agentiko Git Scm",
+          "description": "Agentiko name of AUTOPILOT_GIT_SCM; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_GIT_SCM."
+        },
+        "AGENTIKO_GIT_HOST": {
+          "type": "string",
+          "title": "Agentiko Git Host",
+          "description": "Agentiko name of AUTOPILOT_GIT_HOST; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_GIT_HOST."
+        },
+        "AGENTIKO_VOICE_SPEAK_BACK": {
+          "type": "string",
+          "title": "Agentiko Voice Speak Back",
+          "description": "Agentiko name of AUTOPILOT_VOICE_SPEAK_BACK; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_VOICE_SPEAK_BACK."
+        },
+        "AGENTIKO_VOICE_TRANSCRIBE_URL": {
+          "type": "string",
+          "title": "Agentiko Voice Transcribe URL",
+          "description": "Agentiko name of AUTOPILOT_VOICE_TRANSCRIBE_URL; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_VOICE_TRANSCRIBE_URL."
+        },
+        "AGENTIKO_VOICE_MODEL": {
+          "type": "string",
+          "title": "Agentiko Voice Model",
+          "description": "Agentiko name of AUTOPILOT_VOICE_MODEL; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_VOICE_MODEL."
+        },
+        "AGENTIKO_VOICE_TTS_URL": {
+          "type": "string",
+          "title": "Agentiko Voice Tts URL",
+          "description": "Agentiko name of AUTOPILOT_VOICE_TTS_URL; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_VOICE_TTS_URL."
+        },
+        "AGENTIKO_VOICE_NAME": {
+          "type": "string",
+          "title": "Agentiko Voice Name",
+          "description": "Agentiko name of AUTOPILOT_VOICE_NAME; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_VOICE_NAME."
+        },
+        "AGENTIKO_API_BASE_URL": {
+          "type": "string",
+          "title": "Agentiko API base URL",
+          "description": "Agentiko name of AUTOPILOT_API_BASE_URL; wins over it when set. Not defaulted: an unset key falls back to AUTOPILOT_API_BASE_URL."
+        },
+        "AGENTIKO_RAIL_BADGE": {
+          "type": "string",
+          "title": "Agentiko Rail Badge",
+          "description": "Optional label shown as a tag in the Agentiko rail header (e.g. Staging, Preview). While it is set, the header's live/streaming pill is hidden. Unset, empty or blank: no label, and the rail is unchanged."
         }
-      },
-      "default": {
-        "SNOWPLOW_API_BASE_URL": "http://localhost:8081",
-        "AUTHN_API_BASE_URL": "http://localhost:8082",
-        "EVENTS_PUSH_API_BASE_URL": "http://localhost:8083",
-        "EVENTS_API_BASE_URL": "http://localhost:8083",
-        "AUTOPILOT_API_BASE_URL": "/autopilot",
-        "AUTOPILOT_AVAILABLE": "",
-        "INIT": "/call?resource=layouts&apiVersion=widgets.templates.krateo.io/v1beta1&name=app-shell&namespace=krateo-system",
-        "OTEL_COLLECTOR_URL": "",
-        "SNOWPLOW_IDENTITY_INJECTION": "",
-        "PROVENANCE_ENABLED": "true",
-        "PREVIEW_SANDBOX_NAMESPACE": "",
-        "AUTOPILOT_PAGE_BUILDER_REPO": "krateo-platformops/portal",
-        "AUTOPILOT_PAGE_BUILDER_TEMPLATE": "krateo-blueprints/builder-scaffold",
-        "AUTOPILOT_BLUEPRINT_BUILDER_TEMPLATE": "krateo-blueprints/builder-scaffold",
-        "AUTOPILOT_BLUEPRINT_BUILDER_REPO": "krateo-blueprints/<chart>",
-        "AUTOPILOT_KOG_BUILDER_REPO": "krateo-platformops/krateo-oas",
-        "AUTOPILOT_GIT_SCM": "github",
-        "AUTOPILOT_GIT_HOST": "github.com",
-        "AUTOPILOT_VOICE_SPEAK_BACK": "on",
-        "AUTOPILOT_VOICE_TRANSCRIBE_URL": "",
-        "AUTOPILOT_VOICE_MODEL": "gemini-3.8-flash",
-        "AUTOPILOT_VOICE_TTS_URL": "",
-        "AUTOPILOT_VOICE_NAME": "en-US-Chirp3-HD-Achernar"
       }
     },
     "env": {
@@ -678,8 +770,7 @@
       "description": "Free-form extra environment variables for the frontend container.",
       "additionalProperties": {
         "type": "string"
-      },
-      "default": {}
+      }
     },
     "global": {
       "type": "object",
@@ -691,6 +782,60 @@
           "title": "Global image registry",
           "description": "Optional registry-host override applied to EVERY image (mirror / air-gapped installs). When set, it replaces the per-image registry host; repository paths are preserved.",
           "default": ""
+        }
+      }
+    },
+    "login": {
+      "type": "object",
+      "title": "Login screen",
+      "description": "Optional login-screen branding, rendered as the \"login\" object of config.json. Every key is optional and off when unset; config.json carries only the keys that are set, and no \"login\" object at all when none is.",
+      "additionalProperties": false,
+      "properties": {
+        "installationName": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Installation name",
+          "description": "This installation's name, shown on the login screen as \"to Krateo PlatformOps \u00b7 <name>\"."
+        },
+        "requestAccountUrl": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Request-account URL",
+          "description": "Target of the login screen's \"Request an account\" link, which is shown only when this is set: an absolute https URL, or a same-origin path starting with '/'.",
+          "pattern": "^(https://[^/\\\\\\s?#]+([/?#]\\S*)?|/([^/\\\\\\s]\\S*)?)$"
+        },
+        "logoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Logo URL",
+          "description": "Login-panel logo: an absolute URL or a path the frontend serves. Unset: the bundled Krateo logo."
+        },
+        "logoAlt": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Logo alt text",
+          "description": "Alt text for the logo."
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Headline"
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Subtitle"
+        },
+        "highlights": {
+          "type": "array",
+          "title": "Highlights",
+          "description": "Up to five short lines of copy.",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
         }
       }
     }

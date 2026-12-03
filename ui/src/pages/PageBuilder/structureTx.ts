@@ -24,6 +24,8 @@
  * file is never rewritten with identical bytes — which would otherwise show up as a diff and as a
  * spurious re-render of the whole preview.
  */
+import { t } from '../../i18n'
+
 import type { ChildAt, PlaceChild, StructureResult } from './structureEdit'
 import { placeChild, removeChild } from './structureEdit'
 
@@ -62,7 +64,7 @@ export const runStructureTx = (
 
     if (typeof current !== 'string') {
       return {
-        error: `the draft holds no file at ${edit.path}, so there is nothing to edit`,
+        error: t('app.page.logic.tx.no-file', { path: edit.path }),
         ok: false,
         path: edit.path,
       }
@@ -73,7 +75,7 @@ export const runStructureTx = (
     // what a reorder inside one container is.
     if (firstTouch && edit.expectContent !== undefined && edit.expectContent !== current) {
       return {
-        error: `${edit.path} changed since this edit was planned — refusing rather than overwriting it`,
+        error: t('app.page.logic.tx.changed', { path: edit.path }),
         ok: false,
         path: edit.path,
       }

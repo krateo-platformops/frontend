@@ -1,7 +1,8 @@
 /**
- * A left-to-right graph of things and what they depend on — the presentational half of `FlowChart`,
- * extracted so a second surface (the Blueprint Composer's architecture canvas) draws with the SAME
- * machinery rather than a copy of it (C24). The geometry and colours are in `graphConfig.ts`.
+ * A left-to-right graph of things and what they depend on (top to bottom, by `direction`) — the
+ * presentational half of `FlowChart`, extracted so a second surface (the Blueprint Builder's
+ * architecture canvas) draws with the SAME machinery rather than a copy of it (C24). The geometry
+ * and colours are in `graphConfig.ts`.
  *
  * WHAT IT ADDS OVER RENDERING `FlowGraph` DIRECTLY — each fixes a measured defect of the inline use:
  *
@@ -25,9 +26,10 @@
  *     should also render a real button wired through `renderNode`'s own closure: G6 hit-tests a
  *     forwarded DOM click at its pointer coordinates, and a key-activated click has none.
  *   - TRUE SIZE, IN A BOX THAT CHANGES (`fit="natural"`). FlowChart's fit scales the graph to fill
- *     its box; a caller whose cards are designed at a pixel size draws at zoom 1 instead, placed by
+ *     its box; a caller whose cards are designed at a pixel size draws at zoom 1 instead (or at the
+ *     `zoom` under 1 it asks for, when it knows how far its type floor allows), placed by
  *     `placeAtNaturalSize` after each layout. And G6 sizes its canvas from its container once — its
- *     own `autoResize` hears only the WINDOW — so a box resized by the page around it (the Autopilot
+ *     own `autoResize` hears only the WINDOW — so a box resized by the page around it (the Agentiko
  *     rail opening) left the canvas at its old width: clipped when narrower, stranded in a corner when
  *     wider. With `natural`, the box is observed, and a new size resizes the canvas and places the
  *     graph again. A graph at true size can also be wider than its box, so a card focused past the
@@ -55,6 +57,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, type ReactNode, type Ref
 
 import { activeThemeMode, useDocumentThemeMode } from '../../theme/palette'
 
+import { registerBaseline } from './baselineG6'
 import {
   buildGraphOptions,
   DASHED_EDGE,
@@ -64,12 +67,15 @@ import {
   type EdgeAppearance,
   type EdgeDrawBehavior,
   type EdgeStateStyles,
+  type GraphArrangement,
+  type GraphDirection,
   type GraphEdge,
   type GraphFit,
   type GraphNode,
   type GraphPalette,
+  type GraphSpacing,
 } from './graphConfig'
-import { placeAtNaturalSize, revealOffset } from './naturalViewport'
+import { NATURAL_PADDING, placeAtNaturalSize, revealOffset } from './naturalViewport'
 
 // Register the React custom-node type once so React components render as G6 nodes. Idempotent:
 // the registry throws on a second registration, which is the "already registered" case.
@@ -78,6 +84,8 @@ try {
 } catch {
   /* already registered */
 }
+// …and the baseline layout's own layout and edge, for a caller that asks for `arrangement="baseline"`.
+registerBaseline()
 
 /** G6's `node:click` (NodeEvent.CLICK), spelled out so this module does not depend on the enum. */
 const NODE_CLICK = 'node:click'
@@ -196,6 +204,33 @@ export interface DependencyGraphProps<N, E> {
   fit?: GraphFit
   /** Drawing an edge by drag. Absent, no drawing behaviour is added. */
   edgeDraw?: EdgeDraw
+  /** Which way the ranks run — `LR` (default, C19) or `TB`. TB turns the ports and the edge curve too. */
+  direction?: GraphDirection
+  /** dagre's rank and node gaps. Absent, C19's. Must be stable (a module constant), or each render is a re-layout. */
+  spacing?: GraphSpacing
+  /**
+   * Where the nodes go: `layered` (default, dagre — C19) or `baseline`, the main chain on one row with
+   * skip edges arced above it and branches below (`baselineLayout.ts`). Left to right only: with
+   * `direction="TB"` the graph is `layered`. The rank gap is `spacing.ranksep`, the row gap `nodesep`.
+   */
+  arrangement?: GraphArrangement
+  /**
+   * `natural` only: the zoom the graph is placed at, at most 1 (default 1). G6's camera, so pointer
+   * hit-testing stays right; a change re-places the graph and is no re-layout. For a caller that
+   * shrinks to fit its box down to its own type floor (FlowChart's architecture graph).
+   */
+  zoom?: number
+  /**
+   * `natural` only: the least width of the box the canvas fills, px. A caller whose box scrolls
+   * horizontally (FlowChart's architecture variant) gives the drawing's width, so the canvas is as
+   * wide as the drawing and the BOX scrolls to it — instead of the canvas being cut at the box's edge.
+   */
+  minWidth?: number
+  /**
+   * `natural` only: told the drawing's [width, height] on screen, as laid out, after every placement
+   * (the layout's own bounds, not an estimate). Read through a ref: an inline arrow is not a changed input.
+   */
+  onExtent?: (size: [number, number]) => void
 }
 
 interface CanvasProps {
@@ -214,25 +249,33 @@ const GraphCanvas = memo(({ onInit, onReady, options }: CanvasProps) => (
 ))
 GraphCanvas.displayName = 'GraphCanvas'
 
-/** Place a live graph at its true size; a graph torn down mid-placement has nothing left to place. */
-const placeNatural = (graph: G6.Graph): void => {
+/** Place a live graph at its true size (or `zoom`); a graph torn down mid-placement has nothing left to place. */
+const placeNatural = (graph: G6.Graph, zoom: number, onExtent?: (size: [number, number]) => void): void => {
   if (!graph.destroyed) {
-    placeAtNaturalSize(graph).catch(() => undefined)
+    placeAtNaturalSize(graph, NATURAL_PADDING, zoom)
+      .then((size) => { if (!graph.destroyed) { onExtent?.(size) } })
+      .catch(() => undefined)
   }
 }
 
 const DependencyGraph = <N, E = Record<string, unknown>>({
+  arrangement,
+  direction,
   edgeAppearance,
   edgeDraw,
   edgeStates,
   edges,
   fit = 'view',
   graphRef,
+  minWidth,
   nodeSize,
   nodes,
+  onExtent,
   onNodeClick,
   renderNode,
+  spacing,
   themed = true,
+  zoom = 1,
 }: DependencyGraphProps<N, E>) => {
   const mode = useDocumentThemeMode()
   const natural = fit === 'natural'
@@ -372,9 +415,25 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
   // options, because Graphin answers new options with a full re-layout. New data still picks up
   // the mode active then. The flip itself repaints the live graph, below.
   const options = useMemo(
-    () => buildGraphOptions({ edgeAppearance, edgeDraw: drawBehavior, edgeStates, edges, fit, nodeSize, nodes, palette: themed ? graphPalette(activeThemeMode()) : null, renderNode }),
-    [drawBehavior, edgeAppearance, edgeStates, edges, fit, nodeSize, nodes, renderNode, themed],
+    () => buildGraphOptions({ arrangement, direction, edgeAppearance, edgeDraw: drawBehavior, edgeStates, edges, fit, nodeSize, nodes, palette: themed ? graphPalette(activeThemeMode()) : null, renderNode, spacing }),
+    [arrangement, direction, drawBehavior, edgeAppearance, edgeStates, edges, fit, nodeSize, nodes, renderNode, spacing, themed],
   )
+
+  // NATURAL: the zoom every placement uses, read through a ref so `onReady` stays one function (a new
+  // one would be a new FlowGraph prop) and a new zoom re-places the live graph without a re-layout.
+  const zoomRef = useRef(zoom)
+  const extentRef = useRef(onExtent)
+  useEffect(() => {
+    extentRef.current = onExtent
+  }, [onExtent])
+  const reportExtent = useCallback((size: [number, number]) => { extentRef.current?.(size) }, [])
+  const onReady = useCallback((graph: G6.Graph) => { placeNatural(graph, zoomRef.current, reportExtent) }, [reportExtent])
+  useEffect(() => {
+    if (zoomRef.current === zoom) { return }
+    zoomRef.current = zoom
+    const graph = liveGraph.current
+    if (natural && graph) { placeNatural(graph, zoom, reportExtent) }
+  }, [natural, reportExtent, zoom])
 
   // NATURAL: the box, observed. A new size is a canvas resize (no layout) and a new placement; the
   // first report — the size the graph was created at — resizes nothing and places what is drawn.
@@ -392,11 +451,11 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
       }
       seen = size
       graph.resize()
-      placeNatural(graph)
+      placeNatural(graph, zoomRef.current, reportExtent)
     })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [natural])
+  }, [natural, reportExtent])
 
   // NATURAL: a graph at true size can be wider than its box, and its cards are DOM (G6's HTML layer,
   // over the <canvas> the edges are painted on). Focusing a card past the edge — Tab — makes the
@@ -461,8 +520,8 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
   // The box the canvas fills, observed for size (above). `height: inherit` passes the caller's height
   // on to Graphin's own container, which inherits its height the same way.
   return (
-    <div ref={box} style={{ height: 'inherit', position: 'relative' }}>
-      <GraphCanvas onInit={onInit} onReady={placeNatural} options={options} />
+    <div ref={box} style={{ height: 'inherit', position: 'relative', ...(minWidth ? { minWidth } : {}) }}>
+      <GraphCanvas onInit={onInit} onReady={onReady} options={options} />
     </div>
   )
 }

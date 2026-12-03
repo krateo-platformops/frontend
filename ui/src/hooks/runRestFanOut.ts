@@ -17,6 +17,7 @@
  */
 
 import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 
@@ -39,18 +40,18 @@ export const runRestFanOut = async (
 
   const fail = (description: string): void => {
     ctx.message.destroy()
-    ctx.notification.error({ description, message: 'Error while executing the action', placement: 'bottomLeft' })
+    ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
     ctx.setLoading(false)
   }
 
   // The awaited-event redirect is single-resource by design (one uid) — meaningless for a set.
   if (onEventNavigateTo) {
-    fail('A fan-out action (`fanOutPath`) does not support "onEventNavigateTo".')
+    fail(t('app.common.actions.fan-out.no-event-navigate'))
 
     return
   }
   if (!isMutatingVerb(verb)) {
-    fail(`A fan-out action requires a mutating resource ref (got ${verb}).`)
+    fail(t('app.common.actions.fan-out.not-mutating', { verb }))
 
     return
   }
@@ -58,7 +59,7 @@ export const runRestFanOut = async (
     ? (customPayload[fanOutPath] as readonly unknown[])
     : undefined
   if (!elements || elements.length === 0) {
-    fail(`The fan-out field "${fanOutPath}" must be a non-empty array in the submitted values.`)
+    fail(t('app.common.actions.fan-out.empty-field', { field: fanOutPath }))
 
     return
   }
@@ -81,7 +82,7 @@ export const runRestFanOut = async (
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(ops, ctx, runtime.origin)
+  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

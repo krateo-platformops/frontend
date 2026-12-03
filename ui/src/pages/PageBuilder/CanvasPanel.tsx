@@ -25,7 +25,7 @@
  *   3. THERE WAS NO KEYBOARD PATH. Not one of 80 tab stops landed in the canvas. KeyboardSensor
  *      gives lift/move/drop on Space and the arrow keys, with announcements. The TREE's claim to be
  *      the keyboard route is now true as well: it restores focus after an edit and writes every
- *      outcome into the composer's live region, neither of which it did when the claim was written.
+ *      outcome into the builder's live region, neither of which it did when the claim was written.
  *   4. THE DRAG IMAGE WAS THE ELEMENT. The browser's default ghost is a translucent copy of the
  *      whole subtree, which covered the very drop targets it was being aimed at. `DragOverlay`
  *      renders a small chip instead.
@@ -41,6 +41,8 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { Empty, Tag, Tooltip, Typography } from 'antd'
 import { Fragment, useMemo } from 'react'
+
+import { useTranslation } from '../../i18n'
 
 import { containerTag } from './containerTag'
 import { gapDropId, nodeDragId, wellDropId } from './dndIds'
@@ -172,6 +174,7 @@ const Frame = ({ airborne, depth, draggingId, legal, node, onSelect }: {
   node: TreeNode
   onSelect?: (path: string | null) => void
 }) => {
+  const { t } = useTranslation()
   const container = isContainer(node.kind)
   const movable = isMovable(node)
   // Asked of the SAME function that will judge the drop, so the tint cannot promise something the
@@ -257,24 +260,24 @@ const Frame = ({ airborne, depth, draggingId, legal, node, onSelect }: {
           strong
           style={{ cursor: handleCursor(movable, !!node.path) }}
         >
-          {node.kind ?? 'unresolved'}
+          {node.kind ?? t('app.page.canvas.unresolved')}
         </Text>
         <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>{node.name}</Text>
         {/* The RESTAction shows HERE, on the widget that reads it — never as a frame of its own. */}
         {node.bound ? (
-          <Tooltip title={node.dataSource ? `reads its data from the RESTAction ${node.dataSource} (spec.apiRef)` : 'reads its data from a RESTAction (spec.apiRef)'}>
-            <Tag color='cyan'>data</Tag>
+          <Tooltip title={node.dataSource ? t('app.page.canvas.data-from-named', { name: node.dataSource }) : t('app.page.canvas.data-from')}>
+            <Tag color='cyan'>{t('app.page.canvas.data')}</Tag>
           </Tooltip>
         ) : null}
         {external ? (
-          <Tooltip title='referenced but not carried in this draft — an existing cluster widget'>
-            <Tag>external</Tag>
+          <Tooltip title={t('app.page.canvas.external-title')}>
+            <Tag>{t('app.page.canvas.external')}</Tag>
           </Tooltip>
         ) : null}
         {/* Which named slot it fills. Without it a Card's cover is indistinguishable on the canvas
             from a widget sitting in the Card's ordered content, and they behave differently. */}
         {node.slot ? (
-          <Tooltip title={`fills its parent's "${node.slot}" slot, not its ordered content`}>
+          <Tooltip title={t('app.page.canvas.slot', { slot: node.slot })}>
             <Tag color='geekblue'>{node.slot}</Tag>
           </Tooltip>
         ) : null}
@@ -285,7 +288,7 @@ const Frame = ({ airborne, depth, draggingId, legal, node, onSelect }: {
           declaration is a statement of intent and belongs on the frame beside the other tags.
         */}
         {container && containerTag(node) ? (
-          <Tooltip title='its widgetData.allowedResources, as written by an author — edit the file in Files to change it'>
+          <Tooltip title={t('app.page.canvas.allowed')}>
             <Tag>{containerTag(node)}</Tag>
           </Tooltip>
         ) : null}
@@ -293,7 +296,7 @@ const Frame = ({ airborne, depth, draggingId, legal, node, onSelect }: {
 
       {container ? (
         <Well accepts={accepts} live={airborne} node={node}>
-          {node.children.length === 0 ? <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>empty</Text> : null}
+          {node.children.length === 0 ? <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>{t('app.page.canvas.well-empty')}</Text> : null}
           <DropGap at={0} container={node.name} live={airborne} node={node} />
           {node.children.map((child, index) => (
             <Fragment key={`${child.name}-${child.refId ?? index}-${index}`}>
@@ -328,11 +331,12 @@ export const CanvasPanel = ({ airborne = null, draggingId = null, files, onSelec
   draggingId?: string | null
   files: Record<string, string>
   onSelect?: (path: string | null) => void
-  /** The tree the gesture will be applied against — built once by the composer and shared, because
+  /** The tree the gesture will be applied against — built once by the builder and shared, because
    *  `legalTargets` compares nodes by REFERENCE and a second `buildObjectTree` would yield nodes
    *  that are equal but not identical. */
   roots?: readonly TreeNode[]
 }) => {
+  const { t } = useTranslation()
   const built = useMemo(() => buildObjectTree(files), [files])
   const tree = roots ?? built
 
@@ -351,7 +355,7 @@ export const CanvasPanel = ({ airborne = null, draggingId = null, files, onSelec
   }, [airborne, tree])
 
   if (!tree.length) {
-    return <Empty description='Nothing to render yet — the draft carries no page root.' image={Empty.PRESENTED_IMAGE_SIMPLE} />
+    return <Empty description={t('app.page.canvas.nothing')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
   }
 
   return (

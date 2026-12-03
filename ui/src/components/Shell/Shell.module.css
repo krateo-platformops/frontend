@@ -55,7 +55,7 @@
    `.ant-select-selector` box this used to target, so the old selector matched nothing and the
    control stayed ~16px. On the root it lands at exactly 24px (verified live) = the Tag height.
    #86 §0.2: also allow it to shrink (flex-shrink) — the Select.tsx flex-basis (0 1 170px) does the
-   rest; the "All projects" placeholder ellipsises. */
+   rest; the "All projects" value ellipsises. */
 .headerLeft :global(.ant-select-sm) {
   flex-shrink: 1;
 
@@ -90,14 +90,37 @@
 
   /* #80 §0.11: allow the utility cluster to yield horizontal space so the search trigger inside it
      (flex:0 1 280px, min-width:0) absorbs the shrink and stops overlapping `.headerLeft`. The
-     fixed-size icon buttons + the Autopilot/user controls hold their min-content size, so only the
+     fixed-size icon buttons + the Agentiko/user controls hold their min-content size, so only the
      search actually shrinks. */
   flex-shrink: 1;
   gap: var(--spacing-md);
   min-width: 0;
 }
 
-/* Thin separator that sets the Autopilot toggle apart from the page utilities. */
+/* R1, below `sm` (set from antd's breakpoint in HeaderChrome, not a media query): three controls
+   share the row with the menu button and the scope picker, so they sit closer together. */
+.headerRightCompact {
+  gap: var(--spacing-sm);
+}
+
+/* R1, below `md`: the header-context (tenant tag + project picker) at the top of the navigation
+   drawer, above the nav, padded like the sider body below it. */
+.siderScope {
+  flex-shrink: 0;
+  padding: var(--spacing-md) var(--spacing-md) 0;
+}
+
+/* The drawer is one sider wide, too narrow for the tag and the picker side by side: the picker
+   takes its own full-width line under the tag. */
+.siderScope :global(.ant-flex) {
+  flex-wrap: wrap;
+}
+
+.siderScope :global(.ant-select) {
+  flex: 1 1 100%;
+}
+
+/* Thin separator that sets the Agentiko toggle apart from the page utilities. */
 .headerDivider {
   align-self: center;
   background: var(--line-color);
@@ -149,9 +172,23 @@
   white-space: nowrap;
 }
 
-/* Collapsed sider (antd sets .ant-layout-sider-collapsed): the narrow rail has no room for the
-   mono eyebrow or the build line, so hide the text-only chrome and let the nav icons stand alone.
-   The user avatar stays (it centres itself). */
+/* Collapsed sider: the narrow rail has no room for the mono eyebrow or the build line, so hide the
+   text-only chrome and let the nav icons stand alone. The user avatar stays (it centres itself).
+
+   THIS WORKS. A previous version of this comment claimed it was broken on antd 6 and that the build
+   line and footer name stayed visible in the collapsed rail. That was wrong (frontend#590).
+
+   antd 6 emits `.ant-layout-sider-collapsed`. `antd/es/layout/Sider.js:164` composes it:
+
+       [`${prefixCls}-collapsed`]: !!collapsed
+
+   Confirmed by rendering a collapsed `Layout.Sider`: the class is present.
+
+   The earlier claim came from grepping `antd/dist/antd.css` for the literal name. That file lists
+   what antd STYLES, not what it RENDERS, and antd builds class names from a prefix variable — so a
+   composed name is absent from the stylesheet while being emitted on every render. Nothing here
+   needs fixing; the note stays only so the next person does not re-derive the wrong conclusion from
+   the same grep. */
 :global(.ant-layout-sider-collapsed) .siderBuild,
 :global(.ant-layout-sider-collapsed) .siderFooterName {
   display: none;

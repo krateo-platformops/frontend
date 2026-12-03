@@ -4,7 +4,7 @@
  * BuilderHost to mount. The host owns the page, its header and the files pane; this owns the controller.
  *
  * WHAT A CONTROLLER IS HERE. A chart (controllerChart.ts): the OpenAPI document in a ConfigMap, and one
- * RestDefinition per Kind. Everything the composer shows is READ from those files on every broadcast
+ * RestDefinition per Kind. Everything the builder shows is READ from those files on every broadcast
  * — the palette from the document, the canvas and the inspector from the RestDefinitions — so a hand
  * edit in Chart files, an Undo, or a resumed draft is drawn exactly as held. Nothing is kept here that
  * the files do not say, except which Kind is selected and why the last gesture did not land.
@@ -22,11 +22,12 @@ import { Alert } from 'antd'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { HostDraft, Workbench } from '../../builders/host/hostTypes'
-import { draftDisplayName } from '../../components/Autopilot/blueprintDraft'
-import type { AutopilotPreviewPayload } from '../../components/Autopilot/previewBus'
-import { emitDraftClose, onDraftClose } from '../../components/Autopilot/previewDraftClose'
-import { emitFilesBatch } from '../../components/Autopilot/previewFilesBatch'
-import { lockedFor, usePublishedLocks } from '../../components/Autopilot/publishedLocks'
+import { draftDisplayName } from '../../components/Agentiko/blueprintDraft'
+import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBus'
+import { emitDraftClose, onDraftClose } from '../../components/Agentiko/previewDraftClose'
+import { emitFilesBatch } from '../../components/Agentiko/previewFilesBatch'
+import { lockedFor, usePublishedLocks } from '../../components/Agentiko/publishedLocks'
+import { t } from '../../i18n'
 import { useChartRequests } from '../BlueprintBuilder/useChartRequests'
 
 import {
@@ -44,6 +45,7 @@ import {
 } from './controllerChart'
 import ControllerEmptyState from './ControllerEmptyState'
 import { CONTROLLER_FILES_CAPTION, controllerOutcomeCopy, controllerPreviewPayload } from './controllerPreviewPayload'
+import { renderDiagnostic } from './diagnostic'
 import type { FieldList } from './KindInspector'
 import { classifyOperation, type RestAction } from './operationMapping'
 import { operationsInGroup } from './paletteModel'
@@ -84,7 +86,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
   /** One batch for a plan; the refusal said where the gesture was made. Returns whether it landed. */
   const write = useCallback((plan: ControllerPlan, where: ControllerRefusal['where'], key: string): boolean => {
     if (!plan.ok) {
-      setRefusal({ key, reason: plan.reason, where })
+      setRefusal({ key, reason: renderDiagnostic(plan.reason), where })
       return false
     }
     const outcome = emitFilesBatch({
@@ -95,7 +97,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
       ...(plan.expect ? { expect: plan.expect } : {}),
     })
     if (!outcome?.ok) {
-      setRefusal({ key, reason: `Nothing was changed — ${outcome ? outcome.error : 'no provider answered, so the draft did not change'}`, where })
+      setRefusal({ key, reason: t('app.blueprint.workbench.not-changed', { reason: outcome ? outcome.error : t('app.blueprint.drift.no-provider') }), where })
       return false
     }
     setRefusal(null)
@@ -121,12 +123,12 @@ export const useControllerWorkbench = (host: HostDraft) => {
     const target = model.kinds.find((entry) => entry.path === path)
     const operation = model.spec?.oas.operations.find((entry) => entry.key === operationKey)
     if (!target || !operation || !model.spec) {
-      setRefusal({ key: path, reason: 'That operation is not in the held document any more.', where: 'canvas' })
+      setRefusal({ key: path, reason: t('app.controller.workbench.operation-gone'), where: 'canvas' })
       return
     }
     const classified = classifyOperation(operation, pathShapeOf(operationsInGroup(model.spec.oas.operations, operation.group)))
     if (!classified.action) {
-      setRefusal({ key: path, reason: `${operation.key} is not a verb of ${target.kind}: ${classified.reason}.`, where: 'canvas' })
+      setRefusal({ key: path, reason: t('app.controller.workbench.not-a-verb', { key: operation.key, kind: target.kind, reason: renderDiagnostic(classified.reason) }), where: 'canvas' })
       return
     }
     if (write(planSetVerb(files, path, classified.action, { method: operation.method, path: operation.path }, locked), 'canvas', path)) {
@@ -140,7 +142,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
   const name = model.name ?? draftDisplayName(files)
   // The held files with the last render (its CRDs, forms, problems) — said to be old once they differ.
   const { lastRender } = requests
-  const shown = useMemo((): AutopilotPreviewPayload | null => (mode === 'own' && Object.keys(files).length
+  const shown = useMemo((): AgentikoPreviewPayload | null => (mode === 'own' && Object.keys(files).length
     ? controllerPreviewPayload(files, model, name, lastRender)
     : null), [files, lastRender, mode, model, name])
 

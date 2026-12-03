@@ -277,11 +277,36 @@ def check_page_discovery_guard():
     return out
 
 
+def check_ask_label_sees_both_spellings():
+    """A4 must still EXAMINE a button carrying the pre-rename label, not skip it.
+
+    `_is_autopilot_entry` identifies a button by its label among other shapes, so the agent's
+    rename from Autopilot to Agentiko had one dangerous outcome available to it: narrow ASK_LABEL
+    to the new spelling, and every button still saying "Ask Autopilot →" stops being an entry
+    point as far as this rule can tell. The rule does not fail then — it goes quiet, and CI stays
+    green over exactly the buttons it exists to govern.
+
+    The whole-fixture pass above cannot catch that: it only asks whether the rule fired SOMEWHERE,
+    and `bad-ask-link` would keep it firing. So this asks for the old label's own violation line.
+    A violation names the FILE, not the CR, so the label it quotes is what identifies the finding
+    — `bad-ask-old-label` in fixtures/violations.yaml is the only CR that can produce it.
+    """
+    code, out, err = run('violations.yaml', 'autopilot-button')
+    if 'Traceback' in err:
+        return ['autopilot-button: CRASHED while checking the old label']
+    if code < 1 or 'labelled "Ask Autopilot →"' not in out:
+        return ['autopilot-button: a button labelled "Ask Autopilot →" was NOT reported — '
+                'ASK_LABEL no longer matches the pre-rename spelling, so those buttons are '
+                'silently unexamined rather than wrong']
+    return []
+
+
 def main():
     global RULES
     RULES = _rules()
     failures = []
     failures += check_page_discovery_guard()
+    failures += check_ask_label_sees_both_spellings()
     for rule in RULES:
         if rule in CORPUS_RULES:
             continue
@@ -303,22 +328,22 @@ def main():
         elif code != 0:
             failures.append(f'{rule}: false positive on correct authoring\n{out}')
 
-    # T8's key list is embedded for chart-repo runs; from THIS repo the real tokens.ts is present,
-    # so assert they agree. A key added or renamed upstream without updating the lint would otherwise
-    # make `colour-vocabulary` reject valid CRs — a false positive is how a rule gets switched off.
+    # T8's vocabulary is embedded for chart-repo runs; where the frontend's color.schema.json is
+    # reachable, assert they agree. A name added or retired upstream without updating the lint would
+    # otherwise make `colour-vocabulary` reject valid CRs — a false positive gets a rule switched off.
     try:
         import importlib.util
         spec = importlib.util.spec_from_file_location('lintmod', LINT)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        real = mod.discover_palette()
-        if real and real != mod.PALETTE_KEYS:
-            missing = sorted(real - mod.PALETTE_KEYS)
-            extra = sorted(mod.PALETTE_KEYS - real)
-            failures.append(f'palette drift: tokens.ts has {missing} not in PALETTE_KEYS; '
-                            f'PALETTE_KEYS has {extra} not in tokens.ts')
+        real = mod.discover_vocabulary()
+        if real and real != mod.COLOUR_VOCABULARY:
+            missing = sorted(real - mod.COLOUR_VOCABULARY)
+            extra = sorted(mod.COLOUR_VOCABULARY - real)
+            failures.append(f'colour vocabulary drift: color.schema.json has {missing} not in '
+                            f'COLOUR_VOCABULARY; COLOUR_VOCABULARY has {extra} not in the schema')
     except Exception as exc:
-        failures.append(f'palette drift check could not run: {exc}')
+        failures.append(f'colour vocabulary drift check could not run: {exc}')
 
     failures.extend(f'status/body drift: {d}' for d in status_body_drift())
     failures.extend(f'design README count drift: {d}' for d in enforced_count_drift())

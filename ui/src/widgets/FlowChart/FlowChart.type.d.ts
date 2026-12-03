@@ -28,6 +28,10 @@ export interface FlowChart {
          */
         detail?: string
         /**
+         * the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it.
+         */
+        detailKey?: string
+        /**
          * architecture variant: the one marker a node carries, and only when something needs attention
          */
         exception?: {
@@ -53,13 +57,37 @@ export interface FlowChart {
            */
           name?: string
           /**
-           * CSS color value for the icon background
+           * the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
            */
-          color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+          color?:
+            | 'success'
+            | 'warning'
+            | 'error'
+            | 'info'
+            | 'primary'
+            | 'gray'
+            | 'faint'
+            | 'green'
+            | 'orange'
+            | 'red'
+            | 'blue'
+            | 'violet'
+            | 'cyan'
+            | 'magenta'
+            | 'olive'
+            | 'slate'
+            | 'gold'
+            | 'amber'
+            | 'teal'
+            | 'darkBlue'
           /**
            * optional tooltip message displayed on hover
            */
           message?: string
+          /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
         }
         /**
          * custom status icon displayed alongside resource info
@@ -70,13 +98,37 @@ export interface FlowChart {
            */
           name?: string
           /**
-           * CSS color value for the status icon background
+           * the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
            */
-          color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+          color?:
+            | 'success'
+            | 'warning'
+            | 'error'
+            | 'info'
+            | 'primary'
+            | 'gray'
+            | 'faint'
+            | 'green'
+            | 'orange'
+            | 'red'
+            | 'blue'
+            | 'violet'
+            | 'cyan'
+            | 'magenta'
+            | 'olive'
+            | 'slate'
+            | 'gold'
+            | 'amber'
+            | 'teal'
+            | 'darkBlue'
           /**
            * optional tooltip message describing the status
            */
           message?: string
+          /**
+           * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+           */
+          messageKey?: string
         }
         /**
          * kubernetes resource type (e.g. Deployment, Service)
@@ -111,13 +163,37 @@ export interface FlowChart {
              */
             name?: string
             /**
-             * CSS color value for the icon background
+             * the icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
              */
-            color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+            color?:
+              | 'success'
+              | 'warning'
+              | 'error'
+              | 'info'
+              | 'primary'
+              | 'gray'
+              | 'faint'
+              | 'green'
+              | 'orange'
+              | 'red'
+              | 'blue'
+              | 'violet'
+              | 'cyan'
+              | 'magenta'
+              | 'olive'
+              | 'slate'
+              | 'gold'
+              | 'amber'
+              | 'teal'
+              | 'darkBlue'
             /**
              * optional tooltip message
              */
             message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
           }
           /**
            * custom status icon for the parent resource
@@ -128,13 +204,37 @@ export interface FlowChart {
              */
             name?: string
             /**
-             * CSS color value for the status icon background
+             * the status icon's background: a palette colour NAME (src/schemas/color.schema.json), resolved for the light or dark mode
              */
-            color?: 'blue' | 'darkBlue' | 'orange' | 'gray' | 'red' | 'green' | 'violet'
+            color?:
+              | 'success'
+              | 'warning'
+              | 'error'
+              | 'info'
+              | 'primary'
+              | 'gray'
+              | 'faint'
+              | 'green'
+              | 'orange'
+              | 'red'
+              | 'blue'
+              | 'violet'
+              | 'cyan'
+              | 'magenta'
+              | 'olive'
+              | 'slate'
+              | 'gold'
+              | 'amber'
+              | 'teal'
+              | 'darkBlue'
             /**
              * optional tooltip message
              */
             message?: string
+            /**
+             * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
+             */
+            messageKey?: string
           }
           /**
            * resource type of the parent
@@ -185,6 +285,14 @@ export interface FlowChart {
          */
         version?: string
       }[]
+      /**
+       * architecture variant: which way the graph runs. LR, when absent: one column per rank, left to right. TB: one row per rank, top to bottom, for a box narrower than the chain is long; the drawing is then as wide as its broadest row. The resource variant ignores it.
+       */
+      direction?: 'LR' | 'TB'
+      /**
+       * architecture variant: the card size. regular, when absent: 240x84, with the kind, the name and the detail line. compact: 180x56, with the name on up to two lines and then cut with an ellipsis (the full name and the kind in its tooltip), the detail line, and an exception drawn as the dot alone; closer gaps between cards. The resource variant ignores it.
+       */
+      density?: 'regular' | 'compact'
       /**
        * resource: one node per live object, the original card. architecture: one node per resource a chart declares, drawn in the state the composition is in
        */

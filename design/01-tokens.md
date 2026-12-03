@@ -6,6 +6,16 @@ The values here are correct and the light/dark parity is structurally guaranteed
 
 **Status:** holds — and now at zero across `ui/src`, not just `ui/src/widgets`.
 
+> **2026-11-10 — the CRs, too: enforced by the composition lint's `hex-colour` rule.** `ui/src` was at
+> zero, but the portal chart computed 46 hex literals into table cells, in `widgetDataTemplate`
+> expressions and RESTAction jq (`sevColor`, `resultColor`) where no rule looked: antd v4's
+> `#8c8c8c` / `#cf1322` / `#d48806`, and one "Ask Agentiko" cell in the retired Krateo blue
+> `#11B2E2`. A hex is one value in both modes; `#595959` was under AA on the dark panel. The Table
+> also painted a text cell's `color` as raw CSS, so even a palette NAME there rendered as the CSS
+> keyword (`gray` = `#808080`, `primary` = nothing). It now resolves a palette name through
+> `getColorCode` per mode and passes anything else through, so a chart can move to names before
+> and after the release alike. Chart kinds stay exempt: a G2 mark `style` has no palette name yet.
+
 The four that remained outside the widget tree were both worth fixing on their own merits, which
 is the argument for the rule rather than an application of it:
 
@@ -196,7 +206,7 @@ Two exemptions were added along the way, both because the rule was asking the wr
 
 **Status:** gap → **resolved by removing the mechanism**
 
-> **Decided (Diego): retire the second family.** The drift this rule is about is Barlow Condensed's
+> **Decided: retire the second family.** The drift this rule is about is Barlow Condensed's
 > ascent/descent against Inter's baseline. Rather than correct for it with `ascent-override` /
 > `descent-override`, the display role now uses Inter — the same family as body — so there is no
 > second set of metrics to drift against. Display is carried by size, weight and tracking instead.
@@ -214,6 +224,26 @@ Two exemptions were added along the way, both because the rule was asking the wr
 >
 > Also removed: `Barlow+Condensed` from the Google Fonts `@import`, which is one fewer font file on
 > every page load.
+
+> **2026-11-06 — the face is Syne (T11).** `family` and `display` are both Syne, Agentiko's text
+> face, with Inter as the first fallback; still ONE family for text and display, so the mechanism
+> this rule removed does not come back. Mono stays JetBrains Mono for data: Syne's "1" and "0" read
+> as "ı" and "o", which ids, versions and counts cannot afford. TEXAR, Agentiko's headline face, is
+> deliberately not used.
+
+> **2026-11-11 — two families again: Inter for body, Syne for display.** The product owner approved
+> the login and sidebar redesign, which puts body text, labels, inputs, tables and the menu back in
+> Inter: at 12–14px Syne's wide letters took 10–15% more width, and narrow sidebar labels and
+> table columns paid for it. Syne keeps the display role only, which means page titles (PageHeader,
+> ScreenHeader, a heading Paragraph), the sign-in heading and the agent rail's titles. Stat values
+> are data and moved to Inter, because Syne's figures read "42" as "4²".
+>
+> This brings back the second set of metrics this rule removed, so it has a condition: display
+> text never shares a baseline with body text. A title has its own line, and the PageHeader's
+> title row centres its tags rather than baseline-aligning them. The visual harness now loads Syne
+> from @fontsource; before, it photographed every title in Inter. `layout.spec.ts` (P26: actions
+> centred on title and subtitle) passes with Syne loaded, `typeface.spec.ts` reads the face each
+> kind of text resolves to, and `typography.test.ts` pins the tokens and the title rules.
 
 The `typography` export has `family`, `display`, `mono`, `size`, `weight` — and **no `lineHeight` keys at all**. 32 hardcoded `line-height` declarations exist across 10 distinct values.
 
@@ -235,7 +265,27 @@ No breakpoint token exists. Four components each invent their own — 1024/640, 
 
 ### T7 — Every semantic colour pair used for real text is pinned by a contrast test.
 
-**Status:** active failure → **fixed**
+**Status:** active failure → fixed → **re-opened by the November audit**, the primary wash fixed
+
+> **2026-11-11 — the wash is gone.** A product-owner review found the wash itself failing as a
+> control: 1.21:1 (dark) and 1.29:1 (light) against the panel, so the primary action read as
+> disabled. The primary button is antd's own solid fill now: `#9E00FF` under white in light, and
+> `#A86BDC` (antd's dark paint of the `#C27AFF` seed) under the `#120E1A` ink in dark. Two derived
+> state steps failed their label and take the brand's step instead: light hover `#8700DB` (antd's
+> `#B429FF` is 4.47:1 with white) and dark pressed `#B35CFF` (antd's `#8556AD` is 3.56:1 with the
+> ink). The test pins label-on-fill and fill-vs-surface for every state, in the portal and inside
+> an agent surface, and `visual/primaryButton.spec.ts` reads the painted pairs in Chromium. The
+> note below describes the wash as it was.
+
+> **2026-11-10 — pin the pair that is DRAWN.** The [WCAG audit](audits/x4-wcag21aa-2026-11.md)
+> (C2) found the primary button's label at 3.6–4.2:1 in light mode: this rule pinned the primary on
+> white, and the portal never draws that pair — a primary button is the primary's label over a
+> 14 / 22 / 28% wash of itself. The label is now the primary mixed 72% toward black in light
+> (`#7200B8`, the brand's accentActive, 5.9–6.8:1) and 85% toward white in dark (`#CB8EFF`,
+> 4.8–7.3:1; the bare tint was 4.3:1 on the pressed wash, which the audit did not measure). The test
+> composites the wash from the percentages in `index.css` and checks every step on both grounds.
+> Still open from the same audit: antd's derived text tokens (C1) and the tag, chip and code
+> colours (C4) — [backlog](audits/x4-remediation-backlog-2026-11.md) items 2 and 13.
 
 > **Resolved since this rule was written.** `faint` is now per-mode (#6E6E6E light / #8A8A8A dark), ≥4.68:1 on every surface in both modes, and the suite is table-driven over all 24 text×surface pairs. Landed in PR #195; verified failing on the old value before restoring.
 
@@ -255,6 +305,22 @@ It passes at large sizes, so the fix is either darkening the token or restrictin
 ### T8 — No two palette keys share a value without a documented reason.
 
 **Status:** ungoverned → **both halves closed** — the silent fallback is lint-enforced, and `info` is no longer the interaction blue
+
+> **2026-11-30 — one CR colour vocabulary (frontend#805).** A CR names a colour from
+> `ui/src/schemas/color.schema.json`, which every colour enum copies verbatim (`validate-schemas`):
+> the roles `success warning error info primary`, the neutrals `gray faint`, and the categories
+> `green orange red blue violet cyan magenta olive slate`. A role and a hue may share a value
+> (`green`/`success`, `orange`/`warning`, `red`/`error`, `slate`/`info`): one names a meaning, the
+> other a category, and that is this rule's documented reason. `gold`, `amber`, `teal` and
+> `darkBlue` are retired, accepted until the portal moves off them; `darkBlue` now resolves as
+> `blue` in each mode, so the trap described below is closed. An unknown name draws `gray` with a
+> console warning, no longer the near-black ink. Every vocabulary name is pinned at 4.5:1 as text
+> on the panel, the page ground and a Tag pill's tint (now 7%), in both modes: light `cyan`
+> `#0C7C72` and `olive` `#697400`, dark `violet` `#A167E0` moved to pass. The
+> `--krateo-color-status-info*` tokens, still the brand blue, now follow this rule's slate. Chart
+> series 01 is `blue` (the Agentiko blue), so a `colorMap` naming it agrees with an auto-assigned
+> first series; series 04 takes the retired Krateo blue, which keeps the first five series as far
+> apart as before.
 
 > **The consequential half is fixed.** `info` was `#05629A` light / `#2FBFE6` dark — **identical to
 > `primary` in both modes** — so an informational Alert was pixel-identical to a primary Button and
@@ -291,14 +357,18 @@ Two consequences worth deciding on rather than inheriting:
 > charts use `gray`×5, `cyan`×5, `red`×4, `orange`×3, `green`×2 — deleting four of them would have
 > turned 14 live CRs near-black.
 >
-> **Near-black, and silently:** `getColorCode` returns `palette.dark` on a miss, with no error. A
-> typo (`color: blu`), a renamed key, or a deleted one all render as almost-black text that reads
-> like a styling choice. That is the more serious half of T8 and it is now **enforced** by the
-> `colour-vocabulary` lint rule, which accepts both live authoring forms (`color: red` and the
-> legacy `var(--red-color)` alias) and ignores `{…}` itemTemplate placeholders. 0 violations across
-> both charts, so it lands as a ratchet rather than a debt baseline. The embedded key list is
-> asserted against the real `tokens.ts` by `test_lint`, so an upstream rename cannot make the rule
-> start rejecting valid CRs.
+> **Near-black, and silently** — until 2026-11-30: `getColorCode` returned `palette.dark` on a miss,
+> with no error, so a typo (`color: blu`), a renamed key or a deleted one rendered as almost-black
+> text that read like a styling choice. Since frontend#805 a miss is drawn `gray` with a console
+> warning once per name. Either way the rule is **enforced** by the `colour-vocabulary` lint rule,
+> which checks a CR's colours against the vocabulary of `ui/src/schemas/color.schema.json` — in
+> static `widgetData` (`color`, `colorMap`, any `…Color` slot), in `widgetDataTemplate` expressions
+> and in RESTAction jq. It flags the retired names (`gold`/`amber` → `orange`, `teal` → `cyan`,
+> `darkBlue` → `blue`) and the `var(--red-color)` alias, which is CSS and not a name (it reached a
+> cell's inline style unresolved, and an enum field refuses it); a `style`/`valueStyle` object stays
+> CSS and is skipped, as are `{…}` itemTemplate placeholders. 0 violations across the portal charts
+> after portal#616. The embedded list is asserted against the real schema by `test_lint`, so an
+> upstream change cannot make the rule start rejecting valid CRs.
 
 **The collision that remains, and it needs a brand decision rather than work:**
 
@@ -325,6 +395,74 @@ Not absent — *inconsistent*. The voice UI guards both its animations correctly
 The main header and the docked rail previously shared a hardcoded `64px` that matched only by coincidence.
 
 *Evidence: #86 §0.10 — verified `tokens.ts` `export const layout`*
+
+### T11 — The portal wears Agentiko; the agent is set apart by the gradient, and gated by the licence.
+
+**Status:** holds — pinned by `tokens.contrast.test.ts` ("Agentiko — WCAG AA for the primary and the agent's surfaces")
+
+> **2026-11-06 — the whole portal, not just the agent.** Krateo PlatformOps has no brand manual of
+> its own; Agentiko has one (*Brand Guidelines — AGENTIKO*, SocialFOX 09/2026). One style is
+> maintained instead of two: every install — open source or licensed — wears Agentiko. Until this
+> date T11 scoped Agentiko's image to the agent's own surfaces, with the platform in Krateo blue;
+> that scoping is retired. The agent is named **Agentiko** in the UI and in the code, and its
+> Button role is `intent: agentiko`.
+
+**The style.** `tokens.ts` `color` / `colorDark` and the `--krateo-*` semantic set:
+
+| | light | dark |
+|---|---|---|
+| primary (text, outlines, the primary button's seed) | `#9E00FF` brand violet — 5.4:1 on white | `#C27AFF` tint — the brand violet is 3.6:1 on the dark panel |
+| canvas / surface | `#F7F6FB` / `#FFFFFF` (neutrals with a violet bias) | `#07050C` / `#120E1A` |
+| sidebar | black `#141414`, selected item `#9E00FF` under white | black `#000000`, same selected item |
+| login panel | the brand gradient `#9E00FF` → `#2213CF` under white | same |
+| `blue` (tags, cells, stats) | `#2213CF` brand blue — 11.5:1 on white | `#9C8FFF` tint — the brand blue is 1.9:1 on the dark panel |
+| face | Syne for display (page titles, the sign-in heading); Inter for body; JetBrains Mono for data (T5) | same |
+
+> **2026-11-10 — `blue` is the Agentiko blue.** It was still the Krateo blue `#11B2E2` in both
+> modes, 2.4:1 on white, so every `color: blue` tag, cell and stat failed AA in light. It now ends
+> the brand gradient in each mode (`agentikoBrand.*.gradientEnd`). In light it shares its value with
+> `menubgend` on purpose (T8): both are the brand blue. The chart palette is Tier-2 and keeps its
+> own blue; the line chart's area fill now reads `chart-cat-01` instead of `blue`, which only
+> matched while both were the Krateo blue.
+
+The Krateo PlatformOps logo stays, drawn in the brand lilac `#DCD8F1` on the black sidebar (the
+portal chart's `image.brand-logo`). Status colours and Signal Yellow keep their meanings (Tier-2).
+
+**The agent stands apart by the "sfumatura".** With violet everywhere, the agent's own surfaces —
+the header toggle, every `intent: agentiko` Button (A4), the licence panel's call to action — are
+the only FILLED controls in the brand gradient (`--krateo-color-agentiko-fill-start/-end`,
+violet → blue, left → right) under a WHITE label in both modes: the manual puts white on violet,
+blue and the gradient, never dark ink (5.4:1 at the violet end, 11.5:1 at the blue end). The rail
+marks itself with a 2px gradient band and the gradient monogram. `agentikoBrand` holds these
+values; it is not tenant-overridable (a product mark, not a skin).
+
+**The licence gates the agent, not the style.** Licensed = an agent endpoint is configured and the
+installer's `AGENTIKO_AVAILABLE` (read through `agentikoConfig`) is not `"false"` (`components/Agentiko/licence.ts`). Unlicensed,
+the agent stays visible but locked: the toggle is neutral with a lock and opens the rail on the
+"Activate licence" panel (→ https://agentiko.eu/); `intent: agentiko` Buttons are outlined with a
+lock and their `?ask=` link opens that same panel. Licensed but unreachable keeps the grey,
+non-clickable toggle with its tooltip.
+
+The mark is the brand's own vector monogram (`AgentikoMark`, `currentColor` or the gradient); the
+guidelines rule out recolouring outside the palette, rotating, stroking it or adding effects.
+
+*Evidence: verified `tokens.ts` `color` / `colorDark` / `agentikoBrand` · `licence.ts` · `AgentikoToggle.tsx` · `AgentikoLockedRail.tsx` · `Button.module.css`*
+
+**Marks and scoping.** The gradient a MARK draws (the rail band, the monogram, gradient text)
+is mode-aware: the brand pair `#9E00FF` → `#2213CF` on light ground, the tint pair `#C27AFF` →
+`#9C8FFF` on dark, where the brand violet is 3.6:1 and the brand blue 1.9:1 (`gradientStart/End`).
+A FILL is always the brand pair under white (`fillStart/End`, `onFill`), in both modes. An agent
+surface re-points `--primary-color` on its own root (`.apRail`, `.apToggle`) and nests
+`AgentikoBrandScope` (an antd `ConfigProvider` over `agentikoAntdTheme`) for what antd draws; it
+never writes `color.primary`, and the Theme widget does not touch it — a product mark, not a skin.
+Signal Yellow keeps its one meaning (Agentiko is EXECUTING) beside it.
+
+> **2026-11-10 — leftover of the 11-03 scoping removed.** A table from the "Agentiko only on the
+> agent" version survived below this rule after 11-06 and contradicted it: it gave the dark filled
+> label as dark ink `#141414` and kept Syne to the rail's title. Both are retired — white on every
+> fill, Syne for every role but data. (Since 2026-11-11 Syne is the display face only; see T5.)
+
+*Evidence: verified `tokens.ts` `agentikoBrand` · `AgentikoBrandScope.tsx` · `icons.tsx` `AgentikoMark`*
 
 ---
 

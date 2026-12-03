@@ -34,29 +34,7 @@ export interface Tabs {
       /**
        * the list of resources that are allowed to be children of this widget or referenced by it
        */
-      allowedResources: (
-        | 'alerts'
-        | 'barcharts'
-        | 'buttongroups'
-        | 'buttons'
-        | 'cards'
-        | 'cols'
-        | 'dividers'
-        | 'filters'
-        | 'flowcharts'
-        | 'forms'
-        | 'linecharts'
-        | 'listies'
-        | 'markdowns'
-        | 'paragraphs'
-        | 'piecharts'
-        | 'rangepickers'
-        | 'rows'
-        | 'steps'
-        | 'tables'
-        | 'tabs'
-        | 'yamlviewers'
-      )[]
+      allowedResources: string[]
       /**
        * the items of the tab list
        */
@@ -66,6 +44,10 @@ export interface Tabs {
          */
         label?: string
         /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
          * the identifier of the k8s custom resource represented by the tab content
          */
         resourceRefId: string
@@ -73,6 +55,10 @@ export interface Tabs {
          * optional title to be displayed inside the tab
          */
         title?: string
+        /**
+         * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+         */
+        titleKey?: string
       }[]
     }
     /**

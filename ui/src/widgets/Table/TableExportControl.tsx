@@ -17,6 +17,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Dropdown, notification } from 'antd'
 import { useState } from 'react'
 
+import { useTranslation } from '../../i18n'
+import { useWidgetTransport } from '../../transport/widgetTransport'
+
 import type { Table as WidgetType } from './Table.type'
 import { buildExportRequest, type ExportFormat, exportFilename } from './tableExport'
 import { runExport } from './tableExportRun'
@@ -38,24 +41,27 @@ interface TableExportControlProps {
 }
 
 const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: TableExportControlProps) => {
+  const { t } = useTranslation()
   const [running, setRunning] = useState<ExportFormat | null>(null)
+  // The export is a read, so it goes through the transport in scope like the table's own read.
+  const transport = useWidgetTransport()
 
   const start = async (format: ExportFormat) => {
     const request = buildExportRequest(columns, format)
     if (!request) {
       // The trigger is not rendered in this case, so reaching here means the columns changed
       // under an open menu. Say something rather than appear to do nothing.
-      notification.warning({ message: 'This table has no columns to export', placement: 'bottomLeft' })
+      notification.warning({ message: t('app.widgets.table.export-no-columns'), placement: 'bottomLeft' })
       return
     }
     setRunning(format)
     try {
       const { extras, url } = exportRequestFor(request.params)
-      const outcome = await runExport(url, extras, format, exportFilename(format), { onSessionExpired })
+      const outcome = await runExport(url, extras, format, exportFilename(format), { fetch: transport.fetch, onSessionExpired })
       if (outcome.ok && outcome.truncated) {
         notification.warning({
-          description: 'The file holds the first 50,000 rows. Narrow the table with a filter to export the rest.',
-          message: `${format.toUpperCase()} export is incomplete`,
+          description: t('app.widgets.table.export-truncated'),
+          message: t('app.widgets.table.export-incomplete', { format: format.toUpperCase() }),
           placement: 'bottomLeft',
         })
       } else if (!outcome.ok && !('sessionExpired' in outcome)) {
@@ -63,7 +69,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
         // compete with it for the same corner.
         notification.error({
           description: outcome.message,
-          message: `${format.toUpperCase()} export failed`,
+          message: t('app.widgets.table.export-failed', { format: format.toUpperCase() }),
           placement: 'bottomLeft',
         })
       }
@@ -85,7 +91,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
       trigger={['click']}
     >
       <Button
-        aria-label='Export'
+        aria-label={t('app.widgets.table.export')}
         icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />}
         loading={running !== null}
         size='small'

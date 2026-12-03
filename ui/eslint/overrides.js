@@ -19,10 +19,43 @@ export const overrides = [
     },
   },
 
+  // Public routes: the widget tree and the public page take their credential from the widget
+  // transport in context (src/transport/widgetTransport.ts) and never read the stored token
+  // themselves. Outside the signed-in shell that transport is anonymous, so a direct import here
+  // would put a stored token on a public page's requests — and snowplow answers a stale or invalid
+  // token with 401, never falling back to the public identity. The signed-in SSE client and the
+  // signed-in transport are fenced for the same reason: both carry the token. src/transport/tokenReach.test.ts
+  // checks the same property across all of src/, including files this glob does not cover.
+  // Placed BEFORE the drawer allow-list below, which switches the whole rule off for its files.
+  {
+    files: ['src/widgets/**/*.{ts,tsx}', 'src/public/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    name: 'Widgets and public pages read through the transport (public routes)',
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          importNames: ['Drawer'],
+          message: 'Use components/DrawerHeader + drawerCloseProps with an existing drawer surface; do not hand-roll a new antd Drawer (issue #86 §0.10).',
+          name: 'antd',
+        }],
+        patterns: [{
+          group: ['**/getAccessToken*', '**/sessionResume*', '**/signedInSseClient*', '**/signedInTransport*'],
+          message: 'Widgets and public pages never touch the stored session: read through useWidgetTransport() (src/transport/widgetTransport.ts), and reach a signed-in-only capability through its `session`, which the anonymous transport of a public page does not have.',
+        }],
+      }],
+    },
+  },
+
   // #86 §0.10: the shared drawer surfaces legitimately import antd `Drawer`; allow-list them so the
   // ban above applies everywhere else (a 5th hand-rolled drawer can't bypass components/DrawerHeader).
+  //
+  // widgets/Layout/Layout.tsx is the fourth surface: the app shell's navigation drawer on phones
+  // (X4 audit item R1, WCAG 1.4.10 Reflow — below `md` the Sider opens over the page from a header
+  // button). It is HEADERLESS on purpose, so it takes no DrawerHeader: the sidebar's own logo heads
+  // it, as in the mockup approved on 2026-11-10 (design/audits/x4-remediation-backlog-2026-11.md
+  // item 1). Its accessible name is an aria-label.
   {
-    files: ['src/widgets/Drawer/Drawer.tsx', 'src/components/Notifications/Notifications.tsx', 'src/components/Autopilot/previewSurface.tsx'],
+    files: ['src/widgets/Drawer/Drawer.tsx', 'src/components/Notifications/Notifications.tsx', 'src/components/Agentiko/previewSurface.tsx', 'src/widgets/Layout/Layout.tsx'],
     name: 'Allow raw antd Drawer in the shared drawer surfaces (#86 §0.10)',
     rules: { 'no-restricted-imports': 'off' },
   },
@@ -39,7 +72,7 @@ export const overrides = [
   // has no way to know which one the agent will act on, and the transcript is what an incident
   // review reads afterwards. Making the import fail turns that from a promise into a fact.
   {
-    files: ['src/components/Autopilot/voice/**/*.{ts,tsx}'],
+    files: ['src/components/Agentiko/voice/**/*.{ts,tsx}'],
     name: 'Voice cannot send a turn (voice spec FR 65)',
     rules: {
       'no-restricted-imports': ['error', {
@@ -49,8 +82,8 @@ export const overrides = [
           name: 'antd',
         }],
         patterns: [{
-          group: ['**/transport*', '**/AutopilotProvider*'],
-          message: 'Nothing under Autopilot/voice/ may import the A2A transport or the provider\'s send(): a spoken turn is submitted by the RAIL, outside this fence, via the sink injected through voiceStore.installConversationSink() — the voice modules report that a draft is complete and never hold the means to send one (voice spec FR 11/65). What the transcription call needs from outside this fence — the portal bearer, the rate-limit detector, the session resume — is INJECTED the same way, through voiceStore.installTranscribeDeps().',
+          group: ['**/transport*', '**/AgentikoProvider*'],
+          message: 'Nothing under Agentiko/voice/ may import the A2A transport or the provider\'s send(): a spoken turn is submitted by the RAIL, outside this fence, via the sink injected through voiceStore.installConversationSink() — the voice modules report that a draft is complete and never hold the means to send one (voice spec FR 11/65). What the transcription call needs from outside this fence — the portal bearer, the rate-limit detector, the session resume — is INJECTED the same way, through voiceStore.installTranscribeDeps().',
         }],
       }],
     },
@@ -76,7 +109,7 @@ export const overrides = [
   // by voiceWiring.ts through speakBackStore.installSpeaker(). Moving the file in here to
   // save an import would quietly re-open the path this rule exists to close.
   {
-    files: ['src/components/Autopilot/voice/speak/**/*.{ts,tsx}'],
+    files: ['src/components/Agentiko/voice/speak/**/*.{ts,tsx}'],
     name: 'Speak-back cannot call a model (voice spec FR 68)',
     rules: {
       'no-restricted-imports': ['error', {
@@ -86,8 +119,8 @@ export const overrides = [
           name: 'antd',
         }],
         patterns: [{
-          group: ['**/transport*', '**/AutopilotProvider*', '**/transcribe*', '**/speakTts*'],
-          message: 'Nothing under Autopilot/voice/speak/ may import the A2A transport, the provider\'s send(), the transcription client, or the Cloud TTS client: the spoken answer is a pure local transform of the exact words already written in the chat, never a second model call, and this directory makes no network calls at all (voice spec FR 65/68). The TTS speaker is INJECTED from voiceWiring.ts via speakBackStore.installSpeaker().',
+          group: ['**/transport*', '**/AgentikoProvider*', '**/transcribe*', '**/speakTts*'],
+          message: 'Nothing under Agentiko/voice/speak/ may import the A2A transport, the provider\'s send(), the transcription client, or the Cloud TTS client: the spoken answer is a pure local transform of the exact words already written in the chat, never a second model call, and this directory makes no network calls at all (voice spec FR 65/68). The TTS speaker is INJECTED from voiceWiring.ts via speakBackStore.installSpeaker().',
         }],
       }],
     },

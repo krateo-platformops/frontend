@@ -22,13 +22,6 @@
           ],
           "additionalProperties": false,
           "properties": {
-            "allowedResources": {
-              "description": "the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
             "bordered": {
               "type": "boolean",
               "description": "whether to render cell borders (antd Descriptions `bordered`)"
@@ -48,21 +41,45 @@
                   "value"
                 ],
                 "properties": {
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "age",
+                      "ago",
+                      "moment",
+                      "date"
+                    ],
+                    "description": "when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date (\"Wed 4 November 2026, 11:10:27 (UTC+1)\") on hover and focus: `age` how old (\"7 weeks\"), `ago` how long ago, in a sentence (\"52 minutes ago\"), `moment` a point in time (\"4 Nov, 11:10\"; \"10 Sep 2025, 09:30\" in another year), `date` the day alone (\"4 Nov\"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came."
+                  },
+                  "href": {
+                    "type": "string",
+                    "description": "makes the value a link: a page of this app (`/blueprints/ns/name`) opens through the router in the same tab; anything else opens in a new tab"
+                  },
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the label of the item"
                   },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                  },
                   "section": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "(variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section"
                   },
-                  "value": {
+                  "sectionKey": {
                     "type": "string",
-                    "description": "the value of the item (rendered as the antd Descriptions item children)"
+                    "description": "the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it."
                   },
                   "span": {
                     "type": "integer",
                     "description": "how many columns this item spans (antd Descriptions item `span`)"
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "the value of the item (rendered as the antd Descriptions item children)"
                   }
                 }
               }
@@ -77,8 +94,13 @@
               "description": "the size of the description list"
             },
             "title": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "the title displayed above the description list"
+            },
+            "titleKey": {
+              "type": "string",
+              "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
             },
             "variant": {
               "type": "string",

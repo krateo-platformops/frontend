@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&display=swap');
 
 html, body, #root {
   height: 100%;
@@ -13,11 +13,10 @@ body {
   font-family: var(--font-family, Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
 }
 
-/* Stat value: display numerals, tight, tabular so columns of telemetry align. The face is Inter
-   since T5 retired Barlow Condensed — the weight, tracking and tabular figures carry the
-   treatment, not the family. */
+/* Stat value: tight, tabular numerals so columns of telemetry align. A stat is data, so it is in the
+   body face (Inter), not the display role: Syne's figures read "42" as "4²". The weight, tracking
+   and tabular figures carry the treatment. */
 .ant-statistic-content-value {
-  font-family: var(--font-display, Inter, Roboto, "Helvetica Neue", Arial, "Noto Sans", system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -34,55 +33,25 @@ body {
 }
 
 /*
- * Brand-logo on the Sovereign gradient sider. The Krateo lockup (brand-logo Image widget)
- * ships dark; the sider rail now equals colorBgContainer per mode (issue #52), so the lockup is
- * flattened to a crisp MONOCHROME mark that follows the mode: WHITE on the dark-mode surface,
- * BLACK on the light-mode surface (else a white mark vanishes on the light rail). The filter
- * preserves the SVG's alpha, so only the glyph is recoloured, not a box. Scoped to the Sider's
- * only image so no other Image widget is touched.
+ * Brand-logo in the sider: NO recolouring. The sider is black in both modes (T11), and the logo
+ * is drawn in its own colours — the portal ships the Krateo PlatformOps lockup in the brand lilac
+ * #DCD8F1 (a brand secondary, paired with black; the Agentiko kit has a "viola chiaro" logo
+ * colourway). A filter used to flatten it to white on dark and BLACK on light, from when the
+ * light-mode rail was light: on the black rail that hid it in light mode and drew it white in
+ * dark mode. An opacity of 0.92 also dimmed the lilac to about #CAC6DE. A sider logo must be a
+ * light mark.
  */
-.ant-layout-sider .ant-image-img {
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-
-:root[data-theme='light'] .ant-layout-sider .ant-image-img {
-  filter: brightness(0);
-}
 
 /*
- * Primary CTA = brand-blue WASH, not a solid block (Brand v2). The primary action
- * (New composition / Apply / Deploy) is a translucent instrument key: a faint brand
- * fill, a brand hairline border and a brand label — it reads as "your move" without
- * antd's heavy solid fill. Overrides the antd v6 solid-primary variant (type="primary"
- * → color-primary + variant-solid) at the cascade level so EVERY Button widget converts
- * at once; color-mix off --primary-color keeps it theme-adaptive (Sovereign #05629A light
- * / Krateo Blue #2FBFE6 dark). `danger` primaries map to color-dangerous, so destructive
- * buttons stay crimson untouched.
- *
- * NOT when disabled. This selector outranks antd's own `:disabled` rule, so without the :not() a
- * disabled primary kept the full wash — the same fill, border and label as an enabled one, only the
- * cursor differed — and "Publish is off" could not be seen. Excluded, antd's disabled style applies
- * (the one every other disabled button shows).
+ * Primary button: antd's own SOLID fill, in both modes. There used to be a 14% "wash" of
+ * --primary-color here that restyled every type="primary" Button at the cascade level; it measured
+ * 1.21:1 (dark) and 1.29:1 (light) against the panel, so the primary action read as disabled. The
+ * fill, its hover and pressed steps, and the label all come from the antd theme now (theme/tokens.ts):
+ * light #9E00FF under white, dark #A86BDC (antd's dark algorithm paints the #C27AFF seed there)
+ * under the panel ink. tokens.contrast.test.ts pins label-on-fill and fill-vs-surface in every state,
+ * and visual/primaryButton.spec.ts reads the painted pair in a real browser. Nothing in this file
+ * may repaint the solid primary again: the same test fails if a rule here names it.
  */
-.ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled, .ant-btn-disabled) {
-  background: color-mix(in srgb, var(--primary-color) 14%, transparent);
-  border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
-  box-shadow: none;
-  color: var(--primary-color);
-}
-
-.ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled, .ant-btn-disabled):hover,
-.ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled, .ant-btn-disabled):focus-visible {
-  background: color-mix(in srgb, var(--primary-color) 22%, transparent);
-  border-color: color-mix(in srgb, var(--primary-color) 62%, transparent);
-  color: var(--primary-color);
-}
-
-.ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled, .ant-btn-disabled):active {
-  background: color-mix(in srgb, var(--primary-color) 28%, transparent);
-  border-color: color-mix(in srgb, var(--primary-color) 72%, transparent);
-}
 
 /*
  * Petrol (dark) — matte instrument bezels, NOT frosted glass. The previous "Glass"
@@ -109,14 +78,25 @@ body {
 }
 
 /*
- * Brand v2 focus ring (Tier-2 locked). Every KEYBOARD-focused interactive element gets a
- * consistent 2px solid brand-blue outline with a 2px offset — closes the "custom buttons /
- * clickable rows lack a visible focus indicator" a11y gap (WCAG 2.4.7 Focus Visible). The v2
- * focus colour is the brand blue in BOTH modes (Sovereign #05629A light / Krateo #2FBFE6 dark),
- * which is exactly --primary-color, so no separate focus token is needed. :focus-visible shows
- * it on keyboard nav only (not mouse clicks); it rides ABOVE antd's own focus shadow.
+ * Focus ring (Tier-2 locked). Every KEYBOARD-focused interactive element gets a consistent 2px
+ * solid outline in the primary with a 2px offset — closes the "custom buttons / clickable rows
+ * lack a visible focus indicator" a11y gap (WCAG 2.4.7 Focus Visible). The focus colour is the
+ * primary in BOTH modes (Agentiko violet #9E00FF light / its tint #C27AFF dark, T11), which is
+ * exactly --primary-color, so no separate focus token is needed. :focus-visible shows
+ * it on keyboard nav only (not mouse clicks).
+ *
+ * antd Buttons are named as well, because antd draws its own ring on them and that one won:
+ * `:where(.css-var-…).ant-btn:not(:disabled):focus-visible` (antd's genFocusStyle) is (0,3,0) to
+ * the universal rule's (0,1,0), and it paints `lineWidthFocus` in `colorPrimaryBorder`, the
+ * primary's pale step: 2.57:1 on the light panel and 1.72:1 on the dark one, under the 3:1 a focus
+ * indicator needs (WCAG 1.4.11). The theme cannot fix that by itself: the button's outline offset
+ * is a literal 1px in antd, not a token. The Button selector is the same (0,3,0) and wins on order,
+ * since antd's styles are inserted at the top of <head>. Every Button type gets it, and disabled
+ * ones are excluded the way antd excludes them. tokens.contrast.test.ts pins the ring's contrast on
+ * the surfaces it is drawn over, and visual/focus.spec.ts checks it in a real browser.
  */
-*:focus-visible {
+*:focus-visible,
+.ant-btn:not(:disabled):focus-visible {
   outline: 2px solid var(--primary-color);
   outline-offset: 2px;
 }

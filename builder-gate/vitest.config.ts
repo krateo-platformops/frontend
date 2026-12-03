@@ -1,18 +1,20 @@
 import { join } from 'node:path'
 
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   resolve: {
     alias: {
-      '@frontend': join(__dirname, '..', 'ui', 'src'),
-      ajv: join(__dirname, 'node_modules', 'ajv'),
+      '@frontend': join(import.meta.dirname, '..', 'ui', 'src'),
+      ajv: join(import.meta.dirname, 'node_modules', 'ajv'),
     },
   },
   test: {
     environment: 'node',
-    include: ['test/**/*.test.ts'],
+    // Network-dependent; vitest.drift.config.ts runs them (`npm run test:drift`).
+    exclude: [...configDefaults.exclude, 'test/drift/**'],
     globalSetup: ['test/globalSetup.ts'],
+    include: ['test/**/*.test.ts'],
     testTimeout: 30_000,
   },
 })

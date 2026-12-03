@@ -1,10 +1,10 @@
 /**
- * What the composer puts under its canvas — the held chart and its last render — and how it words
+ * What the builder puts under its canvas — the held chart and its last render — and how it words
  * a Preview's answer. Pure.
  */
 import { describe, expect, it } from 'vitest'
 
-import { BLUEPRINT_PREVIEW_CAPTION, buildBlueprintPreviewPayload } from '../../components/Autopilot/blueprintPreviewPayload'
+import { BLUEPRINT_PREVIEW_CAPTION, buildBlueprintPreviewPayload } from '../../components/Agentiko/blueprintPreviewPayload'
 
 import {
   FAILED_RENDER_CAPTION,

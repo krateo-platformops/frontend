@@ -5,7 +5,7 @@
  *
  * WHAT A CHART IS HERE. A chart and the file that describes it: its resources, what depends on what,
  * and the states it moves through — drawn as a graph, stepped as a machine, and published as one
- * change request. It is the same draft Autopilot authors, started and previewed by a person.
+ * change request. It is the same draft Agentiko authors, started and previewed by a person.
  *
  * WHAT IT READS, AND AS WHOM. Two things, both through snowplow `/call` under the person's own
  * credential, never a service identity: the palette (the portal's `blueprint-palette` RESTAction —
@@ -36,15 +36,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { heldModeOf } from '../../builders/host/heldMode'
 import type { HostDraft, Workbench } from '../../builders/host/hostTypes'
-import { CHART_YAML_PATH, VALUES_SCHEMA_PATH, chartYamlName, chartYamlVersion, draftDisplayName } from '../../components/Autopilot/blueprintDraft'
-import { resolveBuilderTarget } from '../../components/Autopilot/builderTargets'
-import { extractCrdSpecFields, type CrdSpecExtract } from '../../components/Autopilot/describeResource'
-import { AUTOPILOT_PREVIEW_EVENT, isBuilderPayload, type AutopilotPreviewPayload } from '../../components/Autopilot/previewBus'
-import { onDraftChanged } from '../../components/Autopilot/previewDraftChanged'
-import { emitDraftClose, onDraftClose } from '../../components/Autopilot/previewDraftClose'
-import { emitFileAdd } from '../../components/Autopilot/previewFileAdd'
-import { emitFilesBatch } from '../../components/Autopilot/previewFilesBatch'
-import type { FileHighlight } from '../../components/Autopilot/previewSurface'
+import { CHART_YAML_PATH, VALUES_SCHEMA_PATH, chartYamlName, chartYamlVersion, draftDisplayName } from '../../components/Agentiko/blueprintDraft'
+import { resolveBuilderTarget } from '../../components/Agentiko/builderTargets'
+import { extractCrdSpecFields, type CrdSpecExtract } from '../../components/Agentiko/describeResource'
+import { AGENTIKO_PREVIEW_EVENT, isBuilderPayload, type AgentikoPreviewPayload } from '../../components/Agentiko/previewBus'
+import { onDraftChanged } from '../../components/Agentiko/previewDraftChanged'
+import { emitDraftClose, onDraftClose } from '../../components/Agentiko/previewDraftClose'
+import { emitFileAdd } from '../../components/Agentiko/previewFileAdd'
+import { emitFilesBatch } from '../../components/Agentiko/previewFilesBatch'
+import type { FileHighlight } from '../../components/Agentiko/previewSurface'
+import { configValueByName } from '../../context/agentikoConfig'
+import { t } from '../../i18n'
 
 import {
   ARCHITECTURE_API_VERSION,
@@ -79,9 +81,10 @@ import { useStatusFields } from './useStatusFields'
 const NOTHING: Record<string, string> = {}
 const NO_RESOURCES: ResourceNode[] = []
 
-export const CHART_CHANGED = 'The chart changed while its CRD was read — nothing was placed.'
+/** The English values, for callers that compare against them; the workbench reads the catalog when it speaks. */
+export const CHART_CHANGED = t('app.blueprint.workbench.chart-changed')
 
-export const GATE_CAPTION = `Generated from ${ARCHITECTURE_TEMPLATE_PATH} — edit the descriptor, not this block.`
+export const GATE_CAPTION = t('app.blueprint.workbench.gate-caption', { path: ARCHITECTURE_TEMPLATE_PATH })
 
 /** The chart a broadcast holds, by its Chart.yaml name ('' when it has none) — or null for no chart. */
 const chartOf = (files: Readonly<Record<string, string>>): string | null =>
@@ -91,7 +94,7 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
   const { api, builder, files, held, kind, mode, openFile, sideRef: side } = host
   // Config supplies the owner the Start modal shows a location under, and the snowplow URL the
   // palette's CRD reads go to.
-  const { owner } = resolveBuilderTarget((api as Record<string, string | undefined> | undefined)?.[host.spec.publish.targetKey])
+  const { owner } = resolveBuilderTarget(configValueByName(api, host.spec.publish.targetKey))
   const crds = useCrdSchema(api?.SNOWPLOW_API_BASE_URL)
   const [startOpen, setStartOpen] = useState(false)
   // Done on "What just happened" unmounts the button it was pressed on: focus goes to the inspector
@@ -140,13 +143,13 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
   const builderName = builder.metadata.name
   useEffect(() => {
     const onPreview = (event: Event): void => {
-      const payload = (event as CustomEvent<AutopilotPreviewPayload>).detail
+      const payload = (event as CustomEvent<AgentikoPreviewPayload>).detail
       if (payload && isBuilderPayload(payload, builderName)) {
         adopt(lastRenderOf(payload))
       }
     }
-    window.addEventListener(AUTOPILOT_PREVIEW_EVENT, onPreview)
-    return () => window.removeEventListener(AUTOPILOT_PREVIEW_EVENT, onPreview)
+    window.addEventListener(AGENTIKO_PREVIEW_EVENT, onPreview)
+    return () => window.removeEventListener(AGENTIKO_PREVIEW_EVENT, onPreview)
   }, [adopt, builderName])
 
   // A discard (this page's, or anyone's) or a `?resume=` that replaced the draft: nothing shown
@@ -270,16 +273,16 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
       // Another chart is held now (the agent's, a rename in Chart.yaml): said under the row — unless
       // no chart is, and there is no palette to say it in.
       if (heldChart.current !== chart) {
-        if (heldChart.current !== null) { setPlaceRefusal({ key: row.key, reason: CHART_CHANGED }) }
+        if (heldChart.current !== null) { setPlaceRefusal({ key: row.key, reason: t('app.blueprint.workbench.chart-changed') }) }
         return
       }
       spec = 'crd' in read ? extractCrdSpecFields(read.crd, crd.version) : null
       // Two different things, never one sentence: a read that failed, and a read that answered with
       // no spec schema at the pick's version.
       if ('error' in read) {
-        specNote = `Its CRD could not be read (${read.error})`
+        specNote = t('app.blueprint.workbench.crd-unreadable', { error: read.error })
       } else if (!spec) {
-        specNote = `Its CRD declares no spec schema at ${crd.version}`
+        specNote = t('app.blueprint.workbench.crd-no-spec', { version: crd.version })
       }
     }
     const plan = planPlace(filesRef.current, row.pick, spec, specNote)
@@ -289,7 +292,7 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
     }
     const outcome = emitFilesBatch({ add: plan.add, edit: plan.edit, expect: plan.expect, kind: 'blueprint' })
     if (!outcome?.ok) {
-      setPlaceRefusal({ key: row.key, reason: `Nothing was placed — ${outcome ? outcome.error : 'no provider answered, so the draft did not change'}` })
+      setPlaceRefusal({ key: row.key, reason: t('app.blueprint.workbench.not-placed', { reason: outcome ? outcome.error : t('app.blueprint.drift.no-provider') }) })
       return
     }
     setSelected(plan.id)
@@ -305,7 +308,7 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
       return plan.reason
     }
     const outcome = emitFilesBatch({ edit: plan.edit, expect: plan.expect, kind: 'blueprint' })
-    return outcome?.ok ? null : `Nothing was changed — ${outcome ? outcome.error : 'no provider answered'}`
+    return outcome?.ok ? null : t('app.blueprint.workbench.not-changed', { reason: outcome ? outcome.error : t('app.blueprint.workbench.no-provider-short') })
   }
 
   const openFormEditor = (addType: FormFieldType | null) =>

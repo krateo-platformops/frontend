@@ -13,6 +13,37 @@ Curated history, newest first. Durable decision records and dated notes live wit
 code under [`ui/docs/`](../ui/docs/llms.txt) (e.g. the executed
 [antd-migration-plan](../ui/docs/antd-migration-plan.md)).
 
+## 2026-11-30 — the language switcher (X2)
+
+The account menu has a Language item (English / Italiano, each in its own language). A person's choice is a key
+(`locale`) in their per-person ConfigMap, written as them through snowplow `/call`; the Platform has a default
+(ConfigMap `portal-language`, set in Settings > Platform). The shell reads both once at sign-in, as the person,
+through the portal's `user-locale` RESTAction (`config.USER_LOCALE`), and its first paint waits for the answer:
+the person's choice, else the Platform's default, else English. A language is applied only after its write
+succeeded, in place (no reload), and antd's locale pack and dayjs follow it through `setLocale`. Where the
+person has no per-person store the item is disabled, with its reason, never hidden. The sign-in page stays
+English. See `ui/src/i18n/personalLocale.ts` and the portal's `docs/language.md`.
+
+## 2026-11-08 — the portal defaults to Agent `agentiko`
+
+The orchestrator is renamed from `autopilot` to `agentiko`, and both Agents run side by side
+until `autopilot` is retired. The chart now defaults to the new one:
+
+- **One knob, top-level `agentName`** (default `agentiko`), picks the Agent in both modes. With
+  the gateway on it ends the A2A path, `<origin>/api/a2a/<ns>/<agentName>`, in place of the
+  literal `autopilot`. Otherwise the same-origin base is derived as `/<agentName>`.
+- **`config.AUTOPILOT_API_BASE_URL` is no longer defaulted** (it was `/autopilot`): unset under
+  both names, it is derived from `agentName`. An explicitly set value still wins, and `""` still
+  hides the rail.
+- New nginx locations `/agentiko/` and `/agentiko/sessions/` rewrite to Agent `agentiko`.
+  `/autopilot/` still rewrites to Agent `autopilot`.
+- **An install that takes these defaults talks to Agent `agentiko`, so that Agent must exist.**
+  To stay on `autopilot`, set `agentName=autopilot`: `config.json` is then byte-identical to
+  1.8.33's in both modes. An `AUTOPILOT_API_BASE_URL` already stored in a composition spec, such
+  as 1.8.33's schema default `/autopilot`, counts as explicitly set and keeps winning. A thread
+  opened against one Agent is not continued on the other (frontend#639): after a switch, the
+  next message starts a new thread.
+
 ## 2026-08-25 — Evidence: the sources behind an Autopilot answer
 
 An answer that lists a component's environment variables is unverifiable in prose: the reader

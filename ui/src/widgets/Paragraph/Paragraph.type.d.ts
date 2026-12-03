@@ -16,9 +16,13 @@ export interface Paragraph {
      */
     widgetData: {
       /**
-       * the content of the paragraph (the antd Typography children, as text)
+       * the content of the paragraph (the antd Typography children, as text). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache.
        */
       text: string
+      /**
+       * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+       */
+      textKey?: string
       /**
        * when set, render as an antd Typography.Title heading of this level (h1-h5) instead of a body paragraph
        */

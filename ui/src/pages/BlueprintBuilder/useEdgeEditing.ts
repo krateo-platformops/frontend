@@ -1,11 +1,11 @@
 /**
- * Edges, as the composer edits them — screens 6 and 7, and the inspector's Depends-on rows.
+ * Edges, as the builder edits them — screens 6 and 7, and the inspector's Depends-on rows.
  *
  * TWO WAYS TO START ONE, ONE PENDING EDGE. A drag from a card onto another (DependencyGraph's
  * `edgeDraw`), or — the guaranteed route, for a keyboard and a touch screen — the node inspector's
  * "Add dependency" Select. Both end in the same PENDING edge, which the edge inspector asks about:
  * wait for readiness or not, and what "ready" means. Nothing is written until Accept; Cancel, or Esc
- * from anywhere in the composer, lets it go.
+ * from anywhere in the builder, lets it go.
  *
  * A DROP WHERE THE EDGE MAY NOT GO is refused on the spot, in the kernel's words ("Refused a moment
  * ago"): the cards that would close a loop never lit, and the refusal names where it could go.
@@ -15,14 +15,15 @@
  * renders it again. The plan is the kernel's (planEdge); a batch the provider refuses is said where
  * the gesture was made, and nothing is written.
  *
- * AFTER AN ACCEPT the composer says what happened (screen 7): the dependent's descriptor entry, a
+ * AFTER AN ACCEPT the builder says what happened (screen 7): the dependent's descriptor entry, a
  * sentence per rewritten template, and the dependent's template opened with its gate lit. That account
  * belongs to the bytes it describes — an Undo, or any other write to those templates, retires it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { emitFilesBatch, type FilesBatchDetail } from '../../components/Autopilot/previewFilesBatch'
+import { emitFilesBatch, type FilesBatchDetail } from '../../components/Agentiko/previewFilesBatch'
 import type { EdgeDraw } from '../../components/DependencyGraph'
+import { t } from '../../i18n'
 
 import { ARCHITECTURE_TEMPLATE_PATH, parseArchitecture, serializeResource, unwrapFromConfigMapTemplate, type ChartArchitecture, type ResourceNode } from './architecture'
 import type { DrawingStates } from './architectureView'
@@ -48,9 +49,9 @@ type Files = Readonly<Record<string, string>>
 
 /** What the dependent's gate waits for, in words (07:115). */
 const guardWords = (target: ResourceNode | undefined, ready: boolean): string => {
-  if (!ready || !target) { return 'its existence' }
+  if (!ready || !target) { return t('app.blueprint.edge-edit.existence') }
   if (target.readyWhen) { return readyWhenLabel(target.readyWhen).replace(/^\./, '').replace(/ is set$/, '') }
-  return defaultReadiness(target) ?? 'its readiness'
+  return defaultReadiness(target) ?? t('app.blueprint.edge-edit.readiness')
 }
 
 const archOf = (template: string | undefined): ChartArchitecture | null => {
@@ -61,7 +62,7 @@ const archOf = (template: string | undefined): ChartArchitecture | null => {
 
 const nothingWritten = (outcome: ReturnType<typeof emitFilesBatch>): string | null => {
   if (outcome?.ok) { return null }
-  return `Nothing was written — ${outcome ? outcome.error : 'no provider answered, so the draft did not change'}`
+  return t('app.blueprint.edge-edit.nothing-written', { reason: outcome ? outcome.error : t('app.blueprint.drift.no-provider') })
 }
 
 /** The account of an accepted edge (screen 7), from the plan and the descriptor it wrote. */
@@ -73,10 +74,10 @@ const acceptedOf = (plan: Extract<EdgePlan, { ok: true }>, op: EdgeOp): Accepted
   const templates = Object.keys(plan.edit).filter((path) => path !== ARCHITECTURE_TEMPLATE_PATH)
   const lines = templates.map((path) => {
     if (path === from?.template) {
-      return { path, text: `Wrapped in a krateo:gate block: a lookup on the ${to?.kind ?? op.to}, guarded on ${guardWords(to, ready)}. Regenerated whenever the edge changes; deleted when the edge is.` }
+      return { path, text: t('app.blueprint.edge-edit.wrapped', { guard: guardWords(to, ready), target: to?.kind ?? op.to }) }
     }
     const who = after?.resources.find((node) => node.template === path)?.id ?? path
-    return { path, text: `Its gate regenerated: ${who} now waits for ${op.to} by ${guardWords(to, true)} — readyWhen belongs to ${op.to}, not to one edge.` }
+    return { path, text: t('app.blueprint.edge-edit.regenerated', { guard: guardWords(to, true), to: op.to, who }) }
   })
   const wrote = Object.fromEntries(templates.map((path) => [path, plan.edit[path]]))
   return { entry: from ? serializeResource(from) : '', from: op.from, lines, rewritten: Object.keys(plan.edit).length, to: op.to, wrote }
@@ -147,7 +148,7 @@ export const useEdgeEditing = ({ architecture, files, filesRef, onAccepted }: Ed
     if (drawing && !has(drawing.source)) { setDrawing(null) }
   }, [architecture, drawing, pending])
 
-  // Esc lets a pending edge (or a drag) go, from anywhere in the composer.
+  // Esc lets a pending edge (or a drag) go, from anywhere in the builder.
   const active = !!pending || !!drawing
   useEffect(() => {
     if (!active) { return undefined }

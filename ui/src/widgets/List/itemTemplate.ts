@@ -1,4 +1,5 @@
-import { formatISODate, formatRelativeTime } from '../../utils/utils'
+import type { RowAction } from '../../components/RowActions'
+import { formatTime, type TimeForm, timeFormOf, toInstant } from '../../utils/dateFormat'
 
 /**
  * Generic item → row mapping for the List/Feed widget. This is the seam that
@@ -10,18 +11,12 @@ import { formatISODate, formatRelativeTime } from '../../utils/utils'
 export type RowSlot = 'primaryText' | 'secondaryText' | 'subPrimaryText' | 'subSecondaryText'
 
 /**
- * A per-row action menu entry (kebab `⋯`). `actionId` references an action defined in
+ * A per-row action entry (kebab `⋯` item or button). `actionId` references an action defined in
  * the List's `widgetData.actions` (the canonical action map); firing it passes the row's
- * data as the action payload, so one shared action definition serves every row.
+ * data as the action payload, so one shared action definition serves every row. Shared with
+ * Table's `rowActions` (components/RowActions).
  */
-export interface RowAction {
-  actionId: string
-  label: string
-  /** Optional Font Awesome icon name for the menu item. */
-  icon?: string
-  /** Render the menu item in a destructive (red) style. */
-  danger?: boolean
-}
+export type { RowAction }
 
 export interface ColorSpec {
   /** Literal palette color, or a `{path}` resolved against the item. */
@@ -43,6 +38,11 @@ export interface BarSpec {
   color?: ColorSpec
   /** Optional trailing `{path}` label (e.g. the % text or `7/7`). */
   label?: string
+  /**
+   * `{path}` tooltip text on the label, shown on hover or focus (e.g. why a rail row reads
+   * "No signal"). Same shape as `status.tooltip` on the card variant. Empty → no tooltip.
+   */
+  tooltip?: string
   /** `line` (plain) or `rail` (hatched diff + amber target-tick variant). */
   variant?: 'line' | 'rail'
 }
@@ -76,14 +76,26 @@ export interface ItemTemplate {
   icon?: string
   /**
    * How the leading indicator is presented:
-   * - `avatar` (default): solid colored disc + white glyph;
+   * - `avatar` (default): solid colored disc + a glyph in the avatar ink (white; dark ink in dark mode);
    * - `tile`: soft-tint rounded square + colored glyph (catalog/list rows);
    * - `dot`: small solid status dot with a soft halo, no glyph (event/status feeds).
    */
   iconVariant?: 'avatar' | 'tile' | 'dot'
+  /** statistic rowVariant: the tile's antd Card `variant` (default outlined). */
+  tileVariant?: 'outlined' | 'borderless'
+  /**
+   * statistic rowVariant: `{path}` to a boolean the RESTAction computes. `true` draws the border in the
+   * tile's `color`; anything else is the neutral border. The tile never decides from its own value, so
+   * it knows nothing about what it counts. Absent: the border follows `color`, as before this field.
+   */
+  highlight?: string
   color?: ColorSpec
-  /** Per-slot value formatting; `datetime` → absolute date+time, `relative` → "3h ago". */
-  formats?: Partial<Record<RowSlot, 'text' | 'datetime' | 'relative'>>
+  /**
+   * Per-slot value formatting (utils/dateFormat), for a slot whose value is an ISO time: `age` ("7 weeks"),
+   * `ago` ("52 minutes ago"), `moment` ("4 Nov, 11:10"), `date` ("4 Nov"), in the viewer's zone with the
+   * full date on hover. `relative` is the older name for `age`, `datetime` for `moment`; `text` verbatim.
+   */
+  formats?: Partial<Record<RowSlot, 'text' | 'age' | 'ago' | 'moment' | 'date' | 'datetime' | 'relative'>>
   /** Render `secondaryText` as a soft-tint Tag pill (e.g. a category) rather than plain text. */
   secondaryTextAsTag?: boolean
   /** Render `subPrimaryText` as a small mono bordered pill (e.g. an event's involvedObject `Kind/name` ref). */
@@ -98,6 +110,14 @@ export interface ItemTemplate {
    * (Marketplace tiles → create route) and search results.
    */
   navigateTo?: string
+  /**
+   * `tree` rows only: `{dot.path}` to the child's health as the page header's worst-child pill
+   * counts it — `ready`, `pending`, `unknown`, `notSynced`, `notReady`, or `excluded` (not judged:
+   * a child the chart deliberately does not read, such as a managed Secret). The chart already
+   * decided each child's state; this says it outright instead of leaving the header to infer it
+   * from the row's colour, where one grey meant both "unknown" and "not read".
+   */
+  health?: string
   /**
    * Per-row action menu (kebab `⋯`): side-effectful actions for the row, each referencing
    * an action id in the List's `widgetData.actions`, fired with the row as payload. Static
@@ -117,21 +137,27 @@ export interface ItemTemplate {
   status?: StatusSpec
   /**
    * Row layout: `default` (antd List.Item.Meta — avatar + stacked title/description),
-   * `tree` (a tight single-line mono row: `└─` connector + status dot + primaryText
+   * `tree` (a tight single-line mono row: status dot + primaryText
    * + muted inline subPrimaryText + right-aligned colored secondaryText — the detail
    * Relations "composed children" tree), or `card` (a full antd Card tile — icon-tile +
    * name + version badge (subPrimaryText) + category tag (secondaryText) + description +
    * a footer of `rowActions` rendered as visible buttons — the Marketplace catalog grid),
    * or `chip` (a compact navigable filter pill — `primaryText` label + optional `count`,
-   * solid/amber when the item's `active` is true; the data-driven Marketplace facet chips).
+   * solid/amber when the item's `active` is true, a remove control when its `removable` is true;
+   * the data-driven facet chips and a filter bar's active filters), or `statistic` (one tile of a
+   * stats strip — an antd Card holding an antd Statistic: `primaryText` the title, `secondaryText`
+   * the value, `subPrimaryText` a secondary caption, `color` tinting the value ONLY when it
+   * resolves, so the healthy majority stays neutral).
    */
-  rowVariant?: 'default' | 'tree' | 'card' | 'chip'
+  rowVariant?: 'default' | 'tree' | 'card' | 'chip' | 'statistic'
 }
 
 export interface ResolvedBar {
   percent: number
   color: string
   label: string
+  /** Resolved label tooltip (empty string → no tooltip). */
+  tooltip: string
   variant: 'line' | 'rail'
 }
 
@@ -155,10 +181,17 @@ export interface ResolvedRow {
   color: string
   /** Resolved navigation target (empty string when the row is not clickable). */
   navigateTo: string
+  /** Resolved `health` token (empty string when the template has none). */
+  health: string
   /** Resolved per-row bar (absent when the template has no `bar`). */
   bar?: ResolvedBar
   /** Resolved status glyph (absent when the template has no `status`). */
   status?: ResolvedStatus
+  /**
+   * The slots written in a time form, with the ISO value they came from: ListView puts the full date on
+   * their hover and focus (components/TimeText). A slot whose value is not a time is not here.
+   */
+  times: Partial<Record<RowSlot, { form: TimeForm; value: string }>>
 }
 
 export const resolvePath = (item: unknown, path: string): unknown =>
@@ -177,10 +210,16 @@ const stringifyValue = (value: unknown): string => {
   return JSON.stringify(value) ?? ''
 }
 
-/** Replace `{path}` / `{a|b|c}` placeholders with the first non-empty resolved value. Literal text is kept. */
+/**
+ * Replace `{path}` / `{a|b|c}` placeholders with the first non-empty resolved value. Literal text is kept.
+ *
+ * Only the innermost braces are a placeholder, so a template can put a resolved value inside a time token
+ * (components/TimeText/withTimeTokens): `Opened {ago:{openedAt}}` resolves to `Opened {ago:2026-11-25T14:08:00Z}`,
+ * which ListView writes as "Opened 52 minutes ago", in the viewer's zone, the full date on hover.
+ */
 export const interpolate = (template: string | undefined, item: unknown): string => {
   if (!template) { return '' }
-  return template.replace(/\{([^}]+)\}/g, (_match, expression: string) => {
+  return template.replace(/\{([^{}]+)\}/g, (_match, expression: string) => {
     for (const path of expression.split('|')) {
       const value = resolvePath(item, path.trim())
       if (value !== undefined && value !== null && value !== '') {
@@ -198,19 +237,54 @@ export const resolveColor = (spec: ColorSpec | undefined, item: unknown): string
   return resolved || spec.default || 'gray'
 }
 
+/**
+ * The row's colour when — and only when — the template resolves one: '' for no `color`, for a
+ * value that resolves empty with no `default`, and for a `map` miss with no `default`.
+ *
+ * `resolveColor` falls back to `gray`, which every row variant that always draws an accent wants.
+ * An exception-only accent (the `statistic` tile's value) needs to tell "no colour" from "gray":
+ * the template sets a colour only when a count is bad, and everything else stays the neutral ink.
+ */
+export const resolveAccent = (spec: ColorSpec | undefined, item: unknown): string => {
+  if (!spec) { return '' }
+  const resolved = interpolate(spec.value, item)
+  if (spec.map) { return spec.map[resolved] ?? spec.default ?? '' }
+  return resolved || spec.default || ''
+}
+
+/** Whether a statistic tile's border is drawn: the template's `highlight`, or its colour where there is none. */
+export const resolveHighlight = (template: ItemTemplate, item: unknown): boolean => (
+  template.highlight === undefined
+    ? resolveAccent(template.color, item) !== ''
+    : interpolate(template.highlight, item) === 'true'
+)
+
 export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus => ({
   color: interpolate(spec.color, item) || 'gray',
   icon: interpolate(spec.icon, item),
   tooltip: interpolate(spec.tooltip, item),
 })
 
-const resolveSlot = (template: ItemTemplate, slot: RowSlot, item: unknown): string => {
-  const text = interpolate(template[slot], item)
-  if (!text) { return text }
-  const format = template.formats?.[slot]
-  if (format === 'datetime') { return formatISODate(text, true) }
-  if (format === 'relative') { return formatRelativeTime(text) }
-  return text
+const ROW_SLOTS: RowSlot[] = ['primaryText', 'secondaryText', 'subPrimaryText', 'subSecondaryText']
+
+/** A slot's resolved value, and the time it names when the template asks for a time form and it is one. */
+const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
+  const value = interpolate(template[slot], item)
+  const form = timeFormOf(template.formats?.[slot])
+  if (!value || !form || !toInstant(value)) { return { text: value } }
+  return { text: formatTime(value, form), time: { form, value } }
+}
+
+const resolveSlot = (template: ItemTemplate, slot: RowSlot, item: unknown): string => resolveSlotValue(template, slot, item).text
+
+const resolveTimes = (template: ItemTemplate, item: unknown): ResolvedRow['times'] => {
+  const times: ResolvedRow['times'] = {}
+  if (!template.formats) { return times }
+  ROW_SLOTS.forEach((slot) => {
+    const { time } = resolveSlotValue(template, slot, item)
+    if (time) { times[slot] = time }
+  })
+  return times
 }
 
 export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow => ({
@@ -219,12 +293,14 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
       color: resolveColor(template.bar.color, item),
       label: interpolate(template.bar.label, item),
       percent: Math.max(0, Math.min(100, Number(interpolate(template.bar.percent, item)) || 0)),
+      tooltip: interpolate(template.bar.tooltip, item),
       variant: template.bar.variant ?? 'line',
     }
     : undefined,
   cardCta: interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
   description: interpolate(template.description, item),
+  health: interpolate(template.health, item),
   icon: interpolate(template.icon, item),
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
@@ -232,4 +308,5 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   status: template.status ? resolveStatus(template.status, item) : undefined,
   subPrimaryText: resolveSlot(template, 'subPrimaryText', item),
   subSecondaryText: resolveSlot(template, 'subSecondaryText', item),
+  times: resolveTimes(template, item),
 })

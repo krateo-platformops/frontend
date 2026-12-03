@@ -1,39 +1,89 @@
-import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Result, Skeleton } from 'antd'
-import { useCallback, useEffect, useMemo } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import logo from '../../assets/images/logo_big.svg'
+import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
-import useCatchError from '../../hooks/useCatchError'
+import { useTranslation } from '../../i18n'
+import type { LoginFailureCause } from '../../utils/loginFailureCause'
+import {
+  CREDENTIALS_REQUIRED,
+  credentialUrlFailureOf,
+  LOGIN_FAILURE_TITLE,
+  LOGIN_NO_ANSWER,
+  loginFailureCauseOf,
+  strategiesFailureOf,
+} from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 
 import AuthMethods from './AuthMethods'
 import styles from './Login.module.css'
-import type { AuthModeType, FormType, LoginFormType } from './Login.types'
+import type { AuthModeType, AuthResponseType, LoginFormAlert, LoginFormType } from './Login.types'
+import StartSignInAgain from './StartSignInAgain'
 
-// Branding-panel defaults. The login screen renders BEFORE any backend identity,
-// so its copy is config-driven (`config.login`, ConfigMap-mountable per install)
-// rather than a snowplow widget — a login/auth widget would be bespoke behavior,
-// which the antd-only widget registry deliberately excludes. These constants are
-// the fallback when a config omits the keys. (Marketing copy, not portal data —
-// the mockup's fabricated "128 compositions" stat stays dropped.)
-const DEFAULT_LOGO_ALT = 'Krateo | PlatformOps'
-const DEFAULT_HEADLINE = 'Ship platform resources without the YAML toil.'
-const DEFAULT_SUBTITLE = 'Self-service infrastructure for your developers — compose, provision and observe cloud resources from a single control plane.'
-const DEFAULT_HIGHLIGHTS = [
-  'Compose cloud resources across your clusters',
-  'GitOps reconciliation in real time',
-  'Policy-guarded self-service catalog',
-]
+// The login screen renders BEFORE any backend identity, so its branding is config-driven
+// (`config.login`, ConfigMap-mountable per install) rather than a snowplow widget — a login/auth
+// widget would be bespoke behavior, which the antd-only widget registry deliberately excludes.
+// The band and the installation line are shared with the Card widget's `brand` frame
+// (components/BrandFrame), so a branded page draws the same ones.
+
+/*
+ * authn refused the username and password. The page used to say "Authentication error" over "Those
+ * credentials were not accepted. Check them and try again." in a toast. authn sends one fixed cause
+ * for an unknown user and a wrong password on purpose (no username enumeration), so the copy names
+ * both and asks for both to be checked.
+ */
+const WRONG_CREDENTIALS = { text: 'app.auth.login.wrong-credentials.text', title: 'app.auth.login.wrong-credentials.title' } as const
+
+/**
+ * The optional marketing copy, as one short paragraph, or null when an install sets none. Nothing
+ * is shown by default: a sign-in page is for signing in, and the copy it used to ship ("Ship
+ * platform resources without the YAML toil.") described a product, not this installation.
+ */
+const pitchOf = (login: { headline?: string; subtitle?: string; highlights?: string[] } | undefined): string | null => {
+  const parts = [login?.headline, login?.subtitle, (login?.highlights ?? []).filter(Boolean).join(' · ')]
+    .map((part) => part?.trim())
+    .filter((part): part is string => !!part)
+  return parts.length ? parts.join(' ') : null
+}
+
+/*
+ * What a successful credential sign-in answers: authn's login response (authn
+ * internal/helpers/encode/success.go), which is what K_user holds and what getAccessToken and
+ * getUserInfo read back. It was stored as `AuthModeType[]` — the /strategies list, a different
+ * answer — through a cast, so nothing checked that the body was a session at all.
+ *
+ * Checks the one field a session cannot be without. authn refuses to start without its signing key,
+ * so every 2xx it sends carries a token; a 2xx without one came from something in front of it.
+ */
+const isLoginResponse = (body: unknown): body is AuthResponseType => (
+  typeof body === 'object' && body !== null
+  && 'accessToken' in body && typeof body.accessToken === 'string' && body.accessToken !== ''
+)
 
 const Login = () => {
+  const { t, tRich } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
-  const { catchError } = useCatchError()
   const { config } = useConfigContext()
+  // The failed sign-in the submitted form shows above its button. Cleared on the next submit.
+  // A counter, not the previous alert's: the alert is cleared on every submit.
+  const [alert, setAlert] = useState<LoginFormAlert | null>(null)
+  const attempts = useRef(0)
+  const showAlert = useCallback((method: AuthModeType, cause: LoginFailureCause, retype = false) => {
+    attempts.current += 1
+    setAlert({
+      attempt: attempts.current,
+      method,
+      reason: cause.reason,
+      retype,
+      text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
+      title: retype ? t(WRONG_CREDENTIALS.title) : LOGIN_FAILURE_TITLE[cause.action],
+    })
+  }, [t])
 
   // A fresh visit to the login page is NOT a mid-session resume: drop any route the
   // SessionResume modal stashed for a social/OIDC round-trip, so a plain social sign-in here
@@ -47,13 +97,11 @@ const Login = () => {
   // open-redirects by resolveNextPath.
   const nextPath = resolveNextPath(searchParams.get('next'))
 
-  // Config-driven branding (falls back to the built-in defaults when absent).
+  // Config-driven branding. The logo and its alt fall back to the bundled ones; the rest is absent
+  // unless an install sets it.
   const branding = config?.login
-  const logoSrc = branding?.logoUrl || logo
-  const logoAlt = branding?.logoAlt ?? DEFAULT_LOGO_ALT
-  const headline = branding?.headline ?? DEFAULT_HEADLINE
-  const subtitle = branding?.subtitle ?? DEFAULT_SUBTITLE
-  const highlights = branding?.highlights?.length ? branding.highlights : DEFAULT_HIGHLIGHTS
+  const { installationName, logoAlt, logoSrc } = brandOf(branding)
+  const pitch = pitchOf(branding)
   const requestAccountUrl = branding?.requestAccountUrl
 
   const authUrl = `${config!.api.AUTHN_API_BASE_URL}/strategies`
@@ -63,10 +111,8 @@ const Login = () => {
     error: isMethodsError,
     isLoading: isMethodLoading,
   } = useQuery({
-    queryFn: async () => {
-      const res = await fetch(authUrl)
-      return await res.json() as AuthModeType[]
-    },
+    // Shared with Auth.tsx under the same key — see utils/strategies.ts.
+    queryFn: () => fetchStrategies(authUrl),
     queryKey: ['methods', authUrl],
   })
 
@@ -74,11 +120,10 @@ const Login = () => {
     error: isLoginError,
     isPending: isLoginLoading,
     mutateAsync: login,
+    reset: resetLogin,
   } = useMutation({
-    mutationFn: async (credentials: { username: string; password: string; path: string }) => {
-      const authUrl = `${config!.api.AUTHN_API_BASE_URL}${credentials.path}`
-
-      const response = await fetch(authUrl, {
+    mutationFn: async (credentials: { username: string; password: string; url: string; method: AuthModeType }) => {
+      const response = await fetch(credentials.url, {
         headers: {
           Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
         },
@@ -86,41 +131,107 @@ const Login = () => {
       })
 
       if (response.ok) {
-        const data = await response.json() as AuthModeType[]
+        const data: unknown = await response.json()
+        // Not a session: throwing makes it the no-answer case, as a body that is not JSON already is.
+        if (!isLoginResponse(data)) { throw new Error('sign-in answered 2xx without an access token') }
         localStorage.setItem('K_user', JSON.stringify(data))
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
         void navigate(nextPath)
       } else {
-        catchError({
-          message: `Login error (${response.status}: ${response.statusText})`,
-          status: response.status,
-        }, 'notification')
+        // This used to show `Login error (${status}: ${statusText})` and nothing else, which made a
+        // misconfigured cluster and a mistyped password look identical: someone whose LDAP server
+        // was down was told to check their password. authn 0.32.0 separates them — a refusal of the
+        // caller is 401/403, authn's own inability to check is 5xx — with the cause in
+        // details.causes[0].reason. loginFailureCause turns that into the one distinction a login
+        // form can act on.
+        //
+        // The body is read defensively because a proxy between us and authn may answer with
+        // something that is not a Kubernetes Status at all; the classifier takes `unknown` and
+        // never throws, so a failed parse still produces the right advice from the status code.
+        const body: unknown = await response.json().catch(() => null)
+        const cause = loginFailureCauseOf(response.status, body, 'password')
+        /*
+         * Shown inline, above the button of the form that was submitted. It used to be a toast: away
+         * from the fields it was about, and gone after a few seconds. authn's reason goes with it,
+         * small — it is authn's vocabulary, not the person's, but without it a support conversation
+         * starts from "it didn't work". A refused password gets the retype copy and an emptied,
+         * focused password field; every other cause keeps its classified copy.
+         */
+        showAlert(credentials.method, cause, cause.action === 'retype')
       }
     },
   })
 
-  const onFormSubmit = useCallback(async (body: LoginFormType, type: FormType) => {
+  /*
+   * `method` is the /strategies entry whose form was submitted. AuthMethods renders one form per
+   * credential strategy and passes its own entry back; this used to drop it and re-find the method
+   * by `kind`, so with two LDAPConfigs every sign-in went to whichever came first.
+   */
+  const onFormSubmit = useCallback(async (body: LoginFormType, method: AuthModeType) => {
     const { password, username } = body
-    const method = methods?.find(({ kind }) => kind === type)
+    setAlert(null)
 
-    if (username && password && method?.path) {
-      await login({ password, path: method.path, username })
-    } else {
-      catchError({ data: { message: 'Wrong username or password, try again with different credentials' }, status: 403 })
+    /*
+     * A strategy with no `path`, or an LDAP strategy with no `name`, has nowhere to send the
+     * credentials: a broken /strategies entry, never the person's typing. The first used to fall
+     * into the same branch as empty fields and say "Wrong username or password, try again with
+     * different credentials" — sending someone to retype a password that was never even sent.
+     * Checked FIRST, so neither can be read that way. See credentialLoginUrlOf.
+     */
+    const target = credentialLoginUrlOf(config!.api.AUTHN_API_BASE_URL, method)
+    if (!target.ok) {
+      showAlert(method, credentialUrlFailureOf(target.reason))
+      return
     }
-  }, [catchError, login, methods])
+
+    if (username && password) {
+      /*
+       * mutateAsync REJECTS when the call gets no answer (see LOGIN_NO_ANSWER), and this handler is
+       * invoked as `void onFormSubmit(...)`, so the rejection used to escape as an unhandled promise
+       * rejection. react-query has already recorded it and `isLoginError` drives the <Result>, as
+       * Auth.tsx does for its own exchange; there is nothing more to do with it here.
+       */
+      await login({ method, password, url: target.url, username }).catch(() => undefined)
+    } else {
+      showAlert(method, CREDENTIALS_REQUIRED)
+    }
+  }, [config, login, showAlert])
+
+  /*
+   * What the page shows in place of the form when it cannot offer one. These used to read "Ops!
+   * Something didn't work" over "Unable to retrieve authentication methods" / "Error during the
+   * login operation" — an apology that named nothing and gave nothing to do. They are classified
+   * now, like every other failure on the two sign-in pages, and the cause is appended because this
+   * <Result> is the only place these failures surface: there is no notification beside it.
+   */
+  const pageFailure = useMemo((): LoginFailureCause | null => {
+    if (isMethodsError) { return strategiesFailureOf(strategiesFailureFrom(isMethodsError), 'login') }
+    return isLoginError ? LOGIN_NO_ANSWER : null
+  }, [isMethodsError, isLoginError])
 
   const content = useMemo(() => {
     if (isMethodLoading) {
       return <Skeleton active />
     }
 
-    if (isMethodsError) {
-      return <Result status='error' subTitle='Unable to retrieve authentication methods' title="Ops! Something didn't work" />
-    }
-
-    if (isLoginError) {
-      return <Result status='error' subTitle='Error during the login operation' title="Ops! Something didn't work" />
+    if (pageFailure !== null) {
+      return (
+        <Result
+          /*
+           * A sign-in call that got no answer may well get one next time, so it offers the same
+           * action the callback page offers for an attempt that did not finish. This page used to
+           * replace the form with the <Result> and leave a reload as the only way back. The link
+           * keeps the URL (with its ?next=) and clears the failed attempt, which brings back an
+           * empty form. A /strategies failure has no form to go back to, so it gets no link.
+           */
+          extra={pageFailure === LOGIN_NO_ANSWER
+            ? <StartSignInAgain onClick={resetLogin} to={{ pathname: location.pathname, search: location.search }} />
+            : undefined}
+          status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
+          subTitle={pageFailure.reason === null ? pageFailure.text : t('app.auth.login-failure.with-reason', { reason: pageFailure.reason, text: pageFailure.text })}
+          title={LOGIN_FAILURE_TITLE[pageFailure.action]}
+        />
+      )
     }
 
     if (methods) {
@@ -128,51 +239,46 @@ const Login = () => {
         return (
           <Result
             status='warning'
-            subTitle='Please create some authentication methods and try again'
-            title='There are no authentication methods'
+            subTitle={t('app.auth.login.no-methods.subtitle')}
+            title={t('app.auth.login.no-methods.title')}
           />
         )
       }
 
       return (
         <AuthMethods
+          alert={alert ?? undefined}
           isLoading={isLoginLoading}
           methods={methods}
-          onCredentialSubmit={(values, kind) => { void onFormSubmit(values, kind) }}
+          onCredentialSubmit={(values, _kind, method) => { void onFormSubmit(values, method) }}
         />
       )
     }
-  }, [isMethodLoading, isMethodsError, isLoginError, methods, isLoginLoading, onFormSubmit])
+  }, [isMethodLoading, pageFailure, location.pathname, location.search, resetLogin, methods, alert, isLoginLoading, onFormSubmit, t])
 
+  /*
+   * One card, form first (2026-11 redesign). The brand gradient is a 64px band at the top of the
+   * card, carrying the logo: the gradient's stops are mode-invariant, so the light logo mark — and a
+   * tenant's `login.logoUrl`, documented as a light mark — reads in both themes. The band, the
+   * heading and the installation name stay on every width; the old split screen hid the logo below
+   * 768px.
+   */
   return (
     <div className={styles.login}>
-      <aside className={styles.aside}>
-        <img alt={logoAlt} className={styles.logo} src={logoSrc} />
-        <div className={styles.pitch}>
-          <h1 className={styles.headline}>{headline}</h1>
-          <p className={styles.subtitle}>{subtitle}</p>
-          <ul className={styles.highlights}>
-            {highlights.map((highlight) => (
-              <li key={highlight}>
-                <FontAwesomeIcon icon={faCircleCheck} /> {highlight}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
-
-      <section className={styles.section}>
-        <div className={styles.formPanel}>
-          <h2 className={styles.welcome}>Welcome back</h2>
-          <p className={styles.welcomeSub}>Sign in to your Krateo control plane.</p>
+      <main className={styles.card}>
+        <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
+        <div className={styles.body}>
+          <h1 className={brandTitleClass}>{t('app.auth.login.title')}</h1>
+          <InstallationLine installationName={installationName} />
+          {pitch && <p className={styles.pitch}>{pitch}</p>}
           {content}
           {requestAccountUrl && (
             <p className={styles.requestAccount}>
-              Need access? <a href={requestAccountUrl}>Request an account</a>
+              {tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })}
             </p>
           )}
         </div>
-      </section>
+      </main>
     </div>
   )
 }

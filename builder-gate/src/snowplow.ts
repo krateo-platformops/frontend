@@ -23,6 +23,12 @@
 import { type HttpResponse, jsonOf, nodeTransport, type Transport } from './http'
 import { safeSegment } from './kube'
 
+/** The value of a response header, or '' (node lower-cases names). */
+export const headerOf = (headers: HttpResponse['headers'] | undefined, name: string): string => {
+  const value = headers?.[name]
+  return Array.isArray(value) ? value[0] ?? '' : value ?? ''
+}
+
 /** The capability tokens snowplow#443's design names. */
 export const CAPABILITY_DRY_RUN = 'call.dryRun'
 export const CAPABILITY_FIELD_VALIDATION = 'call.fieldValidation'
@@ -37,7 +43,6 @@ export const CAPABILITY_RESOLVE = 'call.read.inline'
 export const STAGE_NOT_EXECUTED_REASON = 'StageNotExecuted'
 /** A stage that never ran: the resolve stopped (truncated) at an earlier stage, in topological order. */
 export const STAGE_NOT_RUN_REASON = 'NotRun'
-/** The CLOSED set of stage reason codes (snowplow PR #469, stage_outcomes.go). Anything else is unknown. */
 /**
  * A write stage snowplow did not dial because the stage it `dependsOn` failed or was itself
  * skipped (snowplow#904). Unlike NotRun, which must be attributed to the nearest earlier
@@ -52,8 +57,68 @@ export const STAGE_SKIPPED_REASON = 'Skipped'
  * what makes "all succeeded" and "nothing ran" tellable apart.
  */
 export const STAGE_ABORTED_REASON = 'Aborted'
+/**
+ * snowplow#1112 D2 / #1116: a stage, or one item of it, that snowplow refused to send because the
+ * rendered path failed the #288 guard (a segment rendered empty, not a valid Kubernetes object
+ * path, or a value that cannot be one segment, #1123/#1137). Nothing was sent. The draft's path
+ * template is wrong for the data it read, so it is the author's to fix.
+ */
+export const STAGE_INVALID_PATH_REASON = 'InvalidPath'
+/**
+ * snowplow#1112 D2 / #1116: the stage's path, payload or a header did not render — a jq error
+ * (#302) or an unrendered `${...}` (#293). Nothing was sent. The author's to fix.
+ */
+export const STAGE_TEMPLATE_ERROR_REASON = 'TemplateError'
+/**
+ * snowplow#1112 D2: a write stage's catch-all — planned, not sent, and no other failure recorded.
+ * It names no cause, so it says nothing about the draft: the stage was not judged.
+ */
+export const STAGE_NOT_SENT_REASON = 'NotSent'
+/**
+ * snowplow#1115: the request's page budget (snowplow's 10 s goal) ended the stage's exchange, a
+ * 504. A property of that one run, not of the draft: the stage was not judged.
+ */
+export const STAGE_TIMEOUT_REASON = 'Timeout'
+/**
+ * snowplow#1131 (`credhttp.DestinationRefusedReason`): the destination policy refused the address
+ * the stage's endpoint resolved to, a 502, nothing sent — "asking again gives the same answer".
+ * Like Forbidden, it is the platform's answer for this endpoint, so it follows the same rule.
+ */
+export const STAGE_DESTINATION_REFUSED_REASON = 'DestinationRefused'
 
-export const STAGE_REASONS: ReadonlySet<string> = new Set([STAGE_NOT_EXECUTED_REASON, 'Forbidden', 'NotFound', 'Unauthorized', STAGE_NOT_RUN_REASON, STAGE_SKIPPED_REASON, STAGE_ABORTED_REASON, 'Error'])
+/**
+ * snowplow#1281 (`StageReasonUAFOnNonReadVerb`): the stage carries userAccessFilter on a verb other
+ * than GET or HEAD, which the CRD rejects. It would have been sent as snowplow's ServiceAccount, so
+ * nothing was sent. An authoring error on the draft, never a runtime condition.
+ */
+export const STAGE_UAF_NON_READ_REASON = 'UserAccessFilterOnNonReadVerb'
+/**
+ * snowplow#1288 (`StageReasonWriteRefused`): a write refused because the request was not a
+ * customer's own write (an export, or background work). Recorded only when the request carries a
+ * non-customer write origin (snowplow cache.NonCustomerWriteOrigin), and a draft resolve is the
+ * caller's own POST /call/read, so it cannot arise here. If it does, snowplow classified the
+ * caller's resolve as non-customer, which is a contract break.
+ */
+export const STAGE_WRITE_REFUSED_REASON = 'WriteRefused'
+
+/**
+ * snowplow#1319 (`NotFoundForRequester`, 1.12.74): a watched named object that does not exist for
+ * this requester — snowplow's definite per-user NotFound (#1080), in the "denied" group, stored like
+ * a denial. A plain 404 from a dial is still `NotFound`; an older snowplow sends `NotFound` for both.
+ * For a draft resolved as its author, it means the page would show nothing for this caller.
+ */
+export const STAGE_NOT_FOUND_FOR_REQUESTER_REASON = 'NotFoundForRequester'
+
+/**
+ * The CLOSED set of stage reason codes: snowplow's `StageReason*` constants (stage_outcomes.go).
+ * Anything else is unknown, and red. `test/drift/` holds it equal to snowplow's set at the version
+ * the installer pins, so a code snowplow adds fails CI here before a cluster reports it as unknown.
+ */
+export const STAGE_REASONS: ReadonlySet<string> = new Set([
+  STAGE_NOT_EXECUTED_REASON, 'Forbidden', 'NotFound', 'Unauthorized', STAGE_NOT_RUN_REASON, STAGE_SKIPPED_REASON, STAGE_ABORTED_REASON, 'Error',
+  STAGE_INVALID_PATH_REASON, STAGE_TEMPLATE_ERROR_REASON, STAGE_NOT_SENT_REASON, STAGE_TIMEOUT_REASON, STAGE_DESTINATION_REFUSED_REASON,
+  STAGE_UAF_NON_READ_REASON, STAGE_WRITE_REFUSED_REASON, STAGE_NOT_FOUND_FOR_REQUESTER_REASON,
+])
 export const STAGE_NOT_EXECUTED_MESSAGE = /^dry-run: stage .* is not executed$/
 
 /**
@@ -94,24 +159,24 @@ export const stageOutcomesOf = (headers: HttpResponse['headers'] | undefined): S
   }
   const parsed = jsonOf(raw)
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && (parsed as { truncated?: unknown }).truncated === true) {
-    const failed = (parsed as { failed?: unknown }).failed
-    return { kind: 'truncated', failed: typeof failed === 'number' ? failed : NaN }
+    const { failed } = parsed as { failed?: unknown }
+    return { failed: typeof failed === 'number' ? failed : NaN, kind: 'truncated' }
   }
   if (!Array.isArray(parsed)) {
     return { kind: 'invalid', why: 'not a JSON array' }
   }
   const stages: StageOutcome[] = []
   for (const entry of parsed) {
-    const e = entry as { name?: unknown; ok?: unknown; reason?: unknown; dependsOn?: unknown } | null
-    if (!e || typeof e.name !== 'string' || typeof e.ok !== 'boolean' || (e.reason !== undefined && typeof e.reason !== 'string')
-      || (e.dependsOn !== undefined && typeof e.dependsOn !== 'string')) {
+    const outcome = entry as { name?: unknown; ok?: unknown; reason?: unknown; dependsOn?: unknown } | null
+    if (!outcome || typeof outcome.name !== 'string' || typeof outcome.ok !== 'boolean' || (outcome.reason !== undefined && typeof outcome.reason !== 'string')
+      || (outcome.dependsOn !== undefined && typeof outcome.dependsOn !== 'string')) {
       return { kind: 'invalid', why: `an entry is not {name, ok, reason, dependsOn}: ${JSON.stringify(entry).slice(0, 120)}` }
     }
     stages.push({
-      name: e.name,
-      ok: e.ok,
-      ...(typeof e.reason === 'string' && e.reason ? { reason: e.reason } : {}),
-      ...(typeof e.dependsOn === 'string' && e.dependsOn ? { dependsOn: e.dependsOn } : {}),
+      name: outcome.name,
+      ok: outcome.ok,
+      ...(typeof outcome.reason === 'string' && outcome.reason ? { reason: outcome.reason } : {}),
+      ...(typeof outcome.dependsOn === 'string' && outcome.dependsOn ? { dependsOn: outcome.dependsOn } : {}),
     })
   }
   return { kind: 'stages', stages }
@@ -151,12 +216,6 @@ export interface SnowplowClient {
 /** The contract was not kept (or not offered): the request was refused, or its reply cannot be trusted. */
 export class ContractError extends Error {}
 
-/** The value of a response header, or '' (node lower-cases names). */
-export const headerOf = (headers: HttpResponse['headers'] | undefined, name: string): string => {
-  const value = headers?.[name]
-  return Array.isArray(value) ? value[0] ?? '' : value ?? ''
-}
-
 /** Whether every echo in `expected` is present with its value. */
 export const echoed = (headers: HttpResponse['headers'] | undefined, expected: Record<string, string>): boolean =>
   Object.entries(expected).every(([name, value]) => headerOf(headers, name) === value)
@@ -171,7 +230,7 @@ export const snowplowClient = (url: string, token: string, sandboxNamespace: str
   const auth = { Authorization: `Bearer ${token}` }
   let offered: Set<string> | null = null
   let probe: Promise<Capabilities> | null = null
-  const reply = (res: HttpResponse): SnowplowReply => ({ status: res.status, json: jsonOf(res.body), body: res.body, headers: res.headers })
+  const reply = (res: HttpResponse): SnowplowReply => ({ body: res.body, headers: res.headers, json: jsonOf(res.body), status: res.status })
   const query = (apiVersion: string, resource: string, namespace: string, name: string): string => {
     safeSegment(apiVersion, GROUP_VERSION)
     safeSegment(resource, PLURAL)
@@ -187,53 +246,51 @@ export const snowplowClient = (url: string, token: string, sandboxNamespace: str
     return name
   }
   const requireCapabilities = (...tokens: string[]): void => {
-    const missing = tokens.filter((t) => !offered?.has(t))
+    const missing = tokens.filter((token) => !offered?.has(token))
     if (missing.length > 0) {
       throw new ContractError(`refusing to send: this snowplow has not advertised ${missing.join(', ')}`)
     }
   }
   const probeCapabilities = async (timeoutMs: number): Promise<Capabilities> => {
     try {
-      const res = await transport({ method: 'GET', url: `${base}/capabilities`, headers: auth, timeoutMs })
+      const res = await transport({ headers: auth, method: 'GET', timeoutMs, url: `${base}/capabilities` })
       if (res.status === 404) {
         offered = new Set()
-        return { ok: true, offered }
+        return { offered, ok: true }
       }
       if (res.status !== 200) {
         return { ok: false, reason: `snowplow GET /capabilities answered ${res.status}` }
       }
       const list = (jsonOf(res.body) as { capabilities?: unknown } | null)?.capabilities
-      offered = new Set(Array.isArray(list) ? list.filter((c): c is string => typeof c === 'string') : [])
-      return { ok: true, offered }
+      offered = new Set(Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : [])
+      return { offered, ok: true }
     } catch (error) {
       return { ok: false, reason: `snowplow could not be reached (${(error as Error).message})` }
     }
   }
   return {
-    url: base,
-    sandboxNamespace,
     capabilities(timeoutMs) {
       // Asked once per gate call (one client per call), whichever step asks first.
       probe ??= probeCapabilities(timeoutMs)
       return probe
     },
-    async read(apiVersion, resource, namespace, name, timeoutMs) {
-      // Raw: the stored object, NOT resolved — a resolving GET /call would run a RESTAction (and
-      // could pull Secrets into snowplow's informers) just to learn that it exists.
-      requireCapabilities(CAPABILITY_RAW_READ)
-      const res = await transport({ method: 'GET', url: `${base}/call?${query(apiVersion, resource, namespace, name)}&raw=true`, headers: auth, timeoutMs })
-      if ([200, 403, 404].includes(res.status) && !echoed(res.headers, { [ECHO_RAW]: 'true' })) {
-        throw new ContractError(`snowplow answered ${res.status} to a raw read without ${ECHO_RAW}: true — it may have resolved the object instead`)
-      }
-      return reply(res)
-    },
     async dryRunCreate(apiVersion, resource, object, timeoutMs) {
       // Only on /call/dry-run: a snowplow that does not serve it answers 404 and writes nothing.
       requireCapabilities(CAPABILITY_DRY_RUN, CAPABILITY_FIELD_VALIDATION)
       const url = `${base}/call/dry-run?${query(apiVersion, resource, sandboxNamespace, nameOf(object))}&${DRY_RUN_PARAMS}`
-      const res = await transport({ method: 'POST', url, headers: auth, body: JSON.stringify(object), timeoutMs })
+      const res = await transport({ body: JSON.stringify(object), headers: auth, method: 'POST', timeoutMs, url })
       if (res.status >= 200 && res.status < 300 && !echoed(res.headers, { [ECHO_DRY_RUN]: 'All', [ECHO_FIELD_VALIDATION]: 'Strict' })) {
         throw new ContractError(`snowplow answered ${res.status} to the dry run without ${ECHO_DRY_RUN}: All and ${ECHO_FIELD_VALIDATION}: Strict — the object may have been PERSISTED in ${sandboxNamespace}`)
+      }
+      return reply(res)
+    },
+    async read(apiVersion, resource, namespace, name, timeoutMs) {
+      // Raw: the stored object, NOT resolved — a resolving GET /call would run a RESTAction (and
+      // could pull Secrets into snowplow's informers) just to learn that it exists.
+      requireCapabilities(CAPABILITY_RAW_READ)
+      const res = await transport({ headers: auth, method: 'GET', timeoutMs, url: `${base}/call?${query(apiVersion, resource, namespace, name)}&raw=true` })
+      if ([200, 403, 404].includes(res.status) && !echoed(res.headers, { [ECHO_RAW]: 'true' })) {
+        throw new ContractError(`snowplow answered ${res.status} to a raw read without ${ECHO_RAW}: true — it may have resolved the object instead`)
       }
       return reply(res)
     },
@@ -242,12 +299,14 @@ export const snowplowClient = (url: string, token: string, sandboxNamespace: str
       const url = `${base}/call/read?${query('templates.krateo.io/v1', 'restactions', sandboxNamespace, nameOf(restAction))}`
       // The draft resolves in the sandbox namespace: the design requires metadata to match the query.
       const object = { ...restAction, metadata: { ...(restAction.metadata as Record<string, unknown>), namespace: sandboxNamespace } }
-      const res = await transport({ method: 'POST', url, headers: auth, body: JSON.stringify({ extras: {}, object }), timeoutMs })
+      const res = await transport({ body: JSON.stringify({ extras: {}, object }), headers: auth, method: 'POST', timeoutMs, url })
       if (res.status >= 200 && res.status < 300 && !echoed(res.headers, { [ECHO_DRY_RUN]: 'All', [ECHO_RESOLVE_SOURCE]: 'request-body' })) {
         throw new ContractError(`snowplow answered ${res.status} to the inline resolve without ${ECHO_DRY_RUN}: All and ${ECHO_RESOLVE_SOURCE}: request-body — it resolved something other than this draft (an older snowplow resolves the STORED RESTAction)`)
       }
       return reply(res)
     },
+    sandboxNamespace,
+    url: base,
   }
 }
 

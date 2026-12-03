@@ -1,5 +1,5 @@
 import type { AppRoute } from '../../context/RoutesContext'
-import type { ResourcesRefs } from '../../types/Widget'
+import type { RefFailure, ResourcesRefs } from '../../types/Widget'
 import { getResourceEndpoint, getResourceRef } from '../../utils/utils'
 
 /** A folded nav entry on `Menu.widgetData.items` (inline nav data). */
@@ -15,6 +15,13 @@ export interface InlineNavItem {
   /** Set to 'divider' to render a visual separator at this order position. */
   type?: 'divider'
   /**
+   * The sidebar section this entry belongs to: a page's `krateo.io/nav-group`, which
+   * `restaction.sidebar-nav` passes through. Consecutive entries (in `order`) with the same group
+   * render under one heading carrying its name. Entries without one render with no heading, as
+   * every entry did before groups were drawn.
+   */
+  group?: string
+  /**
    * The namespace the page CR lives in, when it is NOT the portal's own.
    *
    * WHY IT EXISTS. The convention below resolves `page-<slug>` in ONE namespace — the frontend's
@@ -28,10 +35,62 @@ export interface InlineNavItem {
    * Optional, and omitting it keeps today's behaviour exactly: fall back to the configured one.
    */
   namespace?: string
+  /**
+   * A sidebar LINK, not a page: contribute an entry, claim no route and no content.
+   *
+   * WHY IT EXISTS. Every other item is both at once — its `path` registers the route AND is the
+   * entry's link — and that is right while the thing that owns the page is also the thing that
+   * links to it. It breaks when one shared page must be reached at a path only the CALLER's own
+   * context can spell. A nav item discovered from a cluster listing always resolves its content to
+   * the page root that declared it: `restaction.sidebar-nav` stamps `resourceRefId` on every root
+   * it emits, and that ref wins first in `resolveContentEndpoint`, so the content comes from that
+   * root's own namespace and no annotation redirects it elsewhere.
+   *
+   * The CMP service desk forced it: one shared set of desk pages, tickets living per tenant
+   * namespace, so the route must be `/service-desk/{namespace}` and each tenant needs a link with
+   * their own filled in. Neither existing shape can do that:
+   *
+   * - a LABELLED root on the shared pages would navigate to the literal string
+   *   `/service-desk/{namespace}`, braces and all, because an entry's key IS its path and the Menu
+   *   navigates it verbatim — nothing substitutes route params into a nav link;
+   * - a generated root in the tenant's namespace would open ITSELF, an empty page root, because of
+   *   the `resourceRefId` rule above.
+   *
+   * So the two jobs separate. The shared root carries the templated `nav-path` and NO label: it
+   * routes and owns the content. One generated object per tenant carries the label, the concrete
+   * path and this flag: it links and owns nothing. The shared templated route then matches the
+   * concrete URL, so `useParams()` yields the namespace and it reaches the data source's extras
+   * through `buildExtrasParam`.
+   *
+   * A link-only item MUST NOT register a route, which is the one thing this flag does. Registering
+   * its concrete path would shadow the templated one — a static segment outranks a dynamic one —
+   * and then content would resolve to the empty generated object with no route param at all: the
+   * exact failure the flag exists to avoid, reached from the other side.
+   *
+   * It carries no `resourceRefId`, so `isNavEntryAllowed` fail-opens and visibility rests entirely
+   * on whether the caller may `list` the object in its namespace. That IS the intended gate — the
+   * entry lives in the tenant's own namespace precisely so their own RBAC decides it.
+   *
+   * AUTHORING NOTE, because the obvious minimal object is refused. The carrier is still a `Flex`,
+   * so it must satisfy the Flex CRD: `spec.required` is `[resourcesRefs, widgetData]`,
+   * `widgetData.required` is `[allowedResources, items]` and `resourcesRefs.required` is `[items]`.
+   * `widgetData: {}` is therefore rejected at admission. The minimal valid link-only entry is
+   * `spec: { widgetData: { allowedResources: [], items: [] }, resourcesRefs: { items: [] } }` —
+   * none of those arrays declares `minItems`, so empty ones are fine.
+   */
+  linkOnly?: boolean
+  /** This page is where `/` opens when it is allowed to the viewer (a page's `krateo.io/nav-home`); see `landingOf`. */
+  home?: boolean
 }
 
 /** Antd Menu entry data (icon resolved to JSX by the component). */
 export interface NavEntry {
+  /**
+   * snowplow could not CHECK this entry (its ref came back `allowed: false` with an `error`), which is
+   * not a denial: the entry stays, marked, and opens its page, whose own read decides (frontend#533).
+   */
+  failure?: RefFailure
+  group?: string
   iconName?: string
   key: string
   label?: string
@@ -75,6 +134,10 @@ export const resolveContentEndpoint = (
   })
 }
 
+/** No ref was allowed and none denied: no judgement was made about any entry (frontend#295, #533). */
+const nothingWasChecked = (resourcesRefs: ResourcesRefs, deniedRefIds: readonly string[]): boolean =>
+  !resourcesRefs?.items?.length && deniedRefIds.length === 0
+
 /**
  * RBAC visibility gate for a sidebar entry. snowplow resolves each nav item's
  * page widget AS THE USER and stamps `allowed` on the matching `resourcesRefs`
@@ -91,15 +154,23 @@ export const resolveContentEndpoint = (
  * FAIL-OPEN only for items with NO `resourceRefId` (route-only / convention
  * `page-<slug>` pages) — those carry no ref to gate on and stay visible; RBAC-driven
  * nav therefore requires each gated page to carry a `resourceRefId`.
+ *
+ * A FAILED ref (`failedRefs`, snowplow >= 1.12.75) is neither: snowplow could not look the page's type
+ * up, so nobody was allowed or denied anything. WidgetRenderer keeps it out of `deniedRefIds`, so
+ * without `failedRefs` here it read as a denial beside other answers, and as "nothing was evaluated"
+ * alone. The entry stays (frontend#533).
  */
 const isNavEntryAllowed = (
   item: InlineNavItem,
   resourcesRefs: ResourcesRefs,
-  deniedRefIds: readonly string[] = [],
+  deniedRefIds: readonly string[],
+  failedRefs: Readonly<Record<string, RefFailure>>,
+  quiet = false,
 ): boolean => {
   if (!item.resourceRefId) { return true }
   // ref present == survived WidgetRenderer's allowed-filter == user may GET the page.
   if (resourcesRefs?.items?.some(({ id }) => id === item.resourceRefId)) { return true }
+  if (failedRefs[item.resourceRefId]) { return true }
 
   // The ref is ABSENT, and absence alone cannot say why. WidgetRenderer drops `allowed: false`
   // refs before the Menu sees them (WidgetRenderer.tsx), so at this layer these are identical:
@@ -116,18 +187,43 @@ const isNavEntryAllowed = (
   //
   // Deliberately NOT a blanket fail-open: with any denied ref present, evaluation demonstrably
   // happened, so an absent ref means denied and stays hidden (frontend#295).
-  const nothingWasEvaluated = !resourcesRefs?.items?.length && deniedRefIds.length === 0
-  if (nothingWasEvaluated) {
+  if (nothingWasChecked(resourcesRefs, deniedRefIds)) {
     // Loud on purpose: the fallback saved the page, but a nav RESTAction that resolved no refs at
     // all is always a defect upstream — and since portal#225 it also means the prewarm walker got
     // nothing to descend, so the cache is cold for every page below the nav.
-    console.error(
-      `Menu: resourcesRefs resolved EMPTY with nothing denied — showing all nav entries rather than none. `
-      + `The nav RESTAction returned no refs; entries are unfiltered until it does.`,
-    )
+    if (!quiet) {
+      console.error(
+        `Menu: resourcesRefs resolved EMPTY with nothing denied — showing all nav entries rather than none. `
+        + `The nav RESTAction returned no refs; entries are unfiltered until it does.`,
+      )
+    }
     return true
   }
   return false
+}
+
+/**
+ * Where `/` opens, over ONE resolved Menu (the same rule is in Menu.schema.json, `items[].home`).
+ *
+ * The candidates are the items that register a route (`path`, not `linkOnly`), in the order the routes
+ * are registered (`sorted`: a stable sort by `order`). A candidate is ALLOWED by `isNavEntryAllowed`:
+ * with no resourceRefId it is (route-only and convention pages carry no ref to gate on); with one, it is
+ * when the ref survived the allowed filter or snowplow reported it failed (not checked, not denied); and
+ * when nothing was checked or denied at all, every candidate is. A label does not matter.
+ *
+ * `/` opens the first allowed candidate with `home: true`, else the first allowed candidate. With no
+ * allowed candidate there is no landing (undefined) and the caller keeps the first route, as before.
+ * More than one `home` is not an error: the first in order wins.
+ */
+const landingOf = (
+  sorted: readonly InlineNavItem[],
+  resourcesRefs: ResourcesRefs,
+  deniedRefIds: readonly string[],
+  failedRefs: Readonly<Record<string, RefFailure>>,
+): string | undefined => {
+  const allowed = sorted.filter((item): item is InlineNavItem & { path: string } =>
+    !!item.path && !item.linkOnly && isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs, true))
+  return (allowed.find((item) => item.home === true) ?? allowed[0])?.path
 }
 
 /**
@@ -138,6 +234,7 @@ const isNavEntryAllowed = (
  *   so the INIT nav is the single, param-capable route source — no routes-loader.
  *   Routes are NOT RBAC-filtered: a hidden entry's deep-link still resolves, and
  *   the page's own content `/call` returns 403 (defense stays at the content layer).
+ * - LANDING: where `/` opens (landingOf).
  * - ENTRIES: only items with a `label` (the visible sidebar) AND that the user is
  *   `allowed` (isNavEntryAllowed). Both sorted by `order`.
  */
@@ -146,11 +243,15 @@ export const buildNavModel = (
   resourcesRefs: ResourcesRefs,
   namespace: string = '',
   deniedRefIds: readonly string[] = [],
-): { entries: NavEntry[]; routes: AppRoute[] } => {
+  failedRefs: Readonly<Record<string, RefFailure>> = {},
+): { entries: NavEntry[]; landing: string | undefined; routes: AppRoute[]; unchecked?: RefFailure[] } => {
   const sorted = [...items].sort((left, right) => (left.order ?? 100) - (right.order ?? 100))
 
+  // `linkOnly` is filtered out here and ONLY here: such an item still reaches `entries` below like
+  // any other labelled one. See InlineNavItem.linkOnly — registering its concrete path would
+  // shadow the templated route that owns the page and strip the route param off the match.
   const routes: AppRoute[] = sorted
-    .filter((item): item is InlineNavItem & { path: string } => !!item.path)
+    .filter((item): item is InlineNavItem & { path: string } => !!item.path && !item.linkOnly)
     .map((item) => ({
       endpoint: resolveContentEndpoint(item, resourcesRefs, namespace),
       path: item.path,
@@ -159,15 +260,24 @@ export const buildNavModel = (
       title: item.label,
     }))
 
+  // Every entry that has a ref to check, when NONE of them was checked: the failures snowplow reported,
+  // or an empty list when it returned no refs at all. Undefined as soon as one was answered.
+  const gated = sorted.filter((item) => item.label && item.path && item.resourceRefId)
+  const unchecked = gated.length > 0 && nothingWasChecked(resourcesRefs, deniedRefIds)
+    ? gated.flatMap((item) => failedRefs[item.resourceRefId ?? ''] ?? [])
+    : undefined
+
   const entries: NavEntry[] = sorted.flatMap((item, idx): NavEntry[] => {
     if (item.type === 'divider') {
       return [{ key: `divider-${item.order ?? idx}`, type: 'divider' as const }]
     }
-    if (item.label && item.path && isNavEntryAllowed(item, resourcesRefs, deniedRefIds)) {
-      return [{ iconName: item.icon, key: item.path, label: item.label }]
+    if (item.label && item.path && isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs)) {
+      // One notice speaks for every entry when none was checked; a mark on each would repeat it.
+      const failure = unchecked || !item.resourceRefId ? undefined : failedRefs[item.resourceRefId]
+      return [{ ...(failure ? { failure } : {}), group: item.group || undefined, iconName: item.icon, key: item.path, label: item.label }]
     }
     return []
   })
 
-  return { entries, routes }
+  return { entries, landing: landingOf(sorted, resourcesRefs, deniedRefIds, failedRefs), routes, ...(unchecked ? { unchecked } : {}) }
 }

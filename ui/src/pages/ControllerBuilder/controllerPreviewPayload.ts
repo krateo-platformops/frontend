@@ -11,36 +11,38 @@
  *                  API the Kinds are served under (`<group>/v1alpha1`, pinned) and each Kind's notices
  *
  * A render that no longer describes the files is kept on screen and said to be old — the same rule
- * the Blueprint Composer's Source follows.
+ * the Blueprint Builder's Source follows.
  */
-import type { AutopilotPreviewPayload } from '../../components/Autopilot/previewBus'
-import type { DraftRenderResultDetail } from '../../components/Autopilot/previewDraftRender'
+import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBus'
+import type { DraftRenderResultDetail } from '../../components/Agentiko/previewDraftRender'
+import { t } from '../../i18n'
 import { sameFiles, type LastRender } from '../BlueprintBuilder/heldBlueprintPayload'
 import { renderOutcomeCopy, type OutcomeCopy } from '../BlueprintBuilder/renderOutcome'
 
 import type { ControllerModel } from './controllerChart'
 import { renderedForms } from './controllerRender'
-import { servedAsText } from './servedVersion'
+import { diag, renderDiagnostic, renderEnglish } from './diagnostic'
+import { servedAsDiagnostic } from './servedVersion'
 
-export const CONTROLLER_FILES_CAPTION = 'Chart files is the tree the change request commits — each Kind is its RestDefinition, and the OpenAPI document rides in its ConfigMap. Edit a file in place; the canvas and the inspector read it back.'
+export const CONTROLLER_FILES_CAPTION = t('app.controller.preview.caption-files')
 
 /** A render that shows as it is: what each tab holds, and that nothing was applied. */
-export const CONTROLLER_RENDERED_CAPTION = 'Rendered is the create form of each Kind oasgen-render generated; Source is the CRDs themselves — rendered, nothing applied to the cluster. Chart files is the tree the change request commits.'
+export const CONTROLLER_RENDERED_CAPTION = t('app.controller.preview.caption-rendered')
 
 /** A render that no longer describes the files. */
-export const CONTROLLER_STALE_CAPTION = 'Rendered and Source show the last preview. The controller has changed since, so press Preview to render it as it is now.'
+export const CONTROLLER_STALE_CAPTION = t('app.controller.preview.caption-stale')
 
 /** A render that failed. */
-export const CONTROLLER_FAILED_CAPTION = 'The last preview did not render — its problems are in Source. Fix the controller and preview again.'
+export const CONTROLLER_FAILED_CAPTION = t('app.controller.preview.caption-failed')
 
-export const RENDERED_PLACEHOLDER = 'Press Preview: oasgen-render generates each Kind\'s CRD, and its create form appears here. Nothing has been rendered.'
-export const RENDERED_FAILED_PLACEHOLDER = 'The last preview did not render, so there is no create form — its problems are in Source.'
-export const RENDERED_NO_FORM_PLACEHOLDER = 'The generated CRDs are in Source; none has a spec schema to draw as a create form.'
+export const RENDERED_PLACEHOLDER = t('app.controller.preview.placeholder')
+export const RENDERED_FAILED_PLACEHOLDER = t('app.controller.preview.placeholder-failed')
+export const RENDERED_NO_FORM_PLACEHOLDER = t('app.controller.preview.placeholder-no-form')
 
 const verbLine = (model: ControllerModel): string[] => model.kinds.map((entry) => {
   const resource = (entry.restDefinition.spec as { resource?: { verbsDescription?: { action?: string; method?: string; path?: string }[] } } | undefined)?.resource
   const verbs = (resource?.verbsDescription ?? []).map((verb) => `${verb.action} ${verb.method} ${verb.path}`)
-  return `${entry.kind} → ${verbs.length ? verbs.join(' · ') : 'no verbs yet'}`
+  return t('app.controller.preview.verb-line', { kind: entry.kind, verbs: verbs.length ? verbs.join(' · ') : t('app.controller.preview.no-verbs') })
 })
 
 /**
@@ -49,7 +51,7 @@ const verbLine = (model: ControllerModel): string[] => model.kinds.map((entry) =
  */
 export const servedAsLine = (model: ControllerModel): string | null => {
   if (!model.group) { return null }
-  return `Served as ${servedAsText(model.group, model.servedVersion, model.sourceVersion)}`
+  return t('app.controller.preview.served-as', { served: renderDiagnostic(servedAsDiagnostic(model.group, model.servedVersion, model.sourceVersion)) })
 }
 
 /**
@@ -58,44 +60,59 @@ export const servedAsLine = (model: ControllerModel): string | null => {
  * findby envelope because it has no get. Said above the forms and in Source.
  */
 export const controllerPreviewNotices = (model: ControllerModel): string[] =>
-  model.kinds.flatMap((entry) => (entry.validation?.warnings ?? [])
-    .filter((line) => !line.startsWith('security scheme ') && !line.startsWith('no security scheme'))
-    .map((line) => (line.startsWith(entry.kind) ? line : `${entry.kind}: ${line}`)))
+  model.kinds.flatMap((entry) => (entry.validation?.warningDiagnostics ?? [])
+    // The skipped schemes are said once, in Auth; the one about all of them has its own alert.
+    .filter((warning) => warning.code !== 'security.skipped' && warning.code !== 'auth.no-credentials')
+    .map((warning) => {
+      const line = renderDiagnostic(warning)
+      // Whether the line already names its Kind: the notice says so by its param; a line carried from
+      // the shared RestDefinition validator (verbatim) is that validator's own text, so its prefix is read.
+      const names = warning.code === 'notice.no-get' ? warning.params.hasKind === 'yes' : typeof warning.params.text === 'string' && warning.params.text.startsWith(entry.kind)
+      return names ? line : t('app.controller.preview.notice', { kind: entry.kind, line })
+    }))
 
 const captionOf = (files: Record<string, string>, render: LastRender | null): string => {
-  if (!render) { return CONTROLLER_FILES_CAPTION }
-  if (render.files && !sameFiles(render.files, files)) { return CONTROLLER_STALE_CAPTION }
-  return render.problems?.length ? CONTROLLER_FAILED_CAPTION : CONTROLLER_RENDERED_CAPTION
+  if (!render) { return t('app.controller.preview.caption-files') }
+  if (render.files && !sameFiles(render.files, files)) { return t('app.controller.preview.caption-stale') }
+  return render.problems?.length ? t('app.controller.preview.caption-failed') : t('app.controller.preview.caption-rendered')
 }
 
 const placeholderOf = (render: LastRender | null): string => {
-  if (!render) { return RENDERED_PLACEHOLDER }
-  return render.problems?.length ? RENDERED_FAILED_PLACEHOLDER : RENDERED_NO_FORM_PLACEHOLDER
+  if (!render) { return t('app.controller.preview.placeholder') }
+  return render.problems?.length ? t('app.controller.preview.placeholder-failed') : t('app.controller.preview.placeholder-no-form')
 }
 
-const initialTabOf = (hasForms: boolean, render: LastRender | null): AutopilotPreviewPayload['initialTab'] => {
+const initialTabOf = (hasForms: boolean, render: LastRender | null): AgentikoPreviewPayload['initialTab'] => {
   if (hasForms) { return 'rendered' }
   return render?.problems?.length ? 'source' : 'files'
 }
 
 /** The Preview answer's notice, in the controller's words (renderOutcomeCopy speaks of a chart). */
-export const CONTROLLER_STALE_OUTCOME = 'The controller changed while it rendered — preview again.'
+export const CONTROLLER_STALE_OUTCOME = t('app.controller.preview.stale-outcome')
 
 /** The answer to a controller start with no Kind yet: held, and what Preview needs first. */
-export const CONTROLLER_STARTED = 'The controller is held and saved as you edit it. Place a Kind from the palette, then press Preview — oasgen-render generates its CRD. Publish stays off until a preview has rendered the controller.'
+export const CONTROLLER_STARTED = renderEnglish(diag('render.started'))
+
+/** The words of an answer in the viewer's language: its diagnostic when it carries one, else its message. */
+const localized = (detail: DraftRenderResultDetail): DraftRenderResultDetail => ({
+  ...detail,
+  message: detail.diagnostic ? renderDiagnostic(detail.diagnostic) : detail.message,
+  ...(detail.problemDiagnostics ? { problems: detail.problemDiagnostics.map(renderDiagnostic) } : {}),
+})
 
 export const controllerOutcomeCopy = (detail: DraftRenderResultDetail): OutcomeCopy => {
-  const copy = renderOutcomeCopy(detail)
+  const heard = localized(detail)
+  const copy = renderOutcomeCopy(heard)
   switch (detail.outcome) {
     case 'stale':
-      return { ...copy, title: CONTROLLER_STALE_OUTCOME }
+      return { ...copy, title: t('app.controller.preview.stale-outcome') }
     case 'rendered':
-      return { ...copy, title: copy.title.replace('Publish is on until the chart changes.', 'Publish is on until the controller changes.') }
+      return { ...copy, title: t('app.controller.preview.rendered', { count: detail.payload?.objects?.length ?? 0 }) }
     case 'failed':
-      return { ...copy, title: `${detail.message ?? 'The controller did not render, so it cannot be published yet.'} Its problems are in Source.` }
+      return { ...copy, title: t('app.controller.preview.failed', { message: heard.message ?? t('app.controller.preview.failed-default') }) }
     case 'unavailable':
       // A start with nothing to render yet is guidance, not a warning; a render that could not run is one.
-      return detail.message === CONTROLLER_STARTED ? { ...copy, type: 'info' } : copy
+      return detail.diagnostic?.code === 'render.started' ? { ...copy, type: 'info' } : copy
     default:
       return copy
   }
@@ -106,7 +123,7 @@ export const controllerPreviewPayload = (
   model: ControllerModel,
   name: string,
   render: LastRender | null,
-): AutopilotPreviewPayload => {
+): AgentikoPreviewPayload => {
   const forms = render && !render.problems?.length ? renderedForms(render.objects) : []
   const served = servedAsLine(model)
   const notices = controllerPreviewNotices(model)
@@ -115,16 +132,16 @@ export const controllerPreviewPayload = (
     builder: 'controller',
     caption: captionOf(files, render),
     files: Object.entries(files).map(([path, content]) => ({ content, path })),
-    filesLabel: 'Chart files',
+    filesLabel: t('app.controller.preview.files-label'),
     // Rendered once it has a form to show; Source after a failed preview (where its caption points);
     // Chart files before any.
     initialTab: initialTabOf(forms.length > 0, render),
     objects: render?.objects ?? [],
     ...(render?.problems?.length ? { problems: render.problems } : {}),
-    publishTarget: { base: 'main', note: 'merged, CI publishes it as a versioned OCI Helm chart', repo: name },
+    publishTarget: { base: 'main', note: t('app.controller.preview.publish-note'), repo: name },
     ...(forms.length ? { renderedForms: forms } : { renderedPlaceholder: placeholderOf(render) }),
     ...(renderedWarnings.length ? { renderedWarnings } : {}),
     summary: [...(served ? [served] : []), ...verbLine(model), ...notices],
-    title: `Controller — ${name}`,
+    title: t('app.controller.preview.title', { name }),
   }
 }

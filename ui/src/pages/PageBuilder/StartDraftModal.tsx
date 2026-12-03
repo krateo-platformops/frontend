@@ -13,6 +13,7 @@ import { Alert, Form, Input, Modal, Typography } from 'antd'
 import { useState } from 'react'
 
 import { dismissButtonProps } from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
 
 import { SLUG_PATTERN, startDraft, validateStartDraft } from './startDraft'
 import type { StartDraftResult } from './startDraft'
@@ -24,6 +25,7 @@ export const StartDraftModal = ({ namespace, onCancel, onStart, open }: {
   onStart: (result: Extract<StartDraftResult, { ok: true }>) => void
   open: boolean
 }) => {
+  useTranslation()
   const [slug, setSlug] = useState('')
   const [title, setTitle] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -45,30 +47,29 @@ export const StartDraftModal = ({ namespace, onCancel, onStart, open }: {
   }
 
   return (
-    <Modal cancelButtonProps={dismissButtonProps} okText='Start' onCancel={onCancel} onOk={submit} open={open} title='Start a page' width={560}>
+    <Modal cancelButtonProps={dismissButtonProps} okText={t('app.blueprint.start.ok')} onCancel={onCancel} onOk={submit} open={open} title={t('app.page.empty.start')} width={560}>
       <Typography.Paragraph type='secondary'>
-        Creates an empty draft — a root layout and a page header. Nothing is written to the cluster
-        and nothing is published until you say so.
+        {t('app.page.start.intro')}
       </Typography.Paragraph>
       <Form layout='vertical'>
         <Form.Item
-          help={`The page becomes /<slug> and the CR page-<slug>. Lower-case, dashes.`}
-          label='Page slug'
+          help={t('app.page.start.slug-help')}
+          label={t('app.page.start.slug')}
           required
         >
           <Input
             onChange={(event) => setSlug(event.target.value)}
             onPressEnter={submit}
-            placeholder='fleet-health'
+            placeholder={t('app.page.start.slug-placeholder')}
             status={slug && !SLUG_PATTERN.test(slug) ? 'error' : undefined}
             value={slug}
           />
         </Form.Item>
-        <Form.Item help='Shown in the page header. Defaults to the slug, title-cased.' label='Title'>
+        <Form.Item help={t('app.page.start.title-help')} label={t('app.page.start.title')}>
           <Input
             onChange={(event) => setTitle(event.target.value)}
             onPressEnter={submit}
-            placeholder='Fleet health'
+            placeholder={t('app.page.start.title-placeholder')}
             value={title}
           />
         </Form.Item>

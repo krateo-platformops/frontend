@@ -2,7 +2,7 @@
  * Seed an empty page draft — the half that makes this a BUILDER rather than a viewer.
  *
  * WHY THIS IS THE KEYSTONE. Everything else on this page edits a draft that already exists, and
- * until now the only thing that could create one was Autopilot proposing it. So the surface that
+ * until now the only thing that could create one was Agentiko proposing it. So the surface that
  * was built to let a person author a page could only ever receive the agent's. The design's first
  * of "the four things a person does" is *Start a draft*, and its absence quietly inverted the whole
  * premise — the parity rule says the agent is a faster path to a draft, never the only one.
@@ -13,7 +13,7 @@
  * else: what goes ON the page is the author's next decision, and guessing it produces a draft whose
  * defaults look chosen.
  *
- * WHY CONCRETE NAMESPACES. Every page Autopilot publishes today carries one — `pageDraftFiles`
+ * WHY CONCRETE NAMESPACES. Every page Agentiko publishes today carries one — `pageDraftFiles`
  * dumps the CR verbatim — so this matches the existing publisher rather than inventing a second
  * convention. There is a real argument that a published page should instead carry the literal
  * `{{ .Release.Namespace }}`, the way `form.compose-page` does, since these files are chart
@@ -22,6 +22,7 @@
  */
 import { dump } from 'js-yaml'
 
+import { t } from '../../i18n'
 import { chartNameProblem, publishNameProblem } from '../BlueprintBuilder/chartIdentity'
 
 import { DERIVED_ALLOWED_ANNOTATION } from './structureEdit'
@@ -52,16 +53,16 @@ const titleCaseSlug = (slug: string): string =>
 
 export const validateStartDraft = (input: StartDraftInput): string | null => {
   if (!SLUG_PATTERN.test(input.slug)) {
-    return 'the slug must be lower-case letters, digits and dashes — it becomes the page URL and two resource names'
+    return t('app.page.logic.start.slug')
   }
   // The slug also names the page set's chart, the Kind its CompositionDefinition registers, and the
   // publish claim — refused here, where it is typed, rather than at Publish once the page is built.
   const chartProblem = chartNameProblem(input.slug) ?? publishNameProblem(input.slug)
   if (chartProblem) {
-    return `the slug ${chartProblem}`
+    return t('app.page.logic.start.slug-problem', { problem: chartProblem })
   }
   if (!SLUG_PATTERN.test(input.namespace)) {
-    return 'a namespace is required — the widget CRDs demand one and default it nowhere'
+    return t('app.page.logic.start.namespace')
   }
   return null
 }
@@ -144,8 +145,8 @@ export const startDraft = (input: StartDraftInput): StartDraftResult => {
         // AND IT STAYS NOT-INTENT AFTER THE FIRST DROP. `placeChild` must append each child's
         // plural or the child will not render, so this list does not stay empty — it grows, and a
         // grown list read as a declaration is what locked a page to rows the moment a Row landed
-        // in it. The root is annotated as composer-derived for the same reason every container the
-        // composer creates is; see DERIVED_ALLOWED_ANNOTATION.
+        // in it. The root is annotated as builder-derived for the same reason every container the
+        // builder creates is; see DERIVED_ALLOWED_ANNOTATION.
         allowedResources: [],
         gap: 'middle',
         items: [{ resourceRefId: headerName }],

@@ -1,13 +1,22 @@
-import { Avatar } from 'antd'
+import { Avatar, Grid } from 'antd'
 import { useEffect } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 
+import { isBuilderPath } from '../../builders/builderRegistry'
+import { noteBuilderVisit } from '../../builders/builderVisit'
 import { ensureBuildersLoaded } from '../../builders/clusterBuilders'
 import { useConfigContext } from '../../context/ConfigContext'
+import { useRoutesContext } from '../../context/RoutesContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
+import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { LiveRefreshFirehose } from '../../hooks/useLiveRefresh'
+import { useTranslation } from '../../i18n'
+import { LocaleBoot } from '../../i18n/LocaleBoot'
+import { useDocumentLoadSpan } from '../../otel/useDocumentLoadSpan'
+import { SignedInTransportProvider } from '../../transport/signedInTransport'
 import Drawer from '../../widgets/Drawer'
 import Modal from '../../widgets/Modal'
-import { AutopilotProvider, AutopilotShell, AutopilotToggle } from '../Autopilot'
+import { AgentikoProvider, AgentikoShell, AgentikoToggle } from '../Agentiko'
 import Breadcrumb from '../Breadcrumb'
 import CommandPalette from '../CommandPalette'
 import { NotificationsBell, NotificationsDrawer, NotificationsProvider } from '../Notifications'
@@ -16,33 +25,50 @@ import ThemeToggle from '../ThemeToggle'
 import UserMenu from '../UserMenu'
 import WidgetRenderer from '../WidgetRenderer'
 
+import NavRoutesPrefetch from './NavRoutesPrefetch'
 import styles from './Shell.module.css'
-import { ShellSlotsProvider } from './ShellSlots'
+import { ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
+
+/** The widget the app-shell Layout declares for the header's context slot (its `headerContext`
+ * field) — the tenant label + project (= namespace) switcher in the portal. Its endpoint comes from
+ * the Layout's resolved resourcesRefs, nothing built in code. It sits in the header, and below `md`
+ * at the top of the navigation drawer instead (R1: the phone header has no room). */
+const HeaderContext = () => {
+  const headerContext = useHeaderContextEndpoint()
+  if (!headerContext) { return null }
+  return (
+    // snowplow#777: chrome is mounted ABOVE the outlet, so react-router hands it the child route's
+    // params and the page's query — which header-context, tenant-chip and project-select all declare
+    // nothing for and read nothing from. Scoping the tree to 'chrome' stops them entering its extras
+    // envelope at all, instead of being sent and then declined (74 declines in 7 days, 33% of all
+    // logged /call declines).
+    <WidgetScopeProvider scope='chrome'>
+      <WidgetRenderer key='header-context' widgetEndpoint={headerContext} />
+    </WidgetScopeProvider>
+  )
+}
 
 /** Interactive app chrome rendered in the Layout header. Mostly client-state-driven controls
- * (breadcrumb, search, notifications…), PLUS the declarative `header-context` flex — the tenant
- * label + project (= namespace) switcher, moved from the sider into the topbar per the
- * multitenancy screenshot. The shell namespace is read from the INIT endpoint (nothing
- * hardcoded). */
-const HeaderChrome = () => {
-  const { config } = useConfigContext()
-  const ns = new URLSearchParams((config?.api.INIT ?? '').split('?')[1] ?? '').get('namespace') ?? 'krateo-system'
-  const headerContext = `/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=header-context&namespace=${ns}`
+ * (breadcrumb, search, notifications…), PLUS the header-context, moved from the sider into the
+ * topbar per the multitenancy screenshot. */
+export const HeaderChrome = () => {
+  const screens = Grid.useBreakpoint()
+  // `=== false`, not `!`: an unanswered media query keeps the full header.
+  const narrow = screens.md === false
+  const compact = screens.sm === false
   return (
     <>
-      <div className={styles.headerLeft}>
-        {/* snowplow#777: chrome is mounted ABOVE the outlet, so react-router hands it the child
-            route's params and the page's query — which header-context, tenant-chip and
-            project-select all declare nothing for and read nothing from. Scoping the tree to
-            'chrome' stops them entering its extras envelope at all, instead of being sent and
-            then declined (74 declines in 7 days, 33% of all logged /call declines). */}
-        <WidgetScopeProvider scope='chrome'>
-          <WidgetRenderer key='header-context' widgetEndpoint={headerContext} />
-        </WidgetScopeProvider>
+      {narrow ? null : <div className={styles.headerLeft}><HeaderContext /></div>}
+      {/* Agentiko is a distinct surface, not a page utility — pull its toggle out of the
+          search/notifications/theme cluster and set it beside the user menu, behind a divider.
+          R1: below `sm` the header cannot hold all five, so the theme toggle and the bell move into
+          the account menu and search, Agentiko and the account menu stay. */}
+      <div className={`${styles.headerRight} ${compact ? styles.headerRightCompact : ''}`}>
+        <CommandPalette />
+        {compact ? null : <><NotificationsBell /><ThemeToggle /><span className={styles.headerDivider} /></>}
+        <AgentikoToggle />
+        <UserMenu withPageUtilities={compact} />
       </div>
-      {/* Autopilot is a distinct surface, not a page utility — pull its toggle out of the
-          search/notifications/theme cluster and set it beside the user menu, behind a divider. */}
-      <div className={styles.headerRight}><CommandPalette /><NotificationsBell /><ThemeToggle /><span className={styles.headerDivider} /><AutopilotToggle /><UserMenu /></div>
     </>
   )
 }
@@ -50,17 +76,20 @@ const HeaderChrome = () => {
 /** Bottom-of-Sider block: the user (avatar + name from the token) above a subtle
  * build/version marker. The version is `package.json`'s `version` and the build is the
  * git short-SHA, both inlined at build time (vite.config.ts `define`) — nothing hardcoded. */
-const SiderFooter = () => {
+export const SiderFooter = () => {
+  const { t } = useTranslation()
   const { user } = JSON.parse(localStorage.getItem('K_user') || '{}') as { user?: { avatarURL?: string; displayName?: string; username?: string } }
   const name = user?.displayName || user?.username || ''
+  const build = t('app.shell.sider-footer.build', { build: __APP_BUILD__, version: __APP_VERSION__ })
+  // An empty avatarURL (a user without a photo) is no image: antd would render an empty <img> for it.
   return (
     <div className={styles.siderFooter}>
       <div className={styles.siderUser}>
-        <Avatar size={30} src={user?.avatarURL}>{name.slice(0, 1).toUpperCase()}</Avatar>
+        <Avatar size={30} src={user?.avatarURL || undefined}>{name.slice(0, 1).toUpperCase()}</Avatar>
         <span className={styles.siderFooterName}>{name}</span>
       </div>
-      <div className={styles.siderBuild} title={`build ${__APP_VERSION__} · ${__APP_BUILD__}`}>
-        build {__APP_VERSION__} · {__APP_BUILD__}
+      <div className={styles.siderBuild} title={build}>
+        {build}
       </div>
     </div>
   )
@@ -77,12 +106,26 @@ const SiderFooter = () => {
  */
 export const ShellRoute = () => {
   const { config } = useConfigContext()
+  const { menuRoutes, routes } = useRoutesContext()
+  const { pathname } = useLocation()
+  // The browser-tab title of every page the shell serves (hooks/useDocumentTitle).
+  useDocumentTitle(documentTitleOf(pathname, menuRoutes))
+  const narrow = Grid.useBreakpoint().md === false
+  // X5: `krateo.page.load`, once per document, measured from navigation timing and reported as soon
+  // as the landing address resolves to a TEMPLATED route (useDocumentLoadSpan).
+  useDocumentLoadSpan(routes, pathname)
 
   useEffect(() => {
     if (!localStorage.getItem('K_user')) {
       window.location.replace('/login')
     }
   }, [])
+
+  // Said once, for what runs without a router: the author's abandoned previews are cleared then.
+  const onBuilder = isBuilderPath(pathname)
+  useEffect(() => {
+    if (onBuilder) { noteBuilderVisit() }
+  }, [onBuilder])
 
   // The Builders are read from the cluster AS THE SIGNED-IN PERSON, once per sign-in: the shell mounts
   // after every sign-in, and a remount with the same session is a no-op (clusterBuilders.ts).
@@ -93,21 +136,56 @@ export const ShellRoute = () => {
   }, [config])
 
   return (
-    <ShellSlotsProvider value={{ content: <><div className={styles.contentCrumb}><Breadcrumb /></div><Outlet /></>, header: <HeaderChrome />, siderFooter: <SiderFooter /> }}>
-      <NotificationsProvider>
-        <AutopilotProvider>
-          <AutopilotShell>
-            <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
-          </AutopilotShell>
-          <Drawer />
-          <Modal />
-          <SessionResumeModal />
-          {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
-              remounts never tear it down — the header only carries the bell. */}
-          <NotificationsDrawer />
-        </AutopilotProvider>
-      </NotificationsProvider>
-    </ShellSlotsProvider>
+    // THE ONLY PLACE the signed-in transport is provided (transport/widgetTransport.ts). Every
+    // widget read, write and stream below carries the session's bearer because it is inside this;
+    // everything outside it — a public page, above all — falls through to the anonymous default
+    // and cannot reach the token. It also holds the telemetry credential while the shell is up.
+    <SignedInTransportProvider>
+      {/* THE LANGUAGE, before the first paint (i18n/LocaleBoot): the person's read starts now, alongside the
+          shell's first widget fetch (everything below is mounted at once), and what is below is not shown
+          until `setLocale` has run, so no flash of another language. Below the provider: the read is made
+          with the session's bearer. */}
+      <LocaleBoot>
+        {/* The SSE firehose into the live-refresh registry (dormant: LIVE_REFRESH_FIREHOSE_ENABLED).
+          Here, below the provider, because it streams with the session's bearer. */}
+        <LiveRefreshFirehose />
+        <ShellSlotsProvider value={{
+        // The routed page owns the route's inputs again (see the 'chrome' scope on the shell below).
+          content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
+          header: <HeaderChrome />,
+          routeKey: pathname,
+          siderFooter: <SiderFooter />,
+          // R1: below `md` the Sider is the navigation drawer, and the header-context moves to its top.
+          siderHeader: narrow ? <div className={styles.siderScope}><HeaderContext /></div> : undefined,
+        }}
+        >
+          <NotificationsProvider>
+            <AgentikoProvider>
+              <AgentikoShell>
+                {/* The INIT Layout and everything it draws around the page (sider, nav, theme, header)
+                  is chrome, mounted at the root layout, which owns no route inputs (snowplow#777).
+                  In the default 'page' scope its extras carried the page's params and query, so a
+                  scope change (`?projects=`) or a navigation between routes with different params
+                  re-keyed it: the whole shell dropped to <WidgetLoading/> and remounted, header,
+                  picker and focus included. Only the routed content (the `content` slot above)
+                  is page. */}
+                <WidgetScopeProvider scope='chrome'>
+                  {/* The route map, read in parallel with INIT rather than after the sider renders. */}
+                  <NavRoutesPrefetch />
+                  <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
+                </WidgetScopeProvider>
+              </AgentikoShell>
+              <Drawer />
+              <Modal />
+              <SessionResumeModal />
+              {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
+                remounts never tear it down — the header only carries the bell. */}
+              <NotificationsDrawer />
+            </AgentikoProvider>
+          </NotificationsProvider>
+        </ShellSlotsProvider>
+      </LocaleBoot>
+    </SignedInTransportProvider>
   )
 }
 

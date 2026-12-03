@@ -2,7 +2,7 @@
  * The dependency graph's geometry and colours — design rule C19, defined ONCE (C24).
  *
  * WHY A MODULE OF ITS OWN. These settings lived inline in `widgets/FlowChart/FlowChart.tsx`, which
- * was the only graph. The Blueprint Composer draws a second one (a chart's resources and their
+ * was the only graph. The Blueprint Builder draws a second one (a chart's resources and their
  * `dependsOn` edges), and C24 forbids a copy that agrees today and drifts tomorrow. Everything a
  * graph needs that is NOT about its node card lives here: the edge shape, the layered layout, the
  * ports, the viewport, per-edge `minlen`, and the token colours. The card and its box size stay
@@ -17,6 +17,8 @@ import type { ReactNode } from 'react'
 
 import { themeColors } from '../../theme/palette'
 import type { ThemeMode } from '../../theme/tokens'
+
+import { BASELINE_EDGE, BASELINE_LAYOUT, baselineLayout, baselineRoute, type BaselinePathCommand, type BaselinePlacement } from './baselineLayout'
 
 /** A node as the graph draws it: its id and whatever the node card renders from. */
 export interface GraphNode<N = Record<string, unknown>> {
@@ -85,14 +87,83 @@ export interface GraphPalette {
  */
 export const GRAPH_EDGE_TYPE = 'cubic-horizontal'
 
+/** The same curve for a graph whose ranks run top to bottom: it leaves downwards and arrives from above. */
+export const GRAPH_EDGE_TYPE_TB = 'cubic-vertical'
+
 /**
  * C19. dagre (layered, left-to-right). ranksep/nodesep were once the library's small-node values
- * while the cards were 400px wide, so columns sat closer together than the cards themselves.
+ * while the cards were 400px wide, so columns sat closer together than the cards themselves. A
+ * caller may turn it top to bottom and give its own gaps (`GraphFlow`); absent both, this object.
  */
 export const GRAPH_LAYOUT = { nodesep: 32, rankdir: 'LR', ranksep: 160, type: 'dagre' } as const
 
 /** Edges enter on the left and leave on the right — the reading direction of an LR layout. */
 export const GRAPH_PORTS: { placement: 'left' | 'right' }[] = [{ placement: 'left' }, { placement: 'right' }]
+
+/** …and in a TB layout they enter at the top and leave at the bottom. */
+export const GRAPH_PORTS_TB: { placement: 'bottom' | 'top' }[] = [{ placement: 'top' }, { placement: 'bottom' }]
+
+/**
+ * Which way the ranks run. `LR`, C19's, is the default: one column per rank, left to right. `TB` is
+ * one row per rank, top to bottom — for a box that is narrower than the chain is long, where LR
+ * at true size shows the first card and little else.
+ */
+export type GraphDirection = 'LR' | 'TB'
+
+/**
+ * The gaps dagre leaves: `ranksep` between consecutive ranks (columns in LR, rows in TB), `nodesep`
+ * between neighbours in one rank. Absent, C19's (GRAPH_LAYOUT). Smaller cards want smaller gaps, so
+ * a caller with a compact card passes its own — a module constant, like every other option input.
+ */
+export interface GraphSpacing {
+  nodesep: number
+  ranksep: number
+}
+
+/**
+ * Where the nodes go. `layered`, C19's and the default, is dagre. `baseline` is "one baseline, arcs
+ * above" (`baselineLayout.ts`): the main chain on one row, skip edges arced over it, branches below —
+ * left to right only, so with `direction: 'TB'` it is `layered`.
+ */
+export type GraphArrangement = 'baseline' | 'layered'
+
+/** The layout's direction and gaps. Each is optional, and absent each is exactly C19's. */
+export interface GraphFlow {
+  direction?: GraphDirection
+  spacing?: GraphSpacing
+}
+
+/** The baseline layout's G6 options: its gaps (named as dagre's, which they replace) and the computed centres. */
+export interface BaselineLayoutOptions {
+  [key: string]: unknown
+  nodesep: number
+  positions: Record<string, [number, number]>
+  ranksep: number
+  type: typeof BASELINE_LAYOUT
+}
+
+/**
+ * The baseline placement for a graph at a card size and gaps (absent, C19's): the rank gap between
+ * columns, the node gap between rows.
+ */
+export const baselineGraph = (
+  nodes: readonly { id: string }[],
+  edges: readonly GraphEdge<unknown>[],
+  nodeSize: [number, number],
+  spacing?: GraphSpacing,
+): BaselinePlacement => baselineLayout(nodes, edges, {
+  nodeSize,
+  rankGap: spacing?.ranksep ?? GRAPH_LAYOUT.ranksep,
+  rowGap: spacing?.nodesep ?? GRAPH_LAYOUT.nodesep,
+})
+
+/** The layout option for a baseline placement. */
+export const baselineLayoutOptions = (placement: BaselinePlacement, spacing?: GraphSpacing): BaselineLayoutOptions => ({
+  nodesep: spacing?.nodesep ?? GRAPH_LAYOUT.nodesep,
+  positions: placement.positions,
+  ranksep: spacing?.ranksep ?? GRAPH_LAYOUT.ranksep,
+  type: BASELINE_LAYOUT,
+})
 
 /** Pan and zoom only. Selection is a click handler, not G6's `click-select` state. */
 export const GRAPH_BEHAVIORS = ['drag-canvas', 'zoom-canvas']
@@ -145,8 +216,16 @@ const carriesMinLen = (edge: GraphEdge<unknown>): boolean => typeof edge.data?.m
  * columns become the levels (measured against dagre 0.8.5 in `architectureGraph.layout.test.ts`).
  * @antv/layout's DagreLayout reads it per edge from the G6 edge datum (`edgeMinLen`).
  */
-export const graphLayout = (edges: GraphEdge<unknown>[]): FlowGraphOptions['layout'] =>
-  (edges.some(carriesMinLen) ? { ...GRAPH_LAYOUT, edgeMinLen } : { ...GRAPH_LAYOUT })
+export const graphLayout = (edges: GraphEdge<unknown>[], flow: GraphFlow = {}): FlowGraphOptions['layout'] => {
+  // Spread over C19's object, so the keys keep its order and a caller that passes neither gets it
+  // unchanged — key for key, which FlowChart's tests hold it to.
+  const layout = {
+    ...GRAPH_LAYOUT,
+    ...(flow.spacing ? { nodesep: flow.spacing.nodesep, ranksep: flow.spacing.ranksep } : {}),
+    ...(flow.direction === 'TB' ? { rankdir: 'TB' as const } : {}),
+  }
+  return edges.some(carriesMinLen) ? { ...layout, edgeMinLen } : layout
+}
 
 /**
  * The edge options. Two independent layers over C19's `{ style: { router: false }, type }`:
@@ -161,12 +240,18 @@ export const graphLayout = (edges: GraphEdge<unknown>[]): FlowGraphOptions['layo
  *
  * With none of them — FlowChart — the options are exactly C19's object, key for key.
  */
-export const graphEdgeOptions = <E, >(
+export const graphEdgeOptions = <E >(
   palette: GraphPalette | null,
   appearance?: (edge: GraphEdge<E>) => EdgeAppearance,
   states?: EdgeStateStyles,
+  direction: GraphDirection = 'LR',
+  routes?: Record<string, BaselinePathCommand[]>,
 ): FlowGraphOptions['edge'] => {
   const style: Record<string, unknown> = { router: false }
+  // The baseline layout's edges draw the paths it computed (baselineG6.ts).
+  if (routes) {
+    style.route = baselineRoute(routes)
+  }
   if (appearance) {
     const look = (datum: G6.EdgeData): EdgeAppearance => appearance(datum as unknown as GraphEdge<E>)
     style.labelText = (datum: G6.EdgeData) => look(datum).label ?? ''
@@ -175,7 +260,9 @@ export const graphEdgeOptions = <E, >(
   if (palette) {
     Object.assign(style, { labelBackground: true, ...edgePaletteStyle(palette) })
   }
-  return states ? { state: states, style, type: GRAPH_EDGE_TYPE } : { style, type: GRAPH_EDGE_TYPE }
+  const curve = direction === 'TB' ? GRAPH_EDGE_TYPE_TB : GRAPH_EDGE_TYPE
+  const type = routes ? BASELINE_EDGE : curve
+  return states ? { state: states, style, type } : { style, type }
 }
 
 /**
@@ -184,7 +271,7 @@ export const graphEdgeOptions = <E, >(
  * designed at a pixel size, which `view` magnifies or shrinks past the type floor.
  *
  * `natural` also means NO WHEEL ZOOM and NO GLIDE. zoom-canvas takes the page's scroll gesture:
- * over the Blueprint Composer's pane, one ordinary scroll toward Chart files shrank the 156×72 cards
+ * over the Blueprint Builder's pane, one ordinary scroll toward Chart files shrank the 156×72 cards
  * to a smudge (up to ×0.5 per event) and did not scroll the page, and nothing on the page brings
  * zoom 1 back. And G6 ends every re-render with its autoFit, animated by default — an edit that kept
  * the node set slid an overflowing graph to centre, cutting off the first column, before
@@ -224,18 +311,29 @@ export interface GraphOptionsInput<N, E> {
   edgeStates?: EdgeStateStyles
   /** Appended to the behaviours when given — absent, the behaviours are exactly C19's. */
   edgeDraw?: EdgeDrawBehavior
+  /** Default `LR`. `TB` also turns the ports and the edge curve, so edges leave a card downwards. */
+  direction?: GraphDirection
+  /** The rank and node gaps. Absent, C19's. */
+  spacing?: GraphSpacing
+  /** Where the nodes go. Default `layered` (dagre); `baseline` applies left to right only. */
+  arrangement?: GraphArrangement
 }
+
+/** Whether a graph is drawn by the baseline layout: asked for, and left to right. */
+export const usesBaseline = (arrangement: GraphArrangement | undefined, direction: GraphDirection | undefined): boolean =>
+  arrangement === 'baseline' && direction !== 'TB'
 
 /** Everything FlowGraph is given, from one place. */
 export const buildGraphOptions = <N, E>(input: GraphOptionsInput<N, E>): FlowGraphOptions => {
-  const { edgeAppearance, edgeDraw, edgeStates, edges, fit = 'view', nodeSize, nodes, palette, renderNode } = input
+  const { arrangement, direction = 'LR', edgeAppearance, edgeDraw, edgeStates, edges, fit = 'view', nodeSize, nodes, palette, renderNode, spacing } = input
   const behaviors = fit === 'natural' ? NATURAL_BEHAVIORS : GRAPH_BEHAVIORS
+  const baseline = usesBaseline(arrangement, direction) ? baselineGraph(nodes, edges, nodeSize, spacing) : null
   return {
     autoFit: fit === 'natural' ? NATURAL_AUTO_FIT : 'view',
     behaviors: edgeDraw ? [...behaviors, edgeDraw] : behaviors,
     data: { edges: edges as G6.EdgeData[], nodes: nodes as unknown as G6.NodeData[] },
-    edge: graphEdgeOptions(palette, edgeAppearance, edgeStates),
-    layout: graphLayout(edges),
+    edge: graphEdgeOptions(palette, edgeAppearance, edgeStates, direction, baseline?.paths),
+    layout: baseline ? baselineLayoutOptions(baseline, spacing) : graphLayout(edges, { direction, spacing }),
     node: {
       style: {
         // Each node is its OWN React root (g6-extension-react), so no context reaches the card —
@@ -249,7 +347,7 @@ export const buildGraphOptions = <N, E>(input: GraphOptionsInput<N, E>): FlowGra
           id: String(datum.id),
           ...(datum.states?.length ? { states: [...datum.states] } : {}),
         }),
-        ports: GRAPH_PORTS,
+        ports: direction === 'TB' ? GRAPH_PORTS_TB : GRAPH_PORTS,
         size: nodeSize,
       },
       type: 'react',

@@ -32,8 +32,13 @@
               "description": "form field key \u2014 antd Form.Item `name`"
             },
             "label": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Form.Item `label`"
+            },
+            "labelKey": {
+              "type": "string",
+              "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
             },
             "required": {
               "type": "boolean",
@@ -54,8 +59,13 @@
                 ],
                 "properties": {
                   "label": {
+                    "x-krateo-translatable": true,
                     "type": "string",
                     "description": "option label (defaults to value)"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
                   "value": {
                     "type": "string",
@@ -64,6 +74,28 @@
                   "disabled": {
                     "type": "boolean",
                     "description": "antd option `disabled`"
+                  },
+                  "group": {
+                    "x-krateo-translatable": true,
+                    "type": "string",
+                    "description": "the heading this option is listed under (antd OptGroup). Options of one group are drawn together, groups in the order they first appear; options without one have no heading. One select lists every group's options alike"
+                  },
+                  "groupKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it."
+                  },
+                  "hint": {
+                    "x-krateo-translatable": true,
+                    "type": "string",
+                    "description": "what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: \"acme\", \"tenant-acme\")"
+                  },
+                  "hintKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "description": "how many items carry this value (a facet count), shown beside the label and read as part of the option's accessible name (\"Alert, 47\"). When options carry counts, the multi-select panel's master row shows their sum instead of the number of options."
                   }
                 }
               }
@@ -77,8 +109,22 @@
               "description": "antd Select `mode`"
             },
             "placeholder": {
+              "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Select `placeholder`"
+            },
+            "placeholderKey": {
+              "type": "string",
+              "description": "the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it."
+            },
+            "prefix": {
+              "x-krateo-translatable": true,
+              "type": "string",
+              "description": "antd Select `prefix`: text drawn inside the trigger before the value, e.g. the facet name (\"Kind\"), so a row of filter Selects reads \"Kind \u00b7 All\", \"Repo \u00b7 All\"."
+            },
+            "prefixKey": {
+              "type": "string",
+              "description": "the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it."
             },
             "size": {
               "type": "string",
@@ -100,6 +146,24 @@
             "queryParam": {
               "type": "string",
               "description": "when set, the Select is STANDALONE and URL-query-bound (not a Form.Item control): its value reads from / writes to this URL search param (e.g. 'project'), flowing to server-side `extras` like RangePicker. Omit for the default Form control behavior."
+            },
+            "summary": {
+              "x-krateo-translatable": true,
+              "type": "string",
+              "description": "how several picked values read in the closed control, with {count} replaced (\"{count} namespaces\"); one reads as its label (URL-bound `mode: multiple` only). Absent, each picked value is a removable tag"
+            },
+            "summaryKey": {
+              "type": "string",
+              "description": "the i18n message key for `summary`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summary` is shown, so keep writing it."
+            },
+            "panelFooter": {
+              "x-krateo-translatable": true,
+              "type": "string",
+              "description": "the footnote under the multi-select panel's Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher's own footnote, \"scope persists across pages via ?<queryParam>=\"; an empty string draws no footnote."
+            },
+            "panelFooterKey": {
+              "type": "string",
+              "description": "the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it."
             }
           },
           "description": "The properties Select renders. Where Select wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them."

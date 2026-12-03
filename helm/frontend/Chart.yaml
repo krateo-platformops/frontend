@@ -6,6 +6,14 @@ annotations:
   krateo.io/category: application
   krateo.io/maturity: stable
   krateoSupportedVersion: ">= 2.5.1"
+  # The header-context slot (the namespace switcher and the tenant chip) is declared by the portal's
+  # app-shell since portal 1.8.240. Frontend 1.8.134 deleted the code-built URL it used before and keeps
+  # no fallback, so against an older portal the header renders without them. The key names the installer
+  # COMPONENT, `portal` exactly (the portal-pages charts are not what its floor gate resolves).
+  # Since portal 1.8.250 the portal ships the `user-locale` RESTAction and the `portal-language` ConfigMap
+  # (empty) the language switcher reads at sign-in (config USER_LOCALE); the shell's first paint waits for
+  # that read, so the installer must not pin this frontend ahead of the portal that serves it.
+  krateo.io/requires-portal: ">= 1.8.250"
 
 # A chart can be either an 'application' or a 'library' chart.
 #

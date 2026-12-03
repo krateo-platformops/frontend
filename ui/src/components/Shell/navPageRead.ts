@@ -1,0 +1,80 @@
+/**
+ * WHICH PAGE THE ADDRESS SHOWS, FROM THE NAV ANSWER ALONE, and the read of it.
+ *
+ * Pure (no React): the NAV read's `onAnswer` (hooks/prefetchNav) runs it in the task that received the
+ * answer. It resolves the address the way the Menu and WidgetPage will, then hands the page to
+ * `prefetchPage`:
+ *   - `/` is not a page: it is redirected to the landing (`landing ?? routes[0]`, scope params carried),
+ *     which is the address read here, so the redirect that follows finds the page already in flight;
+ *   - any other address is read as it stands, when a menu route has exactly that path;
+ *   - the page's extras are the ones its own query will build at page scope: the address's query, no route
+ *     params (only static menu paths match), the caller's identity.
+ * Whether a read is still wanted is a statement about the ADDRESS, read from `window.location` when asked.
+ */
+import type { QueryClient } from '@tanstack/react-query'
+
+import { parseFragment } from '../../context/pageFragment'
+import { type AppRoute, createRoute } from '../../context/RoutesContext'
+import { prefetchPage } from '../../hooks/prefetchPage'
+import { buildExtrasParam } from '../../hooks/useWidgetQuery'
+import type { WidgetTransport } from '../../transport/widgetTransport'
+import type { Widget } from '../../types/Widget'
+import { carryScopeParams } from '../../utils/navigation'
+import { buildNavModel, type InlineNavItem } from '../../widgets/Menu/navModel'
+
+/** The routes and the landing a NAV answer declares; null when it declares no route (or is not an answer). */
+export const navModelOf = (menu: Widget, namespace: string | undefined): { landing: string | undefined; routes: AppRoute[] } | null => {
+  if (typeof menu.status === 'string' || !menu.status) { return null }
+  const { resourcesRefs, widgetData } = menu.status
+  // As WidgetRenderer hands the Menu its refs: only the allowed ones.
+  const allowedRefs = { ...resourcesRefs, items: resourcesRefs?.items?.filter(({ allowed }) => allowed) ?? [] }
+  const items = ((widgetData as { items?: InlineNavItem[] } | undefined)?.items ?? [])
+  const { landing, routes } = buildNavModel(items, allowedRefs, namespace)
+  return routes.length === 0 ? null : { landing, routes }
+}
+
+/** The shell's route objects for the menu's routes: what `registerRoutes` takes. */
+export const routeObjectsOf = (routes: readonly AppRoute[]) =>
+  routes.flatMap((route) => (route.endpoint ? [createRoute({ endpoint: route.endpoint, path: route.path })] : []))
+
+/** Where `/` goes: the landing page, scope params carried (the address's own, read from `here`). */
+export const landingTarget = (routes: readonly AppRoute[], landing: string | undefined, here: { pathname: string; search: string }): string =>
+  carryScopeParams(landing ?? routes[0].path, here.search, here.pathname)
+
+export interface PageReadEnv {
+  readonly baseUrl: string
+  readonly displayName: string | undefined
+  readonly username: string | undefined
+  readonly injectIdentity: boolean
+  readonly liveRefresh: boolean
+  readonly transport: Pick<WidgetTransport, 'fetch' | 'onUnauthorized'>
+  /** The address, read when called. Defaults to the window's. */
+  readonly location?: () => { hash: string; pathname: string; search: string }
+}
+
+/** Start the read of the page the address shows, given the routes. Returns whether a page was found. */
+export const startPageRead = (queryClient: QueryClient, routes: readonly AppRoute[], landing: string | undefined, env: PageReadEnv): boolean => {
+  const where = env.location ?? (() => window.location)
+  const here = where()
+  const redirecting = here.pathname === '/'
+  const target = redirecting ? landingTarget(routes, landing, here) : `${here.pathname}${here.search}`
+  const [targetPath, targetQuery = ''] = target.split('?')
+  const endpoint = routes.find((route) => route.path === targetPath)?.resourceRef?.path
+  if (!endpoint) { return false }
+  const search = new URLSearchParams(targetQuery)
+  prefetchPage(queryClient, endpoint, {
+    baseUrl: env.baseUrl,
+    childExtrasParam: (fragmentExtras) => buildExtrasParam(search, {}, env.displayName, env.username, env.injectIdentity, undefined, fragmentExtras),
+    extrasParam: buildExtrasParam(search, {}, env.displayName, env.username, env.injectIdentity),
+    fragment: parseFragment(here.hash),
+    isWanted: () => {
+      const now = where()
+      // Still on `/` while the redirect to this page is on its way counts as showing it.
+      return (redirecting && now.pathname === '/') || (now.pathname === targetPath && now.search === (targetQuery ? `?${targetQuery}` : ''))
+    },
+    liveRefresh: env.liveRefresh,
+    search,
+    transport: env.transport,
+  })
+  return true
+}

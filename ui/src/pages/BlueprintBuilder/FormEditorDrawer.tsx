@@ -21,7 +21,7 @@
  * EVERY WRITE RIDES THE FILE-EDIT BUS — a fix, a field added, a hand edit — as `values.schema.json`
  * of a blueprint. The provider writes it into the held draft and forgets the chart's arming, so
  * Publish is off until Preview renders the chart again; a refusal (the byte cap, the other kind's
- * draft) is shown where the edit was made, and nothing changes. Autopilot is never involved.
+ * draft) is shown where the edit was made, and nothing changes. Agentiko is never involved.
  *
  * A DRAWER OF ITS OWN, from the house parts: DrawerHeader for the title (C2), drawerCloseProps for
  * the close, and the page-content layer (C23) — nothing it holds is a gated action. Esc closes it,
@@ -34,13 +34,14 @@ import SyntaxHighlighter from 'react-syntax-highlighter'
 import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-dark.js'
 import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
-import { VALUES_SCHEMA_PATH } from '../../components/Autopilot/blueprintDraft'
-import { emitFileEdit } from '../../components/Autopilot/previewFileEdit'
-import { PreviewFormSection } from '../../components/Autopilot/previewFormSection'
+import { VALUES_SCHEMA_PATH } from '../../components/Agentiko/blueprintDraft'
+import { emitFileEdit } from '../../components/Agentiko/previewFileEdit'
+import { PreviewFormSection } from '../../components/Agentiko/previewFormSection'
 import DismissButton from '../../components/DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/DrawerHeader'
 import StatusPill from '../../components/StatusPill'
 import { useThemeMode } from '../../context/ThemeModeContext'
+import { useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
 
 import styles from './BlueprintBuilder.module.css'
@@ -60,18 +61,21 @@ const writeSchema = (content: string): string | null => {
  */
 const DRAWER_SIZE = 1180
 
-const ProblemBox = ({ editing, onFix, problem }: { editing: boolean; onFix: (problem: SchemaProblemAt) => void; problem: SchemaProblemAt }) => (
-  <div className={styles.schemaRefusal} data-problem-box={problem.path}>
-    {problem.field ? <strong>{problem.field}</strong> : null}
-    {problem.field ? problem.message.slice(problem.field.length) : problem.message}
-    {problem.fixable && !editing ? (
-      <>
-        {' '}
-        <Button className={styles.inlineAction} onClick={() => onFix(problem)} size='small' type='link'>Fix it for me</Button>
-      </>
-    ) : null}
-  </div>
-)
+const ProblemBox = ({ editing, onFix, problem }: { editing: boolean; onFix: (problem: SchemaProblemAt) => void; problem: SchemaProblemAt }) => {
+  const { t } = useTranslation()
+  return (
+    <div className={styles.schemaRefusal} data-problem-box={problem.path}>
+      {problem.field ? <strong>{problem.field}</strong> : null}
+      {problem.field ? problem.message.slice(problem.field.length) : problem.message}
+      {problem.fixable && !editing ? (
+        <>
+          {' '}
+          <Button className={styles.inlineAction} onClick={() => onFix(problem)} size='small' type='link'>{t('app.blueprint.form-editor.fix')}</Button>
+        </>
+      ) : null}
+    </div>
+  )
+}
 
 export interface FormEditorDrawerProps {
   open: boolean
@@ -85,6 +89,7 @@ export interface FormEditorDrawerProps {
 }
 
 export const FormEditorDrawer = ({ addNonce, addType, onClose, open, schemaText }: FormEditorDrawerProps) => {
+  const { t } = useTranslation()
   const { mode } = useThemeMode()
   const text = schemaText ?? ''
   const problems = useMemo(() => (schemaText === undefined ? [] : schemaProblemsAt(schemaText)), [schemaText])
@@ -141,13 +146,13 @@ export const FormEditorDrawer = ({ addNonce, addType, onClose, open, schemaText 
 
   const apply = () => {
     if (text !== base) {
-      setRefused(`${VALUES_SCHEMA_PATH} changed while you were editing it — nothing was written. Cancel, then Edit again to start from the held text.`)
+      setRefused(t('app.blueprint.form-editor.changed', { path: VALUES_SCHEMA_PATH }))
       return
     }
     try {
       JSON.parse(draft)
     } catch (error) {
-      setRefused(`${VALUES_SCHEMA_PATH} is not valid JSON — ${error instanceof Error ? error.message : String(error)}`)
+      setRefused(t('app.blueprint.form-editor.invalid-json', { path: VALUES_SCHEMA_PATH, reason: error instanceof Error ? error.message : String(error) }))
       return
     }
     const error = writeSchema(draft)
@@ -174,29 +179,29 @@ export const FormEditorDrawer = ({ addNonce, addType, onClose, open, schemaText 
       afterOpenChange={(visible) => { if (!visible) { opener.current?.focus() } }}
       closable={drawerCloseProps.closable}
       destroyOnHidden
-      extra={count ? <StatusPill color='error' label={`${count} problem${count === 1 ? '' : 's'} · publish blocked`} /> : null}
+      extra={count ? <StatusPill color='error' label={t('app.blueprint.form-editor.problems', { count })} /> : null}
       onClose={onClose}
       open={open}
       size={DRAWER_SIZE}
-      title={<DrawerHeader title='The create form' />}
+      title={<DrawerHeader title={t('app.blueprint.form-editor.title')} />}
       zIndex={LAYER.DRAWER}
     >
       <div className={styles.formEditor}>
         <section aria-label={VALUES_SCHEMA_PATH} className={styles.pane}>
           <div className={styles.paneHead}>
             <span className={styles.schemaPath}>{VALUES_SCHEMA_PATH}</span>
-            <span className={styles.countPill}>the create-form contract</span>
+            <span className={styles.countPill}>{t('app.blueprint.form-editor.contract')}</span>
             <span className={styles.spacer} />
-            {editing ? <span className={styles.eyebrow}>editing</span> : (
-              <Button onClick={beginEdit} size='small' type='link'>Edit</Button>
+            {editing ? <span className={styles.eyebrow}>{t('app.blueprint.form-editor.editing')}</span> : (
+              <Button onClick={beginEdit} size='small' type='link'>{t('app.agentiko.preview.file.edit')}</Button>
             )}
           </div>
           <div className={styles.section}>
-            {refused ? <Alert description={refused} showIcon title='This edit was not applied' type='error' /> : null}
+            {refused ? <Alert description={refused} showIcon title={t('app.agentiko.preview.file.not-applied')} type='error' /> : null}
             {editing ? (
               <>
                 <Input.TextArea
-                  aria-label={`Edit ${VALUES_SCHEMA_PATH}`}
+                  aria-label={t('app.agentiko.preview.file.edit-aria', { path: VALUES_SCHEMA_PATH })}
                   autoSize={{ maxRows: 28, minRows: 8 }}
                   className={styles.schemaText}
                   onChange={(event) => setDraft(event.target.value)}
@@ -204,8 +209,8 @@ export const FormEditorDrawer = ({ addNonce, addType, onClose, open, schemaText 
                   value={draft}
                 />
                 <Space>
-                  <Button disabled={draft === base} onClick={apply} type='primary'>Apply</Button>
-                  <DismissButton onClick={() => { setEditing(false); setRefused(null) }}>Cancel</DismissButton>
+                  <Button disabled={draft === base} onClick={apply} type='primary'>{t('app.blueprint.form-editor.apply')}</Button>
+                  <DismissButton onClick={() => { setEditing(false); setRefused(null) }}>{t('app.common.action.cancel')}</DismissButton>
                 </Space>
               </>
             ) : (
@@ -225,35 +230,35 @@ export const FormEditorDrawer = ({ addNonce, addType, onClose, open, schemaText 
             )}
             {problems.map((problem) => <ProblemBox editing={editing} key={`${problem.code}:${problem.path}`} onFix={fix} problem={problem} />)}
             {editing ? (
-              <p className={styles.fieldText}>Add a field, and any fix, come back once this edit is applied or cancelled — they write the held schema, not this text.</p>
+              <p className={styles.fieldText}>{t('app.blueprint.form-editor.add-after-edit')}</p>
             ) : (
-              <div aria-label='Add a field' className={styles.addField} role='group'>
-                <span className={styles.eyebrow}>Add a field</span>
+              <div aria-label={t('app.blueprint.form-editor.add-field')} className={styles.addField} role='group'>
+                <span className={styles.eyebrow}>{t('app.blueprint.form-editor.add-field')}</span>
                 <div className={styles.addFieldRow}>
                   <Input
-                    aria-label='Field name'
+                    aria-label={t('app.blueprint.form-editor.field-name')}
                     onChange={(event) => { setFieldName(event.target.value); setFieldRefusal(null) }}
                     onPressEnter={addField}
-                    placeholder='e.g. region'
+                    placeholder={t('app.blueprint.form-editor.field-placeholder')}
                     ref={nameInput}
                     size='small'
                     value={fieldName}
                   />
                   <Select
-                    aria-label='Field type'
+                    aria-label={t('app.blueprint.form-editor.field-type')}
                     onChange={setFieldType}
                     options={FORM_FIELD_TYPES.map((field) => ({ label: field.label, value: field.type }))}
                     size='small'
                     value={fieldType}
                   />
-                  <Button disabled={!fieldName.trim()} onClick={addField} size='small'>Add field</Button>
+                  <Button disabled={!fieldName.trim()} onClick={addField} size='small'>{t('app.blueprint.form-editor.add-field-button')}</Button>
                 </div>
                 {fieldRefusal ? <p className={styles.refusalText} role='alert'>{fieldRefusal}</p> : null}
               </div>
             )}
           </div>
         </section>
-        <section aria-label='Create form preview' className={styles.pane}>
+        <section aria-label={t('app.agentiko.form-preview.title')} className={styles.pane}>
           <div className={styles.section}>
             {gap ? <p className={styles.dashedNote}>{gap}</p> : <PreviewFormSection formSchema={text} suppressed={suppressed} />}
           </div>
