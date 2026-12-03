@@ -38,6 +38,10 @@
 name: crd-drift
 
 on:
+  # The merge queue runs every required check on the PR merged into main plus the PRs ahead of it
+  # (the merge_group event); a workflow without this trigger reports nothing there and would block the queue.
+  merge_group:
+    types: [checks_requested]
   pull_request:
   push:
     branches: [main]
@@ -47,6 +51,8 @@ permissions:
 
 jobs:
   drift:
+    # Named: values-schema-drift.yaml also has a job `drift`, and a required check is matched by name alone.
+    name: crd-drift
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
