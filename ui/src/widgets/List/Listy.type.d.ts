@@ -184,7 +184,7 @@ export interface Listy {
          */
         navigateTo?: string
         /**
-         * tree rowVariant only: {dot.path} template to the child's health as the page header's worst-child pill counts it: ready | pending | unknown | notSynced | notReady, or excluded (not judged at all, e.g. a managed Secret the chart deliberately does not read). A row that resolves to one of these is counted as exactly that; any other value, or no health, falls back to the row's raw conditions, then its colour
+         * Deprecated, not read since 1.8.182: it fed the page header's worst-child pill, which is gone. Kept so charts that still set it validate
          */
         health?: string
         /**
