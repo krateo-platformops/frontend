@@ -12,7 +12,7 @@ import { isSupportedLocale } from './locale'
  * ORDER: the person's own choice, else the Platform's default, else English (`chooseLocale`).
  *
  * THE READ is one snowplow RESTAction, `user-locale` (portal chart; config `api.USER_LOCALE`), read AS
- * THE CALLER: it returns the person's own ConfigMap's `locale` and the Platform's `portal-language`
+ * THE CALLER through `/call`, which answers the RESTAction with this in its `.status`: it returns the person's own ConfigMap's `locale` and the Platform's `portal-language`
  * `defaultLocale`, each `en`, `it` or "" (never anything else), and a `state` for the person's own read
  * that is the dashboard's, word for word (portal docs/language.md): `ready`, `disabled` (the apiserver
  * said 403 or 404: no per-person store here), `unreadable`, `anonymous`. The username rides in the
@@ -49,9 +49,13 @@ const localeOrNull = (value: unknown): Locale | null => (isSupportedLocale(value
 
 const STATES: readonly PersonalState[] = ['ready', 'disabled', 'unreadable', 'anonymous']
 
-/** The RESTAction's answer, read defensively. An answer that is not the shape is a failure, not a guess. */
+/**
+ * The `/call` answer, read defensively. snowplow answers a RESTAction with the RESTAction itself, and the
+ * filter's output is its `.status` (the same unwrap as blueprintPalette). A body without an object `status`,
+ * or a status that is not the shape, is a failure, not a guess: there is no flat form to fall back to.
+ */
 export const parseLocaleRead = (body: unknown): LocaleRead => {
-  const record = asRecord(body)
+  const record = asRecord(asRecord(body)?.status)
   const state = STATES.find((candidate) => candidate === record?.state)
   if (!record || !state) {
     throw new Error('the language read answered in a shape this frontend does not understand')
