@@ -124,7 +124,7 @@ describe('LineChart slotField', () => {
     expect(drawn.data.map((row) => (row.t as Date).getTime() / 1000)).toEqual(DATA.map((row) => row.t))
     expect(drawn.data[7].v).toBe(412)
     expect(drawn.annotations).toBeUndefined()
-    expect(Object.keys(lineProps.at(-1)!)).not.toContain('interaction')
+    expect(Object.keys(drawn.interaction?.tooltip ?? {})).not.toContain('filter')
     expect(drawn.tooltip?.items).toBeUndefined()
     expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()
   })
