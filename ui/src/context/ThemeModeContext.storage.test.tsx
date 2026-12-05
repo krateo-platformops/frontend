@@ -16,7 +16,10 @@ beforeAll(() => {
     writable: true,
   })
 })
-afterEach(() => { cleanup(); vi.restoreAllMocks() })
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 const Probe = () => <p>{useThemeMode().mode}</p>
 
