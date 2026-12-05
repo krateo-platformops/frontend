@@ -19,6 +19,8 @@ const isSeenWhole = (item: Element): boolean => {
     }
   }
   if (box.top < top || box.bottom > bottom) { return false }
+  // No layout engine (jsdom) has no hit-testing: nothing can be said to cover the field.
+  if (typeof document.elementFromPoint !== 'function') { return true }
   const x = box.left + Math.min(box.width / 2, 40)
   // Top, middle and bottom of the item: the action bar covers the bottom of a field, not its top.
   return [box.top + 2, box.top + box.height / 2, box.bottom - 2].every((y) => {
