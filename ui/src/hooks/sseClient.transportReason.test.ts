@@ -50,4 +50,43 @@ describe('sseClient: a transport fault says why', () => {
     await vi.advanceTimersByTimeAsync(2000)
     expect(logged).not.toHaveBeenCalled()
   })
+
+  /** One failure, one line: every path that tells a subscriber logs exactly once, with its reason. */
+  describe('one failure prints one console line', () => {
+    const respond = (status: number, read: () => Promise<{ done: boolean; value?: Uint8Array }>) => {
+      vi.stubGlobal('fetch', () => Promise.resolve({
+        body: { getReader: () => ({ read }) }, headers: new Headers(), ok: status >= 200 && status < 300, status, statusText: `status ${status}`,
+      }))
+    }
+    const lines = (): unknown[] => logged.mock.calls.map((call) => call[0] as unknown)
+    const failureOnce = async () => {
+      let errors = 0
+      subscribeSse('u', 't', { onError: () => { errors += 1 }, onMessage: () => undefined })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(errors).toBe(1)
+    }
+
+    it('a refused status', async () => {
+      respond(503, () => Promise.resolve({ done: true }))
+      await failureOnce()
+      expect(lines()).toEqual(['[SSE] Connection error: 503 status 503'])
+    })
+
+    it('a stream the server closed', async () => {
+      respond(200, () => Promise.resolve({ done: true }))
+      await failureOnce()
+      expect(lines()).toEqual(['[SSE] Connection error: the server closed the stream'])
+    })
+
+    it('a stream that broke mid-read', async () => {
+      respond(200, () => Promise.reject(new TypeError('network error')))
+      await failureOnce()
+      expect(lines()).toEqual(['[SSE] Connection error: TypeError: network error'])
+    })
+
+    it('a transport fault', async () => {
+      await failureOnce()
+      expect(lines()).toEqual(['[SSE] Connection error: TypeError: Failed to fetch'])
+    })
+  })
 })

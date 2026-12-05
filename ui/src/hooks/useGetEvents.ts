@@ -73,7 +73,7 @@ export function useGetEvents({ registerToSSE = true, topic = 'krateo' }: { topic
     // The URL carries NO credential: sseClient authenticates with `Authorization: Bearer`
     // (installer#395 — the token used to ride as ?access_token= and reach the access logs).
     return subscribeSse(notificationsUrl, topic, {
-      onError: () => { console.error('[SSE] Connection error') },
+      // No log here: sseClient says why on every path that reaches a subscriber's onError.
       onMessage: (raw) => {
         try {
           const data = JSON.parse(raw) as SSEK8sEvent
