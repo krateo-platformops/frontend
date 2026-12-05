@@ -1,0 +1,74 @@
+import type { ActionFailure } from '../../hooks/actionFailure'
+import { t } from '../../i18n'
+
+/** What a failed submit says, in the words of the person at the form. */
+export interface FailureText {
+  /** the sentence saying what to do (the "Your values are kept." line is added by the Alert) */
+  advice: string
+  /** the label of the collapsed raw response */
+  detailsLabel: string
+  /** the server's own text, as it came */
+  raw: string
+  /** whether trying again is the thing to do (not for a refusal of permission) */
+  retry: boolean
+  title: string
+}
+
+const VERBS = new Set(['create', 'update', 'patch', 'delete'])
+
+/**
+ * The resource and namespace a 403 names. The apiserver's message is `User "x" cannot create resource
+ * "postgresclusters" in API group "g" in the namespace "team-payments"`: when it has that shape the
+ * title can say what was refused and where. Anything else is not guessed at.
+ */
+export const forbiddenTarget = (message: string): { namespace: string; plural: string; verb: string } | null => {
+  const found = /cannot (\w+) resource "([^"]+)"(?: in API group "[^"]*")? in the namespace "([^"]+)"/.exec(message)
+  return found && VERBS.has(found[1]) ? { namespace: found[3], plural: found[2], verb: found[1] } : null
+}
+
+const WORDS = {
+  conflict: { title: 'app.widgets.form.failure.conflict.title', what: 'app.widgets.form.failure.conflict.what' },
+  notFound: { title: 'app.widgets.form.failure.not-found.title', what: 'app.widgets.form.failure.not-found.what' },
+  other: { title: 'app.widgets.form.failure.other.title', what: 'app.widgets.form.failure.other.what' },
+  server: { title: 'app.widgets.form.failure.server.title', what: 'app.widgets.form.failure.server.what' },
+} as const
+
+/** The title, advice and raw response of a failed submit, by status. */
+export const failureText = (failure: ActionFailure): FailureText => {
+  if (failure.kind === 'network') {
+    return {
+      advice: t(failure.timeout ? 'app.widgets.form.failure.timeout.what' : 'app.widgets.form.failure.network.what'),
+      detailsLabel: t('app.widgets.form.failure.details', { reason: failure.reason }),
+      raw: failure.message,
+      retry: true,
+      title: t(failure.timeout ? 'app.widgets.form.failure.timeout.title' : 'app.widgets.form.failure.network.title'),
+    }
+  }
+  const { message, note, reason, status } = failure
+  const detailsLabel = t('app.widgets.form.failure.response', { reason, status })
+  const raw = message || reason
+  if (status === 403) {
+    const target = forbiddenTarget(message)
+    return {
+      advice: t('app.widgets.form.failure.forbidden.what'),
+      detailsLabel,
+      raw,
+      retry: false,
+      title: target
+        ? t('app.widgets.form.failure.forbidden.title-in', target)
+        : t('app.widgets.form.failure.forbidden.title'),
+    }
+  }
+  let words: (typeof WORDS)[keyof typeof WORDS] = WORDS.other
+  if (status === 404) { words = WORDS.notFound }
+  if (status === 409) { words = WORDS.conflict }
+  if (status >= 500) { words = WORDS.server }
+  return {
+    // The action's own words (`errorMessage`) replace the generic advice, never the title.
+    advice: note || t(words.what),
+    detailsLabel,
+    raw,
+    retry: true,
+    title: t(words.title),
+  }
+}

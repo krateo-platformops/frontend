@@ -1,0 +1,44 @@
+/**
+ * How a write that did not go through ended, for a caller that shows it itself (the Form, inline above
+ * its action bar) instead of the dispatcher's bottom-left toast.
+ *
+ * `http`: the server answered with a refusal (any status that is not a 2xx). `network`: no answer came,
+ * because the connection failed or the request timed out (`timeout`); `reason` is the error's name.
+ */
+export type ActionFailure =
+  | {
+    kind: 'http'
+    /** the server's own text, secrets removed; empty when it sent none */
+    message: string
+    /** what the action itself says in its place (`errorMessage`), when the author wrote one */
+    note?: string
+    reason: string
+    status: number
+  }
+  | { kind: 'network'; message: string; reason: string; timeout: boolean }
+
+/** Errors thrown by the request itself (no response), as opposed to anything thrown after it. */
+const transportErrors = new WeakSet<object>()
+
+/** Marks `error` as the request's own failure: the connection failed, or it timed out. */
+export const markTransportError = (error: unknown): unknown => {
+  if (error && typeof error === 'object') { transportErrors.add(error) }
+  return error
+}
+
+export const isTransportError = (error: unknown): boolean => !!error && typeof error === 'object' && transportErrors.has(error)
+
+/** The failure a thrown transport error is: a timeout (`TimeoutError`, from fetchWithTimeout) or a lost connection. */
+export const networkFailure = (error: unknown, scrub: (text: string) => string): ActionFailure => {
+  const name = error instanceof Error ? error.name : 'Error'
+  return { kind: 'network', message: scrub(error instanceof Error ? error.message : String(error)), reason: name, timeout: name === 'TimeoutError' }
+}
+
+/** The failure of a response that was not ok; `note` is what the action's own `errorMessage` says, when it has one. */
+export const httpFailure = (status: number, body: { message?: string; reason?: string }, scrub: (text: string) => string | undefined, note?: string): ActionFailure => ({
+  kind: 'http',
+  message: scrub(body.message ?? '') ?? '',
+  ...(note ? { note } : {}),
+  reason: body.reason ?? '',
+  status,
+})

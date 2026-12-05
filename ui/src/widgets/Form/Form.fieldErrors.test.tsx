@@ -101,7 +101,7 @@ const itemOf = (label: string) => screen.getAllByText(label, { selector: '[class
 const errorsOf = (el: HTMLElement) => [...el.querySelectorAll('.ant-form-item-explain-error')].map((node) => node.textContent)
 // The messages are put on the fields by an effect after the Alert is drawn, so a field's error is waited for.
 const errorShown = (label: string, messages: string[]) => waitFor(() => { expect(errorsOf(itemOf(label))).toEqual(messages) })
-const dots = () => [...document.querySelectorAll('nav [data-section-error]')].map((dot) => dot.closest('button')?.textContent?.trim())
+const dots = () => [...document.querySelectorAll('nav [data-section-error]')].map((dot) => dot.closest('button')?.firstElementChild?.textContent?.trim())
 
 describe('frame 1: matched causes', () => {
   it('marks the field with the error state, the message, and a red rail', async () => {
@@ -113,11 +113,14 @@ describe('frame 1: matched causes', () => {
     expect(errorsOf(itemOf('Name'))).toEqual([])
   })
 
-  it('shows "N fields need attention" with a link per field and its path as sent', async () => {
+  it('shows "N fields need attention" with a link per field, and its path as sent under Details', async () => {
     await refuse([cause('spec.image'), cause('spec.replicas'), cause('spec.networking.hostname', 'Invalid value: "A_B": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters', 'FieldValueInvalid')])
     const alert = alertEl() as HTMLElement
     expect(within(alert).getByText('3 fields need attention')).toBeTruthy()
     expect(within(alert).getByRole('link', { name: 'Image' })).toBeTruthy()
+    // The apiserver's path is one click away (Details), not in the text.
+    expect(within(alert).queryByText('spec.image')).toBeNull()
+    fireEvent.click(within(alert).getByText('Details'))
     expect(within(alert).getByText('spec.image')).toBeTruthy()
     expect(within(alert).getByRole('link', { name: 'Hostname' })).toBeTruthy()
   })
@@ -127,7 +130,7 @@ describe('frame 1: matched causes', () => {
     expect(within(alertEl() as HTMLElement).getByText('1 field needs attention')).toBeTruthy()
   })
 
-  it('puts a dot on the section nav entry of each section holding a bad field, and none elsewhere', async () => {
+  it('puts an error badge on the section nav entry of each section holding a bad field, and none elsewhere', async () => {
     await refuse([cause('spec.image'), cause('spec.networking.hostname')])
     await waitFor(() => { expect(dots()).toEqual(['Top-level values', 'Networking']) })
   })
@@ -283,12 +286,12 @@ describe('frame 3: anything else is today\'s behaviour', () => {
 })
 
 describe('frame 4: phone width', () => {
-  it('the dot rides on the section chip, inside the nav button', async () => {
+  it('the badge rides on the section chip, inside the nav button', async () => {
     await refuse([cause('spec.networking.hostname')])
     await waitFor(() => { expect(dots()).toEqual(['Networking']) })
     const dot = document.querySelector('nav [data-section-error]') as HTMLElement
     expect(dot.closest('nav > button')).not.toBeNull()
-    expect(dot.getAttribute('aria-label')).toBeTruthy()
+    expect(dot.textContent).toBe('1 error')
   })
 })
 

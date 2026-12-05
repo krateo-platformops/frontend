@@ -10,7 +10,7 @@ import { t, useTranslation } from '../../i18n'
 import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
-import { RefusedFieldsContext, useAdvancedPanels, useShowFailedSection } from './failedFields'
+import { errorsBySection, FieldErrorsContext, useAdvancedPanels, useShowFailedSection } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
@@ -628,8 +628,8 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
     sections.push({ id: key, label: typeof groupTitle === 'string' && groupTitle.trim() ? groupTitle : key })
   })
 
-  const refused = useContext(RefusedFieldsContext)
-  const refusedSections = new Set(refused.map((path) => (groupKeys.includes(String(path[0])) ? String(path[0]) : '__general__')))
+  // Every failing field, whoever found it (the browser's rules or the cluster's refusal), counted per section.
+  const failing = errorsBySection(useContext(FieldErrorsContext), groupKeys)
   const [chosen, setActive] = useState<string>(sections[0]?.id ?? '__general__')
   useShowFailedSection(groupKeys, setActive, '__general__')
   // The section in view was hidden by a change elsewhere: show the first one instead.
@@ -647,6 +647,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
         <nav className={styles.secNav}>
           {sections.map((section) => (
             <button
+              aria-current={active === section.id ? 'true' : undefined}
               className={[
                 styles.secItem,
                 active === section.id ? styles.secActive : '',
@@ -656,9 +657,9 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
               onClick={() => { setActive(section.id) }}
               type='button'
             >
-              {section.label}
-              {refusedSections.has(section.id)
-                ? <span aria-label={t('app.widgets.form.refusal.section-errors')} className={styles.secDot} data-section-error role='img' title={t('app.widgets.form.refusal.section-errors')} />
+              <span className={styles.secLabel}>{section.label}</span>
+              {failing.has(section.id)
+                ? <span className={styles.secBadge} data-section-error>{t('app.widgets.form.errors-count', { count: failing.get(section.id) ?? 0 })}</span>
                 : null}
             </button>
           ))}

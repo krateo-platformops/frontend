@@ -1,6 +1,7 @@
 import type { JSONSchema4 } from 'json-schema'
 
 import type { RefusalCause } from '../../hooks/refusalCauses'
+import { t } from '../../i18n'
 
 import type { FieldPath } from './fieldDependencies'
 import { isGroup, isObjectList } from './SchemaFields'
@@ -55,7 +56,7 @@ const QUOTED = /"((?:[^"\\]|\\.)*)"/g
  * values: "a", "b"` keep what the person can act on. Anything else is the apiserver's own text.
  */
 export const readableMessage = ({ message, reason }: Pick<RefusalCause, 'message' | 'reason'>): string => {
-  if (reason === 'FieldValueRequired') { return 'Required' }
+  if (reason === 'FieldValueRequired') { return t('app.widgets.form.refusal.required') }
   if (reason === 'FieldValueInvalid') {
     const invalid = /^Invalid value: (?:"(?:[^"\\]|\\.)*"|[^:]*): ([\s\S]+)$/.exec(message)
     return invalid ? capitalise(invalid[1]) : message
@@ -63,7 +64,7 @@ export const readableMessage = ({ message, reason }: Pick<RefusalCause, 'message
   if (reason === 'FieldValueNotSupported') {
     const supported = /^Unsupported value: [\s\S]*?: supported values: ([\s\S]+)$/.exec(message)
     const values = supported ? [...supported[1].matchAll(QUOTED)].map((each) => each[1]) : []
-    return values.length ? `Must be one of: ${values.join(', ')}` : message
+    return values.length ? t('app.widgets.form.refusal.must-be-one-of', { values: values.join(', ') }) : message
   }
   return message
 }
@@ -75,7 +76,7 @@ interface Resolved { label: string; path: FieldPath }
  * tags Select, a key inside a JSON editor) is that control's; one that ends at a section, or at a
  * list row, names no field.
  */
-const resolve = (schema: JSONSchema4, segments: FieldPath): Resolved | null => {
+export const resolve = (schema: JSONSchema4, segments: FieldPath): Resolved | null => {
   let node = schema
   const path: FieldPath = []
   let list: { index: number; label: string } | undefined

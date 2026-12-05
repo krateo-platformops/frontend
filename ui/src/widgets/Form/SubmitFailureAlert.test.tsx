@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+
+import type { ActionFailure } from '../../hooks/actionFailure'
+
+import { SubmitFailureAlert } from './SubmitFailureAlert'
+
+beforeAll(() => {
+  const noop = () => undefined
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({ addEventListener: noop, addListener: noop, dispatchEvent: () => false, matches: false, media: query, onchange: null, removeEventListener: noop, removeListener: noop }),
+    writable: true,
+  })
+})
+afterEach(() => { cleanup() })
+
+const show = (failure: ActionFailure) => render(<SubmitFailureAlert failure={failure} />)
+
+describe('the inline alert of a failed submit', () => {
+  it('is an alert with a title, what to do, that the values are kept, and the raw answer one click away', () => {
+    show({ kind: 'http', message: 'etcdserver: request timed out', reason: 'InternalError', status: 500 })
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('The cluster had a problem')
+    expect(alert.textContent).toContain('Your values are kept. Try again.')
+    const toggle = screen.getByText('Server response · 500 InternalError')
+    fireEvent.click(toggle)
+    expect(screen.getByText('etcdserver: request timed out')).toBeTruthy()
+  })
+
+  it('403 names what was refused and where, and does not say to try again', () => {
+    show({ kind: 'http', message: 'User "ada" cannot create resource "postgresclusters" in API group "g" in the namespace "team-payments"', reason: 'Forbidden', status: 403 })
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('You can\'t create postgresclusters in team-payments')
+    expect(alert.textContent).toContain('Your values are kept.')
+    expect(alert.textContent).not.toContain('Try again.')
+  })
+
+  it.each([
+    [404, 'NotFound', 'That resource can\'t be found'],
+    [409, 'AlreadyExists', 'This conflicts with what\'s already there'],
+  ])('%s has its own title', (status, reason, title) => {
+    show({ kind: 'http', message: 'x', reason, status })
+    expect(screen.getByRole('alert').textContent).toContain(title)
+  })
+
+  it('a lost connection says so, and its detail is the error', () => {
+    show({ kind: 'network', message: 'Failed to fetch', reason: 'TypeError', timeout: false })
+    expect(screen.getByRole('alert').textContent).toContain('Couldn\'t reach the server')
+    expect(screen.getByText('Details · TypeError')).toBeTruthy()
+  })
+})

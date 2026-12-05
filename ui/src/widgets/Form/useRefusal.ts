@@ -16,11 +16,13 @@ import { interpret, type Refusal, withoutEdited } from './refusal'
  * `showFailed` is the Form's failed-fields channel (failedFields.ts): handing it paths shows the
  * section holding the first and opens any "Advanced" panel holding one.
  */
-export const useRefusal = ({ busy, form, hide, schema, showFailed }: {
+export const useRefusal = ({ busy, form, hide, onMarked, schema, showFailed }: {
   /** the form is swapped for a spinner (an action is running), or hidden behind the Review step */
   busy: boolean
   form: FormInstance
   hide: string[] | undefined
+  /** the fields a refusal marked, in the order they are shown: the form counts and walks them */
+  onMarked?: (paths: FieldPath[]) => void
   schema: JSONSchema4 | undefined
   showFailed: (paths: FieldPath[] | null) => void
 }) => {
@@ -41,6 +43,7 @@ export const useRefusal = ({ busy, form, hide, schema, showFailed }: {
     setRefusal(found)
     setStanding(paths)
     showFailed(paths.length ? paths : null)
+    onMarked?.(paths)
     setFocusAt(paths.length ? { path: paths[0] } : null)
     return true
   }

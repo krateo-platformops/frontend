@@ -17,8 +17,9 @@ import { maskSecretPaths, omitSecretPaths, secretFieldPaths, type SecretPath } f
 import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
+import { AttentionStatus } from './AttentionStatus'
 import { withResolvedChanges } from './confirmationChanges'
-import { FailedFieldsContext, RefusedFieldsContext } from './failedFields'
+import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
 import { applyFieldConfig } from './fieldConfig'
 import { collectDependencies, dependentsToClear, type FieldPath } from './fieldDependencies'
@@ -34,11 +35,14 @@ import { labelledOptionsOf, labelledOptionsProblem, optionLabelFor } from './lab
 import { RefusalAlert } from './RefusalAlert'
 import { setFormReviewing } from './reviewPhase'
 import { SchemaForm } from './SchemaFields'
-import { scrollFailedField } from './scrollFailedField'
+import { revealFailedField } from './scrollFailedField'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
+import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
+import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useRefusal } from './useRefusal'
+import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitPost } from './useSubmitPost'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
@@ -272,8 +276,13 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const [reviewValues, setReviewValues] = useState<Record<string, unknown> | null>(null)
   const reviewing = !insideDrawer && !!reviewBeforeSubmit && reviewValues !== null
   const [failedFields, setFailedFields] = useState<FieldPath[] | null>(null)
+  // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
+  // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
+  const attention = useFieldAttention({ form, schema: jsonSchema, showFailed: setFailedFields })
+  // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
+  const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
-  const refused = useRefusal({ busy: isActionLoading || reviewing, form, hide: propertiesToHide, schema: jsonSchema, showFailed: setFailedFields })
+  const refused = useRefusal({ busy: isActionLoading || reviewing, form, hide: propertiesToHide, onMarked: attention.failed, schema: jsonSchema, showFailed: setFailedFields })
   // The summary lists what is still marked: a field the person has fixed leaves it.
   const stillRefused = {
     also: refused.refusal?.also ?? [],
@@ -512,6 +521,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
     refused.clear()
+    submitFailure.clear()
     // `submitPost`: POST to the allow-listed path; the form stays mounted, disabled, button loading.
     if (submitPost) {
       await postSubmit(submitPost, convertDayjsToISOString(formValues))
@@ -548,14 +558,12 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
     const values = convertDayjsToISOString(formValues)
 
-    // X5: this submit is a `krateo.form.submit` interaction. The SPAN IS NOT STARTED HERE — the
-    // dispatcher starts it once it is past the blast-radius confirm, because the contract's
-    // boundary excludes the user's own confirm time (a gate that can sit open for five minutes
-    // would dominate the p95). Reaching antd's onFinish already means validation passed, and a
-    // validation failure is correctly unmeasured: the user never waited on us.
+    // X5: this submit is a `krateo.form.submit` interaction. The SPAN IS NOT STARTED HERE: the
+    // dispatcher starts it past the blast-radius confirm, which the contract's boundary excludes.
+    // Reaching antd's onFinish means validation passed; a validation failure is unmeasured.
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
-    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused)
+    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, submitFailure.show)
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
@@ -642,6 +650,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   const editButtons = (
     <FormExtra
+      attention={<AttentionStatus fields={attention.fields} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
       buttonConfig={buttonConfig}
       disabled={posting || undefined}
       form={formId}
@@ -707,12 +716,14 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           id={formId}
           initialValues={effectiveInitialValues}
           layout={layout}
+          onFieldsChange={() => { attention.sync() }}
           onFinish={(formValues) => { onFinish(formValues as Record<string, unknown>) }}
           onFinishFailed={({ errorFields }) => {
             refused.clear()
             setFailedFields(errorFields.map(({ name }) => name))
-            // The first invalid field comes into view, with its message (scrollFailedField.ts).
-            if (errorFields[0]) { scrollFailedField(form, errorFields[0].name) }
+            attention.failed(errorFields.map(({ name }) => name))
+            // The first invalid field comes into view, with its message (scrollFailedField.ts), and has focus.
+            if (errorFields[0]) { revealFailedField(form, errorFields[0].name) }
           }}
           onValuesChange={onValuesChange}
           // A `fieldInputs` type (email, url) would let the browser refuse the submit with its own
@@ -729,13 +740,13 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
                 {noticeNode}
                 {noticesNode}
                 <FailedFieldsContext.Provider value={failedFields}>
-                  <RefusedFieldsContext.Provider value={refused.standing}>
+                  <FieldErrorsContext.Provider value={attention.paths}>
                     <FieldPresentationContext.Provider value={presentation}>
                       <FieldCheckContext.Provider value={checkEnv}>
                         <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
                       </FieldCheckContext.Provider>
                     </FieldPresentationContext.Provider>
-                  </RefusedFieldsContext.Provider>
+                  </FieldErrorsContext.Provider>
                 </FailedFieldsContext.Provider>
               </FormRefsContext.Provider>
             )
@@ -756,6 +767,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {submitAlert
         ? <Alert description={submitAlert.description} role='alert' showIcon title={submitAlert.title} type={submitAlert.type} />
         : null}
+
+      {/* A submit the cluster or the network did not accept, directly above the action bar. */}
+      {submitFailure.failure ? <SubmitFailureAlert failure={submitFailure.failure} /> : null}
 
       {/* In a drawer the buttons live in the drawer's header, so there is no action bar to draw. */}
       {footer ? <div className={styles.extra}>{footer}</div> : null}
