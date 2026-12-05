@@ -37,3 +37,23 @@ export const refusalTitle = (httpStatus: number, body: { reason?: unknown }): st
 
   return `${httpStatus} - ${words}`
 }
+
+/**
+ * The error toast of a refused write: the description is the body's `message` (scrubbed), or the
+ * action's `errorMessage` when it sets one (a literal, or a `${…}` jq expression `render`
+ * resolves); the title is `refusalTitle`.
+ */
+export const refusalNotice = async (
+  httpStatus: number,
+  body: { message?: string; reason?: unknown },
+  scrub: (text: string) => string,
+  errorMessage: string | undefined,
+  render: (expression: string) => Promise<string>,
+): Promise<{ description: string; message: string }> => {
+  let description = scrub(body.message as string)
+  if (errorMessage) {
+    description = errorMessage.startsWith('${') ? await render(errorMessage) : errorMessage
+  }
+
+  return { description, message: refusalTitle(httpStatus, body) }
+}
