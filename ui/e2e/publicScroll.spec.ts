@@ -33,21 +33,23 @@ const ref = (id: string, resource: string, name: string) => ({
   payload: {},
   verb: 'GET',
 })
+/* eslint-disable sort-keys/sort-keys-fix -- the property order is the order the form draws the fields, copied from helm/public-pages (consent last, under useCase) */
 const stringSchema = JSON.stringify({
   properties: {
-    company: { title: 'Company', type: 'string' },
-    consentNewsletter: { title: 'Send me occasional product news.', type: 'boolean' },
-    consentProcessing: { title: 'I agree that Example S.r.l. processes the details in this form to review my request for access, to create my account if it is approved, and to contact me about it. See the privacy policy.', type: 'boolean' },
-    country: { enum: COUNTRIES.map(([code]) => code), oneOf: COUNTRIES.map(([code, title]) => ({ const: code, title })), title: 'Country', type: 'string' },
-    email: { title: 'Email', type: 'string' },
     firstName: { title: 'First name', type: 'string' },
     lastName: { title: 'Last name', type: 'string' },
+    email: { title: 'Email', type: 'string' },
+    company: { title: 'Company', type: 'string' },
+    country: { enum: COUNTRIES.map(([code]) => code), oneOf: COUNTRIES.map(([code, title]) => ({ const: code, title })), title: 'Country', type: 'string' },
     phone: { title: 'Phone', type: 'string' },
     useCase: { title: 'What would you like to use it for?', type: 'string' },
+    consentProcessing: { title: 'I agree that Example S.r.l. processes the details in this form to review my request for access, to create my account if it is approved, and to contact me about it. See the privacy policy.', type: 'boolean' },
+    consentNewsletter: { title: 'Send me occasional product news.', type: 'boolean' },
   },
   required: ['firstName', 'lastName', 'email', 'company', 'country', 'useCase', 'consentProcessing'],
   type: 'object',
 })
+/* eslint-enable sort-keys/sort-keys-fix */
 
 const fixtures: Record<string, unknown> = {
   'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards', 'markdowns'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }, { resourceRefId: 'request-access-sign-in' }], vertical: true }, [
@@ -65,7 +67,7 @@ const fixtures: Record<string, unknown> = {
     requiredMark: 'optional',
     size: 'large',
     stringSchema,
-    submitPost: { path: '/public-api/request-access', responses: [{ result: { status: 'info', title: 'Check your inbox' }, when: { status: [202] } }] },
+    submitPost: { path: '/request-access/api/v1/requests', responses: [{ result: { status: 'info', title: 'Check your inbox' }, when: { status: [202] } }] },
     textareas: [{ name: 'useCase', rows: 3 }],
     title: 'Request access',
     validationMessages: [{ name: 'firstName', requiredMessage: 'Enter your first name.' }],
@@ -78,7 +80,7 @@ const open = async (page: Page) => {
   const snowplow = 'http://localhost:4174/sp'
   await page.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
-      api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, PUBLIC_POST_PATHS: '/public-api/request-access', SNOWPLOW_API_BASE_URL: snowplow },
+      api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, PUBLIC_POST_PATHS: '/request-access/api/v1/', SNOWPLOW_API_BASE_URL: snowplow },
       params: { DELAY_SAVE_NOTIFICATION: '10000', FRONTEND_NAMESPACE: 'krateo-system', PUBLIC_NAMESPACE: 'krateo-public' },
     }),
     contentType: 'application/json',
@@ -152,6 +154,32 @@ test('a refused submit leaves the page where it is when the first invalid field 
   await page.waitForTimeout(1000)
   const after = await main.evaluate((element) => Math.round(element.scrollTop))
   expect(Math.abs(after - 60)).toBeLessThanOrEqual(2)
+})
+
+test('the submitted POST carries every field the intake requires, with the typed values', async ({ page }) => {
+  await open(page)
+  await page.route('**/request-access/api/v1/requests', (route) => route.fulfill({ body: JSON.stringify({ status: 'received' }), contentType: 'application/json', status: 202 }))
+  const typed = { company: 'Analytical', email: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace', phone: '+39 333 1234567', useCase: 'Try it' }
+  await page.getByLabel('First name').fill(typed.firstName)
+  await page.getByLabel('Last name').fill(typed.lastName)
+  await page.getByLabel('Email').fill(typed.email)
+  await page.getByLabel('Company').fill(typed.company)
+  await page.getByLabel('Country').click()
+  await page.getByTitle('Italy').click()
+  await page.getByLabel('Phone').fill(typed.phone)
+  await page.getByLabel(/What would you like/).fill(typed.useCase)
+  await page.getByRole('checkbox', { name: /I agree that Example/ }).check()
+  const sent = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/request-access/api/v1/requests'))
+  await page.getByRole('button', { name: 'Request access' }).click()
+  const body = (await sent).postDataJSON() as Record<string, unknown>
+  expect(body.firstName, 'firstName is in the POST body').toBe(typed.firstName)
+  expect(body.lastName, 'lastName is in the POST body').toBe(typed.lastName)
+  expect(body.email, 'email is in the POST body').toBe(typed.email)
+  expect(body.company, 'company is in the POST body').toBe(typed.company)
+  expect(body.country, 'country is in the POST body').toBe('IT')
+  expect(body.phone, 'phone is in the POST body').toBe(typed.phone)
+  expect(body.useCase, 'useCase is in the POST body').toBe(typed.useCase)
+  expect(body.consentProcessing, 'consentProcessing is in the POST body').toBe(true)
 })
 
 test('storage the browser denies does not break the public page', async ({ page }) => {
