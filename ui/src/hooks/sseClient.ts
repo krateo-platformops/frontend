@@ -157,6 +157,10 @@ export interface SseClient {
  * A ref-counted client with its own connections, authenticating with `credential`. Nothing is
  * registered or opened until the first subscription.
  */
+/** Why a fetch rejected, in one phrase: the error's name and message, or its text when it is not an Error. */
+const transportReason = (error: unknown): string =>
+  (error instanceof Error ? `${error.name}: ${error.message}` : String(error))
+
 export const createSseClient = (credential: SseCredential): SseClient => {
   const connections = new Map<string, SseConnection>()
 
@@ -270,11 +274,15 @@ export const createSseClient = (credential: SseCredential): SseClient => {
         headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
         signal: controller.signal,
       })
-    } catch {
+    } catch (error) {
       // Aborted by teardown or by a reopen, or a transport fault. An abort is ours — and the
       // isCurrent guard is what tells the two apart, because an abort we caused always came
       // with a controller swap or a teardown.
       if (!isCurrent(connection, controller)) { return }
+      // Say why, as the non-ok branch below says the status: the subscribers' own onError can
+      // only say "something failed", which made a refused connection, a TLS fault and a CORS
+      // block look identical in the console.
+      console.error(`[SSE] Connection error: ${transportReason(error)}`)
       scheduleRetry(url, connection, controller)
       return
     }
