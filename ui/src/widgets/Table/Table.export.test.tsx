@@ -36,8 +36,9 @@ import type { TableWidgetData } from './Table'
 
 const cell = (valueKey: string, stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey })
 
-const widgetData = (columns: unknown) => ({
+const widgetData = (columns: unknown, exportable?: boolean) => ({
   columns,
+  ...(exportable === undefined ? {} : { exportable }),
   // One cell per column: a row shorter than `columns` makes antd's renderer read an undefined
   // cell, which the widget reports as "Table rendering error" and is a fixture bug, not a case.
   dataSource: [[cell('name', 'alpha'), cell('phase', 'Running')]],
@@ -67,12 +68,12 @@ const stubFetch = (reply: { status?: number; body?: BodyInit; headers?: Record<s
   })
 }
 
-const renderTable = (options: { columns?: unknown; withUrl?: boolean } = {}) => {
-  const { columns = TWO_COLUMNS, withUrl = true } = options
+const renderTable = (options: { columns?: unknown; exportable?: boolean; withUrl?: boolean } = {}) => {
+  const { columns = TWO_COLUMNS, exportable, withUrl = true } = options
   return render(
     <MemoryRouter>
       <App>
-        <Table exportRequestFor={withUrl ? exportRequestFor : undefined} resourcesRefs={{ items: [] }} uid='t1' widgetData={widgetData(columns)} />
+        <Table exportRequestFor={withUrl ? exportRequestFor : undefined} resourcesRefs={{ items: [] }} uid='t1' widgetData={widgetData(columns, exportable)} />
       </App>
     </MemoryRouter>,
   )
@@ -148,6 +149,16 @@ describe('when the control appears at all', () => {
 
   it('is PRESENT when there is both a URL and an exportable column', () => {
     renderTable()
+    expect(screen.getByLabelText('Export')).toBeTruthy()
+  })
+
+  it('is ABSENT when exportable is false, even with a URL and exportable columns', () => {
+    renderTable({ exportable: false })
+    expect(screen.queryByLabelText('Export')).toBeNull()
+  })
+
+  it('is PRESENT when exportable is true', () => {
+    renderTable({ exportable: true })
     expect(screen.getByLabelText('Export')).toBeTruthy()
   })
 })

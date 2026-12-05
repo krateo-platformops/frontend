@@ -2109,6 +2109,7 @@ Table displays structured data with customizable columns and pagination
 | bordered | no | antd Table bordered | boolean |
 | fitContent | no | Fit columns to the container instead of horizontal-scrolling: a wide cell ellipsis-truncates (full text on hover) rather than pushing a scrollbar. Ignored for virtualized (very large) tables. | boolean |
 | resizableColumns | no | Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false. | boolean |
+| exportable | no | Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it. | boolean |
 | size | no | antd Table size. Defaults to 'middle' when omitted (matching Button), so an unset value has a documented, Brand-consistent density rather than antd's raw default | `large` \| `middle` \| `small` |
 | prefix | no | it's the filters prefix to get right values | string |
 | rowNavigateTo | no | optional route path to navigate to on row click; `{valueKey}` placeholders are filled from that row's cells (e.g. /compositions/{ns}/{name}) | string |
