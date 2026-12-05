@@ -20,7 +20,7 @@ jobs:
   build:
     needs:
       - tested
-    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@7da11cb60cee5cbfc7d9e8c9328692807b43cefd # 2.0.0
+    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@36959c09771caaa981bb4b51816ccc15fec844d1 # 3.6.0
     permissions:
       contents: read
       packages: write
