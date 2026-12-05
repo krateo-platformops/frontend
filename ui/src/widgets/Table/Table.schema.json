@@ -280,6 +280,10 @@
               "type": "boolean",
               "description": "Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false."
             },
+            "exportable": {
+              "type": "boolean",
+              "description": "Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it."
+            },
             "size": {
               "type": "string",
               "enum": [
