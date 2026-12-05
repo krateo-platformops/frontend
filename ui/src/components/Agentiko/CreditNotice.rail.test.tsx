@@ -94,7 +94,7 @@ describe('the rail while the LLM credit is suspended', () => {
     setValue(TRIAL)
     const { getByTestId } = render(<AgentikoRail />)
     const notice = getByTestId('agentiko-credit-notice')
-    expect(notice.textContent).toBe('LLM credit used upAgentiko can’t answer until the plan is upgraded. Contact your platform admin to upgrade.')
+    expect(notice.textContent).toBe('!LLM credit used upAgentiko can’t answer until the plan is upgraded. Contact your platform admin to upgrade.')
     expect(notice.className).toMatch(/apCreditRed/)
     expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Agentiko is paused: LLM credit used up')
   })
@@ -103,7 +103,7 @@ describe('the rail while the LLM credit is suspended', () => {
     setValue(MONTHLY)
     const { getByTestId } = render(<AgentikoRail />)
     const notice = getByTestId('agentiko-credit-notice')
-    expect(notice.textContent).toMatch(/^Monthly LLM credit used upAgentiko resumes in .+, on .*2099.+ Contact your platform admin to upgrade\.$/)
+    expect(notice.textContent).toMatch(/^!Monthly LLM credit used upAgentiko resumes in .+, on .*2099.+ Contact your platform admin to upgrade\.$/)
     expect(notice.className).toMatch(/apCreditOrange/)
     expect(document.querySelector('textarea')?.getAttribute('placeholder')).toMatch(/^Agentiko resumes on .*2099/)
   })
@@ -111,12 +111,12 @@ describe('the rail while the LLM credit is suspended', () => {
   it('a monthly limit with no time: orange, names no date', () => {
     setValue({ credit: { allowanceUsd: null, kind: 'monthly_limit', until: null }, creditPhase: 'monthly-undated' })
     const { getByTestId } = render(<AgentikoRail />)
-    expect(getByTestId('agentiko-credit-notice').textContent).toBe('Monthly LLM credit used upAgentiko can’t answer until the monthly allowance renews. Contact your platform admin to upgrade.')
+    expect(getByTestId('agentiko-credit-notice').textContent).toBe('!Monthly LLM credit used upAgentiko can’t answer until the monthly allowance renews. Contact your platform admin to upgrade.')
   })
 
   it('a suspension for a reason it does not know: a plain orange notice', () => {
     setValue({ credit: { kind: 'suspended' }, creditPhase: 'other' })
-    expect(render(<AgentikoRail />).getByTestId('agentiko-credit-notice').textContent).toBe('LLM credit used upAgentiko can’t answer right now. Contact your platform admin to upgrade.')
+    expect(render(<AgentikoRail />).getByTestId('agentiko-credit-notice').textContent).toBe('!LLM credit used upAgentiko can’t answer right now. Contact your platform admin to upgrade.')
   })
 
   it('after the resume time: the quiet blue line, and Send is let go', () => {
@@ -124,7 +124,7 @@ describe('the rail while the LLM credit is suspended', () => {
     agentikoComposerDraftStore.setTypedDraft('is it ready?')
     const { getByLabelText, getByTestId } = render(<AgentikoRail />)
     const notice = getByTestId('agentiko-credit-notice')
-    expect(notice.textContent).toMatch(/^Monthly LLM credit renewedThe allowance renewed on .*2027.+ Reload to use Agentiko again\.$/)
+    expect(notice.textContent).toMatch(/^↻Monthly LLM credit renewedThe allowance renewed on .*2027.+ Reload to use Agentiko again\.$/)
     expect(notice.className).toMatch(/apCreditBlue/)
     expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(false)
     expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Ask Agentiko to do something…')

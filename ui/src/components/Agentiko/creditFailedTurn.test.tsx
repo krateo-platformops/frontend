@@ -7,7 +7,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as ConfigContextModule from '../../context/ConfigContext'
-import { type WidgetTransport, WidgetTransportProvider } from '../../transport/widgetTransport'
+import type { WidgetTransport } from '../../transport/widgetTransport'
 
 import type * as ActionBridgeModule from './actionBridge'
 import type * as ProviderModule from './AgentikoProvider'
@@ -69,6 +69,8 @@ const mount = async (reads: (() => Promise<Response>)[]) => {
   vi.resetModules()
   const { AgentikoProvider, useAgentiko } = await import('./AgentikoProvider')
   const { useLlmCredit } = await import('./useLlmCredit')
+  // After the reset, like the provider: one module registry, so the hook and the provider share one transport context.
+  const { WidgetTransportProvider } = await import('../../transport/widgetTransport')
   let api: Api | undefined
   let credit: ReturnType<typeof useLlmCredit> | undefined
   // What the rail does: it owns the read, and registers it for the provider to ask on a failed turn.
