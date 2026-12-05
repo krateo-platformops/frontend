@@ -18,6 +18,11 @@ describe('parseCreditRead', () => {
     expect(parseCreditRead(envelope({ credit: null, trial: null }))).toEqual(CREDIT_ACTIVE)
   })
 
+  it('a missing tenant-trial ConfigMap (continueOnError: {trial: null}, no credit) is no notice and no error', () => {
+    expect(parseCreditRead(envelope({ trial: null }))).toEqual(CREDIT_ACTIVE)
+    expect(parseCreditRead(envelope({ trial: null, trialError: { code: 404 } }))).toEqual(CREDIT_ACTIVE)
+  })
+
   it('is active when the credit is not suspended', () => {
     expect(parseCreditRead(envelope({ credit: { reason: 'monthly_limit', state: 'active' } }))).toEqual(CREDIT_ACTIVE)
   })
