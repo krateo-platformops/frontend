@@ -36,13 +36,18 @@ jobs:
     # 1.9.3, with no dangling symlink, so package-and-push gets past "Prepare all required actions"
     # (proven by a caller dry run, alert-provider run 45083740900). NOT b030d3f, which cannot package.
     # 1.8.70 was republished on 1.1.0 (f6185ef) while this was broken.
-    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@7da11cb60cee5cbfc7d9e8c9328692807b43cefd # 2.0.0
+    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@b963a32a7dc993fb2b342f4b5caed765e6ec2fea # 3.8.1
     permissions:
       contents: read
       packages: write
     with:
       chart_version: ${{ github.event.inputs.chart_version || '' }}
-      app_version: ${{ github.event.inputs.app_version || '' }}
+      # A tag push passes '' and the called workflow defaults to the latest tag, which IS the tag being
+      # released. On a dispatch that default is the version being REPLACED, and 3.8.0's gate refuses a real
+      # (non-dry) dispatch that leaves it empty, because helm/frontend/Chart.yaml authors `appVersion: APP_VERSION`.
+      # So a dispatch derives it from the dispatched version, as a tag push does: chart_version, else the ref
+      # (a tag when dispatched from one). No separate input to type.
+      app_version: ${{ github.event_name == 'workflow_dispatch' && (inputs.app_version || inputs.chart_version || github.ref_name) || '' }}
       # 2.0.0's required input: which krateo-blueprints index channel these charts go to. `none`:
       # frontend, frontend-crds and builder-gate are platform components the installer pins from
       # ghcr.io/krateo-platformops/charts, never blueprints, pages or operators in that index.
