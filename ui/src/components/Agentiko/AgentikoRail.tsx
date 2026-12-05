@@ -28,11 +28,11 @@ import AgentikoLockedRail from './AgentikoLockedRail'
 import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoRail.module.css'
 import AgentikoTour from './AgentikoTour'
-import { CreditNotice, useCreditWords } from './CreditNotice'
-import { creditHoldsSend } from './llmCredit'
 import { agentikoComposerDraftStore } from './composerDraftStore'
+import { CreditNotice, useCreditWords } from './CreditNotice'
 import { useRailFocusTrap } from './focusTrap'
 import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, EyeIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
+import { creditHoldsSend } from './llmCredit'
 import { looksLikeOpenApiDocument } from './oasAttachment'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
 import { HistoryColumn } from './RailHistory'
@@ -42,6 +42,7 @@ import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWid
 import { approvalOutcome, approvalOwnerId } from './runSteps'
 import { questionBefore, useAskAgain } from './useAskAgain'
 import { useComposerAutoGrow } from './useComposerAutoGrow'
+import { useLlmCredit } from './useLlmCredit'
 import { SpeakBackStatus, SpeakBackToggle } from './voice/speak/SpeakBackControls'
 import { agentikoSpeakBackStore } from './voice/speak/speakBackStore'
 import { useVoiceBusy, VoiceButton, VoiceStatus } from './voice/VoiceControl'
@@ -60,14 +61,15 @@ const STARTER_PROMPTS: AppMessageKey[] = [
 
 const AgentikoRail = () => {
   const { t, tRich } = useTranslation()
-  const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, credit, creditPhase, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
+  const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
   // The run timeline's stall state: stop the turn and send its question again.
   const askAgain = useAskAgain({ send, stop, streaming })
   // The tenant's LLM credit (llmCredit.ts): while it is suspended Send and the suggested prompts are held, the text box is not.
+  const { config } = useConfigContext()
+  const { credit, phase: creditPhase } = useLlmCredit({ enabled: licensed, endpoint: config?.api.TENANT_CREDIT, open, snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL })
   const creditWords = useCreditWords(credit, creditPhase)
   const creditHold = creditHoldsSend(creditPhase)
   const approvalOwner = pendingApproval ? approvalOwnerId(messages) : undefined
-  const { config } = useConfigContext()
   // The install's optional rail label (AGENTIKO_RAIL_BADGE). Blank counts as unset, so the header
   // keeps its live pill unless there is a label to show instead.
   const railBadge = agentikoConfig(config?.api, 'RAIL_BADGE')?.trim()

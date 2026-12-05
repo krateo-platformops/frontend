@@ -25,13 +25,15 @@ export const useCreditWords = (credit: LlmCredit, phase: CreditPhase) => {
   }
 }
 
+const TONE_CLASS = { blue: styles.apCreditBlue, orange: styles.apCreditOrange, red: styles.apCreditRed }
+
 /**
  * The notice above the composer while the tenant's LLM credit is suspended (and its quiet line once a monthly limit
  * has resumed). Nothing at all while the credit is active: indicators appear only for exceptions.
  */
 export const CreditNotice = ({ words }: { words: NonNullable<ReturnType<typeof useCreditWords>> }) => (
   <div
-    className={`${styles.apCredit} ${words.tone === 'red' ? styles.apCreditRed : words.tone === 'blue' ? styles.apCreditBlue : styles.apCreditOrange}`}
+    className={`${styles.apCredit} ${TONE_CLASS[words.tone]}`}
     data-testid='agentiko-credit-notice'
     role='status'
   >

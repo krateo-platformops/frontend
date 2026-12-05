@@ -23,6 +23,8 @@ const harness = (answers: (() => Promise<Response>)[]) => {
   return { fetchImpl, wrapper }
 }
 
+const settle = () => new Promise((done) => { setTimeout(done, 10) })
+
 const args = { enabled: true, endpoint: ENDPOINT, open: true, snowplowBaseUrl: 'https://snowplow.test' }
 
 beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => undefined) })
@@ -81,9 +83,15 @@ describe('useLlmCredit', () => {
     ])
     const { result } = renderHook(() => useLlmCredit(args), { wrapper })
     await waitFor(() => expect(result.current.phase).toBe('trial'))
-    await act(async () => { result.current.refresh(); await new Promise((r) => setTimeout(r, 10)) })
+    await act(async () => {
+      result.current.refresh()
+      await settle()
+    })
     expect(result.current.phase).toBe('trial')
-    await act(async () => { result.current.refresh(); await new Promise((r) => setTimeout(r, 10)) })
+    await act(async () => {
+      result.current.refresh()
+      await settle()
+    })
     expect(result.current.phase).toBe('trial')
   })
 
@@ -93,7 +101,10 @@ describe('useLlmCredit', () => {
     const { result } = renderHook(() => useLlmCredit(args), { wrapper })
     act(() => { result.current.refresh() })
     await waitFor(() => expect(result.current.phase).toBe('none'))
-    await act(async () => { slow(body(TRIAL)); await new Promise((r) => setTimeout(r, 10)) })
+    await act(async () => {
+      slow(body(TRIAL))
+      await settle()
+    })
     expect(result.current.phase).toBe('none')
   })
 

@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { CREDIT_ACTIVE, creditHoldsSend, creditPhase, creditReadUrl, parseCreditRead, readCredit } from './llmCredit'
 
-const U = '2027-01-05T00:00:00Z'
-const AT = Date.parse(U)
+const RESUME = '2027-01-05T00:00:00Z'
+const AT = Date.parse(RESUME)
 const envelope = (status: unknown) => ({ apiVersion: 'templates.krateo.io/v1', kind: 'RESTAction', status })
 
 describe('parseCreditRead', () => {
@@ -33,8 +33,8 @@ describe('parseCreditRead', () => {
   })
 
   it('reads a monthly limit with its resume time, and without one', () => {
-    expect(parseCreditRead(envelope({ credit: { allowanceUsd: '40.00', reason: 'monthly_limit', state: 'suspended', suspendedUntil: U }, trial: null })))
-      .toEqual({ allowanceUsd: '40.00', kind: 'monthly_limit', until: U })
+    expect(parseCreditRead(envelope({ credit: { allowanceUsd: '40.00', reason: 'monthly_limit', state: 'suspended', suspendedUntil: RESUME }, trial: null })))
+      .toEqual({ allowanceUsd: '40.00', kind: 'monthly_limit', until: RESUME })
     expect(parseCreditRead(envelope({ credit: { allowanceUsd: '40.00', reason: 'monthly_limit', state: 'suspended', suspendedUntil: null } })))
       .toEqual({ allowanceUsd: '40.00', kind: 'monthly_limit', until: null })
     expect(parseCreditRead(envelope({ credit: { reason: 'monthly_limit', state: 'suspended', suspendedUntil: 'soon' } })))
@@ -77,7 +77,7 @@ describe('creditPhase and creditHoldsSend', () => {
   })
 
   it('holds Send for a monthly limit until its instant, then lets go', () => {
-    const credit = { allowanceUsd: '40.00', kind: 'monthly_limit', until: U } as const
+    const credit = { allowanceUsd: '40.00', kind: 'monthly_limit', until: RESUME } as const
     expect(creditPhase(credit, AT - 1)).toBe('monthly')
     expect(creditHoldsSend(creditPhase(credit, AT - 1))).toBe(true)
     expect(creditPhase(credit, AT)).toBe('resumed')
@@ -94,7 +94,7 @@ describe('creditPhase and creditHoldsSend', () => {
 
 describe('readCredit', () => {
   it('reads the configured endpoint on snowplow and unwraps .status', async () => {
-    const fetchImpl = vi.fn(() => Promise.resolve(new Response(JSON.stringify(envelope({ credit: { reason: 'trial_exhausted', state: 'suspended' } })))))
+    const fetchImpl = vi.fn((_url: string) => Promise.resolve(new Response(JSON.stringify(envelope({ credit: { reason: 'trial_exhausted', state: 'suspended' } })))))
     const credit = await readCredit(fetchImpl, 'https://snowplow.test/', '/call?resource=restactions&name=tenant-trial&namespace=krateo-system')
     expect(credit).toEqual({ allowanceUsd: null, kind: 'trial_exhausted' })
     expect(fetchImpl.mock.calls[0][0]).toBe('https://snowplow.test/call?resource=restactions&name=tenant-trial&namespace=krateo-system')

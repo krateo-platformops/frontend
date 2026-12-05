@@ -1353,7 +1353,6 @@
 }
 
 .apCreditIc {
-  align-items: center;
   background: var(--credit-color);
   border-radius: 50%;
   color: var(--panelbg-color);

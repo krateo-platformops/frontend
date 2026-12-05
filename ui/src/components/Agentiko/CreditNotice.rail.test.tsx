@@ -15,12 +15,15 @@ import { agentikoComposerDraftStore } from './composerDraftStore'
 import type { CreditPhase, LlmCredit } from './llmCredit'
 import type { ThreadSummary } from './sessionHistoryStore'
 import type { AgentikoMessage } from './types'
+import { useLlmCredit } from './useLlmCredit'
 
 vi.mock('./AgentikoProvider', () => ({ useAgentiko: vi.fn() }))
+vi.mock('./useLlmCredit', () => ({ useLlmCredit: vi.fn() }))
 
 const mockedUseAgentiko = vi.mocked(useAgentiko)
+const mockedUseLlmCredit = vi.mocked(useLlmCredit)
 
-const U = '2099-01-05T00:00:00Z'
+const RESUME = '2099-01-05T00:00:00Z'
 
 const baseValue = {
   approvePending: vi.fn(),
@@ -29,8 +32,6 @@ const baseValue = {
   clearOasAttachment: vi.fn(),
   closeTour: vi.fn(),
   collect: vi.fn(() => ({ focus: 'Home', route: '/', widgets: [] })),
-  credit: { kind: 'active' } as LlmCredit,
-  creditPhase: 'none' as CreditPhase,
   denyPending: vi.fn(),
   enabled: true,
   licensed: true,
@@ -54,10 +55,16 @@ const baseValue = {
   tourOpen: false,
 }
 
-const setValue = (overrides: Partial<typeof baseValue>) => { mockedUseAgentiko.mockReturnValue({ ...baseValue, ...overrides }) }
+interface CreditState { credit: LlmCredit; creditPhase: CreditPhase }
 
-const TRIAL: Partial<typeof baseValue> = { credit: { allowanceUsd: '7.50', kind: 'trial_exhausted' }, creditPhase: 'trial' }
-const MONTHLY: Partial<typeof baseValue> = { credit: { allowanceUsd: '40.00', kind: 'monthly_limit', until: U }, creditPhase: 'monthly' }
+const setValue = (overrides: Partial<typeof baseValue> & Partial<CreditState>) => {
+  const { credit = { kind: 'active' }, creditPhase = 'none', ...rest } = overrides
+  mockedUseAgentiko.mockReturnValue({ ...baseValue, ...rest })
+  mockedUseLlmCredit.mockReturnValue({ credit, phase: creditPhase, refresh: vi.fn() })
+}
+
+const TRIAL: CreditState = { credit: { allowanceUsd: '7.50', kind: 'trial_exhausted' }, creditPhase: 'trial' }
+const MONTHLY: CreditState = { credit: { allowanceUsd: '40.00', kind: 'monthly_limit', until: RESUME }, creditPhase: 'monthly' }
 
 beforeAll(() => {
   const noop = () => undefined
@@ -76,9 +83,10 @@ afterEach(() => {
 describe('the rail while the LLM credit is suspended', () => {
   it('says nothing while the credit is active', () => {
     setValue({})
-    const { queryByTestId, getByLabelText } = render(<AgentikoRail />)
+    const { getByLabelText, queryByTestId } = render(<AgentikoRail />)
     expect(queryByTestId('agentiko-credit-notice')).toBeNull()
-    expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(true) // empty draft only
+    // Send is disabled only because the draft is empty.
+    expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(true)
     expect(document.querySelector('textarea')?.getAttribute('placeholder')).toBe('Ask Agentiko to do something…')
   })
 
@@ -144,7 +152,7 @@ describe('the rail while the LLM credit is suspended', () => {
     render(<AgentikoRail />)
     const starters = Array.from(document.querySelectorAll('button')).filter((button) => button.className.includes('apSg'))
     expect(starters.length).toBeGreaterThan(0)
-    expect(starters.every((button) => (button as HTMLButtonElement).disabled)).toBe(true)
+    expect(starters.every((button) => button.disabled)).toBe(true)
   })
 
   it('with the credit active the same draft sends, and clears', () => {

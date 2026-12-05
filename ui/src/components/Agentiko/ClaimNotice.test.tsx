@@ -28,8 +28,6 @@ const baseValue = {
   checking: false,
   clearOasAttachment: vi.fn(),
   closeTour: vi.fn(),
-  credit: { kind: 'active' as const },
-  creditPhase: 'none' as const,
   collect: vi.fn(() => ({ focus: 'Home', route: '/', widgets: [] })),
   denyPending: vi.fn(),
   enabled: true,

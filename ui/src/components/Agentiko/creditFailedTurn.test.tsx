@@ -56,6 +56,8 @@ vi.mock('./transport', () => {
   return { a2aAuthHeader: () => ({}), createEchoTransport: () => stub, createKagentTransport: () => stub }
 })
 
+const CREDIT_PATH = '/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system'
+
 type Api = ReturnType<typeof ProviderModule.useAgentiko>
 
 const answer = (credit?: Record<string, unknown>) => () => Promise.resolve(new Response(JSON.stringify({ status: credit ? { credit } : { trial: null } })))
@@ -66,13 +68,17 @@ const mount = async (reads: (() => Promise<Response>)[]) => {
   const transport = { fetch: creditFetch, identity: 'signed-in', live: true, onUnauthorized: () => undefined, writes: true } as unknown as WidgetTransport
   vi.resetModules()
   const { AgentikoProvider, useAgentiko } = await import('./AgentikoProvider')
+  const { useLlmCredit } = await import('./useLlmCredit')
   let api: Api | undefined
+  let credit: ReturnType<typeof useLlmCredit> | undefined
+  // What the rail does: it owns the read, and registers it for the provider to ask on a failed turn.
   const Probe = () => {
     api = useAgentiko()
+    credit = useLlmCredit({ enabled: api.licensed, endpoint: CREDIT_PATH, open: api.open, snowplowBaseUrl: 'https://snowplow.test' })
     return null
   }
   render(<WidgetTransportProvider value={transport}><AgentikoProvider><Probe /></AgentikoProvider></WidgetTransportProvider>)
-  return { api: () => api as Api, creditFetch }
+  return { api: () => ({ ...(api as Api), credit: (credit as NonNullable<typeof credit>).credit, creditPhase: (credit as NonNullable<typeof credit>).phase }), creditFetch }
 }
 
 beforeEach(() => {

@@ -4,6 +4,7 @@ import { useWidgetTransport } from '../../transport/widgetTransport'
 import { nowMs, scheduleAt } from '../../utils/clock'
 import { toInstant } from '../../utils/dateFormat'
 
+import { registerCreditRefresh } from './creditRefresh'
 import { CREDIT_ACTIVE, creditPhase, type CreditPhase, type LlmCredit, readCredit } from './llmCredit'
 
 interface Args {
@@ -30,7 +31,8 @@ export const useLlmCredit = ({ enabled, endpoint, open, snowplowBaseUrl }: Args)
 
   const refresh = useCallback(() => {
     if (!live || !endpoint || !snowplowBaseUrl) { return }
-    const mine = ++latest.current
+    latest.current += 1
+    const mine = latest.current
     readCredit(fetch, snowplowBaseUrl, endpoint).then(
       (read) => { if (mine === latest.current) { setCredit(read) } },
       (error: unknown) => { console.error('agentiko: could not read the LLM credit, so the rail keeps what it knew:', error) },
@@ -40,6 +42,8 @@ export const useLlmCredit = ({ enabled, endpoint, open, snowplowBaseUrl }: Args)
   useEffect(() => {
     if (open) { refresh() }
   }, [open, refresh])
+
+  useEffect(() => registerCreditRefresh(refresh), [refresh])
 
   useEffect(() => () => { latest.current += 1 }, [])
 
