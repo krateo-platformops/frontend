@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
       - name: Set up Go for the CRD generator
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 @ 2026-11-23
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v5 @ 2026-11-23
         with:
           # From crdgen/go.mod, not a literal. The krateoctl install this replaced carried a
           # version pinned by hand in THREE workflows with a comment in each saying "if one moves,
