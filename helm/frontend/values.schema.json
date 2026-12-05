@@ -589,6 +589,10 @@
           "type": "string",
           "title": "User Locale"
         },
+        "TENANT_CREDIT": {
+          "type": "string",
+          "title": "Tenant Credit"
+        },
         "OTEL_COLLECTOR_URL": {
           "type": "string",
           "title": "Otel Collector URL",
