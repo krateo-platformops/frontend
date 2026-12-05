@@ -117,7 +117,6 @@
     "@opentelemetry/semantic-conventions": "^1.41.1",
     "@tanstack/react-query": "^5.74.11",
     "@tanstack/react-query-devtools": "^5.74.11",
-    "@vitejs/plugin-react": "^4.3.4",
     "ajv": "^8.17.1",
     "antd": "^6.4.4",
     "axios": "^1.20.0",
@@ -146,6 +145,9 @@
   },
   "overrides": {
     "@babel/plugin-transform-runtime": "^7.29.0",
-    "prismjs": "^1.30.0"
+    "prismjs": "^1.30.0",
+    "eslint-plugin-json-schema-validator": {
+      "minimatch": "^11.0.8"
+    }
   }
 }

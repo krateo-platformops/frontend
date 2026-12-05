@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
-import { cssVariables } from '../../theme/tokens'
+import { cssVariables, derivePrimary } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
 import type { Theme as WidgetType } from './Theme.type'
@@ -21,7 +21,7 @@ export type ThemeWidgetData = WidgetType['spec']['widgetData']
  * (status / agent Signal Yellow / focus ring / chart palette) is not in the schema, so it is locked.
  */
 const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
-  const { mode, setMode } = useThemeMode()
+  const { mode, setMode, setPrimary } = useThemeMode()
   const { custom, mode: pinnedMode, token } = widgetData ?? {}
   // The mode the page is in NOW: the cleanup below runs during the commit of the next render, whose
   // mode may differ from the one the effect it cleans up was made for.
@@ -47,7 +47,13 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
 
     // Tier-1 tokens → legacy --*-color aliases AND the canonical --krateo-* tokens.
     if (token) {
-      set('--primary-color', token.colorPrimary); set('--krateo-color-action-primary', token.colorPrimary)
+      // The primary drives antd too (the ConfigProvider, via setPrimary) and every token derived from
+      // it (hover, pressed, link, focus, selected row and bar), from one derivation.
+      const primary = token.colorPrimary ? derivePrimary(token.colorPrimary, mode) : undefined
+      if (primary) {
+        Object.entries(primary.vars).forEach(([name, value]) => set(name, value))
+        setPrimary(token.colorPrimary)
+      }
       set('--background-color', token.colorBgLayout); set('--krateo-color-background-base', token.colorBgLayout)
       set('--panelbg-color', token.colorBgContainer); set('--krateo-color-background-surface', token.colorBgContainer)
       set('--border-color', token.colorBorder); set('--krateo-color-border-subtle', token.colorBorder)
@@ -83,10 +89,11 @@ const Theme = ({ widgetData }: WidgetProps<ThemeWidgetData>) => {
     // whole theme, on Reset) stops applying without a reload. Without this a removed override stayed
     // on :root until the page was reloaded. The next effect run applies the new values on top.
     return () => {
+      setPrimary(undefined)
       applied.forEach((name) => { root.style.removeProperty(name) })
       cssVariables(modeRef.current)
     }
-  }, [mode, token, custom])
+  }, [mode, token, custom, setPrimary])
 
   return null
 }

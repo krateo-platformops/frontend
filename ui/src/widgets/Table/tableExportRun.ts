@@ -15,6 +15,7 @@
  * Reporting either as a plain success would hand someone a silently incomplete export, which is the
  * failure this whole feature is meant to avoid.
  */
+import { t } from '../../i18n'
 import { anonymousFetch } from '../../public/anonymousTransport'
 import type { TransportFetch } from '../../transport/widgetTransport'
 
@@ -90,7 +91,7 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   try {
     body = JSON.stringify({ extras: extras === null ? {} : (JSON.parse(extras) as unknown) })
   } catch {
-    return { message: 'this widget\'s filters could not be encoded for the export', ok: false }
+    return { message: t('app.widgets.table.export-filters-unencodable'), ok: false }
   }
 
   let response: Response
@@ -101,12 +102,12 @@ export const runExport = async (url: string, extras: string | null, format: Expo
       method: 'POST',
     })
   } catch (error) {
-    return { message: (error as Error).message || 'the export could not be requested', ok: false }
+    return { message: (error as Error).message || t('app.widgets.table.export-not-requested'), ok: false }
   }
 
   if (response.status === 401) {
     transport.onSessionExpired?.()
-    return { message: 'your session expired before the export finished', ok: false, sessionExpired: true }
+    return { message: t('app.widgets.table.export-session-expired'), ok: false, sessionExpired: true }
   }
   // pdf at the row bound. Named explicitly because it is the ONE case where the request was
   // well-formed, the data was there, and there is still no file to hand over.
@@ -120,7 +121,7 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   // generic failure would read as "the export is broken" rather than "this request is too long to
   // send", which points at nothing the person can act on.
   if (response.status === 431) {
-    return { message: 'this table has too many columns to export in one request — the URL exceeds what the gateway accepts. Exporting a narrower set of columns will work', ok: false }
+    return { message: t('app.widgets.table.export-too-wide'), ok: false }
   }
   if (!response.ok) {
     return { message: await messageOf(response), ok: false }
@@ -130,7 +131,7 @@ export const runExport = async (url: string, extras: string | null, format: Expo
   const blob = await response.blob()
   // A zero-byte 200 would otherwise download as an empty file and read as a successful export.
   if (blob.size === 0) {
-    return { message: 'the export came back empty', ok: false }
+    return { message: t('app.widgets.table.export-empty'), ok: false }
   }
   deliver(blob, filename)
   return { ok: true, truncated }

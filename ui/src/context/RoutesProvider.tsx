@@ -4,7 +4,8 @@
  * Imported by the app root only — see context/RoutesContext.tsx for why it is not the same module.
  */
 import { useQueryClient } from '@tanstack/react-query'
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type React from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { type NonIndexRouteObject, type RouteObject, useRoutes } from 'react-router'
 
 import { currentBuilderRegistry, subscribeBuilders } from '../builders/builderRegistry'

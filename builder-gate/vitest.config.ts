@@ -5,8 +5,8 @@ import { configDefaults, defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: {
     alias: {
-      '@frontend': join(__dirname, '..', 'ui', 'src'),
-      ajv: join(__dirname, 'node_modules', 'ajv'),
+      '@frontend': join(import.meta.dirname, '..', 'ui', 'src'),
+      ajv: join(import.meta.dirname, 'node_modules', 'ajv'),
     },
   },
   test: {

@@ -18,6 +18,7 @@
  */
 import { builderOf } from '../../builders/builderRegistry'
 import { draftKindOf } from '../../builders/draftKinds'
+import { draftNoun, sentenceCase } from '../../builders/draftNoun'
 import { t } from '../../i18n'
 import { formatClock, formatDate } from '../../utils/dateFormat'
 import { getAccessToken } from '../../utils/getAccessToken'
@@ -115,7 +116,7 @@ export const readDraftRecordByName = async (
  */
 export const wrongBuilderMessage = (record: Pick<DraftRecordBody, 'kind' | 'name'>): string => {
   const builder = builderOf(record.kind)
-  return t('app.agentiko.draft-resume.wrong-builder', { artifact: draftKindOf(record.kind).nouns.artifact, builder: builder.label, name: record.name, route: builder.route })
+  return t('app.agentiko.draft-resume.wrong-builder', { artifact: draftNoun(draftKindOf(record.kind), 'artifact'), builder: builder.label, name: record.name, route: builder.route })
 }
 
 /**
@@ -142,7 +143,7 @@ export const restoredBannerCopy = (
   resumed: { kind: DraftKind; updatedAt: string; previewed: boolean; everPreviewed: boolean; relinked: boolean },
   now?: Date,
 ): { title: string; body: string } => {
-  const sentences = [t('app.agentiko.draft-resume.banner.as-left', { noun: draftKindOf(resumed.kind).nouns.short })]
+  const sentences = [t('app.agentiko.draft-resume.banner.as-left', { noun: sentenceCase(draftNoun(draftKindOf(resumed.kind), 'the')) })]
   if (!resumed.previewed) {
     sentences.push(resumed.everPreviewed
       ? t('app.agentiko.draft-resume.banner.changed')

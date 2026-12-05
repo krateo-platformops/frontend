@@ -265,7 +265,7 @@ export const ObjectTreePanel = ({ files, onSelect, snowplowBaseUrl }: {
     // Position and not id alone, because the same widget may be placed twice: by id, "remove"
     // deleted both copies and "move" always moved the first, whichever one was clicked.
     if (!node.refId || node.position === null) {
-      message.error('that object carries no reference id, so its parent cannot address it')
+      message.error(t('app.page.tree.no-ref-id'))
       return
     }
     /*

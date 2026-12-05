@@ -14,6 +14,7 @@
  */
 import { draftDisplayName } from '../components/Agentiko/blueprintDraft'
 import { pageRootSlug } from '../components/Agentiko/pageDraft'
+import type { AppMessageKey } from '../i18n/chrome'
 import { completeLockedSnapshot, lockedSnapshot, servedVersionUnknownProblems } from '../pages/ControllerBuilder/controllerChart'
 
 import { builderOf, findBuilderOf } from './builderRegistry'
@@ -33,6 +34,16 @@ export interface DraftKindNouns {
   renameHint: string
 }
 
+/**
+ * The forms of a draft kind's noun the UI text uses, each a catalog message (`app.common.noun.<kind>.<form>`)
+ * so a language puts its own article and gender around it: `a` ("a chart"), `artifact` ("a portal page"),
+ * `builder` ("Page", the builder's name), `files-pane` ("Page files and Source", the files pane's accessible name), `short` ("page"), `the` ("the page") and `this` ("this page").
+ * `nouns` above is the English the agent-facing refusals use; the catalog's English is kept equal to it
+ * (draftKinds.test.ts).
+ */
+export type DraftNounForm = 'a' | 'artifact' | 'builder' | 'files-pane' | 'short' | 'the' | 'this'
+export type DraftNounKeys = Record<DraftNounForm, AppMessageKey>
+
 export interface DraftKindPlugin {
   description: string
   /**
@@ -46,6 +57,7 @@ export interface DraftKindPlugin {
    */
   publishSlug: (files: Record<string, string>) => string | null
   nouns: DraftKindNouns
+  nounKeys: DraftNounKeys
   /**
    * The fields a PUBLISHED draft of this kind may no longer change (CEL-immutable once installed),
    * snapshotted when a publish lands and kept on its record. Absent: nothing is locked by a publish.
@@ -73,6 +85,15 @@ const DRAFT_KINDS = {
   blueprint: {
     description: 'a Helm chart, named by its Chart.yaml',
     displayName: (files) => draftDisplayName(files),
+    nounKeys: {
+      a: 'app.common.noun.blueprint.a',
+      artifact: 'app.common.noun.blueprint.artifact',
+      builder: 'app.common.noun.blueprint.builder',
+      'files-pane': 'app.common.noun.blueprint.files-pane',
+      short: 'app.common.noun.blueprint.short',
+      the: 'app.common.noun.blueprint.the',
+      this: 'app.common.noun.blueprint.this',
+    },
     nouns: {
       artifact: 'a blueprint chart',
       builder: 'blueprint',
@@ -96,6 +117,15 @@ const DRAFT_KINDS = {
     description: 'a controller chart — RestDefinitions and their OpenAPI documents — named by its Chart.yaml',
     displayName: (files) => draftDisplayName(files),
     lockedSnapshot: (files) => lockedSnapshot(files),
+    nounKeys: {
+      a: 'app.common.noun.controller.a',
+      artifact: 'app.common.noun.controller.artifact',
+      builder: 'app.common.noun.controller.builder',
+      'files-pane': 'app.common.noun.controller.files-pane',
+      short: 'app.common.noun.controller.short',
+      the: 'app.common.noun.controller.the',
+      this: 'app.common.noun.controller.this',
+    },
     nouns: {
       artifact: 'a controller',
       builder: 'controller',
@@ -110,6 +140,15 @@ const DRAFT_KINDS = {
   page: {
     description: 'a portal page set, named by its templates/flex.page-<slug>.yaml root',
     displayName: (files) => pageRootSlug(files) ?? 'draft',
+    nounKeys: {
+      a: 'app.common.noun.page.a',
+      artifact: 'app.common.noun.page.artifact',
+      builder: 'app.common.noun.page.builder',
+      'files-pane': 'app.common.noun.page.files-pane',
+      short: 'app.common.noun.page.short',
+      the: 'app.common.noun.page.the',
+      this: 'app.common.noun.page.this',
+    },
     nouns: {
       artifact: 'a portal page',
       builder: 'page',

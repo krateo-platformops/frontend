@@ -31,7 +31,7 @@ const noRemoteFonts = (): Plugin => ({
 export default mergeConfig(base, {
   build: {
     outDir: 'dist-visual',
-    rollupOptions: { input: 'visual/index.html' },
+    rolldownOptions: { input: 'visual/index.html' },
   },
   plugins: [noRemoteFonts()],
 })

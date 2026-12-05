@@ -23,6 +23,8 @@ import {
 } from '../../utils/chartSlots'
 import { toInstant } from '../../utils/dateFormat'
 
+import { extraItems, fromTemplate, type TooltipOptions } from './lineTooltip'
+
 /** The field a band's far edge is carried in, beside `xField` (its near edge). Never a field a CR sends. */
 const BAND_END = '\u0000slotBandEnd'
 /** The field that keeps each dashed end its own path (G2 `series`), so two series' ends are never joined. */
@@ -30,6 +32,8 @@ const SEGMENT = '\u0000slotSegment'
 
 export interface LineSlotOptions {
   colorField?: string
+  /** `valueFormat` and `tooltipFields` (lineTooltip): the y value's reading and the extra rows of a point. */
+  tooltip?: Pick<TooltipOptions, 'fields' | 'valueFormat'>
   slotField: string
   /** The tooltip title of a whole slot: its full date on a time axis, else the x value as G2 writes it. */
   titleOf: (x: unknown) => unknown
@@ -42,7 +46,7 @@ export interface LineSlotOptions {
 type Mark = Record<string, unknown>
 
 export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptions) => {
-  const { colorField, slotField, titleOf, xField, xTimeUnit, yField } = options
+  const { colorField, slotField, titleOf, tooltip: tooltipOptions, xField, xTimeUnit, yField } = options
   const seriesOf = (row: ChartRow): string => (colorField ? String(row[colorField]) : '')
   const rowKey = (row: ChartRow): string => `${seriesOf(row)}\u0000${String(xKey(row[xField]))}`
 
@@ -127,13 +131,16 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
 
   // On hover: a slot with no data is its run, "No data · …", with no series value under it (the tooltip filter
   // drops a null item); the slot still filling gives its value so far.
+  // The extra rows (`tooltipFields`) follow the series' own row, and a slot with no data has none: its tooltip is the
+  // band's. The y value reads through `valueFormat` before "so far" is added to it.
+  const extras = extraItems({ colorField, fields: tooltipOptions?.fields }).map((item) => (row: ChartRow) => (slotOf(row, slotField) === 'missing' ? null : item(row)))
   const tooltip = {
     items: [(row: ChartRow) => {
       const state = slotOf(row, slotField)
       if (state === 'missing') { return null }
       const value = state === 'partial' ? valueSoFar.get(rowKey(row)) : row[yField]
-      return { name: colorField ? seriesOf(row) : yField, value: slotValue(value, state) }
-    }],
+      return { name: colorField ? seriesOf(row) : yField, value: slotValue(fromTemplate(value, tooltipOptions?.valueFormat), state) }
+    }, ...extras],
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }
 

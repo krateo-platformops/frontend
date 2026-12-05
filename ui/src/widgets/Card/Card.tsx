@@ -106,8 +106,8 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     if (!action) {
       if (clickActionId) {
         notification.error({
-          description: `The widget definition does not include an action (ID: ${clickActionId})`,
-          message: 'Error while executing the action',
+          description: t('app.widgets.form.no-action', { id: clickActionId }),
+          message: t('app.common.actions.error-title'),
           placement: 'bottomLeft',
         })
       }

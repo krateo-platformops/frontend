@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+
 import { resolveResult, type ResultSpec } from './FormResult'
 import { firstMatch, interpolate, type PostOutcome, type PostWhen, valueAt } from './postOutcome'
 
@@ -59,12 +61,13 @@ export type SubmitEffect =
   | { kind: 'alert'; alert: ShownAlert }
   | { kind: 'none' }
 
-export const DEFAULT_SUBMIT_ALERT: ShownAlert = { description: 'Try again later.', title: "We couldn't send this form.", type: 'error' }
+/** Read when needed, not at import: the locale can change after this module loads. */
+export const defaultSubmitAlert = (): ShownAlert => ({ description: t('app.widgets.form.submit-failed-description'), title: t('app.widgets.form.submit-failed-title'), type: 'error' })
 
 /** What the person is told when the CR's path is refused, or the page has no allow-listed post. */
-export const NOT_CONFIGURED_ALERT: ShownAlert = { description: 'Ask whoever maintains this page.', title: 'This form is not configured to submit.', type: 'error' }
+export const notConfiguredAlert = (): ShownAlert => ({ description: t('app.widgets.form.not-configured-description'), title: t('app.widgets.form.not-configured-title'), type: 'error' })
 
-const DEFAULT_FIELD_MESSAGE = 'Check this field.'
+const defaultFieldMessage = (): string => t('app.widgets.form.field-message-default')
 
 /**
  * Why a Form's way to submit is unusable, or undefined when it has exactly one: `submitPost`, or
@@ -76,13 +79,13 @@ export const submitModeProblem = (widgetData: { actions?: unknown; submitActionI
   const hasActions = widgetData.actions !== undefined && widgetData.actions !== null
   const hasActionId = widgetData.submitActionId !== undefined && widgetData.submitActionId !== null
   if (posts && (hasActions || hasActionId)) {
-    return 'The Form widget has two ways to submit — `submitPost` and `actions`/`submitActionId`. Keep one of them.'
+    return t('app.widgets.form.mode-both')
   }
   if (posts) { return undefined }
   if (hasActions && hasActionId) { return undefined }
-  if (hasActions) { return 'The Form widget has `actions` but no `submitActionId` naming the one to submit with — or use `submitPost`.' }
-  if (hasActionId) { return 'The Form widget has a `submitActionId` but no `actions` — or use `submitPost`.' }
-  return 'The Form widget has no way to submit — set `submitPost`, or `actions` with `submitActionId`.'
+  if (hasActions) { return t('app.widgets.form.mode-no-id') }
+  if (hasActionId) { return t('app.widgets.form.mode-no-actions') }
+  return t('app.widgets.form.mode-none')
 }
 
 const ALERT_TYPES = new Set(['warning', 'error', 'info'])
@@ -92,7 +95,7 @@ export const mapSubmitOutcome = (spec: SubmitPostSpec, outcome: PostOutcome): Su
   if (outcome.kind === 'aborted') { return { kind: 'none' } }
   if (outcome.kind === 'refused') {
     console.error(`The form cannot be submitted: ${outcome.reason}`)
-    return { alert: NOT_CONFIGURED_ALERT, kind: 'alert' }
+    return { alert: notConfiguredAlert(), kind: 'alert' }
   }
   const entry = firstMatch(spec.responses, outcome) ?? spec.otherwise
   const answered = outcome.kind === 'answer' ? outcome : undefined
@@ -105,10 +108,10 @@ export const mapSubmitOutcome = (spec: SubmitPostSpec, outcome: PostOutcome): Su
     const rule = spec.ruleFrom ? valueAt(answered?.body, spec.ruleFrom) : undefined
     const ruleMessage = typeof rule === 'string' ? spec.ruleMessages?.[rule] : undefined
     const errors = [...new Set(names)].map((name) => ({
-      message: interpolate(ruleMessage ?? spec.fieldMessages?.[name] ?? spec.message ?? DEFAULT_FIELD_MESSAGE, vars),
+      message: interpolate(ruleMessage ?? spec.fieldMessages?.[name] ?? spec.message ?? defaultFieldMessage(), vars),
       name,
     }))
-    return { errors, fallback: { title: interpolate(spec.message ?? DEFAULT_FIELD_MESSAGE, vars), type: 'error' }, kind: 'fieldErrors' }
+    return { errors, fallback: { title: interpolate(spec.message ?? defaultFieldMessage(), vars), type: 'error' }, kind: 'fieldErrors' }
   }
   if (entry?.alert) {
     const { alert } = entry
@@ -123,5 +126,5 @@ export const mapSubmitOutcome = (spec: SubmitPostSpec, outcome: PostOutcome): Su
       kind: 'alert',
     }
   }
-  return { alert: DEFAULT_SUBMIT_ALERT, kind: 'alert' }
+  return { alert: defaultSubmitAlert(), kind: 'alert' }
 }
