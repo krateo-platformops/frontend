@@ -35,21 +35,25 @@ const ref = (id: string, resource: string, name: string) => ({
 })
 const stringSchema = JSON.stringify({
   properties: {
+    company: { title: 'Company', type: 'string' },
+    consentNewsletter: { title: 'Send me occasional product news.', type: 'boolean' },
+    consentProcessing: { title: 'I agree that Example S.r.l. processes the details in this form to review my request for access, to create my account if it is approved, and to contact me about it. See the privacy policy.', type: 'boolean' },
+    country: { enum: COUNTRIES.map(([code]) => code), oneOf: COUNTRIES.map(([code, title]) => ({ const: code, title })), title: 'Country', type: 'string' },
+    email: { title: 'Email', type: 'string' },
     firstName: { title: 'First name', type: 'string' },
     lastName: { title: 'Last name', type: 'string' },
-    email: { title: 'Email', type: 'string' },
-    company: { title: 'Company', type: 'string' },
-    country: { enum: COUNTRIES.map(([code]) => code), oneOf: COUNTRIES.map(([code, title]) => ({ const: code, title })), title: 'Country', type: 'string' },
     phone: { title: 'Phone', type: 'string' },
     useCase: { title: 'What would you like to use it for?', type: 'string' },
-    consentProcessing: { title: 'I agree that Example S.r.l. processes the details in this form to review my request for access, to create my account if it is approved, and to contact me about it. See the privacy policy.', type: 'boolean' },
-    consentNewsletter: { title: 'Send me occasional product news.', type: 'boolean' },
   },
   required: ['firstName', 'lastName', 'email', 'company', 'country', 'useCase', 'consentProcessing'],
   type: 'object',
 })
 
 const fixtures: Record<string, unknown> = {
+  'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards', 'markdowns'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }, { resourceRefId: 'request-access-sign-in' }], vertical: true }, [
+    ref('request-access-card', 'cards', 'request-access-card'),
+    ref('request-access-sign-in', 'markdowns', 'request-access-sign-in'),
+  ]),
   'request-access': widget('Form', 'request-access', {
     buttonConfig: { primary: { block: true, label: 'Request access', size: 'large' }, secondary: { hidden: true } },
     checkboxes: [
@@ -68,10 +72,6 @@ const fixtures: Record<string, unknown> = {
   }),
   'request-access-card': widget('Card', 'request-access-card', { allowedResources: ['forms'], items: [{ resourceRefId: 'request-access' }], variant: 'outlined' }, [ref('request-access', 'forms', 'request-access')]),
   'request-access-sign-in': widget('Markdown', 'request-access-sign-in', { markdown: 'Already have an account? [Sign in](/login)' }),
-  'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards', 'markdowns'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }, { resourceRefId: 'request-access-sign-in' }], vertical: true }, [
-    ref('request-access-card', 'cards', 'request-access-card'),
-    ref('request-access-sign-in', 'markdowns', 'request-access-sign-in'),
-  ]),
 }
 
 const open = async (page: Page) => {
