@@ -696,3 +696,23 @@ spec:
           kind: jsonSchemaType
           type: string
           stringValue: "false"
+---
+# A table of personal data with its download control switched off (`exportable: false`). Absent or true
+# keeps the Export control, which appears when the widget reads through /call and a column has a `valueKey`.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-export-off
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    exportable: false
+    columns:
+      - valueKey: requester
+        title: Requester
+    dataSource:
+      - - valueKey: requester
+          kind: jsonSchemaType
+          type: string
+          stringValue: "alice@example.com"

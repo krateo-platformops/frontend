@@ -78,6 +78,8 @@ export interface ActionRuntime {
    */
   deniedRefIds?: string[]
   customPayload?: Record<string, unknown>
+  // The firing control is `danger` (Button, rowAction): its confirmation dialog's OK goes danger too.
+  triggerDanger?: boolean
   /**
    * The submitting form's SECRET fields (`format: password` / `writeOnly`), as paths into
    * `customPayload`. They are never sent to `/jq` — see buildPayload and utils/secretJq.ts.
@@ -126,7 +128,7 @@ export interface ActionContext extends ModalHost {
    * when the human clicks Confirm. `confirmation` is the rest action's own words for the SAME
    * dialog (title, message, Alert, OK label; the facts fold under "What will be sent").
    */
-  confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation) => Promise<boolean>
+  confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean) => Promise<boolean>
   resolveJq: (expression: string, values: Record<string, unknown>) => Promise<unknown>
   setLoading: (loading: boolean) => void
   invalidateQueries: () => Promise<unknown>
@@ -283,12 +285,12 @@ const runRest = async (
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
     radius = buildBlastRadius({ maskTargets: secretTargets, path: resourceRef.path, payload, verb })
-    if (!personalChoice && !(await ctx.confirm(radius, action.confirmation))) {
+    if (!personalChoice && !(await ctx.confirm(radius, action.confirmation, runtime.triggerDanger))) {
       ctx.setLoading(false)
 
       return
     }
-  } else if (action.requireConfirmation && !(await ctx.confirm(undefined, action.confirmation))) {
+  } else if (action.requireConfirmation && !(await ctx.confirm(undefined, action.confirmation, runtime.triggerDanger))) {
     ctx.setLoading(false)
 
     return
@@ -783,7 +785,7 @@ export const useHandleAction = () => {
     // the raised zIndex that keeps this gate ABOVE the Agentiko preview Drawer) are built by
     // the pure buildConfirmModalProps so the fix is unit-testable. The Confirm button goes
     // danger for anything irreversible (a DELETE, or a set containing one).
-    confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation) => new Promise<boolean>((resolve) => {
+    confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean) => new Promise<boolean>((resolve) => {
       // Re-entrancy guard for the ONE HITL gate. A single user gesture could dispatch the
       // action twice, stacking a second identical confirm that then lingered on screen after
       // the first write had already run (and could double-submit if confirmed). While a
@@ -801,7 +803,7 @@ export const useHandleAction = () => {
       // subsequent action into a silent no-op. confirmWithTimeout denies after the window,
       // destroys the dialog, and clears the flag through the same settle path as a click.
       void confirmWithTimeout(
-        (onOk, onCancel) => modal.confirm(buildConfirmModalProps(radius, onOk, onCancel, confirmation)),
+        (onOk, onCancel) => modal.confirm(buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger)),
         CONFIRM_TIMEOUT_MS,
         () => { confirmOpenRef.current = false },
       ).then(resolve)
@@ -853,7 +855,7 @@ export const useHandleAction = () => {
     // router's table and a widget has no business matching URLs.
     interaction?: 'form.submit',
     // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
-    onRefused?: (causes: RefusalCause[]) => boolean,
+    onRefused?: (causes: RefusalCause[]) => boolean, triggerDanger?: boolean,
     // The Form's: takes over every other failure of its submit (ActionRuntime.onFailed).
     onFailed?: (failure: ActionFailure) => boolean
   ) => {
@@ -861,7 +863,7 @@ export const useHandleAction = () => {
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.
     const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
-    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, origin, resourcesRefs, secretPaths, widget }, buildCtx())
+    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, origin, resourcesRefs, secretPaths, triggerDanger, widget }, buildCtx())
   }
 
   /**

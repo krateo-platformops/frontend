@@ -563,7 +563,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // Reaching antd's onFinish means validation passed; a validation failure is unmeasured.
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
-    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, submitFailure.show)
+    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show)
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the

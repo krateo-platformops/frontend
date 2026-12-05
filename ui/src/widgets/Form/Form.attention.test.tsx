@@ -21,7 +21,7 @@ vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({
     handleAction: (...args: unknown[]) => {
       const onRefused = args[8] as ((causes: unknown[]) => boolean) | undefined
-      const onFailed = args[9] as ((failure: unknown) => boolean) | undefined
+      const onFailed = args[10] as ((failure: unknown) => boolean) | undefined
       if (state.failure) {
         onFailed?.(state.failure)
       } else {

@@ -24,7 +24,7 @@ jobs:
     name: values-schema-drift
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
       - name: Regenerate config schema from values.yaml and assert no drift
         run: |
           python3 -m pip install --quiet pyyaml
