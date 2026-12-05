@@ -1,4 +1,4 @@
-import { type AppMessageKey, useTranslation } from '../../i18n'
+import { useTranslation } from '../../i18n'
 import { formatTime } from '../../utils/dateFormat'
 
 import styles from './AgentikoRail.module.css'
@@ -9,18 +9,17 @@ export const useCreditWords = (credit: LlmCredit, phase: CreditPhase) => {
   const { t } = useTranslation()
   const until = credit.kind === 'monthly_limit' ? credit.until : null
   const when = until ?? ''
-  const key = (suffix: string) => `app.agentiko.rail.credit.${suffix}` as AppMessageKey
   switch (phase) {
-    case 'trial': return { placeholder: t(key('placeholder.paused')), text: t(key('text.trial')), title: t(key('title.used-up')), tone: 'red' as const }
+    case 'trial': return { placeholder: t('app.agentiko.rail.credit.placeholder.paused'), text: t('app.agentiko.rail.credit.text.trial'), title: t('app.agentiko.rail.credit.title.used-up'), tone: 'red' as const }
     case 'monthly': return {
-      placeholder: t(key('placeholder.monthly'), { date: formatTime(when, 'date') }),
-      text: t(key('text.monthly'), { ago: formatTime(when, 'ago'), moment: formatTime(when, 'moment') }),
-      title: t(key('title.monthly')),
+      placeholder: t('app.agentiko.rail.credit.placeholder.monthly', { date: formatTime(when, 'date') }),
+      text: t('app.agentiko.rail.credit.text.monthly', { ago: formatTime(when, 'ago'), moment: formatTime(when, 'moment') }),
+      title: t('app.agentiko.rail.credit.title.monthly'),
       tone: 'orange' as const,
     }
-    case 'monthly-undated': return { placeholder: t(key('placeholder.paused')), text: t(key('text.monthly-undated')), title: t(key('title.monthly')), tone: 'orange' as const }
-    case 'resumed': return { placeholder: null, text: t(key('text.renewed'), { moment: formatTime(when, 'moment') }), title: t(key('title.renewed')), tone: 'blue' as const }
-    case 'other': return { placeholder: t(key('placeholder.paused')), text: t(key('text.other')), title: t(key('title.used-up')), tone: 'orange' as const }
+    case 'monthly-undated': return { placeholder: t('app.agentiko.rail.credit.placeholder.paused'), text: t('app.agentiko.rail.credit.text.monthly-undated'), title: t('app.agentiko.rail.credit.title.monthly'), tone: 'orange' as const }
+    case 'resumed': return { placeholder: null, text: t('app.agentiko.rail.credit.text.renewed', { moment: formatTime(when, 'moment') }), title: t('app.agentiko.rail.credit.title.renewed'), tone: 'blue' as const }
+    case 'other': return { placeholder: t('app.agentiko.rail.credit.placeholder.paused'), text: t('app.agentiko.rail.credit.text.other'), title: t('app.agentiko.rail.credit.title.used-up'), tone: 'orange' as const }
     default: return null
   }
 }
