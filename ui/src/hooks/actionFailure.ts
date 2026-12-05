@@ -1,3 +1,5 @@
+import { refusalWords } from './refusalTitle'
+
 /**
  * How a write that did not go through ended, for a caller that shows it itself (the Form, inline above
  * its action bar) instead of the dispatcher's bottom-left toast.
@@ -35,10 +37,10 @@ export const networkFailure = (error: unknown, scrub: (text: string) => string):
 }
 
 /** The failure of a response that was not ok; `note` is what the action's own `errorMessage` says, when it has one. */
-export const httpFailure = (status: number, body: { message?: string; reason?: string }, scrub: (text: string) => string | undefined, note?: string): ActionFailure => ({
+export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string): ActionFailure => ({
   kind: 'http',
   message: scrub(body.message ?? '') ?? '',
   ...(note ? { note } : {}),
-  reason: body.reason ?? '',
+  reason: refusalWords(status, body),
   status,
 })
