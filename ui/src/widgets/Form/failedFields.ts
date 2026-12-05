@@ -9,10 +9,23 @@ import type { FieldPath } from './fieldDependencies'
 export const FailedFieldsContext = createContext<FieldPath[] | null>(null)
 
 /**
- * The fields a refused save (a 422 with field causes) pointed at and that still stand: the section
- * navigator puts a dot on each section holding one. An edit takes a field out.
+ * Every field of the form that holds an error, client or server: the section navigator counts them
+ * per section, and an edit that fixes one takes it out. A new array per change.
  */
-export const RefusedFieldsContext = createContext<FieldPath[]>([])
+export const FieldErrorsContext = createContext<FieldPath[]>([])
+
+/**
+ * How many failing fields each section of the section navigator holds: a field belongs to the group
+ * its path starts in, else to the root's loose values (`__general__`).
+ */
+export const errorsBySection = (paths: readonly FieldPath[], groupKeys: readonly string[]): Map<string, number> => {
+  const counts = new Map<string, number>()
+  for (const path of paths) {
+    const section = groupKeys.includes(String(path[0])) ? String(path[0]) : '__general__'
+    counts.set(section, (counts.get(section) ?? 0) + 1)
+  }
+  return counts
+}
 
 /**
  * The open panels of an "Advanced" disclosure, opened by a failed submit. Its fields stay mounted

@@ -31,12 +31,14 @@ const PHRASES: Record<number, string> = {
   504: 'Gateway Timeout',
 }
 
-export const refusalTitle = (httpStatus: number, body: { reason?: unknown }): string => {
+/** The words of a refusal: the body's `reason`, else the standard phrase for the status. */
+export const refusalWords = (httpStatus: number, body: { reason?: unknown }): string => {
   const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
-  const words = reason || PHRASES[httpStatus] || (httpStatus >= 500 ? 'Server Error' : 'Request Refused')
 
-  return `${httpStatus} - ${words}`
+  return reason || PHRASES[httpStatus] || (httpStatus >= 500 ? 'Server Error' : 'Request Refused')
 }
+
+export const refusalTitle = (httpStatus: number, body: { reason?: unknown }): string => `${httpStatus} - ${refusalWords(httpStatus, body)}`
 
 /**
  * The error toast of a refused write: the description is the body's `message` (scrubbed), or the

@@ -378,17 +378,6 @@
   border-left-color: var(--primary-color);
 }
 
-/* The error dot on a section of the navigator; on the phone the entries are chips and it rides on the chip. */
-.secDot {
-  background: var(--error-color);
-  border-radius: 50%;
-  display: inline-block;
-  height: 8px;
-  margin-left: var(--spacing-xs);
-  vertical-align: middle;
-  width: 8px;
-}
-
 /* The summary of a refused save, above the form. */
 .refusal {
   margin-bottom: var(--spacing-md);
@@ -488,11 +477,14 @@
 }
 
 .secItem {
+  align-items: center;
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
   color: var(--gray-color);
   cursor: pointer;
+  display: flex;
+  justify-content: space-between;
   font-size: var(--krateo-text-body-sm);
   overflow: hidden;
   padding: var(--spacing-sm) var(--spacing-smd);
@@ -736,4 +728,73 @@
     margin-bottom: 0;
     padding-bottom: var(--spacing-sm);
   }
+}
+
+/* The apiserver paths of a refusal, one click under it. */
+.refusalDetails {
+  margin-top: var(--spacing-xxs);
+}
+
+/* The action bar's status: what still needs the person, left of the buttons. A region that is
+   always mounted so a screen reader hears it change; it takes the room the buttons leave. */
+.actionLeft {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.attention {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--krateo-text-body-sm);
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.attentionCount {
+  color: var(--error-color);
+  font-weight: 600;
+}
+
+.attentionNames {
+  color: var(--gray-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attentionNext {
+  height: auto;
+  padding: 0;
+}
+
+/* A submit the cluster or the network did not accept, directly above the action bar. */
+.failure {
+  margin-bottom: var(--spacing-xs);
+}
+
+.failureAdvice {
+  margin: 0;
+}
+
+/* The section's name, which gives way (an ellipsis) before the badge does. */
+.secLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The rail's error badge: text, not only colour. On the phone the entries are chips and it rides on the chip. */
+.secBadge {
+  background: color-mix(in srgb, var(--error-color) 14%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--error-color);
+  font-size: var(--krateo-text-caption);
+  font-weight: 600;
+  margin-left: var(--spacing-xs);
+  padding: 0 var(--spacing-xs);
+  white-space: nowrap;
 }
