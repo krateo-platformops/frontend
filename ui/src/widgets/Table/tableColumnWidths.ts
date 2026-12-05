@@ -204,7 +204,13 @@ export type ColumnLayout = {
  * CSS length, which a sum cannot hold, shares the room as a text column.
  *
  * Before the container is measured a fitContent table's text columns are left to antd (an equal
- * share). A fitContent table with no tag or numeric column is left exactly as it was.
+ * share). A fitContent table with no tag or numeric column AND no column of an author px width is
+ * left exactly as it was.
+ *
+ * A column with a px width is a fixed column too, and so is the `rowActions` column Table injects
+ * (its measured width): left to antd, a fitContent table whose fixed columns filled its container
+ * (a text-only table with a 200px column and two buttons at 400px) drew every text column at 0px,
+ * with no scroll.x to reach them. Such a table takes the squeeze-or-scroll path below.
  */
 export const columnLayout = (
   columns: Column[],
@@ -214,7 +220,7 @@ export const columnLayout = (
 ): ColumnLayout => {
   const numeric = columns.map((column) => isNumericColumn(rows, column.valueKey))
   const sized = columns.map((column, index) => tagColumnWidth(column, rows, tokens) ?? (numeric[index] ? numericColumnWidth(column, rows, tokens) : undefined))
-  if (!virtual && sized.every((width) => width === undefined)) { return { numeric, widths: sized } }
+  if (!virtual && sized.every((width) => width === undefined) && columns.every((column) => pxWidth(column) === undefined)) { return { numeric, widths: sized } }
 
   // The author's px width counts as fixed; every other unsized column is a text column.
   const fixed = sized.map((width, index) => width ?? pxWidth(columns[index]))

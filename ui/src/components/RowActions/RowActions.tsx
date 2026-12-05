@@ -63,7 +63,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
   const { t } = useTranslation()
   const { handleAction } = useHandleAction()
 
-  return async (actionId: string, row: unknown) => {
+  return async (actionId: string, row: unknown, danger?: boolean) => {
     const allActions = (actions ? Object.values(actions).flat() : []) as WidgetAction[]
     const action = allActions.find((candidate) => candidate.id === actionId)
     if (!action) {
@@ -74,7 +74,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
       })
       return
     }
-    await handleAction(action, resourcesRefs ?? { items: [] }, row as Record<string, unknown>, widget, undefined, deniedRefIds)
+    await handleAction(action, resourcesRefs ?? { items: [] }, row as Record<string, unknown>, widget, undefined, deniedRefIds, undefined, undefined, undefined, danger)
   }
 }
 
@@ -90,7 +90,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
  */
 export const RowActionControls = ({ display, onFire, rowActions, size = 'middle' }: {
   display?: RowActionsDisplay
-  onFire: (actionId: string) => void
+  onFire: (actionId: string, danger?: boolean) => void
   rowActions: RowAction[]
   size?: 'small' | 'middle'
 }) => {
@@ -107,7 +107,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
             key={rowAction.actionId}
             // Neither a click nor the Enter/Space that activates the button may reach the row:
             // the row's own onKeyDown would navigate and preventDefault the button's click away.
-            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId) }}
+            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
             onKeyDown={(event) => { event.stopPropagation() }}
             size={size}
             type={rowActionButtonType(rowAction, actionIndex)}
@@ -131,7 +131,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
-          onFire(key)
+          onFire(key, rowActions.find((rowAction) => rowAction.actionId === key)?.danger)
         },
       }}
       trigger={['click']}

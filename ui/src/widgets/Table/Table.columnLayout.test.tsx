@@ -176,6 +176,44 @@ describe('columnLayout — numeric and text columns', () => {
   })
 })
 
+describe('columnLayout — a text-only fitContent table with fixed px columns', () => {
+  // The access-requests Waiting table at 400px: seven text columns, a 200px column and the rowActions
+  // column (139px). The two fixed columns filled the 339px container and the text columns drew at 0px.
+  const textColumns: Columns = [
+    ...['Username', 'Name', 'Email', 'Company', 'Country'].map((title) => ({ title, valueKey: title.toLowerCase() })),
+    { title: 'Use case', valueKey: 'useCase', width: 200 },
+    { title: 'From', valueKey: 'from' },
+    { title: 'Asked', valueKey: 'asked' },
+    { title: '', valueKey: 'actions', width: 139 },
+  ]
+  const textRows: Rows = [textColumns.map(({ valueKey }) => ({ kind: 'jsonSchemaType', stringValue: `value-${valueKey}`, type: 'string', valueKey }))]
+  const floors = ['Username', 'Name', 'Email', 'Company', 'Country', 'From', 'Asked'].reduce((sum, title) => sum + header(title), 0)
+
+  it('sets a scroll.x that holds every column at its floor, and leaves none at 0px', () => {
+    const { scrollX, widths } = columnLayout(textColumns, textRows, tokens, { containerWidth: 339 })
+
+    expect(scrollX).toBe(200 + 139 + floors)
+    expect(scrollX).toBeGreaterThan(339)
+    expect(widths.every((width) => width === undefined || width > 0)).toBe(true)
+  })
+
+  it('a px width alone, with room to spare, fills the container instead of leaving the table alone', () => {
+    const { widths } = columnLayout(textColumns, textRows, tokens, { containerWidth: 1440 })
+
+    const text = widths.filter((_, index) => ![5, 8].includes(index))
+    expect(text.every((width) => (width ?? 0) > 0)).toBe(true)
+    expect(text.reduce<number>((sum, width) => sum + (width ?? 0), 0)).toBe(1440 - 200 - 139)
+  })
+
+  it('a table with no tag, no numeric and no px column is still left exactly as it was', () => {
+    const plain: Columns = textColumns.filter((column) => column.width === undefined)
+    const result = columnLayout(plain, textRows, tokens, { containerWidth: 339 })
+
+    expect(result.scrollX).toBeUndefined()
+    expect(result.widths).toEqual(plain.map(() => undefined))
+  })
+})
+
 const renderTable = (widgetData: Partial<TableWidgetData>) => render(
   <div style={{ width: 557 }}>
     <MemoryRouter>

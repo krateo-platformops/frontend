@@ -101,7 +101,7 @@ const measureHeaderWidths = (table: HTMLElement | null): ColumnWidths => {
  */
 const ROW_ACTIONS_KEY = '\u0000rowActions'
 
-type FireRowAction = (actionId: string, row: unknown) => Promise<void>
+type FireRowAction = (actionId: string, row: unknown, danger?: boolean) => Promise<void>
 
 /**
  * The events that started inside a `rowActions` cell (#700). The cell marks them on the way up and
@@ -360,7 +360,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       render: (_: unknown, row: TableRow) => (
         <RowActionControls
           display={rowActionsDisplay}
-          onFire={(actionId) => { void fireRowAction(actionId, tableRowValues(row)) }}
+          onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
           rowActions={actionControls}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against

@@ -46,7 +46,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: builder-gate/package-lock.json
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 @ 2026-11-23
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v5 @ 2026-11-23
         with:
           go-version-file: builder-gate/jqcheck/go.mod
           cache-dependency-path: builder-gate/jqcheck/go.sum
@@ -172,7 +172,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: builder-gate/package-lock.json
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5 @ 2026-11-23
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v5 @ 2026-11-23
         with:
           go-version-file: builder-gate/jqcheck/go.mod
           cache-dependency-path: builder-gate/jqcheck/go.sum
@@ -186,7 +186,7 @@ jobs:
           echo "JQCHECK_BIN=$GITHUB_WORKSPACE/builder-gate/bin/jqcheck" >> "$GITHUB_ENV"
           npm ci --no-audit --no-fund
           node build.mjs
-      - uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1 @ 2026-11-23
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1 @ 2026-11-23
         with:
           cluster_name: builder-gate
       - name: The gate's identity against a real API server
