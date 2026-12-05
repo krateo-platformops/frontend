@@ -1319,3 +1319,49 @@
   outline: 2px solid var(--krateo-color-border-focus);
   outline-offset: 2px;
 }
+
+/* The notice above the composer while the tenant's LLM credit is suspended (CreditNotice): red for a trial (it does not
+   come back), orange for a monthly limit that ends by itself, blue for the quiet line once it has. */
+.apCredit {
+  --credit-color: var(--warning-color);
+
+  background: color-mix(in srgb, var(--credit-color) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--credit-color) 45%, transparent);
+  border-radius: var(--radius-sm);
+  display: grid;
+  font-size: var(--krateo-text-label-sm);
+  gap: var(--spacing-sm);
+  grid-template-columns: 16px minmax(0, 1fr);
+  margin-bottom: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.apCredit b {
+  display: block;
+}
+
+.apCreditRed {
+  --credit-color: var(--red-color);
+}
+
+.apCreditOrange {
+  --credit-color: var(--warning-color);
+}
+
+.apCreditBlue {
+  --credit-color: var(--cyan-color);
+}
+
+.apCreditIc {
+  align-items: center;
+  background: var(--credit-color);
+  border-radius: 50%;
+  color: var(--panelbg-color);
+  display: grid;
+  font-size: 10px;
+  font-weight: 700;
+  height: 16px;
+  margin-top: 2px;
+  place-items: center;
+  width: 16px;
+}

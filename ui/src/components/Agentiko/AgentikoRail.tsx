@@ -28,6 +28,8 @@ import AgentikoLockedRail from './AgentikoLockedRail'
 import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoRail.module.css'
 import AgentikoTour from './AgentikoTour'
+import { CreditNotice, useCreditWords } from './CreditNotice'
+import { creditHoldsSend } from './llmCredit'
 import { agentikoComposerDraftStore } from './composerDraftStore'
 import { useRailFocusTrap } from './focusTrap'
 import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, EyeIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
@@ -58,9 +60,12 @@ const STARTER_PROMPTS: AppMessageKey[] = [
 
 const AgentikoRail = () => {
   const { t, tRich } = useTranslation()
-  const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
+  const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, credit, creditPhase, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
   // The run timeline's stall state: stop the turn and send its question again.
   const askAgain = useAskAgain({ send, stop, streaming })
+  // The tenant's LLM credit (llmCredit.ts): while it is suspended Send and the suggested prompts are held, the text box is not.
+  const creditWords = useCreditWords(credit, creditPhase)
+  const creditHold = creditHoldsSend(creditPhase)
   const approvalOwner = pendingApproval ? approvalOwnerId(messages) : undefined
   const { config } = useConfigContext()
   // The install's optional rail label (AGENTIKO_RAIL_BADGE). Blank counts as unset, so the header
@@ -257,7 +262,7 @@ const AgentikoRail = () => {
     // gesture, and pressing it mid-transcription would send the typed half of a question —
     // "restart the payments deployment in" — then clear the draft, so the words still
     // arriving would land in an empty composer and, if sent next, be stamped `voice`.
-    if (!text || streaming || agentikoVoiceStore.getSnapshot().phase === 'transcribing') {
+    if (!text || streaming || creditHold || agentikoVoiceStore.getSnapshot().phase === 'transcribing') {
       return
     }
     // Read the draft's provenance BEFORE clearing it: `voice` only when every word came from
@@ -441,7 +446,7 @@ const AgentikoRail = () => {
                   {t('app.agentiko.rail.empty.text')}
                   <div className={styles.apSuggest}>
                     {STARTER_PROMPTS.map((prompt, index) => (
-                      <button className={styles.apSg} disabled={!reachable} key={`starter-${index}`} onClick={() => send(t(prompt))} type='button'>
+                      <button className={styles.apSg} disabled={!reachable || creditHold} key={`starter-${index}`} onClick={() => send(t(prompt))} type='button'>
                         {t(prompt)}
                       </button>
                     ))}
@@ -464,7 +469,7 @@ const AgentikoRail = () => {
               {lastSuggestions?.length ? (
                 <div className={styles.apSuggest}>
                   {lastSuggestions.map((suggestion, index) => (
-                    <button className={styles.apSg} disabled={!reachable} key={`sg-${index}`} onClick={() => send(suggestion)} type='button'>
+                    <button className={styles.apSg} disabled={!reachable || creditHold} key={`sg-${index}`} onClick={() => send(suggestion)} type='button'>
                       {suggestion}
                     </button>
                   ))}
@@ -480,6 +485,7 @@ const AgentikoRail = () => {
               {reachable ? null : (
                 <div className={styles.apNote} data-testid='agentiko-unavailable'>{checking ? t('app.agentiko.availability.checking') : t('app.agentiko.availability.unavailable')}</div>
               )}
+              {creditWords ? <CreditNotice words={creditWords} /> : null}
               {oasAttachment ? (
                 <div className={styles.apOas} data-testid='agentiko-oas-attachment'>
                   <span>{t('app.agentiko.rail.oas.attached', { kib: Math.max(1, Math.ceil(oasAttachment.bytes / 1024)) })}</span>
@@ -513,7 +519,7 @@ const AgentikoRail = () => {
                   }}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
-                  placeholder={t('app.agentiko.rail.chat-input.placeholder')}
+                  placeholder={creditWords?.placeholder ?? t('app.agentiko.rail.chat-input.placeholder')}
                   ref={textareaRef}
                   rows={1}
                   value={draft}
@@ -526,7 +532,7 @@ const AgentikoRail = () => {
                 ) : (
                   // FR 25: Send is held while a transcription is in flight — the words that
                   // are about to arrive belong in the question being sent.
-                  <button aria-busy={voiceBusy} aria-label={t('app.agentiko.rail.chat-input.send')} className={styles.apSend} disabled={!reachable || !draft.trim() || voiceBusy} onClick={submit} type='button'>
+                  <button aria-busy={voiceBusy} aria-label={t('app.agentiko.rail.chat-input.send')} className={styles.apSend} disabled={!reachable || creditHold || !draft.trim() || voiceBusy} onClick={submit} type='button'>
                     <SendIcon />
                   </button>
                 )}

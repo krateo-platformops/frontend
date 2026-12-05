@@ -57,6 +57,8 @@ import { createBroadcastingDraftStore, useDraftFileBuses } from './useDraftFileB
 import { useDraftResumeBus } from './useDraftResumeBus'
 import { usePreviewDataLoop } from './usePreviewDataLoop'
 import { agentikoSpeakBackStore } from './voice/speak/speakBackStore'
+import { type CreditPhase, type LlmCredit } from './llmCredit'
+import { useLlmCredit } from './useLlmCredit'
 import { stopVoice } from './voiceWiring'
 
 interface AgentikoContextValue extends ClaimRetryApi {
@@ -117,6 +119,9 @@ interface AgentikoContextValue extends ClaimRetryApi {
   attachOasDocument: (text: string) => OasAttachmentResult
   /** Drop the held OAS attachment. */
   clearOasAttachment: () => void
+  /** The tenant's LLM credit as last read (llmCredit.ts), and what it means at this instant. */
+  credit: LlmCredit
+  creditPhase: CreditPhase
   /** Active guided spotlight tour, if one was proposed (null otherwise). */
   tour: PortalTour | null
   /** Whether the tour overlay is open. */
@@ -159,6 +164,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   const { apply, discardSandbox, sandboxWriter } = useAgentikoActionBridge(draftAutosave.flush, draftAutosave.markPageApplied, draftAutosave.noteAgentChange, readAttachedSpec)
 
   const [open, setOpen] = useState(false)
+  // THE TENANT'S LLM CREDIT (llmCredit.ts): read from the portal's RESTAction when the rail opens and when a turn fails.
+  const { credit, phase: creditPhase, refresh: refreshCredit } = useLlmCredit({ enabled: licensed, endpoint: config?.api.TENANT_CREDIT, open, snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL })
   // The DURABLE conversation (transcript + thread identity) is held in a module-level
   // store, NOT component state, so it survives a provider remount. Until frontend 1.8.75 every
   // route registration remounted this subtree (`<RouterProvider key={routerVersion}>`) and
@@ -574,6 +581,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
             : message
         )))
         setStreaming(false)
+        // Whatever the turn's error says, the rail does not read it for credit: it asks the credit's own source again.
+        refreshCredit()
         // A turn answered 401/403 is the AUTHORITATIVE word on whether this user can drive this
         // agent: it is the real request, not a guess about one. The startup probe GETs the A2A
         // base and counts anything but 401/403/502-504 as reachable, so a gateway that answers a
@@ -604,7 +613,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       default:
         break
     }
-  }, [agent, finalize, markUnavailable, publishEvidence, setMessages])
+  }, [agent, finalize, markUnavailable, publishEvidence, refreshCredit, setMessages])
 
   // Send a HITL decision over A2A (the `{decision_type}` DataPart on the paused task —
   // see approval.ts) and stream the agent's continuation into a NEW assistant bubble,
@@ -911,8 +920,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // `sessions` is a stable bound-free store method (closes over its own state, no `this`) — passed
   // through directly; it reads the archive lazily each call, re-read on every provider re-render.
   const value = useMemo<AgentikoContextValue>(() => ({
-    approvePending, attachOasDocument, checking, clearOasAttachment, closeTour, collect, denyPending, enabled, licensed, messages, newThread, oasAttachment: oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions: agentikoConversationStore.sessions, setOpen, stop, streaming, switchToThread, toggle, tour, tourOpen,
-  }), [approvePending, attachOasDocument, checking, clearOasAttachment, closeTour, collect, denyPending, enabled, licensed, messages, newThread, oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, stop, streaming, switchToThread, toggle, tour, tourOpen])
+    approvePending, attachOasDocument, checking, clearOasAttachment, closeTour, collect, credit, creditPhase, denyPending, enabled, licensed, messages, newThread, oasAttachment: oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions: agentikoConversationStore.sessions, setOpen, stop, streaming, switchToThread, toggle, tour, tourOpen,
+  }), [approvePending, attachOasDocument, checking, clearOasAttachment, closeTour, collect, credit, creditPhase, denyPending, enabled, licensed, messages, newThread, oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, stop, streaming, switchToThread, toggle, tour, tourOpen])
 
   return (
     <AgentikoReactContext.Provider value={value}>
