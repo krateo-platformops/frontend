@@ -34,6 +34,7 @@ import { labelledOptionsOf, labelledOptionsProblem, optionLabelFor } from './lab
 import { RefusalAlert } from './RefusalAlert'
 import { setFormReviewing } from './reviewPhase'
 import { SchemaForm } from './SchemaFields'
+import { scrollFailedField } from './scrollFailedField'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
 import { submitModeProblem } from './submitPost'
 import { FormRefsContext } from './useFieldOptions'
@@ -707,17 +708,17 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           initialValues={effectiveInitialValues}
           layout={layout}
           onFinish={(formValues) => { onFinish(formValues as Record<string, unknown>) }}
-          onFinishFailed={({ errorFields }) => { refused.clear(); setFailedFields(errorFields.map(({ name }) => name)) }}
+          onFinishFailed={({ errorFields }) => {
+            refused.clear()
+            setFailedFields(errorFields.map(({ name }) => name))
+            // The first invalid field comes into view, with its message (scrollFailedField.ts).
+            if (errorFields[0]) { scrollFailedField(form, errorFields[0].name) }
+          }}
           onValuesChange={onValuesChange}
           // A `fieldInputs` type (email, url) would let the browser refuse the submit with its own
           // bubble before the form's rules run: the rules, under the fields, are the one report.
           {...(anyInputType(fieldInputs) ? { noValidate: true } : {})}
           requiredMark={antdRequiredMark(presentation.requiredMark, !!jsonSchema?.properties)}
-          // The first invalid field is brought to the middle of the screen, with its message: a
-          // refused submit would otherwise look like nothing happened. `always`, not antd's
-          // `if-needed`: the action bar is sticky and covers the bottom of the screen, and a field
-          // under it counts as "in view" for `if-needed`, so it would stay hidden.
-          scrollToFirstError={{ block: 'center', scrollMode: 'always' }}
           size={size}
         >
           {jsonSchema?.properties

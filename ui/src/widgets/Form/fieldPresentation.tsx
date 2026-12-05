@@ -103,9 +103,6 @@ const showsKey = (key: string, label: string): boolean => !keyRepeatsTitle(key, 
  * author and values.yaml use stays findable. A key the portal adds itself (`__composition_name__`)
  * is not such a name, and is not shown.
  */
-export const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean, marks?: Marks): React.ReactNode =>
-  <FieldHeader isRequired={isRequired} marks={marks} node={node} schemaKey={key} />
-
 /**
  * Whether a field's header may show its schema key. True by default; false for an ANONYMOUS visitor
  * (a public page, see Form.tsx): the key is the name a chart author and `values.yaml` use, which a
@@ -131,6 +128,9 @@ const FieldHeader = ({ isRequired, marks, node, schemaKey: key }: { schemaKey: s
     </span>
   )
 }
+
+export const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean, marks?: Marks): React.ReactNode =>
+  <FieldHeader isRequired={isRequired} marks={marks} node={node} schemaKey={key} />
 
 /**
  * A field's `fieldHelp` (written on its node by fieldConfig.ts) as the Form.Item `extra` under its

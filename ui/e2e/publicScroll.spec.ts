@@ -100,7 +100,7 @@ const inView = (_page: Page, locator: ReturnType<Page['locator']>) => locator.ev
   return !!hit && element.contains(hit)
 })
 
-for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 }], ['phone 390x700', { height: 700, width: 390 }]] as const) {
+for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 }], ['phone 390x700', { height: 700, width: 390 }], ['phone 390x844', { height: 844, width: 390 }]] as const) {
   test.describe(name, () => {
     test.use({ viewport })
 
@@ -108,8 +108,12 @@ for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 
       await open(page)
       const consent = page.locator('label').filter({ hasText: /I agree that Example/ })
       await page.getByLabel('First name').hover()
-      for (let step = 0; step < 15 && !(await inView(page, consent)); step += 1) { await page.mouse.wheel(0, 300) }
-      expect(await inView(page, consent)).toBe(true)
+      // One wheel step per poll, as a person would, until the consent is in view and reachable.
+      const wheelUntilInView = async () => {
+        if (!(await inView(page, consent))) { await page.mouse.wheel(0, 300) }
+        return inView(page, consent)
+      }
+      await expect.poll(wheelUntilInView, { intervals: [100], timeout: 10000 }).toBe(true)
       await consent.click()
       await expect(page.getByRole('checkbox', { name: /I agree that Example/ })).toBeChecked()
     })
@@ -133,6 +137,22 @@ for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 
     })
   })
 }
+
+test('a refused submit leaves the page where it is when the first invalid field is already in view', async ({ page }) => {
+  await page.setViewportSize({ height: 857, width: 1512 })
+  await open(page)
+  const main = page.locator('main')
+  // Scrolled a little, with the first field (First name) fully inside the screen and not covered:
+  // nothing needs to move, so the page must not jump to centre the field (antd `if-needed`).
+  await main.evaluate((element) => { element.scrollTop = 60 })
+  await expect.poll(() => main.evaluate((element) => Math.round(element.scrollTop))).toBe(60)
+  expect(await inView(page, page.getByLabel('First name'))).toBe(true)
+  await page.getByRole('button', { name: 'Request access' }).click()
+  await expect(page.getByText('Enter your first name.')).toBeVisible()
+  await page.waitForTimeout(1000)
+  const after = await main.evaluate((element) => Math.round(element.scrollTop))
+  expect(Math.abs(after - 60)).toBeLessThanOrEqual(2)
+})
 
 test('storage the browser denies does not break the public page', async ({ page }) => {
   const errors: string[] = []
