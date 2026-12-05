@@ -128,7 +128,7 @@ describe('Table rowActions — rowActionsDisplay: buttons', () => {
     fireEvent.click(buttonNamed(first, 'Logs'))
     fireEvent.click(buttonNamed(first, 'Restart'))
 
-    const dangerOf = (call: number) => handleActionSpy.mock.calls[call][9]
+    const dangerOf = (call: number): unknown => (handleActionSpy.mock.calls[call] as unknown[])[9]
     expect(dangerOf(0)).toBeFalsy()
     expect(dangerOf(1)).toBe(true)
   })

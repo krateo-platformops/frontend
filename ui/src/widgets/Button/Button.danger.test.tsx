@@ -36,7 +36,7 @@ const click = (data: Partial<ButtonWidgetData>) => {
     </MemoryRouter>,
   )
   fireEvent.click(container.querySelector('button')!)
-  return handleActionSpy.mock.calls[0][9]
+  return (handleActionSpy.mock.calls[0] as unknown[])[9]
 }
 
 describe('Button widget — danger and the confirmation it opens', () => {

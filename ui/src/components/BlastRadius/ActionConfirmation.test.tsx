@@ -126,7 +126,7 @@ describe('buildConfirmModalProps — with the action\'s confirmation', () => {
 })
 
 describe('buildConfirmModalProps — a danger trigger', () => {
-  const patchRadius: BlastRadius = { ...deleteRadius, diff: { after: {}, before: {}, kind: 'update' } as BlastRadius['diff'], verb: 'PATCH' }
+  const patchRadius: BlastRadius = { ...deleteRadius, diff: { after: {}, before: {}, kind: 'update' }, verb: 'PATCH' }
   const reject: RestActionConfirmation = { message: 'No account is created.', okLabel: 'Reject', title: 'Reject this request?' }
 
   it('a write that is not a delete is danger-styled when the control that opened it is', () => {

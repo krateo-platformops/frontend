@@ -83,10 +83,7 @@ export interface ActionRuntime {
    */
   deniedRefIds?: string[]
   customPayload?: Record<string, unknown>
-  /**
-   * The control that fired this action is `danger` (a Button's `danger`, a rowAction's `danger`):
-   * the confirmation dialog it opens goes danger too, so the OK matches the button that opened it.
-   */
+  // The firing control is `danger` (Button, rowAction): its confirmation dialog's OK goes danger too.
   triggerDanger?: boolean
   /**
    * The submitting form's SECRET fields (`format: password` / `writeOnly`), as paths into
@@ -857,9 +854,7 @@ export const useHandleAction = () => {
     // router's table and a widget has no business matching URLs.
     interaction?: 'form.submit',
     // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
-    onRefused?: (causes: RefusalCause[]) => boolean,
-    // The firing control is `danger`: its confirmation dialog's OK goes danger as well.
-    triggerDanger?: boolean
+    onRefused?: (causes: RefusalCause[]) => boolean, triggerDanger?: boolean
   ) => {
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
