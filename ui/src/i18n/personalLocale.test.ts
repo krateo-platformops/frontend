@@ -7,7 +7,7 @@ const envelope = (status: Record<string, unknown>) => ({
   apiVersion: 'templates.krateo.io/v1', kind: 'RESTAction', metadata: { name: 'user-locale', namespace: 'krateo-system' }, status,
 })
 const flat = (over: Record<string, unknown> = {}) => ({
-  available: true, cmName: 'dashboard-x', namespace: 'krateo-user-layouts', orgDefault: '', personal: '', state: 'ready', ...over,
+  available: true, cmName: 'dashboard-2bd806c97f0e00af', namespace: 'krateo-user-layouts', orgDefault: '', personal: '', state: 'ready', ...over,
 })
 const answer = (over: Record<string, unknown> = {}) => envelope(flat(over))
 const respond = (body: unknown, status = 200) => vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })))
