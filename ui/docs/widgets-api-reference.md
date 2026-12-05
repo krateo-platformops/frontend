@@ -1456,7 +1456,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.subPrimaryTextMono | no | render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text | boolean |
 | itemTemplate.ellipsis | no | one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis) | boolean |
 | itemTemplate.navigateTo | no | per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route) | string |
-| itemTemplate.health | no | tree rowVariant only: {dot.path} template to the child's health as the page header's worst-child pill counts it: ready | pending | unknown | notSynced | notReady, or excluded (not judged at all, e.g. a managed Secret the chart deliberately does not read). A row that resolves to one of these is counted as exactly that; any other value, or no health, falls back to the row's raw conditions, then its colour | string |
+| itemTemplate.health | no | Deprecated, not read since 1.8.182: it fed the page header's worst-child pill, which is gone. Kept so charts that still set it validate | string |
 | itemTemplate.color | no | Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author. | object |
 | itemTemplate.color.value | no | {dot.path} to the value the colour is chosen from. | string |
 | itemTemplate.color.map | no | Maps a resolved value to a colour token, for example `Ready` to green. | object |

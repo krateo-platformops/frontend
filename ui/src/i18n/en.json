@@ -1714,7 +1714,6 @@
   "app.widgets.form.top-level": "Top-level values",
   "app.widgets.form.value": "value",
   "app.widgets.header.live": "live",
-  "app.widgets.header.resources": "resources",
   "app.widgets.layout.menu": "Navigation menu",
   "app.widgets.layout.navigation": "Navigation",
   "app.widgets.list.remove-filter": "Remove filter: {name}",
