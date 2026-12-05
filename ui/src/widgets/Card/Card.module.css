@@ -372,3 +372,29 @@
     overflow-wrap: anywhere;
   }
 }
+
+
+/* `collapsedHeight`: the body cut to a height and fading into the card, so a reader sees that it goes
+   on; the button under it opens it whole. Only the body is cut: header, extra and footer stay. */
+.clip {
+  position: relative;
+}
+
+.clip.cut {
+  overflow: hidden;
+}
+
+.clip.cut::after {
+  background: linear-gradient(to bottom, transparent, var(--panelbg-color));
+  bottom: 0;
+  content: "";
+  height: min(112px, 60%);
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+
+.clipToggle {
+  align-self: center;
+}

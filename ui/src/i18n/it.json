@@ -1653,6 +1653,8 @@
   "app.widgets.alert.details": "Dettagli",
   "app.widgets.card.live": "In tempo reale",
   "app.widgets.card.more-info": "Altre informazioni",
+  "app.widgets.card.show-all": "Mostra tutto",
+  "app.widgets.card.show-less": "Mostra meno",
   "app.widgets.chart.none": "Nessun dato da mostrare nel grafico",
   "app.widgets.filters.apply": "Applica",
   "app.widgets.filters.reset": "Reimposta",
