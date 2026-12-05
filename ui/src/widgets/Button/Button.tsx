@@ -39,7 +39,9 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       return
     }
 
-    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds)
+    // The dialog an action opens goes danger when the button that opened it is: `roleProps` is what the
+    // button draws, so a dismiss / agentiko / locked button (never danger) opens a plain one.
+    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds, undefined, undefined, undefined, Boolean(roleProps().danger))
   }
 
   const handleClick = (event: React.MouseEvent<HTMLElement, MouseEvent>) => {

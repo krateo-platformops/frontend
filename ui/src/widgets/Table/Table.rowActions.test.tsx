@@ -122,6 +122,17 @@ describe('Table rowActions — rowActionsDisplay: buttons', () => {
     expect(navigateSpy).not.toHaveBeenCalled()
   })
 
+  it('a danger row action tells the dispatcher its dialog is a danger one; a plain one does not', () => {
+    const { container } = renderTable({ rowActionsDisplay: 'buttons' })
+    const [first] = rows(container)
+    fireEvent.click(buttonNamed(first, 'Logs'))
+    fireEvent.click(buttonNamed(first, 'Restart'))
+
+    const dangerOf = (call: number) => handleActionSpy.mock.calls[call][9]
+    expect(dangerOf(0)).toBeFalsy()
+    expect(dangerOf(1)).toBe(true)
+  })
+
   it('each row fires with its own values', () => {
     const { container } = renderTable({ rowActionsDisplay: 'buttons' })
     fireEvent.click(buttonNamed(rows(container)[0], 'Restart'))
