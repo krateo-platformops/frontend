@@ -290,15 +290,24 @@
   white-space: nowrap;
 }
 
-/* Version badge — bordered mono pill (mockup `.ver-badge`). */
+/* Version badge — bordered mono pill (mockup `.ver-badge`). It stays one line, and a value longer
+   than the card (the dashboard's "Blueprint install failures, ClickHouse disk below 20% free, …")
+   scrolls inside the pill instead of running past the card and the panel: it may shrink to the
+   meta line (min-width: 0, max-width: 100%), and what does not fit scrolls sideways. A short value
+   (a version) hugs its text as before. */
 .verBadge {
   border: 1px solid var(--border-color, rgb(230 237 243 / 16%));
   border-radius: var(--radius-sm);
   color: var(--gray-color);
-  flex: none;
+  flex: 0 1 auto;
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   padding: 0 var(--spacing-xsm);
+  scrollbar-width: thin;
   white-space: nowrap;
 }
 
@@ -425,6 +434,17 @@
   align-items: center;
   display: inline-flex;
   gap: var(--spacing-xs);
+}
+
+/* A stat tile's title reads at a glance (portal review, Dashboard: "Open incidents" was hard to
+   read): body size, bold, in the text colour, not antd's 13px muted label. The number stays the
+   tile's strongest mark (31px); the caption below it stays muted. Only the Listy strip: the
+   Statistic widget keeps its eyebrow label (Statistic.module.css). Three classes, so it wins over
+   antd's own `.ant-statistic .ant-statistic-title`, injected after this sheet. */
+.statCard :global(.ant-statistic .ant-statistic-title) {
+  color: var(--text-color);
+  font-size: var(--krateo-text-body);
+  font-weight: var(--font-weight-bold);
 }
 
 .statCaption {
