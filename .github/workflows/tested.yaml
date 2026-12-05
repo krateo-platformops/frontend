@@ -40,7 +40,7 @@ jobs:
     name: Tested at this tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 @ 2026-11-23
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4 @ 2026-11-23
         with:
           # Matches ui/Dockerfile's build stage (node:24.2.0-alpine3.22). CI validating on an
