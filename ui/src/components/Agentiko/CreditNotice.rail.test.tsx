@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The rail while the tenant's LLM credit is suspended: the notice above the composer, Send held, the text box and its
+ * The rail while the tenant's LLM credit is suspended: the notice above the chat input, Send held, the text box and its
  * draft untouched. Nothing at all while the credit is active. The rail reads the credit through useAgentiko (stubbed).
  */
 import { cleanup, fireEvent, render } from '@testing-library/react'

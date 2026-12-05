@@ -4,7 +4,7 @@ import { formatTime } from '../../utils/dateFormat'
 import styles from './AgentikoRail.module.css'
 import type { CreditPhase, LlmCredit } from './llmCredit'
 
-/** The words the rail uses for a credit state: the notice's title and text, and the composer's placeholder. */
+/** The words the rail uses for a credit state: the notice's title and text, and the chat input's placeholder. */
 export const useCreditWords = (credit: LlmCredit, phase: CreditPhase) => {
   const { t } = useTranslation()
   const until = credit.kind === 'monthly_limit' ? credit.until : null
@@ -27,7 +27,7 @@ export const useCreditWords = (credit: LlmCredit, phase: CreditPhase) => {
 const TONE_CLASS = { blue: styles.apCreditBlue, orange: styles.apCreditOrange, red: styles.apCreditRed }
 
 /**
- * The notice above the composer while the tenant's LLM credit is suspended (and its quiet line once a monthly limit
+ * The notice above the chat input while the tenant's LLM credit is suspended (and its quiet line once a monthly limit
  * has resumed). Nothing at all while the credit is active: indicators appear only for exceptions.
  */
 export const CreditNotice = ({ words }: { words: NonNullable<ReturnType<typeof useCreditWords>> }) => (

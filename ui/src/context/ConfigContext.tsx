@@ -149,7 +149,7 @@ export interface Config {
     USER_LOCALE?: string
     /** The `/call` endpoint of the portal's `tenant-trial` RESTAction, the one source of the tenant's LLM credit
      * (the dashboard's trial card reads it too): while the credit is suspended its `.status.credit` says why and
-     * until when, and the Agentiko rail shows it above the composer and holds Send (components/Agentiko/llmCredit).
+     * until when, and the Agentiko rail shows it above the chat input and holds Send (components/Agentiko/llmCredit).
      * Read when the rail opens and after a failed turn. Unset: no read, the rail never says anything about credit. */
     TENANT_CREDIT?: string
     TERMINAL_SOCKET_URL: string
