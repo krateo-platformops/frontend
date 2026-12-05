@@ -98,6 +98,13 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(status).toContainText('3 fields need attention')
       await expect(status).toContainText('Owner, Team, Storage size')
       await expect(page.getByLabel('Owner')).toBeFocused()
+      // Each invalid field says what is wrong in words, under it, and the input is tied to that text.
+      for (const [label, id, message] of [['Owner', 'account_owner', 'Owner is required'], ['Team', 'account_team', 'Team is required']]) {
+        await expect(page.getByText(message, { exact: true })).toBeVisible()
+        await expect(page.getByLabel(label)).toHaveAttribute('aria-describedby', `${id}_help`)
+        await expect(page.locator(`#${id}_help`)).toContainText(message)
+      }
+      await page.waitForTimeout(500)
       await shot(page, `after-submit-${scheme}`)
 
       const next = status.getByRole('button', { name: 'Go to next' })
