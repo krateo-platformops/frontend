@@ -116,7 +116,7 @@ describe('everything but a Form submit is unchanged: it still toasts', () => {
     refuseWith(code, answer)
     const ctx = await dispatch({ resourcesRefs: { items: [postRef] } })
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(ctx.notification.error).mock.calls[0][0]).toMatchObject({ message: `${answer.status} - ${answer.reason}`, placement: 'bottomLeft' })
+    expect(vi.mocked(ctx.notification.error).mock.calls[0][0]).toMatchObject({ message: `${code} - ${answer.reason}`, placement: 'bottomLeft' })
   })
 
   it('a Button on a lost connection', async () => {
