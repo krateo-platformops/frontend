@@ -145,7 +145,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       # snowplowRef.test.ts pulls the released installer chart, as crdgen's baseline does.
-      - uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0 @ 2026-11-23
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.0.0 @ 2026-11-23
         with:
           version: v3.19.0
       - name: snowplow's stage reason codes and SNOWPLOW_REF match the snowplow the installer pins
@@ -176,7 +176,7 @@ jobs:
         with:
           go-version-file: builder-gate/jqcheck/go.mod
           cache-dependency-path: builder-gate/jqcheck/go.sum
-      - uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0 @ 2026-11-23
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.0.0 @ 2026-11-23
         with:
           version: v3.19.0
       - name: Build the gate
