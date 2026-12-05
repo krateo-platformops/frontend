@@ -29,6 +29,7 @@ import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { buildConfirmModalProps, confirmWithTimeout } from './confirmModalProps'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
+import { refusalNotice } from './refusalTitle'
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
@@ -526,15 +527,11 @@ const runRest = async (
 
       return
     }
-    let description = scrub(jsonResponse.message)
-    if (errorMessage) {
-      description = errorMessage.startsWith('${')
-        ? jqText(await ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
-        : errorMessage
-    }
+    const render = async (expression: string) => jqText(await ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, render)
 
     ctx.message.destroy()
-    ctx.notification.error({ description, message: `${jsonResponse.status} - ${jsonResponse.reason}`, placement: 'bottomLeft' })
+    ctx.notification.error({ ...refusal, placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
