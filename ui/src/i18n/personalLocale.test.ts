@@ -2,9 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { chooseLocale, localeReadUrl, parseLocaleRead, readLocale, writePersonalLocale } from './personalLocale'
 
-const answer = (over: Record<string, unknown> = {}) => ({
-  available: true, cmName: 'dashboard-2bd806c97f0e00af', namespace: 'krateo-user-layouts', orgDefault: '', personal: '', state: 'ready', ...over,
+/** What snowplow `/call` really answers for a RESTAction: the object itself, the filter's output under `.status`. */
+const envelope = (status: Record<string, unknown>) => ({
+  apiVersion: 'templates.krateo.io/v1', kind: 'RESTAction', metadata: { name: 'user-locale', namespace: 'krateo-system' }, status,
 })
+const flat = (over: Record<string, unknown> = {}) => ({
+  available: true, cmName: 'dashboard-x', namespace: 'krateo-user-layouts', orgDefault: '', personal: '', state: 'ready', ...over,
+})
+const answer = (over: Record<string, unknown> = {}) => envelope(flat(over))
 const respond = (body: unknown, status = 200) => vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })))
 
 describe('the order: the person, else the Platform default, else English', () => {
@@ -29,7 +34,12 @@ describe('the read', () => {
   it('refuses an answer that is not the shape rather than guessing', () => {
     expect(() => parseLocaleRead(null)).toThrow(/shape/)
     expect(() => parseLocaleRead([])).toThrow(/shape/)
-    expect(() => parseLocaleRead({ state: 'mystery' })).toThrow(/shape/)
+    expect(() => parseLocaleRead(envelope({ state: 'mystery' }))).toThrow(/shape/)
+    expect(() => parseLocaleRead({ ...envelope({}), status: 'Ready' })).toThrow(/shape/)
+    expect(() => parseLocaleRead({ apiVersion: 'templates.krateo.io/v1', kind: 'RESTAction' })).toThrow(/shape/)
+  })
+  it('refuses the flat body: /call answers the RESTAction, so a bare {state, ...} was never a real answer', () => {
+    expect(() => parseLocaleRead(flat({ personal: 'it' }))).toThrow(/shape/)
   })
   it('carries the username as the lookup key and nothing else', () => {
     const url = new URL(localeReadUrl('https://snowplow.test/', '/call?resource=restactions&name=user-locale&namespace=krateo-system', 'test-user'))
