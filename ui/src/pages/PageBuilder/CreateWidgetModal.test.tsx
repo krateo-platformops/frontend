@@ -251,7 +251,7 @@ describe('a list of declared objects', () => {
     // one row per record, each a list of key/value pairs, with "Edit as JSON" still offered for a
     // record whose shape the pairs cannot express (a nested object, an array).
     //
-    // This test previously asserted the opposite — `queryByText('Add Data')` being null. The
+    // This test previously asserted the opposite — `queryByText('Add data')` being null. The
     // behaviour changed deliberately (FreeObjectListInput / JsonValueInput); the assertion is
     // updated rather than the feature.
     const onCreate = mount('PieChart')
