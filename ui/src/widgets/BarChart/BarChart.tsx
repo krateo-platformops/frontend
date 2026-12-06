@@ -3,7 +3,6 @@ import { Column } from '@ant-design/plots'
 import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
-import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale } from '../../theme/chart-utils'
 import { getColorCode } from '../../theme/palette'
@@ -76,7 +75,6 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   // The container observer re-fits it whenever the container has a real size. Unlike LineChart the
   // first paint is not gated on the measured width (it never was), so `width` goes unused here.
   const { onReady, ref } = useAutoFitChart<HTMLDivElement>()
-  const { tooltip: tooltipMount } = useChartTooltip()
 
   if (!widgetData.data?.length) {
     return <WidgetEmpty description={t('app.widgets.chart.none')} />
@@ -118,7 +116,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
         data={slots.data}
         group={widgetData.group}
         height={widgetData.height}
-        interaction={{ tooltip: { ...tooltipMount, ...(slotField ? { filter: hasTooltipValue } : {}) } }}
+        {...(slotField ? { interaction: { tooltip: { filter: hasTooltipValue } } } : {})}
         key={uid}
         legend={widgetData.legend === false ? false : inkLegend()}
         onReady={onReady}

@@ -69,6 +69,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme, viewport: { height: 900, width: 460 } })
 
+    // Only the line chart's tooltip is cut (it is taller than its 140px chart), so only LineChart mounts it on body. Bar and pie are
+    // checked as well: with G2's own tooltip they came out whole in this fixture, and this keeps it so.
     for (const name of ['line', 'bar', 'pie'] as const) {
       test(`${name} chart: the tooltip at the right-most mark is whole`, async ({ page }, info) => {
         await open(page)
@@ -136,9 +138,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 /** Hovers the right-most point of a chart, as a quick pointer arrives, and says where the tooltip came to rest, in the viewport. */
 const hoverRightMost = async (page: Page, name: string) => {
-  const canvas = page.locator('.ant-card').filter({ hasText: `API ${name}` }).locator('canvas').first()
+  const canvas = page.locator('.ant-card').filter({ hasText: `API ${name}` }).locator('canvas')
+    .first()
   const box = (await canvas.boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y - 40)
+  await page.mouse.move(box.x + box.width / 2, Math.max(2, box.y - 40))
   await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2, { steps: 8 })
   await page.waitForTimeout(800)
   const tooltip = page.locator('.g2-tooltip').first()
@@ -154,18 +157,25 @@ test.describe('after the page scrolls and the window resizes', () => {
 
   test('line chart: the next tooltip at the right-most mark is still whole', async ({ page }) => {
     await open(page)
-    await page.locator('.ant-card').filter({ hasText: 'API line' }).locator('canvas').first().scrollIntoViewIfNeeded()
+    await page.locator('.ant-card').filter({ hasText: 'API line' }).locator('canvas')
+      .first()
+      .scrollIntoViewIfNeeded()
     const first = await hoverRightMost(page, 'line')
     expect(first.inside, `the first tooltip is inside the viewport: ${first.rect}`).toBe(true)
     // The first tooltip is on screen; now the page's scroller moves and the window narrows, then the pointer comes in again.
     await page.mouse.move(2, 2)
     await page.evaluate(() => {
       for (let node = document.querySelector('canvas')?.parentElement; node; node = node.parentElement) {
-        if (node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY !== 'visible') { node.scrollTop += 40; return }
+        if (node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY !== 'visible') {
+          node.scrollTop += 40
+          return
+        }
       }
     })
     await page.setViewportSize({ height: 900, width: 400 })
     await expect.poll(async () => (await page.locator('canvas').first().boundingBox())?.width ?? 0).toBeLessThan(380)
+    // The chart redraws at its new width (G2 re-fits on the window's resize): let it finish before the pointer comes in.
+    await page.waitForTimeout(1500)
     const again = await hoverRightMost(page, 'line')
     expect(again.inside, `the tooltip after a scroll and a resize is inside the viewport: ${again.rect}`).toBe(true)
   })

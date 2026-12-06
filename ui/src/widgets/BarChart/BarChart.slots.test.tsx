@@ -115,7 +115,7 @@ describe('BarChart slotField', () => {
     const drawn = draw({ colorField: 's', data: DAYS, group: true, xTimeUnit: 'day' })
     expect(drawn.data).toBe(DAYS)
     expect(Object.keys(columnProps.at(-1)!)).not.toContain('annotations')
-    expect(Object.keys(drawn.interaction?.tooltip ?? {})).not.toContain('filter')
+    expect(Object.keys(columnProps.at(-1)!)).not.toContain('interaction')
     expect(styleOf(drawn, DAYS[4])).toEqual({})
   })
 })

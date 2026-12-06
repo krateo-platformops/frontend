@@ -1,7 +1,6 @@
 import { Pie } from '@ant-design/plots'
 
 import { WidgetEmpty } from '../../components/WidgetStates'
-import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useTranslation } from '../../i18n'
 import { getChartCatPalette } from '../../theme/chart-utils'
@@ -54,7 +53,6 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
   // Measure the container width and render the Pie at an explicit size (no autoFit
   // race that scattered the donut on first paint — see useMeasuredWidth).
   const { ref, width } = useMeasuredWidth<HTMLDivElement>()
-  const { tooltip: tooltipMount } = useChartTooltip()
 
   if (!widgetData.data?.length) {
     return <WidgetEmpty description={t('app.widgets.chart.none')} />
@@ -89,7 +87,6 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           data={widgetData.data}
           height={height}
           innerRadius={widgetData.innerRadius === null || widgetData.innerRadius === undefined ? undefined : widgetData.innerRadius / 100}
-          interaction={{ tooltip: tooltipMount }}
           key={uid}
           label={widgetData.label}
           legend={widgetData.legend === false ? false : legendFor(position, entries)}
