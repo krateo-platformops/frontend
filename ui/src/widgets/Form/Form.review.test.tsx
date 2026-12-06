@@ -116,7 +116,7 @@ describe('the Review step', () => {
     await toReview()
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Create orders-db in team-payments')
     expect(container.textContent).toContain('Review · postgres-cluster')
-    expect(container.textContent).toContain('This is what will be sent. Defaults come from the blueprint.')
+    expect(container.textContent).toContain('This is what will be sent. Values marked default were left as they were.')
     expect(screen.getByRole('heading', { level: 3 })).toBe(document.activeElement)
   })
 

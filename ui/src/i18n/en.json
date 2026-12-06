@@ -1756,7 +1756,7 @@
   "app.widgets.form.review-show-defaults": "Show defaults",
   "app.widgets.form.review-step": "Review",
   "app.widgets.form.review-step-configure": "Configure",
-  "app.widgets.form.review-subtitle": "This is what will be sent. Defaults come from the blueprint.",
+  "app.widgets.form.review-subtitle": "This is what will be sent. Values marked default were left as they were.",
   "app.widgets.form.review-title": "Review what will be sent",
   "app.widgets.form.review-title-create": "Review before creating",
   "app.widgets.form.review-title-create-in": "Create {name} in {namespace}",

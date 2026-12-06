@@ -123,7 +123,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(title).toBeVisible()
         await expect(title).toBeFocused()
         await expect(page.getByText('Review · postgres-cluster')).toBeVisible()
-        await expect(page.getByText('This is what will be sent. Defaults come from the blueprint.')).toBeVisible()
+        await expect(page.getByText('This is what will be sent. Values marked default were left as they were.')).toBeVisible()
         const storage = page.getByRole('region', { name: 'Storage and resources' })
         await expect(storage.getByText('Resources · requests')).toBeVisible()
         await expect(storage.getByText('Resources · limits')).toBeVisible()

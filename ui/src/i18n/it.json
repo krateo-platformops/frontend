@@ -1756,7 +1756,7 @@
   "app.widgets.form.review-show-defaults": "Mostra i predefiniti",
   "app.widgets.form.review-step": "Verifica",
   "app.widgets.form.review-step-configure": "Configura",
-  "app.widgets.form.review-subtitle": "Questo è ciò che verrà inviato. I valori predefiniti vengono dal blueprint.",
+  "app.widgets.form.review-subtitle": "Questo è ciò che verrà inviato. I valori segnati come predefiniti non sono stati modificati.",
   "app.widgets.form.review-title": "Verifica ciò che verrà inviato",
   "app.widgets.form.review-title-create": "Verifica prima di creare",
   "app.widgets.form.review-title-create-in": "Crea {name} in {namespace}",
