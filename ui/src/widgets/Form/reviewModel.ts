@@ -78,7 +78,8 @@ export const pruneEmpty = (value: unknown): unknown => {
   return value
 }
 
-const titleOf = (node: JSONSchema4 | undefined, key: string): string => fieldLabel(key, node ?? {})
+/** What a row is called: the form's own label for a field the schema declares; a value it does not know keeps its key. */
+const titleOf = (node: JSONSchema4 | undefined, key: string): string => (node ? fieldLabel(key, node) : key)
 
 const itemsNode = (node: JSONSchema4 | undefined): JSONSchema4 | undefined =>
   (node?.items && !Array.isArray(node.items) ? node.items : undefined)

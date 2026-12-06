@@ -3,7 +3,7 @@ import { Form as AntdForm, AutoComplete, Button, Checkbox, Collapse, Input, Inpu
 import type { FormItemProps } from 'antd'
 import type { DefaultOptionType } from 'antd/es/select'
 import type { JSONSchema4 } from 'json-schema'
-import { cloneElement, isValidElement, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { cloneElement, isValidElement, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 
 import { t, useTranslation } from '../../i18n'
@@ -659,7 +659,6 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const [showKeys, setShowKeys] = useState(false)
   const form = AntdForm.useFormInstance()
   const watched = AntdForm.useWatch([], { form, preserve: true }) as unknown
-  const uid = useId()
 
   const cards = useRef(new Map<string, HTMLElement>())
   // A click on the outline scrolls the section to the top; until it gets there the scroll-spy would
@@ -738,11 +737,10 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
         <div className={styles.sectioned}>
           <FormOutline current={current} onSelect={goTo} outline={outline} />
           <div className={styles.secBody}>
-            {sections.map((section, index) => {
+            {sections.map((section) => {
               const description = sectionDescription(section.id, properties)
               return (
                 <section
-                  aria-labelledby={`${uid}-${index}`}
                   className={failing.has(section.id) ? `${styles.secCard} ${styles.secCardErring}` : styles.secCard}
                   data-form-section={section.id}
                   key={section.id}
@@ -751,7 +749,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
                   }}
                 >
                   <header className={styles.secHead}>
-                    <h4 className={styles.secTitle} data-form-section-title id={`${uid}-${index}`} tabIndex={-1}>{section.label}</h4>
+                    <h4 className={styles.secTitle} data-form-section-title tabIndex={-1}>{section.label}</h4>
                     {description ? <p className={styles.secDesc}>{description}</p> : null}
                   </header>
                   <div className={styles.secFields}>{sectionFields(section.id)}</div>

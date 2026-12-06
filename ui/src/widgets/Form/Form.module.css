@@ -472,14 +472,14 @@
 }
 
 .sectioned {
-  align-items: start;
-  display: grid;
+  align-items: flex-start;
+  display: flex;
   gap: var(--spacing-xl);
-  grid-template-columns: 210px minmax(0, 720px);
 }
 
 .secNav {
   display: flex;
+  flex: 0 0 210px;
   flex-direction: column;
   gap: var(--spacing-xxs);
   position: sticky;
@@ -606,8 +606,10 @@
 
 .secBody {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--spacing-md);
+  max-width: 720px;
   min-width: 0;
 }
 
@@ -983,11 +985,12 @@
 @media (width <= 575px) {
   .sectioned {
     align-items: stretch;
+    flex-direction: column;
     gap: var(--spacing-md);
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .secNav {
+    flex: 0 0 auto;
     flex-direction: row;
     gap: var(--spacing-xs);
     overflow-x: auto;
@@ -1002,6 +1005,10 @@
   .secItem {
     flex: 0 0 auto;
     white-space: nowrap;
+  }
+
+  .secBody {
+    max-width: none;
   }
 
   .secCard {

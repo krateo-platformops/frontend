@@ -137,7 +137,7 @@ describe('the Review step', () => {
     const { container } = open()
     await toReview()
     expect(container.textContent).toContain('Configure')
-    expect([...container.querySelectorAll('[data-review-group]')].map((each) => each.getAttribute('data-review-group'))).toEqual(['__general__', 'storage'])
+    expect([...container.querySelectorAll('[data-review-group]')].map((each) => each.getAttribute('data-review-group'))).toEqual(['__location__', '__general__', 'storage'])
     expect(within(group(container, 'storage')).getByText('Resources · requests')).toBeTruthy()
     expect(within(group(container, 'storage')).getByText('Resources · limits')).toBeTruthy()
   })
@@ -146,12 +146,13 @@ describe('the Review step', () => {
     const { container } = open()
     await toReview()
     const general = group(container, '__general__')
+    const location = group(container, '__location__')
     expect(within(general).getAllByText('default')).toHaveLength(1)
     expect(within(general).getByText('Image name').nextElementSibling?.textContent).toBe('Not set')
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show defaults' }))
     expect(within(general).queryByText('Primary update strategy')).toBeNull()
-    expect(within(general).getByText('Name')).toBeTruthy()
+    expect(within(location).getByText('Name')).toBeTruthy()
     // the limits group had only a default: its sub-heading goes with it
     expect(within(group(container, 'storage')).queryByText('Resources · limits')).toBeNull()
 
@@ -178,8 +179,7 @@ describe('the Review step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Storage and resources' }))
     await waitFor(() => { expect(screen.queryByRole('heading', { level: 3 })).toBeNull() })
     await waitFor(() => { expect(document.activeElement).toBe(field(container, 'storage_size')) })
-    const body = container.querySelector('form')?.querySelectorAll('[class*=secBody] > div')
-    expect((body?.[1] as HTMLElement).style.display).not.toBe('none')
+    expect((container.querySelector('[data-form-section="storage"]') as HTMLElement).style.display).not.toBe('none')
 
     fireEvent.change(field(container, 'storage_size'), { target: { value: '50Gi' } })
     await toReview()
@@ -189,7 +189,7 @@ describe('the Review step', () => {
   it('Edit on the first group puts focus on its first field', async () => {
     const { container } = open()
     await toReview()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Top-level values' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Name and location' }))
     await waitFor(() => { expect(document.activeElement).toBe(field(container, 'name')) })
   })
 

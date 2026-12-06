@@ -74,10 +74,10 @@ describe('the frame', () => {
     expect(within(location).getByText('What it is called and where it lives.')).toBeTruthy()
   })
 
-  it('pairs short fields of General, and leaves a long one alone', () => {
+  it('pairs the short fields of General, and leaves the long one between them alone', () => {
     open()
-    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input')].map((input) => input.id))
-    expect(rows).toEqual([['instances', 'imageName']])
+    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input, button[role="switch"]')].map((control) => control.id))
+    expect(rows).toEqual([['instances', 'imageName'], ['enablePDB', 'max_connections']])
     expect(cards()[1].querySelector('[class*="pairRow"] #description')).toBeNull()
   })
 
@@ -107,8 +107,10 @@ describe('the outline', () => {
     open({ initialValues: { name: 'orders-db', namespace: 'team-payments' } })
     expect(item('Name and location').getAttribute('data-outline-state')).toBe('done')
     expect(item('Name and location').textContent).toBe('Name and location')
-    expect(item('Database').getAttribute('data-outline-state')).toBe('plain')
+    expect(item('Database').getAttribute('data-outline-state')).toBe('left')
+    expect(item('Database').textContent).toBe('Database1 left')
     expect(item('General').getAttribute('data-outline-state')).toBe('plain')
+    expect(item('Resources').getAttribute('data-outline-state')).toBe('plain')
     expect(item('General').querySelector('[class*="secCount"]')?.textContent).toBe('5')
   })
 

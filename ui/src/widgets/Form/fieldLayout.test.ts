@@ -91,7 +91,8 @@ describe('layoutRows: fieldLayout', () => {
   })
 
   it('a field belongs to the first entry naming it, and a name that is no field is ignored', () => {
-    expect(rowsFor([{ fields: ['cpu', 'memory'] }, { fields: ['memory', 'note'] }, { fields: ['nothing', 'name'] }])).toEqual([['cpu', 'memory'], ['description'], ['name'], ['namespace', 'note']])
+    // memory is cpu's; note and name are each the only field their entry claims, so each is a row alone
+    expect(rowsFor([{ fields: ['cpu', 'memory'] }, { fields: ['memory', 'note'] }, { fields: ['nothing', 'name'] }])).toEqual([['cpu', 'memory'], ['description'], ['name'], ['namespace'], ['note']])
   })
 
   it('holds at most three fields on a row', () => {

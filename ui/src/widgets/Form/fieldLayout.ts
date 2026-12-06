@@ -84,8 +84,9 @@ export const layoutRows = <T extends [string, JSONSchema4]>(entries: readonly T[
     const row = forcedRow(entry[1])
     const members = row !== undefined ? forced.get(row) : undefined
     if (members) {
-      closeOpen()
+      // The row stands where its first field does; its other fields are already in it.
       if (!placed.has(row as number)) {
+        closeOpen()
         placed.add(row as number)
         rows.push(members.slice(0, MAX_ROW))
         // Past the cap a field is a row of its own, in the order it stands.

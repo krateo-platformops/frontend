@@ -58,12 +58,10 @@ describe('the frame, accessibly', () => {
     expect((await run()).violations.map(({ id }) => id)).toEqual([])
   }, 60_000)
 
-  it('names the outline and each card by what they are', () => {
+  it('names the outline, and each card by a heading a screen reader can jump to', () => {
     open()
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeTruthy()
-    for (const name of ['Name and location', 'General', 'Database']) {
-      expect(screen.getByRole('region', { name })).toBeTruthy()
-    }
+    expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Name and location', 'General', 'Database'])
   })
 
   it('reaches the outline items with Tab and scrolls with Enter, moving focus to the section heading', async () => {

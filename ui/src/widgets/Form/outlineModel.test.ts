@@ -90,8 +90,8 @@ describe('the outline states', () => {
   it('a required list is one field, filled by a row; a required checkbox is filled by a tick', () => {
     const lists: JSONSchema4 = { properties: { agree: { type: 'boolean', __krateoCheckbox: {} } as JSONSchema4, hosts: { items: { type: 'string' }, type: 'array' } }, required: ['hosts', 'agree'], type: 'object' }
     const owed = (values: unknown) => requiredFields({ hide: [], hidden: [], schema: lists, values }).map((field) => [field.label, field.filled])
-    expect(owed({ agree: false, hosts: [] })).toEqual([['Hosts', false], ['Agree', false]])
-    expect(owed({ agree: true, hosts: ['a'] })).toEqual([['Hosts', true], ['Agree', true]])
+    expect(owed({ agree: false, hosts: [] })).toEqual([['Agree', false], ['Hosts', false]])
+    expect(owed({ agree: true, hosts: ['a'] })).toEqual([['Agree', true], ['Hosts', true]])
   })
 
   it('progress is the required fields with a value over all of them', () => {
