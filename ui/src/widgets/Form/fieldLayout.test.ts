@@ -18,7 +18,7 @@ describe('isShortField: decided by the shape of the schema, never by the name', 
   it('an enum or labelled options with few entries is short, with many it is not', () => {
     expect(isShortField('a', { enum: ['x', 'y', 'z'], type: 'string' })).toBe(true)
     expect(isShortField('a', { oneOf: [{ const: 'x', title: 'X' }, { const: 'y', title: 'Y' }], type: 'string' })).toBe(true)
-    expect(isShortField('a', { enum: Array.from({ length: 9 }, (_, i) => `v${i}`), type: 'string' })).toBe(false)
+    expect(isShortField('a', { enum: Array.from({ length: 9 }, (_unused, index) => `v${index}`), type: 'string' })).toBe(false)
   })
 
   it('a long description, a long title or a long help text makes a field long', () => {
@@ -26,33 +26,33 @@ describe('isShortField: decided by the shape of the schema, never by the name', 
     expect(isShortField('a', { description: 'x'.repeat(SHORT_DESCRIPTION), type: 'string' })).toBe(true)
     expect(isShortField('a', { description: 'two\nlines', type: 'string' })).toBe(false)
     expect(isShortField('a', { title: 'A title that is far too long for half a row', type: 'string' })).toBe(false)
-    expect(isShortField('a', { __krateoHelp: 'h'.repeat(SHORT_DESCRIPTION + 1), type: 'string' } as JSONSchema4)).toBe(false)
+    expect(isShortField('a', { __krateoHelp: 'h'.repeat(SHORT_DESCRIPTION + 1), type: 'string' })).toBe(false)
   })
 
   it('a text area, a list, a map, an object and a checkbox are never short', () => {
-    expect(isShortField('a', { __krateoTextarea: {}, type: 'string' } as JSONSchema4)).toBe(false)
+    expect(isShortField('a', { __krateoTextarea: {}, type: 'string' })).toBe(false)
     expect(isShortField('a', { items: { type: 'string' }, type: 'array' })).toBe(false)
     expect(isShortField('a', { additionalProperties: { type: 'string' }, type: 'object' })).toBe(false)
     expect(isShortField('a', { properties: { b: { type: 'string' } }, type: 'object' })).toBe(false)
-    expect(isShortField('a', { __krateoCheckbox: {}, type: 'boolean' } as JSONSchema4)).toBe(false)
+    expect(isShortField('a', { __krateoCheckbox: {}, type: 'boolean' })).toBe(false)
   })
 
   it('the key of a field plays no part: a field called "description" is as short as its schema says', () => {
     expect(isShortField('description', { type: 'string' })).toBe(true)
-    expect(isShortField('cpu', { __krateoTextarea: {}, type: 'string' } as JSONSchema4)).toBe(false)
+    expect(isShortField('cpu', { __krateoTextarea: {}, type: 'string' })).toBe(false)
   })
 })
 
 describe('layoutRows: automatic pairing', () => {
-  const short = { type: 'string' } as JSONSchema4
-  const long = { __krateoTextarea: {}, type: 'string' } as JSONSchema4
+  const short: JSONSchema4 = { type: 'string' }
+  const long: JSONSchema4 = { __krateoTextarea: {}, type: 'string' }
 
   it('pairs adjacent short fields two to a row, in order, and leaves an odd one alone', () => {
-    expect(keysOf(layoutRows(entries({ a: short, b: short, c: short, d: short, e: short })))).toEqual([['a', 'b'], ['c', 'd'], ['e']])
+    expect(keysOf(layoutRows(entries({ a: short, b: short, c: short, d: short, last: short })))).toEqual([['a', 'b'], ['c', 'd'], ['last']])
   })
 
   it('a long field takes its own row and separates the short fields around it', () => {
-    expect(keysOf(layoutRows(entries({ a: short, b: short, c: long, d: short, e: long, f: short, g: short })))).toEqual([['a', 'b'], ['c'], ['d'], ['e'], ['f', 'g']])
+    expect(keysOf(layoutRows(entries({ a: short, b: short, c: long, d: short, e2: long, f: short, g: short })))).toEqual([['a', 'b'], ['c'], ['d'], ['e2'], ['f', 'g']])
   })
 
   it('pairs nothing when pairing is off (a list row)', () => {
@@ -105,7 +105,7 @@ describe('layoutRows: fieldLayout', () => {
     const nested: JSONSchema4 = { properties: { limits: { properties: { cpu: { type: 'string' }, memory: { type: 'string' }, pods: { type: 'string' } }, type: 'object' } }, type: 'object' }
     const configured = applyFieldConfig(nested, { fieldLayout: [{ fields: ['limits.pods', 'limits.cpu'] }] }) as JSONSchema4
     expect(keysOf(layoutRows(entries(configured.properties?.limits.properties as Record<string, JSONSchema4>)))).toEqual([['cpu', 'pods'], ['memory']])
-    const forged = applyFieldConfig({ properties: { a: { __krateoLayoutRow: 0, type: 'string' } as JSONSchema4, b: { type: 'string' } }, type: 'object' }, {}) as JSONSchema4
+    const forged = applyFieldConfig({ properties: { a: { __krateoLayoutRow: 0, type: 'string' }, b: { type: 'string' } }, type: 'object' }, {}) as JSONSchema4
     expect(JSON.stringify(forged)).not.toContain('__krateoLayoutRow')
   })
 })

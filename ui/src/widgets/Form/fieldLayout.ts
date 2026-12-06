@@ -2,9 +2,9 @@ import type { JSONSchema4 } from 'json-schema'
 
 import { getCheckboxSpec } from './checkboxField'
 import { HELP_KEY, LAYOUT_KEY } from './fieldKeys'
+import { textareaOf } from './presentationControls'
 import { fieldLabel } from './schemaRules'
 import { isGroup } from './sections'
-import { textareaOf } from './presentationControls'
 
 /**
  * Which fields of a form share a row. Short sibling fields are paired automatically, by the SHAPE of
@@ -77,7 +77,10 @@ export const layoutRows = <T extends [string, JSONSchema4]>(entries: readonly T[
   const rows: T[][] = []
   let open: T | undefined
   const closeOpen = () => {
-    if (open) { rows.push([open]); open = undefined }
+    if (open) {
+      rows.push([open])
+      open = undefined
+    }
   }
   const placed = new Set<number>()
   for (const entry of entries) {
@@ -93,7 +96,12 @@ export const layoutRows = <T extends [string, JSONSchema4]>(entries: readonly T[
         members.slice(MAX_ROW).forEach((rest) => rows.push([rest]))
       }
     } else if (pairing && isShortField(entry[0], entry[1])) {
-      if (open) { rows.push([open, entry]); open = undefined } else { open = entry }
+      if (open) {
+        rows.push([open, entry])
+        open = undefined
+      } else {
+        open = entry
+      }
     } else {
       closeOpen()
       rows.push([entry])

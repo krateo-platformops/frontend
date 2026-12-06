@@ -23,10 +23,19 @@ beforeAll(() => {
     value: (query: string) => ({ addEventListener: noop, addListener: noop, dispatchEvent: () => false, matches: false, media: query, onchange: null, removeEventListener: noop, removeListener: noop }),
     writable: true,
   })
-  globalThis.ResizeObserver = class { disconnect = noop; observe = noop; unobserve = noop }
-  window.HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement) { scrolled.push(this.dataset.formSection ?? '') }
+  globalThis.ResizeObserver = class {
+    disconnect = noop
+    observe = noop
+    unobserve = noop
+  }
+  window.HTMLElement.prototype.scrollIntoView = function scrollIntoView(this: HTMLElement) {
+    scrolled.push(this.dataset.formSection ?? '')
+  }
 })
-afterEach(() => { cleanup(); scrolled.length = 0 })
+afterEach(() => {
+  cleanup()
+  scrolled.length = 0
+})
 
 /* eslint-disable sort-keys/sort-keys-fix -- the property order is the section and field order */
 const SCHEMA = {
@@ -50,7 +59,7 @@ const open = (extra: Partial<FormWidgetData> = {}) => render(
   <Form
     resourcesRefs={{ items: [] }}
     uid='u'
-    widgetData={{ actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, schema: SCHEMA, submitActionId: 'submit', ...extra } as FormWidgetData}
+    widgetData={{ actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, schema: SCHEMA, submitActionId: 'submit', ...extra }}
   />,
 )
 const outline = () => screen.getByRole('navigation', { name: 'Sections' })
@@ -68,7 +77,7 @@ describe('the frame', () => {
 
   it('holds name and namespace side by side in Name and location, with a description of the section', () => {
     open()
-    const location = cards()[0]
+    const [location] = cards()
     const row = location.querySelector('[class*="pairRow"]') as HTMLElement
     expect([...row.querySelectorAll('input')].map((input) => input.id)).toEqual(['name', 'namespace'])
     expect(within(location).getByText('What it is called and where it lives.')).toBeTruthy()

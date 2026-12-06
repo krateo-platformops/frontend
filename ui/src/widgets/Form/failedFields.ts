@@ -23,7 +23,11 @@ export const errorsBySection = (paths: readonly FieldPath[], groupKeys: readonly
   const counts = new Map<string, number>()
   for (const path of paths) {
     let section = '__general__'
-    if (groupKeys.includes(String(path[0]))) { section = String(path[0]) } else if (path.length === 1 && locationKeys.includes(String(path[0]))) { section = '__location__' }
+    if (groupKeys.includes(String(path[0]))) {
+      section = String(path[0])
+    } else if (path.length === 1 && locationKeys.includes(String(path[0]))) {
+      section = '__location__'
+    }
     counts.set(section, (counts.get(section) ?? 0) + 1)
   }
   return counts

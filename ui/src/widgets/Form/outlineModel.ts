@@ -43,7 +43,7 @@ const sectionOf = (key: string, node: JSONSchema4, located: readonly string[]): 
  * is still empty (JSON Schema's `required` binds only where the object exists); a required list is
  * one field, filled when it has a row; a required checkbox is filled when it is ticked.
  */
-export const requiredFields = ({ hide, hidden, schema, values }: RequiredInput): RequiredField[] => {
+export const requiredFields = ({ hidden, hide, schema, values }: RequiredInput): RequiredField[] => {
   const root = schema?.properties
   if (!root) { return [] }
   const located = locationKeys(root, hide)
@@ -70,7 +70,7 @@ export const requiredFields = ({ hide, hidden, schema, values }: RequiredInput):
 }
 
 /** How many fields a section shows: its leaves (a list is one), not the ones a condition hides. */
-export const sectionFieldCounts = ({ hide, hidden, schema }: Omit<RequiredInput, 'values'>): Map<string, number> => {
+export const sectionFieldCounts = ({ hidden, hide, schema }: Omit<RequiredInput, 'values'>): Map<string, number> => {
   const counts = new Map<string, number>()
   const root = schema?.properties
   if (!root) { return counts }
@@ -81,7 +81,11 @@ export const sectionFieldCounts = ({ hide, hidden, schema }: Omit<RequiredInput,
       const at = [...path, key]
       if ((!path.length && hide.includes(key)) || hiddenAt.has(at.join('.'))) { continue }
       const own = section ?? sectionOf(key, child, located)
-      if (isGroup(child)) { count(child, at, own) } else { counts.set(own, (counts.get(own) ?? 0) + 1) }
+      if (isGroup(child)) {
+        count(child, at, own)
+      } else {
+        counts.set(own, (counts.get(own) ?? 0) + 1)
+      }
     }
   }
   count(schema, [], undefined)
@@ -119,7 +123,13 @@ export const buildOutline = (sections: ReadonlyArray<{ id: string; label: string
     const left = owed.filter((field) => !field.filled).length
     const failing = errors.get(id) ?? 0
     let state: OutlineState = 'plain'
-    if (failing > 0) { state = 'errors' } else if (left > 0) { state = 'left' } else if (owed.length > 0) { state = 'done' }
+    if (failing > 0) {
+      state = 'errors'
+    } else if (left > 0) {
+      state = 'left'
+    } else if (owed.length > 0) {
+      state = 'done'
+    }
     return { errors: failing, fields: fields.get(id) ?? 0, id, label, left, state }
   })
   return { items, progress: { filled: required.filter((field) => field.filled).length, total: required.length } }

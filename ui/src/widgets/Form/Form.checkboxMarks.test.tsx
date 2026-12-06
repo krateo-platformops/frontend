@@ -12,8 +12,8 @@ import { Form as AntdForm, Input } from 'antd'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { safeHref } from './checkboxField'
-import Form, { type FormWidgetData } from './Form'
 import { ShowKeysContext } from './fieldPresentation'
+import Form, { type FormWidgetData } from './Form'
 
 const handleAction = vi.fn((..._args: unknown[]) => Promise.resolve())
 

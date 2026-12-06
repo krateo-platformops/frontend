@@ -6,7 +6,7 @@ import { t } from '../../i18n'
 import type { FieldPath } from './fieldDependencies'
 import { isObjectList } from './SchemaFields'
 import { fieldLabel } from './schemaRules'
-import { isGroup } from './sections'
+import { isGroup, locationKeys } from './sections'
 import { hiddenPaths } from './visibleWhen'
 
 /** One field of the form a refused save pointed at. */
@@ -144,7 +144,13 @@ export const interpret = (causes: RefusalCause[], schema: JSONSchema4 | undefine
   }
   const keys = Object.keys(schema?.properties ?? {})
   const groups = keys.filter((key) => isGroup(schema?.properties?.[key] as JSONSchema4))
-  const rank = (path: FieldPath): number[] => [groups.includes(String(path[0])) ? 1 + groups.indexOf(String(path[0])) : 0, keys.indexOf(String(path[0]))]
+  // The form's own order: "Name and location" first, then the loose fields, then each object.
+  const located = locationKeys(schema?.properties ?? {}, hide ?? [])
+  const section = (path: FieldPath): number => {
+    if (groups.includes(String(path[0]))) { return 1 + groups.indexOf(String(path[0])) }
+    return located.includes(String(path[0])) ? -1 : 0
+  }
+  const rank = (path: FieldPath): number[] => [section(path), keys.indexOf(String(path[0]))]
   const ordered = fields.map((each, at) => ({ at, each })).sort((left, right) => {
     const [leftSection, leftKey] = rank(left.each.path)
     const [rightSection, rightKey] = rank(right.each.path)

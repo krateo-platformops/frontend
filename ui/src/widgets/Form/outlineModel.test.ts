@@ -76,20 +76,20 @@ describe('the outline states', () => {
 
   it('a required field inside an object nothing was entered in is not owed, until the object holds something', () => {
     const optional: JSONSchema4 = { properties: { name: { type: 'string' }, network: { properties: { host: { type: 'string' }, port: { type: 'integer' } }, required: ['host'], type: 'object' } }, type: 'object' }
-    expect(requiredFields({ hide: [], hidden: [], schema: optional, values: { network: {} } })).toEqual([])
-    expect(requiredFields({ hide: [], hidden: [], schema: optional, values: { network: { port: 80 } } }).map((field) => [field.label, field.filled])).toEqual([['Host', false]])
+    expect(requiredFields({ hidden: [], hide: [], schema: optional, values: { network: {} } })).toEqual([])
+    expect(requiredFields({ hidden: [], hide: [], schema: optional, values: { network: { port: 80 } } }).map((field) => [field.label, field.filled])).toEqual([['Host', false]])
   })
 
   it('a field a condition hides, or the caller hides, is not owed', () => {
     const outline = outlineFor({ name: 'x', namespace: '', storage: {} }, [], [['namespace'], ['storage', 'size']])
     expect(stateOf(outline, LOCATION_SECTION)?.state).toBe('done')
     expect(stateOf(outline, 'storage')?.state).toBe('plain')
-    expect(requiredFields({ hide: ['name'], hidden: [], schema, values: {} }).map((field) => field.label)).not.toContain('Name')
+    expect(requiredFields({ hidden: [], hide: ['name'], schema, values: {} }).map((field) => field.label)).not.toContain('Name')
   })
 
   it('a required list is one field, filled by a row; a required checkbox is filled by a tick', () => {
-    const lists: JSONSchema4 = { properties: { agree: { type: 'boolean', __krateoCheckbox: {} } as JSONSchema4, hosts: { items: { type: 'string' }, type: 'array' } }, required: ['hosts', 'agree'], type: 'object' }
-    const owed = (values: unknown) => requiredFields({ hide: [], hidden: [], schema: lists, values }).map((field) => [field.label, field.filled])
+    const lists: JSONSchema4 = { properties: { agree: { __krateoCheckbox: {}, type: 'boolean' }, hosts: { items: { type: 'string' }, type: 'array' } }, required: ['hosts', 'agree'], type: 'object' }
+    const owed = (values: unknown) => requiredFields({ hidden: [], hide: [], schema: lists, values }).map((field) => [field.label, field.filled])
     expect(owed({ agree: false, hosts: [] })).toEqual([['Agree', false], ['Hosts', false]])
     expect(owed({ agree: true, hosts: ['a'] })).toEqual([['Agree', true], ['Hosts', true]])
   })

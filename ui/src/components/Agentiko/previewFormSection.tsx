@@ -11,7 +11,7 @@
 import { Form as AntdForm, Typography } from 'antd'
 
 import { t, useTranslation } from '../../i18n'
-import { SchemaForm } from '../../widgets/Form/SchemaFields'
+import { SchemaForm } from '../../widgets/Form/SchemaForm'
 
 import { buildFormPreviewModel } from './blueprintDraft'
 
