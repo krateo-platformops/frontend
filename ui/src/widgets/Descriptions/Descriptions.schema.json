@@ -37,10 +37,14 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
-                  "label",
-                  "value"
+                  "label"
                 ],
                 "properties": {
+                  "foldAfter": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "with `lines`: how many lines show before the rest folds behind a text link, \"and N more\", that opens them in place and then reads \"Show fewer\". Absent: every line shows. A list of exactly this many lines does not fold."
+                  },
                   "format": {
                     "type": "string",
                     "enum": [
@@ -64,6 +68,32 @@
                     "type": "string",
                     "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
+                  "lines": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "the value as a list of lines, one list item each, in the order given. Replaces `value` when present. Each line is plain text: never HTML or markdown, and `{...}` is shown as written.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "text"
+                      ],
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "description": "the line"
+                        },
+                        "note": {
+                          "type": "string",
+                          "description": "secondary text under this line"
+                        }
+                      }
+                    }
+                  },
+                  "note": {
+                    "type": "string",
+                    "description": "secondary (muted) text under the whole value of the item"
+                  },
                   "section": {
                     "x-krateo-translatable": true,
                     "type": "string",
@@ -79,9 +109,21 @@
                   },
                   "value": {
                     "type": "string",
-                    "description": "the value of the item (rendered as the antd Descriptions item children)"
+                    "description": "the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given."
                   }
-                }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "value"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "lines"
+                    ]
+                  }
+                ]
               }
             },
             "size": {

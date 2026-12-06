@@ -26,7 +26,13 @@ export interface Descriptions {
       /**
        * the label/value pairs to display
        */
-      items: {
+      items: ({
+        [k: string]: unknown
+      } & {
+        /**
+         * with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold.
+         */
+        foldAfter?: number
         /**
          * when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came.
          */
@@ -44,6 +50,37 @@ export interface Descriptions {
          */
         labelKey?: string
         /**
+         * the value as a list of lines, one list item each, in the order given. Replaces `value` when present. Each line is plain text: never HTML or markdown, and `{...}` is shown as written.
+         *
+         * @minItems 1
+         */
+        lines?: [
+          {
+            /**
+             * the line
+             */
+            text: string
+            /**
+             * secondary text under this line
+             */
+            note?: string
+          },
+          ...{
+            /**
+             * the line
+             */
+            text: string
+            /**
+             * secondary text under this line
+             */
+            note?: string
+          }[]
+        ]
+        /**
+         * secondary (muted) text under the whole value of the item
+         */
+        note?: string
+        /**
          * (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section
          */
         section?: string
@@ -56,10 +93,10 @@ export interface Descriptions {
          */
         span?: number
         /**
-         * the value of the item (rendered as the antd Descriptions item children)
+         * the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given.
          */
-        value: string
-      }[]
+        value?: string
+      })[]
       /**
        * the size of the description list
        */
