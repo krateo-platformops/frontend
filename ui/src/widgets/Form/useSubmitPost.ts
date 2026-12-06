@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFragmentExtras } from '../../context/PageRootContext'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 
+import type { ServerFieldError } from './applyFieldErrors'
 import type { FieldCheckEnv } from './fieldCheck'
 import type { ResultSpec } from './FormResult'
 import { pickBodyExtras, sendPost } from './postOutcome'
@@ -16,7 +17,7 @@ import { mapSubmitOutcome, type ShownAlert, type SubmitPostSpec } from './submit
  * the buttons. While a submit is in flight `posting` is true (the form disabled, the button loading)
  * and a second one is ignored; unmounting aborts it. `values` are JSON-ready (dates as ISO strings).
  */
-export const useSubmitPost = (form: FormInstance) => {
+export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly ServerFieldError[]) => void) => {
   const { post } = useWidgetTransport()
   const extras = useFragmentExtras()
   const [result, setResult] = useState<ResultSpec | null>(null)
@@ -50,7 +51,7 @@ export const useSubmitPost = (form: FormInstance) => {
       const registered = new Set(form.getFieldsError().map(({ name }) => name.join('.')))
       const known = effect.errors.filter(({ name }) => registered.has(name))
       if (known.length) {
-        form.setFields(known.map(({ message, name }) => ({ errors: [message], name: name.split('.') })))
+        applyErrors(known.map(({ message, name }) => ({ message, path: name.split('.') })))
       } else {
         setAlert(effect.fallback)
       }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import type { RefusalCause } from '../../hooks/refusalCauses'
 
+import type { ServerFieldError } from './applyFieldErrors'
 import type { FieldPath } from './fieldDependencies'
 import { interpret, type Refusal, withoutEdited } from './refusal'
 
@@ -16,7 +17,9 @@ import { interpret, type Refusal, withoutEdited } from './refusal'
  * `showFailed` is the Form's failed-fields channel (failedFields.ts): handing it paths shows the
  * section holding the first and opens any "Advanced" panel holding one.
  */
-export const useRefusal = ({ busy, form, hide, onMarked, schema, showFailed }: {
+export const useRefusal = ({ applyErrors, busy, form, hide, onMarked, schema, showFailed }: {
+  /** puts server field errors on the form and counts them (useFieldAttention.applyErrors) */
+  applyErrors: (errors: readonly ServerFieldError[]) => void
   /** the form is swapped for a spinner (an action is running), or hidden behind the Review step */
   busy: boolean
   form: FormInstance
@@ -52,8 +55,8 @@ export const useRefusal = ({ busy, form, hide, onMarked, schema, showFailed }: {
   // they are back; the one that takes focus waits a frame for its section to be shown.
   useEffect(() => {
     if (!refusal || busy) { return }
-    form.setFields(refusal.fields.map(({ message, path }) => ({ errors: [message], name: path })))
-  }, [refusal, busy, form])
+    applyErrors(refusal.fields)
+  }, [refusal, busy, applyErrors])
   useEffect(() => {
     if (!focusAt || busy) { return }
     const frame = requestAnimationFrame(() => {

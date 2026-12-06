@@ -268,10 +268,6 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // only yields validated, registered fields.
   const [form] = AntdForm.useForm()
 
-  // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
-  // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form)
-
   // In-place Review state: the validated values captured on "Review →" (null = editing).
   const [reviewValues, setReviewValues] = useState<Record<string, unknown> | null>(null)
   const reviewing = !insideDrawer && !!reviewBeforeSubmit && reviewValues !== null
@@ -279,10 +275,14 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
   // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
   const attention = useFieldAttention({ form, schema: jsonSchema, showFailed: setFailedFields })
+
+  // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
+  // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
+  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors)
   // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
   const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
-  const refused = useRefusal({ busy: isActionLoading || reviewing, form, hide: propertiesToHide, onMarked: attention.failed, schema: jsonSchema, showFailed: setFailedFields })
+  const refused = useRefusal({ applyErrors: attention.applyErrors, busy: isActionLoading || reviewing, form, hide: propertiesToHide, onMarked: attention.failed, schema: jsonSchema, showFailed: setFailedFields })
   // The summary lists what is still marked: a field the person has fixed leaves it.
   const stillRefused = {
     also: refused.refusal?.also ?? [],

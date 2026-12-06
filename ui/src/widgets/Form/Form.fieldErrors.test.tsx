@@ -132,6 +132,12 @@ describe('frame 1: matched causes', () => {
     expect(within(alert).getByText('spec.image')).toBeTruthy()
   })
 
+  it('counts the refused values in the action bar, as the sections do', async () => {
+    await refuse([cause('spec.image'), cause('spec.networking.hostname')])
+    await waitFor(() => { expect(document.querySelector('[data-form-attention]')?.textContent).toContain('The cluster refused 2 values') })
+    expect([...document.querySelectorAll('nav [data-section-error]')].map((badge) => badge.textContent)).toEqual(['1 error', '1 error'])
+  })
+
   it('says "1 field needs attention" for one', async () => {
     await refuse([cause('spec.image')])
     expect(within(alertEl() as HTMLElement).getByText('1 field needs attention')).toBeTruthy()

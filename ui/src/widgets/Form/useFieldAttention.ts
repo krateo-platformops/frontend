@@ -1,13 +1,17 @@
 import type { FormInstance } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { applyServerFieldErrors, type ServerFieldError } from './applyFieldErrors'
 import { type AttentionField, attentionFields, nextField, pathKey } from './fieldAttention'
 import type { FieldPath } from './fieldDependencies'
 import { revealFailedField } from './scrollFailedField'
 
 /** How many frames "Go to next" waits for a field's section to be shown. */
 const MAX_FRAMES = 10
+
+/** The fields of the form holding an error on the store, in page order. */
+const erroring = (form: FormInstance): FieldPath[] => form.getFieldsError().filter(({ errors }) => errors.length > 0).map(({ name }) => name)
 
 /**
  * Every field of the form that holds an error (one the browser found, or one the cluster refused:
@@ -31,6 +35,10 @@ export const useFieldAttention = ({ form, schema, showFailed }: {
   const set = (next: FieldPath[]) => {
     setPaths((current) => (current.length === next.length && current.every((path, at) => pathKey(path) === pathKey(next[at])) ? current : next))
   }
+  // Server errors go on the form through this, which counts them in the same step (applyFieldErrors.ts).
+  const applyErrors = useCallback((errors: readonly ServerFieldError[]) => {
+    applyServerFieldErrors(form, errors, () => { setPaths(erroring(form)) })
+  }, [form])
   const fields = useMemo<AttentionField[]>(() => attentionFields(paths, schema), [paths, schema])
 
   useEffect(() => {
@@ -55,6 +63,8 @@ export const useFieldAttention = ({ form, schema, showFailed }: {
   return {
     /** every failing field is one the cluster refused (`standing`): the bar says so, rather than "need attention" */
     allRefused: (standing: readonly FieldPath[]) => paths.length > 0 && paths.every((path) => standing.some((each) => pathKey(each) === pathKey(path))),
+    /** put a server's field errors on the form and count them: the only way they are set */
+    applyErrors,
     /** a submit failed validation on these fields: the first is where the person starts */
     failed: (names: FieldPath[]) => {
       set(names)
@@ -73,7 +83,7 @@ export const useFieldAttention = ({ form, schema, showFailed }: {
     paths,
     /** re-read the errors on the store */
     sync: () => {
-      set(form.getFieldsError().filter(({ errors }) => errors.length > 0).map(({ name }) => name))
+      set(erroring(form))
     },
   }
 }
