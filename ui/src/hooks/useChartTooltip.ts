@@ -11,6 +11,14 @@ import { useEffect } from 'react'
  * `showDelay`), so a pointer that arrives at a point near the right edge and stops leaves a tooltip
  * placed as if it had no width.
  *
+ * WHY NOT G2's `bounding`. It is the box the tooltip is flipped inside, but G2 takes it once, when it creates
+ * the tooltip (g2 interaction/tooltip.js:88-90; the `update` at :92 does not pass it), and the component copies it
+ * into plain numbers (component core/component.js:11, `deepAssign`), so it cannot follow a scroll or a resize and a
+ * getter-built box goes dead. Re-setting it through the public API destroys and re-creates the tooltip
+ * (g2 runtime/plot.js:307-331 `updateInteraction`, tooltip.js:115-120 `destroyTooltip`). And it cannot fix the
+ * first placement either: the tooltip is placed while empty and the fill's placement is skipped by `showDelay`
+ * (component ui/tooltip/index.js:196-200).
+ *
  * THE FIX, AT THE MOUNT AND AT THE PLACEMENT. The tooltip is mounted on `document.body`, outside every
  * clipping ancestor (G2 styles it inline, so no widget CSS is lost), and whenever G2 places it (it
  * writes `left` and `top`) it is moved back inside the window if it was put across an edge. Watching
@@ -29,24 +37,41 @@ export const keepTooltipInWindow = (tooltip: HTMLElement): void => {
 }
 
 let guard: MutationObserver | undefined
+let styles: MutationObserver | undefined
+let charts = 0
 
-/** Starts, once, the watch over the tooltips G2 puts in `body`. */
-const guardTooltips = (): void => {
-  if (guard) { return }
-  const styles = new MutationObserver((records) => {
-    records.forEach(({ target }) => {
-      if (target instanceof HTMLElement && target.classList.contains('g2-tooltip')) { keepTooltipInWindow(target) }
+/**
+ * Starts the watch over the tooltips G2 puts in `body` for one more chart, and returns what ends it for that chart.
+ * The two observers are shared by the charts on the page (one set, not one per chart) and the last chart to go
+ * disconnects them, so no observer outlives its chart.
+ */
+export const guardTooltips = (): (() => void) => {
+  charts += 1
+  if (!guard) {
+    const watched = new MutationObserver((records) => {
+      records.forEach(({ target }) => {
+        if (target instanceof HTMLElement && target.classList.contains('g2-tooltip')) { keepTooltipInWindow(target) }
+      })
     })
-  })
-  guard = new MutationObserver((records) => {
-    records.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
-      if (!(node instanceof HTMLElement)) { return }
-      // G2 creates, fills and places the tooltip in one go, so the first placement is behind us: fit it now, and watch the next ones.
-      styles.observe(node, { attributeFilter: ['style'], attributes: true })
-      if (node.classList.contains('g2-tooltip')) { keepTooltipInWindow(node) }
-    }))
-  })
-  guard.observe(document.body, { childList: true })
+    styles = watched
+    guard = new MutationObserver((records) => {
+      records.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
+        if (!(node instanceof HTMLElement)) { return }
+        // G2 creates, fills and places the tooltip in one go, so the first placement is behind us: fit it now, and watch the next ones.
+        watched.observe(node, { attributeFilter: ['style'], attributes: true })
+        if (node.classList.contains('g2-tooltip')) { keepTooltipInWindow(node) }
+      }))
+    })
+    guard.observe(document.body, { childList: true })
+  }
+  return () => {
+    charts -= 1
+    if (charts > 0) { return }
+    guard?.disconnect()
+    styles?.disconnect()
+    guard = undefined
+    styles = undefined
+  }
 }
 
 const MOUNT = { mount: 'body' }

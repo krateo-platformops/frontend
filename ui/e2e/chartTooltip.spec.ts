@@ -31,8 +31,9 @@ const ref = (id: string, resource: string, name: string) => ({
 
 const DATA = Array.from({ length: 12 }, (_, index) => ({ calls: 1000 + index * 37, p95: 300 + ((index * 53) % 180), slot: `10:${String(index * 5).padStart(2, '0')}` }))
 const LINE = { data: DATA, height: 140, point: true, tooltipFields: [{ field: 'calls', label: 'calls' }, { field: 'slot', label: 'p95 in' }, { field: 'calls', label: 'calls, all routes' }], xField: 'slot', yField: 'p95' }
-const BAR = { data: DATA, height: 220, tooltipFields: [{ field: 'calls', label: 'calls' }], xField: 'slot', yField: 'p95' }
-const PIE = { angleField: 'p95', colorField: 'slot', data: DATA, height: 220 }
+const BAR = { data: DATA, height: 220, tooltipFields: [{ field: 'calls', label: 'calls' }, { field: 'slot', label: 'p95 in' }, { field: 'calls', label: 'calls, all routes' }], xField: 'slot', yField: 'p95' }
+// The legend on the left puts the donut at the card's right edge.
+const PIE = { angleField: 'p95', colorField: 'slot', data: DATA.map((row) => ({ ...row, slot: `eu-west-1 payments ${row.slot}` })), height: 220, legendPosition: 'left' }
 
 const fixtures: Record<string, unknown> = {
   charts: widget('Flex', 'charts', { allowedResources: ['cards'], gap: 'middle', items: [{ resourceRefId: 'card-line' }, { resourceRefId: 'card-bar' }, { resourceRefId: 'card-pie' }], vertical: true }, [
@@ -77,13 +78,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect.poll(async () => (await canvas.boundingBox())?.width ?? 0).toBeGreaterThan(100)
         const box = (await canvas.boundingBox())!
         // The right-most mark: the last point of a line, the last bar, the last slice's edge.
-        const x = name === 'pie' ? box.x + box.width / 2 + Math.min(box.width, box.height) / 4 : box.x + box.width - 40
-        const y = name === 'pie' ? box.y + box.height * 0.33 : box.y + box.height / 2
+        const x = box.x + box.width - (name === 'bar' ? 20 : 40)
+        const y = box.y + box.height / 2
         if (name === 'pie') {
-          // Sweep the middle line from the right: the first slice under the pointer shows its tooltip.
-          for (const offset of [40, 30, 20, 10, 0, -10, -20, -30]) {
+          // With the legend on the left the donut sits at the right edge: sweep in from the right to its right-most slice and rest there.
+          for (const along of [0.95, 0.9, 0.85, 0.82, 0.8, 0.78]) {
             // eslint-disable-next-line no-await-in-loop -- the pointer moves one step at a time, as a hand does
-            await page.mouse.move(box.x + box.width / 2 + offset, y)
+            await page.mouse.move(box.x + box.width * along, y)
             // eslint-disable-next-line no-await-in-loop -- G2 throttles the tooltip: give each step its turn
             await page.waitForTimeout(80)
           }
@@ -132,3 +133,40 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+/** Hovers the right-most point of a chart, as a quick pointer arrives, and says where the tooltip came to rest, in the viewport. */
+const hoverRightMost = async (page: Page, name: string) => {
+  const canvas = page.locator('.ant-card').filter({ hasText: `API ${name}` }).locator('canvas').first()
+  const box = (await canvas.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y - 40)
+  await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2, { steps: 8 })
+  await page.waitForTimeout(800)
+  const tooltip = page.locator('.g2-tooltip').first()
+  await expect(tooltip).toBeVisible()
+  return tooltip.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    return { inside: rect.left >= 0 && rect.top >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight, rect: JSON.stringify(rect.toJSON()) }
+  })
+}
+
+test.describe('after the page scrolls and the window resizes', () => {
+  test.use({ viewport: { height: 900, width: 460 } })
+
+  test('line chart: the next tooltip at the right-most mark is still whole', async ({ page }) => {
+    await open(page)
+    await page.locator('.ant-card').filter({ hasText: 'API line' }).locator('canvas').first().scrollIntoViewIfNeeded()
+    const first = await hoverRightMost(page, 'line')
+    expect(first.inside, `the first tooltip is inside the viewport: ${first.rect}`).toBe(true)
+    // The first tooltip is on screen; now the page's scroller moves and the window narrows, then the pointer comes in again.
+    await page.mouse.move(2, 2)
+    await page.evaluate(() => {
+      for (let node = document.querySelector('canvas')?.parentElement; node; node = node.parentElement) {
+        if (node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY !== 'visible') { node.scrollTop += 40; return }
+      }
+    })
+    await page.setViewportSize({ height: 900, width: 400 })
+    await expect.poll(async () => (await page.locator('canvas').first().boundingBox())?.width ?? 0).toBeLessThan(380)
+    const again = await hoverRightMost(page, 'line')
+    expect(again.inside, `the tooltip after a scroll and a resize is inside the viewport: ${again.rect}`).toBe(true)
+  })
+})
