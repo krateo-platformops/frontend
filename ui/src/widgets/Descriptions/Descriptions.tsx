@@ -5,8 +5,8 @@ import TimeText from '../../components/TimeText'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Descriptions.module.css'
-import LinesValue from './LinesValue'
 import type { Descriptions as WidgetType } from './Descriptions.type'
+import LinesValue from './LinesValue'
 
 export type DescriptionsWidgetData = WidgetType['spec']['widgetData']
 
@@ -28,8 +28,14 @@ type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'va
  * `note` goes muted under the whole value. An item with neither is exactly what it was: `valueOf`.
  */
 const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
-  const body = lines ? <LinesValue foldAfter={foldAfter} lines={lines} /> : valueOf({ format, href, value })
-  return note ? <>{body}<Typography.Text className={styles.itemNote} type='secondary'>{note}</Typography.Text></> : body
+  if (!lines && !note) { return valueOf({ format, href, value }) }
+  // One block: antd lays a cell's children out in a row, and a list, its toggle and a note stack.
+  return (
+    <div className={styles.content}>
+      {lines ? <LinesValue foldAfter={foldAfter} lines={lines} /> : valueOf({ format, href, value })}
+      {note ? <Typography.Text className={styles.itemNote} type='secondary'>{note}</Typography.Text> : null}
+    </div>
+  )
 }
 
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {

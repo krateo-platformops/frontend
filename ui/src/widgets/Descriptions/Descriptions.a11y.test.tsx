@@ -9,7 +9,7 @@ import axe from 'axe-core'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-import Descriptions from './Descriptions'
+import Descriptions, { type DescriptionsWidgetData } from './Descriptions'
 
 beforeAll(() => {
   const noop = () => undefined
@@ -23,7 +23,7 @@ afterEach(() => { cleanup() })
 // jsdom has no layout or paint, so axe cannot judge colour contrast here; the rest of its rules run.
 const violations = async (container: HTMLElement) => (await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })).violations
 
-const items = [{
+const items: DescriptionsWidgetData['items'] = [{
   foldAfter: 2,
   label: 'Usage',
   lines: [{ note: 'per second', text: 'requests' }, { text: 'bytes' }, { text: 'jobs' }, { text: 'users' }],

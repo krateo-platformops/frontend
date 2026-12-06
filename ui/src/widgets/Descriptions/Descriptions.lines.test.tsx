@@ -28,7 +28,10 @@ const view = (items: Items, variant?: 'form') => render(
   </MemoryRouter>,
 )
 
-const lines = (count: number) => Array.from({ length: count }, (_, index) => ({ text: `meter-${index + 1}` }))
+type Lines = NonNullable<Items[number]['lines']>
+
+// `lines` has minItems 1, which the generated type states as a non-empty tuple.
+const lines = (count: number): Lines => [{ text: 'meter-1' }, ...Array.from({ length: count - 1 }, (_, index) => ({ text: `meter-${index + 2}` }))]
 
 describe.each([['default', undefined], ['form', 'form']] as const)('Descriptions lines, %s variant', (_name, variant) => {
   it('renders one list item per line, in a real list', () => {
@@ -129,6 +132,16 @@ describe.each([['default', undefined], ['form', 'form']] as const)('Descriptions
     view([{ label: 'Version', value: '1.4.2' }], variant)
     expect(screen.getByText('1.4.2')).toBeTruthy()
     expect(screen.queryByRole('list')).toBeNull()
+  })
+})
+
+describe('Descriptions lines, antd variant', () => {
+  // antd lays a cell's children out in a row: a list, its toggle and a note have to be ONE child to stack.
+  it('the list, its toggle and the note are one block inside the cell', () => {
+    const { container } = view([{ foldAfter: 1, label: 'Usage', lines: lines(3), note: 'n' }])
+    const cell = container.querySelector('.ant-descriptions-item-content')
+    expect(cell?.children).toHaveLength(1)
+    expect(cell?.firstElementChild?.tagName).toBe('DIV')
   })
 })
 
