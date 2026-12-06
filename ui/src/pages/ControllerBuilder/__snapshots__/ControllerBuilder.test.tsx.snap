@@ -274,10 +274,12 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                           <form class="ant-form ant-form-vertical css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii">
                             <div class="_sectioned_745dfe">
                               <nav class="_secNav_745dfe">
-                                <button class="_secItem_745dfe _secActive_745dfe _secSynthetic_745dfe" type="button">
-                                  "Top-level values"
+                                <button aria-current="true" class="_secItem_745dfe _secActive_745dfe _secSynthetic_745dfe" type="button">
+                                  <span class="_secLabel_745dfe">
+                                    "Top-level values"
                                 <button class="_secItem_745dfe" type="button">
-                                  "configurationRef"
+                                  <span class="_secLabel_745dfe">
+                                    "configurationRef"
                               <div class="_secBody_745dfe">
                                 <div>
                                   <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">

@@ -19,6 +19,8 @@ import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
+import type { EventData } from './actionEvents'
+import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -47,13 +49,6 @@ import { carriesBody, contentTypeOf, declaresContentType } from './writeContentT
  * Agentiko component tree to do it. If one moves, move the other.
  */
 const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
-
-interface EventData {
-  involvedObject: {
-    uid: string
-  }
-  reason: string
-}
 
 /**
  * Background re-invalidation delays (ms) after a successful mutating rest action.
@@ -112,6 +107,8 @@ export interface ActionRuntime {
    * refusal is anything else, the single error notification is today's, unchanged.
    */
   onRefused?: (causes: RefusalCause[]) => boolean
+  /** Set only by the Form, for a submit: takes over any other failure (not field causes), shown inline, no toast. Absent: today's toast. */
+  onFailed?: (failure: ActionFailure) => boolean
 }
 
 /**
@@ -504,7 +501,7 @@ const runRest = async (
     // The request itself failed (network error / timeout abort) — still an attempted write:
     // record it (fire-and-forget, best-effort), then rethrow to the dispatcher's catch.
     provenance?.settle({ message: scrub(error instanceof Error ? error.message : String(error)), ok: false, status: 0 })
-    throw error
+    throw markTransportError(error)
   })
 
   // Empty/204 bodies (e.g. a successful DELETE) → {} via parseJsonResponse.
@@ -531,6 +528,8 @@ const runRest = async (
     const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, render)
 
     ctx.message.destroy()
+    // The Form shows any other failure of its own submit inline, above its action bar.
+    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, errorMessage ? refusal.description : undefined))) { return held.span?.failed('the write was refused') }
     ctx.notification.error({ ...refusal, placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
@@ -722,6 +721,8 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
     ctx.message.destroy()
     // X5: whatever threw, the interaction failed and the notification below IS its outcome.
     held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
+    // A request that got no answer, from a Form submit, is shown inline; anything else thrown here keeps its toast.
+    if (isTransportError(error) && runtime.onFailed?.(networkFailure(error, (text) => text))) { return }
     // A refused secret-bearing override is a definition problem, stated as such — nothing was sent.
     ctx.notification.error(error instanceof SecretExpressionError
       ? { description: error.message, message: t('app.common.actions.secret-refused'), placement: 'bottomLeft' }
@@ -851,13 +852,15 @@ export const useHandleAction = () => {
     // router's table and a widget has no business matching URLs.
     interaction?: 'form.submit',
     // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
-    onRefused?: (causes: RefusalCause[]) => boolean, triggerDanger?: boolean
+    onRefused?: (causes: RefusalCause[]) => boolean, triggerDanger?: boolean,
+    // The Form's: takes over every other failure of its submit (ActionRuntime.onFailed).
+    onFailed?: (failure: ActionFailure) => boolean
   ) => {
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.
     const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
-    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onRefused, origin, resourcesRefs, secretPaths, triggerDanger, widget }, buildCtx())
+    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, origin, resourcesRefs, secretPaths, triggerDanger, widget }, buildCtx())
   }
 
   /**

@@ -101,7 +101,7 @@ const itemOf = (label: string) => screen.getAllByText(label, { selector: '[class
 const errorsOf = (el: HTMLElement) => [...el.querySelectorAll('.ant-form-item-explain-error')].map((node) => node.textContent)
 // The messages are put on the fields by an effect after the Alert is drawn, so a field's error is waited for.
 const errorShown = (label: string, messages: string[]) => waitFor(() => { expect(errorsOf(itemOf(label))).toEqual(messages) })
-const dots = () => [...document.querySelectorAll('nav [data-section-error]')].map((dot) => dot.closest('button')?.textContent?.trim())
+const dots = () => [...document.querySelectorAll('nav [data-section-error]')].map((dot) => dot.closest('button')?.firstElementChild?.textContent?.trim())
 
 describe('frame 1: matched causes', () => {
   it('marks the field with the error state, the message, and a red rail', async () => {
@@ -118,8 +118,24 @@ describe('frame 1: matched causes', () => {
     const alert = alertEl() as HTMLElement
     expect(within(alert).getByText('3 fields need attention')).toBeTruthy()
     expect(within(alert).getByRole('link', { name: 'Image' })).toBeTruthy()
+    // The apiserver's path is shown as sent, one click away under Details.
+    fireEvent.click(within(alert).getByText('Details'))
     expect(within(alert).getByText('spec.image')).toBeTruthy()
     expect(within(alert).getByRole('link', { name: 'Hostname' })).toBeTruthy()
+  })
+
+  it('keeps the path as sent out of the alert text until Details is opened', async () => {
+    await refuse([cause('spec.image')])
+    const alert = alertEl() as HTMLElement
+    expect(within(alert).queryByText('spec.image')).toBeNull()
+    fireEvent.click(within(alert).getByText('Details'))
+    expect(within(alert).getByText('spec.image')).toBeTruthy()
+  })
+
+  it('counts the refused values in the action bar, as the sections do', async () => {
+    await refuse([cause('spec.image'), cause('spec.networking.hostname')])
+    await waitFor(() => { expect(document.querySelector('[data-form-attention]')?.textContent).toContain('The cluster refused 2 values') })
+    expect([...document.querySelectorAll('nav [data-section-error]')].map((badge) => badge.textContent)).toEqual(['1 error', '1 error'])
   })
 
   it('says "1 field needs attention" for one', async () => {
@@ -127,9 +143,10 @@ describe('frame 1: matched causes', () => {
     expect(within(alertEl() as HTMLElement).getByText('1 field needs attention')).toBeTruthy()
   })
 
-  it('puts a dot on the section nav entry of each section holding a bad field, and none elsewhere', async () => {
+  it('puts an error badge on the section nav entry of each section holding a bad field, and none elsewhere', async () => {
     await refuse([cause('spec.image'), cause('spec.networking.hostname')])
     await waitFor(() => { expect(dots()).toEqual(['Top-level values', 'Networking']) })
+    expect([...document.querySelectorAll('nav [data-section-error]')].map((badge) => badge.textContent)).toEqual(['1 error', '1 error'])
   })
 
   it('focuses the first bad field in section order, switching section first', async () => {
@@ -283,12 +300,12 @@ describe('frame 3: anything else is today\'s behaviour', () => {
 })
 
 describe('frame 4: phone width', () => {
-  it('the dot rides on the section chip, inside the nav button', async () => {
+  it('the badge rides on the section chip, inside the nav button', async () => {
     await refuse([cause('spec.networking.hostname')])
     await waitFor(() => { expect(dots()).toEqual(['Networking']) })
     const dot = document.querySelector('nav [data-section-error]') as HTMLElement
     expect(dot.closest('nav > button')).not.toBeNull()
-    expect(dot.getAttribute('aria-label')).toBeTruthy()
+    expect(dot.textContent).toBe('1 error')
   })
 })
 
