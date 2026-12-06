@@ -2,7 +2,7 @@ import type { JSONSchema4 } from 'json-schema'
 
 import { ROW } from './fieldDependencies'
 import { fieldInputOf, takesFieldInput } from './fieldInputs'
-import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LIST_ROWS_KEY, OPTIONS_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
+import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LAYOUT_KEY, LIST_ROWS_KEY, OPTIONS_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
 
 /**
  * The field configuration of a schema form, as `widgetData` carries it — the format of the
@@ -29,6 +29,9 @@ import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LIST_ROWS_
  *   - { name: username, path: /intake/checks, answers: [...], otherwise: {...} }
  * fieldInputs:             # a field's placeholder, input type and autocomplete token (fieldInputs.ts)
  *   - { name: email, type: email, autoComplete: email, placeholder: jane@example.com }
+ * fieldLayout:             # rows that override the automatic pairing of short fields (fieldLayout.ts)
+ *   - { fields: [cpu, memory] }      # these side by side
+ *   - { fields: [description] }      # this one alone, full width
  * textareas:               # a string drawn as a multi-line TextArea
  *   - { name: description, rows: 4 }
  * validationMessages:      # the message a required field shows when left empty
@@ -255,6 +258,16 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
     const input = node && takesFieldInput(node) ? fieldInputOf(entry) : undefined
     if (node && input) { node[INPUT_KEY] = input }
   }
+
+  // A forced row: each field it names remembers its row (fieldLayout.ts). A field already in an
+  // earlier row stays there; a name that is no field is skipped.
+  entries(config.fieldLayout).forEach((entry, row) => {
+    const names = Array.isArray(entry.fields) ? entry.fields : []
+    for (const name of names) {
+      const node = at(name)
+      if (node && node[LAYOUT_KEY] === undefined) { node[LAYOUT_KEY] = row }
+    }
+  })
 
   // The message a required field shows when it is left empty, in place of "<Label> is required".
   for (const entry of entries(config.validationMessages)) {

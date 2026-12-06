@@ -2,10 +2,11 @@ import type { Rule } from 'antd/es/form'
 import type { JSONSchema4 } from 'json-schema'
 
 import { REQUIRED_MESSAGE_KEY } from './fieldKeys'
+import { humanizeKey } from './humanize'
 
-/** The name a person reads for a property: its `title`, falling back to the schema key. */
+/** The name a person reads for a property: its `title`, falling back to the schema key said as words (humanize.ts). */
 export const fieldLabel = (key: string, node: JSONSchema4): string =>
-  (typeof node.title === 'string' && node.title.trim() ? node.title : key)
+  (typeof node.title === 'string' && node.title.trim() ? node.title : humanizeKey(key))
 
 /**
  * What a required field says when it is left empty: its `validationMessages` entry's

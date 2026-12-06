@@ -51,14 +51,15 @@ const rowsOf = (model: ReturnType<typeof buildReview>, id: string) => model.grou
 describe('grouping and order', () => {
   const model = buildReview({ schema: SCHEMA, values: VALUES })
 
-  it('keeps the form sections, in the form order: top-level values, then each object', () => {
-    expect(model.groups.map((group) => group.id)).toEqual(['__general__', 'storage'])
-    expect(model.groups.map((group) => group.title)).toEqual(['Top-level values', 'Storage and resources'])
+  it('keeps the form sections, in the form order: name and location, general, then each object', () => {
+    expect(model.groups.map((group) => group.id)).toEqual(['__location__', '__general__', 'storage'])
+    expect(model.groups.map((group) => group.title)).toEqual(['Name and location', 'General', 'Storage and resources'])
   })
 
   it('keeps the schema order of the rows inside a section, not the order the values arrived in', () => {
     const shuffled = buildReview({ schema: SCHEMA, values: { pdb: true, namespace: 'n', name: 'a', strategy: 'unsupervised' } })
-    expect(rowsOf(shuffled, '__general__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Name', 'Namespace', 'Primary update strategy', 'Enable PDB'])
+    expect(rowsOf(shuffled, '__location__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Name', 'Namespace'])
+    expect(rowsOf(shuffled, '__general__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Primary update strategy', 'Enable PDB'])
   })
 
   it('leaves a section out when nothing in it was entered and nothing in it could be', () => {
@@ -125,17 +126,32 @@ describe('defaults', () => {
   })
 })
 
+describe('Name and location', () => {
+  it('holds the name and namespace, a form with only those has no other group, and one without them has no such group', () => {
+    const only = buildReview({ schema: { properties: { name: { type: 'string' }, namespace: { type: 'string' } }, type: 'object' }, values: { name: 'a', namespace: 'b' } })
+    expect(only.groups.map((group) => [group.id, group.title])).toEqual([['__location__', 'Values']])
+    const without = buildReview({ schema: { properties: { a: { type: 'string' }, g: { properties: { x: { type: 'string' } }, type: 'object' } }, type: 'object' }, values: { a: '1', g: { x: '2' } } })
+    expect(without.groups.map((group) => group.id)).toEqual(['__general__', 'g'])
+  })
+
+  it('says a field without a title as words: the form\'s own label, while an unknown value keeps its key', () => {
+    const model = buildReview({ schema: { properties: { enablePDB: { type: 'boolean' } }, type: 'object' }, values: { enablePDB: true, stray_key: 1 } })
+    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Enable PDB', 'stray_key'])
+  })
+})
+
 describe('Not set', () => {
   it('collapses the optional fields nothing was entered in into one entry per group', () => {
     const model = buildReview({ schema: SCHEMA, values: VALUES })
-    expect(model.groups[0].unset).toEqual(['Image name', 'Description'])
-    expect(model.groups[1].unset).toEqual([])
+    expect(model.groups[0].unset).toEqual([])
+    expect(model.groups[1].unset).toEqual(['Image name', 'Description'])
+    expect(model.groups[2].unset).toEqual([])
   })
 
   it('names a nested field that was left empty, and never a hidden one', () => {
     const model = buildReview({ hide: ['description'], schema: SCHEMA, values: { ...VALUES, storage: { size: '1Gi' } } })
-    expect(model.groups[0].unset).toEqual(['Image name'])
-    expect(model.groups[1].unset).toEqual(['Resize in use volumes', 'CPU', 'Memory', 'CPU', 'Memory'])
+    expect(model.groups[1].unset).toEqual(['Image name'])
+    expect(model.groups[2].unset).toEqual(['Resize in use volumes', 'CPU', 'Memory', 'CPU', 'Memory'])
   })
 })
 
@@ -154,7 +170,7 @@ describe('secrets and option labels', () => {
   it('counts the top-level fields Agentiko drafted', () => {
     const model = buildReview({ agentKeys: ['name', 'ghost'], schema: SCHEMA, values: VALUES })
     expect(model.authored).toBe(1)
-    expect(rowsOf(model, '__general__')[0]).toMatchObject({ agent: true })
+    expect(rowsOf(model, '__location__')[0]).toMatchObject({ agent: true })
   })
 })
 
