@@ -526,7 +526,7 @@
   content: '' / '';
   display: inline-flex;
   flex: 0 0 16px;
-  font-size: 10px;
+  font-size: var(--krateo-text-caption);
   font-weight: 700;
   height: 16px;
   justify-content: center;
