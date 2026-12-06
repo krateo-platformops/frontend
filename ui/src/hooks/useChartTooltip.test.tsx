@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The watch that keeps a chart's tooltip inside the window lives only as long as the charts do.
  */
