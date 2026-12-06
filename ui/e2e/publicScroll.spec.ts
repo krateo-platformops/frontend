@@ -141,7 +141,9 @@ for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 
 }
 
 test('a refused submit leaves the page where it is when the first invalid field is already in view', async ({ page }) => {
-  await page.setViewportSize({ height: 857, width: 1512 })
+  // Short enough that the page scrolls: the form pairs short fields two to a row (#942), so at 857 high
+  // it no longer overflows and there would be no scroll position to hold.
+  await page.setViewportSize({ height: 600, width: 1512 })
   await open(page)
   const main = page.locator('main')
   // Scrolled a little, with the first field (First name) fully inside the screen and not covered:
