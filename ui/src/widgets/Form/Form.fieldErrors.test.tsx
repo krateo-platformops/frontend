@@ -113,16 +113,23 @@ describe('frame 1: matched causes', () => {
     expect(errorsOf(itemOf('Name'))).toEqual([])
   })
 
-  it('shows "N fields need attention" with a link per field, and its path as sent under Details', async () => {
+  it('shows "N fields need attention" with a link per field and its path as sent', async () => {
     await refuse([cause('spec.image'), cause('spec.replicas'), cause('spec.networking.hostname', 'Invalid value: "A_B": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters', 'FieldValueInvalid')])
     const alert = alertEl() as HTMLElement
     expect(within(alert).getByText('3 fields need attention')).toBeTruthy()
     expect(within(alert).getByRole('link', { name: 'Image' })).toBeTruthy()
-    // The apiserver's path is one click away (Details), not in the text.
-    expect(within(alert).queryByText('spec.image')).toBeNull()
+    // The apiserver's path is shown as sent, one click away under Details.
     fireEvent.click(within(alert).getByText('Details'))
     expect(within(alert).getByText('spec.image')).toBeTruthy()
     expect(within(alert).getByRole('link', { name: 'Hostname' })).toBeTruthy()
+  })
+
+  it('keeps the path as sent out of the alert text until Details is opened', async () => {
+    await refuse([cause('spec.image')])
+    const alert = alertEl() as HTMLElement
+    expect(within(alert).queryByText('spec.image')).toBeNull()
+    fireEvent.click(within(alert).getByText('Details'))
+    expect(within(alert).getByText('spec.image')).toBeTruthy()
   })
 
   it('says "1 field needs attention" for one', async () => {
@@ -133,6 +140,7 @@ describe('frame 1: matched causes', () => {
   it('puts an error badge on the section nav entry of each section holding a bad field, and none elsewhere', async () => {
     await refuse([cause('spec.image'), cause('spec.networking.hostname')])
     await waitFor(() => { expect(dots()).toEqual(['Top-level values', 'Networking']) })
+    expect([...document.querySelectorAll('nav [data-section-error]')].map((badge) => badge.textContent)).toEqual(['1 error', '1 error'])
   })
 
   it('focuses the first bad field in section order, switching section first', async () => {

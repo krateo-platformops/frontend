@@ -187,7 +187,7 @@ describe('a failed submit shows where it failed', () => {
     submit()
     await screen.findByText('name is required')
     await waitFor(() => { expect(sourceSection()?.style.display).not.toBe('none') })
-    expect(container.querySelector('nav button[class*="secActive"] [class*="secLabel"]')?.textContent).toBe('source')
+    expect(container.querySelector('nav button[class*="secActive"]')?.textContent).toBe('source')
   })
 
   it('opens Advanced when the error is inside it', async () => {

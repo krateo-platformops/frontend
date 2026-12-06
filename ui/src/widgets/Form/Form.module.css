@@ -484,8 +484,8 @@
   color: var(--gray-color);
   cursor: pointer;
   display: flex;
-  justify-content: space-between;
   font-size: var(--krateo-text-body-sm);
+  justify-content: space-between;
   overflow: hidden;
   padding: var(--spacing-sm) var(--spacing-smd);
   position: relative;
