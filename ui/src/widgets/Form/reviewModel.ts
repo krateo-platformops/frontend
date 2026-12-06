@@ -1,0 +1,284 @@
+import type { JSONSchema4 } from 'json-schema'
+import { isEqual } from 'lodash'
+
+import { t } from '../../i18n'
+import { maskSecretPaths, type SecretPath, secretFieldPaths } from '../../utils/secretFields'
+
+import { getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
+import { labelledOptionsOf, optionLabelFor } from './labelledOptions'
+import { formSections, GENERAL_SECTION, isGroup } from './sections'
+import { getDefaultsFromSchema } from './utils'
+import { hiddenPaths } from './visibleWhen'
+
+/**
+ * What the Review step shows, as data: the form's sections in the form's order, each a list of rows,
+ * a nested object a sub-heading with its values indented under it (never a YAML block), every value
+ * marked when it is the schema's default, and the optional fields nothing was entered in collapsed
+ * into one line. A pure function of the schema and the values, so what is reviewed is testable
+ * without rendering.
+ */
+export type ReviewRow =
+  | { kind: 'heading'; label: string }
+  | { agent: boolean; indent: boolean; isDefault: boolean; kind: 'row'; label: string; value: string }
+
+export interface ReviewGroup {
+  /** the section id the Edit link returns to (`__general__` for the top-level values) */
+  id: string
+  /** the group is a field Agentiko drafted */
+  agent: boolean
+  rows: ReviewRow[]
+  title: string
+  /** optional fields with no value and no default, by label */
+  unset: string[]
+}
+
+export interface ReviewModel {
+  /** values equal to the schema's default */
+  defaults: number
+  groups: ReviewGroup[]
+  /** values the person set: everything shown that is not a default */
+  set: number
+  /** the top-level fields with a value */
+  topLevel: number
+  /** how many of those Agentiko drafted */
+  authored: number
+}
+
+export interface ReviewInput {
+  agentKeys?: readonly string[]
+  hide?: readonly string[] | undefined
+  optionLabels?: OptionRegistry | undefined
+  schema?: JSONSchema4 | undefined
+  secretPaths?: readonly SecretPath[] | undefined
+  values: Record<string, unknown>
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * The value with nothing-entered removed at every depth: empty strings, lists and objects, and
+ * `undefined`. A section the person never opened arrives as an object whose keys are all
+ * `undefined` — it serialises to `{}` and is not "nothing" to a shallow check. `undefined` when
+ * the whole value is empty.
+ */
+export const pruneEmpty = (value: unknown): unknown => {
+  if (value === undefined || value === null || value === '') { return undefined }
+  if (Array.isArray(value)) {
+    const kept = value.map(pruneEmpty).filter((each) => each !== undefined)
+    return kept.length ? kept : undefined
+  }
+  if (typeof value === 'object') {
+    const kept = Object.entries(value as Record<string, unknown>)
+      .map(([key, each]) => [key, pruneEmpty(each)] as const)
+      .filter(([, each]) => each !== undefined)
+    return kept.length ? Object.fromEntries(kept) : undefined
+  }
+  return value
+}
+
+const titleOf = (node: JSONSchema4 | undefined, key: string): string =>
+  (typeof node?.title === 'string' && node.title.trim() ? node.title : key)
+
+const itemsNode = (node: JSONSchema4 | undefined): JSONSchema4 | undefined =>
+  (node?.items && !Array.isArray(node.items) ? node.items : undefined)
+
+/** A schema's default at a path of keys, or undefined when it has none there (rows of a list have none). */
+const defaultAt = (defaults: unknown, path: readonly string[]): unknown =>
+  path.reduce<unknown>((current, key) => (isRecord(current) ? current[key] : undefined), defaults)
+
+/**
+ * A value reviewed by the label its field showed — "United States (us)" — while the payload keeps the
+ * value: a `oneOf` field by its titles, an `autocomplete` / `dependencies` field by what it listed.
+ * A value with no recorded label, or a label that is the value itself, reads as it is.
+ */
+const labelled = (path: readonly string[], node: JSONSchema4 | undefined, registry: OptionRegistry | undefined, entry: unknown): unknown => {
+  const fromRegistry = registry && node && getFieldOptionsSpec(node) ? registry : undefined
+  if (!fromRegistry && !labelledOptionsOf(node ?? {})) { return entry }
+  const label = optionLabelFor(node, entry) ?? fromRegistry?.labelFor([...path], entry)
+  return label && label !== String(entry) ? t('app.widgets.form.label-value', { label, value: String(entry) }) : entry
+}
+
+const text = (value: unknown): string => {
+  if (typeof value === 'boolean') { return value ? t('app.widgets.form.review-on') : t('app.widgets.form.review-off') }
+  if (typeof value === 'string') { return value }
+  if (typeof value === 'number' || typeof value === 'bigint') { return String(value) }
+  return JSON.stringify(value) ?? ''
+}
+
+/** Sort key of a top-level field NOT in the schema: identity (name, namespace) first. */
+const identityFirst = (key: string): number => ['name', 'namespace'].indexOf(key) >= 0 ? ['name', 'namespace'].indexOf(key) : 2
+
+const orderedKeys = (node: JSONSchema4 | undefined, value: Record<string, unknown>): string[] => {
+  const declared = Object.keys(node?.properties ?? {}).filter((key) => key in value)
+  const rest = Object.keys(value).filter((key) => !declared.includes(key))
+  return [...declared, ...rest]
+}
+
+interface Context {
+  authored: ReadonlySet<string>
+  counts: { defaults: number; set: number }
+  defaults: unknown
+  registry: OptionRegistry | undefined
+}
+
+/**
+ * The rows of one object. A nested object is a sub-heading named by the titles down to it
+ * ("Resources · requests") with its values indented under it; a heading is written before the first
+ * value that stands under it, and again when values follow a nested object. `sectionTitle` heads the
+ * values of the section itself that follow a nested object.
+ */
+const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<string, unknown>, path: string[], trail: string[], sectionTitle: string, out: ReviewRow[]): void => {
+  // The section's own first values need no heading; every nested object's do.
+  let headed = trail.length === 0
+  let nested = trail.length > 0
+  const heading = () => {
+    if (!headed) {
+      out.push({ kind: 'heading', label: trail.length ? trail.join(' · ') : sectionTitle })
+      headed = true
+    }
+  }
+  const leaf = (label: string, at: string[], child: JSONSchema4 | undefined, shown: unknown, raw: unknown) => {
+    heading()
+    const isDefault = isEqual(raw, defaultAt(ctx.defaults, at))
+    ctx.counts[isDefault ? 'defaults' : 'set'] += 1
+    out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: nested, isDefault, kind: 'row', label, value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
+  }
+
+  for (const key of orderedKeys(node, value)) {
+    const child = node?.properties?.[key]
+    const entry = value[key]
+    const label = titleOf(child, key)
+    const at = [...path, key]
+    if (isRecord(entry)) {
+      walkObject(ctx, child, entry, at, [...trail, label], sectionTitle, out)
+      headed = false
+      nested = true
+    } else if (Array.isArray(entry) && entry.some(isRecord)) {
+      entry.forEach((item, index) => {
+        const itemLabel = `${label} · ${index + 1}`
+        if (isRecord(item)) {
+          walkObject(ctx, itemsNode(child), item, [...at, String(index)], [...trail, itemLabel], sectionTitle, out)
+          headed = false
+          nested = true
+        } else {
+          leaf(itemLabel, [...at, String(index)], itemsNode(child), item, item)
+        }
+      })
+    } else if (Array.isArray(entry)) {
+      leaf(label, at, child, entry.map((each) => labelled(at, child, ctx.registry, each)), entry)
+    } else {
+      leaf(label, at, child, entry, entry)
+    }
+  }
+}
+
+/** The labels of the fields under `node` that hold no value, and have none to fall back on. */
+const unsetLabels = (node: JSONSchema4 | undefined, value: unknown, path: string[], skip: (path: string[], key: string) => boolean, out: string[]): void => {
+  for (const [key, child] of Object.entries(node?.properties ?? {})) {
+    if (skip(path, key)) { continue }
+    const at = [...path, key]
+    const here = isRecord(value) ? value[key] : undefined
+    if (isGroup(child)) {
+      unsetLabels(child, here, at, skip, out)
+    } else if (here === undefined) {
+      out.push(titleOf(child, key))
+    }
+  }
+}
+
+export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths, values }: ReviewInput): ReviewModel => {
+  const authored = new Set(agentKeys ?? [])
+  const hidden = hide ?? []
+  // A secret field (`format: password` / `writeOnly`) is confirmed as present, never redisplayed.
+  const masked = maskSecretPaths(values, [...secretFieldPaths(schema), ...(secretPaths ?? [])])
+  // Nothing entered is nothing to review: an empty string, list or object (a section the person
+  // never opened) is left out, and so is an empty leaf inside one.
+  const shown: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(masked)) {
+    const kept = key === '__owner' ? undefined : pruneEmpty(value)
+    if (kept !== undefined) { shown[key] = kept }
+  }
+  const ctx: Context = { authored, counts: { defaults: 0, set: 0 }, defaults: schema ? getDefaultsFromSchema(schema) : {}, registry: optionLabels }
+  const properties = schema?.properties as Record<string, JSONSchema4> | undefined
+  // A field a `displayingDependencies` entry hides is not on the form, so it is not "not set" either.
+  const hiddenNow = new Set(hiddenPaths(schema, values).map((path) => path.join('.')))
+  const skip = (path: string[], key: string) => hidden.includes(key) || hiddenNow.has([...path, key].join('.'))
+  const hiddenGroups = [...hiddenNow].filter((path) => !path.includes('.'))
+  const groups: ReviewGroup[] = []
+
+  const loose = Object.keys(shown).filter((key) => !(properties?.[key] && isGroup(properties[key])))
+  loose.sort((left, right) => {
+    const declared = (key: string) => Object.keys(properties ?? {}).indexOf(key)
+    if (declared(left) >= 0 && declared(right) >= 0) { return declared(left) - declared(right) }
+    if (declared(left) >= 0 || declared(right) >= 0) { return declared(left) >= 0 ? -1 : 1 }
+    return identityFirst(left) - identityFirst(right)
+  })
+
+  const sections = properties
+    ? formSections(properties, hidden, hiddenGroups)
+    : [{ id: GENERAL_SECTION, label: t('app.widgets.form.review-values') }]
+  // A form with one section has no section to name: its group is the form's values.
+  const lone = sections.length < 2
+  const loneLabel = t('app.widgets.form.review-values')
+  const general = sections.find((section) => section.id === GENERAL_SECTION)
+  if (!general && loose.length) { sections.unshift({ id: GENERAL_SECTION, label: t('app.widgets.form.top-level') }) }
+
+  for (const section of sections) {
+    const rows: ReviewRow[] = []
+    const unset: string[] = []
+    const title = lone && section.id === GENERAL_SECTION ? loneLabel : section.label
+    if (section.id === GENERAL_SECTION) {
+      const own = Object.fromEntries(loose.map((key) => [key, shown[key]]))
+      walkObject(ctx, { properties: Object.fromEntries(loose.filter((key) => properties?.[key]).map((key) => [key, properties?.[key] as JSONSchema4])) }, own, [], [], title, rows)
+      const looseNode: JSONSchema4 = { properties: Object.fromEntries(Object.entries(properties ?? {}).filter(([key]) => !isGroup(properties?.[key] as JSONSchema4))) }
+      unsetLabels(looseNode, own, [], skip, unset)
+    } else {
+      const entry = shown[section.id]
+      if (isRecord(entry)) { walkObject(ctx, properties?.[section.id], entry, [section.id], [], title, rows) }
+      unsetLabels(properties?.[section.id], entry, [section.id], skip, unset)
+    }
+    if (rows.length || unset.length) {
+      groups.push({ agent: authored.has(section.id), id: section.id, rows, title, unset })
+    }
+  }
+
+  const topKeys = Object.keys(shown)
+  return {
+    authored: topKeys.filter((key) => authored.has(key)).length,
+    defaults: ctx.counts.defaults,
+    groups,
+    set: ctx.counts.set,
+    topLevel: topKeys.length,
+  }
+}
+
+/** The verb of the write the Review will send, as what the person is doing. */
+export type ReviewVerb = 'create' | 'update' | undefined
+
+export const reviewVerbOf = (httpVerb: string | undefined): ReviewVerb => {
+  if (httpVerb === 'POST') { return 'create' }
+  if (httpVerb === 'PUT' || httpVerb === 'PATCH') { return 'update' }
+  return undefined
+}
+
+const stringAt = (values: Record<string, unknown>, ...path: string[]): string | undefined => {
+  const found = path.reduce<unknown>((current, key) => (isRecord(current) ? current[key] : undefined), values)
+  return typeof found === 'string' && found.trim() ? found : undefined
+}
+
+/**
+ * What the Review says will happen to what: "Create orders-db in team-payments". Every piece comes
+ * from what the form has: the verb of the action it will run, and the name and namespace the person
+ * entered (a `name` / `namespace` field, or `metadata.name` / `metadata.namespace`). A piece the form
+ * does not have is left out, and the title that remains says only what is true: with no name, the
+ * verb alone; with no verb either, what the page is.
+ */
+export const reviewTitle = (verb: ReviewVerb, values: Record<string, unknown>): string => {
+  const name = stringAt(values, 'name') ?? stringAt(values, 'metadata', 'name')
+  const namespace = stringAt(values, 'namespace') ?? stringAt(values, 'metadata', 'namespace')
+  if (!verb) { return t('app.widgets.form.review-title') }
+  if (!name) { return t(verb === 'create' ? 'app.widgets.form.review-title-create' : 'app.widgets.form.review-title-update') }
+  if (!namespace) { return t(verb === 'create' ? 'app.widgets.form.review-title-create-name' : 'app.widgets.form.review-title-update-name', { name }) }
+  return t(verb === 'create' ? 'app.widgets.form.review-title-create-in' : 'app.widgets.form.review-title-update-in', { name, namespace })
+}

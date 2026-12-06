@@ -608,10 +608,160 @@
   width: 100%;
 }
 
-/* The review's label column keeps to its labels. A YAML block in the value column made antd's
-   auto table layout split the row in half, pushing every value to the middle of the page. */
-.reviewSummary :global(.ant-descriptions-item-label) {
-  width: 25%;
+/* The Review step (mockup screen 08): a header saying what will happen to what, then the form's
+   sections as bordered groups of label / value rows. Colours are the theme's own tokens. */
+.reviewStep {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.reviewHead {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  justify-content: space-between;
+}
+
+.reviewHeadText {
+  min-width: 0;
+}
+
+.reviewEyebrow {
+  font-size: var(--krateo-text-label-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reviewStep .reviewTitle {
+  margin: var(--spacing-xxs) 0;
+}
+
+.reviewStep .reviewTitle:focus {
+  outline: none;
+}
+
+.reviewStep .reviewTitle:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.reviewStep .reviewSubtitle {
+  margin: 0;
+}
+
+.reviewAside {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.reviewSteps {
+  min-width: 200px;
+}
+
+.reviewSummary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  max-width: 952px;
+}
+
+.reviewGroup {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.reviewGroupHead {
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.reviewGroup .reviewGroupTitle {
+  font-size: var(--krateo-text-body-sm);
+  margin: 0;
+}
+
+.reviewRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.reviewRows > div {
+  border-top: 1px solid var(--border-color);
+  display: grid;
+  gap: var(--spacing-md);
+  grid-template-columns: minmax(120px, 25%) minmax(0, 1fr);
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.reviewRows > div:first-child {
+  border-top: 0;
+}
+
+.reviewRows dt {
+  color: var(--gray-color);
+  overflow-wrap: anywhere;
+}
+
+.reviewRows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.reviewRows dd.reviewSubheading {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  grid-column: 1 / -1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.reviewIndented {
+  padding-inline-start: var(--spacing-md);
+}
+
+.reviewDefaultValue {
+  color: var(--gray-color);
+}
+
+.reviewDefaultTag {
+  font-size: var(--krateo-text-label-xs);
+  margin-inline-start: var(--spacing-xsm);
+}
+
+.reviewRows .reviewUnset,
+.reviewRows .reviewUnset dt,
+.reviewRows .reviewUnset dd {
+  color: var(--gray-color);
+}
+
+.reviewCounts {
+  font-size: var(--krateo-text-body-sm);
+}
+
+.reviewAgentNote {
+  font-size: var(--krateo-text-body-sm);
+}
+
+/* Phone: the label stacks over its value, and the steps take their own line. */
+@media (width <= 575px) {
+  .reviewAside {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .reviewRows > div {
+    gap: var(--spacing-xxs);
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* A `submitPost` / `fieldChecks` result: the antd Result that replaces the form (FormResult.tsx).

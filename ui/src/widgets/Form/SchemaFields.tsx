@@ -10,6 +10,7 @@ import { t, useTranslation } from '../../i18n'
 import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
+import { EditRequestContext, focusFirstField } from './editRequest'
 import { errorsBySection, FieldErrorsContext, useAdvancedPanels, useShowFailedSection } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
@@ -24,6 +25,7 @@ import { ObjectListRow } from './ObjectListRow'
 import { OptionsInput } from './OptionsInput'
 import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
+import { formSections, GENERAL_SECTION, isGroup } from './sections'
 import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
 import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
@@ -297,8 +299,6 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
   if (node.type === 'object' || node.type === 'array' || isUntypedObject(node)) { return <JsonValueInput /> }
   return textInputFor(node)
 }
-
-export const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node.properties
 
 /**
  * An array whose items are objects with DECLARED fields — a Table's `columns` ({title, valueKey,
@@ -603,8 +603,6 @@ export const SchemaFields = (props: SchemaFieldsProps): React.ReactNode => {
   return <SchemaFieldsBody {...props} />
 }
 
-interface Section { id: string; label: string }
-
 /**
  * Section-navigated schema form for COMPLEX blueprints (e.g. the installer's ~680 fields):
  * a left rail of sections — "Top-level values" (the root's ungrouped, non-object properties)
@@ -618,24 +616,40 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const properties = (schema.properties ?? {}) as Record<string, JSONSchema4>
   // A section whose group a `displayingDependencies` entry hides leaves the rail with its fields.
   const hiddenGroups = useHiddenKeys(properties, [])
-  const groupKeys = Object.keys(properties).filter((key) => !hide.includes(key) && !hiddenGroups.includes(key) && isGroup(properties[key]))
-  const hasLoose = Object.keys(properties).some((key) => !hide.includes(key) && !isGroup(properties[key]))
-
-  const sections: Section[] = []
-  if (hasLoose) { sections.push({ id: '__general__', label: t('app.widgets.form.top-level') }) }
-  groupKeys.forEach((key) => {
-    const groupTitle = properties[key].title
-    sections.push({ id: key, label: typeof groupTitle === 'string' && groupTitle.trim() ? groupTitle : key })
-  })
+  const sections = formSections(properties, hide, hiddenGroups)
+  const groupKeys = sections.filter(({ id }) => id !== GENERAL_SECTION).map(({ id }) => id)
 
   // Every failing field, whoever found it (the browser's rules or the cluster's refusal), counted per section.
   const failing = errorsBySection(useContext(FieldErrorsContext), groupKeys)
-  const [chosen, setActive] = useState<string>(sections[0]?.id ?? '__general__')
-  useShowFailedSection(groupKeys, setActive, '__general__')
+  const [chosen, setActive] = useState<string>(sections[0]?.id ?? GENERAL_SECTION)
+  useShowFailedSection(groupKeys, setActive, GENERAL_SECTION)
   // The section in view was hidden by a change elsewhere: show the first one instead.
-  const active = sections.some((section) => section.id === chosen) ? chosen : (sections[0]?.id ?? '__general__')
+  const active = sections.some((section) => section.id === chosen) ? chosen : (sections[0]?.id ?? GENERAL_SECTION)
   const root = useSchemaRoot(schema)
   const rootRequired: string[] = Array.isArray(schema.required) ? schema.required : []
+
+  // "Edit" in the Review step: show the section asked for, and once it is showing put focus on its
+  // first field. Two steps because a section that was hidden cannot take focus until it renders.
+  const { request, root: fieldsRoot } = useContext(EditRequestContext)
+  const [focusNonce, setFocusNonce] = useState<number | null>(null)
+  const requestedNonce = request?.nonce
+  useEffect(() => {
+    if (!request) { return }
+    if (sections.some((section) => section.id === request.section)) { setActive(request.section) }
+    setFocusNonce(request.nonce)
+    // only a NEW request acts; the sections list is rebuilt on every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedNonce])
+  useEffect(() => {
+    if (focusNonce === null || !request) { return }
+    const index = sections.findIndex((section) => section.id === request.section)
+    const container = sections.length > 1 && index >= 0
+      ? fieldsRoot.current?.querySelectorAll(`.${styles.secBody} > div`)[index]
+      : fieldsRoot.current
+    focusFirstField(container)
+    setFocusNonce(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusNonce])
 
   if (sections.length < 2) {
     return <SchemaFields hide={hide} schema={schema} />
@@ -651,7 +665,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
               className={[
                 styles.secItem,
                 active === section.id ? styles.secActive : '',
-                section.id === '__general__' ? styles.secSynthetic : '',
+                section.id === GENERAL_SECTION ? styles.secSynthetic : '',
               ].filter(Boolean).join(' ')}
               key={section.id}
               onClick={() => { setActive(section.id) }}
@@ -667,7 +681,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
         <div className={styles.secBody}>
           {sections.map((section) => (
             <div key={section.id} style={active === section.id ? undefined : { display: 'none' }}>
-              {section.id === '__general__'
+              {section.id === GENERAL_SECTION
                 ? <SchemaFields hide={[...hide, ...groupKeys]} schema={schema} />
                 : <SchemaFields group={rootRequired.includes(section.id) ? undefined : [section.id]} hide={hide} namePath={[section.id]} schema={properties[section.id]} />}
             </div>
