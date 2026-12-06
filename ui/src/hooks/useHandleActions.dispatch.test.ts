@@ -582,12 +582,33 @@ describe('dispatchAction — the action\'s confirmation reaches the one gate', (
     expect(words).toBeUndefined()
   })
 
+  // A `danger` control (a Reject row button, a danger Button) opens a dialog whose OK goes danger too;
+  // the dispatcher carries that from the runtime to the one gate, on a write and on a read-only opt-in.
+  it('a danger trigger reaches the gate on a write that is not a delete, and a plain one does not', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    const patchRef = { ...deleteRef, verb: 'PATCH' as const }
+    const danger = makeCtx()
+    await dispatchAction(restAction({ confirmation }), { resourcesRefs: refs([patchRef]), triggerDanger: true }, danger)
+    expect(confirmCalls(danger)[0][2]).toBe(true)
+
+    const plain = makeCtx()
+    await dispatchAction(restAction({ confirmation }), { resourcesRefs: refs([patchRef]) }, plain)
+    expect(confirmCalls(plain)[0][2]).toBeUndefined()
+  })
+
+  it('a danger trigger reaches the gate on a read-only opt-in too', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    const ctx = makeCtx()
+    await dispatchAction(restAction({ confirmation, requireConfirmation: true }), { resourcesRefs: refs([getRef]), triggerDanger: true }, ctx)
+    expect(confirmCalls(ctx)[0]).toEqual([undefined, confirmation, true])
+  })
+
   it('a read-only opt-in (requireConfirmation) carries the words with no radius', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
     const ctx = makeCtx()
     await dispatchAction(restAction({ confirmation, requireConfirmation: true }), { resourcesRefs: refs([getRef]) }, ctx)
     expect(ctx.confirm).toHaveBeenCalledTimes(1)
-    expect(confirmCalls(ctx)[0]).toEqual([undefined, confirmation])
+    expect(confirmCalls(ctx)[0]).toEqual([undefined, confirmation, undefined])
   })
 
   it('a fan-out set: its ONE aggregated confirm carries the words', async () => {

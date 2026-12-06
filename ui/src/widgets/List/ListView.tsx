@@ -490,7 +490,7 @@ export const ListView = ({
             <RowActionControls
               display={itemTemplate.rowActionsDisplay}
               key='row-actions'
-              onFire={(actionId) => { void fireRowAction(actionId, item) }}
+              onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }}
               rowActions={rowActions}
             />
           )

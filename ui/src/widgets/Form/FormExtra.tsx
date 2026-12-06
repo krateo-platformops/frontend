@@ -11,6 +11,8 @@ import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 
 interface FormExtraProps {
+  // The status shown left of the buttons: what still needs attention (AttentionStatus).
+  attention?: React.ReactNode
   buttonConfig?: WidgetType['spec']['widgetData']['buttonConfig']
   disabled?: boolean | undefined
   form?: string | undefined
@@ -39,7 +41,7 @@ interface FormExtraProps {
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ buttonConfig, disabled = false, form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, disabled = false, form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
@@ -86,16 +88,19 @@ export const FormExtra = ({ buttonConfig, disabled = false, form, loading, onDra
       size={primaryConfig?.size}
       type='primary'
     >
-      {submitLabel ?? (primaryConfig?.label || 'Submit')}
+      {submitLabel ?? (primaryConfig?.label || t('app.widgets.form.submit'))}
     </Button>
   )
 
   if (primaryConfig?.block) {
-    return <div className={styles.actionColumn}>{draft}{secondary}{primary}</div>
+    return <div className={styles.actionColumn}>{attention}{draft}{secondary}{primary}</div>
   }
   return (
     <div className={styles.actionRow}>
-      {draft ?? <span />}
+      <div className={styles.actionLeft}>
+        {draft}
+        {attention}
+      </div>
       <Space>
         {secondary}
         {primary}

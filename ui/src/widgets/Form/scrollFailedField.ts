@@ -49,3 +49,17 @@ export const scrollFailedField = (form: Pick<FormInstance, 'scrollToField'>, nam
   const seen = !!item && isSeenWhole(item)
   form.scrollToField([...name], { block: 'center', scrollMode: seen ? 'if-needed' : 'always' })
 }
+
+/**
+ * Puts keyboard focus on a field, without moving the page: the caller has just brought it into view
+ * (`scrollFailedField`), centred, and a bare `focus()` would scroll it to the nearest edge again.
+ */
+export const focusFailedField = (name: ReadonlyArray<string | number>): void => {
+  document.getElementById(name.join('_'))?.focus({ preventScroll: true })
+}
+
+/** Brings a failing field into view with its message, and gives it focus. */
+export const revealFailedField = (form: Pick<FormInstance, 'scrollToField'>, name: ReadonlyArray<string | number>): void => {
+  scrollFailedField(form, name)
+  focusFailedField(name)
+}

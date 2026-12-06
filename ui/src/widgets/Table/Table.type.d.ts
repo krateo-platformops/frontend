@@ -195,6 +195,10 @@ export interface Table {
        */
       resizableColumns?: boolean
       /**
+       * Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it.
+       */
+      exportable?: boolean
+      /**
        * antd Table size. Defaults to 'middle' when omitted (matching Button), so an unset value has a documented, Brand-consistent density rather than antd's raw default
        */
       size?: 'large' | 'middle' | 'small'
