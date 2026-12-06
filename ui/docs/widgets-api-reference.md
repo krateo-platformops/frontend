@@ -711,14 +711,19 @@ Descriptions displays multiple read-only label/value pairs in a definition list 
 | bordered | no | whether to render cell borders (antd Descriptions `bordered`) | boolean |
 | column | no | the number of label/value pairs per row (antd Descriptions `column`) | integer |
 | items | yes | the label/value pairs to display | array |
+| items[].foldAfter | no | with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold. | integer |
 | items[].format | no | when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came. | `age` \| `ago` \| `moment` \| `date` |
 | items[].href | no | makes the value a link: a page of this app (`/blueprints/ns/name`) opens through the router in the same tab; anything else opens in a new tab | string |
 | items[].label | yes | the label of the item | string |
 | items[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| items[].lines | no | the value as a list of lines, one list item each, in the order given. Replaces `value` when present. Each line is plain text: never HTML or markdown, and `{...}` is shown as written. | array |
+| items[].lines[].text | yes | the line | string |
+| items[].lines[].note | no | secondary text under this line | string |
+| items[].note | no | secondary (muted) text under the whole value of the item | string |
 | items[].section | no | (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section | string |
 | items[].sectionKey | no | the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it. | string |
 | items[].span | no | how many columns this item spans (antd Descriptions item `span`) | integer |
-| items[].value | yes | the value of the item (rendered as the antd Descriptions item children) | string |
+| items[].value | no | the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given. | string |
 | size | no | the size of the description list | `default` \| `middle` \| `small` |
 | title | no | the title displayed above the description list | string |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
