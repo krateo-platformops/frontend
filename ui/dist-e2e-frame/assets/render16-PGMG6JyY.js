@@ -1,0 +1,1 @@
+import{s as e,t}from"./react-dom-BI4iJB2z.js";var{render:n,unmountComponentAtNode:r}=e(t());function i(e,t){n(e,t)}function a(e){r(e)}export{i as render,a as unmount};

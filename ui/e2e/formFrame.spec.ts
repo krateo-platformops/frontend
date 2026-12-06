@@ -66,6 +66,8 @@ const fixtures: Record<string, unknown> = {
   'request-access-card': widget('Card', 'request-access-card', { allowedResources: ['forms'], items: [{ resourceRefId: 'request-access' }], variant: 'outlined' }, [ref('request-access', 'forms', 'request-access')]),
 }
 
+const card = (page: Page, title: string) => page.locator('[data-form-section]').filter({ has: page.getByRole('heading', { exact: true, level: 4, name: title }) })
+
 const open = async (page: Page) => {
   const snowplow = `http://localhost:${PORT}/sp`
   await page.route('**/config/config.json', (route) => route.fulfill({
@@ -80,7 +82,7 @@ const open = async (page: Page) => {
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/public/request-access')
-  await expect(page.getByRole('region', { name: 'Name and location' })).toBeVisible()
+  await expect(card(page, 'Name and location')).toBeVisible()
 }
 
 const shot = async (page: Page, name: string) => {
@@ -105,7 +107,7 @@ for (const scheme of ['light', 'dark'] as const) {
         // One scroll: every section is on the page, in the order the schema gives, and none is hidden.
         const titles = await page.locator('[data-form-section] h4').allTextContents()
         expect(titles).toEqual(['Name and location', 'General', 'Database', 'Storage', 'Resources', 'PostgreSQL'])
-        await expect(page.getByRole('region', { name: 'Resources' })).toBeAttached()
+        await expect(card(page, 'Resources')).toBeAttached()
 
         // The outline: state per section, and the progress under it.
         const outline = page.getByRole('navigation', { name: 'Sections' })
@@ -148,11 +150,11 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.waitForTimeout(900)
         await shot(page, `frame-resources-${scheme}-${width}`)
 
-        // Typing in a section updates its state.
+        // Typing in a section updates its state; a required field the person emptied is an error, not just left.
         await page.locator('#database_dbName').fill('orders')
         await expect(outline.getByRole('button', { name: /^Database/ })).toHaveAttribute('data-outline-state', 'done')
         await page.locator('#name').fill('')
-        await expect(outline.getByRole('button', { name: /^Name and location/ })).toContainText('1 left')
+        await expect(outline.getByRole('button', { name: /^Name and location/ })).toContainText('1 error')
       })
 
       test('a failed submit puts the error count on the section and scrolls to the first failing field', async ({ page }) => {

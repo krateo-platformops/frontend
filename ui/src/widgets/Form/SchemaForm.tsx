@@ -51,7 +51,13 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   // Every failing field, whoever found it (the browser's rules or the cluster's refusal), counted per section.
   const failing = errorsBySection(useContext(FieldErrorsContext), groupKeys, located)
   const [chosen, setChosen] = useState<string>(sections[0]?.id ?? GENERAL_SECTION)
-  useShowFailedSection(sectionOfPath, setChosen)
+  // A click on the outline scrolls the section to the top; until it gets there the scroll-spy would
+  // mark every section it passes, so it is held off for a moment. So is the jump to a failing field.
+  const heldUntil = useRef(0)
+  useShowFailedSection(sectionOfPath, (id) => {
+    heldUntil.current = Date.now() + 800
+    setChosen(id)
+  })
   // The section in view was hidden by a change elsewhere: mark the first one instead.
   const current = sections.some((section) => section.id === chosen) ? chosen : (sections[0]?.id ?? GENERAL_SECTION)
   const root = useSchemaRoot(schema)
@@ -62,9 +68,6 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const watched = AntdForm.useWatch([], { form, preserve: true }) as unknown
 
   const cards = useRef(new Map<string, HTMLElement>())
-  // A click on the outline scrolls the section to the top; until it gets there the scroll-spy would
-  // mark every section it passes, so it is held off for a moment.
-  const heldUntil = useRef(0)
   const sectionIds = sections.map((section) => section.id).join('\n')
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined' || sections.length < 2) { return undefined }
