@@ -1,0 +1,192 @@
+// @vitest-environment jsdom
+/**
+ * What the Review step shows, as data (mockup screen 08): the form's sections in the form's order, a
+ * nested object as a sub-heading with rows under it, defaults marked, unset optional fields on one
+ * line, the counts the action bar reads, and a title that says what happens to what.
+ */
+/* eslint-disable sort-keys/sort-keys-fix -- the values are written in the order of the form's fields */
+import type { JSONSchema4 } from 'json-schema'
+import { describe, expect, it } from 'vitest'
+
+import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
+
+const SCHEMA: JSONSchema4 = {
+  type: 'object',
+  properties: {
+    name: { type: 'string', title: 'Name' },
+    namespace: { type: 'string', title: 'Namespace' },
+    strategy: { type: 'string', title: 'Primary update strategy', default: 'unsupervised' },
+    pdb: { type: 'boolean', title: 'Enable PDB', default: true },
+    image: { type: 'string', title: 'Image name' },
+    description: { type: 'string', title: 'Description' },
+    storage: {
+      type: 'object',
+      title: 'Storage and resources',
+      properties: {
+        size: { type: 'string', title: 'Storage size' },
+        resize: { type: 'boolean', title: 'Resize in use volumes' },
+        resources: {
+          type: 'object',
+          title: 'Resources',
+          properties: {
+            requests: { type: 'object', title: 'requests', properties: { cpu: { type: 'string', title: 'CPU' }, memory: { type: 'string', title: 'Memory' } } },
+            limits: { type: 'object', title: 'limits', properties: { cpu: { type: 'string', title: 'CPU', default: '500m' }, memory: { type: 'string', title: 'Memory', default: '512Mi' } } },
+          },
+        },
+      },
+    },
+  },
+}
+
+const VALUES = {
+  name: 'orders-db',
+  namespace: 'team-payments',
+  strategy: 'unsupervised',
+  pdb: true,
+  storage: { size: '20Gi', resize: false, resources: { requests: { cpu: '500m', memory: '1Gi' }, limits: { cpu: '500m', memory: '512Mi' } } },
+}
+
+const rowsOf = (model: ReturnType<typeof buildReview>, id: string) => model.groups.find((group) => group.id === id)?.rows ?? []
+
+describe('grouping and order', () => {
+  const model = buildReview({ schema: SCHEMA, values: VALUES })
+
+  it('keeps the form sections, in the form order: top-level values, then each object', () => {
+    expect(model.groups.map((group) => group.id)).toEqual(['__general__', 'storage'])
+    expect(model.groups.map((group) => group.title)).toEqual(['Top-level values', 'Storage and resources'])
+  })
+
+  it('keeps the schema order of the rows inside a section, not the order the values arrived in', () => {
+    const shuffled = buildReview({ schema: SCHEMA, values: { pdb: true, namespace: 'n', name: 'a', strategy: 'unsupervised' } })
+    expect(rowsOf(shuffled, '__general__').map((row) => (row.kind === 'row' ? row.label : '#'))).toEqual(['Name', 'Namespace', 'Primary update strategy', 'Enable PDB'])
+  })
+
+  it('leaves a section out when nothing in it was entered and nothing in it could be', () => {
+    expect(buildReview({ schema: { properties: { a: { type: 'string' }, g: { properties: {}, type: 'object' } }, type: 'object' }, values: { a: 'x' } }).groups.map((group) => group.id)).toEqual(['__general__'])
+  })
+
+  it('a form without a schema is one group of its values, labelled by their keys', () => {
+    const plain = buildReview({ values: { b: 2, a: 'x' } })
+    expect(plain.groups).toHaveLength(1)
+    expect(rowsOf(plain, '__general__').map((row) => (row.kind === 'row' ? [row.label, row.value] : '#'))).toEqual([['b', '2'], ['a', 'x']])
+  })
+})
+
+describe('nested values', () => {
+  const rows = rowsOf(buildReview({ schema: SCHEMA, values: VALUES }), 'storage')
+
+  it('shows a nested object as a sub-heading named by the titles down to it, with indented rows under it', () => {
+    expect(rows.map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.indent ? '  ' : ''}${row.label}=${row.value}`))).toEqual([
+      'Storage size=20Gi',
+      'Resize in use volumes=Off',
+      '# Resources · requests',
+      '  CPU=500m',
+      '  Memory=1Gi',
+      '# Resources · limits',
+      '  CPU=500m',
+      '  Memory=512Mi',
+    ])
+  })
+
+  it('never produces a YAML block', () => {
+    expect(JSON.stringify(rows)).not.toMatch(/:\s*\n|- /)
+  })
+
+  it('shows a list of objects as one sub-heading per item, and a list of scalars on one row', () => {
+    const model = buildReview({ values: { hosts: [{ host: 'a.io', port: 80 }, { host: 'b.io' }], tags: ['x', 'y'] } })
+    expect(rowsOf(model, '__general__').map((row) => (row.kind === 'heading' ? `# ${row.label}` : `${row.label}=${row.value}`))).toEqual(['# hosts · 1', 'host=a.io', 'port=80', '# hosts · 2', 'host=b.io', '# Values', 'tags=x, y'])
+  })
+
+  it('leaves out an object nothing was entered in, at every depth', () => {
+    const model = buildReview({ values: { ingress: { hosts: [{ host: 'b.io', paths: [] }] }, name: 'demo', service: {}, serviceAccount: { create: undefined, name: '' }, tags: [] } })
+    const text = JSON.stringify(model.groups)
+    expect(text).toContain('b.io')
+    for (const absent of ['service', 'tags', 'serviceAccount', 'paths']) { expect(text).not.toContain(absent) }
+  })
+})
+
+describe('defaults', () => {
+  it('marks a value equal to the schema default, and only that', () => {
+    const marked = rowsOf(buildReview({ schema: SCHEMA, values: VALUES }), 'storage').flatMap((row) => (row.kind === 'row' && row.isDefault ? [`${row.label}=${row.value}`] : []))
+    expect(marked).toEqual(['CPU=500m', 'Memory=512Mi'])
+    const general = rowsOf(buildReview({ schema: SCHEMA, values: VALUES }), '__general__').flatMap((row) => (row.kind === 'row' && row.isDefault ? [row.label] : []))
+    expect(general).toEqual(['Primary update strategy', 'Enable PDB'])
+  })
+
+  it('does not mark a value that differs from the default', () => {
+    const changed = rowsOf(buildReview({ schema: SCHEMA, values: { ...VALUES, strategy: 'supervised' } }), '__general__')
+    expect(changed.find((row) => row.kind === 'row' && row.label === 'Primary update strategy')).toMatchObject({ isDefault: false })
+  })
+
+  it('counts the values you set and the defaults, as the action bar reads them', () => {
+    const model = buildReview({ schema: SCHEMA, values: VALUES })
+    expect(model.defaults).toBe(4)
+    expect(model.set).toBe(6)
+  })
+})
+
+describe('Not set', () => {
+  it('collapses the optional fields nothing was entered in into one entry per group', () => {
+    const model = buildReview({ schema: SCHEMA, values: VALUES })
+    expect(model.groups[0].unset).toEqual(['Image name', 'Description'])
+    expect(model.groups[1].unset).toEqual([])
+  })
+
+  it('names a nested field that was left empty, and never a hidden one', () => {
+    const model = buildReview({ hide: ['description'], schema: SCHEMA, values: { ...VALUES, storage: { size: '1Gi' } } })
+    expect(model.groups[0].unset).toEqual(['Image name'])
+    expect(model.groups[1].unset).toEqual(['Resize in use volumes', 'CPU', 'Memory', 'CPU', 'Memory'])
+  })
+})
+
+describe('secrets and option labels', () => {
+  it('shows a secret as the mask, never its value', () => {
+    const model = buildReview({ schema: { properties: { password: { format: 'password', title: 'Password', type: 'string' } }, type: 'object' }, values: { password: 'hunter2' } })
+    expect(JSON.stringify(model)).not.toContain('hunter2')
+    expect(JSON.stringify(model)).toContain('••••••')
+  })
+
+  it('shows a labelled option by its title and its value', () => {
+    const schema: JSONSchema4 = { properties: { country: { oneOf: [{ const: 'IT', title: 'Italy' }], title: 'Country', type: 'string' } }, type: 'object' }
+    expect(rowsOf(buildReview({ schema, values: { country: 'IT' } }), '__general__')[0]).toMatchObject({ value: 'Italy (IT)' })
+  })
+
+  it('counts the top-level fields Agentiko drafted', () => {
+    const model = buildReview({ agentKeys: ['name', 'ghost'], schema: SCHEMA, values: VALUES })
+    expect(model.authored).toBe(1)
+    expect(rowsOf(model, '__general__')[0]).toMatchObject({ agent: true })
+  })
+})
+
+describe('the title says what will happen to what', () => {
+  it('names the verb of the write', () => {
+    expect(reviewVerbOf('POST')).toBe('create')
+    expect(reviewVerbOf('PUT')).toBe('update')
+    expect(reviewVerbOf('PATCH')).toBe('update')
+    expect(reviewVerbOf('DELETE')).toBeUndefined()
+    expect(reviewVerbOf(undefined)).toBeUndefined()
+  })
+
+  it('creating: "Create <name> in <namespace>"', () => {
+    expect(reviewTitle('create', { name: 'orders-db', namespace: 'team-payments' })).toBe('Create orders-db in team-payments')
+  })
+
+  it('updating: "Update <name> in <namespace>"', () => {
+    expect(reviewTitle('update', { name: 'orders-db', namespace: 'team-payments' })).toBe('Update orders-db in team-payments')
+  })
+
+  it('reads the name and namespace of metadata, when that is where the form has them', () => {
+    expect(reviewTitle('create', { metadata: { name: 'a', namespace: 'b' } })).toBe('Create a in b')
+  })
+
+  it('falls back to what is true: no namespace, then no name, then no verb', () => {
+    expect(reviewTitle('create', { name: 'orders-db' })).toBe('Create orders-db')
+    expect(reviewTitle('update', {})).toBe('Review before saving')
+    expect(reviewTitle('create', { namespace: 'only-ns' })).toBe('Review before creating')
+    expect(reviewTitle(undefined, { name: 'orders-db', namespace: 'x' })).toBe('Review what will be sent')
+  })
+
+  it('takes the name as text: markup in it is not interpreted', () => {
+    expect(reviewTitle('create', { name: '<b>x</b>', namespace: 'n' })).toBe('Create <b>x</b> in n')
+  })
+})

@@ -4,8 +4,9 @@ import type { RefusalCause } from '../../hooks/refusalCauses'
 import { t } from '../../i18n'
 
 import type { FieldPath } from './fieldDependencies'
-import { isGroup, isObjectList } from './SchemaFields'
+import { isObjectList } from './SchemaFields'
 import { fieldLabel } from './schemaRules'
+import { isGroup } from './sections'
 import { hiddenPaths } from './visibleWhen'
 
 /** One field of the form a refused save pointed at. */

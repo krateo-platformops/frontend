@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Button, Collapse, Descriptions, Form as AntdForm, Result, Space, Spin, Tag, Typography } from 'antd'
+import { Alert, Button, Collapse, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import dayjs from 'dayjs'
 import type { JSONSchema4 } from 'json-schema'
@@ -9,31 +9,34 @@ import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
-import YamlBlock from '../../components/YamlBlock'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { t, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
-import { maskSecretPaths, omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
+import { omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
 import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
 import { AttentionStatus } from './AttentionStatus'
 import { withResolvedChanges } from './confirmationChanges'
+import { EditRequestContext, type EditRequest } from './editRequest'
 import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
 import { applyFieldConfig } from './fieldConfig'
 import { collectDependencies, dependentsToClear, type FieldPath } from './fieldDependencies'
 import { anyInputType } from './fieldInputs'
-import { createOptionRegistry, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
+import { createOptionRegistry } from './fieldOptions'
 import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } from './fieldPresentation'
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 import { FormExtra } from './FormExtra'
 import { FormHeading } from './FormHeading'
 import { FormResult } from './FormResult'
-import { labelledOptionsOf, labelledOptionsProblem, optionLabelFor } from './labelledOptions'
+import { labelledOptionsProblem } from './labelledOptions'
 import { RefusalAlert } from './RefusalAlert'
+import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { setFormReviewing } from './reviewPhase'
+import { ReviewStep } from './ReviewStep'
+import { ReviewSummary } from './ReviewSummary'
 import { SchemaForm } from './SchemaFields'
 import { revealFailedField } from './scrollFailedField'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
@@ -69,67 +72,6 @@ export const convertDayjsToISOString = (values: Record<string, unknown>) => {
 const DRAFT_STORAGE_PREFIX = 'K_draft__'
 
 /**
- * Read-only summary shown in the in-place Review step (`reviewBeforeSubmit`). Renders the
- * validated values that WILL create the resource as an antd `Descriptions`, labelled from
- * the schema (`title` → key), name+namespace first, with the per-user draft key and empty
- * values omitted. Object/array values are shown as YAML.
- */
-/**
- * Display a reviewed value: objects/arrays as YAML, booleans as Yes/No, else as text.
- *
- * Objects were `JSON.stringify` on one line, so an ingress with two hosts, their paths and a tls
- * block read as one wrapped run of braces — while the confirm dialog one click later showed the
- * same object as YAML. It is the same YamlBlock now (C24).
- */
-const formatReviewValue = (value: unknown): React.ReactNode => {
-  if (typeof value === 'object') { return <YamlBlock value={value} /> }
-  if (typeof value === 'boolean') { return value ? 'Yes' : 'No' }
-  if (typeof value === 'number') { return String(value) }
-  if (typeof value === 'string') { return value }
-  return ''
-}
-
-/**
- * The value with nothing-entered removed at every depth: empty strings, lists and objects, and
- * `undefined`. A section the person never opened arrives as an object whose keys are all
- * `undefined` — it serialises to `{}` and is not "nothing" to a shallow check. `undefined` when
- * the whole value is empty.
- */
-const pruneEmpty = (value: unknown): unknown => {
-  if (value === undefined || value === null || value === '') { return undefined }
-  if (Array.isArray(value)) {
-    const kept = value.map(pruneEmpty).filter((each) => each !== undefined)
-    return kept.length ? kept : undefined
-  }
-  if (typeof value === 'object') {
-    const kept = Object.entries(value as Record<string, unknown>)
-      .map(([key, each]) => [key, pruneEmpty(each)] as const)
-      .filter(([, each]) => each !== undefined)
-    return kept.length ? Object.fromEntries(kept) : undefined
-  }
-  return value
-}
-
-/** Sort key: identity (name, namespace) first, everything else after. */
-const reviewFieldOrder = (key: string): number => {
-  if (key === 'name') { return 0 }
-  if (key === 'namespace') { return 1 }
-  return 2
-}
-
-/**
- * The review step, with the fields Agentiko authored marked as such.
- *
- * WHY THE MARK MATTERS. "The agent fills, the human submits" is only a safeguard if the human
- * can tell WHICH values came from the agent. Without it the review reads as the user's own
- * form, and an agent-authored value is approved on the strength of a glance — the reviewer has
- * no way to know which lines deserve a second look. The tag is the difference between review
- * and rubber-stamp.
- *
- * `agentKeys` carries only the keys, never the values: what the agent proposed is already the
- * value on screen, and the mark is about PROVENANCE, not content.
- */
-/**
  * Which fields in the review still hold the value Agentiko wrote?
  *
  * Not simply "which keys did the agent touch". A field the human CORRECTED after the agent filled
@@ -152,67 +94,7 @@ export const agentAuthoredKeys = (
   }
 })
 
-/**
- * A top-level option field (`autocomplete` / `dependencies`) reviewed by the labels it showed — "United
- * States (us)" — while the payload keeps the value. A value with no recorded label, or a label
- * that is the value itself, reads as before.
- */
-const withOptionLabels = (key: string, value: unknown, node: JSONSchema4 | undefined, registry: OptionRegistry | undefined): unknown => {
-  // …and a labelled `oneOf` field by its titles (labelledOptions.ts).
-  const fromRegistry = registry && node && getFieldOptionsSpec(node) ? registry : undefined
-  if (!fromRegistry && !labelledOptionsOf(node ?? {})) { return value }
-  const labelled = (entry: unknown) => {
-    const label = optionLabelFor(node, entry) ?? fromRegistry?.labelFor([key], entry)
-    return label && label !== String(entry) ? t('app.widgets.form.label-value', { label, value: String(entry) }) : entry
-  }
-  return Array.isArray(value) ? value.map(labelled) : labelled(value)
-}
-
-export const ReviewSummary = ({ agentKeys, optionLabels, schema, secretPaths, values }: {
-  agentKeys?: readonly string[]
-  /** the labels option fields showed, keyed by field (see OptionRegistry) */
-  optionLabels?: OptionRegistry
-  schema?: JSONSchema4
-  /** secret fields beyond the schema's own (a composable Form's password Inputs) */
-  secretPaths?: readonly SecretPath[]
-  values: Record<string, unknown>
-}): React.ReactNode => {
-  useTranslation()
-  const authored = new Set(agentKeys ?? [])
-  // A secret field (`format: password` / `writeOnly`) is confirmed as present, never redisplayed.
-  const shown = maskSecretPaths(values, [...secretFieldPaths(schema), ...(secretPaths ?? [])])
-  const items = Object.entries(shown)
-    .filter(([key]) => key !== '__owner')
-    // Nothing entered is nothing to review: an empty string, list or object (a section the person
-    // never opened) is left out, as the empty list always was, and so is an empty leaf inside one.
-    .map(([key, value]) => [key, pruneEmpty(value)] as const)
-    .filter(([, value]) => value !== undefined)
-    .sort(([keyA], [keyB]) => reviewFieldOrder(keyA) - reviewFieldOrder(keyB))
-    .map(([key, value]) => {
-      const node = schema?.properties?.[key]
-      const base = (typeof node?.title === 'string' && node.title) || key
-      const label = authored.has(key)
-        // eslint-disable-next-line no-restricted-syntax -- the product name, which is never translated
-        ? <span>{base} <Tag className={styles.agentTag}>Agentiko</Tag></span>
-        : base
-
-      return { children: formatReviewValue(withOptionLabels(key, value, node, optionLabels)), key, label }
-    })
-  const authoredCount = items.filter((item) => authored.has(item.key)).length
-
-  return (
-    <Descriptions
-      bordered
-      className={styles.reviewSummary}
-      column={1}
-      items={items}
-      size='small'
-      title={authoredCount
-        ? t('app.widgets.form.review-agentiko', { authored: authoredCount, total: items.length })
-        : t('app.widgets.form.review')}
-    />
-  )
-}
+export { ReviewSummary }
 
 /**
  * Composable Form: provides the antd Form context + submit, and renders its
@@ -271,6 +153,10 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // In-place Review state: the validated values captured on "Review →" (null = editing).
   const [reviewValues, setReviewValues] = useState<Record<string, unknown> | null>(null)
   const reviewing = !insideDrawer && !!reviewBeforeSubmit && reviewValues !== null
+  // "Edit" on a review group: the section to show on the form, and focus on its first field (editRequest.ts).
+  const [editRequest, setEditRequest] = useState<EditRequest | null>(null)
+  const fieldsRoot = useRef<HTMLDivElement>(null)
+  const editRequestValue = useMemo(() => ({ request: editRequest, root: fieldsRoot }), [editRequest])
   const [failedFields, setFailedFields] = useState<FieldPath[] | null>(null)
   // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
   // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
@@ -578,6 +464,30 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     void onSubmit(formValues)
   }
 
+  // What the write the Review will send is, from the action it will run (or the allow-listed post).
+  const reviewAction = reviewValues ? resolveSubmitAction(reviewValues) : undefined
+  const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)?.verb)
+  const review = useMemo(
+    () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
+    [reviewValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
+  )
+  // A save the cluster refused with field causes while the Review was showing: the errors are on the
+  // form's fields (and its outline and action bar), so the person is taken back to them.
+  const refusedWhileReviewing = reviewing && !!refused.refusal
+  useEffect(() => {
+    if (refusedWhileReviewing) { setReviewValues(null) }
+  }, [refusedWhileReviewing])
+
+  // "Review · <blueprint or kind>": the schema's own title (a blueprint's), else the kind the action writes.
+  const reviewRef = resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)
+  const payloadKind = (reviewRef?.payload as { kind?: unknown } | undefined)?.kind
+  let reviewSubject: string | undefined
+  if (typeof jsonSchema?.title === 'string' && jsonSchema.title.trim()) {
+    reviewSubject = jsonSchema.title
+  } else if (typeof payloadKind === 'string' && payloadKind.trim()) {
+    reviewSubject = payloadKind
+  }
+
   if (!jsonSchema?.properties && !items?.length) {
     // A schema with no fields that SAYS why is content, not a broken widget (fieldlessSchemaMessage).
     const message = fieldlessSchemaMessage(jsonSchema)
@@ -621,7 +531,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     )
   }
 
-  if (isActionLoading) {
+  // The Review stays on screen while it is sent: only its primary button goes busy.
+  if (isActionLoading && !reviewing) {
     return (
       <div className={styles.loading}>
         <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} spinning />
@@ -632,20 +543,31 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // If the form is inside a Drawer, buttons are already rendered in the Drawer
   const shouldRenderButtonsInsideForm = !insideDrawer
 
+  const busy = isActionLoading || posting
+  let primaryLabel = buttonConfig?.primary?.label || t(reviewVerb === 'update' ? 'app.widgets.form.save' : 'app.widgets.form.create')
+  if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
+
   const reviewButtons = (
-    <Space>
-      <Button disabled={isActionLoading} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
-        {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
-      </Button>
-      <Button
-        htmlType='button'
-        loading={isActionLoading || posting}
-        onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
-        type='primary'
-      >
-        {buttonConfig?.primary?.label || t('app.widgets.form.create')}
-      </Button>
-    </Space>
+    <div className={styles.actionRow}>
+      <div className={styles.actionLeft}>
+        {review
+          ? <Typography.Text className={styles.reviewCounts} data-form-review-counts type='secondary'>{t('app.widgets.form.review-counts', { defaults: review.defaults, set: review.set })}</Typography.Text>
+          : null}
+      </div>
+      <Space>
+        <Button disabled={busy} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
+          {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
+        </Button>
+        <Button
+          htmlType='button'
+          loading={busy}
+          onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
+          type='primary'
+        >
+          {primaryLabel}
+        </Button>
+      </Space>
+    </div>
   )
 
   const editButtons = (
@@ -702,13 +624,13 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // antd fields, no connector rail, the action bar in the flow.
     <div className={inBrandFrame ? `${styles.form} ${styles.signInForm}` : styles.form} data-inside-drawer={insideDrawer}>
       {/* The form's own heading: it goes with the form when a Result replaces it. */}
-      {typeof title === 'string' && title.trim() ? <FormHeading brand={inBrandFrame} title={title} /> : null}
+      {typeof title === 'string' && title.trim() && !reviewing ? <FormHeading brand={inBrandFrame} title={title} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
       {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0)
         ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
         : null}
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
-      <div style={reviewing ? { display: 'none' } : undefined}>
+      <div ref={fieldsRoot} style={reviewing ? { display: 'none' } : undefined}>
         <AntdForm
           // While a `submitPost` is in flight the fields keep their values and cannot change.
           disabled={posting || disabled}
@@ -739,15 +661,17 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
                     fallback, which loses the authoring order of the fields. */}
                 {noticeNode}
                 {noticesNode}
-                <FailedFieldsContext.Provider value={failedFields}>
-                  <FieldErrorsContext.Provider value={attention.paths}>
-                    <FieldPresentationContext.Provider value={presentation}>
-                      <FieldCheckContext.Provider value={checkEnv}>
-                        <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
-                      </FieldCheckContext.Provider>
-                    </FieldPresentationContext.Provider>
-                  </FieldErrorsContext.Provider>
-                </FailedFieldsContext.Provider>
+                <EditRequestContext.Provider value={editRequestValue}>
+                  <FailedFieldsContext.Provider value={failedFields}>
+                    <FieldErrorsContext.Provider value={attention.paths}>
+                      <FieldPresentationContext.Provider value={presentation}>
+                        <FieldCheckContext.Provider value={checkEnv}>
+                          <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                        </FieldCheckContext.Provider>
+                      </FieldPresentationContext.Provider>
+                    </FieldErrorsContext.Provider>
+                  </FailedFieldsContext.Provider>
+                </EditRequestContext.Provider>
               </FormRefsContext.Provider>
             )
             : (
@@ -761,7 +685,20 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         </AntdForm>
       </div>
 
-      {reviewing && reviewValues ? <ReviewSummary agentKeys={agentAuthoredKeys(agentAuthoredRef.current, reviewValues)} optionLabels={optionRegistry} schema={jsonSchema} secretPaths={widgetSecretPaths} values={reviewValues} /> : null}
+      {reviewing && reviewValues && review
+        ? (
+          <ReviewStep
+            busy={busy}
+            eyebrow={reviewSubject}
+            hide={propertiesToHide}
+            model={review}
+            onEdit={(section) => { setReviewValues(null); setEditRequest({ nonce: (editRequest?.nonce ?? 0) + 1, section }) }}
+            schema={jsonSchema}
+            title={reviewTitle(reviewVerb, reviewValues)}
+            values={reviewValues}
+          />
+        )
+        : null}
 
       {/* What a `submitPost` response said, inline above the buttons — never a toast. */}
       {submitAlert
