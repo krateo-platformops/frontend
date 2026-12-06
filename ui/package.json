@@ -64,7 +64,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "ajv-cli": "^5.0.0",
     "ajv-formats": "^3.0.1",
-    "axe-core": "^4.13.0",
+    "axe-core": "^4.14.1",
     "chalk": "^6.0.1",
     "chokidar-cli": "^3.0.0",
     "confusing-browser-globals": "^1.0.11",

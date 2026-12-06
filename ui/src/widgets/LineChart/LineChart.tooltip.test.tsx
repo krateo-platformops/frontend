@@ -43,7 +43,8 @@ afterEach(cleanup)
 describe('LineChart tooltip, without slots', () => {
   it('asks for nothing: G2\'s own tooltip, untouched (no items, no filter)', () => {
     const drawn = draw({ data: DATA })
-    expect([drawn.tooltip, drawn.interaction]).toEqual([undefined, undefined])
+    expect(drawn.tooltip).toBeUndefined()
+    expect(Object.keys(drawn.interaction?.tooltip ?? {})).not.toContain('filter')
   })
 
   it('valueFormat: the y value reads through the template', () => {

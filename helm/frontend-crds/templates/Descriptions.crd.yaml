@@ -147,7 +147,16 @@ spec:
                     items:
                       description: the label/value pairs to display
                       items:
+                        anyOf:
+                          - required:
+                              - value
+                          - required:
+                              - lines
                         properties:
+                          foldAfter:
+                            description: 'with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold.'
+                            minimum: 1
+                            type: integer
                           format:
                             description: 'when `value` is an ISO (RFC3339) time, how it is written, in the viewer''s time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came.'
                             enum:
@@ -165,6 +174,24 @@ spec:
                           labelKey:
                             description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                             type: string
+                          lines:
+                            description: 'the value as a list of lines, one list item each, in the order given. Replaces `value` when present. Each line is plain text: never HTML or markdown, and `{...}` is shown as written.'
+                            items:
+                              properties:
+                                note:
+                                  description: secondary text under this line
+                                  type: string
+                                text:
+                                  description: the line
+                                  type: string
+                              required:
+                                - text
+                              type: object
+                            minItems: 1
+                            type: array
+                          note:
+                            description: secondary (muted) text under the whole value of the item
+                            type: string
                           section:
                             description: (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section
                             type: string
@@ -175,11 +202,10 @@ spec:
                             description: how many columns this item spans (antd Descriptions item `span`)
                             type: integer
                           value:
-                            description: the value of the item (rendered as the antd Descriptions item children)
+                            description: the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given.
                             type: string
                         required:
                           - label
-                          - value
                         type: object
                       type: array
                     size:

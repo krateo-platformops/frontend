@@ -1666,6 +1666,8 @@
   "app.widgets.card.show-all": "Mostra tutto",
   "app.widgets.card.show-less": "Mostra meno",
   "app.widgets.chart.none": "Nessun dato da mostrare nel grafico",
+  "app.widgets.descriptions.fewer": "Mostra meno",
+  "app.widgets.descriptions.more": "e altri {count}",
   "app.widgets.filters.apply": "Applica",
   "app.widgets.filters.reset": "Reimposta",
   "app.widgets.flow.namespace": "NS: {namespace}",
