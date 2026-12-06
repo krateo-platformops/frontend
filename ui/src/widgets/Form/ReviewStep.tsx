@@ -21,15 +21,16 @@ export const ReviewStep = ({ eyebrow, title, ...summary }: Omit<ReviewSummaryPro
   const [showDefaults, setShowDefaults] = useState(true)
   const titleId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
+  const section = useRef<HTMLElement>(null)
 
   // Entering the review: the form that was in view is gone, so focus moves to what replaced it.
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
-    heading.current?.scrollIntoView?.({ block: 'start' })
+    section.current?.scrollIntoView?.({ block: 'start' })
   }, [])
 
   return (
-    <section aria-labelledby={titleId} className={styles.reviewStep} data-form-review>
+    <section aria-labelledby={titleId} className={styles.reviewStep} data-form-review ref={section}>
       <div className={styles.reviewHead}>
         <div className={styles.reviewHeadText}>
           <Typography.Text className={styles.reviewEyebrow} type='secondary'>
@@ -43,6 +44,7 @@ export const ReviewStep = ({ eyebrow, title, ...summary }: Omit<ReviewSummaryPro
             className={styles.reviewSteps}
             current={1}
             items={[{ title: t('app.widgets.form.review-step-configure') }, { title: t('app.widgets.form.review-step') }]}
+            responsive={false}
             size='small'
           />
           <Checkbox checked={showDefaults} onChange={(event) => { setShowDefaults(event.target.checked) }}>{t('app.widgets.form.review-show-defaults')}</Checkbox>

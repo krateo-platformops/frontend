@@ -733,6 +733,7 @@
 }
 
 .reviewDefaultTag {
+  font-family: inherit;
   font-size: var(--krateo-text-label-xs);
   margin-inline-start: var(--spacing-xsm);
 }

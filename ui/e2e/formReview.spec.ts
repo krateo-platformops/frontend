@@ -65,7 +65,7 @@ const fixtures: Record<string, unknown> = {
   'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }], vertical: true }, [ref('request-access-card', 'cards', 'request-access-card')]),
   'request-access': widget('Form', 'request-access', {
     buttonConfig: { primary: { label: 'Create' }, secondary: { hidden: true } },
-    initialValues: { instances: 3, name: 'orders-db', namespace: 'team-payments', storage: { resources: { requests: { cpu: '500m', memory: '1Gi' } }, size: '20Gi' } },
+    initialValues: { instances: 3, name: 'orders-db', namespace: 'team-payments', storage: { resources: { limits: { cpu: '500m', memory: '512Mi' }, requests: { cpu: '500m', memory: '1Gi' } }, size: '20Gi' } },
     layout: 'vertical',
     reviewBeforeSubmit: true,
     stringSchema,
@@ -100,7 +100,7 @@ const open = async (page: Page) => {
     await route.fulfill({ body: '{}', contentType: 'application/json', status: 202 })
   })
   await page.goto('/public/request-access')
-  await expect(page.getByLabel('Name', { exact: true })).toBeVisible()
+  await expect(page.getByLabel(/^Name \*/)).toBeVisible()
   return release
 }
 
@@ -139,10 +139,10 @@ for (const scheme of ['light', 'dark'] as const) {
 
         // Edit: back at that section, focus on its first field; change a value and review again.
         await page.getByRole('button', { name: 'Edit Storage and resources' }).click()
-        await expect(page.getByLabel('Storage size')).toBeFocused()
-        await expect(page.getByLabel('Storage size')).toBeVisible()
+        await expect(page.getByLabel(/^Storage size/)).toBeFocused()
+        await expect(page.getByLabel(/^Storage size/)).toBeVisible()
         await shot(page, `edit-${scheme}-${width}`)
-        await page.getByLabel('Storage size').fill('50Gi')
+        await page.getByLabel(/^Storage size/).fill('50Gi')
         await page.getByRole('button', { name: 'Review →' }).click()
         await expect(page.getByRole('region', { name: 'Storage and resources' }).getByText('50Gi')).toBeVisible()
 

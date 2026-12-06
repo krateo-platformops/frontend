@@ -57,7 +57,8 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
 
   return (
     <section aria-labelledby={headingId} className={styles.reviewGroup} data-review-group={group.id}>
-      <header className={styles.reviewGroupHead}>
+      {/* a section's heading row inside the group's frame, not a screen header (ScreenHeader's job) */}
+      <div className={styles.reviewGroupHead}>
         <Typography.Title className={styles.reviewGroupTitle} id={headingId} level={4}>
           {group.title}
           {group.agent ? <AgentTag /> : null}
@@ -65,7 +66,7 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
         {onEdit
           ? <Button aria-label={t('app.widgets.form.review-edit-group', { group: group.title })} disabled={busy} htmlType='button' onClick={() => { onEdit(group.id) }} type='link'>{t('app.widgets.form.review-edit')}</Button>
           : null}
-      </header>
+      </div>
       <dl className={styles.reviewRows}>
         {rows.map((row, index) => (row.kind === 'heading'
           ? <div key={index}><dd className={styles.reviewSubheading}>{row.label}</dd></div>
