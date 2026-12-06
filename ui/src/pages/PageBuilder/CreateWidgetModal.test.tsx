@@ -204,16 +204,16 @@ describe('a list of declared objects', () => {
 
   it('Table columns: add rows, fill each column\'s own fields, remove one', () => {
     const onCreate = mount('Table')
-    fireEvent.click(screen.getByText('Add columns'))
-    fireEvent.click(screen.getByText('Add columns'))
-    fireEvent.click(screen.getByText('Add columns'))
+    fireEvent.click(screen.getByText('Add Columns'))
+    fireEvent.click(screen.getByText('Add Columns'))
+    fireEvent.click(screen.getByText('Add Columns'))
     type('columns_0_title', 'Pod')
     type('columns_0_valueKey', 'pod')
     type('columns_1_title', 'Scratch')
     type('columns_1_valueKey', 'scratch')
     type('columns_2_title', 'Verdict')
     type('columns_2_valueKey', 'verdict')
-    fireEvent.click(screen.getByLabelText('Remove columns 2'))
+    fireEvent.click(screen.getByLabelText('Remove Columns 2'))
     fireEvent.click(screen.getByText('Create'))
 
     expect(onCreate).toHaveBeenCalledWith({
@@ -227,7 +227,7 @@ describe('a list of declared objects', () => {
 
   it('names a row missing a field its item schema requires', () => {
     const onCreate = mount('Table')
-    fireEvent.click(screen.getByText('Add columns'))
+    fireEvent.click(screen.getByText('Add Columns'))
     type('columns_0_title', 'Pod')
     fireEvent.click(screen.getByText('Create'))
     expect(onCreate).not.toHaveBeenCalled()
@@ -236,7 +236,7 @@ describe('a list of declared objects', () => {
 
   it('Breadcrumb items get the same rows — the fix is the renderer\'s, not the Table\'s', () => {
     const onCreate = mount('Breadcrumb')
-    fireEvent.click(screen.getByText('Add items'))
+    fireEvent.click(screen.getByText('Add Items'))
     type('items_0_title', 'Home')
     type('items_0_href', '/')
     fireEvent.click(screen.getByText('Create'))
@@ -251,15 +251,15 @@ describe('a list of declared objects', () => {
     // one row per record, each a list of key/value pairs, with "Edit as JSON" still offered for a
     // record whose shape the pairs cannot express (a nested object, an array).
     //
-    // This test previously asserted the opposite — `queryByText('Add data')` being null. The
+    // This test previously asserted the opposite — `queryByText('Add Data')` being null. The
     // behaviour changed deliberately (FreeObjectListInput / JsonValueInput); the assertion is
     // updated rather than the feature.
     const onCreate = mount('PieChart')
     type('angleField', 'value')
     type('colorField', 'phase')
-    fireEvent.click(screen.getByText('Add data'))
-    fireEvent.change(screen.getByLabelText('data 1 key 1'), { target: { value: 'phase' } })
-    fireEvent.change(screen.getByLabelText('data 1 value 1'), { target: { value: 'Running' } })
+    fireEvent.click(screen.getByText('Add Data'))
+    fireEvent.change(screen.getByLabelText('Data 1 key 1'), { target: { value: 'phase' } })
+    fireEvent.change(screen.getByLabelText('Data 1 value 1'), { target: { value: 'Running' } })
     // Offered BEFORE submitting: once the modal closes there is nothing left to query.
     expect(screen.queryByText('Edit as JSON')).not.toBeNull()
 

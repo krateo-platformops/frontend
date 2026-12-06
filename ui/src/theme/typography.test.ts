@@ -109,7 +109,8 @@ describe('the display face draws lining figures', () => {
   })
 
   it('finds the rules that set it (the scan is looking)', () => {
-    expect(displayRules.length).toBeGreaterThanOrEqual(8)
+    // 7: the form's old "Top-level values" rail entry (.secSynthetic) set the display face and went with the rail (#942, the frame)
+    expect(displayRules.length).toBeGreaterThanOrEqual(7)
   })
 
   it('every rule that sets the display face sets lining-nums', () => {
