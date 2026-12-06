@@ -1,0 +1,3 @@
+# False positive, only in history: a highlight.js language grammar (a log-format regex) in the local e2e
+# build ui/dist-e2e-frame, committed by mistake in 25830c49 and removed in the next commit. It is not a credential.
+25830c49568a752091fc8dca4f66d5755cd57536:ui/dist-e2e-frame/assets/index-B9XOc5WM.js:generic-api-key:1554
