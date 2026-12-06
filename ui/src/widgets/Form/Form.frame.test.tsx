@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+/**
+ * The form's frame (mockup screen 01): every section is a card on one scroll with an outline beside
+ * it that says each section's state; "Name and location" holds name and namespace side by side;
+ * loose fields are "General"; labels are humanised from keys, and the keys show only with "Show keys".
+ */
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import Form, { type FormWidgetData } from './Form'
+
+vi.mock('../../hooks/useHandleActions', () => ({ useHandleAction: () => ({ handleAction: () => Promise.resolve(), isActionLoading: false }) }))
+vi.mock('antd/es/app/useApp', () => ({ default: () => ({ message: {}, modal: {}, notification: { error: () => undefined, info: () => undefined, success: () => undefined } }) }))
+vi.mock('../../components/Agentiko/agentDraft', () => ({ useAgentDraft: () => ({ draft: null, nonce: 1 }) }))
+vi.mock('../Drawer/DrawerContext', () => ({ useDrawerContext: () => ({ insideDrawer: false, setDrawerData: () => undefined }) }))
+vi.mock('../../components/WidgetRenderer', () => ({ default: () => null }))
+vi.mock('react-router', () => ({ useNavigate: () => () => undefined }))
+
+const scrolled: string[] = []
+beforeAll(() => {
+  const noop = () => undefined
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({ addEventListener: noop, addListener: noop, dispatchEvent: () => false, matches: false, media: query, onchange: null, removeEventListener: noop, removeListener: noop }),
+    writable: true,
+  })
+  globalThis.ResizeObserver = class { disconnect = noop; observe = noop; unobserve = noop }
+  window.HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement) { scrolled.push(this.dataset.formSection ?? '') }
+})
+afterEach(() => { cleanup(); scrolled.length = 0 })
+
+/* eslint-disable sort-keys/sort-keys-fix -- the property order is the section and field order */
+const SCHEMA = {
+  type: 'object',
+  required: ['name', 'namespace', 'database'],
+  properties: {
+    name: { type: 'string', description: 'Lowercase letters, digits and dashes.' },
+    namespace: { type: 'string', enum: ['team-payments', 'team-search'] },
+    instances: { type: 'integer', default: 3, description: 'Number of instances.' },
+    imageName: { type: 'string' },
+    description: { type: 'string', description: 'Description of this cluster, as long as a sentence can be when it goes on and on.' },
+    enablePDB: { type: 'boolean', description: 'Manage PodDisruptionBudget resources.' },
+    max_connections: { type: 'integer' },
+    database: { type: 'object', required: ['dbName'], properties: { dbName: { type: 'string' }, owner: { type: 'string' } } },
+    resources: { type: 'object', description: 'What each instance may use.', properties: { cpu: { type: 'string' }, memory: { type: 'string' } } },
+  },
+}
+/* eslint-enable sort-keys/sort-keys-fix */
+
+const open = (extra: Partial<FormWidgetData> = {}) => render(
+  <Form
+    resourcesRefs={{ items: [] }}
+    uid='u'
+    widgetData={{ actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, schema: SCHEMA, submitActionId: 'submit', ...extra } as FormWidgetData}
+  />,
+)
+const outline = () => screen.getByRole('navigation', { name: 'Sections' })
+const item = (name: string) => within(outline()).getByRole('button', { name: new RegExp(`^${name}`) })
+const cards = () => [...document.querySelectorAll<HTMLElement>('[data-form-section]')]
+
+describe('the frame', () => {
+  it('puts every section on one scroll: a card each, none hidden, in the order Name and location, General, then the objects', () => {
+    open()
+    expect(cards().map((card) => card.dataset.formSection)).toEqual(['__location__', '__general__', 'database', 'resources'])
+    expect(cards().map((card) => card.querySelector('h4')?.textContent)).toEqual(['Name and location', 'General', 'Database', 'Resources'])
+    cards().forEach((card) => { expect(card.style.display).toBe('') })
+    expect(within(outline()).getAllByRole('button').map((button) => button.firstElementChild?.textContent)).toEqual(['Name and location', 'General', 'Database', 'Resources'])
+  })
+
+  it('holds name and namespace side by side in Name and location, with a description of the section', () => {
+    open()
+    const location = cards()[0]
+    const row = location.querySelector('[class*="pairRow"]') as HTMLElement
+    expect([...row.querySelectorAll('input')].map((input) => input.id)).toEqual(['name', 'namespace'])
+    expect(within(location).getByText('What it is called and where it lives.')).toBeTruthy()
+  })
+
+  it('pairs short fields of General, and leaves a long one alone', () => {
+    open()
+    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input')].map((input) => input.id))
+    expect(rows).toEqual([['instances', 'imageName']])
+    expect(cards()[1].querySelector('[class*="pairRow"] #description')).toBeNull()
+  })
+
+  it('shows a group\'s own description under its heading, and humanises titles and labels from keys', () => {
+    open()
+    expect(within(cards()[3]).getByText('What each instance may use.')).toBeTruthy()
+    expect(within(cards()[1]).getByText('Image name')).toBeTruthy()
+    expect(within(cards()[1]).getByText('Enable PDB')).toBeTruthy()
+    expect(within(cards()[1]).getByText('Max connections')).toBeTruthy()
+    expect(within(cards()[2]).getByText('Db name')).toBeTruthy()
+  })
+
+  it('does not make up Name and location for a schema with no name or namespace', () => {
+    open({ schema: { properties: { a: { properties: { x: { type: 'string' } }, type: 'object' }, b: { properties: { y: { type: 'string' } }, type: 'object' } }, type: 'object' } })
+    expect(cards().map((card) => card.dataset.formSection)).toEqual(['a', 'b'])
+  })
+
+  it('leaves a form with fewer than two sections flat: no outline, no cards', () => {
+    open({ schema: { properties: { a: { type: 'string' }, b: { type: 'string' } }, type: 'object' } })
+    expect(document.querySelector('nav')).toBeNull()
+    expect(cards()).toHaveLength(0)
+  })
+})
+
+describe('the outline', () => {
+  it('says each section\'s state: done, N left, or the plain field count', () => {
+    open({ initialValues: { name: 'orders-db', namespace: 'team-payments' } })
+    expect(item('Name and location').getAttribute('data-outline-state')).toBe('done')
+    expect(item('Name and location').textContent).toBe('Name and location')
+    expect(item('Database').getAttribute('data-outline-state')).toBe('plain')
+    expect(item('General').getAttribute('data-outline-state')).toBe('plain')
+    expect(item('General').querySelector('[class*="secCount"]')?.textContent).toBe('5')
+  })
+
+  it('counts what is left as the person fills it in', async () => {
+    open()
+    expect(item('Name and location').textContent).toBe('Name and location2 left')
+    fireEvent.change(document.getElementById('name') as HTMLInputElement, { target: { value: 'orders-db' } })
+    await waitFor(() => { expect(item('Name and location').textContent).toBe('Name and location1 left') })
+    expect(screen.getByText('1 of 3 required filled')).toBeTruthy()
+  })
+
+  it('says the errors a failed submit finds, and replaces "left" with them', async () => {
+    open()
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement)
+    await waitFor(() => { expect(item('Name and location').textContent).toBe('Name and location2 errors') })
+    expect(item('Name and location').getAttribute('data-outline-state')).toBe('errors')
+    expect(document.querySelector('[data-form-section="__location__"]')?.className).toContain('secCardErring')
+  })
+
+  it('scrolls to a section, marks it, and puts focus on its heading', () => {
+    open()
+    expect(item('Name and location').getAttribute('aria-current')).toBe('true')
+    fireEvent.click(item('Resources'))
+    expect(scrolled).toEqual(['resources'])
+    expect(item('Resources').getAttribute('aria-current')).toBe('true')
+    expect(item('Name and location').getAttribute('aria-current')).toBeNull()
+    expect(document.activeElement?.textContent).toBe('Resources')
+  })
+})
+
+describe('Show keys', () => {
+  const keys = () => [...document.querySelectorAll('[class*="fieldKey"]')].map((key) => key.textContent)
+
+  it('is off by default, and turns the schema key of every field on and off', () => {
+    open()
+    expect(keys()).toEqual([])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show keys' }))
+    expect(keys()).toEqual(expect.arrayContaining(['name', 'namespace', 'instances', 'imageName', 'enablePDB', 'max_connections', 'dbName']))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show keys' }))
+    expect(keys()).toEqual([])
+  })
+})
+
+describe('fieldLayout', () => {
+  it('forces a field full width and a pairing, over the automatic pairing', () => {
+    open({ fieldLayout: [{ fields: ['instances'] }, { fields: ['imageName', 'enablePDB'] }] })
+    const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input, button[role="switch"]')].map((control) => control.id))
+    expect(rows).toEqual([['imageName', 'enablePDB']])
+  })
+})

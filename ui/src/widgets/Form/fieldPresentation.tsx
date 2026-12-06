@@ -88,11 +88,12 @@ export const requiredMarkFor = (isRequired: boolean, marks: Marks | undefined): 
 const PORTAL_KEY = /^__.+__$/
 
 /**
- * Whether a field's header shows its schema key beside the title: when the title says something
- * else (not for "Instance name" over `instanceName`, which would only repeat it, see `keyRepeatsTitle`), and the key is not one the portal
- * adds itself (`PORTAL_KEY`).
+ * Whether a field's header shows its schema key, with "Show keys" on: when the label is said from the
+ * key (no `title`) the key is the field's name and is shown; when an author's title only spells the
+ * key ("Instance name" over `instanceName`, see `keyRepeatsTitle`) it would repeat it, so not; and
+ * never for a key the portal adds itself (`PORTAL_KEY`).
  */
-const showsKey = (key: string, label: string): boolean => !keyRepeatsTitle(key, label) && !PORTAL_KEY.test(key)
+const showsKey = (key: string, label: string, authored: boolean): boolean => !(authored && keyRepeatsTitle(key, label)) && !PORTAL_KEY.test(key)
 
 /**
  * One COHERENT header for every property — the property's human `title` (the label the blueprint
@@ -111,10 +112,18 @@ const showsKey = (key: string, label: string): boolean => !keyRepeatsTitle(key, 
  */
 export const FieldKeysContext = createContext(true)
 
+/**
+ * Whether the schema key is shown in every field's header: the "Show keys" checkbox of a framed form
+ * (SchemaForm). Off by default, and off where there is no checkbox: a flat form shows no keys.
+ */
+export const ShowKeysContext = createContext(false)
+
 const FieldHeader = ({ isRequired, marks, node, schemaKey: key }: { schemaKey: string; node: JSONSchema4; isRequired: boolean; marks?: Marks }): React.ReactNode => {
-  const keysShown = useContext(FieldKeysContext)
+  const keysAllowed = useContext(FieldKeysContext)
+  const keysOn = useContext(ShowKeysContext)
   const description = typeof node.description === 'string' ? node.description : ''
   const label = fieldLabel(key, node)
+  const authored = typeof node.title === 'string' && node.title.trim() !== ''
   return (
     <span className={styles.fieldLabel}>
       <span className={styles.fieldName}>
@@ -122,7 +131,7 @@ const FieldHeader = ({ isRequired, marks, node, schemaKey: key }: { schemaKey: s
         {requiredMarkFor(isRequired, marks)}
         {/* The key beside a title that says something else (UX review round 3), see `showsKey`.
             aria-hidden, so the accessible name stays the title. */}
-        {keysShown && showsKey(key, label) ? <span aria-hidden='true' className={styles.fieldKey}>{key}</span> : null}
+        {keysAllowed && keysOn && showsKey(key, label, authored) ? <span aria-hidden='true' className={styles.fieldKey}>{key}</span> : null}
       </span>
       {description ? <span className={styles.fieldDesc}>{description}</span> : null}
     </span>
