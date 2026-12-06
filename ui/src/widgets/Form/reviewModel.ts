@@ -107,7 +107,10 @@ const text = (value: unknown): string => {
 }
 
 /** Sort key of a top-level field NOT in the schema: identity (name, namespace) first. */
-const identityFirst = (key: string): number => ['name', 'namespace'].indexOf(key) >= 0 ? ['name', 'namespace'].indexOf(key) : 2
+const identityFirst = (key: string): number => {
+  const at = ['name', 'namespace'].indexOf(key)
+  return at < 0 ? 2 : at
+}
 
 const orderedKeys = (node: JSONSchema4 | undefined, value: Record<string, unknown>): string[] => {
   const declared = Object.keys(node?.properties ?? {}).filter((key) => key in value)
@@ -130,19 +133,18 @@ interface Context {
  */
 const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<string, unknown>, path: string[], trail: string[], sectionTitle: string, out: ReviewRow[]): void => {
   // The section's own first values need no heading; every nested object's do.
-  let headed = trail.length === 0
-  let nested = trail.length > 0
+  const state = { headed: trail.length === 0, nested: trail.length > 0 }
   const heading = () => {
-    if (!headed) {
+    if (!state.headed) {
       out.push({ kind: 'heading', label: trail.length ? trail.join(' · ') : sectionTitle })
-      headed = true
+      state.headed = true
     }
   }
   const leaf = (label: string, at: string[], child: JSONSchema4 | undefined, shown: unknown, raw: unknown) => {
     heading()
     const isDefault = isEqual(raw, defaultAt(ctx.defaults, at))
     ctx.counts[isDefault ? 'defaults' : 'set'] += 1
-    out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: nested, isDefault, kind: 'row', label, value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
+    out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: state.nested, isDefault, kind: 'row', label, value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
   }
 
   for (const key of orderedKeys(node, value)) {
@@ -152,15 +154,15 @@ const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<s
     const at = [...path, key]
     if (isRecord(entry)) {
       walkObject(ctx, child, entry, at, [...trail, label], sectionTitle, out)
-      headed = false
-      nested = true
+      state.headed = false
+      state.nested = true
     } else if (Array.isArray(entry) && entry.some(isRecord)) {
       entry.forEach((item, index) => {
         const itemLabel = `${label} · ${index + 1}`
         if (isRecord(item)) {
           walkObject(ctx, itemsNode(child), item, [...at, String(index)], [...trail, itemLabel], sectionTitle, out)
-          headed = false
-          nested = true
+          state.headed = false
+          state.nested = true
         } else {
           leaf(itemLabel, [...at, String(index)], itemsNode(child), item, item)
         }
@@ -200,7 +202,7 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
     if (kept !== undefined) { shown[key] = kept }
   }
   const ctx: Context = { authored, counts: { defaults: 0, set: 0 }, defaults: schema ? getDefaultsFromSchema(schema) : {}, registry: optionLabels }
-  const properties = schema?.properties as Record<string, JSONSchema4> | undefined
+  const properties: Record<string, JSONSchema4> | undefined = schema?.properties
   // A field a `displayingDependencies` entry hides is not on the form, so it is not "not set" either.
   const hiddenNow = new Set(hiddenPaths(schema, values).map((path) => path.join('.')))
   const skip = (path: string[], key: string) => hidden.includes(key) || hiddenNow.has([...path, key].join('.'))
@@ -230,8 +232,9 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
     const title = lone && section.id === GENERAL_SECTION ? loneLabel : section.label
     if (section.id === GENERAL_SECTION) {
       const own = Object.fromEntries(loose.map((key) => [key, shown[key]]))
-      walkObject(ctx, { properties: Object.fromEntries(loose.filter((key) => properties?.[key]).map((key) => [key, properties?.[key] as JSONSchema4])) }, own, [], [], title, rows)
-      const looseNode: JSONSchema4 = { properties: Object.fromEntries(Object.entries(properties ?? {}).filter(([key]) => !isGroup(properties?.[key] as JSONSchema4))) }
+      const declared = Object.entries(properties ?? {})
+      walkObject(ctx, { properties: Object.fromEntries(declared.filter(([key]) => loose.includes(key))) }, own, [], [], title, rows)
+      const looseNode: JSONSchema4 = { properties: Object.fromEntries(declared.filter(([, child]) => !isGroup(child))) }
       unsetLabels(looseNode, own, [], skip, unset)
     } else {
       const entry = shown[section.id]

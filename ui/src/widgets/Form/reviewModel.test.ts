@@ -4,12 +4,12 @@
  * nested object as a sub-heading with rows under it, defaults marked, unset optional fields on one
  * line, the counts the action bar reads, and a title that says what happens to what.
  */
+/* eslint-disable sort-keys/sort-keys-fix -- the values are written in the order of the form's fields */
 import type { JSONSchema4 } from 'json-schema'
 import { describe, expect, it } from 'vitest'
 
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 
-/* eslint-disable sort-keys/sort-keys-fix -- the property order is the field order */
 const SCHEMA: JSONSchema4 = {
   type: 'object',
   properties: {
@@ -37,7 +37,6 @@ const SCHEMA: JSONSchema4 = {
     },
   },
 }
-/* eslint-enable sort-keys/sort-keys-fix */
 
 const VALUES = {
   name: 'orders-db',
@@ -109,7 +108,7 @@ describe('nested values', () => {
 describe('defaults', () => {
   it('marks a value equal to the schema default, and only that', () => {
     const marked = rowsOf(buildReview({ schema: SCHEMA, values: VALUES }), 'storage').flatMap((row) => (row.kind === 'row' && row.isDefault ? [`${row.label}=${row.value}`] : []))
-    expect(marked).toEqual(['CPU=500m'])
+    expect(marked).toEqual(['CPU=500m', 'Memory=512Mi'])
     const general = rowsOf(buildReview({ schema: SCHEMA, values: VALUES }), '__general__').flatMap((row) => (row.kind === 'row' && row.isDefault ? [row.label] : []))
     expect(general).toEqual(['Primary update strategy', 'Enable PDB'])
   })
@@ -121,7 +120,7 @@ describe('defaults', () => {
 
   it('counts the values you set and the defaults, as the action bar reads them', () => {
     const model = buildReview({ schema: SCHEMA, values: VALUES })
-    expect(model.defaults).toBe(3)
+    expect(model.defaults).toBe(4)
     expect(model.set).toBe(6)
   })
 })

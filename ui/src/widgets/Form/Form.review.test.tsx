@@ -34,7 +34,10 @@ beforeAll(() => {
     unobserve = noop
   }
 })
-beforeEach(() => { spies.loading = false; spies.submitted = [] })
+beforeEach(() => {
+  spies.loading = false
+  spies.submitted = []
+})
 afterEach(() => { cleanup() })
 
 /* eslint-disable sort-keys/sort-keys-fix -- the property order is the field order */
@@ -75,7 +78,7 @@ const tree = (extra: Partial<FormWidgetData> = {}, resourcesRefs = refs('POST'))
   <WidgetTransportProvider value={createAnonymousTransport({ postAllowlist: ['/intake/'] })}>
     <Form resourcesRefs={resourcesRefs} uid='u' widgetData={{
       actions: ACTIONS,
-      initialValues: { name: 'orders-db', namespace: 'team-payments', storage: { resources: { requests: { cpu: '500m' } }, size: '20Gi' } },
+      initialValues: { name: 'orders-db', namespace: 'team-payments', storage: { resources: { limits: { cpu: '500m' }, requests: { cpu: '500m' } }, size: '20Gi' } },
       reviewBeforeSubmit: true,
       schema: REVIEW_SCHEMA,
       submitActionId: 'submit',
@@ -88,7 +91,12 @@ const tree = (extra: Partial<FormWidgetData> = {}, resourcesRefs = refs('POST'))
 const open = (extra: Partial<FormWidgetData> = {}, resourcesRefs = refs('POST')) => {
   const result = render(tree(extra, resourcesRefs))
   /** render again, so the Form reads what the mocked action says now (`spies.loading`) */
-  const refresh = async () => { await act(async () => { result.rerender(tree(extra, resourcesRefs)); await Promise.resolve() }) }
+  const refresh = async () => {
+    await act(async () => {
+      result.rerender(tree(extra, resourcesRefs))
+      await Promise.resolve()
+    })
+  }
   return { ...result, refresh }
 }
 
@@ -96,6 +104,9 @@ const toReview = async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Review →' }))
   await screen.findByRole('heading', { level: 3 })
 }
+
+/** a field by the id antd gives it: its path */
+const field = (container: HTMLElement, id: string) => container.querySelector(`#${id}`) as HTMLElement
 
 const group = (container: HTMLElement, id: string) => container.querySelector(`[data-review-group="${id}"]`) as HTMLElement
 
@@ -166,27 +177,27 @@ describe('the Review step', () => {
     await toReview()
     fireEvent.click(screen.getByRole('button', { name: 'Edit Storage and resources' }))
     await waitFor(() => { expect(screen.queryByRole('heading', { level: 3 })).toBeNull() })
-    await waitFor(() => { expect(document.activeElement).toBe(screen.getByLabelText('Storage size')) })
+    await waitFor(() => { expect(document.activeElement).toBe(field(container, 'storage_size')) })
     const body = container.querySelector('form')?.querySelectorAll('[class*=secBody] > div')
     expect((body?.[1] as HTMLElement).style.display).not.toBe('none')
 
-    fireEvent.change(screen.getByLabelText('Storage size'), { target: { value: '50Gi' } })
+    fireEvent.change(field(container, 'storage_size'), { target: { value: '50Gi' } })
     await toReview()
     expect(group(container, 'storage').textContent).toContain('50Gi')
   })
 
   it('Edit on the first group puts focus on its first field', async () => {
-    open()
+    const { container } = open()
     await toReview()
     fireEvent.click(screen.getByRole('button', { name: 'Edit Top-level values' }))
-    await waitFor(() => { expect(document.activeElement).toBe(screen.getByLabelText('Name')) })
+    await waitFor(() => { expect(document.activeElement).toBe(field(container, 'name')) })
   })
 
   it('Back returns to the form with every value kept', async () => {
-    open()
+    const { container } = open()
     await toReview()
     fireEvent.click(screen.getByRole('button', { name: '← Back to edit' }))
-    await waitFor(() => { expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('orders-db') })
+    await waitFor(() => { expect((field(container, 'name') as HTMLInputElement).value).toBe('orders-db') })
   })
 
   it('sends the reviewed values', async () => {
@@ -209,8 +220,8 @@ describe('while it is sent', () => {
     expect(container.querySelector('.ant-spin')).toBeNull()
     const busy = screen.getByRole('button', { name: /Creating…/ })
     expect(busy.classList.contains('ant-btn-loading')).toBe(true)
-    expect((screen.getByRole('button', { name: '← Back to edit' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Edit Storage and resources' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '← Back to edit' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Edit Storage and resources' }).disabled).toBe(true)
     expect(group(container, 'storage').textContent).toContain('20Gi')
   })
 
@@ -223,7 +234,7 @@ describe('while it is sent', () => {
     expect(screen.getByRole('button', { name: /Saving…/ })).toBeTruthy()
   })
 
-  it('keeps the form swapped for the spinner when there is no review to keep', async () => {
+  it('keeps the form swapped for the spinner when there is no review to keep', () => {
     spies.loading = true
     const { container } = open({ reviewBeforeSubmit: false })
     expect(container.querySelector('.ant-spin')).not.toBeNull()

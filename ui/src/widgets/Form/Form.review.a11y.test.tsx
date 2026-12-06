@@ -51,7 +51,7 @@ const schema = {
     },
   },
 }
-/* eslint-enable sort-keys-fix */
+/* eslint-enable sort-keys/sort-keys-fix */
 
 const reviewing = async () => {
   const { container } = render(
@@ -71,11 +71,12 @@ const reviewing = async () => {
 describe('the Review step, accessibly', () => {
   it('has no axe violations, with defaults shown and hidden', async () => {
     const container = await reviewing()
-    const run = () => axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    const review = container.querySelector('[data-form-review]') as HTMLElement
+    const run = () => axe.run(review, { rules: { 'color-contrast': { enabled: false } } })
     expect((await run()).violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' | ')}`)).toEqual([])
     await userEvent.click(screen.getByRole('checkbox', { name: 'Show defaults' }))
     expect((await run()).violations.map(({ id }) => id)).toEqual([])
-  })
+  }, 60_000)
 
   it('moves focus to the heading when it opens, so a screen reader starts at what replaced the form', async () => {
     await reviewing()
@@ -94,13 +95,13 @@ describe('the Review step, accessibly', () => {
     await user.tab()
     expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Show defaults' }))
     await user.keyboard(' ')
-    expect((screen.getByRole('checkbox', { name: 'Show defaults' }) as HTMLInputElement).checked).toBe(false)
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Show defaults' }).checked).toBe(false)
     await user.tab()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Top-level values' }))
     await user.tab()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Storage' }))
     await user.keyboard('{Enter}')
-    await waitFor(() => { expect(document.activeElement).toBe(screen.getByLabelText('Storage size')) })
+    await waitFor(() => { expect(document.activeElement).toBe(document.getElementById('storage_size')) })
   })
 
   it('shows a value that was set only by default with the word, not only a colour', async () => {

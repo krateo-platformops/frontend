@@ -48,6 +48,9 @@ const visibleRows = (rows: readonly ReviewRow[], showDefaults: boolean): ReviewR
   return kept.filter((row, index) => row.kind === 'row' || kept[index + 1]?.kind === 'row')
 }
 
+// eslint-disable-next-line no-restricted-syntax -- the product name, which is never translated
+const AgentTag = () => <Tag className={styles.agentTag}>Agentiko</Tag>
+
 const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group: ReviewGroup; onEdit?: ((section: string) => void) | undefined; showDefaults: boolean }) => {
   const rows = visibleRows(group.rows, showDefaults)
   const headingId = `review-group-${group.id}`
@@ -57,10 +60,7 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
       <header className={styles.reviewGroupHead}>
         <Typography.Title className={styles.reviewGroupTitle} id={headingId} level={4}>
           {group.title}
-          {group.agent
-            // eslint-disable-next-line no-restricted-syntax -- the product name, which is never translated
-            ? <Tag className={styles.agentTag}>Agentiko</Tag>
-            : null}
+          {group.agent ? <AgentTag /> : null}
         </Typography.Title>
         {onEdit
           ? <Button aria-label={t('app.widgets.form.review-edit-group', { group: group.title })} disabled={busy} htmlType='button' onClick={() => { onEdit(group.id) }} type='link'>{t('app.widgets.form.review-edit')}</Button>
@@ -73,10 +73,7 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
             <div className={styles.reviewRow} data-default={row.isDefault || undefined} key={index}>
               <dt className={row.indent ? styles.reviewIndented : undefined}>
                 {row.label}
-                {row.agent
-                  // eslint-disable-next-line no-restricted-syntax -- the product name, which is never translated
-                  ? <Tag className={styles.agentTag}>Agentiko</Tag>
-                  : null}
+                {row.agent ? <AgentTag /> : null}
               </dt>
               <dd>
                 <span className={row.isDefault ? styles.reviewDefaultValue : undefined}>{row.value}</span>
