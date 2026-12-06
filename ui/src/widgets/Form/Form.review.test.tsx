@@ -179,7 +179,8 @@ describe('the Review step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Storage and resources' }))
     await waitFor(() => { expect(screen.queryByRole('heading', { level: 3 })).toBeNull() })
     await waitFor(() => { expect(document.activeElement).toBe(field(container, 'storage_size')) })
-    expect((container.querySelector('[data-form-section="storage"]') as HTMLElement).style.display).not.toBe('none')
+    const storage = container.querySelector('form')?.querySelector('[data-form-section="storage"]')
+    expect((storage as HTMLElement).style.display).not.toBe('none')
 
     fireEvent.change(field(container, 'storage_size'), { target: { value: '50Gi' } })
     await toReview()
