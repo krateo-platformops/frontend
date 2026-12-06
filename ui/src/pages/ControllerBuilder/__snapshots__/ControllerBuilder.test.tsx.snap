@@ -400,7 +400,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-form-item-control-input">
                                             <div class="ant-form-item-control-input-content">
-                                              <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id17" type="text" value="">
+                                              <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id17" placeholder="Optional" type="text" value="">
                         <section data-testid="agentiko-form-preview">
                           <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
                             "Store — create form"
@@ -486,7 +486,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                           <div class="ant-form-item-control-input">
                                             <div class="ant-form-item-control-input-content">
                                               <div class="ant-input-number ant-input-number-mode-input css-var-id1 ant-input-number-css-var css-dev-only-do-not-override-12q6fii ant-input-number-outlined ant-input-number-in-form-item ant-input-number-without-controls ant-input-number-disabled" style="width: 100%;">
-                                                <input autocomplete="off" class="ant-input-number-input" disabled="" id="id18" role="spinbutton" step="1" value="">
+                                                <input autocomplete="off" class="ant-input-number-input" disabled="" id="id18" placeholder="Optional" role="spinbutton" step="1" value="">
                         <section data-testid="agentiko-form-preview">
                           <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
                             "PetConfiguration — create form"

@@ -33,19 +33,20 @@ const ref = (id: string, resource: string, name: string) => ({
 /* eslint-disable sort-keys/sort-keys-fix -- the property order is the field order */
 const stringSchema = JSON.stringify({
   title: 'postgres-cluster',
+  description: "Fill in what this cluster needs. You'll see everything once more before it's created.",
   type: 'object',
   required: ['name', 'namespace', 'database', 'storage'],
   properties: {
-    name: { type: 'string', description: 'Lowercase letters, digits and dashes.' },
-    namespace: { type: 'string', enum: ['team-payments', 'team-search'], description: 'Only namespaces you can create in.' },
-    instances: { type: 'integer', default: 3, description: 'Number of PostgreSQL instances in the cluster.' },
+    name: { type: 'string' },
+    namespace: { type: 'string', enum: ['team-payments', 'team-search'] },
+    instances: { type: 'integer', default: 3, minimum: 1, description: 'Number of PostgreSQL instances in the cluster.' },
     imageName: { type: 'string', description: 'Container image name (tag or digest) for PostgreSQL.' },
     description: { type: 'string', description: 'Description of this PostgreSQL cluster.' },
     primaryUpdateStrategy: { type: 'string', enum: ['unsupervised', 'supervised'], default: 'unsupervised', description: 'Deployment strategy for upgrading the primary server during rolling updates.' },
     enablePDB: { type: 'boolean', default: true, description: 'Manage PodDisruptionBudget resources within the cluster.' },
     enableSuperuserAccess: { type: 'boolean', description: 'Enable superuser access and automatic SuperuserSecret management.' },
-    database: { type: 'object', title: 'Database', required: ['dbName'], properties: { dbName: { type: 'string', description: 'Name of the database to create.' }, owner: { type: 'string', description: 'Role that owns the database.' } } },
-    storage: { type: 'object', title: 'Storage', required: ['size'], properties: { size: { type: 'string', description: 'Size of the volume.' }, storageClass: { type: 'string', description: 'Storage class of the volume.' } } },
+    database: { type: 'object', title: 'Database', required: ['dbName'], properties: { dbName: { type: 'string', title: 'Database name', description: 'Name of the database to create.' }, owner: { type: 'string', description: 'Role that owns the database.' } } },
+    storage: { type: 'object', title: 'Storage', required: ['size'], properties: { size: { type: 'string', title: 'Storage size', description: 'Size of the volume.' }, storageClass: { type: 'string', description: 'Storage class of the volume.' } } },
     resources: { type: 'object', title: 'Resources', properties: { cpu: { type: 'string', description: 'CPU request.' }, memory: { type: 'string', description: 'Memory request.' }, cpuLimit: { type: 'string', description: 'CPU limit.' }, memoryLimit: { type: 'string', description: 'Memory limit.' } } },
     postgresql: { type: 'object', title: 'PostgreSQL', properties: { max_connections: { type: 'integer', description: 'Maximum number of connections.' } } },
   },
@@ -56,6 +57,8 @@ const fixtures: Record<string, unknown> = {
   'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }], vertical: true }, [ref('request-access-card', 'cards', 'request-access-card')]),
   'request-access': widget('Form', 'request-access', {
     buttonConfig: { primary: { label: 'Create' }, secondary: { hidden: true } },
+    fieldHelp: [{ name: 'name', text: 'Lowercase letters, digits and dashes.' }, { name: 'namespace', text: 'Only namespaces you can create in.' }],
+    fieldInputs: [{ name: 'imageName', placeholder: "The chart's default image" }],
     fieldLayout: [{ fields: ['resources.cpu', 'resources.memory'] }, { fields: ['resources.cpuLimit', 'resources.memoryLimit'] }],
     initialValues: { name: 'orders-db', namespace: 'team-payments' },
     layout: 'vertical',
@@ -67,6 +70,37 @@ const fixtures: Record<string, unknown> = {
 }
 
 const card = (page: Page, title: string) => page.locator('[data-form-section]').filter({ has: page.getByRole('heading', { exact: true, level: 4, name: title }) })
+
+const api = 'widgets.templates.krateo.io/v1beta1'
+const authRef = (id: string, resource: string, name: string) => ({ allowed: true, id, path: `/call?resource=${resource}&apiVersion=${api}&name=${name}&namespace=krateo-system`, payload: {}, verb: 'GET' })
+const signedIn: Record<string, unknown> = {
+  ...fixtures,
+  'app-shell': widget('Layout', 'app-shell', { hasSider: true, sider: { resourceRefId: 'sider' } }, [authRef('sider', 'flexes', 'sider-content')]),
+  'page-new': widget('Flex', 'page-new', { allowedResources: ['forms'], items: [{ resourceRefId: 'request-access' }] }, [authRef('request-access', 'forms', 'request-access')]),
+  'sidebar-nav': widget('Menu', 'sidebar-nav', { items: [{ label: 'New', order: 1, path: '/new', resourceRefId: 'page' }] }, [authRef('page', 'flexes', 'page-new')]),
+  'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [authRef('nav', 'menus', 'sidebar-nav')]),
+}
+
+/** The same form on a signed-in page, where schema keys are allowed and "Show keys" is offered. */
+const openSignedIn = async (page: Page) => {
+  const snowplow = `http://localhost:${PORT}/sp`
+  await page.addInitScript(() => {
+    window.localStorage.setItem('K_user', JSON.stringify({ accessToken: 'SYNTHETIC-TOKEN-never-leaves', user: { displayName: 'Ada', username: 'ada' } }))
+  })
+  await page.route('**/config/config.json', (route) => route.fulfill({
+    body: JSON.stringify({
+      api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, NAV: `/call?resource=menus&apiVersion=${api}&name=sidebar-nav&namespace=krateo-system`, PUBLIC_POST_PATHS: '/request-access/api/v1/', SNOWPLOW_API_BASE_URL: snowplow },
+      params: { DELAY_SAVE_NOTIFICATION: '10000', FRONTEND_NAMESPACE: 'krateo-system', PUBLIC_NAMESPACE: 'krateo-public' },
+    }),
+    contentType: 'application/json',
+  }))
+  await page.route('**/sp/**', (route) => {
+    const body = signedIn[new URL(route.request().url()).searchParams.get('name') ?? '']
+    return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
+  })
+  await page.goto('/new')
+  await expect(card(page, 'Name and location')).toBeVisible()
+}
 
 const open = async (page: Page) => {
   const snowplow = `http://localhost:${PORT}/sp`
@@ -169,4 +203,36 @@ for (const scheme of ['light', 'dark'] as const) {
       })
     })
   }
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`signed in, ${scheme}`, () => {
+    test.use({ colorScheme: scheme, viewport: { height: 1000, width: 1280 } })
+
+    test('the header carries the eyebrow, the title, the subtitle and Show keys; the action bar names what is left; empty fields say what they hold', async ({ page }) => {
+      await openSignedIn(page)
+      const header = page.locator('[data-form-header]')
+      await expect(header).toContainText('New · postgres-cluster')
+      await expect(header.getByRole('heading', { name: 'PostgreSQL Cluster (CloudNativePG)' })).toBeVisible()
+      await expect(header).toContainText("Fill in what this cluster needs. You'll see everything once more before it's created.")
+      const toggle = header.getByRole('checkbox', { name: 'Show keys' })
+      // top right of the header: right of the title block
+      const head = await box(header)
+      const tool = await box(toggle)
+      expect(tool.x).toBeGreaterThan(head.x + head.width / 2)
+      await expect(page.locator('[data-form-attention]')).toHaveText('2 required fields left:Database name and Storage size.')
+      // Short hints sit under the input; the schema's own description stays above it.
+      const name = await box(page.locator('#name'))
+      const hint = await box(page.getByText('Lowercase letters, digits and dashes.'))
+      expect(hint.y).toBeGreaterThan(name.y)
+      expect((await box(page.getByText('Number of PostgreSQL instances in the cluster.'))).y).toBeLessThan((await box(page.locator('#instances'))).y)
+      await expect(page.locator('#imageName')).toHaveAttribute('placeholder', "The chart's default image")
+      await expect(page.locator('#description')).toHaveAttribute('placeholder', 'Optional')
+      await expect(page.locator('#instances').locator('xpath=ancestor::*[contains(@class,"ant-input-number")][1]')).toContainText('min 1')
+      await shot(page, `header-${scheme}-1280`)
+      await toggle.check()
+      await expect(page.locator('[class*="fieldKey"]').first()).toBeVisible()
+      await shot(page, `show-keys-${scheme}-1280`)
+    })
+  })
 }

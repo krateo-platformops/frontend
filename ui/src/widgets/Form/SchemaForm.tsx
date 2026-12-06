@@ -1,6 +1,7 @@
 import { Form as AntdForm, Checkbox } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { t, useTranslation } from '../../i18n'
 
@@ -10,6 +11,7 @@ import type { FieldPath } from './fieldDependencies'
 import { FieldKeysContext, ShowKeysContext } from './fieldPresentation'
 import styles from './Form.module.css'
 import { FormOutline } from './FormOutline'
+import { FramedContext, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { buildOutline, requiredFields, sectionFieldCounts } from './outlineModel'
 import { SchemaFields, useSchemaRoot } from './SchemaFields'
 import { SchemaRootContext } from './schemaRoot'
@@ -65,6 +67,8 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const keysAllowed = useContext(FieldKeysContext)
   const [showKeys, setShowKeys] = useState(false)
   const form = AntdForm.useFormInstance()
+  const toolsSlot = useContext(HeaderToolsContext)
+  const reportLeft = useContext(RequiredLeftContext)
   const watched = AntdForm.useWatch([], { form, preserve: true }) as unknown
 
   const cards = useRef(new Map<string, HTMLElement>())
@@ -114,17 +118,24 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestedNonce])
 
-  if (sections.length < 2) {
+  const framed = sections.length > 1
+  const hidden = hiddenPaths(schema, watched ?? form.getFieldsValue(true))
+  const required = framed ? requiredFields({ hidden, hide, schema, values: watched ?? form.getFieldsValue(true) }) : []
+  // The action bar says which required fields are still empty; a form with no frame says nothing.
+  const leftLabels = required.filter((field) => !field.filled).map((field) => field.label)
+  const leftKey = leftLabels.join('\n')
+  useEffect(() => {
+    reportLeft(leftKey ? leftKey.split('\n') : [])
+    return () => { reportLeft([]) }
+    // the labels change with the key, not with every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leftKey])
+
+  if (!framed) {
     return <SchemaFields hide={hide} schema={schema} />
   }
 
-  const hidden = hiddenPaths(schema, watched ?? form.getFieldsValue(true))
-  const outline = buildOutline(
-    sections,
-    requiredFields({ hidden, hide, schema, values: watched ?? form.getFieldsValue(true) }),
-    failing,
-    sectionFieldCounts({ hidden, hide, schema }),
-  )
+  const outline = buildOutline(sections, required, failing, sectionFieldCounts({ hidden, hide, schema }))
   const others = (keep: readonly string[]) => Object.keys(properties).filter((key) => !keep.includes(key))
   const sectionFields = (id: string): React.ReactNode => {
     if (id === LOCATION_SECTION) { return <SchemaFields hide={[...hide, ...others(located)]} noFold schema={schema} /> }
@@ -132,45 +143,46 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
     return <SchemaFields group={rootRequired.includes(id) ? undefined : [id]} hide={hide} namePath={[id]} schema={properties[id]} />
   }
 
+  // "Show keys" sits top right of the form's header; a Form with no header slot keeps it above the frame.
+  const toggle = <Checkbox checked={showKeys} onChange={(event) => { setShowKeys(event.target.checked) }}>{t('app.widgets.form.show-keys')}</Checkbox>
+  let keysToggle: React.ReactNode = null
+  if (keysAllowed) { keysToggle = toolsSlot ? createPortal(toggle, toolsSlot) : <div className={styles.secTools}>{toggle}</div> }
+
   return (
     <SchemaRootContext.Provider value={root}>
-      <ShowKeysContext.Provider value={showKeys}>
-        {keysAllowed
-          ? (
-            <div className={styles.secTools}>
-              <Checkbox checked={showKeys} onChange={(event) => { setShowKeys(event.target.checked) }}>{t('app.widgets.form.show-keys')}</Checkbox>
+      <FramedContext.Provider value>
+        <ShowKeysContext.Provider value={showKeys}>
+          {keysToggle}
+          <div className={styles.sectioned}>
+            <FormOutline current={current} onSelect={goTo} outline={outline} />
+            <div className={styles.secBody}>
+              {sections.map((section) => {
+                const description = sectionDescription(section.id, properties)
+                return (
+                  <section
+                    className={failing.has(section.id) ? `${styles.secCard} ${styles.secCardErring}` : styles.secCard}
+                    data-form-section={section.id}
+                    key={section.id}
+                    ref={(element) => {
+                      if (element) {
+                        cards.current.set(section.id, element)
+                      } else {
+                        cards.current.delete(section.id)
+                      }
+                    }}
+                  >
+                    <header className={styles.secHead}>
+                      <h4 className={styles.secTitle} data-form-section-title tabIndex={-1}>{section.label}</h4>
+                      {description ? <p className={styles.secDesc}>{description}</p> : null}
+                    </header>
+                    <div className={styles.secFields}>{sectionFields(section.id)}</div>
+                  </section>
+                )
+              })}
             </div>
-          )
-          : null}
-        <div className={styles.sectioned}>
-          <FormOutline current={current} onSelect={goTo} outline={outline} />
-          <div className={styles.secBody}>
-            {sections.map((section) => {
-              const description = sectionDescription(section.id, properties)
-              return (
-                <section
-                  className={failing.has(section.id) ? `${styles.secCard} ${styles.secCardErring}` : styles.secCard}
-                  data-form-section={section.id}
-                  key={section.id}
-                  ref={(element) => {
-                    if (element) {
-                      cards.current.set(section.id, element)
-                    } else {
-                      cards.current.delete(section.id)
-                    }
-                  }}
-                >
-                  <header className={styles.secHead}>
-                    <h4 className={styles.secTitle} data-form-section-title tabIndex={-1}>{section.label}</h4>
-                    {description ? <p className={styles.secDesc}>{description}</p> : null}
-                  </header>
-                  <div className={styles.secFields}>{sectionFields(section.id)}</div>
-                </section>
-              )
-            })}
           </div>
-        </div>
-      </ShowKeysContext.Provider>
+        </ShowKeysContext.Provider>
+      </FramedContext.Provider>
     </SchemaRootContext.Provider>
   )
 }

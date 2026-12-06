@@ -465,6 +465,50 @@
 }
 
 /* ── The form's frame (SchemaForm, mockup screen 01) — an outline beside one scroll of section cards ── */
+.frameHead {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: space-between;
+  margin-bottom: var(--spacing-md);
+}
+
+.frameHeadText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.frameHeadText > .title {
+  margin: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  margin: 0;
+}
+
+.frameTools {
+  flex: 0 0 auto;
+}
+
+.numberHint {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+}
+
+.leftCount {
+  font-weight: 600;
+}
+
 .secTools {
   display: flex;
   justify-content: flex-end;

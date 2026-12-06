@@ -170,3 +170,47 @@ describe('fieldLayout', () => {
     expect(rows).toEqual([['imageName', 'enablePDB']])
   })
 })
+
+describe('the frame\'s header, action bar and empty fields', () => {
+  const header = () => document.querySelector<HTMLElement>('[data-form-header]') as HTMLElement
+  const status = () => document.querySelector<HTMLElement>('[data-form-attention]') as HTMLElement
+
+  it('puts Show keys top right of the header, beside the title, when the form has one', () => {
+    open({ title: 'PostgreSQL Cluster' })
+    const toggle = within(header()).getByRole('checkbox', { name: 'Show keys' })
+    expect(header().querySelector('[class*="frameTools"]')?.contains(toggle)).toBe(true)
+    expect(within(header()).getByRole('heading', { name: 'PostgreSQL Cluster' })).toBeTruthy()
+    expect(document.querySelectorAll('[class*="mono"], [class*="fieldKey"]')).toHaveLength(0)
+    fireEvent.click(toggle)
+    expect(document.querySelectorAll('[class*="fieldKey"]').length).toBeGreaterThan(0)
+  })
+
+  it('says the eyebrow from the schema title and the subtitle from its description, and nothing it was not given', () => {
+    open({ schema: { ...SCHEMA, description: 'Fill in what this cluster needs.', title: 'postgres-cluster' }, title: 'PostgreSQL Cluster' })
+    expect(header().textContent).toContain('New · postgres-cluster')
+    expect(within(header()).getByText('Fill in what this cluster needs.')).toBeTruthy()
+    cleanup()
+    open({ title: 'PostgreSQL Cluster' })
+    expect(header().textContent).toBe('PostgreSQL ClusterShow keys')
+  })
+
+  it('has no header at all when there is no title, eyebrow or subtitle', () => {
+    open()
+    expect(document.querySelector('[data-form-header]')).toBeNull()
+  })
+
+  it('names the required fields still empty in the action bar, and says nothing when none is left', async () => {
+    open({ initialValues: { name: 'a', namespace: 'team-search' } })
+    expect(status().textContent).toBe('1 required field left:Db name.')
+    fireEvent.change(document.getElementById('database_dbName') as Element, { target: { value: 'orders' } })
+    await vi.waitFor(() => expect(status().textContent).toBe(''))
+  })
+
+  it('shows the schema default, or Optional, in an empty field, and min N in a number with a minimum', () => {
+    open({ schema: { ...SCHEMA, properties: { ...SCHEMA.properties, imageName: { default: 'postgres:16', type: 'string' }, max_connections: { minimum: 1, type: 'integer' } } } })
+    expect((document.getElementById('imageName') as HTMLInputElement).placeholder).toBe('postgres:16')
+    expect((document.getElementById('description') as HTMLInputElement).placeholder).toBe('Optional')
+    expect((document.getElementById('name') as HTMLInputElement).placeholder).toBe('')
+    expect(within(document.getElementById('max_connections')?.closest('.ant-input-number') as HTMLElement).getByText('min 1')).toBeTruthy()
+  })
+})

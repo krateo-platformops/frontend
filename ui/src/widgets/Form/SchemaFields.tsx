@@ -19,6 +19,7 @@ import { layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
 import styles from './Form.module.css'
+import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
 import { ObjectListRow } from './ObjectListRow'
@@ -300,6 +301,38 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
   return textInputFor(node)
 }
 
+/** What an empty field says in the frame: its schema default, else (optional) "Optional". */
+const framePlaceholder = (node: JSONSchema4, isRequired: boolean): string | undefined => {
+  const { default: fallback } = node
+  if ((typeof fallback === 'string' && fallback.trim()) || typeof fallback === 'number') { return String(fallback) }
+  return isRequired ? undefined : t('app.widgets.form.optional-placeholder')
+}
+
+/**
+ * A text, number or text-area control in the frame: an empty one shows its default (or "Optional") as
+ * a placeholder, and a number with a `minimum` says "min N" inside. An author's own placeholder
+ * (`fieldInputs`) is never replaced. Outside the frame it is the control as it was.
+ * It is the Form.Item's child, so what the Form.Item injects (value, onChange, id) is passed on.
+ */
+const FramedControl = ({ control, isRequired, node, ...injected }: { control: React.ReactElement<Record<string, unknown>>; isRequired: boolean; node: JSONSchema4 }): React.ReactNode => {
+  const framed = useContext(FramedContext)
+  const { type } = control
+  const isText = type === Input || type === Input.TextArea
+  if (!framed || !(isText || type === InputNumber)) { return cloneElement(control, injected) }
+  const extra: Record<string, unknown> = {}
+  if (control.props.placeholder === undefined) { extra.placeholder = framePlaceholder(node, isRequired) }
+  if (type === InputNumber && typeof node.minimum === 'number' && !node.exclusiveMinimum && control.props.suffix === undefined) {
+    extra.suffix = <span className={styles.numberHint}>{t('app.widgets.form.min', { min: node.minimum })}</span>
+  }
+  return cloneElement(control, { ...extra, ...injected })
+}
+
+/** The control of a schema leaf; in the frame, a text or number one carries the frame's placeholder. */
+const leafControl = (node: JSONSchema4, scope: FieldPath, isRequired: boolean): React.ReactNode => {
+  const control = controlFor(node, scope)
+  return isValidElement(control) ? <FramedControl control={control as React.ReactElement<Record<string, unknown>>} isRequired={isRequired} node={node} /> : control
+}
+
 /**
  * An array whose items are objects with DECLARED fields — a Table's `columns` ({title, valueKey,
  * …}), a Breadcrumb's `items` ({title, href}).
@@ -495,7 +528,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   // (otherwise antd puts the label beside the control and a long description crowds/overlaps it).
   // A no-op for vertical/inline layouts (already stacked). #54 §0.4 / #57 #5.
   const item: FormItemProps = {
-    children: controlFor(node, scope),
+    children: leafControl(node, scope, isRequired),
     className: styles.field,
     colon: false,
     hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',

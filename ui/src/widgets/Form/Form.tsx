@@ -29,8 +29,10 @@ import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } fr
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 import { FormExtra } from './FormExtra'
+import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
 import { FormResult } from './FormResult'
+import { HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { labelledOptionsProblem } from './labelledOptions'
 import { RefusalAlert } from './RefusalAlert'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
@@ -40,6 +42,7 @@ import { ReviewSummary } from './ReviewSummary'
 import { SchemaForm } from './SchemaForm'
 import { revealFailedField } from './scrollFailedField'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
+import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
 import { useFieldAttention } from './useFieldAttention'
@@ -158,6 +161,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const fieldsRoot = useRef<HTMLDivElement>(null)
   const editRequestValue = useMemo(() => ({ request: editRequest, root: fieldsRoot }), [editRequest])
   const [failedFields, setFailedFields] = useState<FieldPath[] | null>(null)
+  // The frame's header tools ("Show keys") and the required fields still empty (its action bar summary).
+  const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null)
+  const [requiredLeft, setRequiredLeft] = useState<string[]>([])
   // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
   // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
   const attention = useFieldAttention({ form, schema: jsonSchema, showFailed: setFailedFields })
@@ -572,7 +578,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   const editButtons = (
     <FormExtra
-      attention={<AttentionStatus fields={attention.fields} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
+      attention={<AttentionStatus fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
       buttonConfig={buttonConfig}
       disabled={posting || undefined}
       form={formId}
@@ -614,6 +620,17 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     />
   ))
 
+  // A form with a frame (two sections or more, SchemaForm) has a header of its own: the eyebrow and
+  // subtitle only where the form or its schema says them, and the slot "Show keys" sits in.
+  let frameHeader: React.ReactNode = null
+  const heading = typeof title === 'string' ? title.trim() : ''
+  const eyebrow = reviewSubject && reviewSubject !== heading ? t(reviewVerb === 'update' ? 'app.widgets.form.eyebrow-edit' : 'app.widgets.form.eyebrow-new', { label: reviewSubject }) : undefined
+  const subtitle = typeof jsonSchema?.description === 'string' && jsonSchema.description.trim() ? jsonSchema.description : undefined
+  const framed = !!jsonSchema?.properties && formSections(jsonSchema.properties, propertiesToHide ?? [], []).length > 1
+  if (framed && !inBrandFrame && !reviewing && (heading || eyebrow || subtitle)) {
+    frameHeader = <FormFrameHeader eyebrow={eyebrow} heading={heading} setSlot={setToolsSlot} subtitle={subtitle} />
+  }
+
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
@@ -624,7 +641,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // antd fields, no connector rail, the action bar in the flow.
     <div className={inBrandFrame ? `${styles.form} ${styles.signInForm}` : styles.form} data-inside-drawer={insideDrawer}>
       {/* The form's own heading: it goes with the form when a Result replaces it. */}
-      {typeof title === 'string' && title.trim() && !reviewing ? <FormHeading brand={inBrandFrame} title={title} /> : null}
+      {frameHeader}
+      {!frameHeader && typeof title === 'string' && title.trim() && !reviewing ? <FormHeading brand={inBrandFrame} title={title} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
       {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0)
         ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
@@ -666,7 +684,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
                     <FieldErrorsContext.Provider value={attention.paths}>
                       <FieldPresentationContext.Provider value={presentation}>
                         <FieldCheckContext.Provider value={checkEnv}>
-                          <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                          <HeaderToolsContext.Provider value={toolsSlot}>
+                            <RequiredLeftContext.Provider value={setRequiredLeft}>
+                              <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                            </RequiredLeftContext.Provider>
+                          </HeaderToolsContext.Provider>
                         </FieldCheckContext.Provider>
                       </FieldPresentationContext.Provider>
                     </FieldErrorsContext.Provider>
