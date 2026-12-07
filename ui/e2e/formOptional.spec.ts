@@ -187,7 +187,9 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(dbFold.locator('[class*="foldChipChanged"]')).toHaveText('Encoding: LATIN1 · changed')
 
         // Changing it back is no change.
-        await storage.locator('#storage_resize').click({ force: true })
+        // Centred first: at 400 px the sticky action bar covers the bottom of the card, and a click lands on it.
+        await storage.locator('#storage_resize').evaluate((node) => { node.scrollIntoView({ block: 'center' }) })
+        await storage.locator('#storage_resize').click()
         await expect(status).toContainText('1 setting changed from its default')
       })
     })
