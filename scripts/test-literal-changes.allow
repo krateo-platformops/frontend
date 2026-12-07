@@ -96,3 +96,15 @@
 {"literal": "'data 1 value 1'", "reason": "labels are humanised from keys (mockup screen 01, #942): a field with no title is read as words ('Name', 'Auth method', 'Add Columns'), so the label, button and aria-label the test looks for say what the person sees"}
 {"literal": "'Advanced · 1 setting'", "reason": "in the form's frame the fold of optional settings reads '1 optional setting' and names what each is set to (screen 02); the 'Advanced' bar remains only in a form with no frame"}
 {"literal": "'names the required fields still empty in the action bar, and says nothing when none is left'", "reason": "the action bar now says 'All required fields filled' when none is left (screen 02), so the test title said nothing no longer"}
+{"literal": "'input'", "reason": "name and namespace both stay in the row; the two-value namespace is a segmented control whose id is on its radio group, not on an input (screen 03)"}
+{"literal": "'.ant-select'", "reason": "a short enum in the framed form is a segmented control (screen 03), so the test looks for it, not for a Select; a longer or labelled one still is a Select"}
+{"literal": "'.ant-select-content, .ant-select-selection-item'", "reason": "a short enum in the framed form is a segmented control (screen 03), so the test looks for it, not for a Select; a longer or labelled one still is a Select"}
+{"literal": "'.ant-select-item-option-content'", "reason": "the two-value Service type is a segmented control: the test clicks its segment instead of opening a dropdown (screen 03)"}
+{"literal": "'opens as JSON when an item holds something rows cannot'", "reason": "a free-object list holding something rows cannot opens as YAML, not JSON (screen 03)"}
+{"literal": "'\"nested\"'", "reason": "the same list's text is YAML (`nested:`), not JSON (screen 03)"}
+{"literal": "'Add Sections'", "reason": "a list of objects with at most four plain fields is a grid (screen 03) whose add row reads `Add {item}`; the 5-field card list keeps `Add {Label}`"}
+{"literal": "'Add Paths'", "reason": "a list of objects with at most four plain fields is a grid (screen 03) whose add row reads `Add {item}`; the 5-field card list keeps `Add {Label}`"}
+{"literal": "'Add Columns'", "reason": "a list of objects with at most four plain fields is a grid (screen 03) whose add row reads `Add {item}`; the 5-field card list keeps `Add {Label}`"}
+{"literal": "'Add entry'", "reason": "an open map is key/value rows with `Add {item}`; JSON is no longer its editor (screen 03)"}
+{"literal": "'edits a typeless preserve-unknown node as JSON and submits an object'", "reason": "an open map is key/value rows with `Add {item}`; JSON is no longer its editor (screen 03)"}
+{"literal": "'{\"tier\":\"gold\"}'", "reason": "the open map is edited as key/value rows, so the test types the key and value; the JSON text it replaced is still the equivalence baseline in SchemaFields.lists.test.tsx"}
