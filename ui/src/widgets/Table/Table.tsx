@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router'
 
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import RefChild, { refChildState } from '../../components/RefChild'
-import { RowActionControls, useFireRowAction } from '../../components/RowActions'
+import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -361,7 +361,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         <RowActionControls
           display={rowActionsDisplay}
           onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
-          rowActions={actionControls}
+          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against
           // 37.7px without them, and a virtual table — whose row estimate is a text row — opened

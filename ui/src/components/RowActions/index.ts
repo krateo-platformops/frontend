@@ -1,2 +1,2 @@
-export { RowActionControls, rowActionButtonType, useFireRowAction } from './RowActions'
+export { RowActionControls, rowActionButtonType, useFireRowAction, visibleRowActions } from './RowActions'
 export type { RowAction, RowActionsDisplay } from './RowActions'

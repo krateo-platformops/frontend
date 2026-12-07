@@ -37,7 +37,22 @@ export interface RowAction {
    * filled Create, had no focal point). Ignored in the kebab menu, whose items have no emphasis.
    */
   type?: 'primary' | 'default'
+  /**
+   * The key of a field of the row that decides, row by row, whether this action is shown: only on a
+   * row where that field is the string "true". Anything else, or no field, hides it (see
+   * visibleRowActions). Unset: shown on every row.
+   */
+  visibleWhenKey?: string
 }
+
+/**
+ * The row actions to draw on ONE row: an entry with a `visibleWhenKey` stays only when `read(key)`
+ * is the string "true" (fails closed: a missing field, or any other value, hides it); an entry
+ * without one always stays. `read` is how the host reads a field of its row: a Table row's cell
+ * `stringValue`, a List item's property. The first entry still left is the primary button.
+ */
+export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown): RowAction[] =>
+  rowActions.filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */
 export const rowActionButtonType = (rowAction: RowAction, actionIndex: number): 'primary' | 'default' =>
