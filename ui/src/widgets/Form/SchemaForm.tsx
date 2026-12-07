@@ -11,12 +11,15 @@ import type { FieldPath } from './fieldDependencies'
 import { FieldKeysContext, ShowKeysContext } from './fieldPresentation'
 import styles from './Form.module.css'
 import { FormOutline } from './FormOutline'
-import { FramedContext, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
+import { FramedContext, FrameSummaryContext, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
+import { RequiredIfUsedTag } from './OptionalFold'
 import { buildOutline, requiredFields, sectionFieldCounts } from './outlineModel'
 import { SchemaFields, useSchemaRoot } from './SchemaFields'
 import { SchemaRootContext } from './schemaRoot'
-import { formSections, GENERAL_SECTION, LOCATION_SECTION, locationKeys } from './sections'
+import { formSections, GENERAL_SECTION, hasConditionalRequired, LOCATION_SECTION, locationKeys } from './sections'
+import { changedSettings } from './settingsSummary'
 import { useHiddenKeys } from './useHiddenKeys'
+import { getDefaultsFromSchema } from './utils'
 import { hiddenPaths } from './visibleWhen'
 
 /** The section card a heading sits in: its description, if the schema gives the group one. */
@@ -69,6 +72,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const form = AntdForm.useFormInstance()
   const toolsSlot = useContext(HeaderToolsContext)
   const reportLeft = useContext(RequiredLeftContext)
+  const reportSummary = useContext(FrameSummaryContext)
   const watched = AntdForm.useWatch([], { form, preserve: true }) as unknown
 
   const cards = useRef(new Map<string, HTMLElement>())
@@ -131,6 +135,16 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leftKey])
 
+  // …and how many settings were changed from their defaults, which the Review marks the same way.
+  const changed = framed ? changedSettings({ defaults: getDefaultsFromSchema(schema), hidden, hide, schema, values: watched ?? form.getFieldsValue(true) }).length : 0
+  const allRequiredFilled = framed && required.length > 0 && leftLabels.length === 0
+  useEffect(() => {
+    reportSummary({ allRequiredFilled, changed })
+    return () => { reportSummary({ allRequiredFilled: false, changed: 0 }) }
+    // the summary changes with these two values; the setter is stable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allRequiredFilled, changed])
+
   if (!framed) {
     return <SchemaFields hide={hide} schema={schema} />
   }
@@ -172,7 +186,10 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
                     }}
                   >
                     <header className={styles.secHead}>
-                      <h4 className={styles.secTitle} data-form-section-title tabIndex={-1}>{section.label}</h4>
+                      <div className={styles.secTitleRow}>
+                        <h4 className={styles.secTitle} data-form-section-title tabIndex={-1}>{section.label}</h4>
+                        {groupKeys.includes(section.id) && !rootRequired.includes(section.id) && hasConditionalRequired(properties[section.id]) ? <RequiredIfUsedTag /> : null}
+                      </div>
                       {description ? <p className={styles.secDesc}>{description}</p> : null}
                     </header>
                     <div className={styles.secFields}>{sectionFields(section.id)}</div>

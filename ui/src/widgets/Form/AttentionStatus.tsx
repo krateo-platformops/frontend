@@ -1,3 +1,4 @@
+import { CheckOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 
 import { getLocale, t, useTranslation } from '../../i18n'
@@ -18,7 +19,7 @@ const leftNames = (labels: readonly string[], max = 3): string => {
  *
  * `refused` is every one of them a refusal of the cluster: "The cluster refused N values".
  */
-export const AttentionStatus = ({ fields, left = [], onNext, refused }: { fields: readonly AttentionField[]; left?: readonly string[]; onNext: () => void; refused: boolean }): React.ReactNode => {
+export const AttentionStatus = ({ allFilled = false, changed = 0, fields, left = [], onNext, refused }: { allFilled?: boolean; changed?: number; fields: readonly AttentionField[]; left?: readonly string[]; onNext: () => void; refused: boolean }): React.ReactNode => {
   useTranslation()
   const count = fields.length
   return (
@@ -43,6 +44,12 @@ export const AttentionStatus = ({ fields, left = [], onNext, refused }: { fields
             <span className={styles.attentionNames}>{`${leftNames(left)}.`}</span>
           </>
         )
+        : null}
+      {count === 0 && left.length === 0 && allFilled
+        ? <span className={styles.filledStatus}><CheckOutlined aria-hidden />{t('app.widgets.form.attention.all-filled')}</span>
+        : null}
+      {count === 0 && changed > 0
+        ? <span className={styles.changedStatus}>{`${left.length > 0 || allFilled ? '· ' : ''}${t('app.widgets.form.attention.changed', { count: changed })}`}</span>
         : null}
     </div>
   )

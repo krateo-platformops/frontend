@@ -713,6 +713,156 @@
   }
 }
 
+/* Optional settings in the frame (OptionalFold.tsx): a dashed row that folds away but says how many
+   settings there are and what each is set to. A value the person changed keeps the primary tint. */
+.optionalFold {
+  background: transparent;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  margin: var(--spacing-sm) 0 0;
+}
+
+.optionalFold:has(:global(.ant-collapse-content-active)) {
+  border-style: solid;
+}
+
+.optionalFold :global(.ant-collapse-header) {
+  align-items: center;
+  font-size: var(--krateo-text-body-sm);
+}
+
+.optionalFold :global(.ant-collapse-body),
+.optionalFold :global(.ant-collapse-content-box) {
+  padding-top: var(--spacing-xs);
+}
+
+.foldSummary {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xsm) var(--spacing-sm);
+  min-width: 0;
+}
+
+.foldCount {
+  font-weight: var(--font-weight-medium);
+}
+
+.foldChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.foldChip {
+  background: color-mix(in srgb, var(--gray-color) 12%, transparent);
+  border: 0;
+  color: var(--gray-color);
+  font-family: inherit;
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foldChipChanged {
+  background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+  color: var(--primary-color);
+}
+
+/* A nested object in the frame: a small heading over its fields, not another rail and indent. */
+.subGroup {
+  margin: var(--spacing-md) 0 var(--spacing-sm);
+}
+
+.subHead {
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--gray-color);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--krateo-text-caption);
+  font-weight: 600;
+  gap: var(--spacing-sm);
+  letter-spacing: 0.05em;
+  margin: 0 0 var(--spacing-smd);
+  padding-bottom: var(--spacing-xsm);
+  text-transform: uppercase;
+}
+
+.subDesc {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+  margin: calc(-1 * var(--spacing-xsm)) 0 var(--spacing-smd);
+}
+
+.secTitleRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.conditionalTag {
+  border-color: var(--border-color);
+  color: var(--gray-color);
+  font-family: inherit;
+  font-size: var(--krateo-text-label-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: normal;
+  margin-inline-start: var(--spacing-sm);
+  text-transform: none;
+}
+
+/* A header carrying a default mark: the name, then the mark beside it, the description on its own row. */
+.fieldLabelMarked {
+  align-items: baseline;
+  column-gap: var(--spacing-xsm);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.fieldLabelMarked > .fieldDesc {
+  grid-column: 1 / -1;
+}
+
+/* Where a field stands against its default: "default" while it holds it, "Changed · default X" once not. */
+.defaultMark {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  font-weight: var(--font-weight-light);
+  white-space: nowrap;
+}
+
+.defaultSuffix {
+  display: inline-flex;
+  gap: var(--spacing-xsm);
+}
+
+.changedTag {
+  background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+  border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
+  color: var(--primary-color);
+  font-family: inherit;
+  font-size: var(--krateo-text-label-xs);
+  font-weight: var(--font-weight-medium);
+  justify-self: start;
+}
+
+.filledStatus {
+  align-items: baseline;
+  color: var(--success-color);
+  display: inline-flex;
+  gap: var(--spacing-xsm);
+}
+
+.changedStatus {
+  color: var(--gray-color);
+}
+
 /* The "Agentiko" provenance tag in the review step. Sized down and nudged so it reads as a
    mark ON the field label rather than a second label beside it — the field name must stay the
    thing the eye lands on. Agentiko violet, like every agent surface (theme/tokens.ts

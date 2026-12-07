@@ -16,6 +16,14 @@ export const LOCATION_KEYS = ['name', 'namespace'] as const
 /** An object with declared properties: a section of the form (at the root) or a group (below it). */
 export const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node.properties
 
+/**
+ * An object with a required field of its own that, being optional itself, owes it only once it holds a
+ * value: the group a "Required if you use this group" tag belongs to. `required` names only fields
+ * the object declares.
+ */
+export const hasConditionalRequired = (node: JSONSchema4): boolean =>
+  isGroup(node) && Array.isArray(node.required) && node.required.some((key) => !!node.properties?.[key])
+
 export interface FormSection { id: string; label: string }
 
 /** The root's name and namespace fields that are shown, in order: what "Name and location" holds. */

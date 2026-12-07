@@ -7,4 +7,9 @@ export const FramedContext = createContext(false)
 export const HeaderToolsContext = createContext<HTMLElement | null>(null)
 
 /** The frame reports the labels of the required fields still empty, for the action bar's summary. */
+/** What the frame tells the action bar beside the required fields: how many settings differ from their defaults, and whether every required field holds a value. */
+export interface FrameSummary { allRequiredFilled: boolean; changed: number }
+
+export const FrameSummaryContext = createContext<(summary: FrameSummary) => void>(() => undefined)
+
 export const RequiredLeftContext = createContext<(labels: string[]) => void>(() => undefined)

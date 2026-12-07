@@ -199,11 +199,11 @@ describe('the frame\'s header, action bar and empty fields', () => {
     expect(document.querySelector('[data-form-header]')).toBeNull()
   })
 
-  it('names the required fields still empty in the action bar, and says nothing when none is left', async () => {
+  it('names the required fields still empty in the action bar, and says all are filled when none is left', async () => {
     open({ initialValues: { name: 'a', namespace: 'team-search' } })
     expect(status().textContent).toBe('1 required field left:Db name.')
     fireEvent.change(document.getElementById('database_dbName') as Element, { target: { value: 'orders' } })
-    await vi.waitFor(() => expect(status().textContent).toBe(''))
+    await vi.waitFor(() => expect(status().textContent).toBe('All required fields filled'))
   })
 
   it('shows the schema default, or Optional, in an empty field, and min N in a number with a minimum', () => {

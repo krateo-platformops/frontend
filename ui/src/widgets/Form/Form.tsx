@@ -32,7 +32,7 @@ import { FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
 import { FormResult } from './FormResult'
-import { HeaderToolsContext, RequiredLeftContext } from './frameContexts'
+import { FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { labelledOptionsProblem } from './labelledOptions'
 import { RefusalAlert } from './RefusalAlert'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
@@ -164,6 +164,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // The frame's header tools ("Show keys") and the required fields still empty (its action bar summary).
   const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null)
   const [requiredLeft, setRequiredLeft] = useState<string[]>([])
+  const [frameSummary, setFrameSummary] = useState<FrameSummary>({ allRequiredFilled: false, changed: 0 })
   // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
   // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
   const attention = useFieldAttention({ form, schema: jsonSchema, showFailed: setFailedFields })
@@ -578,7 +579,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   const editButtons = (
     <FormExtra
-      attention={<AttentionStatus fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
+      attention={<AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
       buttonConfig={buttonConfig}
       disabled={posting || undefined}
       form={formId}
@@ -688,7 +689,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
                         <FieldCheckContext.Provider value={checkEnv}>
                           <HeaderToolsContext.Provider value={toolsSlot}>
                             <RequiredLeftContext.Provider value={setRequiredLeft}>
-                              <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                              <FrameSummaryContext.Provider value={setFrameSummary}>
+                                <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                              </FrameSummaryContext.Provider>
                             </RequiredLeftContext.Provider>
                           </HeaderToolsContext.Provider>
                         </FieldCheckContext.Provider>
