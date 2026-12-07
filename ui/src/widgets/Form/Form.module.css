@@ -417,6 +417,13 @@
   width: 100%;
 }
 
+/* The sentence under a field's error leaves the field gap before whatever follows (mockup screens 06 and 07: one
+   gap, 16px, below a field and below its error). antd lays the explain over the field's own bottom margin, so an
+   error took that margin and the next label touched it. Appearing, the error adds its own line and nothing more. */
+.field :global(.ant-form-item-explain) {
+  padding-bottom: var(--spacing-md);
+}
+
 /* our own required asterisk lives in the title (.req) — suppress antd's native marks */
 /* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
 .field :global(.ant-form-item-label) > label::before,
@@ -1055,6 +1062,12 @@
   color: var(--error-color);
   font-size: var(--krateo-text-body-sm);
   margin: 0;
+}
+
+/* The grid's group sits flush under its section's title, as a plain field does: the group margin that
+   sets a nested object apart from the fields above it has nothing above it here. */
+.gridGroup {
+  margin-top: 0;
 }
 
 /* Segments wrap onto a second line rather than push the page wider than the screen. */

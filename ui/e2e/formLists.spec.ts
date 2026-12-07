@@ -135,6 +135,9 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(hosts.locator('[id^="ingress_hosts_"][id$="_host"]')).toHaveCount(3)
         for (const row of [0, 1, 2]) { await expect(hosts.locator(`#ingress_hosts_${row}_host`)).toBeVisible() } // eslint-disable-line no-await-in-loop -- one row at a time
         await expect(hosts.getByText('Add host')).toBeVisible()
+        // The grid's list sits as close under its section title as a plain field does.
+        const titleGap = async (section: typeof hosts, first: string) => (await box(section.locator(first))).y - (await box(section.getByRole('heading', { level: 4 }))).y
+        expect(Math.abs((await titleGap(hosts, '[class*="fieldName"]')) - (await titleGap(tags, '[class*="fieldName"]')))).toBeLessThan(4)
         await expect(hosts.locator('[aria-expanded]')).toHaveCount(0)
         await shot(page, `grid-${scheme}-${width}`)
 
@@ -164,6 +167,14 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(hosts.getByText('Row 3, Host: Host must match ^[a-z0-9.-]+$')).toBeVisible()
         await expect(isolation.getByText('10.12.0.0: Pod CIDRs must match ^[0-9.]+/[0-9]+$')).toBeVisible()
         await page.waitForTimeout(400)
+        // The error sentence leaves the field gap before the next label (antd lays it over the field's margin).
+        const gap = await page.evaluate(() => {
+          const item = document.querySelector('#isolation_podCIDRs')?.closest('.ant-form-item') as HTMLElement
+          const explain = item.querySelector('.ant-form-item-explain-error') as HTMLElement
+          const next = (item.nextElementSibling as HTMLElement).querySelector('label') as HTMLElement
+          return next.getBoundingClientRect().top - explain.getBoundingClientRect().bottom
+        })
+        expect(gap).toBeGreaterThanOrEqual(16)
         await shot(page, `errors-${scheme}-${width}`)
         // Create lands on the first bad field (the cell); Go to next goes to the bad chip, and round again.
         await expect(page.locator(':focus')).toHaveAttribute('id', 'ingress_hosts_2_host')

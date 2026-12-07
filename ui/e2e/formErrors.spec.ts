@@ -108,6 +108,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectMessage(page, 'Owner', 'account_owner', 'Owner is required')
       await expectMessage(page, 'Team', 'account_team', 'Team is required')
       await page.waitForTimeout(500)
+      // Below an error sentence there is the field gap (16px) before the next label, as there is below a field without one (mockup screen 06).
+      const gap = await page.evaluate(() => {
+        const owner = document.getElementById('account_owner')?.closest('.ant-form-item') as HTMLElement
+        const explain = owner.querySelector('.ant-form-item-explain-error') as HTMLElement
+        const next = (owner.nextElementSibling as HTMLElement).querySelector('label') as HTMLElement
+        return next.getBoundingClientRect().top - explain.getBoundingClientRect().bottom
+      })
+      expect(gap).toBeGreaterThanOrEqual(16)
       await shot(page, `after-submit-${scheme}`)
 
       const next = status.getByRole('button', { name: 'Go to next' })

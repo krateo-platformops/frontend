@@ -528,7 +528,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   const columns = gridColumnsOf(node)
   if (columns) {
     return (
-      <div className={styles.group} key={path.join('.')}>
+      <div className={`${styles.group} ${styles.gridGroup}`} key={path.join('.')}>
         {fieldHeader(key, node, isRequired, marks)}
         <div className={styles.groupBody}>
           <GridList columns={columns} fieldKey={key} group={group} isRequired={isRequired} listPath={scope} name={path} node={node} />
