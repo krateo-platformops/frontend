@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router'
 
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import RefChild, { refChildState } from '../../components/RefChild'
-import { RowActionControls, useFireRowAction } from '../../components/RowActions'
+import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -101,7 +101,7 @@ const measureHeaderWidths = (table: HTMLElement | null): ColumnWidths => {
  */
 const ROW_ACTIONS_KEY = '\u0000rowActions'
 
-type FireRowAction = (actionId: string, row: unknown) => Promise<void>
+type FireRowAction = (actionId: string, row: unknown, danger?: boolean) => Promise<void>
 
 /**
  * The events that started inside a `rowActions` cell (#700). The cell marks them on the way up and
@@ -118,7 +118,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
-  const { bordered, columns, dataSource, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, size } = widgetData
+  const { bordered, columns, dataSource, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   const navigate = useNavigate()
@@ -177,6 +177,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       case 'tag':
         return <TableCellTooltip display='tag' title={tooltip}>{node}</TableCellTooltip>
       case 'bar':
+      case 'meter':
       case 'span':
         return <TableCellTooltip display='block' label={{ name: tooltip, role: 'group' }} title={tooltip}>{node}</TableCellTooltip>
       case 'conditions':
@@ -359,8 +360,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       render: (_: unknown, row: TableRow) => (
         <RowActionControls
           display={rowActionsDisplay}
-          onFire={(actionId) => { void fireRowAction(actionId, tableRowValues(row)) }}
-          rowActions={actionControls}
+          onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
+          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against
           // 37.7px without them, and a virtual table — whose row estimate is a text row — opened
@@ -437,7 +438,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             return <span>{EMPTY_CELL}</span>
           }
 
-          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, numberValue, offsetPercent, resourceRefId, secondaryText, stringValue, type, widthPercent } = cell
+          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, stringValue, type, widthPercent } = cell
 
           switch (kind) {
             case 'tag':
@@ -459,6 +460,23 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               return (
                 <div className={styles.railBar} style={{ '--rail-rem': barColor } as CSSProperties}>
                   <Progress percent={Number.isFinite(pct) ? pct : 0} showInfo={false} size='small' strokeColor={getColorCode('cyan')} />
+                </div>
+              )
+            }
+
+            case 'meter': {
+              // A quantity against its limit: a plain thin progress bar beneath the written reading. NOT `bar`
+              // (the reconciliation gauge, with a hatched remainder and a target tick at 100%): a meter has no
+              // goal at the end of it, so it draws neither, and carries colour only where the author flags an
+              // exception (the neutral gray otherwise). The reading is the bar's accessible name; antd's Progress
+              // brings role=progressbar and aria-valuenow.
+              const pct = Number(stringValue)
+              const value = Number.isFinite(pct) ? percent(pct) : 0
+              const fill = getColorCode(cellColor ?? color ?? 'gray')
+              return (
+                <div className={styles.meter}>
+                  {label ? <span className={styles.meterLabel}>{label}</span> : null}
+                  <Progress aria-label={label || title} percent={value} showInfo={false} size={{ height: 4 }} strokeColor={fill} />
                 </div>
               )
             }
@@ -608,15 +626,22 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // `hideWhenEmpty` (which List has) is deliberately NOT added here: it is a new schema field,
       // so it needs the CRD and chart to move with it. This is the rendering contract only.
       locale={{ emptyText: <WidgetEmpty description={t('app.widgets.table.no-rows')} /> }}
-      onRow={rowNavigateTo
+      onRow={rowNavigateTo || rowSelectedKey
         ? (row) => {
-          const path = buildRowPath(row)
-          if (!path) { return {} }
+          // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and
+          // announced: aria-selected is not allowed on role=button, which a row that navigates is, so that row says
+          // aria-current instead; a row that does not navigate keeps aria-selected.
+          const selected = Boolean(rowSelectedKey) && row.find((cell) => cell.valueKey === rowSelectedKey)?.stringValue === 'true'
+          const path = rowNavigateTo ? buildRowPath(row) : undefined
+          const mark = selected ? { className: styles.selectedRow } : {}
+          if (!path) { return selected ? { ...mark, 'aria-selected': true } : {} }
           const go = () => navigateOrExternal(navigate, path)
           // a11y: a clickable row must be keyboard-operable — focusable (tabIndex),
           // announced as an actionable control (role=button), and activated by Enter/Space
           // (matching native button semantics). Previously mouse-click only.
           return {
+            ...mark,
+            ...(selected ? { 'aria-current': 'true' as const } : {}),
             onClick: (event: React.MouseEvent<HTMLElement>) => {
               // A click that started in the rowActions cell is not the row's (fromRowActions).
               if (fromRowActions.has(event.nativeEvent)) { return }
@@ -649,9 +674,12 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
 
   // The control is rendered ONLY when there is something to export and a URL to export from, and
   // the wrapper only when the control is. An existing table with no exportable column keeps the
-  // DOM it has always had — no element, no extra div, nothing to re-lay-out — which is why this
-  // needs no CRD flag to stay out of the way.
-  if (!exportRequestFor || buildExportRequest(columns, 'csv') === null) {
+  // DOM it has always had: no element, no extra div, nothing to re-lay-out.
+  //
+  // `exportable: false` switches the control off for a table that shows personal data: no button,
+  // no menu, no wrapper (this control is the only way into an export). Absent or true keeps the
+  // behaviour above.
+  if (exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null) {
     return table
   }
 

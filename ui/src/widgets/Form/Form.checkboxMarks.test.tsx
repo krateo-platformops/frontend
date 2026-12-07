@@ -12,6 +12,7 @@ import { Form as AntdForm, Input } from 'antd'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { safeHref } from './checkboxField'
+import { ShowKeysContext } from './fieldPresentation'
 import Form, { type FormWidgetData } from './Form'
 
 const handleAction = vi.fn((..._args: unknown[]) => Promise.resolve())
@@ -89,6 +90,9 @@ const widgetData = (extra: Partial<FormWidgetData> = {}, schema: Record<string, 
 })
 
 const renderForm = (data: FormWidgetData) => render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
+
+/** A flat form has no "Show keys" checkbox: whoever embeds it turns the keys on with the context. */
+const renderWithKeys = (data: FormWidgetData) => render(<ShowKeysContext.Provider value><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} /></ShowKeysContext.Provider>)
 
 /** The Form.Item a field is rendered in, found by its control's id (the field's name). */
 const itemOf = (container: HTMLElement, id: string) => container.querySelector(`#${id}`)?.closest('.ant-form-item') as HTMLElement
@@ -243,7 +247,7 @@ describe('requiredMark: optional', () => {
 
   it('shows the key beside a title that says something else, after the mark, hidden from assistive technology', () => {
     const schema = { properties: { imagePullSecrets: { description: 'Registry credentials.', title: 'Pull secrets', type: 'string' } }, type: 'object' }
-    const { container } = renderForm(widgetData({ requiredMark: 'optional' }, schema))
+    const { container } = renderWithKeys(widgetData({ requiredMark: 'optional' }, schema))
     const label = itemOf(container, 'imagePullSecrets').querySelector('label') as HTMLElement
     expect(label.textContent).toBe('Pull secrets(optional)imagePullSecretsRegistry credentials.')
     expect(label.querySelector('[aria-hidden="true"]')?.textContent).toBe('imagePullSecrets')
@@ -259,7 +263,7 @@ describe('requiredMark: optional', () => {
       required: ['__composition_name__', '__composition_namespace__', 'imagePullSecrets'],
       type: 'object',
     }
-    const { container } = renderForm(widgetData({}, schema))
+    const { container } = renderWithKeys(widgetData({}, schema))
     const name = itemOf(container, '__composition_name__').querySelector('label') as HTMLElement
     expect(name.textContent).toBe('Name *')
     expect(name.querySelector('[aria-hidden="true"]')).toBeNull()
@@ -271,14 +275,14 @@ describe('requiredMark: optional', () => {
   it('keeps the key of every other field, underscores included, and hides only a key wrapped in two on both sides', () => {
     const keys = ['__secret_value__', '_private', '__prefixOnly', 'suffixOnly__', '____', 'a__b__c']
     const schema = { properties: Object.fromEntries(keys.map((key) => [key, { title: 'Title', type: 'string' }])), type: 'object' }
-    const { container } = renderForm(widgetData({}, schema))
+    const { container } = renderWithKeys(widgetData({}, schema))
     const shown = keys.map((key) => container.querySelector(`[id="${key}"]`)?.closest('.ant-form-item')?.querySelector('label [aria-hidden="true"]')?.textContent ?? null)
     expect(shown).toEqual([null, '_private', '__prefixOnly', 'suffixOnly__', '____', 'a__b__c'])
   })
 
   it('does not repeat a key that only differs from its title in letter case', () => {
     const schema = { properties: { name: { title: 'Name', type: 'string' } }, type: 'object' }
-    const { container } = renderForm(widgetData({}, schema))
+    const { container } = renderWithKeys(widgetData({}, schema))
     expect(itemOf(container, 'name').querySelector('label [aria-hidden="true"]')).toBeNull()
   })
 
@@ -290,7 +294,7 @@ describe('requiredMark: optional', () => {
       },
       type: 'object',
     }
-    const { container } = renderForm(widgetData({}, schema))
+    const { container } = renderWithKeys(widgetData({}, schema))
     expect(itemOf(container, 'instanceName').querySelector('label [aria-hidden="true"]')).toBeNull()
     expect(itemOf(container, 'replicaCount').querySelector('label [aria-hidden="true"]')?.textContent).toBe('replicaCount')
   })

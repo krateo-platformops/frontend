@@ -100,13 +100,13 @@ describe('a required field of an optional object', () => {
     renderForm(alert, { interval: '5m' })
     submit()
     await waitFor(() => { expect(handleAction).toHaveBeenCalledTimes(1) })
-    expect(screen.queryByText('name is required')).toBeNull()
+    expect(screen.queryByText('Name is required')).toBeNull()
   })
 
   it('is required once anything else in the object is filled', async () => {
     renderForm(group, { interval: '5m', source: { region: 'eu' } })
     submit()
-    await screen.findByText('name is required')
+    await screen.findByText('Name is required')
     expect(handleAction).not.toHaveBeenCalled()
   })
 
@@ -120,7 +120,7 @@ describe('a required field of an optional object', () => {
   it('stays unconditional under a REQUIRED object', async () => {
     renderForm({ ...alert, required: ['interval', 'metricRef'] }, { interval: '5m' })
     submit()
-    await screen.findByText('name is required')
+    await screen.findByText('Name is required')
     expect(handleAction).not.toHaveBeenCalled()
   })
 
@@ -147,7 +147,7 @@ describe('a required field of an optional object', () => {
     handleAction.mockClear()
     renderForm(nested, { interval: '5m', outer: { note: 'x' } })
     submit()
-    await screen.findByText('name is required')
+    await screen.findByText('Name is required')
     expect(handleAction).not.toHaveBeenCalled()
   })
 
@@ -183,11 +183,13 @@ describe('a required field of an optional object', () => {
 describe('a failed submit shows where it failed', () => {
   it('opens the section holding the error', async () => {
     const container = renderForm(group, { interval: '5m', source: { region: 'eu' } })
-    const sourceSection = () => screen.getByText('name is required').closest<HTMLElement>('[style]')
+    const sourceSection = () => screen.getByText('Name is required').closest<HTMLElement>('[data-form-section]')
     submit()
-    await screen.findByText('name is required')
+    await screen.findByText('Name is required')
     await waitFor(() => { expect(sourceSection()?.style.display).not.toBe('none') })
-    expect(container.querySelector('nav button[class*="secActive"]')?.textContent).toBe('source')
+    const active = container.querySelector('nav button[class*="secActive"]')
+    expect(active?.firstElementChild?.textContent).toBe('Source')
+    expect(active?.textContent).toBe('Source1 error')
   })
 
   it('opens Advanced when the error is inside it', async () => {
@@ -206,7 +208,7 @@ describe('a failed submit shows where it failed', () => {
     }
     const container = renderForm(nested, { name: 'a', only: { key: 'k', limit: 9 } })
     submit()
-    await screen.findByText('limit must be at most 5')
+    await screen.findByText('Limit must be at most 5')
     await waitFor(() => {
       expect(container.querySelector('.ant-collapse-item-active')).not.toBeNull()
     })

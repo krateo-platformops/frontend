@@ -8,6 +8,7 @@ import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
 import { useAgentikoLicensed } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
+import { t } from '../../i18n'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -30,15 +31,18 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const onClick = async () => {
     if (!action) {
       notification.error({
-        description: `The widget definition does not include an action (ID: ${clickActionId})`,
-        message: 'Error while executing the action',
+        description: t('app.widgets.form.no-action', { id: clickActionId }),
+        message: t('app.common.actions.error-title'),
         placement: 'bottomLeft',
       })
 
       return
     }
 
-    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds)
+    // The dialog an action opens goes danger when the button that opened it is: a dismiss or agentiko
+    // button never draws danger (`roleProps`), so it opens a plain one.
+    const drawsDanger = Boolean(danger) && intent !== 'dismiss' && intent !== 'agentiko'
+    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds, undefined, undefined, undefined, drawsDanger)
   }
 
   const handleClick = (event: React.MouseEvent<HTMLElement, MouseEvent>) => {

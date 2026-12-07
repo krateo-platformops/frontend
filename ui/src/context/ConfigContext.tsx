@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useQuery } from '@tanstack/react-query'
-import React, { createContext, useContext } from 'react'
+import type React from 'react'
+import { createContext, useContext } from 'react'
 /**
  * The Agentiko runtime config keys, by the name after their prefix.
  *
@@ -146,6 +147,11 @@ export interface Config {
      * and its first paint waits for the answer (i18n/LocaleBoot). Unset: no read, English, and the switcher
      * in the account menu is disabled. A failed read falls back the same way, logged. */
     USER_LOCALE?: string
+    /** The `/call` endpoint of the portal's `tenant-trial` RESTAction, the one source of the tenant's LLM credit
+     * (the dashboard's trial card reads it too): while the credit is suspended its `.status.credit` says why and
+     * until when, and the Agentiko rail shows it above the chat input and holds Send (components/Agentiko/llmCredit).
+     * Read when the rail opens and after a failed turn. Unset: no read, the rail never says anything about credit. */
+    TENANT_CREDIT?: string
     TERMINAL_SOCKET_URL: string
     /** Kill-switch for snowplow's per-widget live-refresh SSE (`/refreshes`), which makes
      * widgets push-update when their backing cluster object changes (see hooks/refreshSse.ts).

@@ -51,7 +51,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
     if (!request) {
       // The trigger is not rendered in this case, so reaching here means the columns changed
       // under an open menu. Say something rather than appear to do nothing.
-      notification.warning({ message: 'This table has no columns to export', placement: 'bottomLeft' })
+      notification.warning({ message: t('app.widgets.table.export-no-columns'), placement: 'bottomLeft' })
       return
     }
     setRunning(format)
@@ -60,8 +60,8 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
       const outcome = await runExport(url, extras, format, exportFilename(format), { fetch: transport.fetch, onSessionExpired })
       if (outcome.ok && outcome.truncated) {
         notification.warning({
-          description: 'The file holds the first 50,000 rows. Narrow the table with a filter to export the rest.',
-          message: `${format.toUpperCase()} export is incomplete`,
+          description: t('app.widgets.table.export-truncated'),
+          message: t('app.widgets.table.export-incomplete', { format: format.toUpperCase() }),
           placement: 'bottomLeft',
         })
       } else if (!outcome.ok && !('sessionExpired' in outcome)) {
@@ -69,7 +69,7 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
         // compete with it for the same corner.
         notification.error({
           description: outcome.message,
-          message: `${format.toUpperCase()} export failed`,
+          message: t('app.widgets.table.export-failed', { format: format.toUpperCase() }),
           placement: 'bottomLeft',
         })
       }

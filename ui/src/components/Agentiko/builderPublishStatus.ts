@@ -15,6 +15,7 @@
  */
 
 import type { Config } from '../../context/ConfigContext'
+import { t } from '../../i18n'
 import { getAccessToken } from '../../utils/getAccessToken'
 
 import type { AgentikoMessage } from './types'
@@ -48,21 +49,21 @@ export const localResourceName = (publishName: string, index: number): string =>
 /** Read a LocalResource's `Synced` condition. Pure (unit-tested). A missing/!object → still pending. */
 export const readLocalResourceCondition = (obj: unknown): { ok: boolean | null; message: string } => {
   if (!obj || typeof obj !== 'object') {
-    return { message: 'pending — not created yet', ok: null }
+    return { message: t('app.agentiko.publish-status.not-created'), ok: null }
   }
   const conditions = (obj as { status?: { conditions?: unknown } }).status?.conditions
   const list = Array.isArray(conditions) ? conditions : []
   const synced = list.find((entry) => (entry as { type?: unknown })?.type === 'Synced') as
     { status?: unknown; message?: unknown; reason?: unknown } | undefined
   if (!synced) {
-    return { message: 'pending — not reconciled yet', ok: null }
+    return { message: t('app.agentiko.publish-status.not-reconciled'), ok: null }
   }
   const message = (typeof synced.message === 'string' && synced.message)
     || (typeof synced.reason === 'string' ? synced.reason : '')
   if (synced.status === 'True') {
-    return { message: message || 'committed', ok: true }
+    return { message: message || t('app.agentiko.publish-status.committed'), ok: true }
   }
-  return { message: message || 'failed', ok: false }
+  return { message: message || t('app.agentiko.publish-status.failed'), ok: false }
 }
 
 /** GET one LocalResource by name over snowplow `/call`. null on any non-OK (404 = not created yet). */
@@ -98,7 +99,7 @@ export const fetchLocalResourceStatuses = async (
 ): Promise<LocalResourceStatus[]> => {
   const base = config?.api.SNOWPLOW_API_BASE_URL
   if (!base) {
-    return paths.map((path, index) => ({ message: 'unavailable — no snowplow endpoint configured', name: localResourceName(publishName, index), ok: null, path }))
+    return paths.map((path, index) => ({ message: t('app.agentiko.publish-status.no-endpoint'), name: localResourceName(publishName, index), ok: null, path }))
   }
   return Promise.all(paths.map(async (path, index) => {
     const name = localResourceName(publishName, index)
@@ -113,7 +114,7 @@ export const allResolved = (statuses: LocalResourceStatus[]): boolean =>
 
 /** All-pending seed statuses for a publish — the rail's first render, before the first poll round. */
 export const pendingStatuses = (publishName: string, paths: string[]): LocalResourceStatus[] =>
-  paths.map((path, index) => ({ message: 'pending — not created yet', name: localResourceName(publishName, index), ok: null, path }))
+  paths.map((path, index) => ({ message: t('app.agentiko.publish-status.not-created'), name: localResourceName(publishName, index), ok: null, path }))
 
 /** One row's status glyph — committed / failed / still reconciling. */
 const statusIcon = (ok: boolean | null): string => {
@@ -133,13 +134,13 @@ export const summarizePublishStatus = (statuses: LocalResourceStatus[], target: 
   const committed = statuses.filter((status) => status.ok === true).length
   const failed = statuses.filter((status) => status.ok === false).length
   const pending = statuses.filter((status) => status.ok === null).length
-  const counts = [`${committed}/${statuses.length} committed`, failed ? `${failed} failed` : '', pending ? `${pending} pending` : '']
+  const counts = [t('app.agentiko.publish-status.count-committed', { committed, total: statuses.length }), failed ? t('app.agentiko.publish-status.count-failed', { count: failed }) : '', pending ? t('app.agentiko.publish-status.count-pending', { count: pending }) : '']
     .filter(Boolean)
-    .join(', ')
-  const head = `**Publishing to \`${target.owner}/${target.repo}\`** on branch \`${target.branch}\` — ${counts}.`
+    .join(t('app.common.list.separator'))
+  const head = t('app.agentiko.publish-status.head', { branch: target.branch, counts, repo: `${target.owner}/${target.repo}` })
   const lines = statuses.map((status) => `- ${statusIcon(status.ok)} \`${status.path}\` — ${status.message}`)
   const hint = looksLikeMissingRepo(statuses)
-    ? `\n\n⚠ A failed clone usually means the repository \`${target.owner}/${target.repo}\` does not exist yet — a publish pushes a branch to an **existing** repository, it does not create it. Create the repository (with an initial \`main\` branch), then publish again.`
+    ? `\n\n${t('app.agentiko.publish-status.missing-repo', { repo: `${target.owner}/${target.repo}` })}`
     : ''
   return `${head}\n\n${lines.join('\n')}${hint}`
 }
@@ -156,8 +157,8 @@ export const stoppedWatchingNote = (statuses: LocalResourceStatus[], watchedMs: 
   const failed = statuses.filter((status) => status.ok === false).length
   const seconds = Math.round(watchedMs / 1000)
   return failed > 0
-    ? `\n\n⏱ Stopped watching after ${seconds}s with ${pending} file(s) still pending. The failures above are real; the rest may still complete.`
-    : `\n\n⏱ Stopped watching after ${seconds}s — ${pending} file(s) still pending and **nothing has failed**. A publish can legitimately take longer than this; publish again to re-check, or look at the LocalResources named \`${statuses[0]?.name.replace(/-\d+$/, '')}-*\` in the cluster.`
+    ? `\n\n${t('app.agentiko.publish-status.stopped-failed', { pending, seconds })}`
+    : `\n\n${t('app.agentiko.publish-status.stopped-pending', { name: statuses[0]?.name.replace(/-\d+$/, '') ?? '', pending, seconds })}`
 }
 
 /** A publish's per-file destination — everything the poll driver needs to address the LocalResources. */

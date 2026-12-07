@@ -184,7 +184,7 @@ export interface Listy {
          */
         navigateTo?: string
         /**
-         * tree rowVariant only: {dot.path} template to the child's health as the page header's worst-child pill counts it: ready | pending | unknown | notSynced | notReady, or excluded (not judged at all, e.g. a managed Secret the chart deliberately does not read). A row that resolves to one of these is counted as exactly that; any other value, or no health, falls back to the row's raw conditions, then its colour
+         * Deprecated, not read since 1.8.182: it fed the page header's worst-child pill, which is gone. Kept so charts that still set it validate
          */
         health?: string
         /**
@@ -312,6 +312,10 @@ export interface Listy {
            * the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu.
            */
           type?: 'primary' | 'default'
+          /**
+           * optional: the valueKey of a field of the row's data that decides, row by row, whether this action is shown. The action is drawn on a row whose field at this key is the string "true"; on every other row it is absent (not disabled): a field that is missing or holds any other value (a boolean included) hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty action slot (no kebab, no buttons). The field needs no slot in the template. Unset, the action is shown on every row, exactly as without it.
+           */
+          visibleWhenKey?: string
         }[]
         /**
          * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons.

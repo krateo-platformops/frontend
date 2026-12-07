@@ -276,6 +276,11 @@ Card is a container to display information
 | afterCard[].resourceRefId | yes | the resourceRefId of one of the card's `items` | string |
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | anchorId | no | renders this panel with a DOM id so an in-page `[text](#anchorId)` link (e.g. a summary/table-of-contents Markdown widget) scrolls to it | string |
+| collapsedHeight | no | draws the body cut to this height in pixels, fading out at the bottom, with a button that opens it whole (and closes it again). For a body that is useful at a glance but long in full, such as a graph: the reader sees that there is more, and one click shows it. A body no taller than this is drawn whole, with no fade and no button. The header, the extra slot and the footer are never cut. | integer |
+| expandLabel | no | the text of the button that opens a body cut by `collapsedHeight`. Absent, "Show all". | string |
+| expandLabelKey | no | the i18n message key for `expandLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `expandLabel` is shown, so keep writing it. | string |
+| collapseLabel | no | the text of the button that closes it again. Absent, "Show less". | string |
+| collapseLabelKey | no | the i18n message key for `collapseLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `collapseLabel` is shown, so keep writing it. | string |
 | brand | no | draws the sign-in card's brand: the brand band with the logo across the top of the card (above any `cover`), the sign-in card's radius, elevation and body padding, and the installation line ("to Krateo PlatformOps · <installation>") under the heading of the content — the `title` of a Form in the card — so the line goes with that heading when a Result replaces the form. The logo and the installation's name come from the frontend's own config (`login.logoUrl`, `login.logoAlt`, `login.installationName`), never from the CR | boolean |
 | centered | no | centres the card horizontally in its container; with `maxWidth`, a narrow centred column | boolean |
 | clickActionId | no | the id of the action to be executed when the panel is clicked | string |
@@ -539,6 +544,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | itemTemplate.rowActions[].icon | no | optional Font Awesome icon name for the menu item | string |
 | itemTemplate.rowActions[].danger | no | render the menu item in a destructive (red) style | boolean |
 | itemTemplate.rowActions[].type | no | the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu. | `primary` \| `default` |
+| itemTemplate.rowActions[].visibleWhenKey | no | optional: the valueKey of a field of the row's data that decides, row by row, whether this action is shown. The action is drawn on a row whose field at this key is the string "true"; on every other row it is absent (not disabled): a field that is missing or holds any other value (a boolean included) hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty action slot (no kebab, no buttons). The field needs no slot in the template. Unset, the action is shown on every row, exactly as without it. | string |
 | itemTemplate.rowActionsDisplay | no | how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons. | `menu` \| `buttons` |
 | grid | no | antd List grid layout (ListGridType); presence enables grid mode | object |
 | grid.gutter | no | Spacing between grid columns, in pixels. Mirrors antd List `grid.gutter`. | integer |
@@ -706,14 +712,19 @@ Descriptions displays multiple read-only label/value pairs in a definition list 
 | bordered | no | whether to render cell borders (antd Descriptions `bordered`) | boolean |
 | column | no | the number of label/value pairs per row (antd Descriptions `column`) | integer |
 | items | yes | the label/value pairs to display | array |
+| items[].foldAfter | no | with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold. | integer |
 | items[].format | no | when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came. | `age` \| `ago` \| `moment` \| `date` |
 | items[].href | no | makes the value a link: a page of this app (`/blueprints/ns/name`) opens through the router in the same tab; anything else opens in a new tab | string |
 | items[].label | yes | the label of the item | string |
 | items[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| items[].lines | no | the value as a list of lines, one list item each, in the order given. Replaces `value` when present. Each line is plain text: never HTML or markdown, and `{...}` is shown as written. | array |
+| items[].lines[].text | yes | the line | string |
+| items[].lines[].note | no | secondary text under this line | string |
+| items[].note | no | secondary (muted) text under the whole value of the item | string |
 | items[].section | no | (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section | string |
 | items[].sectionKey | no | the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it. | string |
 | items[].span | no | how many columns this item spans (antd Descriptions item `span`) | integer |
-| items[].value | yes | the value of the item (rendered as the antd Descriptions item children) | string |
+| items[].value | no | the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given. | string |
 | size | no | the size of the description list | `default` \| `middle` \| `small` |
 | title | no | the title displayed above the description list | string |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
@@ -1109,6 +1120,8 @@ name of the k8s Custom Resource
 | fieldInputs[].placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
 | fieldInputs[].spellCheck | no | the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt | boolean |
 | fieldInputs[].type | no | the text Input's HTML type: the keyboard a phone shows and what the browser offers to fill. The form's own rules still validate the value: with a `type`, the form turns off the browser's constraint validation (`novalidate`), so its errors show under the field like every other | `text` \| `email` \| `tel` \| `url` |
+| fieldLayout | no | rows that override how the form pairs its fields. Short sibling fields (a string, a number, a boolean or a short list of options, with a brief title and description) share a row automatically, two to a row, name beside namespace and CPU beside memory; a text area, a list, a map and an object always take the full width. Each entry is one row: `fields` lists dotted paths, two or three fields to put side by side, or one to keep alone on a full-width row. A row sits where its first field stands in the schema and brings its other fields to it; a field belongs to the first entry that names it; the fields of a row must be siblings in the same required or optional part of their object. A name that is no field is ignored. Without `fieldLayout` the automatic pairing applies | array |
+| fieldLayout[].fields | yes | the dotted paths of the fields on this row, in the order they are shown: one for a full-width row, two or three to pair them | array |
 | hasFeedback | no | which fields of a schema form show antd's validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included | `rules` \| `none` |
 | initialValues | no | optional object with initial values for form fields. Keys should match form field names (supports nested objects). These values override schema defaults. | object |
 | items | no | resourceRefIds of form-control widgets (Input, Select, Switch, …) to compose inside the Form. Composable mode — an alternative to the schema/stringSchema generator. | array |
@@ -1378,6 +1391,12 @@ LineChart wraps the @ant-design/charts Line component (AntV G2). It mirrors that
 | title | no | chart title (G2 `title`) | string |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
 | height | no | fixed height in px (G2 `height`); omit to autofit | integer |
+| valueFormat | no | how the y value reads in the tooltip: a template in which `{value}` is the number, e.g. `{value} ms` or `{value} %`. Absent, the bare number. | string |
+| tooltipFields | no | extra rows on the tooltip of a point, each read from a field of that point's own row (a RESTAction can send a sentence per point, e.g. the interval a p95 falls in and how many calls it is of). A point whose field is absent or null shows no such row, and a slot with no data (`slotField` missing) shows none at all. With several series (`colorField`) each row is named after its series. | array |
+| tooltipFields[].field | yes | the row field to show | string |
+| tooltipFields[].label | no | the row's name in the tooltip, e.g. `Interval`; absent, the row carries only the series name (or nothing) and the value | string |
+| tooltipFields[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| tooltipFields[].format | no | a template in which `{value}` is the field's value, e.g. `{value} calls`. Absent, the value as it is. | string |
 | annotations | no | G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate | array |
 | point | no | render a default circle marker at each data point (G2 composed `point` mark). Improves legibility of sparse series. | boolean |
 | scale | no | G2 per-channel scale config (G2 `scale`), e.g. {"y":{"zero":true,"nice":true,"domainMin":0,"domainMax":3,"tickCount":4}}. domainMax is the top of the axis as written: a value above it is drawn past the top of the plot, so set it from the data (at or above the largest value), e.g. in the widgetDataTemplate. | object |
@@ -1445,7 +1464,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.subPrimaryTextMono | no | render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text | boolean |
 | itemTemplate.ellipsis | no | one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis) | boolean |
 | itemTemplate.navigateTo | no | per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route) | string |
-| itemTemplate.health | no | tree rowVariant only: {dot.path} template to the child's health as the page header's worst-child pill counts it: ready | pending | unknown | notSynced | notReady, or excluded (not judged at all, e.g. a managed Secret the chart deliberately does not read). A row that resolves to one of these is counted as exactly that; any other value, or no health, falls back to the row's raw conditions, then its colour | string |
+| itemTemplate.health | no | Deprecated, not read since 1.8.182: it fed the page header's worst-child pill, which is gone. Kept so charts that still set it validate | string |
 | itemTemplate.color | no | Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author. | object |
 | itemTemplate.color.value | no | {dot.path} to the value the colour is chosen from. | string |
 | itemTemplate.color.map | no | Maps a resolved value to a colour token, for example `Ready` to green. | object |
@@ -1475,6 +1494,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.rowActions[].icon | no | optional Font Awesome icon name for the menu item; on a card row, {path} placeholders resolve against the row's data like the label's | string |
 | itemTemplate.rowActions[].danger | no | render the menu item in a destructive (red) style | boolean |
 | itemTemplate.rowActions[].type | no | the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu. | `primary` \| `default` |
+| itemTemplate.rowActions[].visibleWhenKey | no | optional: the valueKey of a field of the row's data that decides, row by row, whether this action is shown. The action is drawn on a row whose field at this key is the string "true"; on every other row it is absent (not disabled): a field that is missing or holds any other value (a boolean included) hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty action slot (no kebab, no buttons). The field needs no slot in the template. Unset, the action is shown on every row, exactly as without it. | string |
 | itemTemplate.rowActionsDisplay | no | how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons. | `menu` \| `buttons` |
 | sseEndpoint | no | optional SSE endpoint to stream items from (Krateo extension) | string |
 | sseTopic | no | optional SSE subscription topic (Krateo extension) | string |
@@ -2098,6 +2118,7 @@ Table displays structured data with customizable columns and pagination
 | bordered | no | antd Table bordered | boolean |
 | fitContent | no | Fit columns to the container instead of horizontal-scrolling: a wide cell ellipsis-truncates (full text on hover) rather than pushing a scrollbar. Ignored for virtualized (very large) tables. | boolean |
 | resizableColumns | no | Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false. | boolean |
+| exportable | no | Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it. | boolean |
 | size | no | antd Table size. Defaults to 'middle' when omitted (matching Button), so an unset value has a documented, Brand-consistent density rather than antd's raw default | `large` \| `middle` \| `small` |
 | prefix | no | it's the filters prefix to get right values | string |
 | rowNavigateTo | no | optional route path to navigate to on row click; `{valueKey}` placeholders are filled from that row's cells (e.g. /compositions/{ns}/{name}) | string |
@@ -2108,6 +2129,7 @@ Table displays structured data with customizable columns and pagination
 | rowActions[].icon | no | optional Font Awesome icon name for the menu item | string |
 | rowActions[].danger | no | render the menu item in a destructive (red) style | boolean |
 | rowActions[].type | no | the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu. | `primary` \| `default` |
+| rowActions[].visibleWhenKey | no | optional: the valueKey of a cell that decides, row by row, whether this action is shown. The action is drawn on a row whose cell at this key has `stringValue` "true"; on every other row it is absent (not disabled): a cell that is missing, one with no stringValue, or any other value hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty trailing cell (no kebab, no buttons). The cell needs no column. Unset, the action is shown on every row, exactly as without it. | string |
 | rowActionsDisplay | no | how rowActions are presented: menu (a kebab (⋯) in the row's last cell, default) | buttons (antd Buttons in the row's last cell, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (rowNavigateTo) is unchanged either way. Same field and values as List's itemTemplate.rowActionsDisplay. | `menu` \| `buttons` |
 | actions | no | the actions of the widget (canonical map; see src/schemas/actions.schema.json). Referenced per-row by rowActions. | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
@@ -2204,6 +2226,7 @@ Table displays structured data with customizable columns and pagination
 | watch[].kind | yes | e.g. DemoClaim | string |
 | watch[].namespace | no | scope to a namespace; omit to match any | string |
 | watch[].name | no | a specific object; omit to match any object of this kind ("GVR-level") | string |
+| rowSelectedKey | no | optional: the valueKey of a cell that marks the row as SELECTED. A row whose cell at this key has `stringValue` "true" is drawn in the selected background and announced as selected (aria-selected on a plain row, aria-current on a row that navigates, which is a button); every other row is as before. The RESTAction decides which row, from the page's own filter (e.g. the ?projects= a row's click set), so the row stays marked as the page is shared or reloaded. The cell needs no column. Unset, no row is marked and the table is drawn exactly as without it. | string |
 
 
 [Examples](../src/examples/widgets/Table/Table.example.yaml)

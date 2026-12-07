@@ -4,7 +4,7 @@ import { generate } from '@ant-design/colors'
 import { theme as antdAlgorithms, type ThemeConfig } from 'antd'
 
 import { agentikoBrand, agentikoSemantic } from './agentikoBrand'
-import { tintOf } from './contrast'
+import { contrastRatio, tintOf } from './contrast'
 import { sidebarNav } from './sidebarNav'
 
 /**
@@ -701,8 +701,67 @@ export const darkTheme: ThemeConfig = {
 /** Back-compat alias (was the single light theme). */
 export const antdTheme = lightTheme
 
-/** Resolve the antd theme for a mode. */
-export const getAntdTheme = (mode: ThemeMode): ThemeConfig => (mode === 'dark' ? darkTheme : lightTheme)
+/**
+ * Everything the portal paints from a tenant's primary colour, derived in ONE place from the seed:
+ * antd's own algorithm gives the hover, pressed, link and tint steps (the same ones the default
+ * brand's theme gets, minus the brand-specific hand-picked overrides), and the ink on the fill is
+ * whichever of white / the dark panel ink reads better on the painted primary. `antd` feeds the
+ * ConfigProvider, `vars` the `:root` custom properties the CSS modules read, so a Button, a Menu's
+ * selected row, a Steps or a focus ring can never disagree about what the primary is.
+ * Returns undefined for a value that is not a colour (the theme then stays the default brand).
+ */
+export const derivePrimary = (seed: string, mode: ThemeMode): { antd: NonNullable<ThemeConfig['token']>; ink: string; vars: Record<string, string> } | undefined => {
+  try {
+    // Throws on anything but a hex / rgb() colour, which antd would derive greys from.
+    contrastRatio(seed, '#FFFFFF')
+    const base = mode === 'dark' ? antdAlgorithms.darkAlgorithm : antdAlgorithms.defaultAlgorithm
+    const dt = antdAlgorithms.getDesignToken({ algorithm: [base, antdAlgorithms.compactAlgorithm], token: { colorPrimary: seed } })
+    const palette = mode === 'dark' ? colorDark : color
+    const ink = contrastRatio('#FFFFFF', dt.colorPrimary) >= contrastRatio(palette.panelbg, dt.colorPrimary) ? '#FFFFFF' : palette.panelbg
+    return {
+      antd: { colorLink: dt.colorPrimaryText, colorLinkActive: dt.colorPrimaryTextActive, colorLinkHover: dt.colorPrimaryTextHover, colorPrimary: seed },
+      ink,
+      vars: {
+        '--accentSoft-color': `color-mix(in srgb, ${seed} 18%, transparent)`,
+        '--krateo-color-action-on-primary': ink,
+        '--krateo-color-action-primary': seed,
+        '--krateo-color-action-primary-active': dt.colorPrimaryActive,
+        '--krateo-color-action-primary-hover': dt.colorPrimaryHover,
+        '--krateo-color-background-selected': dt.colorPrimaryBg,
+        '--krateo-color-border-focus': seed,
+        '--krateo-color-text-link': dt.colorPrimaryText,
+        '--krateo-color-text-link-hover': dt.colorPrimaryTextHover,
+        '--krateo-nav-item-selected-bar': seed,
+        '--menuitembg-color': `color-mix(in srgb, ${seed} 16%, transparent)`,
+        '--primary-color': seed,
+      },
+    }
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Resolve the antd theme for a mode. With a tenant `primary` the primary-derived tokens come from
+ * that seed through antd's algorithm (the default brand's hand-picked hover / pressed / ink steps
+ * belong to the default violet only); without one this is exactly the stock light or dark theme.
+ */
+export const getAntdTheme = (mode: ThemeMode, primary?: string): ThemeConfig => {
+  const stock = mode === 'dark' ? darkTheme : lightTheme
+  const derived = primary ? derivePrimary(primary, mode) : undefined
+  if (!derived) { return stock }
+  const { colorPrimaryActive: _a, colorPrimaryHover: _h, ...token } = stock.token ?? {}
+  const onFill = { colorTextLightSolid: derived.ink }
+  return {
+    ...stock,
+    components: {
+      ...stock.components,
+      Button: { ...stock.components?.Button, ...onFill },
+      Steps: { ...stock.components?.Steps, ...onFill },
+    },
+    token: { ...token, ...derived.antd },
+  }
+}
 
 /** The sidebar rail's default colour (cssVariables emits it as both gradient stops) in `mode`. */
 export const navRailBackground = (mode: ThemeMode): string =>

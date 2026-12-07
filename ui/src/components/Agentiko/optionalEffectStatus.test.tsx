@@ -6,7 +6,7 @@
  */
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { renderHook } from '@testing-library/react'
-import React from 'react'
+import type React from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { useAgentikoContext } from './useAgentikoContext'

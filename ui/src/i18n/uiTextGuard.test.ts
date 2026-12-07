@@ -16,7 +16,7 @@ import tsParser from '@typescript-eslint/parser'
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
-import { uiTextConfig, UI_TEXT_MESSAGE, UI_TEXT_SELECTORS } from '../../eslint/uiText.js'
+import { TOAST_SELECTORS, uiTextConfig, uiTextToastConfig, UI_TEXT_MESSAGE, UI_TEXT_SELECTORS } from '../../eslint/uiText.js'
 
 const SRC = join(__dirname, '..')
 
@@ -34,6 +34,23 @@ const reports = async (code: string): Promise<string[]> => {
   return result.messages.filter((message) => message.message === UI_TEXT_MESSAGE).map((message) => message.message)
 }
 
+const tsEslint = new ESLint({
+  overrideConfig: [{
+    files: ['**/*.ts'],
+    languageOptions: { parser: tsParser },
+    rules: uiTextToastConfig.rules,
+  }],
+  overrideConfigFile: true,
+})
+
+// A template literal's own `${` inside a plain string trips no-template-curly-in-string, so the probes build it.
+const DOLLAR = '$'
+
+const reportsInTs = async (code: string): Promise<string[]> => {
+  const [result] = await tsEslint.lintText(code, { filePath: join(SRC, 'hooks', 'Probe.ts') })
+  return result.messages.filter((message) => message.message === UI_TEXT_MESSAGE).map((message) => message.message)
+}
+
 describe('the selectors fire on the text they exist for', () => {
   it.each([
     ['jsxText', '<p>Save the draft</p>'],
@@ -42,9 +59,24 @@ describe('the selectors fire on the text they exist for', () => {
     ['childBranch', "<p>{done && 'Done'}</p>"],
     ['propLiteral', "<Button title='Close the draft' />"],
     ['propExpression', "<Button aria-label={'Close the draft'} />"],
+    ['propObject', "{ message: 'Upload failed' }"],
+    ['propObject', `{ title: \`Saved ${DOLLAR}{count} items\` }`],
   ] as const)('%s: %s', async (name, code) => {
     expect(Object.keys(UI_TEXT_SELECTORS)).toContain(name)
     expect(await reports(`const x = ${code}`)).not.toEqual([])
+  })
+
+  // The toast and modal calls: antd's notification.*, message.*, Modal.*. Each selector is given the call it exists
+  // for, in a .tsx probe (the JSX rule) and in a .ts probe (the toast-only rule that covers hooks and helpers).
+  it.each([
+    ['toastArgument', "message.error('Something went wrong here')"],
+    ['toastArgument', ['notification.success(`Saved ', DOLLAR, '{count} items`)'].join('')],
+    ['toastObject', "notification.warning({ message: 'Nothing to export', placement: 'bottomLeft' })"],
+    ['toastObject', "Modal.confirm({ content: 'Delete this draft', okText: 'Delete', title: 'Are you sure' })"],
+  ] as const)('%s: %s', async (name, code) => {
+    expect(Object.keys(TOAST_SELECTORS)).toContain(name)
+    expect(await reports(`const x = () => { ${code} }`)).not.toEqual([])
+    expect(await reportsInTs(`export const x = () => { ${code} }`)).not.toEqual([])
   })
 
   it.each([
@@ -55,8 +87,26 @@ describe('the selectors fire on the text they exist for', () => {
     "<p data-testid='probe'>{count}</p>",
     '<span> * </span>',
     "<Button title={t('app.a.b.c')} />",
+    "{ title: 'app.shell.navigation-unavailable.error.title' }",
+    "{ message: t('app.a.b.c') }",
+    "notification.error({ message: t('app.a.b.c') })",
+    "message.error(t('app.a.b.c'))",
+    "notification.info({ placement: 'bottomLeft' })",
   ])('does not flag %s', async (code) => {
     expect(await reports(`const x = ${code}`)).toEqual([])
+  })
+
+  it('does not flag an object property in a .ts file that is not a toast (an agent-facing answer is not UI: see uiText.js)', async () => {
+    expect(await reportsInTs("export const x = { message: 'no Agentiko provider answered, so nothing was started' }")).toEqual([])
+  })
+})
+
+describe('it applies to .ts files too, for toast and modal calls', () => {
+  it('the repo config puts the toast selectors on a hook', async () => {
+    const real = new ESLint()
+    const config = await real.calculateConfigForFile(join(SRC, 'hooks', 'useGetEvents.ts')) as { rules?: Record<string, unknown> }
+    const rule = JSON.stringify(config.rules?.['no-restricted-syntax'])
+    for (const selector of Object.values(TOAST_SELECTORS)) { expect(rule).toContain(JSON.stringify(selector).slice(1, 60)) }
   })
 })
 
@@ -105,7 +155,7 @@ describe('every declared exception says why', () => {
       'pages/PageBuilder/DataBindingModal.tsx',
       'pages/PageBuilder/DataBindingModal.tsx',
       'pages/PageBuilder/DataBindingModal.tsx',
-      'widgets/Form/Form.tsx',
+      'widgets/Form/ReviewSummary.tsx',
     ])
   })
 })

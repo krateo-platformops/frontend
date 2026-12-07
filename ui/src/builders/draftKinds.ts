@@ -37,11 +37,11 @@ export interface DraftKindNouns {
 /**
  * The forms of a draft kind's noun the UI text uses, each a catalog message (`app.common.noun.<kind>.<form>`)
  * so a language puts its own article and gender around it: `a` ("a chart"), `artifact` ("a portal page"),
- * `builder` ("Page", the builder's name), `short` ("page"), `the` ("the page") and `this` ("this page").
+ * `builder` ("Page", the builder's name), `files-pane` ("Page files and Source", the files pane's accessible name), `short` ("page"), `the` ("the page") and `this` ("this page").
  * `nouns` above is the English the agent-facing refusals use; the catalog's English is kept equal to it
  * (draftKinds.test.ts).
  */
-export type DraftNounForm = 'a' | 'artifact' | 'builder' | 'short' | 'the' | 'this'
+export type DraftNounForm = 'a' | 'artifact' | 'builder' | 'files-pane' | 'short' | 'the' | 'this'
 export type DraftNounKeys = Record<DraftNounForm, AppMessageKey>
 
 export interface DraftKindPlugin {
@@ -89,6 +89,7 @@ const DRAFT_KINDS = {
       a: 'app.common.noun.blueprint.a',
       artifact: 'app.common.noun.blueprint.artifact',
       builder: 'app.common.noun.blueprint.builder',
+      'files-pane': 'app.common.noun.blueprint.files-pane',
       short: 'app.common.noun.blueprint.short',
       the: 'app.common.noun.blueprint.the',
       this: 'app.common.noun.blueprint.this',
@@ -120,6 +121,7 @@ const DRAFT_KINDS = {
       a: 'app.common.noun.controller.a',
       artifact: 'app.common.noun.controller.artifact',
       builder: 'app.common.noun.controller.builder',
+      'files-pane': 'app.common.noun.controller.files-pane',
       short: 'app.common.noun.controller.short',
       the: 'app.common.noun.controller.the',
       this: 'app.common.noun.controller.this',
@@ -142,6 +144,7 @@ const DRAFT_KINDS = {
       a: 'app.common.noun.page.a',
       artifact: 'app.common.noun.page.artifact',
       builder: 'app.common.noun.page.builder',
+      'files-pane': 'app.common.noun.page.files-pane',
       short: 'app.common.noun.page.short',
       the: 'app.common.noun.page.the',
       this: 'app.common.noun.page.this',

@@ -49,7 +49,9 @@ export const BLAST_RADIUS_CONFIRM_Z_INDEX = ABOVE_PREVIEW_DRAWER_Z_INDEX
  * Drawer — is unit-testable without rendering the hook. `radius` undefined = the plain
  * "Are you sure?" read-only opt-in; a scalar/set radius renders the structured
  * BlastRadiusConfirm as the body and titles the intent. The Confirm button goes danger
- * for anything irreversible (a DELETE, or a set containing one).
+ * for anything irreversible (a DELETE, or a set containing one), and for an action fired by a
+ * control that is itself `danger` (`triggerDanger`: a Reject row button opens a dialog whose OK
+ * matches the button that opened it).
  *
  * `confirmation` is the rest action's own words (actions.schema.json). With it, the SAME gate takes
  * the action's title, message, optional Alert and OK label, and folds the facts above under a
@@ -61,7 +63,8 @@ export const buildConfirmModalProps = (
   radius: BlastRadius | BlastRadiusSet | undefined,
   onOk: () => void,
   onCancel: () => void,
-  confirmation?: RestActionConfirmation
+  confirmation?: RestActionConfirmation,
+  triggerDanger?: boolean
 ): ModalFuncProps => {
   const isSet = radius !== undefined && 'ops' in radius
   const irreversible = radius !== undefined
@@ -96,7 +99,7 @@ export const buildConfirmModalProps = (
     cancelButtonProps: dismissButtonProps,
     cancelText: t('app.common.action.cancel'),
     content,
-    okButtonProps: irreversible ? { danger: true } : undefined,
+    okButtonProps: irreversible || triggerDanger ? { danger: true } : undefined,
     okText,
     onCancel,
     onOk,

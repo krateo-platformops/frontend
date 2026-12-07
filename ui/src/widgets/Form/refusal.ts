@@ -1,10 +1,12 @@
 import type { JSONSchema4 } from 'json-schema'
 
 import type { RefusalCause } from '../../hooks/refusalCauses'
+import { t } from '../../i18n'
 
 import type { FieldPath } from './fieldDependencies'
-import { isGroup, isObjectList } from './SchemaFields'
+import { isObjectList } from './SchemaFields'
 import { fieldLabel } from './schemaRules'
+import { isGroup, locationKeys } from './sections'
 import { hiddenPaths } from './visibleWhen'
 
 /** One field of the form a refused save pointed at. */
@@ -55,7 +57,7 @@ const QUOTED = /"((?:[^"\\]|\\.)*)"/g
  * values: "a", "b"` keep what the person can act on. Anything else is the apiserver's own text.
  */
 export const readableMessage = ({ message, reason }: Pick<RefusalCause, 'message' | 'reason'>): string => {
-  if (reason === 'FieldValueRequired') { return 'Required' }
+  if (reason === 'FieldValueRequired') { return t('app.widgets.form.refusal.required') }
   if (reason === 'FieldValueInvalid') {
     const invalid = /^Invalid value: (?:"(?:[^"\\]|\\.)*"|[^:]*): ([\s\S]+)$/.exec(message)
     return invalid ? capitalise(invalid[1]) : message
@@ -63,7 +65,7 @@ export const readableMessage = ({ message, reason }: Pick<RefusalCause, 'message
   if (reason === 'FieldValueNotSupported') {
     const supported = /^Unsupported value: [\s\S]*?: supported values: ([\s\S]+)$/.exec(message)
     const values = supported ? [...supported[1].matchAll(QUOTED)].map((each) => each[1]) : []
-    return values.length ? `Must be one of: ${values.join(', ')}` : message
+    return values.length ? t('app.widgets.form.refusal.must-be-one-of', { values: values.join(', ') }) : message
   }
   return message
 }
@@ -75,7 +77,7 @@ interface Resolved { label: string; path: FieldPath }
  * tags Select, a key inside a JSON editor) is that control's; one that ends at a section, or at a
  * list row, names no field.
  */
-const resolve = (schema: JSONSchema4, segments: FieldPath): Resolved | null => {
+export const resolve = (schema: JSONSchema4, segments: FieldPath): Resolved | null => {
   let node = schema
   const path: FieldPath = []
   let list: { index: number; label: string } | undefined
@@ -142,7 +144,13 @@ export const interpret = (causes: RefusalCause[], schema: JSONSchema4 | undefine
   }
   const keys = Object.keys(schema?.properties ?? {})
   const groups = keys.filter((key) => isGroup(schema?.properties?.[key] as JSONSchema4))
-  const rank = (path: FieldPath): number[] => [groups.includes(String(path[0])) ? 1 + groups.indexOf(String(path[0])) : 0, keys.indexOf(String(path[0]))]
+  // The form's own order: "Name and location" first, then the loose fields, then each object.
+  const located = locationKeys(schema?.properties ?? {}, hide ?? [])
+  const section = (path: FieldPath): number => {
+    if (groups.includes(String(path[0]))) { return 1 + groups.indexOf(String(path[0])) }
+    return located.includes(String(path[0])) ? -1 : 0
+  }
+  const rank = (path: FieldPath): number[] => [section(path), keys.indexOf(String(path[0]))]
   const ordered = fields.map((each, at) => ({ at, each })).sort((left, right) => {
     const [leftSection, leftKey] = rank(left.each.path)
     const [rightSection, rightKey] = rank(right.each.path)

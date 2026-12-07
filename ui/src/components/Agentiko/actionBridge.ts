@@ -589,6 +589,10 @@ export const isRefusedChip = (chip: AgentikoActionChip): boolean => chip.refused
 export const previewSkippedChip = (refusedEdit: string): AgentikoActionChip =>
   refused('previewRestDef', `an edit before it was refused, so the draft is not what this reply described: ${refusedEdit}`)
 
+/** The read-only link chip after a publish pushed a branch: the person opens the change request in their own SCM. */
+export const openChangeRequestChip = (url: string): AgentikoActionChip =>
+  ({ label: t('app.builder.host.open-change-request'), readOnly: true, url, verb: 'openChangeRequest' })
+
 /**
  * The bridge hook. `apply` compiles ONE proposal to a canonical action and drives
  * the real dispatcher, returning the chip to show (or null if denied / not

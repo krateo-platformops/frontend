@@ -199,6 +199,12 @@ config:
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT): core-provider copies schema defaults
   #   into the composition spec, where a default freezes the value over this file.
   USER_LOCALE: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=user-locale&namespace=krateo-system
+  # The tenant's LLM credit: the portal's tenant-trial RESTAction (the dashboard's trial card reads it too), read through
+  #   snowplow /call as the person when the Agentiko rail opens and after a failed turn. While the credit is suspended its
+  #   `.status.credit` says why and until when; the rail shows it above the chat input and holds Send. "" = no read: the rail
+  #   says nothing about credit. A failed read keeps what the rail knew.
+  #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT), like USER_LOCALE.
+  TENANT_CREDIT: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system
   # Browser OpenTelemetry collector endpoint. Empty by default: the browser OTel
   # SDK stays OFF until a non-empty endpoint is set (frontend gates on config.api.OTEL_COLLECTOR_URL).
   OTEL_COLLECTOR_URL: ""

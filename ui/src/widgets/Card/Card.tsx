@@ -3,7 +3,8 @@ import type { IconName, IconPrefix, IconProp } from '@fortawesome/fontawesome-sv
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Card as AntdCard, Badge, Button, Tag, Tooltip } from 'antd'
 import useApp from 'antd/es/app/useApp'
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { BrandBandFromConfig, BrandFrameContext } from '../../components/BrandFrame'
 import RefChild from '../../components/RefChild'
@@ -50,6 +51,55 @@ const FooterItem = ({ resourceRefId, resourcesRefs }: { resourceRefId: string; r
   )
 }
 
+/**
+ * `collapsedHeight`: the body drawn cut to that height, fading out at the bottom, with one button that
+ * opens it whole and closes it again. The body's own height is watched (its widgets arrive after the
+ * card), so a body no taller than the cut is drawn whole, with no fade and no button.
+ */
+const CollapsibleBody = ({ children, collapseLabel, collapsedHeight, expandLabel, id }: { children: ReactNode; collapseLabel: string; collapsedHeight: number; expandLabel: string; id: string }) => {
+  const inner = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [taller, setTaller] = useState(false)
+
+  useLayoutEffect(() => {
+    const content = inner.current
+    if (!content) { return undefined }
+    const measure = () => { setTaller(content.scrollHeight > collapsedHeight + 1) }
+    measure()
+    if (typeof ResizeObserver === 'undefined') { return undefined }
+    const observer = new ResizeObserver(measure)
+    observer.observe(content)
+    return () => { observer.disconnect() }
+  }, [collapsedHeight])
+
+  const cut = taller && !open
+  return (
+    <>
+      <div
+        className={cut ? `${styles.clip} ${styles.cut}` : styles.clip}
+        data-cut={cut ? 'true' : undefined}
+        id={id}
+        style={cut ? { maxHeight: collapsedHeight } : undefined}
+      >
+        <div ref={inner}>{children}</div>
+      </div>
+      {taller && (
+        <Button
+          aria-controls={id}
+          aria-expanded={open}
+          className={styles.clipToggle}
+          icon={<FontAwesomeIcon icon={['fas', open ? 'chevron-up' : 'chevron-down'] as IconProp} />}
+          iconPosition='end'
+          onClick={() => { setOpen((was) => !was) }}
+          size='small'
+        >
+          {open ? collapseLabel : expandLabel}
+        </Button>
+      )}
+    </>
+  )
+}
+
 /** antd Badge status names, as `extraStatus` spells them, in the palette StatusPill reads. */
 const BADGE_STATUS_COLOR: Record<string, string> = {
   default: 'gray',
@@ -65,7 +115,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const { handleAction, isActionLoading } = useHandleAction()
 
   // antd Card reserves `actions` for footer nodes, so the Krateo event map is `widgetActions`.
-  const { afterCard, anchorId, brand, centered, clickActionId, cover, extra, extraRefId, extraStatus, extraVariant, footer, headerLeft, icon, items, legend, live, maxWidth, size, tags, title, titleVariant, tooltip, variant, widgetActions } = widgetData
+  const { afterCard, anchorId, brand, centered, clickActionId, collapseLabel, collapsedHeight, cover, expandLabel, extra, extraRefId, extraStatus, extraVariant, footer, headerLeft, icon, items, legend, live, maxWidth, size, tags, title, titleVariant, tooltip, variant, widgetActions } = widgetData
   const coverEndpoint = cover ? getEndpointUrl(cover, resourcesRefs) : undefined
   // `brand`: the sign-in card's band (logo from the frontend's own config.login, never from the CR)
   // across the top, above any `cover` widget. The installation line is drawn by the heading of the
@@ -106,8 +156,8 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     if (!action) {
       if (clickActionId) {
         notification.error({
-          description: `The widget definition does not include an action (ID: ${clickActionId})`,
-          message: 'Error while executing the action',
+          description: t('app.widgets.form.no-action', { id: clickActionId }),
+          message: t('app.common.actions.error-title'),
           placement: 'bottomLeft',
         })
       }
@@ -184,6 +234,20 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     return withTimeTokens(extra)
   }
 
+  const body = (
+    <div className={`${styles.body} ${icon && !headerLeft ? styles.clearsIcon : ''}`}>
+      {bodyItems.map(({ index, item: { resourceRefId } }) => (
+        <RefChild
+          deniedRefIds={deniedRefIds} failedRefs={failedRefs}
+          key={`${uid}-${index}`}
+          label={t('app.widgets.noun.card-item')}
+          resourceRefId={resourceRefId}
+          resourcesRefs={resourcesRefs}
+        />
+      ))}
+    </div>
+  )
+
   const card = (
     <AntdCard
       className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''} ${extraEndpoint ? styles.hasExtraAction : ''}`, frameClasses].filter(Boolean).join(' ')}
@@ -255,17 +319,18 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       <BrandFrameContext.Provider value={!!brand}>
         <div className={styles.content}>
           {headerLeft && panelHeader}
-          <div className={`${styles.body} ${icon && !headerLeft ? styles.clearsIcon : ''}`}>
-            {bodyItems.map(({ index, item: { resourceRefId } }) => (
-              <RefChild
-                deniedRefIds={deniedRefIds} failedRefs={failedRefs}
-                key={`${uid}-${index}`}
-                label={t('app.widgets.noun.card-item')}
-                resourceRefId={resourceRefId}
-                resourcesRefs={resourcesRefs}
-              />
-            ))}
-          </div>
+          {typeof collapsedHeight === 'number' && collapsedHeight > 0
+            ? (
+              <CollapsibleBody
+                collapseLabel={collapseLabel ?? t('app.widgets.card.show-less')}
+                collapsedHeight={collapsedHeight}
+                expandLabel={expandLabel ?? t('app.widgets.card.show-all')}
+                id={`${uid}-body`}
+              >
+                {body}
+              </CollapsibleBody>
+            )
+            : body}
           {footer && panelFooter}
         </div>
       </BrandFrameContext.Provider>

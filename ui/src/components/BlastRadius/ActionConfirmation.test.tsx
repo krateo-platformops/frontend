@@ -125,6 +125,25 @@ describe('buildConfirmModalProps — with the action\'s confirmation', () => {
   })
 })
 
+describe('buildConfirmModalProps — a danger trigger', () => {
+  const patchRadius: BlastRadius = { ...deleteRadius, diff: { after: {}, before: {}, kind: 'update' }, verb: 'PATCH' }
+  const reject: RestActionConfirmation = { message: 'No account is created.', okLabel: 'Reject', title: 'Reject this request?' }
+
+  it('a write that is not a delete is danger-styled when the control that opened it is', () => {
+    expect(buildConfirmModalProps(patchRadius, noop, noop, reject, true).okButtonProps).toEqual({ danger: true })
+  })
+
+  it('without a danger trigger the same write keeps the plain OK', () => {
+    expect(buildConfirmModalProps(patchRadius, noop, noop, reject).okButtonProps).toBeUndefined()
+    expect(buildConfirmModalProps(patchRadius, noop, noop, reject, false).okButtonProps).toBeUndefined()
+  })
+
+  it('a read-only opt-in with a danger trigger is danger-styled, and a delete stays danger without one', () => {
+    expect(buildConfirmModalProps(undefined, noop, noop, reject, true).okButtonProps).toEqual({ danger: true })
+    expect(buildConfirmModalProps(deleteRadius, noop, noop, reject).okButtonProps).toEqual({ danger: true })
+  })
+})
+
 describe('buildConfirmModalProps — without a confirmation, the dialog is unchanged', () => {
   afterEach(cleanup)
 

@@ -50,3 +50,36 @@
   line-height: 1.5;
   overflow-wrap: break-word;
 }
+
+/* An item's `lines`: a real list reset to plain lines. The text inherits the cell, so in the form
+   variant it is the field value's mono; a long word wraps inside the line rather than scrolling. */
+.content {
+  min-width: 0;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  overflow-wrap: anywhere;
+}
+
+/* A line's note and an item's note: secondary text (antd's token) under what they describe. */
+.lineNote,
+.itemNote {
+  display: block;
+  font-family: var(--font-family);
+  font-size: var(--krateo-text-label-sm);
+}
+
+/* The fold toggle: a text link that grows the list in place. The focus ring is index.css's. */
+.fold {
+  display: inline-block;
+  margin-block: var(--spacing-xs);
+}

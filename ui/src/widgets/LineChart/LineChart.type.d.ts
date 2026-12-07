@@ -62,6 +62,31 @@ export interface LineChart {
        */
       height?: number
       /**
+       * how the y value reads in the tooltip: a template in which `{value}` is the number, e.g. `{value} ms` or `{value} %`. Absent, the bare number.
+       */
+      valueFormat?: string
+      /**
+       * extra rows on the tooltip of a point, each read from a field of that point's own row (a RESTAction can send a sentence per point, e.g. the interval a p95 falls in and how many calls it is of). A point whose field is absent or null shows no such row, and a slot with no data (`slotField` missing) shows none at all. With several series (`colorField`) each row is named after its series.
+       */
+      tooltipFields?: {
+        /**
+         * the row field to show
+         */
+        field: string
+        /**
+         * the row's name in the tooltip, e.g. `Interval`; absent, the row carries only the series name (or nothing) and the value
+         */
+        label?: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * a template in which `{value}` is the field's value, e.g. `{value} calls`. Absent, the value as it is.
+         */
+        format?: string
+      }[]
+      /**
        * G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate
        */
       annotations?: {

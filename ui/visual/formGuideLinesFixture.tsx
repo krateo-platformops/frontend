@@ -5,7 +5,7 @@ import { ListView } from '../src/widgets/List/ListView'
 
 /**
  * `?fixture=form-guide-lines`: a schema Form with top-level fields, one whose title says something else
- * than its key (imagePullSecrets / "Pull secrets": the key shows) and two whose title just spells it, up to case and
+ * than its key (imagePullSecrets / "Pull secrets": the key shows with "Show keys" on) and two whose title just spells it, up to case and
  * spacing (name / "Name", instanceName / "Instance name": the key is not repeated). A top-level object renders as a
  * section (global); the object inside it (global.mirror) is a nested group.
  * formGuideLines.spec.ts measures the connector rail (invisible at rest, amber on focus, one visible

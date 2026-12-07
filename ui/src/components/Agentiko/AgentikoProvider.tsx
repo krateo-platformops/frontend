@@ -19,7 +19,7 @@ import { randomId } from '../../utils/utils'
 
 import { agentOfA2aBase } from './a2aEndpoint'
 import type { PortalTour } from './actionBridge'
-import { isComposeVerb, isRefusedChip, parseAgentikoDirectives, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
+import { isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
 import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
@@ -31,6 +31,7 @@ import { trackPublishStatus } from './builderClaimPublish'
 import { useBuilderTargets } from './builderTargets'
 import { recordChartOutcome } from './composeRequest'
 import { agentikoConversationStore } from './conversationStore'
+import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
 import { recordToolFrame } from './evidence'
 import { useAgentikoShortcut } from './keyboardShortcut'
@@ -365,7 +366,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
           if (held && compiled.claim && chip && !chip.failure) { void draftAutosave.markPublished(held, compiled.claim, deepLink) }
           if (deepLink) {
             // Option A: the branch is pushed; the human opens the PR/MR in their own SCM.
-            chips.push({ label: 'Open change request', readOnly: true, url: deepLink, verb: 'openChangeRequest' })
+            chips.push(openChangeRequestChip(deepLink))
           }
           // Claim publish: surface each rendered LocalResource's status (a publish to a missing repo
           // fails every file — git-provider clones, it never creates the repo).
@@ -574,6 +575,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
             : message
         )))
         setStreaming(false)
+        // Whatever the turn's error says, the rail does not read it for credit: it asks the credit's own source again.
+        requestCreditRefresh()
         // A turn answered 401/403 is the AUTHORITATIVE word on whether this user can drive this
         // agent: it is the real request, not a guess about one. The startup probe GETs the A2A
         // base and counts anything but 401/403/502-504 as reachable, so a gateway that answers a
@@ -582,9 +585,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         // WITHOUT making the probe stricter, which would have disabled installs whose gateway
         // legitimately 404s a bare GET. The status is read off the frame, never parsed back out
         // of the message: prose is not a control-flow input.
-        if (frame.status === 401 || frame.status === 403) {
-          markUnavailable()
-        }
+        if (frame.status === 401 || frame.status === 403) { markUnavailable() }
         break
       case 'done':
         void finalize(assistantId, modality)

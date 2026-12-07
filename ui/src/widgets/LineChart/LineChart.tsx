@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
+import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
 import { getColorCode } from '../../theme/palette'
@@ -14,6 +15,7 @@ import { formatClock, formatDate, formatFull, formatFullDay } from '../../utils/
 import styles from './LineChart.module.css'
 import type { LineChart as WidgetType } from './LineChart.type'
 import { lineSlotLayers } from './lineSlots'
+import { plainItems } from './lineTooltip'
 
 export type LineChartWidgetData = WidgetType['spec']['widgetData']
 
@@ -97,9 +99,14 @@ const placeInTime = (
     if (!Array.isArray(markData)) {
       return mark
     }
-    const moved = markData.map((item) => (item && typeof item === 'object'
-      ? { ...(item as object), [xField]: moment((item as Record<string, unknown>)[xField]) }
-      : moment(item)))
+    // A bare number in a mark's data is a position on that mark's own channel: a moment for the marks that stand on
+    // x (`lineX`, `rangeX`), a value for the ones that stand on y (`lineY`, `rangeY`), which a Date would turn the
+    // y axis into a time axis for. An object carries its x field and only that is moved.
+    const onY = ['lineY', 'rangeY'].includes(String((mark as { type?: unknown }).type))
+    const moved = markData.map((item) => {
+      if (item && typeof item === 'object') { return { ...(item as object), [xField]: moment((item as Record<string, unknown>)[xField]) } }
+      return onY ? (item as unknown) : moment(item)
+    })
     return { ...mark, data: moved }
   })
   return { timedAnnotations, timedData }
@@ -121,6 +128,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   // 640px default and kept it when the tab came back (issue #603), so `useAutoFitChart` re-fits the
   // chart on every non-zero measurement of the container — see that hook.
   const { onReady, ref, width } = useAutoFitChart<HTMLDivElement>()
+  const { tooltip: tooltipMount } = useChartTooltip()
   const height = widgetData.height ?? 300
   // Decided once, when the container first has a width (the chart's first paint), before the browser
   // paints: undefined until then, so the Line never mounts with a guess.
@@ -152,12 +160,15 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   const timeScale = xTimeUnit ? { ...scale, x: { type: 'time', ...(scale as { x?: object }).x } } : scale
   const axis = axisWithInk(widgetData.axis)
   const timeAxis = xTimeUnit ? { ...axis, x: { labelFormatter: (value: unknown) => timeTick(value, xTimeUnit), ...axis.x } } : axis
-  const timeTooltip = xTimeUnit ? { title: (row: Record<string, unknown>) => timeTitle(row[xField], xTimeUnit) } : undefined
+  // Without slots the tooltip is G2's own, unless the CR asks for a value format or for extra rows (lineTooltip).
+  const items = plainItems({ colorField: widgetData.colorField, fields: widgetData.tooltipFields, valueFormat: widgetData.valueFormat, yField: widgetData.yField })
+  const timeTitled = xTimeUnit ? { title: (row: Record<string, unknown>) => timeTitle(row[xField], xTimeUnit) } : undefined
+  const timeTooltip = items ? { ...timeTitled, items } : timeTitled
   // `slotField`: the slots still filling and the slots with no data, drawn as such (lineSlots). Without it the
   // chart is handed exactly what it was before.
   const { slotField } = widgetData
   const slots = slotField
-    ? lineSlotLayers(timedData, { colorField: widgetData.colorField, slotField, titleOf: (x) => (xTimeUnit ? timeTitle(x, xTimeUnit) : x), xField, xTimeUnit, yField: widgetData.yField })
+    ? lineSlotLayers(timedData, { colorField: widgetData.colorField, slotField, titleOf: (x) => (xTimeUnit ? timeTitle(x, xTimeUnit) : x), tooltip: { fields: widgetData.tooltipFields, valueFormat: widgetData.valueFormat }, xField, xTimeUnit, yField: widgetData.yField })
     : undefined
   const tooltip = slots?.tooltip ?? timeTooltip
   const annotations = slots ? [...(timedAnnotations ?? []), ...slots.marks] : timedAnnotations
@@ -173,7 +184,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           axis={timeAxis}
           colorField={widgetData.colorField}
           data={slots?.data ?? timedData}
-          {...(slots ? { interaction: { tooltip: { filter: hasTooltipValue } } } : {})}
+          {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, filter: hasTooltipValue } } } : { interaction: { tooltip: tooltipMount } })}
           key={uid}
           legend={widgetData.legend === false ? false : centeredLegend()}
           onReady={onReady}

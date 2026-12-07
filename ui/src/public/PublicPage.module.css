@@ -1,8 +1,15 @@
 /* A public page has no shell chrome: the page widget, with the gutter the shell's content has
-   (none on a phone, below). */
+   (none on a phone, below).
+
+   It is ITS OWN scroll container. html, body and #root are `overflow: hidden` (index.css) because
+   the signed-in shell scrolls its own content; this route lives outside the shell, so a page
+   taller than the screen would be clipped, with the rest out of reach of the wheel and touch.
+   The page is exactly the screen's height and scrolls inside it. */
 .page {
   box-sizing: border-box;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   padding: var(--spacing-lg);
   width: 100%;
 }

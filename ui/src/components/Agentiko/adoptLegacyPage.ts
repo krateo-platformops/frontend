@@ -28,6 +28,7 @@
  * not an object — adopts nothing and says which: a half-read page would be held as the whole page,
  * published as the whole page, and then its legacy objects deleted, losing the part never read.
  */
+import { t } from '../../i18n'
 import { getAccessToken } from '../../utils/getAccessToken'
 import type { WriteOp } from '../BlastRadius/buildBlastRadius'
 
@@ -196,13 +197,13 @@ const readOne = async (base: string, namespace: string, target: SandboxTarget): 
   url.searchParams.set('namespace', namespace)
   try {
     const response = await fetch(url.toString(), { headers: { ...authHeader() } })
-    if (response.status === 404) { return `${resource}/${target.name} is not in the sandbox any more` }
-    if (response.status === 403) { return `you are not allowed to read ${resource}/${target.name}` }
-    if (!response.ok) { return `reading ${resource}/${target.name} answered ${response.status}` }
+    if (response.status === 404) { return t('app.agentiko.legacy-adopt.gone', { name: `${resource}/${target.name}` }) }
+    if (response.status === 403) { return t('app.agentiko.legacy-adopt.forbidden', { name: `${resource}/${target.name}` }) }
+    if (!response.ok) { return t('app.agentiko.legacy-adopt.read-failed', { name: `${resource}/${target.name}`, status: response.status }) }
     const body = asRecord(await response.json().catch(() => null))
-    return body && nonEmpty(body.kind) && nonEmpty(asRecord(body.metadata)?.name) ? body : `${resource}/${target.name} is not a Kubernetes object`
+    return body && nonEmpty(body.kind) && nonEmpty(asRecord(body.metadata)?.name) ? body : t('app.agentiko.legacy-adopt.not-an-object', { name: `${resource}/${target.name}` })
   } catch (error) {
-    return `snowplow could not be reached (${error instanceof Error ? error.message : String(error)})`
+    return t('app.agentiko.legacy-adopt.unreachable', { reason: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -223,13 +224,13 @@ export const readLegacyPageSet = async (
   now: () => Date = () => new Date(),
 ): Promise<LegacyPageRead> => {
   if (!snowplowBaseUrl || !sandboxNamespace) {
-    return { message: 'This portal has no preview sandbox configured, so there is no old draft to adopt.', ok: false }
+    return { message: t('app.agentiko.legacy-adopt.no-sandbox'), ok: false }
   }
   if (!isLegacyRootName(rootName)) {
-    return { message: `"${String(rootName)}" is not the name of a page draft.`, ok: false }
+    return { message: t('app.agentiko.legacy-adopt.not-a-name', { name: String(rootName) }), ok: false }
   }
   const refused = (why: string): LegacyPageRead =>
-    ({ message: `Nothing was ${purpose === 'adopt' ? 'adopted' : 'deleted'}: ${why}. The old draft is still in the sandbox, unchanged.`, ok: false })
+    ({ message: t('app.agentiko.legacy-adopt.refused', { purpose, why }), ok: false })
   const rootTarget: SandboxTarget = { gvr: FLEXES, name: rootName }
   const read: { target: SandboxTarget; cr: Json }[] = []
   const seen = new Set<string>([keyOf(rootTarget)])
@@ -243,12 +244,12 @@ export const readLegacyPageSet = async (
       return refused(cr)
     }
     if (target === rootTarget && !isPreviewDraft(cr)) {
-      return refused(`${rootName} is not a preview draft`)
+      return refused(t('app.agentiko.legacy-adopt.not-preview', { name: rootName }))
     }
     // An owner-scoped preview is the live render of someone's RECORD, not a legacy set: its tree is
     // in that record, and deleting its objects would only take the render from under its owner.
     if (target === rootTarget && nonEmpty(asRecord(asRecord(cr.metadata)?.labels)?.[LABEL_OWNER])) {
-      return refused(`${rootName} is the preview of a draft that already has an owner`)
+      return refused(t('app.agentiko.legacy-adopt.has-owner', { name: rootName }))
     }
     read.push({ cr, target })
     for (const next of sandboxReferencesOf(cr, sandboxNamespace)) {
@@ -258,12 +259,12 @@ export const readLegacyPageSet = async (
       }
     }
     if (seen.size > MAX_OBJECTS) {
-      return refused(`${rootName} reaches more than ${MAX_OBJECTS} objects, which is not a page`)
+      return refused(t('app.agentiko.legacy-adopt.too-many', { max: MAX_OBJECTS, name: rootName }))
     }
   }
   const files = pageDraftFiles(read.map(({ cr }) => toDraftObject(cr, sandboxNamespace)))
   if (!files) {
-    return refused(`${rootName} could not be rebuilt as a page — one of its objects has no kind or name`)
+    return refused(t('app.agentiko.legacy-adopt.no-kind', { name: rootName }))
   }
   const created = asRecord(read[0].cr.metadata)?.creationTimestamp
   return {

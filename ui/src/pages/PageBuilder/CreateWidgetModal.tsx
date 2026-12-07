@@ -28,7 +28,7 @@ import { useEffect, useState } from 'react'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { t, useTranslation } from '../../i18n'
 import { color } from '../../theme/tokens'
-import { SchemaForm } from '../../widgets/Form/SchemaFields'
+import { SchemaForm } from '../../widgets/Form/SchemaForm'
 
 import { DNS_1123 } from './composeAuthoring'
 import { WIDGET_KINDS } from './widgetKinds.generated'

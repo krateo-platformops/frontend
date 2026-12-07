@@ -227,8 +227,24 @@ spec:
                     clickActionId:
                       description: the id of the action to be executed when the panel is clicked
                       type: string
+                    collapseLabel:
+                      description: the text of the button that closes it again. Absent, "Show less".
+                      type: string
+                    collapseLabelKey:
+                      description: the i18n message key for `collapseLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `collapseLabel` is shown, so keep writing it.
+                      type: string
+                    collapsedHeight:
+                      description: 'draws the body cut to this height in pixels, fading out at the bottom, with a button that opens it whole (and closes it again). For a body that is useful at a glance but long in full, such as a graph: the reader sees that there is more, and one click shows it. A body no taller than this is drawn whole, with no fade and no button. The header, the extra slot and the footer are never cut.'
+                      minimum: 80
+                      type: integer
                     cover:
                       description: resourceRefId of a widget rendered as the antd Card cover
+                      type: string
+                    expandLabel:
+                      description: the text of the button that opens a body cut by `collapsedHeight`. Absent, "Show all".
+                      type: string
+                    expandLabelKey:
+                      description: the i18n message key for `expandLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `expandLabel` is shown, so keep writing it.
                       type: string
                     extra:
                       description: 'antd Card extra — content shown top-right of the card header (renamed from `headerRight`). A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow''s cache.'

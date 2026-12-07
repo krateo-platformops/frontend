@@ -1,4 +1,4 @@
-import { Descriptions as AntdDescriptions } from 'antd'
+import { Descriptions as AntdDescriptions, Typography } from 'antd'
 
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
@@ -6,6 +6,7 @@ import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Descriptions.module.css'
 import type { Descriptions as WidgetType } from './Descriptions.type'
+import LinesValue from './LinesValue'
 
 export type DescriptionsWidgetData = WidgetType['spec']['widgetData']
 
@@ -20,6 +21,23 @@ const valueOf = ({ format, href, value }: Pick<Item, 'format' | 'href' | 'value'
   return href ? <DataLink href={href}>{text}</DataLink> : text
 }
 
+type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value'>
+
+/**
+ * What an item shows. `lines` replaces `value` when present (a list of lines, folded past `foldAfter`);
+ * `note` goes muted under the whole value. An item with neither is exactly what it was: `valueOf`.
+ */
+const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
+  if (!lines && !note) { return valueOf({ format, href, value }) }
+  // One block: antd lays a cell's children out in a row, and a list, its toggle and a note stack.
+  return (
+    <div className={styles.content}>
+      {lines ? <LinesValue foldAfter={foldAfter} lines={lines} /> : valueOf({ format, href, value })}
+      {note ? <Typography.Text className={styles.itemNote} type='secondary'>{note}</Typography.Text> : null}
+    </div>
+  )
+}
+
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
   const { bordered, column, items, size, title, variant } = widgetData
 
@@ -29,14 +47,14 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
   // no header). Sections + items keep their first-seen (document) order.
   if (variant === 'form') {
     const order: string[] = []
-    const groups: Record<string, Pick<Item, 'format' | 'href' | 'label' | 'value'>[]> = {}
+    const groups: Record<string, (Shown & Pick<Item, 'label'>)[]> = {}
     items.forEach((item) => {
       const section = item.section ?? ''
       if (!groups[section]) {
         groups[section] = []
         order.push(section)
       }
-      groups[section].push({ format: item.format, href: item.href, label: item.label, value: item.value })
+      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value })
     })
     // The ungrouped top section ('') always leads (mirrors the Form's "Top-level values" first),
     // then the named sections in first-seen order.
@@ -50,7 +68,10 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
             {(groups[section] ?? []).map((property, index) => (
               <div className={styles.field} key={`${section}-${index}`}>
                 <span className={styles.fieldLabel}>{property.label}</span>
-                <span className={styles.fieldValue}>{property.value ? valueOf(property) : '—'}</span>
+                {property.lines
+                  // A list is block content: a <div>, since a <ul> is not valid inside a <span>.
+                  ? <div className={styles.fieldValue}>{contentOf(property)}</div>
+                  : <span className={styles.fieldValue}>{property.value ? contentOf(property) : '—'}</span>}
               </div>
             ))}
           </section>
@@ -63,8 +84,8 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
     <AntdDescriptions
       bordered={bordered}
       column={column}
-      items={items.map(({ format, href, label, span, value }, index) => ({
-        children: valueOf({ format, href, value }),
+      items={items.map(({ foldAfter, format, href, label, lines, note, span, value }, index) => ({
+        children: contentOf({ foldAfter, format, href, lines, note, value }),
         key: String(index),
         label,
         span,

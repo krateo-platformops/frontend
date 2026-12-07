@@ -96,7 +96,7 @@ describe('the presentation a CR without the new options keeps', () => {
     const { container } = renderForm(base())
     const root = container.firstElementChild as HTMLElement
     expect(root.firstElementChild?.querySelector('form')).not.toBeNull()
-    expect(container.querySelector('h1, h2, h3, h4, h5, .ant-typography')).toBeNull()
+    expect(container.querySelector('h1, h2, h3, h4:not([data-form-section-title]), h5, .ant-typography')).toBeNull()
   })
 
   it('an enum field is a Select of its raw values; a long string is an Input; a non-const oneOf as before', () => {

@@ -53,8 +53,8 @@ describe('rulesFor', () => {
     expect(rules?.[0]).toMatchObject({ message: 'Name is required', required: true })
   })
 
-  it('falls back to the key when there is no title', () => {
-    expect(rulesFor('secretName', { type: 'string' }, true)?.[0]).toMatchObject({ message: 'secretName is required' })
+  it('falls back to the key said as words when there is no title', () => {
+    expect(rulesFor('secretName', { type: 'string' }, true)?.[0]).toMatchObject({ message: 'Secret name is required' })
   })
 
   it('returns no rules for an unconstrained optional field', () => {
@@ -80,10 +80,10 @@ describe('rulesFor', () => {
 
   it('checks number bounds, both draft-04 and draft-06 exclusive forms', async () => {
     expect(await firstError({ minimum: 1, title: 'Workers', type: 'integer' }, -5)).toBe('Workers must be at least 1')
-    expect(await firstError({ maximum: 10, type: 'number' }, 11)).toBe('key must be at most 10')
-    expect(await firstError({ exclusiveMinimum: 0, type: 'number' } as unknown as JSONSchema4, 0)).toBe('key must be greater than 0')
-    expect(await firstError({ exclusiveMaximum: true, maximum: 5, type: 'number' }, 5)).toBe('key must be less than 5')
-    expect(await firstError({ type: 'integer' }, 1.5)).toBe('key must be a whole number')
+    expect(await firstError({ maximum: 10, type: 'number' }, 11)).toBe('Key must be at most 10')
+    expect(await firstError({ exclusiveMinimum: 0, type: 'number' } as unknown as JSONSchema4, 0)).toBe('Key must be greater than 0')
+    expect(await firstError({ exclusiveMaximum: true, maximum: 5, type: 'number' }, 5)).toBe('Key must be less than 5')
+    expect(await firstError({ type: 'integer' }, 1.5)).toBe('Key must be a whole number')
     expect(await firstError({ maximum: 10, minimum: 1, type: 'integer' }, 3)).toBeNull()
   })
 
