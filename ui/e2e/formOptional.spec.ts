@@ -165,6 +165,12 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(dbFold.locator('[class*="foldChipChanged"]')).toHaveText('Encoding: LATIN1 · changed')
         await expect(storage.locator('[class*="foldChipChanged"]')).toHaveText('Resize in use volumes: Off · changed')
         await expect(storage.getByText('Changed · default On')).toBeVisible()
+        // The switch, the chip and the tag say one thing: a boolean changed away from a default of true is off.
+        await expect(storage.locator('#storage_resize')).toHaveAttribute('aria-checked', 'false')
+        await expect(storage.locator('#storage_resize')).not.toHaveClass(/ant-switch-checked/)
+        await expect(storage.locator('#storage_resize').locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," ant-form-item ")][1]')).toContainText('Changed · default On')
+        await page.mouse.move(0, 0)
+        await page.waitForTimeout(400)
         await expect(status).toContainText('2 settings changed from their defaults')
         await storage.scrollIntoViewIfNeeded()
         await shot(page, `optional-open-${scheme}-${width}`)

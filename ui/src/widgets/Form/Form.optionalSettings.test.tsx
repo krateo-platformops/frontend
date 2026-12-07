@@ -112,6 +112,25 @@ describe('the folded row of optional settings', () => {
     expect(within(card('storage')).getByText('Changed · default On')).toBeTruthy()
   })
 
+  it('draws the switch, says the chip and the tag, and sends the Review row from one value: a boolean changed away from a default of true', async () => {
+    open({ initialValues: { name: 'orders-db', storage: { resize: true, size: '20Gi' } }, reviewBeforeSubmit: true })
+    const toggle = document.getElementById('storage_resize') as HTMLElement
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(toggle)
+    await waitFor(() => { expect(chips('storage')).toContain('Resize in use volumes: Off · changed') })
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(toggle.className).not.toContain('ant-switch-checked')
+    expect(within(card('storage')).getByText('Changed · default On')).toBeTruthy()
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement)
+    const row = await waitFor(() => {
+      const found = [...document.querySelectorAll<HTMLElement>('[class*="reviewRow"]')].find((each) => each.textContent?.includes('Resize in use volumes'))
+      expect(found).toBeTruthy()
+      return found as HTMLElement
+    })
+    expect(row.textContent).toContain('Off')
+    expect(row.getAttribute('data-default')).toBeNull()
+  })
+
   it('does not fold a group whose fields are all optional', () => {
     open()
     expect(card('resources').querySelector('[class*="optionalFold"]')).toBeNull()
