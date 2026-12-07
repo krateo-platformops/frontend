@@ -61,7 +61,8 @@
       "additionalProperties": false,
       "properties": {
         "enabled": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Render one kagent RemoteMCPServer per instance. When false, none renders and an instance's remoteMCPServerUrl is ignored. instances[].remoteMCPServerUrl is the only URL key: there is no component-level url."
         },
         "timeout": {
           "type": "string",
@@ -93,7 +94,7 @@
           },
           "remoteMCPServerUrl": {
             "type": "string",
-            "description": "The URL this instance's kagent RemoteMCPServer points at. Set it to put something in front of the gate, for example an agentgateway front (http://builder-gate-<name>-front.krateo-system:8080/mcp), so tool RBAC and access logs apply to validate_draft calls. Unset or empty: the gate's own Service, http://builder-gate-<name>.<release namespace>:8080/mcp. Only read when remoteMCPServer.enabled is true.",
+            "description": "The URL this instance's kagent RemoteMCPServer points at. Set it to put something in front of the gate, for example an agentgateway front (http://builder-gate-<name>-front.krateo-system:8080/mcp), so tool RBAC and access logs apply to validate_draft calls. Unset or empty: the gate's own Service, http://builder-gate-<name>.<release namespace>:8080/mcp. It is the only URL key (there is no component-level url), and it is ignored when remoteMCPServer.enabled is false, because then no RemoteMCPServer renders.",
             "pattern": "^(https?://.+)?$"
           }
         },

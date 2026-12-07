@@ -14,6 +14,7 @@ set it must be untouched:
 USAGE: `python3 scripts/test_chart_builder_gate.py` (needs helm, git and pyyaml). The base ref must be
 fetched (CI: .github/workflows/chart-render.yaml). CI: chart-render.
 """
+import json
 import os
 import pathlib
 import shutil
@@ -57,9 +58,9 @@ class BuilderGate(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp)
 
-    def helm(self, chart, instances):
+    def helm(self, chart, instances, extra=None):
         vf = self.tmp / "values.yaml"
-        vf.write_text(yaml.safe_dump({"instances": instances}))
+        vf.write_text(yaml.safe_dump({"instances": instances, **(extra or {})}))
         return subprocess.run(
             ["helm", "template", "smoke", str(chart), "--namespace", "krateo-system", "-f", str(vf)],
             capture_output=True, text=True)
@@ -92,6 +93,19 @@ class BuilderGate(unittest.TestCase):
     def test_empty_string_is_the_default(self):
         out = self.render([{"name": "x", "builders": ["b"], "remoteMCPServerUrl": ""}])
         self.assertEqual(self.urls(out), {"builder-gate-x": "http://builder-gate-x.krateo-system:8080/mcp"})
+
+    def test_disabled_remote_mcp_server_ignores_the_url(self):
+        inst = [{"name": "x", "builders": ["b"], "remoteMCPServerUrl": FRONT}]
+        done = self.helm(self.chart, inst, {"remoteMCPServer": {"enabled": False}})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.urls(done.stdout), {})
+        self.assertIn("kind: Deployment", done.stdout)
+
+    def test_key_is_not_required(self):
+        done = self.helm(self.chart, [{"name": "x", "builders": ["b"]}])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        schema = json.loads((ROOT / CHART_REL / "values.schema.json").read_text())
+        self.assertNotIn("remoteMCPServerUrl", schema["properties"]["instances"]["items"]["required"])
 
     def test_schema(self):
         for bad in ("ftp://x", "not-a-url", "http://"):
