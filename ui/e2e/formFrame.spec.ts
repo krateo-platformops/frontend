@@ -206,33 +206,51 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
-  test.describe(`signed in, ${scheme}`, () => {
-    test.use({ colorScheme: scheme, viewport: { height: 1000, width: 1280 } })
+  for (const width of [1280, 400]) {
+    test.describe(`signed in, ${scheme} ${width}`, () => {
+      test.use({ colorScheme: scheme, viewport: { height: 1000, width } })
 
-    test('the header carries the eyebrow, the title, the subtitle and Show keys; the action bar names what is left; empty fields say what they hold', async ({ page }) => {
-      await openSignedIn(page)
-      const header = page.locator('[data-form-header]')
-      await expect(header).toContainText('New · postgres-cluster')
-      await expect(header.getByRole('heading', { name: 'PostgreSQL Cluster (CloudNativePG)' })).toBeVisible()
-      await expect(header).toContainText("Fill in what this cluster needs. You'll see everything once more before it's created.")
-      const toggle = header.getByRole('checkbox', { name: 'Show keys' })
-      // top right of the header: right of the title block
-      const head = await box(header)
-      const tool = await box(toggle)
-      expect(tool.x).toBeGreaterThan(head.x + head.width / 2)
-      await expect(page.locator('[data-form-attention]')).toHaveText('2 required fields left:Database name and Storage size.')
-      // Short hints sit under the input; the schema's own description stays above it.
-      const name = await box(page.locator('#name'))
-      const hint = await box(page.getByText('Lowercase letters, digits and dashes.'))
-      expect(hint.y).toBeGreaterThan(name.y)
-      expect((await box(page.getByText('Number of PostgreSQL instances in the cluster.'))).y).toBeLessThan((await box(page.locator('#instances'))).y)
-      await expect(page.locator('#imageName')).toHaveAttribute('placeholder', "The chart's default image")
-      await expect(page.locator('#description')).toHaveAttribute('placeholder', 'Optional')
-      await expect(page.locator('#instances').locator('xpath=ancestor::*[contains(@class,"ant-input-number")][1]')).toContainText('min 1')
-      await shot(page, `header-${scheme}-1280`)
-      await toggle.check()
-      await expect(page.locator('[class*="fieldKey"]').first()).toBeVisible()
-      await shot(page, `show-keys-${scheme}-1280`)
+      test('the header carries the eyebrow, the title, the subtitle and Show keys; the action bar names what is left; empty fields say what they hold', async ({ page }) => {
+        await openSignedIn(page)
+        const header = page.locator('[data-form-header]')
+        await expect(header).toContainText('New · postgres-cluster')
+        await expect(header.getByRole('heading', { name: 'PostgreSQL Cluster (CloudNativePG)' })).toBeVisible()
+        await expect(header).toContainText("Fill in what this cluster needs. You'll see everything once more before it's created.")
+        // The frame fills the content column (outline plus a card of about 720px): name and namespace share a row, and so do instances and image name.
+        const [signedName, signedNamespace, signedInstances, signedImage] = await Promise.all(['#name', '#namespace', '#instances', '#imageName'].map((id) => box(page.locator(id))))
+        if (width > 575) {
+          expect(Math.abs(signedName.y - signedNamespace.y)).toBeLessThan(2)
+          expect(signedNamespace.x).toBeGreaterThan(signedName.x + signedName.width)
+          expect(Math.abs(signedInstances.y - signedImage.y)).toBeLessThan(2)
+          expect((await box(card(page, 'Name and location'))).width).toBeGreaterThan(640)
+        } else {
+        // One column on a phone.
+          expect(signedNamespace.y).toBeGreaterThan(signedName.y + signedName.height)
+          expect(signedImage.y).toBeGreaterThan(signedInstances.y + signedInstances.height)
+        }
+        const toggle = header.getByRole('checkbox', { name: 'Show keys' })
+        // top right of the header: right of the title block
+        const head = await box(header)
+        const tool = await box(toggle)
+        if (width > 575) {
+          expect(tool.x).toBeGreaterThan(head.x + head.width / 2)
+        } else {
+          expect(tool.x + tool.width).toBeLessThanOrEqual(head.x + head.width + 1)
+        }
+        await expect(page.locator('[data-form-attention]')).toHaveText('2 required fields left:Database name and Storage size.')
+        // Short hints sit under the input; the schema's own description stays above it.
+        const name = await box(page.locator('#name'))
+        const hint = await box(page.getByText('Lowercase letters, digits and dashes.'))
+        expect(hint.y).toBeGreaterThan(name.y)
+        expect((await box(page.getByText('Number of PostgreSQL instances in the cluster.'))).y).toBeLessThan((await box(page.locator('#instances'))).y)
+        await expect(page.locator('#imageName')).toHaveAttribute('placeholder', "The chart's default image")
+        await expect(page.locator('#description')).toHaveAttribute('placeholder', 'Optional')
+        await expect(page.locator('#instances').locator('xpath=ancestor::*[contains(@class,"ant-input-number")][1]')).toContainText('min 1')
+        await shot(page, `header-${scheme}-${width}`)
+        await toggle.check()
+        await expect(page.locator('[class*="fieldKey"]').first()).toBeVisible()
+        await shot(page, `show-keys-${scheme}-${width}`)
+      })
     })
-  })
+  }
 }

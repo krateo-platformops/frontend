@@ -515,6 +515,11 @@
   margin-bottom: var(--spacing-sm);
 }
 
+.formFramed {
+  max-width: 1040px; /* the outline, the gap and a 720px card */
+  width: 100%; /* a form in a row Flex would otherwise be as wide as its content, and pairing would never engage */
+}
+
 .sectioned {
   align-items: flex-start;
   display: flex;
