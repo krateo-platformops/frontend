@@ -200,6 +200,15 @@ describe('the action bar', () => {
     await waitFor(() => { expect(status().textContent).toContain('2 settings changed from their defaults') })
   })
 
+  it('keeps the separator with the first part, so a wrapped second part never starts with it', async () => {
+    open({ initialValues: { name: 'orders-db', storage: { resize: true, size: '20Gi' } } })
+    fireEvent.change(document.getElementById('database_encoding') as HTMLInputElement, { target: { value: 'LATIN1' } })
+    await waitFor(() => { expect(status().textContent).toContain('changed from') })
+    const changed = status().querySelector('[class*="changedStatus"]') as HTMLElement
+    expect(changed.textContent?.startsWith('·')).toBe(false)
+    expect((changed.previousElementSibling as HTMLElement).textContent).toMatch(/·$/)
+  })
+
   it('says one setting, in the singular', async () => {
     open({ initialValues: { name: 'orders-db' } })
     fireEvent.change(document.getElementById('database_encoding') as HTMLInputElement, { target: { value: 'LATIN1' } })

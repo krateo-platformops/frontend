@@ -41,15 +41,15 @@ export const AttentionStatus = ({ allFilled = false, changed = 0, fields, left =
         ? (
           <>
             <span className={styles.leftCount}>{t('app.widgets.form.attention.left', { count: left.length })}</span>
-            <span className={styles.attentionNames}>{`${leftNames(left)}.`}</span>
+            <span className={styles.attentionNames}>{`${leftNames(left)}.${changed > 0 ? ' ·' : ''}`}</span>
           </>
         )
         : null}
       {count === 0 && left.length === 0 && allFilled
-        ? <span className={styles.filledStatus}><CheckOutlined aria-hidden />{t('app.widgets.form.attention.all-filled')}</span>
+        ? <span className={styles.filledStatus}><CheckOutlined aria-hidden />{t('app.widgets.form.attention.all-filled')}{changed > 0 ? <span aria-hidden>·</span> : null}</span>
         : null}
       {count === 0 && changed > 0
-        ? <span className={styles.changedStatus}>{`${left.length > 0 || allFilled ? '· ' : ''}${t('app.widgets.form.attention.changed', { count: changed })}`}</span>
+        ? <span className={styles.changedStatus}>{t('app.widgets.form.attention.changed', { count: changed })}</span>
         : null}
     </div>
   )

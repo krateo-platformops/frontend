@@ -821,12 +821,18 @@
 .fieldLabelMarked {
   align-items: baseline;
   column-gap: var(--spacing-xsm);
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  display: flex;
+  flex-flow: row wrap;
+  min-width: 0;
+}
+
+.fieldLabelMarked > .fieldName {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .fieldLabelMarked > .fieldDesc {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 
 /* Where a field stands against its default: "default" while it holds it, "Changed · default X" once not. */
@@ -849,7 +855,6 @@
   font-family: inherit;
   font-size: var(--krateo-text-label-xs);
   font-weight: var(--font-weight-medium);
-  justify-self: start;
 }
 
 .filledStatus {

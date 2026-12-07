@@ -165,6 +165,12 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(dbFold.locator('[class*="foldChipChanged"]')).toHaveText('Encoding: LATIN1 · changed')
         await expect(storage.locator('[class*="foldChipChanged"]')).toHaveText('Resize in use volumes: Off · changed')
         await expect(storage.getByText('Changed · default On')).toBeVisible()
+        // The tag stays inside its card, wrapping under the label when the row is narrow.
+        const tag = storage.getByText('Changed · default On')
+        const [tagBox, cardBox] = [await box(tag), await box(storage)]
+        expect(tagBox.x).toBeGreaterThanOrEqual(cardBox.x)
+        expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
         // The switch, the chip and the tag say one thing: a boolean changed away from a default of true is off.
         await expect(storage.locator('#storage_resize')).toHaveAttribute('aria-checked', 'false')
         await expect(storage.locator('#storage_resize')).not.toHaveClass(/ant-switch-checked/)
@@ -172,6 +178,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.mouse.move(0, 0)
         await page.waitForTimeout(400)
         await expect(status).toContainText('2 settings changed from their defaults')
+        await expect(status.locator('[class*="changedStatus"]')).not.toHaveText(/^·/)
         await storage.scrollIntoViewIfNeeded()
         await shot(page, `optional-open-${scheme}-${width}`)
 
