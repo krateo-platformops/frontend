@@ -79,7 +79,8 @@ describe('the frame', () => {
     open()
     const [location] = cards()
     const row = location.querySelector('[class*="pairRow"]') as HTMLElement
-    expect([...row.querySelectorAll('input')].map((input) => input.id)).toEqual(['name', 'namespace'])
+    // A two-value namespace is segments (screen 03): its id is on the radio group, not on an input.
+    expect([...row.querySelectorAll('input:not([type="radio"]), [role="radiogroup"]')].map((control) => control.id)).toEqual(['name', 'namespace'])
     expect(within(location).getByText('What it is called and where it lives.')).toBeTruthy()
   })
 

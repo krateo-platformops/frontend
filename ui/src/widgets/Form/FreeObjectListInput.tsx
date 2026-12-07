@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 
 import { t, useTranslation } from '../../i18n'
 
+import type { FieldPath } from './fieldDependencies'
 import styles from './Form.module.css'
-import { JsonValueInput } from './JsonValueInput'
+import { YamlValueInput } from './YamlValueInput'
 
 type Entry = { key: string; value: string }
 type Scalar = string | number | boolean
@@ -24,7 +25,7 @@ const toEntries = (row: Record<string, Scalar>): Entry[] =>
 /**
  * A typed value back from its text. The item declares no types, so `true`/`false` and a number
  * written in its canonical form (`300`, not `0300`) are sent as such — a toleration's
- * `tolerationSeconds` is a number — and everything else as the string typed. "Edit as JSON"
+ * `tolerationSeconds` is a number — and everything else as the string typed. "Edit as YAML"
  * gives exact control when that guess is wrong.
  */
 export const fromText = (text: string): Scalar => {
@@ -46,17 +47,20 @@ const toValue = (rows: Entry[][]): Array<Record<string, Scalar>> | undefined => 
  * Editor for a list of objects whose items declare NO fields — `imagePullSecrets: [{ name }]`,
  * `tolerations` — that used to be a JSON textarea. Each item is a card of key/value rows, so
  * `[{"name": "regcred"}]` is written as one row instead of typed as JSON from memory. A list that
- * rows cannot hold (a nested object or list inside an item) opens as JSON, and "Edit as JSON" is
+ * rows cannot hold (a nested object or list inside an item) opens as YAML, and "Edit as YAML" is
  * always one click away. The submitted value is the plain list either way.
  */
-export const FreeObjectListInput = ({ id, label = 'Item', onChange, value }: {
+export const FreeObjectListInput = ({ fieldPath, id, label = 'Item', onChange, value }: {
+  /** the field's absolute path, which a YAML problem is held under */
+  fieldPath: FieldPath
   id?: string
   label?: string
   onChange?: (next: unknown) => void
   value?: unknown
 }): React.ReactNode => {
   useTranslation()
-  const [asJson, setAsJson] = useState(() => value !== undefined && value !== null && !isFlatObjectList(value))
+  const [asYaml, setAsYaml] = useState(() => value !== undefined && value !== null && !isFlatObjectList(value))
+  const [problem, setProblem] = useState<string | undefined>()
   const [rows, setRows] = useState<Entry[][]>(() => (isFlatObjectList(value) ? value.map(toEntries) : []))
 
   // A form reset (a fresh create) clears the value from outside; the rows follow it.
@@ -72,18 +76,18 @@ export const FreeObjectListInput = ({ id, label = 'Item', onChange, value }: {
   }
   const editRow = (index: number, entries: Entry[]) => { commit(rows.map((each, at) => (at === index ? entries : each))) }
 
-  const toggle = asJson
+  const toggle = asYaml
     ? (
-      <Button disabled={value !== undefined && !isFlatObjectList(value)} onClick={() => { setRows(isFlatObjectList(value) ? value.map(toEntries) : []); setAsJson(false) }} size='small' type='link'>
-        {t('app.widgets.form.edit-rows')}
+      <Button disabled={value !== undefined && !isFlatObjectList(value)} onClick={() => { setRows(isFlatObjectList(value) ? value.map(toEntries) : []); setAsYaml(false) }} size='small' type='link'>
+        {t(problem ? 'app.widgets.form.yaml-discard' : 'app.widgets.form.edit-rows')}
       </Button>
     )
-    : <Button onClick={() => { setAsJson(true) }} size='small' type='link'>{t('app.widgets.form.edit-json')}</Button>
+    : <Button onClick={() => { setAsYaml(true) }} size='small' type='link'>{t('app.widgets.form.edit-yaml')}</Button>
 
-  if (asJson) {
+  if (asYaml) {
     return (
       <div className={styles.listRows}>
-        <JsonValueInput id={id} onChange={onChange} value={value} />
+        <YamlValueInput fieldPath={fieldPath} id={id} kind='list' onChange={onChange} onProblem={setProblem} value={value} />
         <div>{toggle}</div>
       </div>
     )

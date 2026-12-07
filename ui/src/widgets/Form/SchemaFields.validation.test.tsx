@@ -136,13 +136,14 @@ describe('SchemaFields — schema constraints in the form', () => {
     expect(await screen.findByText('Name is required')).toBeTruthy()
   })
 
-  it('edits a typeless preserve-unknown node as JSON and submits an object', async () => {
+  it('edits a typeless preserve-unknown node as key/value rows and submits an object', async () => {
     const onFinish = vi.fn()
     const { container } = renderInForm(onFinish)
     fireEvent.change(container.querySelector('input#name') as HTMLInputElement, { target: { value: 'ok' } })
-    const extras = container.querySelector('textarea#extras') as HTMLTextAreaElement
-    expect(extras).toBeTruthy()
-    fireEvent.change(extras, { target: { value: '{"tier":"gold"}' } })
+    expect(container.querySelector('textarea#extras')).toBeNull()
+    fireEvent.click(screen.getByText('Add extra'))
+    fireEvent.change(screen.getByLabelText('key 1'), { target: { value: 'tier' } })
+    fireEvent.change(screen.getByLabelText('value 1'), { target: { value: 'gold' } })
     fireEvent.click(screen.getByText('submit'))
     await waitFor(() => { expect(onFinish).toHaveBeenCalled() })
     expect(onFinish.mock.calls[0][0]).toMatchObject({ extras: { tier: 'gold' }, name: 'ok' })
