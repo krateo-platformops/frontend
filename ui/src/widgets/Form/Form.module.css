@@ -243,15 +243,19 @@
   line-height: 1.3;
 }
 
-/* The schema key beside a field's title, when the title is not the key ("Image pull secrets
-   imagePullSecrets"): what a chart author and `values.yaml` call the field. Hidden from assistive
-   technology, so the field's accessible name stays its title. */
+/* The schema key, in mono at the right of the field's title, with "Show keys" on ("Image pull secrets"
+   over `imagePullSecrets`): what a chart author and `values.yaml` call the field. Hidden from
+   assistive technology, so the field's accessible name stays its title. */
 .fieldKey {
+  background: color-mix(in srgb, var(--gray-color) 14%, transparent);
+  border-radius: var(--radius-sm);
   color: var(--gray-color);
+  float: right;
   font-family: var(--font-mono);
   font-size: var(--krateo-text-caption);
   font-weight: var(--font-weight-light);
   margin-left: var(--spacing-xsm);
+  padding: 0 var(--spacing-xs);
 }
 
 .req {
@@ -460,71 +464,152 @@
   padding-top: var(--spacing-xs);
 }
 
-/* ── Section navigator (SchemaForm) — a left rail of sections + the active section body ── */
+/* ── The form's frame (SchemaForm, mockup screen 01) — an outline beside one scroll of section cards ── */
+.frameHead {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: space-between;
+  margin-bottom: var(--spacing-md);
+}
+
+.frameHeadText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.frameHeadText > .title {
+  margin: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  margin: 0;
+}
+
+.frameTools {
+  flex: 0 0 auto;
+}
+
+.numberHint {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+}
+
+.leftCount {
+  font-weight: 600;
+}
+
+.secTools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--spacing-sm);
+}
+
+.formFramed {
+  max-width: 1040px; /* the outline, the gap and a 720px card */
+  width: 100%; /* a form in a row Flex would otherwise be as wide as its content, and pairing would never engage */
+}
+
 .sectioned {
   align-items: flex-start;
   display: flex;
-  gap: var(--spacing-lg);
+  gap: var(--spacing-xl);
 }
 
 .secNav {
   display: flex;
-  flex: 0 0 196px;
+  flex: 0 0 210px;
   flex-direction: column;
   gap: var(--spacing-xxs);
   position: sticky;
-  top: 8px;
+  top: 12px;
 }
 
+.secNavHead {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  margin: 0 0 var(--spacing-xs) var(--spacing-smd);
+  text-transform: uppercase;
+}
+
+/* An item: its state icon (::after, drawn first), the section's name, and what it says on the right. */
 .secItem {
   align-items: center;
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
-  color: var(--gray-color);
+  color: var(--text-color);
   cursor: pointer;
   display: flex;
   font-size: var(--krateo-text-body-sm);
-  justify-content: space-between;
-  overflow: hidden;
-  padding: var(--spacing-sm) var(--spacing-smd);
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-smd);
   position: relative;
   text-align: left;
-  text-overflow: ellipsis;
   transition: background-color 0.15s ease, color 0.15s ease;
-  white-space: nowrap;
 }
 
 .secItem:hover {
   background: color-mix(in srgb, currentcolor 7%, transparent);
-  color: var(--text-color);
 }
 
-/* The one SYNTHETIC section ("Top-level values" — ungrouped root values, no schema key):
-   marked as a category, not a real property — display-font + italic + a divider that sets
-   it apart from the real schema-key sections beneath it. */
-.secSynthetic {
-  border-bottom: 1px solid var(--border-color);
-  font-family: var(--font-display, sans-serif);
+/* The state icon: a plain ring; a tick when done, an open primary ring while fields are left, an alert when failing. */
+.secItem::after {
+  align-items: center;
+  border: 1.5px solid var(--border-color);
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: transparent;
+  content: '' / '';
+  display: inline-flex;
+  flex: 0 0 16px;
   font-size: var(--krateo-text-caption);
-  font-style: italic;
-  font-variant-numeric: lining-nums;
-  letter-spacing: 0.01em;
-  margin-bottom: var(--spacing-xsm);
-  padding-bottom: var(--spacing-smd);
-  white-space: normal;
+  font-weight: 700;
+  height: 16px;
+  justify-content: center;
+  order: -1;
+  width: 16px;
 }
 
+.secDone::after {
+  border-color: var(--success-color);
+  color: var(--success-color);
+  content: '✓' / '';
+}
+
+.secTodo::after {
+  border-color: var(--primary-color);
+}
+
+.secErr::after {
+  background: var(--error-color);
+  border-color: var(--error-color);
+  color: var(--bg-color, #fff);
+  content: '!' / '';
+}
+
+/* The section in view: a tinted item with a bar on its left edge. */
 .secActive {
   background: color-mix(in srgb, var(--primary-color) 9%, transparent);
-  color: var(--primary-color);
+  font-weight: 500;
 }
 
 .secActive::before {
   background: var(--primary-color);
   border-radius: 2px;
   bottom: 6px;
-  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--primary-color) 55%, transparent);
   content: '';
   left: 0;
   position: absolute;
@@ -532,9 +617,100 @@
   width: 2px;
 }
 
+.secLeft,
+.secCount {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.secLeft {
+  color: var(--primary-color);
+}
+
+/* How many of the required fields have a value. */
+.secFoot {
+  border-top: 1px solid var(--border-color);
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin-top: var(--spacing-smd);
+  padding: var(--spacing-smd) var(--spacing-smd) 0;
+}
+
+.secBar {
+  background: color-mix(in srgb, var(--gray-color) 18%, transparent);
+  border-radius: 2px;
+  height: 4px;
+  margin-top: var(--spacing-xs);
+  overflow: hidden;
+}
+
+.secBar > i {
+  background: var(--primary-color);
+  display: block;
+  height: 100%;
+  transition: width 0.2s ease;
+}
+
 .secBody {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  max-width: 720px;
   min-width: 0;
+}
+
+/* A section: one card on the scroll. Its fields sit in a container the pairing rows measure. */
+.secCard {
+  background: var(--panelbg-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  scroll-margin-top: var(--spacing-md);
+}
+
+.secCardErring {
+  border-color: var(--error-color);
+}
+
+.secTitle {
+  font-size: var(--krateo-text-body);
+  font-weight: 600;
+  margin: 0;
+}
+
+.secTitle:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.secDesc {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+  margin: var(--spacing-xxs) 0 0;
+}
+
+.secFields {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+/* Short sibling fields on one row (fieldLayout.ts): two columns, one when the card is narrow. */
+.pairRow {
+  column-gap: var(--spacing-md);
+  display: grid;
+  grid-template-columns: repeat(var(--row-cols, 2), minmax(0, 1fr));
+}
+
+@container (width < 480px) {
+  .pairRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* The "Agentiko" provenance tag in the review step. Sized down and nudged so it reads as a
@@ -851,10 +1027,10 @@
   position: static;
 }
 
-/* Phone (575px and under, antd's `xs` edge): the section navigator stacks above the fields instead
-   of sitting 196px to their left. At 390px the rail left the field column about 150px, so labels
-   broke mid-word and inputs shrank to ~50px. The rail becomes a horizontally scrolling row of
-   chips (no wrapping, no sticky offset), and the body takes the full width. */
+/* Phone (575px and under, antd's `xs` edge): the outline stacks above the cards instead of sitting
+   210px to their left. At 390px the rail left the field column about 150px, so labels broke
+   mid-word and inputs shrank to ~50px. The outline becomes a horizontally scrolling row of chips
+   (no wrapping, no sticky offset, no heading or footer), and the cards take the full width. */
 @media (width <= 575px) {
   .sectioned {
     align-items: stretch;
@@ -870,14 +1046,22 @@
     position: static;
   }
 
-  .secItem {
-    flex: 0 0 auto;
+  .secNavHead,
+  .secFoot {
+    display: none;
   }
 
-  .secSynthetic {
-    border-bottom: 0;
-    margin-bottom: 0;
-    padding-bottom: var(--spacing-sm);
+  .secItem {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .secBody {
+    max-width: none;
+  }
+
+  .secCard {
+    padding: var(--spacing-md);
   }
 }
 
@@ -945,7 +1129,7 @@
   color: var(--error-color);
   font-size: var(--krateo-text-caption);
   font-weight: 600;
-  margin-left: var(--spacing-xs);
+  margin-left: auto;
   padding: 0 var(--spacing-xs);
   white-space: nowrap;
 }

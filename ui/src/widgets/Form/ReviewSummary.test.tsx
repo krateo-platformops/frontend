@@ -116,7 +116,7 @@ describe('ReviewSummary — secret fields are masked, never redisplayed', () => 
     expect(text).toContain('alice')
     // apiKey, password, and auth.token — the nested one, a row under its object's sub-heading.
     expect(screen.getAllByText('••••••')).toHaveLength(3)
-    expect(screen.getByText('token').nextElementSibling?.textContent).toBe('••••••')
+    expect(screen.getByText('Token').nextElementSibling?.textContent).toBe('••••••')
   })
 })
 

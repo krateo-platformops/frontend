@@ -10,15 +10,16 @@ import { t, useTranslation } from '../../i18n'
 import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
-import { EditRequestContext, focusFirstField } from './editRequest'
-import { errorsBySection, FieldErrorsContext, useAdvancedPanels, useShowFailedSection } from './failedFields'
+import { useAdvancedPanels } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
 import { LIST_ROWS_KEY, ROW_TITLE_KEY } from './fieldKeys'
+import { layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
 import styles from './Form.module.css'
+import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
 import { ObjectListRow } from './ObjectListRow'
@@ -26,7 +27,7 @@ import { OptionsInput } from './OptionsInput'
 import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
 import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
-import { formSections, GENERAL_SECTION, isGroup } from './sections'
+import { isGroup } from './sections'
 import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
 import type { SuggestionGroup } from './utils'
@@ -300,6 +301,38 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
   return textInputFor(node)
 }
 
+/** What an empty field says in the frame: its schema default, else (optional) "Optional". */
+const framePlaceholder = (node: JSONSchema4, isRequired: boolean): string | undefined => {
+  const { default: fallback } = node
+  if ((typeof fallback === 'string' && fallback.trim()) || typeof fallback === 'number') { return String(fallback) }
+  return isRequired ? undefined : t('app.widgets.form.optional-placeholder')
+}
+
+/**
+ * A text, number or text-area control in the frame: an empty one shows its default (or "Optional") as
+ * a placeholder, and a number with a `minimum` says "min N" inside. An author's own placeholder
+ * (`fieldInputs`) is never replaced. Outside the frame it is the control as it was.
+ * It is the Form.Item's child, so what the Form.Item injects (value, onChange, id) is passed on.
+ */
+const FramedControl = ({ control, isRequired, node, ...injected }: { control: React.ReactElement<Record<string, unknown>>; isRequired: boolean; node: JSONSchema4 }): React.ReactNode => {
+  const framed = useContext(FramedContext)
+  const { type } = control
+  const isText = type === Input || type === Input.TextArea
+  if (!framed || !(isText || type === InputNumber)) { return cloneElement(control, injected) }
+  const extra: Record<string, unknown> = {}
+  if (control.props.placeholder === undefined) { extra.placeholder = framePlaceholder(node, isRequired) }
+  if (type === InputNumber && typeof node.minimum === 'number' && !node.exclusiveMinimum && control.props.suffix === undefined) {
+    extra.suffix = <span className={styles.numberHint}>{t('app.widgets.form.min', { min: node.minimum })}</span>
+  }
+  return cloneElement(control, { ...extra, ...injected })
+}
+
+/** The control of a schema leaf; in the frame, a text or number one carries the frame's placeholder. */
+const leafControl = (node: JSONSchema4, scope: FieldPath, isRequired: boolean): React.ReactNode => {
+  const control = controlFor(node, scope)
+  return isValidElement(control) ? <FramedControl control={control as React.ReactElement<Record<string, unknown>>} isRequired={isRequired} node={node} /> : control
+}
+
 /**
  * An array whose items are objects with DECLARED fields — a Table's `columns` ({title, valueKey,
  * …}), a Breadcrumb's `items` ({title, href}).
@@ -397,7 +430,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
                 titleKey={titleKey}
               >
                 {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
-                <SchemaFields hide={hiddenFields} namePath={[field.name]} schema={itemSchema} scopePath={[...listPath, field.name]} />
+                <SchemaFields hide={hiddenFields} namePath={[field.name]} pair={false} schema={itemSchema} scopePath={[...listPath, field.name]} />
               </ObjectListRow>
             ))}
             {/* A new row starts from the item schema's defaults (a host's `path: /`), as a new form does. */}
@@ -421,11 +454,15 @@ interface SchemaFieldsProps {
   group?: FieldPath
   /** top-level property names to omit (e.g. legacy CustomForm `propertiesToHide`) */
   hide?: string[]
+  /** no "Advanced" fold: every field renders in place (the "Name and location" section) */
+  noFold?: boolean
   /**
    * parent path — antd `Form.Item` name for nested objects (e.g. ['spec', 'size']). A NUMBER is a
    * list row's index inside a `Form.List`, which antd resolves relative to the list.
    */
   namePath?: Array<string | number>
+  /** pair short sibling fields on a row (fieldLayout.ts); a list row does not */
+  pair?: boolean
   /**
    * the ABSOLUTE path of the object these fields live in. It differs from `namePath` only inside a
    * list row, whose names antd resolves relative to the list; a field's `dependsOn` and watches
@@ -491,7 +528,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   // (otherwise antd puts the label beside the control and a long description crowds/overlaps it).
   // A no-op for vertical/inline layouts (already stacked). #54 §0.4 / #57 #5.
   const item: FormItemProps = {
-    children: controlFor(node, scope),
+    children: leafControl(node, scope, isRequired),
     className: styles.field,
     colon: false,
     hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',
@@ -538,10 +575,10 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
  * open instead.
  */
 /** The root context for a schema, computed once: its dependency cycles. */
-const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
+export const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
   useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema }), [schema])
 
-const SchemaFieldsBody = ({ group, hide = [], namePath = [], schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
+const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
   useTranslation()
   const { options: registry } = useContext(FormRefsContext)
   const presentation = useContext(FieldPresentationContext)
@@ -559,22 +596,27 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], schema, scopePath }
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 
   const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks)
+  // Short sibling fields share a row, and a `fieldLayout` entry overrides that (fieldLayout.ts); a
+  // field alone on its row renders as it always did, with no wrapper.
+  const rows = (list: Array<[string, JSONSchema4]>) => layoutRows(list, pair).map((row) => (row.length === 1
+    ? entry(row[0])
+    : <div className={styles.pairRow} key={row.map(([key]) => key).join('|')} style={{ '--row-cols': row.length } as React.CSSProperties}>{row.map(entry)}</div>))
 
   // Under `requiredMark: optional` each optional field says so where it stands, in schema order:
   // the mark sets it apart, not a collapse.
-  if (requiredEntries.length === 0 || marks.optional) {
-    return <>{visible.map(entry)}</>
+  if (requiredEntries.length === 0 || marks.optional || noFold) {
+    return <>{rows(visible)}</>
   }
 
   return (
     <>
-      {requiredEntries.map(entry)}
+      {rows(requiredEntries)}
       {optionalEntries.length > 0 ? (
         <Collapse
           activeKey={openPanels}
           className={styles.advanced}
           items={[{
-            children: <>{optionalEntries.map(entry)}</>,
+            children: <>{rows(optionalEntries)}</>,
             // Always mount the optional fields (they're just visually hidden while collapsed) so
             // they register with the form store and submit / validate identically to an up-front
             // field — the disclosure never drops a value, even if the collapse is never opened.
@@ -601,95 +643,6 @@ export const SchemaFields = (props: SchemaFieldsProps): React.ReactNode => {
     )
   }
   return <SchemaFieldsBody {...props} />
-}
-
-/**
- * Section-navigated schema form for COMPLEX blueprints (e.g. the installer's ~680 fields):
- * a left rail of sections — "Top-level values" (the root's ungrouped, non-object properties)
- * plus one per top-level object group — and a body showing only the active section. Every
- * section stays mounted (hidden, not unmounted) so all values + validation persist for
- * submission; only the active one is shown. Falls back to a flat render when there's <2
- * sections. The "Top-level values" entry is the ONE synthetic label (no matching schema key)
- * — it is styled distinctly in the rail so it reads as a category, not a real property.
- */
-export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: string[] }): React.ReactNode => {
-  const properties = (schema.properties ?? {}) as Record<string, JSONSchema4>
-  // A section whose group a `displayingDependencies` entry hides leaves the rail with its fields.
-  const hiddenGroups = useHiddenKeys(properties, [])
-  const sections = formSections(properties, hide, hiddenGroups)
-  const groupKeys = sections.filter(({ id }) => id !== GENERAL_SECTION).map(({ id }) => id)
-
-  // Every failing field, whoever found it (the browser's rules or the cluster's refusal), counted per section.
-  const failing = errorsBySection(useContext(FieldErrorsContext), groupKeys)
-  const [chosen, setActive] = useState<string>(sections[0]?.id ?? GENERAL_SECTION)
-  useShowFailedSection(groupKeys, setActive, GENERAL_SECTION)
-  // The section in view was hidden by a change elsewhere: show the first one instead.
-  const active = sections.some((section) => section.id === chosen) ? chosen : (sections[0]?.id ?? GENERAL_SECTION)
-  const root = useSchemaRoot(schema)
-  const rootRequired: string[] = Array.isArray(schema.required) ? schema.required : []
-
-  // "Edit" in the Review step: show the section asked for, and once it is showing put focus on its
-  // first field. Two steps because a section that was hidden cannot take focus until it renders.
-  const { request, root: fieldsRoot } = useContext(EditRequestContext)
-  const [focusNonce, setFocusNonce] = useState<number | null>(null)
-  const requestedNonce = request?.nonce
-  useEffect(() => {
-    if (!request) { return }
-    if (sections.some((section) => section.id === request.section)) { setActive(request.section) }
-    setFocusNonce(request.nonce)
-    // only a NEW request acts; the sections list is rebuilt on every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestedNonce])
-  useEffect(() => {
-    if (focusNonce === null || !request) { return }
-    const index = sections.findIndex((section) => section.id === request.section)
-    const container = sections.length > 1 && index >= 0
-      ? fieldsRoot.current?.querySelectorAll(`.${styles.secBody} > div`)[index]
-      : fieldsRoot.current
-    focusFirstField(container)
-    setFocusNonce(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusNonce])
-
-  if (sections.length < 2) {
-    return <SchemaFields hide={hide} schema={schema} />
-  }
-
-  return (
-    <SchemaRootContext.Provider value={root}>
-      <div className={styles.sectioned}>
-        <nav className={styles.secNav}>
-          {sections.map((section) => (
-            <button
-              aria-current={active === section.id ? 'true' : undefined}
-              className={[
-                styles.secItem,
-                active === section.id ? styles.secActive : '',
-                section.id === GENERAL_SECTION ? styles.secSynthetic : '',
-              ].filter(Boolean).join(' ')}
-              key={section.id}
-              onClick={() => { setActive(section.id) }}
-              type='button'
-            >
-              <span className={styles.secLabel}>{section.label}</span>
-              {failing.has(section.id)
-                ? <span className={styles.secBadge} data-section-error>{t('app.widgets.form.errors-count', { count: failing.get(section.id) ?? 0 })}</span>
-                : null}
-            </button>
-          ))}
-        </nav>
-        <div className={styles.secBody}>
-          {sections.map((section) => (
-            <div key={section.id} style={active === section.id ? undefined : { display: 'none' }}>
-              {section.id === GENERAL_SECTION
-                ? <SchemaFields hide={[...hide, ...groupKeys]} schema={schema} />
-                : <SchemaFields group={rootRequired.includes(section.id) ? undefined : [section.id]} hide={hide} namePath={[section.id]} schema={properties[section.id]} />}
-            </div>
-          ))}
-        </div>
-      </div>
-    </SchemaRootContext.Provider>
-  )
 }
 
 export default SchemaFields

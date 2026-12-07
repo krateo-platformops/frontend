@@ -145,7 +145,7 @@ describe('frame 1: matched causes', () => {
 
   it('puts an error badge on the section nav entry of each section holding a bad field, and none elsewhere', async () => {
     await refuse([cause('spec.image'), cause('spec.networking.hostname')])
-    await waitFor(() => { expect(dots()).toEqual(['Top-level values', 'Networking']) })
+    await waitFor(() => { expect(dots()).toEqual(['General', 'Networking']) })
     expect([...document.querySelectorAll('nav [data-section-error]')].map((badge) => badge.textContent)).toEqual(['1 error', '1 error'])
   })
 
@@ -242,7 +242,7 @@ describe('mapping: metadata, array items, the cap', () => {
 describe('editing', () => {
   it('clears that field\'s error and its section dot, and leaves the others', async () => {
     await refuse([cause('spec.image'), cause('spec.networking.hostname')])
-    await waitFor(() => { expect(dots()).toEqual(['Top-level values', 'Networking']) })
+    await waitFor(() => { expect(dots()).toEqual(['General', 'Networking']) })
     await errorShown('Image', ['Required'])
     await errorShown('Hostname', ['Required'])
     fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })

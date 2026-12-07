@@ -9,7 +9,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { FieldKeysContext } from './fieldPresentation'
+import { FieldKeysContext, ShowKeysContext } from './fieldPresentation'
 import Form, { type FormWidgetData } from './Form'
 
 vi.mock('../../hooks/useHandleActions', () => ({ useHandleAction: () => ({ handleAction: vi.fn(() => Promise.resolve()), isActionLoading: false }) }))
@@ -48,13 +48,18 @@ const data: FormWidgetData = {
 const keys = () => [...document.querySelectorAll('[class*="fieldKey"]')].map((node) => node.textContent)
 
 describe('the key beside a field title', () => {
-  it('is shown by default, where the title says something else', () => {
+  it('is not shown by default: the keys come on with Show keys', () => {
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
+    expect(keys()).toEqual([])
+  })
+
+  it('is shown, where the title says something else, once the keys are on', () => {
+    render(<ShowKeysContext.Provider value><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} /></ShowKeysContext.Provider>)
     expect(keys()).toContain('useCase')
   })
 
   it('is not shown when FieldKeysContext is false (a public page)', () => {
-    render(<FieldKeysContext.Provider value={false}><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} /></FieldKeysContext.Provider>)
+    render(<FieldKeysContext.Provider value={false}><ShowKeysContext.Provider value><Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} /></ShowKeysContext.Provider></FieldKeysContext.Provider>)
     expect(screen.getByText('What would you like to use it for?')).toBeTruthy()
     expect(keys()).toEqual([])
   })

@@ -6,7 +6,8 @@ import { maskSecretPaths, type SecretPath, secretFieldPaths } from '../../utils/
 
 import { getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { labelledOptionsOf, optionLabelFor } from './labelledOptions'
-import { formSections, GENERAL_SECTION, isGroup } from './sections'
+import { fieldLabel } from './schemaRules'
+import { formSections, GENERAL_SECTION, isGroup, LOCATION_SECTION, locationKeys } from './sections'
 import { getDefaultsFromSchema } from './utils'
 import { hiddenPaths } from './visibleWhen'
 
@@ -77,8 +78,8 @@ export const pruneEmpty = (value: unknown): unknown => {
   return value
 }
 
-const titleOf = (node: JSONSchema4 | undefined, key: string): string =>
-  (typeof node?.title === 'string' && node.title.trim() ? node.title : key)
+/** What a row is called: the form's own label for a field the schema declares; a value it does not know keeps its key. */
+const titleOf = (node: JSONSchema4 | undefined, key: string): string => (node ? fieldLabel(key, node) : key)
 
 const itemsNode = (node: JSONSchema4 | undefined): JSONSchema4 | undefined =>
   (node?.items && !Array.isArray(node.items) ? node.items : undefined)
@@ -209,7 +210,9 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
   const hiddenGroups = [...hiddenNow].filter((path) => !path.includes('.'))
   const groups: ReviewGroup[] = []
 
-  const loose = Object.keys(shown).filter((key) => !(properties?.[key] && isGroup(properties[key])))
+  const located = properties ? locationKeys(properties, hidden) : []
+  const loose = Object.keys(shown).filter((key) => !(properties?.[key] && isGroup(properties[key])) && !located.includes(key))
+  const identity = Object.keys(shown).filter((key) => located.includes(key))
   loose.sort((left, right) => {
     const declared = (key: string) => Object.keys(properties ?? {}).indexOf(key)
     if (declared(left) >= 0 && declared(right) >= 0) { return declared(left) - declared(right) }
@@ -222,6 +225,7 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
     : [{ id: GENERAL_SECTION, label: t('app.widgets.form.review-values') }]
   // A form with one section has no section to name: its group is the form's values.
   const lone = sections.length < 2
+  const isLoose = (id: string) => id === GENERAL_SECTION || id === LOCATION_SECTION
   const loneLabel = t('app.widgets.form.review-values')
   const general = sections.find((section) => section.id === GENERAL_SECTION)
   if (!general && loose.length) { sections.unshift({ id: GENERAL_SECTION, label: t('app.widgets.form.top-level') }) }
@@ -229,12 +233,15 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
   for (const section of sections) {
     const rows: ReviewRow[] = []
     const unset: string[] = []
-    const title = lone && section.id === GENERAL_SECTION ? loneLabel : section.label
-    if (section.id === GENERAL_SECTION) {
-      const own = Object.fromEntries(loose.map((key) => [key, shown[key]]))
+    const title = lone && isLoose(section.id) ? loneLabel : section.label
+    if (isLoose(section.id)) {
+      // "Name and location" holds the name and namespace, "General" the other loose values.
+      const keys = section.id === LOCATION_SECTION ? identity : loose
+      const own = Object.fromEntries(keys.map((key) => [key, shown[key]]))
       const declared = Object.entries(properties ?? {})
-      walkObject(ctx, { properties: Object.fromEntries(declared.filter(([key]) => loose.includes(key))) }, own, [], [], title, rows)
-      const looseNode: JSONSchema4 = { properties: Object.fromEntries(declared.filter(([, child]) => !isGroup(child))) }
+      walkObject(ctx, { properties: Object.fromEntries(declared.filter(([key]) => keys.includes(key))) }, own, [], [], title, rows)
+      const inSection = (key: string) => (section.id === LOCATION_SECTION ? located.includes(key) : !located.includes(key))
+      const looseNode: JSONSchema4 = { properties: Object.fromEntries(declared.filter(([key, child]) => !isGroup(child) && inSection(key))) }
       unsetLabels(looseNode, own, [], skip, unset)
     } else {
       const entry = shown[section.id]

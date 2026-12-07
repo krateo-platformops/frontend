@@ -1173,6 +1173,21 @@ spec:
                           - name
                         type: object
                       type: array
+                    fieldLayout:
+                      description: 'rows that override how the form pairs its fields. Short sibling fields (a string, a number, a boolean or a short list of options, with a brief title and description) share a row automatically, two to a row, name beside namespace and CPU beside memory; a text area, a list, a map and an object always take the full width. Each entry is one row: `fields` lists dotted paths, two or three fields to put side by side, or one to keep alone on a full-width row. A row sits where its first field stands in the schema and brings its other fields to it; a field belongs to the first entry that names it; the fields of a row must be siblings in the same required or optional part of their object. A name that is no field is ignored. Without `fieldLayout` the automatic pairing applies'
+                      items:
+                        properties:
+                          fields:
+                            description: 'the dotted paths of the fields on this row, in the order they are shown: one for a full-width row, two or three to pair them'
+                            items:
+                              type: string
+                            maxItems: 3
+                            minItems: 1
+                            type: array
+                        required:
+                          - fields
+                        type: object
+                      type: array
                     hasFeedback:
                       description: 'which fields of a schema form show antd''s validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included'
                       enum:

@@ -35,7 +35,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('a nested group draws one line; the fields in it, and in its section, draw none at rest', async ({ page }) => {
       // A top-level object is a SECTION (global); an object inside one is a nested GROUP (global.mirror).
-      // A sectioned form shows one section at a time: open "Global values" from the section nav, as a person would.
+      // Every section is on the one scroll: go to "Global values" from the outline, as a person would.
       await page.locator('[class*="_secNav_"]').getByText('Global values').click()
       const nested = page.locator('#global_mirror_host')
       await nested.waitFor()
@@ -46,7 +46,8 @@ for (const mode of ['light', 'dark'] as const) {
       expect(await railColor(fieldOf(page, 'global_imageRegistry'))).toBe(TRANSPARENT)
     })
 
-    test('the key shows beside a title that says something else, and not beside one that just spells it', async ({ page }) => {
+    test('with Show keys on, the key shows beside a title that says something else, and not beside one that just spells it', async ({ page }) => {
+      await page.getByRole('checkbox', { name: 'Show keys' }).check()
       const keyOf = (id: string) => fieldOf(page, id).locator('label [aria-hidden="true"]')
       await expect(keyOf('imagePullSecrets')).toHaveText('imagePullSecrets')
       await expect(keyOf('imagePullSecrets')).toBeVisible()

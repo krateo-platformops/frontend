@@ -1,9 +1,15 @@
 import { Button } from 'antd'
 
-import { t, useTranslation } from '../../i18n'
+import { getLocale, t, useTranslation } from '../../i18n'
 
 import { type AttentionField, firstLabels } from './fieldAttention'
 import styles from './Form.module.css'
+
+/** "Database name and Storage size": the first three, said as a list, with "+N" for the rest. */
+const leftNames = (labels: readonly string[], max = 3): string => {
+  const list = new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(labels.slice(0, max))
+  return labels.length > max ? `${list} +${labels.length - max}` : list
+}
 
 /**
  * The action bar's status, left of the buttons: how many fields still need the person, the first
@@ -12,7 +18,7 @@ import styles from './Form.module.css'
  *
  * `refused` is every one of them a refusal of the cluster: "The cluster refused N values".
  */
-export const AttentionStatus = ({ fields, onNext, refused }: { fields: readonly AttentionField[]; onNext: () => void; refused: boolean }): React.ReactNode => {
+export const AttentionStatus = ({ fields, left = [], onNext, refused }: { fields: readonly AttentionField[]; left?: readonly string[]; onNext: () => void; refused: boolean }): React.ReactNode => {
   useTranslation()
   const count = fields.length
   return (
@@ -27,6 +33,14 @@ export const AttentionStatus = ({ fields, onNext, refused }: { fields: readonly 
             <Button className={styles.attentionNext} onClick={onNext} size='small' type='link'>
               {refused || count === 1 ? t('app.widgets.form.attention.go-to-it') : t('app.widgets.form.attention.go-to-next')}
             </Button>
+          </>
+        )
+        : null}
+      {count === 0 && left.length > 0
+        ? (
+          <>
+            <span className={styles.leftCount}>{t('app.widgets.form.attention.left', { count: left.length })}</span>
+            <span className={styles.attentionNames}>{`${leftNames(left)}.`}</span>
           </>
         )
         : null}
