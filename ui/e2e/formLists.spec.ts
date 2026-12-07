@@ -30,17 +30,23 @@ const stringSchema = JSON.stringify({
   properties: {
     name: { type: 'string' },
     namespace: { type: 'string', enum: ['team-payments', 'team-search'] },
-    hosts: {
-      type: 'array',
-      title: 'Hosts',
-      description: 'At least one host.',
-      minItems: 1,
-      items: {
-        type: 'object',
-        required: ['host'],
-        properties: {
-          host: { type: 'string', title: 'Host', pattern: '^[a-z0-9.-]+$' },
-          path: { type: 'string', title: 'Path', default: '/' },
+    ingress: {
+      type: 'object',
+      title: 'Ingress',
+      properties: {
+        hosts: {
+          type: 'array',
+          title: 'Hosts',
+          description: 'At least one host.',
+          minItems: 1,
+          items: {
+            type: 'object',
+            required: ['host'],
+            properties: {
+              host: { type: 'string', title: 'Host', pattern: '^[a-z0-9.-]+$' },
+              path: { type: 'string', title: 'Path', default: '/' },
+            },
+          },
         },
       },
     },
@@ -64,7 +70,7 @@ const fixtures: Record<string, unknown> = {
   form: widget('Form', 'form', {
     buttonConfig: { primary: { label: 'Create' }, secondary: { hidden: true } },
     initialValues: {
-      hosts: [{ host: 'shop.example.com', path: '/' }, { host: 'api.shop.example.com', path: '/v1' }, { host: 'Admin.shop', path: '/' }],
+      ingress: { hosts: [{ host: 'shop.example.com', path: '/' }, { host: 'api.shop.example.com', path: '/v1' }, { host: 'Admin.shop', path: '/' }] },
       isolation: { internetEgressTCPPorts: [443, 80], podCIDRs: ['10.8.0.0/14', '10.12.0.0'] },
       name: 'tenant-a',
       namespace: 'team-payments',
@@ -119,15 +125,15 @@ for (const scheme of ['light', 'dark'] as const) {
 
       test('lists, maps and short choices have their own controls, and their errors are counted and reachable', async ({ page }) => {
         await openSignedIn(page)
-        const hosts = card(page, 'Hosts')
+        const hosts = card(page, 'Ingress')
         const isolation = card(page, 'Tenant isolation')
-        const tags = card(page, 'Tags')
+        const tags = card(page, 'General')
         const status = page.locator('[data-form-attention]')
 
         // A grid: every row in view at once, one input per cell, no row folded away.
         await hosts.scrollIntoViewIfNeeded()
-        await expect(hosts.locator('[id^="hosts_"][id$="_host"]')).toHaveCount(3)
-        for (const row of [0, 1, 2]) { await expect(hosts.locator(`#hosts_${row}_host`)).toBeVisible() } // eslint-disable-line no-await-in-loop -- one row at a time
+        await expect(hosts.locator('[id^="ingress_hosts_"][id$="_host"]')).toHaveCount(3)
+        for (const row of [0, 1, 2]) { await expect(hosts.locator(`#ingress_hosts_${row}_host`)).toBeVisible() } // eslint-disable-line no-await-in-loop -- one row at a time
         await expect(hosts.getByText('Add host')).toBeVisible()
         await expect(hosts.locator('[aria-expanded]')).toHaveCount(0)
         await shot(page, `grid-${scheme}-${width}`)
@@ -156,15 +162,17 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.getByRole('button', { name: 'Create' }).click()
         await expect(status).toContainText('2 fields need attention')
         await expect(hosts.getByText('Row 3, Host: Host must match ^[a-z0-9.-]+$')).toBeVisible()
-        await expect(isolation.getByText('10.12.0.0 does not match the pattern ^[0-9.]+/[0-9]+$. Remove it and type it again to match.')).toBeVisible()
+        await expect(isolation.getByText('10.12.0.0: Pod CIDRs must match ^[0-9.]+/[0-9]+$')).toBeVisible()
+        await page.waitForTimeout(400)
         await shot(page, `errors-${scheme}-${width}`)
-        // Go to next lands on the bad cell, then on the bad chip.
-        await status.getByRole('button', { name: 'Go to next' }).click()
-        await expect(page.locator(':focus')).toHaveAttribute('id', 'hosts_2_host')
+        // Create lands on the first bad field (the cell); Go to next goes to the bad chip, and round again.
+        await expect(page.locator(':focus')).toHaveAttribute('id', 'ingress_hosts_2_host')
         await status.getByRole('button', { name: 'Go to next' }).click()
         await expect(page.locator(':focus')).toHaveAttribute('id', 'isolation_podCIDRs')
+        await status.getByRole('button', { name: 'Go to next' }).click()
+        await expect(page.locator(':focus')).toHaveAttribute('id', 'ingress_hosts_2_host')
         // Fixing both clears the count.
-        await hosts.locator('#hosts_2_host').fill('admin.shop')
+        await hosts.locator('#ingress_hosts_2_host').fill('admin.shop')
         await isolation.getByLabel('Remove 10.12.0.0').click()
         await expect(status).not.toContainText('need attention')
 
@@ -175,13 +183,18 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(tags.getByText('Edit as JSON')).toHaveCount(0)
         await tags.getByText('Edit as YAML').click()
         const yaml = tags.locator('textarea')
-        await expect(yaml).toHaveValue('cost-center: "4412"\nteam: payments\n')
+        await expect(yaml).toHaveValue("cost-center: '4412'\nteam: payments\n")
         await yaml.fill('team: payments\nowner: [unclosed')
-        await expect(tags.getByRole('alert')).toContainText('This is not valid YAML. Line')
-        await expect(tags.getByRole('alert')).toContainText('The last valid value is kept.')
+        await expect(tags.locator('.ant-form-item-explain-error').first()).toContainText('This is not valid YAML. Line')
+        await expect(status).toContainText('1 field needs attention')
+        await page.getByRole('button', { name: 'Create' }).click()
+        await expect(status).toContainText('1 field needs attention')
+        // the message slides in: the picture waits for it to land
+        await page.waitForTimeout(400)
         await shot(page, `yaml-error-${scheme}-${width}`)
         await yaml.fill('team: payments\nowner: ada')
-        await expect(tags.getByRole('alert')).toHaveCount(0)
+        await expect(tags.locator('.ant-form-item-explain-error')).toHaveCount(0)
+        await expect(status).not.toContainText('need attention')
         await tags.getByText('Edit as rows').click()
         await expect(tags.getByText('2 tags')).toBeVisible()
         await shot(page, `map-${scheme}-${width}`)

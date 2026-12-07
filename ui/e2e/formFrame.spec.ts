@@ -166,7 +166,8 @@ for (const scheme of ['light', 'dark'] as const) {
         const instances = await box(page.locator('#instances'))
         const image = await box(page.locator('#imageName'))
         if (width > 575) {
-          expect(Math.abs(name.y - namespace.y)).toBeLessThan(2)
+          // centres, not tops: the namespace is segments (screen 03), a taller box than the name's input, on the same row
+          expect(Math.abs((name.y + name.height / 2) - (namespace.y + namespace.height / 2))).toBeLessThan(2)
           expect(namespace.x).toBeGreaterThan(name.x + name.width)
           expect(Math.abs(cpu.y - memory.y)).toBeLessThan(2)
           expect(Math.abs(instances.y - image.y)).toBeLessThan(2)
@@ -219,7 +220,8 @@ for (const scheme of ['light', 'dark'] as const) {
         // The frame fills the content column (outline plus a card of about 720px): name and namespace share a row, and so do instances and image name.
         const [signedName, signedNamespace, signedInstances, signedImage] = await Promise.all(['#name', '#namespace', '#instances', '#imageName'].map((id) => box(page.locator(id))))
         if (width > 575) {
-          expect(Math.abs(signedName.y - signedNamespace.y)).toBeLessThan(2)
+          // centres, not tops: see above
+          expect(Math.abs((signedName.y + signedName.height / 2) - (signedNamespace.y + signedNamespace.height / 2))).toBeLessThan(2)
           expect(signedNamespace.x).toBeGreaterThan(signedName.x + signedName.width)
           expect(Math.abs(signedInstances.y - signedImage.y)).toBeLessThan(2)
           expect((await box(card(page, 'Name and location'))).width).toBeGreaterThan(640)

@@ -1059,7 +1059,7 @@
 
 /* Segments wrap onto a second line rather than push the page wider than the screen. */
 .segmented {
-  align-items: center;
+  align-items: flex-start;
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-sm);
