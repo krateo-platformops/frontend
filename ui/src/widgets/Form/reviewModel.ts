@@ -54,7 +54,7 @@ export interface ReviewInput {
   values: Record<string, unknown>
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
 /**
@@ -85,22 +85,29 @@ const itemsNode = (node: JSONSchema4 | undefined): JSONSchema4 | undefined =>
   (node?.items && !Array.isArray(node.items) ? node.items : undefined)
 
 /** A schema's default at a path of keys, or undefined when it has none there (rows of a list have none). */
-const defaultAt = (defaults: unknown, path: readonly string[]): unknown =>
+export const defaultAt = (defaults: unknown, path: readonly (string | number)[]): unknown =>
   path.reduce<unknown>((current, key) => (isRecord(current) ? current[key] : undefined), defaults)
+
+/**
+ * Whether a value is the schema's default at its path: the one notion of "default" the form shares
+ * with the Review step (its "default" mark) and the form's own marks (settingsSummary.ts).
+ */
+export const isDefaultAt = (defaults: unknown, path: readonly (string | number)[], value: unknown): boolean =>
+  isEqual(value, defaultAt(defaults, path))
 
 /**
  * A value reviewed by the label its field showed — "United States (us)" — while the payload keeps the
  * value: a `oneOf` field by its titles, an `autocomplete` / `dependencies` field by what it listed.
  * A value with no recorded label, or a label that is the value itself, reads as it is.
  */
-const labelled = (path: readonly string[], node: JSONSchema4 | undefined, registry: OptionRegistry | undefined, entry: unknown): unknown => {
+export const labelled = (path: readonly string[], node: JSONSchema4 | undefined, registry: OptionRegistry | undefined, entry: unknown): unknown => {
   const fromRegistry = registry && node && getFieldOptionsSpec(node) ? registry : undefined
   if (!fromRegistry && !labelledOptionsOf(node ?? {})) { return entry }
   const label = optionLabelFor(node, entry) ?? fromRegistry?.labelFor([...path], entry)
   return label && label !== String(entry) ? t('app.widgets.form.label-value', { label, value: String(entry) }) : entry
 }
 
-const text = (value: unknown): string => {
+export const text = (value: unknown): string => {
   if (typeof value === 'boolean') { return value ? t('app.widgets.form.review-on') : t('app.widgets.form.review-off') }
   if (typeof value === 'string') { return value }
   if (typeof value === 'number' || typeof value === 'bigint') { return String(value) }
@@ -143,7 +150,7 @@ const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<s
   }
   const leaf = (label: string, at: string[], child: JSONSchema4 | undefined, shown: unknown, raw: unknown) => {
     heading()
-    const isDefault = isEqual(raw, defaultAt(ctx.defaults, at))
+    const isDefault = isDefaultAt(ctx.defaults, at, raw)
     ctx.counts[isDefault ? 'defaults' : 'set'] += 1
     out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: state.nested, isDefault, kind: 'row', label, value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
   }

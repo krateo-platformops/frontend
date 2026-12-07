@@ -23,11 +23,13 @@ import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
 import { ObjectListRow } from './ObjectListRow'
+import { OptionalFold, RequiredIfUsedTag } from './OptionalFold'
 import { OptionsInput } from './OptionsInput'
 import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
+import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
 import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
-import { isGroup } from './sections'
+import { hasConditionalRequired, isGroup } from './sections'
 import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
 import type { SuggestionGroup } from './utils'
@@ -309,20 +311,39 @@ const framePlaceholder = (node: JSONSchema4, isRequired: boolean): string | unde
 }
 
 /**
+ * Whether a field's "default" mark sits inside its input: a plain text or number input has room for
+ * it. Any other control (a select, a switch, tags) has its mark beside the label (fieldPresentation.tsx).
+ */
+const defaultSitsInInput = (node: JSONSchema4): boolean => {
+  const control = controlFor(node)
+  return node.default !== undefined && isValidElement(control) && (control.type === Input || control.type === InputNumber)
+}
+
+/**
  * A text, number or text-area control in the frame: an empty one shows its default (or "Optional") as
  * a placeholder, and a number with a `minimum` says "min N" inside. An author's own placeholder
  * (`fieldInputs`) is never replaced. Outside the frame it is the control as it was.
  * It is the Form.Item's child, so what the Form.Item injects (value, onChange, id) is passed on.
  */
-const FramedControl = ({ control, isRequired, node, ...injected }: { control: React.ReactElement<Record<string, unknown>>; isRequired: boolean; node: JSONSchema4 }): React.ReactNode => {
+const FramedControl = ({ control, isRequired, node, scope, ...injected }: { control: React.ReactElement<Record<string, unknown>>; isRequired: boolean; node: JSONSchema4; scope: FieldPath; value?: unknown }): React.ReactNode => {
   const framed = useContext(FramedContext)
+  const root = useContext(SchemaRootContext)
   const { type } = control
   const isText = type === Input || type === Input.TextArea
   if (!framed || !(isText || type === InputNumber)) { return cloneElement(control, injected) }
   const extra: Record<string, unknown> = {}
   if (control.props.placeholder === undefined) { extra.placeholder = framePlaceholder(node, isRequired) }
-  if (type === InputNumber && typeof node.minimum === 'number' && !node.exclusiveMinimum && control.props.suffix === undefined) {
-    extra.suffix = <span className={styles.numberHint}>{t('app.widgets.form.min', { min: node.minimum })}</span>
+  const hint = type === InputNumber && typeof node.minimum === 'number' && !node.exclusiveMinimum && control.props.suffix === undefined
+    ? <span className={styles.numberHint}>{t('app.widgets.form.min', { min: node.minimum })}</span>
+    : undefined
+  // A field with a default says "default" inside its input while it holds it (the Review's mark). The
+  // suffix is there whether or not it says anything, so the input keeps one structure as the value
+  // changes: an Input that gains or loses a suffix is remounted, and loses focus.
+  if (defaultSitsInInput(node) && control.props.suffix === undefined && root) {
+    const atDefault = hasValue(injected.value) && isDefaultAt(getDefaultsFromSchema(root.schema), scope, injected.value)
+    extra.suffix = atDefault ? <span className={styles.defaultSuffix}><span className={styles.defaultMark}>{t('app.widgets.form.review-default')}</span>{hint}</span> : (hint ?? <span />)
+  } else if (hint) {
+    extra.suffix = hint
   }
   return cloneElement(control, { ...extra, ...injected })
 }
@@ -330,7 +351,7 @@ const FramedControl = ({ control, isRequired, node, ...injected }: { control: Re
 /** The control of a schema leaf; in the frame, a text or number one carries the frame's placeholder. */
 const leafControl = (node: JSONSchema4, scope: FieldPath, isRequired: boolean): React.ReactNode => {
   const control = controlFor(node, scope)
-  return isValidElement(control) ? <FramedControl control={control as React.ReactElement<Record<string, unknown>>} isRequired={isRequired} node={node} /> : control
+  return isValidElement(control) ? <FramedControl control={control as React.ReactElement<Record<string, unknown>>} isRequired={isRequired} node={node} scope={scope} /> : control
 }
 
 /**
@@ -489,7 +510,7 @@ const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPa
   return rules.length ? rules : undefined
 }
 
-function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, group: FieldPath | undefined, registry: OptionRegistry | undefined, presentation: FieldPresentation, marks: Marks): React.ReactNode {
+function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, group: FieldPath | undefined, registry: OptionRegistry | undefined, presentation: FieldPresentation, marks: Marks, framed: boolean): React.ReactNode {
   const path = [...namePath, key]
   const scope = [...scopePath, key]
 
@@ -501,6 +522,22 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
           { }
           <ObjectList fieldKey={key} group={group} isRequired={isRequired} listPath={scope} name={path} node={node} />
         </div>
+      </div>
+    )
+  }
+
+  if (isGroup(node) && framed) {
+    // In the frame a nested object is a small heading over its fields, not another rail and indent.
+    const description = typeof node.description === 'string' ? node.description : ''
+    return (
+      <div className={styles.subGroup} key={path.join('.')}>
+        <h5 className={styles.subHead}>
+          {fieldLabel(key, node)}
+          {!isRequired && hasConditionalRequired(node) ? <RequiredIfUsedTag /> : null}
+        </h5>
+        {description ? <p className={styles.subDesc}>{description}</p> : null}
+        {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
+        <SchemaFields group={isRequired ? group : scope} hide={hide} namePath={path} schema={node} scopePath={scope} />
       </div>
     )
   }
@@ -532,7 +569,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
     className: styles.field,
     colon: false,
     hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',
-    label: fieldHeader(key, node, isRequired, marks),
+    label: fieldHeader(key, node, isRequired, marks, framed ? { atDefault: !defaultSitsInInput(node), scope } : undefined),
     labelCol: { span: 24 },
     name: path,
     rules,
@@ -583,6 +620,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const { options: registry } = useContext(FormRefsContext)
   const presentation = useContext(FieldPresentationContext)
   const marks = useMarks()
+  const framed = useContext(FramedContext)
   const scope = scopePath ?? namePath
   const hiddenNow = useHiddenKeys(schema?.properties, scope)
   const required = new Set(Array.isArray(schema?.required) ? schema.required : [])
@@ -595,7 +633,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const requiredEntries = visible.filter(([key]) => required.has(key))
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 
-  const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks)
+  const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks, framed)
   // Short sibling fields share a row, and a `fieldLayout` entry overrides that (fieldLayout.ts); a
   // field alone on its row renders as it always did, with no wrapper.
   const rows = (list: Array<[string, JSONSchema4]>) => layoutRows(list, pair).map((row) => (row.length === 1
@@ -608,25 +646,31 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
     return <>{rows(visible)}</>
   }
 
+  const advanced = (
+    <Collapse
+      activeKey={openPanels}
+      className={styles.advanced}
+      items={[{
+        children: <>{rows(optionalEntries)}</>,
+        // Always mount the optional fields (they're just visually hidden while collapsed) so
+        // they register with the form store and submit / validate identically to an up-front
+        // field — the disclosure never drops a value, even if the collapse is never opened.
+        forceRender: true,
+        key: 'advanced',
+        label: t('app.widgets.form.advanced', { count: optionalEntries.length }),
+      }]}
+      onChange={(keys) => { setOpenPanels(Array.isArray(keys) ? keys : [keys]) }}
+    />
+  )
+  // In the frame the fold names what its settings are set to (OptionalFold.tsx).
+  const framedFold = <OptionalFold entries={optionalEntries} onChange={setOpenPanels} open={openPanels} scope={scope}>{rows(optionalEntries)}</OptionalFold>
+  let fold: React.ReactNode = null
+  if (optionalEntries.length > 0) { fold = framed ? framedFold : advanced }
+
   return (
     <>
       {rows(requiredEntries)}
-      {optionalEntries.length > 0 ? (
-        <Collapse
-          activeKey={openPanels}
-          className={styles.advanced}
-          items={[{
-            children: <>{rows(optionalEntries)}</>,
-            // Always mount the optional fields (they're just visually hidden while collapsed) so
-            // they register with the form store and submit / validate identically to an up-front
-            // field — the disclosure never drops a value, even if the collapse is never opened.
-            forceRender: true,
-            key: 'advanced',
-            label: t('app.widgets.form.advanced', { count: optionalEntries.length }),
-          }]}
-          onChange={(keys) => { setOpenPanels(Array.isArray(keys) ? keys : [keys]) }}
-        />
-      ) : null}
+      {fold}
     </>
   )
 }

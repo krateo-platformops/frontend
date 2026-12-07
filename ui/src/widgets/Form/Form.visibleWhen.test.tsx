@@ -90,7 +90,7 @@ describe('Form — displayingDependencies', () => {
   it('hides the field while the rule is false, and its required rule with it', async () => {
     renderForm()
     expect(nodePortShown()).toBe(false)
-    expect(screen.getByText('Advanced · 1 setting')).toBeTruthy()
+    expect(screen.getByText('1 optional setting')).toBeTruthy()
     submit()
     await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
     expect(handleAction.mock.calls[0][2]).toEqual({ name: 'web', serviceType: 'ClusterIP' })

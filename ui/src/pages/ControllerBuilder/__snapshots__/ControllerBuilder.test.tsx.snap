@@ -304,8 +304,9 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                               <div class="_secBody_745dfe">
                                 <section class="_secCard_745dfe" data-form-section="__location__">
                                   <header class="_secHead_745dfe">
-                                    <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
-                                      "Name and location"
+                                    <div class="_secTitleRow_745dfe">
+                                      <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
+                                        "Name and location"
                                     <p class="_secDesc_745dfe">
                                       "What it is called and where it lives."
                                   <div class="_secFields_745dfe">
@@ -314,7 +315,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <label class="ant-form-item-required ant-form-item-no-colon" for="id13">
-                                              <span class="_fieldLabel_745dfe">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Name"
                                                   <span class="_req_745dfe">
@@ -329,7 +330,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <label class="ant-form-item-required ant-form-item-no-colon" for="id14">
-                                              <span class="_fieldLabel_745dfe">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Namespace"
                                                   <span class="_req_745dfe">
@@ -342,14 +343,15 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                                   <span class="ant-input-suffix">
                                 <section class="_secCard_745dfe" data-form-section="__general__">
                                   <header class="_secHead_745dfe">
-                                    <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
-                                      "General"
+                                    <div class="_secTitleRow_745dfe">
+                                      <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
+                                        "General"
                                   <div class="_secFields_745dfe">
                                     <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                       <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                         <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <label class="ant-form-item-no-colon" for="id15">
-                                            <span class="_fieldLabel_745dfe">
+                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                               <span class="_fieldName_745dfe">
                                                 "Photo urls"
                                         <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
@@ -370,7 +372,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                       <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                         <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <label class="ant-form-item-no-colon" for="id16">
-                                            <span class="_fieldLabel_745dfe">
+                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                               <span class="_fieldName_745dfe">
                                                 "Status"
                                         <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
@@ -387,14 +389,15 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                                       <path d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z">
                                 <section class="_secCard_745dfe" data-form-section="configurationRef">
                                   <header class="_secHead_745dfe">
-                                    <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
-                                      "Configuration ref"
+                                    <div class="_secTitleRow_745dfe">
+                                      <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
+                                        "Configuration ref"
                                   <div class="_secFields_745dfe">
                                     <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                       <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                         <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <label class="ant-form-item-no-colon" for="id17">
-                                            <span class="_fieldLabel_745dfe">
+                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                               <span class="_fieldName_745dfe">
                                                 "Name"
                                         <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
@@ -434,8 +437,9 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                               <div class="_secBody_745dfe">
                                 <section class="_secCard_745dfe" data-form-section="__location__">
                                   <header class="_secHead_745dfe">
-                                    <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
-                                      "Name and location"
+                                    <div class="_secTitleRow_745dfe">
+                                      <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
+                                        "Name and location"
                                     <p class="_secDesc_745dfe">
                                       "What it is called and where it lives."
                                   <div class="_secFields_745dfe">
@@ -444,7 +448,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <label class="ant-form-item-required ant-form-item-no-colon" for="id13">
-                                              <span class="_fieldLabel_745dfe">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Name"
                                                   <span class="_req_745dfe">
@@ -459,7 +463,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <label class="ant-form-item-required ant-form-item-no-colon" for="id14">
-                                              <span class="_fieldLabel_745dfe">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Namespace"
                                                   <span class="_req_745dfe">
@@ -472,14 +476,15 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                                   <span class="ant-input-suffix">
                                 <section class="_secCard_745dfe" data-form-section="__general__">
                                   <header class="_secHead_745dfe">
-                                    <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
-                                      "General"
+                                    <div class="_secTitleRow_745dfe">
+                                      <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
+                                        "General"
                                   <div class="_secFields_745dfe">
                                     <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                       <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                         <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <label class="ant-form-item-no-colon" for="id18">
-                                            <span class="_fieldLabel_745dfe">
+                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                               <span class="_fieldName_745dfe">
                                                 "Quantity"
                                         <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
@@ -520,8 +525,9 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                               <div class="_secBody_745dfe">
                                 <section class="_secCard_745dfe" data-form-section="__location__">
                                   <header class="_secHead_745dfe">
-                                    <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
-                                      "Name and location"
+                                    <div class="_secTitleRow_745dfe">
+                                      <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
+                                        "Name and location"
                                     <p class="_secDesc_745dfe">
                                       "What it is called and where it lives."
                                   <div class="_secFields_745dfe">
@@ -530,7 +536,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <label class="ant-form-item-required ant-form-item-no-colon" for="id13">
-                                              <span class="_fieldLabel_745dfe">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Name"
                                                   <span class="_req_745dfe">
@@ -545,7 +551,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                         <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                             <label class="ant-form-item-required ant-form-item-no-colon" for="id14">
-                                              <span class="_fieldLabel_745dfe">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                                 <span class="_fieldName_745dfe">
                                                   "Namespace"
                                                   <span class="_req_745dfe">
@@ -558,14 +564,15 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                                   <span class="ant-input-suffix">
                                 <section class="_secCard_745dfe" data-form-section="__general__">
                                   <header class="_secHead_745dfe">
-                                    <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
-                                      "General"
+                                    <div class="_secTitleRow_745dfe">
+                                      <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
+                                        "General"
                                   <div class="_secFields_745dfe">
                                     <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
                                       <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
                                         <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
                                           <label class="ant-form-item-no-colon" for="id19">
-                                            <span class="_fieldLabel_745dfe">
+                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
                                               <span class="_fieldName_745dfe">
                                                 "Authentication"
                                         <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">

@@ -132,7 +132,7 @@ describe('screen 06: errors in every section are findable', () => {
     expect(within(status()).getByRole('button', { name: 'Go to it' })).toBeTruthy()
     fill('storage_size', '1Gi')
     await waitFor(() => { expect(rail().map((item) => item.badge)).toEqual([null, null]) })
-    await waitFor(() => { expect(status().textContent).toBe('') })
+    await waitFor(() => { expect(status().textContent).toBe('All required fields filled') })
   })
 })
 
