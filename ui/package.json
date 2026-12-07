@@ -59,6 +59,7 @@
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "@types/react-syntax-highlighter": "^15.5.13",
+    "@types/semver": "^7.8.0",
     "@typescript-eslint/eslint-plugin": "^8.23.0",
     "@typescript-eslint/parser": "^8.23.0",
     "@vitejs/plugin-react": "^6.1.2",
@@ -83,6 +84,7 @@
     "jsdom": "^27.0.1",
     "json-schema": "^0.4.0",
     "json-schema-to-typescript": "^16.0.0",
+    "semver": "^7.8.5",
     "stylelint": "^17.16.0",
     "stylelint-config-css-modules": "^4.4.0",
     "stylelint-config-standard": "^40.0.0",
@@ -149,6 +151,9 @@
     "prismjs": "^1.30.0",
     "eslint-plugin-json-schema-validator": {
       "minimatch": "^11.0.8"
+    },
+    "eslint": {
+      "minimatch": "^3.1.5"
     }
   }
 }

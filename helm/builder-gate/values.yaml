@@ -53,4 +53,6 @@ resources:
 #   instances:
 #     - name: frontend-agent
 #       builders: [portal-builder]
+#       # Optional: point this instance's RemoteMCPServer at a front instead of the gate's Service.
+#       # remoteMCPServerUrl: http://builder-gate-frontend-agent-front.krateo-system:8080/mcp
 instances: []

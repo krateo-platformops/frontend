@@ -786,6 +786,9 @@ spec:
                                   - primary
                                   - default
                                 type: string
+                              visibleWhenKey:
+                                description: 'optional: the valueKey of a field of the row''s data that decides, row by row, whether this action is shown. The action is drawn on a row whose field at this key is the string "true"; on every other row it is absent (not disabled): a field that is missing or holds any other value (a boolean included) hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty action slot (no kebab, no buttons). The field needs no slot in the template. Unset, the action is shown on every row, exactly as without it.'
+                                type: string
                             required:
                               - actionId
                               - label

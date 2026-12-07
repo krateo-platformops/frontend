@@ -7,7 +7,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } fr
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import { RowActionControls, rowActionButtonType, useFireRowAction } from '../../components/RowActions'
+import { RowActionControls, rowActionButtonType, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
@@ -33,6 +33,12 @@ import { pagerRange } from '../../utils/pagerRange'
  * (The filter chip is deliberately not a caller — it is already an antd Button, which carries all
  * of this natively. Adding a role to it would give the element two.)
  */
+/** A field of a List item's data (what a row action's `visibleWhenKey` reads); an item that is not an object has none. */
+const rowField = (item: unknown, key: string): unknown => {
+  if (!item || typeof item !== 'object') { return undefined }
+  return (item as Record<string, unknown>)[key]
+}
+
 const rowNavProps = (to: string | undefined, go: (path: string) => void) => {
   if (!to) { return {} }
   const activate = () => { go(to) }
@@ -407,7 +413,7 @@ export const ListView = ({
           // "Configure" on another (the Marketplace: an installed chart). A static label has no
           // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
           // the button: an empty <button> has no name to announce and nothing to say.
-          const cardActions = (itemTemplate.rowActions ?? []).flatMap((rowAction, actionIndex) => {
+          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key)).flatMap((rowAction, actionIndex) => {
             const label = interpolate(rowAction.label, item)
             const icon = interpolate(rowAction.icon, item)
             if (!label) { return [] }
@@ -478,7 +484,7 @@ export const ListView = ({
           )
         }
 
-        const rowActions = itemTemplate.rowActions ?? []
+        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key))
 
         // The kebab (`menu`, the default) or — `rowActionsDisplay: buttons` — the verbs on the row as
         // antd Buttons, for lists whose every row carries something the person came to do (Resume /

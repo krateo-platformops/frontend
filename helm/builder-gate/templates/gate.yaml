@@ -177,7 +177,7 @@ metadata:
 spec:
   description: "Krateo builder gate for {{ .name }} ({{ join ", " .builders }}): validate_draft runs the portal's own lint (with its secrets rule), reference checks and snowplow's jq compiler, then, through snowplow as the caller, a dry-run of every object (dryRun=All, fieldValidation=Strict) and each draft RESTAction resolved without being stored"
   protocol: STREAMABLE_HTTP
-  url: http://{{ $name }}.{{ $.Release.Namespace }}:8080/mcp
+  url: {{ .remoteMCPServerUrl | default (printf "http://%s.%s:8080/mcp" $name $.Release.Namespace) }}
   timeout: {{ $.Values.remoteMCPServer.timeout }}
 {{- end }}
 {{- end }}
