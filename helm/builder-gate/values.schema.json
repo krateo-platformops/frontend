@@ -90,6 +90,11 @@
               "type": "string",
               "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
             }
+          },
+          "remoteMCPServerUrl": {
+            "type": "string",
+            "description": "The URL this instance's kagent RemoteMCPServer points at. Set it to put something in front of the gate, for example an agentgateway front (http://builder-gate-<name>-front.krateo-system:8080/mcp), so tool RBAC and access logs apply to validate_draft calls. Unset or empty: the gate's own Service, http://builder-gate-<name>.<release namespace>:8080/mcp. Only read when remoteMCPServer.enabled is true.",
+            "pattern": "^(https?://.+)?$"
           }
         },
         "required": [
