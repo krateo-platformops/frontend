@@ -1,4 +1,4 @@
-import { Form as AntdForm, Input } from 'antd'
+import { ConfigProvider, Form as AntdForm, Input } from 'antd'
 import type { Rule } from 'antd/es/form'
 import { dump, load, YAMLException } from 'js-yaml'
 import { useContext, useEffect, useState } from 'react'
@@ -72,6 +72,7 @@ export const YamlValueInput = ({ fieldPath, id, kind, onChange, onProblem, value
   value?: unknown
 }): React.ReactNode => {
   useTranslation()
+  const { componentDisabled: disabled } = ConfigProvider.useConfig()
   const form = AntdForm.useFormInstance()
   const root = useContext(SchemaRootContext)
   const [text, setText] = useState(() => toYaml(value))
@@ -109,6 +110,7 @@ export const YamlValueInput = ({ fieldPath, id, kind, onChange, onProblem, value
   return (
     <Input.TextArea
       autoSize={{ maxRows: 16, minRows: 3 }}
+      disabled={disabled}
       id={id}
       onChange={handleChange}
       spellCheck={false}

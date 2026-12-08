@@ -1,5 +1,5 @@
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
-import { Button, Input } from 'antd'
+import { Button, ConfigProvider, Input } from 'antd'
 import { cloneElement, isValidElement, useEffect, useState } from 'react'
 import type { ReactElement } from 'react'
 
@@ -63,6 +63,7 @@ export const MapRowsInput = ({ fieldPath, id, label, noYaml, onChange, untyped, 
   valueControl: ReactElement
 }): React.ReactNode => {
   useTranslation()
+  const { componentDisabled: disabled } = ConfigProvider.useConfig()
   const [asYaml, setAsYaml] = useState(() => !holdsInRows(value))
   const [problem, setProblem] = useState<string | undefined>()
   const [rows, setRows] = useState<Row[]>(() => toRows(value))
@@ -95,7 +96,7 @@ export const MapRowsInput = ({ fieldPath, id, label, noYaml, onChange, untyped, 
   } else if (!noYaml) {
     // With text that does not parse, leaving says what it does: the edit is dropped, the last valid value stays.
     toggle = (
-      <Button disabled={!holdsInRows(value)} onClick={leave} size='small' type='link'>
+      <Button disabled={disabled || !holdsInRows(value)} onClick={leave} size='small' type='link'>
         {t(problem ? 'app.widgets.form.yaml-discard' : 'app.widgets.form.edit-rows')}
       </Button>
     )

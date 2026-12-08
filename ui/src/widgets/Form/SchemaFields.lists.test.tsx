@@ -450,3 +450,70 @@ describe('what is left to JSON', () => {
     expect(document.querySelector('.ant-select')).not.toBeNull()
   })
 })
+
+describe('a disabled form (a read-only preview) edits none of the list controls', () => {
+  const mountDisabled = (schema: JSONSchema4, initialValues: Record<string, unknown>) => {
+    render(
+      <AntdForm disabled initialValues={initialValues}>
+        <SchemaFields schema={schema} />
+      </AntdForm>,
+    )
+  }
+  const enabled = (element: Element | null) => element !== null && !(element as HTMLButtonElement).disabled && !element.closest('.ant-btn-disabled, .ant-input-disabled')
+
+  it('chips: no ×, and the input is disabled and adds nothing', () => {
+    mountDisabled(CIDRS, { podCIDRs: ['10.8.0.0/14'] })
+    expect(chipsOf('podCIDRs').map((chip) => chip.textContent)).toEqual(['10.8.0.0/14'])
+    expect(screen.queryByLabelText('Remove 10.8.0.0/14')).toBeNull()
+    const input = document.getElementById('podCIDRs') as HTMLInputElement
+    expect(input.disabled).toBe(true)
+    fireEvent.keyDown(input, { key: 'Backspace' })
+    expect(chipsOf('podCIDRs')).toHaveLength(1)
+  })
+
+  it('the grid: every cell, "Add" and every remove are disabled', () => {
+    mountDisabled(
+      { type: 'object', properties: { hosts: { type: 'array', title: 'Hosts', items: { type: 'object', properties: { name: { type: 'string', title: 'Name' }, port: { type: 'integer', title: 'Port' } } } } } },
+      { hosts: [{ name: 'a.example', port: 80 }] },
+    )
+    const controls = [...document.querySelectorAll('input, button')]
+    expect(controls.length).toBeGreaterThan(2)
+    expect(controls.filter((control) => enabled(control))).toEqual([])
+  })
+
+  it('a map: keys, values, "Add", remove and "Edit as YAML" are disabled', () => {
+    mountDisabled(
+      { type: 'object', properties: { tags: { type: 'object', title: 'Tags', additionalProperties: { type: 'string' } } } },
+      { tags: { team: 'payments' } },
+    )
+    expect(screen.getByText('Edit as YAML').closest('button')?.disabled).toBe(true)
+    const controls = [...document.querySelectorAll('input, button')]
+    expect(controls.length).toBeGreaterThan(3)
+    expect(controls.filter((control) => enabled(control))).toEqual([])
+  })
+
+  it('segments and the switch: no segment can be picked, the switch cannot be flipped, no Clear', () => {
+    render(
+      <FramedContext.Provider value>
+        <AntdForm disabled initialValues={{ mode: 'fast', on: true }}>
+          <SchemaFields schema={{ type: 'object', properties: { mode: { type: 'string', title: 'Mode', enum: ['fast', 'slow'] }, on: { type: 'boolean', title: 'On switch' } } }} />
+        </AntdForm>
+      </FramedContext.Provider>,
+    )
+    expect(document.querySelector('.ant-segmented-disabled')).not.toBeNull()
+    expect([...document.querySelectorAll('.ant-segmented input')].filter((input) => !(input as HTMLInputElement).disabled)).toEqual([])
+    expect(screen.getByRole<HTMLButtonElement>('switch').disabled).toBe(true)
+  })
+
+  it('a map in YAML and a list of free objects: the text boxes are disabled', () => {
+    mountDisabled(
+      { type: 'object', properties: { tags: { type: 'object', title: 'Tags', additionalProperties: { type: 'string' } } } },
+      { tags: { nested: { a: 1 } } },
+    )
+    // antd's autoSize keeps a hidden twin to measure with; it is not a box a person can type in
+    const boxes = [...document.querySelectorAll('textarea:not([aria-hidden])')]
+    expect(boxes.length).toBeGreaterThan(0)
+    expect(boxes.filter((box) => !box.disabled)).toEqual([])
+    expect([...document.querySelectorAll('button')].filter((button) => !button.disabled)).toEqual([])
+  })
+})

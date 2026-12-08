@@ -10,7 +10,7 @@
  * widgetData fields, and a widget missing one is rejected by the apiserver at APPLY — which
  * surfaces at publish, long after the gesture, with nothing connecting the two.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { installAntdShims } from './builderTestHarness'
@@ -190,6 +190,7 @@ describe('a required LIST left untouched', () => {
  * is an array of declared objects — pinned on two of them.
  */
 describe('a list of declared objects', () => {
+  const dataField = () => screen.getByText('Add Data').closest('.ant-form-item') as HTMLElement
   const mount = (kind: string) => {
     const onCreate = vi.fn()
     render(<CreateWidgetModal onCancel={vi.fn()} onCreate={onCreate} open widgetKind={kind} />)
@@ -236,7 +237,7 @@ describe('a list of declared objects', () => {
 
   it('Breadcrumb items get the same rows — the fix is the renderer\'s, not the Table\'s', () => {
     const onCreate = mount('Breadcrumb')
-    fireEvent.click(screen.getByText('Add Items'))
+    fireEvent.click(screen.getByText('Add item'))
     type('items_0_title', 'Home')
     type('items_0_href', '/')
     fireEvent.click(screen.getByText('Create'))
@@ -244,11 +245,11 @@ describe('a list of declared objects', () => {
     expect(onCreate).toHaveBeenCalledWith({ name: 'a-widget', widgetData: { items: [{ href: '/', title: 'Home' }] } })
   })
 
-  it('an item with NO declared fields gets key/value rows, and keeps an Edit-as-JSON escape', () => {
+  it('an item with NO declared fields gets key/value rows, and keeps an Edit-as-YAML escape', () => {
     // PieChart's `data` is an array of objects the CRD does not describe — no `properties`, so
     // there are no fields to lay out. That used to mean the whole ARRAY was a single JSON
     // textarea, and adding one record meant getting brackets and commas right by hand. It is now
-    // one row per record, each a list of key/value pairs, with "Edit as JSON" still offered for a
+    // one row per record, each a list of key/value pairs, with "Edit as YAML" still offered for a
     // record whose shape the pairs cannot express (a nested object, an array).
     //
     // This test previously asserted the opposite — `queryByText('Add data')` being null. The
@@ -261,10 +262,25 @@ describe('a list of declared objects', () => {
     fireEvent.change(screen.getByLabelText('Data 1 key 1'), { target: { value: 'phase' } })
     fireEvent.change(screen.getByLabelText('Data 1 value 1'), { target: { value: 'Running' } })
     // Offered BEFORE submitting: once the modal closes there is nothing left to query.
-    expect(screen.queryByText('Edit as JSON')).not.toBeNull()
+    // (the pie's colorMap offers its own Edit as YAML, so ask the Data field)
+    expect(within(dataField()).queryByText('Edit as YAML')).not.toBeNull()
 
     fireEvent.click(screen.getByText('Create'))
     expect(onCreate).toHaveBeenCalledWith({ name: 'a-widget', widgetData: { angleField: 'value', colorField: 'phase', data: [{ phase: 'Running' }] } })
+  })
+
+  it('the YAML escape takes a record the pairs cannot express, and it is created as written', async () => {
+    const onCreate = mount('PieChart')
+    type('angleField', 'value')
+    type('colorField', 'phase')
+    fireEvent.click(screen.getByText('Add Data'))
+    const field = dataField()
+    fireEvent.click(within(field).getByText('Edit as YAML'))
+    const box = within(field).getByRole('textbox')
+    fireEvent.change(box, { target: { value: '- phase: Running\n  detail:\n    count: 2' } })
+    fireEvent.click(screen.getByText('Create'))
+    await vi.runOnlyPendingTimersAsync()
+    expect(onCreate).toHaveBeenCalledWith({ name: 'a-widget', widgetData: { angleField: 'value', colorField: 'phase', data: [{ detail: { count: 2 }, phase: 'Running' }] } })
   })
 })
 

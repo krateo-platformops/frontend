@@ -1,5 +1,5 @@
 import { CloseOutlined } from '@ant-design/icons'
-import { Input, Tag } from 'antd'
+import { ConfigProvider, Input, Tag } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 import { useState } from 'react'
 
@@ -28,15 +28,21 @@ export const ChipListInput = ({ id, item, label, onChange, placeholder, value }:
   value?: unknown
 }): React.ReactNode => {
   useTranslation()
+  // The form's `disabled` reaches antd's own controls; the chips' × and the keyboard shortcuts are ours.
+  const { componentDisabled: disabled } = ConfigProvider.useConfig()
   const entries = Array.isArray(value) ? value.filter((entry): entry is string | number => typeof entry === 'string' || typeof entry === 'number') : []
   const [draft, setDraft] = useState('')
   const numbers = isNumberItem(item)
 
   // A list emptied by removing its chips is `[]` for text, as the tags Select it replaces sent; the
   // JSON box a number list was sent nothing for an empty one, and so does this.
-  const commit = (next: Array<string | number>) => { onChange?.(next.length || !numbers ? next : undefined) }
+  const commit = (next: Array<string | number>) => {
+    if (disabled) { return }
+    onChange?.(next.length || !numbers ? next : undefined)
+  }
 
   const add = (texts: string[]) => {
+    if (disabled) { return }
     const added = texts.map((text) => text.trim()).filter(Boolean).map((text) => chipValue(item, text))
     const fresh = added.filter((entry, at) => !entries.includes(entry) && added.indexOf(entry) === at)
     if (fresh.length) { commit([...entries, ...fresh]) }
@@ -50,7 +56,7 @@ export const ChipListInput = ({ id, item, label, onChange, placeholder, value }:
         return (
           <Tag
             className={styles.chip}
-            closable
+            closable={!disabled}
             closeIcon={<CloseOutlined aria-label={t('app.widgets.form.remove-value', { value: String(entry) })} role='button' />}
             color={problem ? 'error' : undefined}
             data-chip-error={problem ? '' : undefined}
@@ -67,6 +73,7 @@ export const ChipListInput = ({ id, item, label, onChange, placeholder, value }:
       })}
       <Input
         className={styles.chipInput}
+        disabled={disabled}
         id={id}
         inputMode={numbers ? 'decimal' : undefined}
         onBlur={() => { add([draft]) }}

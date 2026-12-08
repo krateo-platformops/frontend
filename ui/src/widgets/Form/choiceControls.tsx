@@ -1,4 +1,4 @@
-import { Button, Segmented, Switch } from 'antd'
+import { Button, ConfigProvider, Segmented, Switch } from 'antd'
 import type { SwitchProps } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 
@@ -45,10 +45,12 @@ export const SegmentedInput = ({ allowClear, choices, id, label, onChange, value
   value?: string | number
 }): React.ReactNode => {
   useTranslation()
+  // antd's Segmented does not read the form's `disabled` on its own.
+  const { componentDisabled: disabled } = ConfigProvider.useConfig()
   return (
     <div className={styles.segmented}>
       {/* antd selects the first segment of a `value` it is not given; `null` is a value that names none. */}
-      <Segmented<string | number> aria-label={label} id={id} onChange={(next) => { onChange?.(next) }} options={[...choices]} value={value ?? (null as unknown as string)} />
+      <Segmented<string | number> aria-label={label} disabled={disabled} id={id} onChange={(next) => { onChange?.(next) }} options={[...choices]} value={value ?? (null as unknown as string)} />
       {allowClear && value !== undefined && value !== null
         ? <Button onClick={() => { onChange?.(undefined) }} size='small' type='link'>{t('app.widgets.form.clear')}</Button>
         : null}

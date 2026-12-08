@@ -1,5 +1,5 @@
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
-import { Form as AntdForm, Button } from 'antd'
+import { Form as AntdForm, Button, ConfigProvider } from 'antd'
 import type { FormListProps } from 'antd/es/form'
 
 import { t, useTranslation } from '../../i18n'
@@ -66,6 +66,7 @@ export const ObjectGrid = ({ columns, label, listPath, max, min, name, newRow, r
   rules: NonNullable<FormListProps['rules']>
 }): React.ReactNode => {
   useTranslation()
+  const { componentDisabled: disabled } = ConfigProvider.useConfig()
   return (
     <AntdForm.List name={name} rules={rules}>
       {(fields, { add, remove }, { errors }) => (
@@ -84,7 +85,7 @@ export const ObjectGrid = ({ columns, label, listPath, max, min, name, newRow, r
                 ))}
                 <Button
                   aria-label={t('app.widgets.form.remove', { name: `${label} ${field.name + 1}` })}
-                  disabled={fields.length <= min}
+                  disabled={disabled || fields.length <= min}
                   icon={<CloseOutlined />}
                   onClick={() => { remove(field.name) }}
                   size='small'
@@ -93,7 +94,7 @@ export const ObjectGrid = ({ columns, label, listPath, max, min, name, newRow, r
               </div>
             ))}
             <div className={styles.gridAdd}>
-              <Button disabled={fields.length >= max} icon={<PlusOutlined />} onClick={() => { add(newRow()) }} size='small' type='link'>
+              <Button disabled={disabled || fields.length >= max} icon={<PlusOutlined />} onClick={() => { add(newRow()) }} size='small' type='link'>
                 {fields.length >= max ? t('app.widgets.form.at-most', { label, max }) : t('app.widgets.form.add-noun', { noun: nounsOf(label).one })}
               </Button>
             </div>
