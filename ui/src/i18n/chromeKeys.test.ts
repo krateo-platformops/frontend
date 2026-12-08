@@ -45,6 +45,22 @@ for (const file of sourcesOf(SRC)) {
 
 const catalog = new Set(Object.keys(en))
 
+/**
+ * KEYS THE FRONTEND CODE NEVER NAMES, BECAUSE A PORTAL CHART DOES.
+ *
+ * A chart's widget names its static text by `<field>Key` beside the English literal (issue #317 Shape A),
+ * and the frontend resolves it from this catalog (WidgetRenderer). Nothing in ui/src spells such a key,
+ * so "no key the code does not use" cannot hold for it. Each prefix below belongs to one chart and
+ * is listed with its owner; a key under it is checked for what it can be checked for here (named per
+ * the scheme, and translated into every language), not for a use the code does not have.
+ */
+const CHART_KEY_PREFIXES = [
+  // The portal chart dashboard-page.
+  'app.dashboard.',
+] as const
+
+const isChartKey = (key: string): boolean => CHART_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
+
 describe('the app message catalog', () => {
   it('finds keys to check: neither walk silently matched nothing', () => {
     expect(used.size).toBeGreaterThan(100)
@@ -56,7 +72,18 @@ describe('the app message catalog', () => {
   })
 
   it('has no key the code does not use', () => {
-    expect([...catalog].filter((key) => !used.has(key))).toEqual([])
+    expect([...catalog].filter((key) => !used.has(key) && !isChartKey(key))).toEqual([])
+  })
+
+  it('has no chart key that the frontend code also uses (a chart key is only ever named by a chart)', () => {
+    expect([...catalog].filter((key) => isChartKey(key) && used.has(key))).toEqual([])
+  })
+
+  it('has an Italian entry for every chart key, and each chart prefix still names a key', () => {
+    expect([...catalog].filter((key) => isChartKey(key) && !(key in it_))).toEqual([])
+    for (const prefix of CHART_KEY_PREFIXES) {
+      expect([...catalog].some((key) => key.startsWith(prefix)), prefix).toBe(true)
+    }
   })
 
   it('names every key app.<area>.<component>.<purpose>, lowercase, dot-separated, kebab inside a segment', () => {
