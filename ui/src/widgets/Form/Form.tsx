@@ -10,7 +10,7 @@ import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { t, useTranslation } from '../../i18n'
+import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
 import { getEndpointUrl } from '../../utils/utils'
@@ -113,6 +113,7 @@ export { ReviewSummary }
  */
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
+  const locale = useLocale()
   const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
@@ -128,14 +129,21 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     let parsed: JSONSchema4 | undefined = schema
     if (typeof stringSchema === 'string' && stringSchema.trim() !== '') {
       try {
-        parsed = JSON.parse(stringSchema) as JSONSchema4
+        // The sibling-key rule (`titleKey` beside `title`, `descriptionKey` beside `description`, at any depth).
+        // WidgetRenderer resolves the widgetData OBJECT, and a string is opaque to it, so a schema carried as
+        // `stringSchema` is resolved here, once, after the parse. The keys are removed as they resolve, so
+        // nothing downstream (field code, rules, a validator) ever sees an unknown `<x>Key` keyword.
+        parsed = resolveMessageKeys(JSON.parse(stringSchema) as JSONSchema4, 'Form stringSchema')
       } catch {
         // malformed string schema — fall back to the object schema
       }
     }
 
     return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages })
-  }, [schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages])
+  // `locale` is read by no line above: resolveMessageKeys reads the active language itself, outside React, so
+  // the memo's only way to know it changed is to depend on it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages])
   const presentation = useMemo<FieldPresentation>(() => ({
     hasFeedback: hasFeedback === 'rules' || hasFeedback === 'none' ? hasFeedback : undefined,
     requiredMark: requiredMark === 'optional' || requiredMark === 'hidden' ? requiredMark : undefined,
