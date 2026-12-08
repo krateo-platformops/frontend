@@ -1909,7 +1909,6 @@
   "app.search.header.title": "Search results",
   "app.settings.access-grant.error": "Grant failed — if this persona already has a managed grant in that namespace (409), revoke it first and re-grant",
   "app.settings.access-grant.namespace-label": "Namespace · grant scope",
-  "app.settings.access-grant.persona": "persona",
   "app.settings.access-grant.submit": "Grant access",
   "app.settings.access-grant.success": "Access granted — Role + RoleBinding created; enforcement follows the RBAC informer within seconds",
   "app.settings.access-grant.title": "Grant access",

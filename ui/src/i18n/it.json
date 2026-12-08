@@ -1909,7 +1909,6 @@
   "app.search.header.title": "Risultati della ricerca",
   "app.settings.access-grant.error": "Concessione non riuscita: se questa persona ha già una concessione gestita in quel namespace (409), revocala prima e concedila di nuovo",
   "app.settings.access-grant.namespace-label": "Namespace · ambito della concessione",
-  "app.settings.access-grant.persona": "persona",
   "app.settings.access-grant.submit": "Concedi accesso",
   "app.settings.access-grant.success": "Accesso concesso: Role + RoleBinding creati; l’applicazione segue l’informer RBAC entro pochi secondi",
   "app.settings.access-grant.title": "Concedi accesso",
