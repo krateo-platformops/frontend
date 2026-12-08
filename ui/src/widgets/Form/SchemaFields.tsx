@@ -1,20 +1,25 @@
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Space, Switch } from 'antd'
 import type { FormItemProps } from 'antd'
+import type { FormListProps } from 'antd/es/form'
 import type { DefaultOptionType } from 'antd/es/select'
 import type { JSONSchema4 } from 'json-schema'
-import { cloneElement, isValidElement, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactElement } from 'react'
+import { cloneElement, isValidElement, useContext, useMemo, useRef } from 'react'
 
 import { t, useTranslation } from '../../i18n'
 import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
+import { ChipListInput } from './ChipListInput'
+import { chipListRule } from './chipRules'
+import { SegmentedInput, segmentsOf, StateSwitch } from './choiceControls'
+import { isFreeMap, isSecretMapNode, isTypedMap, isUntypedObject, usesChips, usesYaml } from './controlShapes'
 import { useAdvancedPanels } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
-import { LIST_ROWS_KEY, ROW_TITLE_KEY } from './fieldKeys'
+import { inputOf } from './fieldInputs'
+import { CHECK_KEY, HELP_KEY, LIST_ROWS_KEY, ROW_TITLE_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
 import { layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
@@ -22,6 +27,8 @@ import styles from './Form.module.css'
 import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
+import { MapRowsInput } from './MapRowsInput'
+import { type GridColumn, ObjectGrid } from './ObjectGrid'
 import { ObjectListRow } from './ObjectListRow'
 import { OptionalFold, RequiredIfUsedTag } from './OptionalFold'
 import { OptionsInput } from './OptionsInput'
@@ -34,82 +41,7 @@ import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
 import type { SuggestionGroup } from './utils'
 import { getDefaultsFromSchema, getOptionsFromEnum, getSuggestionGroups, suggestionSearchText } from './utils'
-
-/** A control's onChange argument as a value: an input's event carries it in `target.value`. */
-const valueOf = (arg: unknown): unknown => {
-  const target = (arg as { target?: { value?: unknown } } | null)?.target
-  return target && 'value' in target ? target.value : arg
-}
-
-/**
- * Editor for a MAP whose values have a schema — `type: object` with `additionalProperties: {…}`
- * and no `properties`, e.g. a PieChart's `colorMap` (category → palette name).
- *
- * It was the JSON textarea, because a map has no fixed keys for a form to name. But the VALUE is
- * typed, often closed, and a textarea makes the author type `{"Healthy":"green"}` from memory of a
- * vocabulary the schema already carries. So each entry is a row — key, then the value's own
- * control (an enum becomes a Select) — the shape antd's dynamic-form rows use. The submitted value
- * is still the plain object; a row with no key is not an entry, and no entries is no value.
- */
-const MapRowsInput = ({ onChange, value, valueSchema }: {
-  onChange?: (next: Record<string, unknown> | undefined) => void
-  value?: Record<string, unknown>
-  valueSchema: JSONSchema4
-}): React.ReactNode => {
-  useTranslation()
-  const [rows, setRows] = useState<Array<{ key: string; value: unknown }>>(() =>
-    Object.entries(value ?? {}).map(([key, entry]) => ({ key, value: entry })))
-
-  // A form reset (a fresh create) clears the value from outside; the rows follow it. Only an
-  // outside change can produce this state — while any row has a key, the value this emits is set.
-  useEffect(() => {
-    if (value === undefined && rows.some((row) => row.key.trim())) {
-      setRows([])
-    }
-  }, [rows, value])
-
-  const commit = (next: Array<{ key: string; value: unknown }>) => {
-    setRows(next)
-    const entries = next.filter((row) => row.key.trim())
-    onChange?.(entries.length ? Object.fromEntries(entries.map((row) => [row.key.trim(), row.value])) : undefined)
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-use-before-define
-  const control = controlFor(valueSchema)
-
-  return (
-    <>
-      {rows.map((row, index) => (
-        <Space align='baseline' className={styles.mapRow} key={index}>
-          <Space.Compact className={styles.mapRowFields}>
-            <Input
-              aria-label={t('app.widgets.form.entry-key', { index: index + 1 })}
-              onChange={(event) => commit(rows.map((each, i) => (i === index ? { ...each, key: event.target.value } : each)))}
-              placeholder={t('app.widgets.form.key')}
-              value={row.key}
-            />
-            {isValidElement(control)
-              ? cloneElement(control as ReactElement<Record<string, unknown>>, {
-                'aria-label': t('app.widgets.form.entry-value', { index: index + 1 }),
-                onChange: (next: unknown) => commit(rows.map((each, i) => (i === index ? { ...each, value: valueOf(next) } : each))),
-                value: row.value,
-              })
-              : null}
-          </Space.Compact>
-          <MinusCircleOutlined aria-label={t('app.widgets.form.remove-entry', { index: index + 1 })} onClick={() => commit(rows.filter((_, i) => i !== index))} />
-        </Space>
-      ))}
-      <Button block icon={<PlusOutlined />} onClick={() => setRows([...rows, { key: '', value: undefined }])} type='dashed'>
-        {t('app.widgets.form.add-entry')}
-      </Button>
-    </>
-  )
-}
-
-/** A map whose values are secret strings (`additionalProperties: { type: string, format: password }`). */
-const isSecretMapNode = (node: JSONSchema4): boolean =>
-  node.type === 'object' && !node.properties && typeof node.additionalProperties === 'object'
-  && isSecretSchemaNode(node.additionalProperties)
+import { yamlRule } from './YamlValueInput'
 
 /**
  * Editor for a list of SECRET strings (`items: { format: password }`): one masked input per entry
@@ -180,28 +112,13 @@ const suggestionOptions = (groups: SuggestionGroup[]): DefaultOptionType[] => {
 const filterSuggestion = (input: string, option?: DefaultOptionType): boolean =>
   typeof option?.title === 'string' && option.title.includes(input.trim().toLowerCase())
 
-/** A map with a schema for its values and no fixed keys — edited as key → value rows. */
-const isTypedMap = (node: JSONSchema4): boolean => {
-  const values = node.additionalProperties
-  return node.type === 'object' && !node.properties && typeof values === 'object'
-    && typeof values.type === 'string' && values.type !== 'object' && values.type !== 'array'
-}
+/** What the frame changes about a control: a short choice is segments, and an optional one can be cleared. */
+interface ControlOptions { allowClear?: boolean; framed?: boolean }
 
-/**
- * A node with no `type` that still says it holds an object — `x-kubernetes-preserve-unknown-fields`
- * or `additionalProperties` alone, the way a CRD types an open `extras` map. It used to fall
- * through to the text input, so `{"tier":"gold"}` was submitted as that STRING. (A typeless
- * `x-kubernetes-int-or-string` stays a text input: its value is a scalar.)
- */
-const isUntypedObject = (node: JSONSchema4): boolean =>
-  node.type === undefined && (node['x-kubernetes-preserve-unknown-fields'] === true
-    || node.additionalProperties === true || typeof node.additionalProperties === 'object')
+/** The name a map's entries are counted and added by: its field's label. */
+const labelOfPath = (fieldPath: FieldPath, node: JSONSchema4): string => fieldLabel(String(fieldPath[fieldPath.length - 1] ?? 'Entry'), node)
 
-/**
- * Renders an antd form control for a single schema node (the schema-driven control). `fieldPath`
- * is the field's absolute path in the form — what its `dependsOn` is resolved from.
- */
-const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNode => {
+const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: ControlOptions = {}): React.ReactNode => {
   // A SECRET (`format: password` / `writeOnly: true`) is checked FIRST: whatever else the node
   // carries, its value is never shown in clear or offered back — no suggestions, no enum list.
   // `new-password` keeps the browser from autofilling a stored credential into a form that
@@ -214,7 +131,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
     return <SecretListInput />
   }
   if (isSecretMapNode(node)) {
-    return <MapRowsInput valueSchema={{ format: 'password', type: 'string' }} />
+    return <MapRowsInput fieldPath={fieldPath} label={labelOfPath(fieldPath, node)} noYaml valueControl={<Input.Password autoComplete='new-password' />} />
   }
 
   // Options a RESTAction returns at runtime (`autocomplete` / `dependencies`). Before the static suggestions
@@ -260,6 +177,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
     )
   }
 
+  // A short closed choice is segments, in the frame: all its values in view, one click to pick one.
+  const segments = options.framed ? segmentsOf(node) : undefined
+  if (segments) { return <SegmentedInput allowClear={options.allowClear} choices={segments} label={labelOfPath(fieldPath, node)} /> }
+
   // Labelled `oneOf` options (they win over a plain `enum`) and `textareas` — opt-in presentations.
   const presented = presentationControlFor(node)
   if (presented) { return presented }
@@ -288,16 +209,22 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = []): React.ReactNo
   if (node.type === 'array' && !Array.isArray(node.items) && Array.isArray(node.items?.enum)) {
     return <Select allowClear mode='multiple' optionFilterProp='label' options={getOptionsFromEnum(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
   }
-  if (node.type === 'array' && !Array.isArray(node.items) && node.items?.type === 'string') {
-    return <Select allowClear mode='tags' placeholder={t('app.widgets.form.add-values')} style={{ width: '100%' }} />
+  // Plain strings or numbers: chips, each checked against the item schema (ChipListInput.tsx).
+  if (usesChips(node)) {
+    return <ChipListInput item={node.items as JSONSchema4} label={labelOfPath(fieldPath, node)} placeholder={inputOf(node).placeholder} />
   }
   if (isTypedMap(node)) {
-    return <MapRowsInput valueSchema={node.additionalProperties as JSONSchema4} />
+    return <MapRowsInput fieldPath={fieldPath} label={labelOfPath(fieldPath, node)} valueControl={controlFor(node.additionalProperties as JSONSchema4) as React.ReactElement} />
+  }
+  // A map with no schema for its values (`additionalProperties: true`, or a CRD's open object): key and
+  // value rows too, its values read as the number or boolean they are written as, and YAML for the rest.
+  if (isFreeMap(node)) {
+    return <MapRowsInput fieldPath={fieldPath} label={labelOfPath(fieldPath, node)} untyped valueControl={<Input />} />
   }
   // A list of objects whose items declare no fields (`imagePullSecrets`, `tolerations`): rows of
   // key/value per item, with JSON one click away.
   if (node.type === 'array' && !Array.isArray(node.items) && node.items?.type === 'object' && !node.items.properties) {
-    return <FreeObjectListInput label={fieldLabel(String(fieldPath[fieldPath.length - 1] ?? 'Item'), node)} />
+    return <FreeObjectListInput fieldPath={fieldPath} label={fieldLabel(String(fieldPath[fieldPath.length - 1] ?? 'Item'), node)} />
   }
   if (node.type === 'object' || node.type === 'array' || isUntypedObject(node)) { return <JsonValueInput /> }
   return textInputFor(node)
@@ -330,6 +257,8 @@ const FramedControl = ({ control, isRequired, node, scope, ...injected }: { cont
   const root = useContext(SchemaRootContext)
   const { type } = control
   const isText = type === Input || type === Input.TextArea
+  // A boolean in the frame is a switch that says its state in words, on a row of its own (the item's class).
+  if (framed && type === Switch) { return <StateSwitch {...(control.props)} {...(injected as object)} /> }
   if (!framed || !(isText || type === InputNumber)) { return cloneElement(control, injected) }
   const extra: Record<string, unknown> = {}
   if (control.props.placeholder === undefined) { extra.placeholder = framePlaceholder(node, isRequired) }
@@ -349,8 +278,8 @@ const FramedControl = ({ control, isRequired, node, scope, ...injected }: { cont
 }
 
 /** The control of a schema leaf; in the frame, a text or number one carries the frame's placeholder. */
-const leafControl = (node: JSONSchema4, scope: FieldPath, isRequired: boolean): React.ReactNode => {
-  const control = controlFor(node, scope)
+const leafControl = (node: JSONSchema4, scope: FieldPath, isRequired: boolean, framed: boolean): React.ReactNode => {
+  const control = controlFor(node, scope, { allowClear: !isRequired, framed })
   return isValidElement(control) ? <FramedControl control={control as React.ReactElement<Record<string, unknown>>} isRequired={isRequired} node={node} scope={scope} /> : control
 }
 
@@ -383,6 +312,91 @@ export const rowTitleKey = (node: JSONSchema4): string | undefined => {
 
 /** How the rows of a list behave, as its `objectFields` entry set them (fieldConfig.ts); none by default. */
 export const listRowsOf = (node: JSONSchema4): ListRows => (node[LIST_ROWS_KEY] as ListRows | undefined) ?? {}
+
+/** A list of objects with at most this many fields is a grid. */
+const GRID_MAX_COLUMNS = 4
+
+/**
+ * The columns of a list of objects drawn as a grid, or undefined when it keeps its cards: more than
+ * four fields; a field that is not a plain scalar, or that needs a row of its own (a text area, a
+ * checkbox, a help line or a live check, a catalogue fed by another field, one shown only by a rule);
+ * or rows whose order is the person's to set or that are fixed. A cell is one line wide.
+ */
+export const gridColumnsOf = (node: JSONSchema4): GridColumn[] | undefined => {
+  if (!isObjectList(node)) { return undefined }
+  const { fixedRows, hiddenFields = [], reorderable } = listRowsOf(node)
+  if (fixedRows || reorderable) { return undefined }
+  const item = node.items as JSONSchema4
+  const required = new Set(Array.isArray(item.required) ? item.required : [])
+  const entries = Object.entries(item.properties ?? {}).filter(([key]) => !hiddenFields.includes(key))
+  const plain = (child: JSONSchema4): boolean => ['string', 'number', 'integer', 'boolean'].includes(String(child.type))
+    && !child[VISIBLE_WHEN_KEY] && !child[TEXTAREA_KEY] && !child[HELP_KEY] && !child[CHECK_KEY]
+    && !getCheckboxSpec(child) && !getFieldOptionsSpec(child)
+  if (entries.length === 0 || entries.length > GRID_MAX_COLUMNS || !entries.every(([, child]) => plain(child))) { return undefined }
+  return entries.map(([key, child]) => ({ key, label: fieldLabel(key, child), required: required.has(key) }))
+}
+
+/** What a list of objects owes: something in it when required, and its item count (`minItems` / `maxItems`). */
+const listRules = (form: ReturnType<typeof AntdForm.useFormInstance>, isRequired: boolean, group: FieldPath | undefined, label: string, node: JSONSchema4): NonNullable<FormListProps['rules']> => [
+  // A required list keeps the rule the JSON editor had: something must be in it. A
+  // form that submits without validating (the builder's create form) is unaffected.
+  ...(isRequired
+    ? [{ validator: (_rule: unknown, rows: unknown) => ((Array.isArray(rows) && rows.length) || (group && !hasValue(form.getFieldValue(group))) ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.form.required', { label })))) }]
+    : []),
+  ...itemCountRules(label, node),
+]
+
+/**
+ * A list of objects with a few scalar fields, as a grid with every row visible (ObjectGrid.tsx). Each
+ * cell is the field's own control, named and ruled as the same field in a card row is, so what the
+ * form submits and checks does not depend on which of the two draws it.
+ */
+const GridList = ({ columns, fieldKey, group, isRequired, listPath, name, node }: {
+  columns: GridColumn[]
+  fieldKey: string
+  group?: FieldPath
+  isRequired: boolean
+  listPath: FieldPath
+  name: Array<string | number>
+  node: JSONSchema4
+}): React.ReactNode => {
+  useTranslation()
+  const form = AntdForm.useFormInstance()
+  const { options: registry } = useContext(FormRefsContext)
+  const itemSchema = node.items as JSONSchema4
+  const label = fieldLabel(fieldKey, node)
+  const requiredKeys = new Set(Array.isArray(itemSchema.required) ? itemSchema.required : [])
+
+  const renderCell = (key: string, row: number): React.ReactNode => {
+    const child = (itemSchema.properties ?? {})[key]
+    const control = controlFor(child, [...listPath, row, key])
+    return (
+      <AntdForm.Item
+        className={styles.gridItem}
+        name={[row, key]}
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
+        rules={fieldRules(key, child, requiredKeys.has(key), [...listPath, row, key], undefined, registry)}
+        valuePropName={child.type === 'boolean' ? 'checked' : undefined}
+      >
+        {isValidElement(control) ? cloneElement(control as React.ReactElement<Record<string, unknown>>, { 'aria-label': `${fieldLabel(key, child)} ${row + 1}` }) : control}
+      </AntdForm.Item>
+    )
+  }
+
+  return (
+    <ObjectGrid
+      columns={columns}
+      label={label}
+      listPath={listPath}
+      max={typeof node.maxItems === 'number' ? node.maxItems : Infinity}
+      min={typeof node.minItems === 'number' ? node.minItems : 0}
+      name={name}
+      newRow={() => getDefaultsFromSchema(itemSchema)}
+      renderCell={renderCell}
+      rules={listRules(form, isRequired, group, label, node)}
+    />
+  )
+}
 
 /** Rows at mount from this many on start collapsed: the list reads as its titles. */
 const COLLAPSE_FROM_ROWS = 3
@@ -419,14 +433,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
   return (
     <AntdForm.List
       name={name}
-      // A required list keeps the rule the JSON editor had: something must be in it. A
-      // form that submits without validating (the builder's create form) is unaffected.
-      rules={[
-        ...(isRequired
-          ? [{ validator: (_rule: unknown, rows: unknown) => ((Array.isArray(rows) && rows.length) || (group && !hasValue(form.getFieldValue(group))) ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.form.required', { label })))) }]
-          : []),
-        ...itemCountRules(label, node),
-      ]}
+      rules={listRules(form, isRequired, group, label, node)}
     >
       {(fields, { add, move, remove }, { errors }) => {
         // A list whose order is the person's to set starts with every row open, so what is being
@@ -499,7 +506,7 @@ interface SchemaFieldsProps {
  * collapse) the property lands in, so submission + validation are identical to a flat render.
  */
 /** The rules a field's schema implies, plus a closed option field's "must be listed". */
-const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPath: FieldPath, group: FieldPath | undefined, registry?: OptionRegistry) => {
+const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPath: FieldPath, group: FieldPath | undefined, registry?: OptionRegistry, root?: SchemaRoot | null) => {
   const rules = rulesFor(key, node, isRequired && !group) ?? []
   if (isRequired && group) {
     rules.unshift(requiredInGroup(requiredMessageFor(key, node), group))
@@ -507,12 +514,28 @@ const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPa
   if (getFieldOptionsSpec(node)?.closed) {
     rules.push(closedOptionRule(fieldLabel(key, node), fieldPath, registry))
   }
+  // Each chip of a list of strings or numbers is held to the item schema; the bad one is named under the field.
+  // YAML that does not parse refuses the submit: the text on screen is not what the field holds.
+  if (usesYaml(node) && root) { rules.push(yamlRule(root.yamlProblems, fieldPath)) }
+  if (usesChips(node)) { rules.push(chipListRule(fieldLabel(key, node), node.items as JSONSchema4)) }
   return rules.length ? rules : undefined
 }
 
-function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, group: FieldPath | undefined, registry: OptionRegistry | undefined, presentation: FieldPresentation, marks: Marks, framed: boolean): React.ReactNode {
+function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: Array<string | number>, scopePath: FieldPath, isRequired: boolean, group: FieldPath | undefined, registry: OptionRegistry | undefined, presentation: FieldPresentation, marks: Marks, framed: boolean, root: SchemaRoot | null): React.ReactNode {
   const path = [...namePath, key]
   const scope = [...scopePath, key]
+
+  const columns = gridColumnsOf(node)
+  if (columns) {
+    return (
+      <div className={`${styles.group} ${styles.gridGroup}`} key={path.join('.')}>
+        {fieldHeader(key, node, isRequired, marks)}
+        <div className={styles.groupBody}>
+          <GridList columns={columns} fieldKey={key} group={group} isRequired={isRequired} listPath={scope} name={path} node={node} />
+        </div>
+      </div>
+    )
+  }
 
   if (isObjectList(node)) {
     return (
@@ -559,14 +582,14 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
     return checkboxItem(key, node, path, isRequired, group, marks)
   }
 
-  const rules = fieldRules(key, node, isRequired, scope, group, registry)
+  const rules = fieldRules(key, node, isRequired, scope, group, registry, root)
   // The label is a stacked name + (wrapping) description meant to sit ABOVE the control. Force
   // full-width label/wrapper columns so that stays true even under a Form `layout='horizontal'`
   // (otherwise antd puts the label beside the control and a long description crowds/overlaps it).
   // A no-op for vertical/inline layouts (already stacked). #54 §0.4 / #57 #5.
   const item: FormItemProps = {
-    children: leafControl(node, scope, isRequired),
-    className: styles.field,
+    children: leafControl(node, scope, isRequired, framed),
+    className: framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field,
     colon: false,
     hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',
     label: fieldHeader(key, node, isRequired, marks, framed ? { atDefault: !defaultSitsInInput(node), scope } : undefined),
@@ -613,7 +636,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
  */
 /** The root context for a schema, computed once: its dependency cycles. */
 export const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
-  useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema }), [schema])
+  useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema, yamlProblems: new Map() }), [schema])
 
 const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
   useTranslation()
@@ -621,6 +644,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const presentation = useContext(FieldPresentationContext)
   const marks = useMarks()
   const framed = useContext(FramedContext)
+  const rootContext = useContext(SchemaRootContext)
   const scope = scopePath ?? namePath
   const hiddenNow = useHiddenKeys(schema?.properties, scope)
   const required = new Set(Array.isArray(schema?.required) ? schema.required : [])
@@ -633,7 +657,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const requiredEntries = visible.filter(([key]) => required.has(key))
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 
-  const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks, framed)
+  const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks, framed, rootContext)
   // Short sibling fields share a row, and a `fieldLayout` entry overrides that (fieldLayout.ts); a
   // field alone on its row renders as it always did, with no wrapper.
   const rows = (list: Array<[string, JSONSchema4]>) => layoutRows(list, pair).map((row) => (row.length === 1

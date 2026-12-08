@@ -4,7 +4,7 @@
  * Hidden, it is not rendered — so not required, not submitted, not counted under "Advanced", not
  * saved in a draft — and its value comes back when it is shown again.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Form, { type FormWidgetData } from './Form'
@@ -79,9 +79,8 @@ const widgetData = (extra: Partial<FormWidgetData> = {}): FormWidgetData => ({
 const renderForm = (data: FormWidgetData = widgetData()) => render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
 const pickType = (type: string) => {
   const item = screen.getByText('Service type', { selector: '[class*="fieldName"]' }).closest('.ant-form-item') as HTMLElement
-  fireEvent.mouseDown(item.querySelector('.ant-select') as HTMLElement)
-  const entries = screen.getAllByText(type, { selector: '.ant-select-item-option-content' })
-  fireEvent.click(entries[entries.length - 1])
+  // Two values are segments (screen 03): the choice is a radio.
+  fireEvent.click(within(item).getByText(type))
 }
 const submit = () => { fireEvent.submit(document.querySelector('form') as HTMLFormElement) }
 const nodePortShown = () => screen.queryByText('Node port', { selector: '[class*="fieldName"]' }) !== null

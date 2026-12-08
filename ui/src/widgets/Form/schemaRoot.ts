@@ -9,6 +9,11 @@ export interface SchemaRoot {
   schema: JSONSchema4
   /** `templateKey`s of fields caught in a `dependsOn` cycle (see `collectDependencies`) */
   cyclic: Set<string>
+  /**
+   * YAML a person has typed that does not parse, by the field's path: the field's rule reads it, so a
+   * submit is refused while the text on screen is not what the field holds (YamlValueInput.tsx).
+   */
+  yamlProblems: Map<string, string>
 }
 
 export const SchemaRootContext = createContext<SchemaRoot | null>(null)

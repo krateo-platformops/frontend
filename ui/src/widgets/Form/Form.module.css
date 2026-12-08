@@ -417,6 +417,13 @@
   width: 100%;
 }
 
+/* The sentence under a field's error leaves the field gap before whatever follows (mockup screens 06 and 07: one
+   gap, 16px, below a field and below its error). antd lays the explain over the field's own bottom margin, so an
+   error took that margin and the next label touched it. Appearing, the error adds its own line and nothing more. */
+.field :global(.ant-form-item-explain) {
+  padding-bottom: var(--spacing-md);
+}
+
 /* our own required asterisk lives in the title (.req) — suppress antd's native marks */
 /* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
 .field :global(.ant-form-item-label) > label::before,
@@ -937,6 +944,205 @@
 
 .mapRowFields {
   width: 100%;
+}
+
+/* Lists and maps (mockup screen 03). Chips: values typed into one bordered row, a bad one in the
+   error colour. The grid: a header, a row per entry with every cell one line, and an add row. */
+.chips {
+  align-items: center;
+  background: var(--panelbg-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  min-height: 34px;
+  padding: var(--spacing-xxs) var(--spacing-xs);
+}
+
+.chips:focus-within {
+  border-color: var(--primary-color);
+}
+
+.chip {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.chipInput {
+  flex: 1 1 8rem;
+  min-width: 8rem;
+  width: auto;
+}
+
+.grid {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.gridHead,
+.gridRow {
+  align-items: center;
+  display: grid;
+  gap: var(--spacing-sm);
+  grid-template-columns: 28px repeat(var(--grid-cols, 2), minmax(0, 1fr)) 32px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.gridHead {
+  background: color-mix(in srgb, var(--gray-color) 8%, transparent);
+  color: var(--faint-color);
+  font-size: var(--krateo-text-label-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.gridRow {
+  border-top: 1px solid var(--border-color);
+}
+
+.gridNum {
+  color: var(--faint-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  text-align: right;
+}
+
+.gridCell {
+  min-width: 0;
+}
+
+/* A cell's error is a red border; the sentence is under the grid, once (ObjectGrid.tsx). */
+.gridItem {
+  margin: 0;
+}
+
+.gridItem :global(.ant-form-item-explain) {
+  display: none;
+}
+
+.gridCell :global(.ant-input-number),
+.gridCell :global(.ant-select) {
+  width: 100%;
+}
+
+.gridKey {
+  font-family: var(--font-mono);
+}
+
+.gridAdd {
+  border-top: 1px solid var(--border-color);
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.gridToolbar {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+}
+
+.gridCount {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+}
+
+.gridErrors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.gridError {
+  color: var(--error-color);
+  font-size: var(--krateo-text-body-sm);
+  margin: 0;
+}
+
+/* The grid's group sits flush under its section's title, as a plain field does: the group margin that
+   sets a nested object apart from the fields above it has nothing above it here. */
+.gridGroup {
+  margin-top: 0;
+}
+
+/* Segments wrap onto a second line rather than push the page wider than the screen. */
+.segmented {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.segmented :global(.ant-segmented) {
+  max-width: 100%;
+}
+
+.segmented :global(.ant-segmented-group) {
+  flex-wrap: wrap;
+}
+
+/* A boolean is a row: the label on the left, the switch on the right with its state in words. */
+.switchField :global(.ant-form-item-row) {
+  align-items: start;
+  column-gap: var(--spacing-md);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.switchField :global(.ant-form-item-row) > :global(.ant-col) {
+  flex: none;
+  max-width: none;
+  width: auto;
+}
+
+.stateSwitch {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--spacing-sm);
+}
+
+.stateWord {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  min-width: 2ch;
+}
+
+/* On a phone a grid of three or more columns stacks each row: a cell per line, named above its input. */
+@media (width <= 575px) {
+  .gridWide .gridHead {
+    display: none;
+  }
+
+  .gridWide .gridRow {
+    grid-template-columns: 28px minmax(0, 1fr) 32px;
+  }
+
+  .gridWide .gridRow > .gridNum {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .gridWide .gridRow > .gridCell {
+    grid-column: 2;
+  }
+
+  .gridWide .gridRow > button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .gridWide .gridCell::before {
+    color: var(--faint-color);
+    content: attr(data-label);
+    display: block;
+    font-size: var(--krateo-text-label-xs);
+    margin-bottom: var(--spacing-xxs);
+  }
 }
 
 /* The Review step (mockup screen 08): a header saying what will happen to what, then the form's

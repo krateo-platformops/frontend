@@ -115,6 +115,8 @@ export const settingChip = ({ defaults, key, node, path, registry, values }: {
   if (Array.isArray(kept) && kept.some((each) => isRecord(each))) {
     return chip(t('app.widgets.form.optional-items', { count: kept.length }), false)
   }
+  // A map says how many entries it holds, as a nested object says how many values: its keys are in the field.
+  if (isRecord(kept)) { return chip(t('app.widgets.form.optional-values', { count: Object.keys(kept).length }), changedLeaf(defaults, path, value)) }
   const at = path.map(String)
   const shown = Array.isArray(kept)
     ? kept.map((each) => text(labelled(at, node, registry, each))).join(', ')
