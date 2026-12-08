@@ -25,7 +25,7 @@ const ref = (id: string, resource: string, name: string) => ({ allowed: true, id
 const stringSchema = JSON.stringify({
   title: 'form-options',
   type: 'object',
-  required: ['region', 'zone'],
+  required: ['region', 'zone', 'serviceType', 'nodePort'],
   properties: {
     region: { type: 'string', title: 'Region' },
     zone: { type: 'string', title: 'Zone', description: 'The zones of the region picked above.' },
@@ -57,7 +57,7 @@ const fixtures: Record<string, unknown> = {
   'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [ref('nav', 'menus', 'sidebar-nav')]),
 }
 
-const fieldOf = (page: Page, id: string) => page.locator(`#${id}`).locator('xpath=ancestor::div[contains(@class,"ant-form-item")][1]')
+const fieldOf = (page: Page, id: string) => page.locator(`#${id}`).locator('xpath=ancestor::div[contains(concat(" ",@class," ")," ant-form-item ")][1]')
 
 /** How long the zones answer takes, so the loading text can be seen. */
 const ZONES_DELAY_MS = 1200
