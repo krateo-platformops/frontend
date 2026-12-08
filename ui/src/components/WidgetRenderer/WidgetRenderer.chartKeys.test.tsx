@@ -94,7 +94,8 @@ const lastOf = async (list: Record<string, unknown>[]) => {
 }
 
 type Axis = { x?: { title?: unknown; titleKey?: unknown }; y?: { title?: unknown } }
-type Tooltip = { items?: { name?: unknown }[] }
+type Item = { name: string } | null
+type Tooltip = { items?: ((row: Record<string, unknown>) => Item)[] }
 
 describe('chart text inside axis, tooltipFields and annotations follows the person\'s language', () => {
   beforeEach(() => {
@@ -113,8 +114,8 @@ describe('chart text inside axis, tooltipFields and annotations follows the pers
   const line = {
     annotations: [{ labels: [{ text: 'now', textKey: 'test.chart.annotation' }], type: 'lineX', x: 'a' }],
     axis: { x: { title: 'cores', titleKey: 'test.chart.axis-x' }, y: { title: 'cores', titleKey: 'test.chart.axis-x' } },
-    data: [{ x: 'a', y: 1 }],
-    tooltipFields: [{ field: 'x', label: 'Interval', labelKey: 'test.chart.tooltip' }],
+    data: [{ tip: 'between', x: 'a', y: 1 }],
+    tooltipFields: [{ field: 'tip', label: 'Interval', labelKey: 'test.chart.tooltip' }],
     xField: 'x',
     yField: 'y',
   }
@@ -132,7 +133,7 @@ describe('chart text inside axis, tooltipFields and annotations follows the pers
     expect(annotations[0].labels[0].text).toBe(annotation)
     expect(annotations[0].labels[0].textKey).toBeUndefined()
     const items = (props.tooltip as Tooltip).items ?? []
-    expect(items.map((item) => item.name)).toContain(tooltip)
+    expect(items.map((item) => item(line.data[0])?.name)).toContain(tooltip)
   })
 
   it.each([['it', 'richieste di modifica'], ['en', 'change requests']])('BarChart axis title under %s', async (locale, title) => {
