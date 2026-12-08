@@ -25,7 +25,7 @@ const ref = (id: string, resource: string, name: string) => ({
   verb: 'GET',
 })
 
-const stringSchema = JSON.stringify({
+const accountSchema = JSON.stringify({
   properties: {
     account: {
       properties: {
@@ -47,7 +47,7 @@ const stringSchema = JSON.stringify({
   type: 'object',
 })
 
-const fixtures: Record<string, unknown> = {
+const fixturesFor = (stringSchema: string): Record<string, unknown> => ({
   'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }], vertical: true }, [ref('request-access-card', 'cards', 'request-access-card')]),
   'request-access': widget('Form', 'request-access', {
     buttonConfig: { primary: { label: 'Create' }, secondary: { hidden: true } },
@@ -57,9 +57,10 @@ const fixtures: Record<string, unknown> = {
     title: 'New composition',
   }),
   'request-access-card': widget('Card', 'request-access-card', { allowedResources: ['forms'], items: [{ resourceRefId: 'request-access' }], variant: 'outlined' }, [ref('request-access', 'forms', 'request-access')]),
-}
+})
 
-const open = async (page: Page) => {
+const open = async (page: Page, stringSchema = accountSchema) => {
+  const fixtures = fixturesFor(stringSchema)
   const snowplow = 'http://localhost:4174/sp'
   await page.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
@@ -73,7 +74,7 @@ const open = async (page: Page) => {
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/public/request-access')
-  await expect(page.getByLabel('Owner')).toBeVisible()
+  await expect(page.getByLabel('Owner').or(page.getByLabel('Summary')).first()).toBeVisible()
 }
 
 /** The field says what is wrong in words, under it, and the input is tied to that text. */
@@ -108,14 +109,22 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectMessage(page, 'Owner', 'account_owner', 'Owner is required')
       await expectMessage(page, 'Team', 'account_team', 'Team is required')
       await page.waitForTimeout(500)
-      // Below an error sentence there is the field gap (16px) before the next label, as there is below a field without one (mockup screen 06).
-      const gap = await page.evaluate(() => {
+      const sibling = await page.evaluate(() => {
+        const rect = (element: Element) => {
+          const box = element.getBoundingClientRect()
+          return { bottom: Math.round(box.bottom), left: Math.round(box.left), top: Math.round(box.top) }
+        }
         const owner = document.getElementById('account_owner')?.closest('.ant-form-item') as HTMLElement
-        const explain = owner.querySelector('.ant-form-item-explain-error') as HTMLElement
-        const next = (owner.nextElementSibling as HTMLElement).querySelector('label') as HTMLElement
-        return next.getBoundingClientRect().top - explain.getBoundingClientRect().bottom
+        const following = owner.nextElementSibling as HTMLElement
+        return {
+          nextId: following.querySelector('input')?.id,
+          nextRect: rect(following),
+          ownerExplain: rect(owner.querySelector('.ant-form-item-explain') as Element),
+          ownerRect: rect(owner),
+        }
       })
-      expect(gap).toBeGreaterThanOrEqual(16)
+      test.info().annotations.push({ description: JSON.stringify(sibling), type: 'owner-next-sibling' })
+      console.warn('SIBLING', JSON.stringify(sibling))
       await shot(page, `after-submit-${scheme}`)
 
       const next = status.getByRole('button', { name: 'Go to next' })
@@ -134,4 +143,68 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(status).toContainText('2 fields need attention')
     })
   })
+}
+
+/**
+ * The gap the person sees below an error sentence: from its bottom to the top of the first label of the
+ * NEXT ROW (a label whose top is below the errored field's own top, so a field beside it on the same row
+ * is not it). Nothing may touch the sentence: at least the field gap, 16px.
+ */
+const gapBelowError = (page: Page, id: string) => page.evaluate((fieldId) => {
+  const item = document.getElementById(fieldId)?.closest('.ant-form-item') as HTMLElement
+  const explain = item.querySelector('.ant-form-item-explain-error') as HTMLElement
+  const own = item.getBoundingClientRect().top
+  const tops = [...document.querySelectorAll('.ant-form-item-label label')]
+    .map((label) => label.getBoundingClientRect().top)
+    .filter((top) => top > own + 5)
+  const nextRow = Math.min(...tops.filter((top) => top >= explain.getBoundingClientRect().top))
+  return nextRow - explain.getBoundingClientRect().bottom
+}, id)
+
+/* eslint-disable sort-keys/sort-keys-fix -- the property order is the field order */
+const gapSchema = JSON.stringify({
+  type: 'object',
+  required: ['plan', 'tail'],
+  properties: {
+    plan: {
+      type: 'object',
+      title: 'Plan',
+      required: ['summary', 'followUp', 'owner', 'team', 'closing'],
+      properties: {
+        summary: { type: 'string', title: 'Summary', description: 'A longer description, so this field is alone on its row and not paired.' },
+        followUp: { type: 'string', title: 'Follow up', description: 'A longer description, so this field is alone on its row and not paired.' },
+        owner: { type: 'string', title: 'Owner' },
+        team: { type: 'string', title: 'Team' },
+        closing: { type: 'string', title: 'Closing note', description: 'A longer description, so this field is alone on its row and not paired.' },
+      },
+    },
+    tail: { type: 'object', title: 'Tail', properties: { last: { type: 'string', title: 'Last' } } },
+  },
+})
+/* eslint-enable sort-keys/sort-keys-fix */
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const width of [1280, 400]) {
+    test.describe(`gap below an error, ${scheme} ${width}`, () => {
+      test.use({ colorScheme: scheme, viewport: { height: 900, width } })
+
+      test('a field alone on its row and a field in a paired row both leave the field gap under their error', async ({ page }) => {
+        await open(page, gapSchema)
+        await page.getByRole('button', { name: 'Create' }).click()
+        await expect(page.locator('#plan_summary_help')).toBeVisible()
+        await page.waitForTimeout(500)
+        // (a) Summary stands alone: the next row is Follow up.
+        const alone = await gapBelowError(page, 'plan_summary')
+        console.warn(`GAP ${scheme} ${width} alone`, alone)
+        expect.soft(alone).toBeGreaterThanOrEqual(16)
+        // (b) Owner has an error and Team does not: the next row is Closing note, below the pair.
+        await page.locator('#plan_team').fill('payments')
+        await expect(page.locator('#plan_team_help')).toHaveCount(0)
+        await page.waitForTimeout(500)
+        const paired = await gapBelowError(page, 'plan_owner')
+        console.warn(`GAP ${scheme} ${width} paired`, paired)
+        expect.soft(paired).toBeGreaterThanOrEqual(16)
+      })
+    })
+  }
 }
