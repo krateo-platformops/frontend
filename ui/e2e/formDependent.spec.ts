@@ -49,6 +49,7 @@ const fixtures: Record<string, unknown> = {
     initialValues: { serviceType: 'ClusterIP' },
     layout: 'vertical',
     stringSchema,
+    submitPost: { path: '/request-access/api/v1/requests', responses: [{ result: { status: 'success', title: 'Request sent' }, when: { status: [202] } }] },
     title: 'Form options',
   }, [ref('regions', 'restactions', 'regions'), ref('zones', 'restactions', 'zones'), ref('namespaces', 'restactions', 'namespaces')]),
   'page-new': widget('Flex', 'page-new', { allowedResources: ['forms'], items: [{ resourceRefId: 'form' }] }, [ref('form', 'forms', 'form')]),
@@ -68,7 +69,7 @@ const openSignedIn = async (page: Page, counts: { namespaces: number }) => {
   })
   await page.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
-      api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, NAV: `/call?resource=menus&apiVersion=${api}&name=sidebar-nav&namespace=krateo-system`, SNOWPLOW_API_BASE_URL: snowplow },
+      api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, NAV: `/call?resource=menus&apiVersion=${api}&name=sidebar-nav&namespace=krateo-system`, PUBLIC_POST_PATHS: '/request-access/api/v1/', SNOWPLOW_API_BASE_URL: snowplow },
       params: { DELAY_SAVE_NOTIFICATION: '10000', FRONTEND_NAMESPACE: 'krateo-system', PUBLIC_NAMESPACE: 'krateo-public' },
     }),
     contentType: 'application/json',
