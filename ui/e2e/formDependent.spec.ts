@@ -56,7 +56,6 @@ const fixtures: Record<string, unknown> = {
   'sider-content': widget('Flex', 'sider-content', { allowedResources: ['menus'], items: [{ resourceRefId: 'nav' }], vertical: true }, [ref('nav', 'menus', 'sidebar-nav')]),
 }
 
-const card = (page: Page, title: string) => page.locator('[data-form-section]').filter({ has: page.getByRole('heading', { exact: true, level: 4, name: title }) })
 const fieldOf = (page: Page, id: string) => page.locator(`#${id}`).locator('xpath=ancestor::div[contains(@class,"ant-form-item")][1]')
 
 /** How long the zones answer takes, so the loading text can be seen. */

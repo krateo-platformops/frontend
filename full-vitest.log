@@ -1,0 +1,1134 @@
+(node:58484) ExperimentalWarning: CommonJS module /opt/homebrew/lib/node_modules/npm/node_modules/debug/src/node.js is loading ES Module /opt/homebrew/lib/node_modules/npm/node_modules/supports-color/index.js using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+🔧 Using config: config.json
+
+
+ RUN  v5.0.5 /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui
+
+(node:58671) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58663) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58672) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58673) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58666) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58665) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58668) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:73808) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.place.test.tsx > BlueprintBuilder — placing (screen 5) > Preview, place, Undo: the bytes are the rendered ones again, but "Publish is on" does not come back
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.place.test.tsx > BlueprintBuilder — placing (screen 5) > Preview, place, Undo: the bytes are the rendered ones again, but "Publish is on" does not come back
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.place.test.tsx > BlueprintBuilder — placing (screen 5) > Preview, place, Undo: the bytes are the rendered ones again, but "Publish is on" does not come back
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.place.test.tsx > BlueprintBuilder — placing (screen 5) > Preview, place, Undo: the bytes are the rendered ones again, but "Publish is on" does not come back
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:77020) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 4e. a gate hand-edited out of step with the descriptor is a problem, and Regenerate gates puts it back
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 4e. a gate hand-edited out of step with the descriptor is a problem, and Regenerate gates puts it back
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 4e. a gate hand-edited out of step with the descriptor is a problem, and Regenerate gates puts it back
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+(node:83200) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 5. Publish is off and Preview is needed — the chart changed (S3 decision 2)
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 5. Publish is off and Preview is needed — the chart changed (S3 decision 2)
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 5. Publish is off and Preview is needed — the chart changed (S3 decision 2)
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 5. Publish is off and Preview is needed — the chart changed (S3 decision 2)
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+stderr | src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx > BlueprintBuilder — the generated gate (screen 7) > 5. Publish is off and Preview is needed — the chart changed (S3 decision 2)
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+ ❯ src/pages/BlueprintBuilder/BlueprintBuilder.gate.test.tsx (15 tests | 8 failed) 210635ms
+   ❯ BlueprintBuilder — the generated gate (screen 7) (15)
+     × 4e. a gate hand-edited out of step with the descriptor is a problem, and Regenerate gates puts it back 33158ms
+     × 5. Publish is off and Preview is needed — the chart changed (S3 decision 2) 31411ms
+     × 6. switching readiness off in the inspector: one batch, and the gate checks only that it exists 7ms
+     × 7. removing the dependency gives back the template, byte for byte 3ms
+     × 8. on builder-publish's own hand-written gates: the edge is refused, and the Source tab lists them 12ms
+     × 9. ONE Undo restores both files 6ms
+     × a node's own Ready when (the inspector): picked from its CRD, and every dependent waiting on it re-gated in one batch 10ms
+     × Remove from chart (D19): the node, its template and every edge onto it — its dependent ungated — in one batch 236ms
+(node:86943) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:89230) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | src/builders/host/builderStructure.test.tsx > Page Builder — DOM structure, unchanged by the host > own: a page held — header actions, split, tree
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+Warning: [antd: Steps] `items.description` is deprecated. Please use `items.content` instead.
+
+ ❯ src/builders/host/builderStructure.test.tsx (12 tests | 1 failed) 88038ms
+   ❯ Page Builder — DOM structure, unchanged by the host (4)
+     × own: a page held — header actions, split, tree 40592ms
+(node:89333) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ ❯ src/pages/BlueprintBuilder/BlueprintBuilder.place.test.tsx (23 tests | 1 failed) 230772ms
+   ❯ BlueprintBuilder — placing (screen 5) (23)
+     × Preview, place, Undo: the bytes are the rendered ones again, but "Publish is on" does not come back 33671ms
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:89811) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:91189) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:93428) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:93557) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:94887) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:95986) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:96096) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:96361) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:96379) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:97923) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:97996) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:1221) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:1451) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1642) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:2489) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:2701) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:2954) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:3346) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:4001) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:4444) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:4574) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:4928) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:4953) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:5152) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5311) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6538) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6532) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6683) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6931) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6985) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7711) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7968) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8321) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8395) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9075) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:9279) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9345) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9513) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10113) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10213) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:10496) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:10686) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:11114) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11141) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11252) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11290) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11734) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11826) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11853) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11916) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12114) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:12604) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:12698) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:12980) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12990) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13264) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13339) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13421) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13576) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13933) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:14517) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:14864) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14868) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14976) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15194) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15254) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15269) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:15539) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:15758) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:15844) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15925) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15956) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:16281) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16317) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16327) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:16634) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16707) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16767) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16884) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:16959) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:17064) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:17483) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17510) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17588) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17768) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18446) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18528) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18586) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:18920) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18972) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@antv/g6/lib/layouts/index.js is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@antv/hierarchy/dist/hierarchy.umd.js using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19261) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:19382) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:19799) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:19847) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20041) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:20171) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20290) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20339) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20519) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20534) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:20767) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:20837) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:21023) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21253) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21323) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21347) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21457) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21708) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21817) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21879) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21941) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:22159) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:22359) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22426) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:22520) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22537) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22553) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22792) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22828) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23018) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23065) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23089) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23261) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23280) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23416) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23543) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:23682) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23848) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23919) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24150) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24147) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24151) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24382) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24503) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24624) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24894) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24908) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25068) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:25219) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25281) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25427) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25441) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25530) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25758) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25760) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25827) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26082) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26121) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26285) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26330) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:26650) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:26757) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26847) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26915) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27217) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27276) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27342) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27561) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27615) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27766) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27818) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28040) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28210) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28300) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28513) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28562) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28566) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28595) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28671) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28808) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28847) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+(node:29050) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29129) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29159) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29256) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29661) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29722) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29796) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30026) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30071) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30180) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30315) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30441) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:30736) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30780) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30857) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30953) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31161) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31173) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31317) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31328) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31399) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31466) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31611) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31681) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31689) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31755) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31896) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31899) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:32161) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32256) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32279) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32409) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32411) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32517) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32542) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32829) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32876) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32880) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32928) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32990) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33105) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33150) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33275) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33424) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33449) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33465) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33515) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33582) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+(node:33724) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33994) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34101) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34136) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33811) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/react-syntax-highlighter/dist/cjs/prism-light.js is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/refractor/lib/core.js using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34270) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34265) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34379) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34097) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/react-syntax-highlighter/dist/cjs/prism-light.js is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/refractor/lib/core.js using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34419) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34497) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34630) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34896) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34919) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34490) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/react-syntax-highlighter/dist/cjs/prism-light.js is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/refractor/lib/core.js using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35134) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35162) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35278) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35367) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35533) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35514) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35725) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35844) ExperimentalWarning: CommonJS module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@asamuzakjp/css-color/dist/cjs/index.cjs is loading ES Module /private/tmp/claude-501/-Users-diegobraga-krateo-frontend-draganddrop-frontend/96ed522f-6294-4875-afee-1d26de9880a2/scratchpad/form-dependent/ui/node_modules/@csstools/css-calc/dist/index.mjs using require().
+Support for loading ES Module in require() is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
