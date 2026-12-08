@@ -49,8 +49,9 @@ const noteFor = (state: FieldOptionsState | 'empty', ref: string): string | unde
 const inSentence = (label: string): string =>
   (label.length > 1 && label[1] !== label[1].toLowerCase() ? label : label.charAt(0).toLowerCase() + label.slice(1))
 
-/** English "a" or "an" for the word that follows; other languages' strings do not use it. */
-const articleFor = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a')
+/** English says "an" before a vowel; the other languages' two strings are the same. */
+const chooseFirstKey = (word: string): 'app.widgets.options.choose-first-a' | 'app.widgets.options.choose-first-an' =>
+  (/^[aeiou]/i.test(word) ? 'app.widgets.options.choose-first-an' : 'app.widgets.options.choose-first-a')
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
@@ -195,7 +196,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
   const parentShown = (Array.isArray(parentValue) ? parentValue : [parentValue]).map((entry) => optionLabelFor(parentNode, entry) ?? String(entry)).join(', ')
   let stateHint: string | undefined
   if (waiting) {
-    stateHint = t('app.widgets.options.choose-first', { article: articleFor(parentName), parent: parentName })
+    stateHint = t(chooseFirstKey(parentName), { parent: parentName })
   } else if (dependentLoading) {
     stateHint = t('app.widgets.options.loading-for', { field: fieldName, value: parentShown })
   }
