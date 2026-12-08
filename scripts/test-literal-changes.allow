@@ -108,3 +108,7 @@
 {"literal": "'Add entry'", "reason": "an open map is key/value rows with `Add {item}`; JSON is no longer its editor (screen 03)"}
 {"literal": "'edits a typeless preserve-unknown node as JSON and submits an object'", "reason": "an open map is key/value rows with `Add {item}`; JSON is no longer its editor (screen 03)"}
 {"literal": "'{\"tier\":\"gold\"}'", "reason": "the open map is edited as key/value rows, so the test types the key and value; the JSON text it replaced is still the equivalence baseline in SchemaFields.lists.test.tsx"}
+{"literal": "'Add Items'", "reason": "Breadcrumb's two plain fields are a grid, whose add row reads `Add {item}`; the free-object list's escape is YAML, not JSON (screen 03)"}
+{"literal": "'an item with NO declared fields gets key/value rows, and keeps an Edit-as-JSON escape'", "reason": "the escape from the key/value rows of a free object is now `Edit as YAML` (screen 03); it still takes a record the pairs cannot express, and a new test creates it as written"}
+{"literal": "\"Edit as JSON\"", "reason": "the escape from the key/value rows of a free object is now `Edit as YAML` (screen 03); it still takes a record the pairs cannot express, and a new test creates it as written"}
+{"literal": "'Edit as JSON'", "reason": "the escape from the key/value rows of a free object is now `Edit as YAML` (screen 03); it still takes a record the pairs cannot express, and a new test creates it as written"}

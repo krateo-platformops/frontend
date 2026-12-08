@@ -511,7 +511,7 @@ describe('a disabled form (a read-only preview) edits none of the list controls'
       { tags: { nested: { a: 1 } } },
     )
     // antd's autoSize keeps a hidden twin to measure with; it is not a box a person can type in
-    const boxes = [...document.querySelectorAll('textarea:not([aria-hidden])')]
+    const boxes = [...document.querySelectorAll<HTMLTextAreaElement>('textarea:not([aria-hidden])')]
     expect(boxes.length).toBeGreaterThan(0)
     expect(boxes.filter((box) => !box.disabled)).toEqual([])
     expect([...document.querySelectorAll('button')].filter((button) => !button.disabled)).toEqual([])
