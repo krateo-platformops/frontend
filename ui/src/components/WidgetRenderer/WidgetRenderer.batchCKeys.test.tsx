@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * X2 step 3, batch C: the portal's compositions-page, access-requests-page, incidents-page, blueprints-page,
- * alerts-page, service-desk-page and audit-page name their static text by catalog key (`app.<chart>.*`),
+ * alerts-page, service-desk-page, audit-page and blueprint-onboarding-page name their static text by catalog key (`app.<chart>.*`),
  * beside the English literal. For ONE representative key per chart, a REAL Button with the `labelKey` the
  * chart ships goes through the REAL renderer and the REAL catalogs: Italian under `it`, the English literal's
  * text under `en`, and the literal under `it` for a key with no entry.
@@ -84,6 +84,7 @@ const CASES: ReadonlyArray<readonly [string, string, string, string]> = [
   ['alerts-page', 'app.alerts.detail.pause', 'Pause', 'Metti in pausa'],
   ['service-desk-page', 'app.service-desk.header.raise', 'Raise a request', 'Apri una richiesta'],
   ['audit-page', 'app.audit.header.ask-agentiko', 'Ask Agentiko →', 'Chiedi ad Agentiko →'],
+  ['blueprint-onboarding-page', 'app.blueprint-onboarding.approve.title', 'Approve', 'Approva'],
 ]
 
 describe('the batch C chart button labels follow the person\'s language', () => {

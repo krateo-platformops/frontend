@@ -66,6 +66,8 @@ const CHART_KEY_PREFIXES = [
   'app.alerts.',
   'app.service-desk.',
   'app.audit.',
+  // And blueprint-onboarding-page.
+  'app.blueprint-onboarding.',
 ] as const
 
 const isChartKey = (key: string): boolean => CHART_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
