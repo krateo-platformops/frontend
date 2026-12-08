@@ -13,6 +13,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { ResourcesRefs } from '../../types/Widget'
 
 import { OPTIONS_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
+import { createOptionRegistry } from './fieldOptions'
 import { SchemaFields } from './SchemaFields'
 import { FormRefsContext } from './useFieldOptions'
 
@@ -69,9 +70,10 @@ const SERVICE: JSONSchema4 = {
 
 const mount = (schema: JSONSchema4, props: { disabled?: boolean; initialValues?: Record<string, unknown>; onFinish?: (values: unknown) => void } = {}) => {
   const client = new QueryClient()
+  const registry = createOptionRegistry()
   return render(
     <QueryClientProvider client={client}>
-      <FormRefsContext.Provider value={{ resourcesRefs: REFS }}>
+      <FormRefsContext.Provider value={{ options: registry, resourcesRefs: REFS }}>
         <AntdForm disabled={props.disabled} initialValues={props.initialValues} onFinish={props.onFinish}>
           <SchemaFields schema={schema} />
           <button type='submit'>submit</button>
@@ -249,7 +251,7 @@ describe('a field a rule revealed', () => {
         a: { title: 'A', type: 'string' },
         b: { title: 'B', type: 'string' },
         c: { [VISIBLE_WHEN_KEY]: { all: [{ equals: 'x', field: 'a' }, { equals: 'y', field: 'b' }] }, title: 'C', type: 'string' },
-        d: { [VISIBLE_WHEN_KEY]: { field: 'a', notEmpty: true }, title: 'D', type: 'string' },
+        d: { [VISIBLE_WHEN_KEY]: { field: 'a', unknown: true }, title: 'D', type: 'string' },
       },
       type: 'object',
     }
