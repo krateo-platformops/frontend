@@ -1,4 +1,4 @@
-import { Form as AntdForm, AutoComplete, Button, Input, InputNumber, Select } from 'antd'
+import { Alert, ConfigProvider, Form as AntdForm, AutoComplete, Button, Input, InputNumber, Select, Space } from 'antd'
 import type { DefaultOptionType } from 'antd/es/select'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -9,6 +9,7 @@ import { t, useTranslation } from '../../i18n'
 import { type FieldPath, isSecretNode, nodeAt, resolveFieldPath, templateKey } from './fieldDependencies'
 import type { FieldOption, FieldOptionsSpec } from './fieldOptions'
 import styles from './Form.module.css'
+import { optionLabelFor } from './labelledOptions'
 import { SchemaRootContext } from './schemaRoot'
 import { fieldLabel } from './schemaRules'
 import { type FieldOptionsState, FormRefsContext, useFieldOptions } from './useFieldOptions'
@@ -35,16 +36,18 @@ const filterOption = (input: string, option?: DefaultOptionType): boolean =>
   typeof option?.title === 'string' && option.title.includes(input.trim().toLowerCase())
 
 /** What the field says under the control when its options cannot be shown. */
-const noteFor = (state: FieldOptionsState | 'waiting' | 'empty', ref: string, parentLabel: string, typeable: boolean): string | undefined => {
+const noteFor = (state: FieldOptionsState | 'empty', ref: string): string | undefined => {
   switch (state) {
-    case 'waiting': return t('app.widgets.options.waiting', { parent: parentLabel })
     case 'missing': return t('app.widgets.options.missing', { ref })
     case 'denied': return t('app.widgets.options.denied')
-    case 'error': return typeable ? t('app.widgets.options.error-typeable') : t('app.widgets.options.error')
     case 'empty': return t('app.widgets.options.empty')
     default: return undefined
   }
 }
+
+/** A label in the middle of a sentence: "Service type" reads "service type", "VPC" stays "VPC". */
+const inSentence = (label: string): string =>
+  (label.length > 1 && label[1] !== label[1].toLowerCase() ? label : label.charAt(0).toLowerCase() + label.slice(1))
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
@@ -77,14 +80,17 @@ interface OptionsInputProps {
  * With `search`, what the person types is sent to the RESTAction (debounced, from `minChars`
  * characters) and the RESTAction filters; without it the list loads once and filters here.
  *
- * A field whose source is missing or denied is disabled and says why; a failed load says so with
- * a retry, and an open field still takes typed text meanwhile.
+ * A field whose source is missing or denied is disabled and says why. A field fed by another says
+ * what to pick first, then that it is loading, in its own placeholder. A failed load says what
+ * failed and the status the list answered with, offers Retry and, for a closed field, "Type it"
+ * (free text instead of the list); an open field still takes typed text meanwhile.
  */
 export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spec, value }: OptionsInputProps): React.ReactNode => {
   useTranslation()
   const root = useContext(SchemaRootContext)
   const { options: registry } = useContext(FormRefsContext)
   const form = AntdForm.useFormInstance()
+  const { componentDisabled: formDisabled } = ConfigProvider.useConfig()
   const pathKey = JSON.stringify(fieldPath)
 
   // DEPENDENCIES. The options are fetched with the parent field's value as `extras[param]`, and
@@ -128,7 +134,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
     return Object.keys(next).length ? next : undefined
   }, [spec.dependsOn, spec.search, waiting, parentValue, tooShort, term])
 
-  const { options, retry, state } = useFieldOptions(spec.ref, extras, !problem && !waiting && !tooShort)
+  const { options, retry, state, status } = useFieldOptions(spec.ref, extras, !problem && !waiting && !tooShort)
   const unavailable = !!problem || waiting || state === 'missing' || state === 'denied'
   const ready = state === 'ready' && !waiting && !tooShort && !problem
 
@@ -148,7 +154,11 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
   // answered an empty list in full takes typed text instead of blocking the form: an empty
   // Select cannot be filled. A search that finds nothing is not this — that list is not "in full".
   const emptyInFull = ready && !spec.search && options.length === 0
-  const manual = spec.closed && spec.fallback === 'manual' && !unavailable && (state === 'error' || emptyInFull)
+  // "Type it" on the failed-load line does the same for any field, on the person's word.
+  const [typing, setTyping] = useState(false)
+  const parentKeyOfValue = JSON.stringify(parentValue ?? null)
+  useEffect(() => { setTyping(false) }, [parentKeyOfValue])
+  const manual = !unavailable && ((spec.closed && spec.fallback === 'manual' && (state === 'error' || emptyInFull)) || (typing && state === 'error'))
 
   const knownInFull = ready && spec.closed && !spec.search && !manual
   useEffect(() => {
@@ -174,8 +184,20 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
   } else if (state === 'loading' && !unavailable) {
     notFoundContent = t('app.common.state.loading')
   }
+  // A field fed by another field says, inside itself, what it waits for and what it is loading
+  // for; the page never shows a spinner for it.
+  const dependentLoading = state === 'loading' && !!parentPath && !waiting && !problem && !spec.search
+  const fieldName = inSentence(fieldLabel(String(fieldPath[fieldPath.length - 1] ?? ''), node))
+  const parentName = inSentence(parentLabel)
+  const parentShown = (Array.isArray(parentValue) ? parentValue : [parentValue]).map((entry) => optionLabelFor(parentNode, entry) ?? (parentPath ? registry?.labelFor(parentPath, entry) : undefined) ?? String(entry)).join(', ')
+  let stateHint: string | undefined
+  if (waiting) {
+    stateHint = t('app.widgets.options.choose-first', { parent: parentName })
+  } else if (dependentLoading) {
+    stateHint = t('app.widgets.options.loading-for', { field: fieldName, value: parentShown })
+  }
   const common = {
-    disabled: disabled || unavailable,
+    disabled: disabled || unavailable || dependentLoading,
     // A search is filtered by the RESTAction: filtering its answer again here would hide what it
     // matched on a field the label does not show.
     filterOption: spec.search ? false : filterOption,
@@ -233,7 +255,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         mode={spec.closed ? 'multiple' : 'tags'}
         onChange={(next) => { onChange?.(next) }}
         onSearch={onSearch}
-        placeholder={spec.closed ? t('app.widgets.options.select') : t('app.widgets.options.select-or-type')}
+        placeholder={stateHint ?? (spec.closed ? t('app.widgets.options.select') : t('app.widgets.options.select-or-type'))}
         value={value as Array<string | number> | undefined}
       />
     )
@@ -245,7 +267,7 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         loading={loading}
         onChange={(next) => { onChange?.(next) }}
         onSearch={onSearch}
-        placeholder={spec.search ? t('app.widgets.options.type-search') : t('app.widgets.options.select')}
+        placeholder={stateHint ?? (spec.search ? t('app.widgets.options.type-search') : t('app.widgets.options.select'))}
         showSearch
         value={value as string | number | undefined}
       />
@@ -256,28 +278,46 @@ export const OptionsInput = ({ disabled, fieldPath = [], id, node, onChange, spe
         {...common}
         allowClear
         onChange={(next) => { onChange?.(next) }}
-        placeholder={spec.search ? t('app.widgets.options.type-search') : t('app.widgets.options.select-or-type')}
+        placeholder={stateHint ?? (spec.search ? t('app.widgets.options.type-search') : t('app.widgets.options.select-or-type'))}
         value={value as string | undefined}
       />
     )
   }
 
-  let noteState: FieldOptionsState | 'waiting' | 'empty' = state
-  if (waiting) {
-    noteState = 'waiting'
-  } else if (manual && emptyInFull) {
-    noteState = 'empty'
-  }
+  const noteState: FieldOptionsState | 'empty' = manual && emptyInFull ? 'empty' : state
   // An open field takes typed text whatever its source does; a closed one only in manual fallback.
   const typeable = manual || !spec.closed
-  const note = problem ? t('app.widgets.options.misconfigured', { problem }) : noteFor(noteState, spec.ref, parentLabel, typeable)
+  const failed = state === 'error' && !unavailable && !typing
+  const note = problem ? t('app.widgets.options.misconfigured', { problem }) : noteFor(noteState, spec.ref)
   return (
     <>
       {control}
+      {failed ? (
+        <Alert
+          action={(
+            <Space size={4}>
+              <Button disabled={formDisabled} onClick={retry} size='small' type='link'>{t('app.common.action.retry')}</Button>
+              {typeable ? null : (
+                <>
+                  <span aria-hidden>·</span>
+                  <Button disabled={formDisabled} onClick={() => { setTyping(true) }} size='small' type='link'>{t('app.widgets.options.type-it')}</Button>
+                </>
+              )}
+            </Space>
+          )}
+          className={styles.optionsFailed}
+          role='status'
+          showIcon
+          title={status === undefined
+            ? t('app.widgets.options.load-failed-no-answer', { field: fieldName })
+            : t('app.widgets.options.load-failed', { field: fieldName, status })}
+          type='warning'
+        />
+      ) : null}
       {note ? (
         <div className={styles.fieldNote} role='status'>
           {note}
-          {state === 'error' || noteState === 'empty' ? <Button onClick={retry} size='small' type='link'>{t('app.common.action.retry')}</Button> : null}
+          {noteState === 'empty' ? <Button disabled={formDisabled} onClick={retry} size='small' type='link'>{t('app.common.action.retry')}</Button> : null}
         </div>
       ) : null}
     </>
