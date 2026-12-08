@@ -1,18 +1,17 @@
 import { ZoneContextManager } from '@opentelemetry/context-zone'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
-import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { registerInstrumentations } from '@opentelemetry/instrumentation'
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch'
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request'
 import { resourceFromAttributes } from '@opentelemetry/resources'
-import { BatchSpanProcessor, WebTracerProvider } from '@opentelemetry/sdk-trace-web'
+import { WebTracerProvider } from '@opentelemetry/sdk-trace-web'
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions'
 
 import { agentikoConfig } from '../context/agentikoConfig'
 
 import { tracesEndpointOf } from './endpoint'
+import { createRumSpanProcessor } from './exportLimits'
 import { ContractSpanProcessor, fetchSpanHook, redactUrlAttributes } from './spanContract'
-import { telemetryAuthHeaders } from './telemetryCredential'
 
 /**
  * Minimal shape of the runtime config consumed by tracing init. We intentionally
@@ -169,19 +168,7 @@ export function initTracing(cfg: TracingConfig): void {
       // rather than letting snowplow drop server-side protects its size cap and per-user rate
       // limit, which an unexportable span would otherwise spend.
       new ContractSpanProcessor(
-        new BatchSpanProcessor(new OTLPTraceExporter({
-          // A FUNCTION, evaluated per request (otlp-exporter-base: `headers: await
-          // this._parameters.headers()`), so a rotated token is picked up without rebuilding the
-          // exporter. snowplow's endpoint answers 401 without it.
-          //
-          // The credential comes from the holder the SIGNED-IN SHELL fills while it is mounted
-          // (telemetryCredential.ts), not from storage: a public page renders outside the shell
-          // and sends no credential, its span exports included, even when an earlier sign-in left
-          // a token behind. Nothing held, or no session stored: no header, snowplow answers 401 and
-          // the batch is dropped — telemetry must never be the thing that throws.
-          headers: (): Promise<Record<string, string>> => Promise.resolve(telemetryAuthHeaders()),
-          url: tracesEndpoint,
-        })),
+        createRumSpanProcessor(tracesEndpoint),
         snowplowPrefix,
         agentikoA2aPrefixOf(cfg.api),
       ),
