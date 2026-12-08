@@ -1,5 +1,0 @@
-
-> frontend@0.0.0 typecheck
-> tsc --noEmit
-
-e2e/formDependent.spec.ts(59,7): error TS6133: 'card' is declared but its value is never read.

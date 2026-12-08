@@ -93,16 +93,16 @@ describe('a field fed by another field', () => {
     expect(selectOf(container, 'zone').className).toContain('ant-select-disabled')
     // the old separate note is gone
     expect(screen.queryByText(/waiting for|Choose Region first/i)).toBeNull()
-    expect(fetchMock.mock.calls.every(([url]) => !String(url).includes('name=zones'))).toBe(true)
+    expect(fetchMock.mock.calls.every(([url]) => !(url as string).includes('name=zones'))).toBe(true)
   })
 
   it('says "an" before a vowel', () => {
     const schema: JSONSchema4 = {
-      type: 'object',
       properties: {
         account: { title: 'Account', type: 'string' },
-        project: { title: 'Project', type: 'string', [OPTIONS_KEY]: { closed: true, dependsOn: { field: 'account', param: 'account' }, ref: 'zones' } },
+        project: { [OPTIONS_KEY]: { closed: true, dependsOn: { field: 'account', param: 'account' }, ref: 'zones' }, title: 'Project', type: 'string' },
       },
+      type: 'object',
     }
     const { container } = mount(schema)
     expect(placeholderOf(container, 'project')).toBe('Choose an account first')
@@ -110,8 +110,9 @@ describe('a field fed by another field', () => {
 
   it('shows an inline loading text inside the field while its options load, then the list', async () => {
     let release: (response: Response) => void = () => undefined
+    const holdZones = () => new Promise<Response>((resolve) => { release = resolve })
     fetchMock.mockImplementation((input) => {
-      if (String(input).includes('name=zones')) { return new Promise<Response>((resolve) => { release = resolve }) }
+      if ((input as string).includes('name=zones')) { return holdZones() }
       return Promise.resolve(json({ status: ['europe-west3'] }))
     })
     const { container } = mount(REGION_ZONE, { initialValues: { region: 'europe-west3' } })
@@ -199,11 +200,11 @@ describe('a field a rule revealed', () => {
 
   it('names the option by its label when the parent has labelled options', () => {
     const schema: JSONSchema4 = {
-      type: 'object',
       properties: {
-        tier: { title: 'Tier', type: 'string', enum: ['low', 'high'], oneOf: [{ const: 'low', title: 'Low' }, { const: 'high', title: 'High availability' }] },
-        replicas: { title: 'Replicas', type: 'integer', [VISIBLE_WHEN_KEY]: { field: 'tier', equals: 'high' } },
+        replicas: { [VISIBLE_WHEN_KEY]: { equals: 'high', field: 'tier' }, title: 'Replicas', type: 'integer' },
+        tier: { enum: ['low', 'high'], oneOf: [{ const: 'low', title: 'Low' }, { const: 'high', title: 'High availability' }], title: 'Tier', type: 'string' },
       },
+      type: 'object',
     }
     mount(schema, { initialValues: { tier: 'high' } })
     expect(screen.getByText('Shown because Tier is High availability')).toBeTruthy()
@@ -211,13 +212,13 @@ describe('a field a rule revealed', () => {
 
   it('joins several equals rules, and writes nothing for a rule it has no words for', () => {
     const both: JSONSchema4 = {
-      type: 'object',
       properties: {
         a: { title: 'A', type: 'string' },
         b: { title: 'B', type: 'string' },
-        c: { title: 'C', type: 'string', [VISIBLE_WHEN_KEY]: { all: [{ field: 'a', equals: 'x' }, { field: 'b', equals: 'y' }] } },
-        d: { title: 'D', type: 'string', [VISIBLE_WHEN_KEY]: { field: 'a', notEmpty: true } },
+        c: { [VISIBLE_WHEN_KEY]: { all: [{ equals: 'x', field: 'a' }, { equals: 'y', field: 'b' }] }, title: 'C', type: 'string' },
+        d: { [VISIBLE_WHEN_KEY]: { field: 'a', notEmpty: true }, title: 'D', type: 'string' },
       },
+      type: 'object',
     }
     mount(both, { initialValues: { a: 'x', b: 'y' } })
     expect(screen.getByText('Shown because A is x and B is y')).toBeTruthy()
