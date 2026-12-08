@@ -87,7 +87,7 @@ export interface LineChart {
         format?: string
       }[]
       /**
-       * G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate
+       * G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate Text inside it follows the viewer's language: a `titleKey`, `textKey` or `labelKey` beside the `title`, `text` or `label` it names is a catalog key, shown instead of the literal when the catalog has an entry (the literal stays as the fallback).
        */
       annotations?: {
         [k: string]: unknown
@@ -103,7 +103,7 @@ export interface LineChart {
         [k: string]: unknown
       }
       /**
-       * G2 per-channel axis config (G2 `axis`), e.g. {"x":{"tickCount":6},"y":{"tickCount":4}}
+       * G2 per-channel axis config (G2 `axis`), e.g. {"x":{"tickCount":6},"y":{"tickCount":4}} Text inside it follows the viewer's language: a `titleKey`, `textKey` or `labelKey` beside the `title`, `text` or `label` it names is a catalog key, shown instead of the literal when the catalog has an entry (the literal stays as the fallback).
        */
       axis?: {
         [k: string]: unknown
