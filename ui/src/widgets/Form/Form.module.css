@@ -1494,3 +1494,21 @@
   padding: 0 var(--spacing-xs);
   white-space: nowrap;
 }
+
+/* A failed options load, inline under the field it belongs to (mockup screen 04). */
+.optionsFailed {
+  margin-top: var(--spacing-sm);
+}
+
+/* A field a rule revealed: set in from its siblings, with the reason under it. */
+.revealed {
+  border-left: 2px solid var(--border-color);
+  padding-left: var(--spacing-smd);
+}
+
+.revealedWhy {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  line-height: 1.45;
+  margin: var(--spacing-xs) 0 0;
+}

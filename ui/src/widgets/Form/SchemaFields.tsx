@@ -33,6 +33,7 @@ import { ObjectListRow } from './ObjectListRow'
 import { OptionalFold, RequiredIfUsedTag } from './OptionalFold'
 import { OptionsInput } from './OptionsInput'
 import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
+import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
 import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
@@ -587,9 +588,11 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   // full-width label/wrapper columns so that stays true even under a Form `layout='horizontal'`
   // (otherwise antd puts the label beside the control and a long description crowds/overlaps it).
   // A no-op for vertical/inline layouts (already stacked). #54 §0.4 / #57 #5.
+  // A field a rule revealed says why it is there, under its control (the help, if any, comes first).
+  const why = revealNote(node, root?.schema, scopePath, registry)
   const item: FormItemProps = {
     children: leafControl(node, scope, isRequired, framed),
-    className: framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field,
+    className: [framed && node.type === 'boolean' && !Array.isArray(node.enum) ? `${styles.field} ${styles.switchField}` : styles.field, why ? styles.revealed : ''].filter(Boolean).join(' '),
     colon: false,
     hasFeedback: isRequired && node.type !== 'boolean' && presentation.hasFeedback !== 'none',
     label: fieldHeader(key, node, isRequired, marks, framed ? { atDefault: !defaultSitsInInput(node), scope } : undefined),
@@ -599,6 +602,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
     valuePropName: node.type === 'boolean' ? 'checked' : undefined,
     wrapperCol: { span: 24 },
   }
+  if (why) { item.extra = <p className={styles.revealedWhy}>{why}</p> }
   // `fieldHelp` under the input, and `fieldChecks` as it is typed: both opt-in (fieldCheck.tsx).
   const checked = helpAndCheck(item, node, path.join('.'), scope)
   if (checked) { return checked }

@@ -38,6 +38,18 @@ export interface FieldOptionsResult {
   options: FieldOption[]
   /** re-run a failed load */
   retry: () => void
+  /** the HTTP status the list answered with, when it answered and the answer was not OK */
+  status?: number
+}
+
+/** The options call answered, and the answer was not OK. Carries the status the field names. */
+export class FieldOptionsHttpError extends Error {
+  readonly status: number
+
+  constructor(status: number) {
+    super(`Field options fetch failed: ${status}`)
+    this.status = status
+  }
 }
 
 /**
@@ -69,7 +81,7 @@ export const fetchFieldOptions = async (baseUrl: string, path: string, extras: R
     signal: AbortSignal.timeout(FIELD_OPTIONS_TIMEOUT_MS),
   })
   if (!res.ok) {
-    throw new Error(`Field options fetch failed: ${res.status}`)
+    throw new FieldOptionsHttpError(res.status)
   }
   const options = parseFieldOptions(await res.json())
   if (!options) {
@@ -95,7 +107,7 @@ export const useFieldOptions = (ref: string, extras?: Record<string, unknown>, e
   // The transport is not in the key: it is fixed for the tree this field renders in,
   // and a public page — the only tree with a different one — reads through its own QueryClient.
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
-  const { data, isError, isPending, refetch } = useQuery({
+  const { data, error, isError, isPending, refetch } = useQuery({
     enabled: enabled && !!path && !!baseUrl,
     gcTime: 5 * 60 * 1000,
     queryFn: () => fetchFieldOptions(baseUrl, path, extras, transport.fetch),
@@ -107,7 +119,7 @@ export const useFieldOptions = (ref: string, extras?: Record<string, unknown>, e
   const retry = () => { void refetch() }
   if (!resourceRef) { return { options: [], retry, state: 'missing' } }
   if (denied) { return { options: [], retry, state: 'denied' } }
-  if (isError) { return { options: [], retry, state: 'error' } }
+  if (isError) { return { options: [], retry, state: 'error', status: error instanceof FieldOptionsHttpError ? error.status : undefined } }
   if (isPending || !data) { return { options: [], retry, state: 'loading' } }
   return { options: data, retry, state: 'ready' }
 }

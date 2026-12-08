@@ -182,7 +182,7 @@ describe('SchemaFields — a field with options from a RESTAction', () => {
   it('a failed load says so on the field and retries on request', async () => {
     respond({}, 500)
     renderField({ [OPTIONS_KEY]: { closed: true, ref: 'regions' }, type: 'string' })
-    expect((await screen.findByRole('status')).textContent).toContain('could not be loaded')
+    expect((await screen.findByRole('status')).textContent).toContain("Couldn't load region options: the list answered 500")
     respond({ status: ['eu-west-1'] })
     fireEvent.click(screen.getByText('Retry'))
     await waitFor(() => { expect(screen.queryByRole('status')).toBeNull() })

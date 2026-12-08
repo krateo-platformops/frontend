@@ -268,7 +268,7 @@ export const CheckedFieldItem = ({ item, path, spec }: { item: FormItemProps; pa
  */
 export const helpAndCheck = (item: FormItemProps, node: JSONSchema4, key: string, scope: FieldPath): React.ReactNode => {
   const help = fieldHelpOf(node)
-  if (help) { item.extra = help }
+  if (help) { item.extra = item.extra ? <>{help}{item.extra}</> : help }
   const check = getFieldCheckSpec(node)
   return check ? <CheckedFieldItem item={item} key={key} path={scope} spec={check} /> : undefined
 }
