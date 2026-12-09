@@ -12,6 +12,7 @@ import { STEP_UP_MESSAGE, STEP_UP_POPUP_NAME, type StepUpMessage } from '../../s
 import { dropOnSessionChange } from '../../stepup/stepUpCredential'
 import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
 import { isRedirectTripState } from '../../stepup/stepUpPending'
+import { spacing } from '../../theme/tokens'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -403,7 +404,7 @@ const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
   }, [opener, searchParams])
 
   return (
-    <Space direction='vertical' size='large' style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', padding: 24, width: '100%' }}>
+    <Space direction='vertical' size='large' style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', padding: spacing.lg, width: '100%' }}>
       <Typography.Text>{opener === null ? t('app.stepup.dialog.orphan') : t('app.auth.callback.in-progress')}</Typography.Text>
     </Space>
   )
