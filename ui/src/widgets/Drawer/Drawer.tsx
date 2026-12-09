@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/DrawerHeader'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { LAYER } from '../../theme/layers'
+import { askToLeave } from '../../utils/leaveGuard'
 
 import { DrawerProvider } from './DrawerContext'
 
@@ -74,8 +75,14 @@ const Drawer = () => {
         isOpen ? 'open' : 'closed'
       }
       onClose={() => {
-        closeDrawer()
-        setDrawerData({})
+        const close = () => {
+          closeDrawer()
+          setDrawerData({})
+        }
+        // The X, the mask and Escape are the person leaving: a form in the drawer that holds changes
+        // asks first (utils/leaveGuard.ts). A finished write closes the drawer through closeDrawer
+        // itself, not through here, so it is never asked.
+        if (!askToLeave('drawer', close)) { close() }
       }}
       open={isOpen}
       // Inset the drawer's right edge by the docked Agentiko rail width (a :root var the rail

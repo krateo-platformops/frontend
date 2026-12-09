@@ -2,7 +2,6 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Alert, Button, Collapse, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
-import dayjs from 'dayjs'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 
@@ -18,6 +17,7 @@ import { useDrawerContext } from '../Drawer/DrawerContext'
 
 import { AttentionStatus } from './AttentionStatus'
 import { withResolvedChanges } from './confirmationChanges'
+import { DraftStatus, RestoredDraft } from './DraftStatus'
 import { EditRequestContext, type EditRequest } from './editRequest'
 import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
@@ -28,6 +28,7 @@ import { createOptionRegistry } from './fieldOptions'
 import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } from './fieldPresentation'
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
+import { convertDayjsToISOString, nameOf } from './formDrafts'
 import { FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
@@ -47,6 +48,8 @@ import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
+import { useFormDrafts } from './useFormDrafts'
+import { useFormLeaveGuard } from './useFormLeaveGuard'
 import { useRefusal } from './useRefusal'
 import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitPost } from './useSubmitPost'
@@ -55,24 +58,7 @@ import { hiddenPaths, omitPaths } from './visibleWhen'
 
 export type FormWidgetData = WidgetType['spec']['widgetData']
 
-/**
- * Returns a shallow copy of a flat object where Dayjs values are converted to ISO
- * strings (form-control values like DatePicker are Dayjs; they must be serialized).
- */
-export const convertDayjsToISOString = (values: Record<string, unknown>) => {
-  const result: Record<string, unknown> = {}
-
-  Object.entries(values).forEach(([key, value]) => {
-    result[key] = dayjs.isDayjs(value) ? value.toISOString() : value
-  })
-
-  return result
-}
-
-// localStorage key prefix for client-side form drafts (replaces the former blueprint-drafts
-// ConfigMap): a half-finished form is saved/resumed entirely in the browser, so NO
-// frontend-entered field is ever persisted on the backend.
-const DRAFT_STORAGE_PREFIX = 'K_draft__'
+export { convertDayjsToISOString }
 
 /**
  * Which fields in the review still hold the value Agentiko wrote?
@@ -202,18 +188,6 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // mount — replacing the former blueprint-drafts ConfigMap, so no frontend-entered field touches
   // the backend; the draft lives only in this browser.
   const draftOwner = typeof initialValues?.__owner === 'string' ? initialValues.__owner : undefined
-  const draftStorageKey = draftOwner ? `${DRAFT_STORAGE_PREFIX}${draftOwner}` : undefined
-  const savedDraft = useMemo<Record<string, unknown>>(() => {
-    if (!draftStorageKey) { return {} }
-    try {
-      const raw = localStorage.getItem(draftStorageKey)
-      const parsed: unknown = raw ? JSON.parse(raw) : {}
-      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
-    } catch {
-      return {}
-    }
-  }, [draftStorageKey])
-
   // The form's SECRET fields (`format: password` / `writeOnly: true`). Only ever typed by the
   // human: never prefilled (schema default, initialValues, a refetch, a saved draft, an Agentiko
   // draft), never saved to a local draft, and never sent to /jq (handed to the action below).
@@ -227,6 +201,10 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     },
   }), [])
   const secretPaths = useMemo(() => [...secretFieldPaths(jsonSchema), ...widgetSecretPaths], [jsonSchema, widgetSecretPaths])
+
+  // The draft this form opened with, what it holds that nothing has kept, and the way to keep it (useFormDrafts.ts).
+  const drafts = useFormDrafts({ draftOffered: !!draftActionId, form, owner: draftOwner, schema: jsonSchema, secretPaths, sent: !!formResult })
+  const savedDraft = drafts.seed
 
   // The RESTActions a field's `resourceRefId` can name (see useFieldOptions.ts), and
   // what those fields showed — the labels the Review prints, the closed lists values must be in.
@@ -398,27 +376,18 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     return action
   }
 
-  // "Save draft" — persist the current field values WITHOUT validation to localStorage (NO
-  // backend). getFieldsValue(true) returns the entire form store (including values seeded via
-  // initialValues that have no rendered field), unlike onFinish which only delivers validated
-  // registered fields; we drop the `__owner` key (it IS the storage key, not a field) and write
-  // the rest under it, so a half-finished form survives a reload entirely client-side. Offered
-  // whenever the CR sets draftActionId (the button gate) and a draft key is present.
-  const onDraft = (draftActionId && draftStorageKey)
-    ? () => {
-      // A secret never goes to browser storage — a resumed draft asks for it again.
-      const store = convertDayjsToISOString(form.getFieldsValue(true) as Record<string, unknown>)
-      // Nor does a field the person cannot see: a draft holds what the form shows.
-      const values = omitSecretPaths(omitPaths(store, hiddenPaths(jsonSchema, store)), secretPaths)
-      delete values.__owner
-      try {
-        localStorage.setItem(draftStorageKey, JSON.stringify(values))
-        notification.success({ message: t('app.widgets.form.draft-saved'), placement: 'bottomLeft' })
-      } catch {
-        notification.error({ message: t('app.widgets.form.draft-full'), placement: 'bottomLeft' })
-      }
-    }
-    : undefined
+  useFormLeaveGuard({
+    changed: drafts.changedNow,
+    count: drafts.changed,
+    name: () => nameOf(drafts.snapshot()),
+    saveDraft: drafts.save,
+    scope: insideDrawer ? 'drawer' : 'page',
+    verb: () => {
+      const picked = resolveSubmitAction(drafts.snapshot())
+      const verb = submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === picked?.resourceRefId)?.verb
+      return reviewVerbOf(verb) === 'update' ? 'update' : 'create'
+    },
+  })
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
     refused.clear()
@@ -464,7 +433,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // Reaching antd's onFinish means validation passed; a validation failure is unmeasured.
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
-    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show)
+    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show, drafts.succeeded)
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
@@ -587,12 +556,12 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   const editButtons = (
     <FormExtra
-      attention={<AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
+      attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}</>}
       buttonConfig={buttonConfig}
       disabled={posting || undefined}
       form={formId}
       loading={isActionLoading || posting}
-      onDraft={onDraft}
+      onDraft={drafts.save}
       submitDisabled={submitBlocked}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || 'Review →') : undefined}
     />
@@ -654,6 +623,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {/* The form's own heading: it goes with the form when a Result replaces it. */}
       {frameHeader}
       {!frameHeader && typeof title === 'string' && title.trim() && !reviewing ? <FormHeading brand={inBrandFrame} title={title} /> : null}
+      {/* A draft that came back with the form, said with its time (formDrafts.ts), and the way to drop it. */}
+      {drafts.restored && !reviewing ? <RestoredDraft draft={drafts.restored} onDiscard={drafts.discard} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
       {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0)
         ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
@@ -667,7 +638,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           id={formId}
           initialValues={effectiveInitialValues}
           layout={layout}
-          onFieldsChange={() => { attention.sync() }}
+          onFieldsChange={() => { attention.sync(); drafts.edited() }}
           onFinish={(formValues) => { onFinish(formValues as Record<string, unknown>) }}
           onFinishFailed={({ errorFields }) => {
             refused.clear()

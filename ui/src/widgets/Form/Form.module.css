@@ -1512,3 +1512,10 @@
   line-height: 1.45;
   margin: var(--spacing-xs) 0 0;
 }
+
+/* The action bar's note on the draft kept in this browser, beside the status of the fields. */
+.draftStatus {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+  white-space: nowrap;
+}

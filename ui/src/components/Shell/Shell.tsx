@@ -19,6 +19,7 @@ import Modal from '../../widgets/Modal'
 import { AgentikoProvider, AgentikoShell, AgentikoToggle } from '../Agentiko'
 import Breadcrumb from '../Breadcrumb'
 import CommandPalette from '../CommandPalette'
+import LeaveGuard from '../LeaveGuard'
 import { NotificationsBell, NotificationsDrawer, NotificationsProvider } from '../Notifications'
 import SessionResumeModal from '../SessionResume'
 import ThemeToggle from '../ThemeToggle'
@@ -178,6 +179,7 @@ export const ShellRoute = () => {
               <Drawer />
               <Modal />
               <SessionResumeModal />
+              <LeaveGuard />
               {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
                 remounts never tear it down — the header only carries the bell. */}
               <NotificationsDrawer />
