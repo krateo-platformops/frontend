@@ -10,8 +10,6 @@
  * It belongs to the person who verified: `username` is kept with it and compared with the session's whenever
  * it is read, and the whole store is dropped when the session's credential changes (a sign-in, a resume).
  */
-import { onAccessTokenInvalidated } from '../utils/getAccessToken'
-
 export interface StepUpCredential {
   token: string
   acr: string
@@ -32,18 +30,22 @@ const held = new Map<string, StepUpCredential>()
 /** When a credential that ran out ended, by acr; kept (without its token) so the prompt can say so. */
 const ranOut = new Map<string, number>()
 
-let subscribed = false
+/**
+ * Wired by the sign-in flow (the one module of this feature that may read the session getter), so nothing a
+ * public page can render imports the getter through here. A new session credential (sign-in, in-place resume)
+ * is a new person or a new session: nothing carries over.
+ */
+let wired = false
+export const dropOnSessionChange = (subscribe: (listener: () => void) => unknown): void => {
+  if (wired) { return }
+  wired = true
+  subscribe(() => {
+    held.clear()
+    ranOut.clear()
+  })
+}
 
 export const holdCredential = (credential: StepUpCredential): void => {
-  // A new session credential (sign-in, in-place resume) is a new person or a new session: nothing carries over.
-  // Subscribed on the first credential, not at import, so a module that only reads status needs nothing of it.
-  if (!subscribed) {
-    subscribed = true
-    onAccessTokenInvalidated(() => {
-      held.clear()
-      ranOut.clear()
-    })
-  }
   held.set(credential.acr, credential)
   ranOut.delete(credential.acr)
 }

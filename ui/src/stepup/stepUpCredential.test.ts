@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { invalidateAccessTokenCache } from '../utils/getAccessToken'
+import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../utils/getAccessToken'
 
 import {
-  clearStepUpCredentials, clockTime, credentialStatus, dropCredential, EXPIRY_MARGIN_MS, holdCredential, STEP_UP_GROUP, stepUpClaimsOf,
+  clearStepUpCredentials, clockTime, credentialStatus, dropCredential, dropOnSessionChange, EXPIRY_MARGIN_MS, holdCredential, STEP_UP_GROUP, stepUpClaimsOf,
 } from './stepUpCredential'
 import { jwtOf, stepUpToken } from './testSupport'
 
@@ -47,6 +47,7 @@ describe('the step-up credential store', () => {
   })
 
   it('a new session credential drops everything', () => {
+    dropOnSessionChange(onAccessTokenInvalidated)
     holdCredential(cred())
     invalidateAccessTokenCache()
     expect(credentialStatus('gold', 'admin@example.com', NOW)).toEqual({ state: 'none' })

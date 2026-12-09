@@ -8,8 +8,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useConfigContext } from '../../context/ConfigContext'
 import useCatchError from '../../hooks/useCatchError'
 import { useTranslation } from '../../i18n'
+import { dropOnSessionChange } from '../../stepup/stepUpCredential'
 import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
-import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
+import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CALLBACK_NO_STRATEGY,
@@ -347,6 +348,7 @@ const StepUpReturnPage = () => {
   useEffect(() => {
     if (started.current) { return }
     started.current = true
+    dropOnSessionChange(onAccessTokenInvalidated)
     void (async () => {
       const result = await handleStepUpReturn(
         { code: searchParams.get('code'), error: searchParams.get('error'), state: searchParams.get('state') },
