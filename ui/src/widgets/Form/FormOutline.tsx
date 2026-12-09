@@ -37,7 +37,32 @@ export const FormOutline = ({ current, onSelect, outline }: { current: string; o
   const name = outline.items[position]?.label ?? ''
   return (
     <>
-      {/* Phone (575px and under): the map is one select that says where you are and jumps. */}
+      <nav aria-label={t('app.widgets.form.sections')} className={styles.secNav}>
+        <div aria-hidden='true' className={styles.secNavHead}>{t('app.widgets.form.sections')}</div>
+        {outline.items.map((item) => (
+          <button
+            aria-current={current === item.id ? 'true' : undefined}
+            className={[styles.secItem, current === item.id ? styles.secActive : '', stateClass(item.state)].filter(Boolean).join(' ')}
+            data-outline-state={item.state}
+            key={item.id}
+            onClick={() => { onSelect(item.id) }}
+            type='button'
+          >
+            <span className={styles.secLabel}>{item.label}</span>
+            <Meta item={item} />
+          </button>
+        ))}
+        {total > 0
+          ? (
+            <div className={styles.secFoot} data-outline-progress>
+              {t('app.widgets.form.outline-progress', { filled, total })}
+              <div aria-hidden='true' className={styles.secBar}><i style={{ width: `${Math.round((filled / total) * 100)}%` }} /></div>
+            </div>
+          )
+          : null}
+      </nav>
+      {/* Phone (575px and under): the map is one select that says where you are and jumps. After the nav so Tab
+          meets the nav first on a wide screen, where the select is not drawn; CSS puts it first on a phone. */}
       <div className={styles.secPhone}>
         <Select
           aria-label={t('app.widgets.form.sections')}
@@ -53,30 +78,6 @@ export const FormOutline = ({ current, onSelect, outline }: { current: string; o
           value={current}
         />
       </div>
-    <nav aria-label={t('app.widgets.form.sections')} className={styles.secNav}>
-      <div aria-hidden='true' className={styles.secNavHead}>{t('app.widgets.form.sections')}</div>
-      {outline.items.map((item) => (
-        <button
-          aria-current={current === item.id ? 'true' : undefined}
-          className={[styles.secItem, current === item.id ? styles.secActive : '', stateClass(item.state)].filter(Boolean).join(' ')}
-          data-outline-state={item.state}
-          key={item.id}
-          onClick={() => { onSelect(item.id) }}
-          type='button'
-        >
-          <span className={styles.secLabel}>{item.label}</span>
-          <Meta item={item} />
-        </button>
-      ))}
-      {total > 0
-        ? (
-          <div className={styles.secFoot} data-outline-progress>
-            {t('app.widgets.form.outline-progress', { filled, total })}
-            <div aria-hidden='true' className={styles.secBar}><i style={{ width: `${Math.round((filled / total) * 100)}%` }} /></div>
-          </div>
-        )
-        : null}
-    </nav>
     </>
   )
 }

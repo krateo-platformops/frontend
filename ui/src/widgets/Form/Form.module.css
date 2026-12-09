@@ -1413,6 +1413,7 @@
     background: var(--panelbg-color);
     display: block;
     margin: 0 calc(-1 * var(--spacing-xs));
+    order: -1;
     padding: var(--spacing-xs);
     position: sticky;
     top: 0;
