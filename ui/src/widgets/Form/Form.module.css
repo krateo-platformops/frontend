@@ -411,7 +411,11 @@
   white-space: normal;
 }
 
-.field :global(.ant-form-item-label) > label {
+/* `height: auto` beats antd's `size: large` label height, `.ant-form-large .ant-form-item
+   .ant-form-item-label > label` (the 40px control height around a 17px name, which left a 24px gap
+   between a label and its input). That rule has three classes, so this one has four: the form's own
+   class in front and the item's, which every field is, behind `.field`. Any size, any frame. */
+.form .field:global(.ant-form-item) :global(.ant-form-item-label) > label {
   display: block;
   height: auto;
   width: 100%;
@@ -1348,12 +1352,6 @@
 .signInForm .field {
   border-left: 0;
   padding-left: 0;
-}
-
-/* antd's own label, at its own colour, size and weight. `height: auto` beats antd's `size: large`
-   label height (35px around a 17px name), which `.field … > label` loses to. */
-.signInForm .field :global(.ant-form-item-label) > label {
-  height: auto;
 }
 
 .signInForm .fieldName {

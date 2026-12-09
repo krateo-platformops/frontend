@@ -201,3 +201,21 @@ test('no schema key is drawn beside a title on a public page', async ({ page }) 
   await expect(page.getByText('What would you like to use it for?')).toHaveCount(1)
   await expect(page.getByText('useCase', { exact: true })).toHaveCount(0)
 })
+
+/** How far the input's top sits below the bottom of its label's text, in px. */
+const labelToInput = (page: Page, id: string) => page.locator(`#${id}`).evaluate((input) => {
+  const item = input.closest('.ant-form-item') as HTMLElement
+  const name = item.querySelector('[class*="fieldName"]') as HTMLElement
+  const control = item.querySelector('.ant-form-item-control') as HTMLElement
+  return control.getBoundingClientRect().top - name.getBoundingClientRect().bottom
+})
+
+test('at size large each input sits right under its label (antd\'s large label height does not open a gap)', async ({ page }) => {
+  await page.setViewportSize({ height: 1000, width: 1280 })
+  await open(page)
+  const gaps = await Promise.all(['firstName', 'email', 'phone'].map(async (id) => [id, await labelToInput(page, id)] as const))
+  for (const [id, gap] of gaps) { expect(gap, `${id}: label text to input`).toBeLessThanOrEqual(8) }
+  // The control: the same measure FAILS when antd's large label height is back, so it can see the gap.
+  await page.addStyleTag({ content: '.ant-form-large .ant-form-item .ant-form-item-label > label { height: 40px !important }' })
+  expect(await labelToInput(page, 'firstName'), 'control: the measure sees the gap').toBeGreaterThan(8)
+})
