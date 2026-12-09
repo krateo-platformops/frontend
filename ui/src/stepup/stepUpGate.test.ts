@@ -132,6 +132,7 @@ describe('parseStepUpRequired', () => {
   })
 
   it.each([
+    ['an ordinary 403', 'only a member of the decider groups may change spec.decision'],
     ['the words without the grammar, after a prefix', 'denied request: step-up is required for this; try again'],
     ['a token without ";" after a prefix', 'denied request: krateo:step-up-required acr=gold capability=c'],
     ['a token glued to preceding text', 'denied request:krateo:step-up-required acr=gold capability=c; label'],
