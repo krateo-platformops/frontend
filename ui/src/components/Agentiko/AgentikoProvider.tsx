@@ -35,7 +35,7 @@ import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
 import { recordToolFrame } from './evidence'
 import { useAgentikoShortcut } from './keyboardShortcut'
-import { AgentikoLicenceContext } from './licence'
+import { AgentikoLicenceContext, licensedByConfig } from './licence'
 import { createOasAttachmentStore, type OasAttachmentResult } from './oasAttachment'
 import { isPortalTool, type PortalToolCall, portalToolTurn, recordPortalFrame } from './portalTools'
 import { PREVIEW_SELF_CORRECTION_NUDGE, setPreviewRender } from './previewBus'
@@ -143,7 +143,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // canonical fallback. Config-driven so an org/repo rename is a values change, not a rebuild.
   const builderTargets = useBuilderTargets(config)
   const { checking, markUnavailable, reachable } = useAgentikoAvailability({ enabled, endpoint, flagAvailable, useEcho })
-  const licensed = enabled && flagAvailable
+  // The licence is config's rule (licence.ts, shared with the tab's icon) plus the dev-only echo transport, which counts as an endpoint
+  // and is licensed unless the installer's flag says otherwise.
+  const licensed = licensedByConfig(config?.api) || (useEcho && flagAvailable)
 
   const { collect, readRenderedWidgets } = useAgentikoContext()
   // DRAFT RECORDS: the held draft autosaved to the sandbox (useDraftAutosave). Built before the bridge
