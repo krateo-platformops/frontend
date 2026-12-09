@@ -666,7 +666,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   // field alone on its row renders as it always did, with no wrapper.
   // `away` is the settings a fold's filter hides: each stays where it is, mounted, in a hidden wrapper, so
   // filtering moves nothing and a hidden field keeps its value, validates and submits as before.
-  const rows = (list: Array<[string, JSONSchema4]>, away?: ReadonlySet<string>) => layoutRows(list, pair).map((row) => {
+  const rows = (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => layoutRows(list, pair).map((row) => {
     const shown = away ? row.filter(([key]) => !away.has(key)) : row
     const place = (each: [string, JSONSchema4]) => (away ? <div hidden={away.has(each[0])} key={each[0]}>{entry(each)}</div> : entry(each))
     return row.length === 1

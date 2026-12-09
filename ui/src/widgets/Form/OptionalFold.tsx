@@ -43,7 +43,7 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
   onChange: (keys: string[]) => void
   open: string[]
   /** the fields of the settings, those named in `away` hidden (the filter's) */
-  rows: (list: Array<[string, JSONSchema4]>, away?: ReadonlySet<string>) => React.ReactNode
+  rows: (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => React.ReactNode
   /** the absolute path of the object the settings belong to */
   scope: FieldPath
 }): React.ReactNode => {
