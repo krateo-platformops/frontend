@@ -26,6 +26,12 @@ import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbid
 import styles from './WidgetRenderer.module.css'
 
 type WidgetRendererProps = {
+  /**
+   * Request extras THIS widget's own read carries (`?extras=`), merged last over the page's: a drawer or
+   * modal a row action opened hands its root widget the row fields the action named. Only this widget's
+   * read, not its children's; part of its query key, so two rows are two cells.
+   */
+  extras?: Readonly<Record<string, unknown>> | undefined
   /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
    *  of the full error card, which does not fit the column and which the page area explains in full. */
   failureNotice?: 'navigation'
@@ -118,7 +124,7 @@ const parseWidget = (
   return element
 }
 
-const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRenderer = ({ extras, failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // X6: widgets render widgets, and nothing bounded that. A CR whose resourcesRefs points back at
   // an ancestor — directly or through a cycle — recursed until the browser's stack gave out. The
   // check runs BEFORE the fetch: a cycle should cost zero requests, not a request per turn of it.
@@ -142,7 +148,7 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
   // params client-side keyed every `tables` widget apart from its seed and missed L1 on every
   // request (portal#235). `useWidgetQuery` still accepts `defaultPageSize` for a caller that has a
   // window of its own; nothing in the SPA has one.
-  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { optional })
+  const { exportRequestFor, isFetchingResourcesRefs, queryResult, serverPagination, timedOut, widgetId } = useWidgetQuery(widgetEndpoint, { extras, optional })
   const { data: widget, dataUpdatedAt, error, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isLoading, isPending, isStale, refetch } = queryResult
   // THE ONE PLACE WIDGET TEXT KEYS ARE RESOLVED (issue #317). This is where a fetched widget turns into
   // what a widget component renders, so every kind gets `<field>Key` handled once, here, instead of

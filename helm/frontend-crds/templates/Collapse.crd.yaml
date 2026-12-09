@@ -183,6 +183,12 @@ spec:
                           description: actions to open side drawer components
                           items:
                             properties:
+                              extras:
+                                additionalProperties:
+                                  description: the name of the row field (a column's valueKey) this extra takes its value from
+                                  type: string
+                                description: 'request extras for the widget this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widget reads (`extras.<key>` in its widgetDataTemplate, resourcesRefsTemplate or apiRef RESTAction) and whose VALUES name the row field each takes its value from, e.g. `{"violationId": "id"}`. Only the fields named here are passed, never the whole row. They go into the opened widget''s own request (`?extras=`), computed in snowplow, so the opened Form can prefill from the row with its widgetDataTemplate; declare the same keys in that widget''s `keyExtras` so each row is its own cached answer. Without it, or when fired from no row, the widget opens exactly as before.'
+                                type: object
                               id:
                                 description: unique identifier for the drawer action
                                 type: string
@@ -231,6 +237,12 @@ spec:
                               customWidth:
                                 description: the custom width of the value, which should be used by setting the 'custom' value inside the 'size' property
                                 type: string
+                              extras:
+                                additionalProperties:
+                                  description: the name of the row field (a column's valueKey) this extra takes its value from
+                                  type: string
+                                description: 'request extras for the widget this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widget reads (`extras.<key>` in its widgetDataTemplate, resourcesRefsTemplate or apiRef RESTAction) and whose VALUES name the row field each takes its value from, e.g. `{"violationId": "id"}`. Only the fields named here are passed, never the whole row. They go into the opened widget''s own request (`?extras=`), computed in snowplow, so the opened Form can prefill from the row with its widgetDataTemplate; declare the same keys in that widget''s `keyExtras` so each row is its own cached answer. Without it, or when fired from no row, the widget opens exactly as before.'
+                                type: object
                               id:
                                 description: unique identifier for the modal action
                                 type: string

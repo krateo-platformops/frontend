@@ -7,6 +7,8 @@ import styles from './Modal.module.css'
 import { ModalProvider } from './ModalContext'
 
 interface ModalProps {
+  /** request extras for the opened widget, from the row a row action was fired for (see actionNavigate.ts `rowExtras`) */
+  extras?: Record<string, unknown> | undefined
   widgetEndpoint: string
   size?: 'default' | 'large' | 'fullscreen' | 'custom'
   title?: string | undefined
@@ -48,7 +50,7 @@ const Modal = () => {
     return null
   }
 
-  const { customWidth, size = 'default', title, widgetEndpoint } = properties
+  const { customWidth, extras, size = 'default', title, widgetEndpoint } = properties
 
   const modalClassName = `
     ${styles.modal}
@@ -83,7 +85,7 @@ const Modal = () => {
       wrapClassName={size === 'fullscreen' ? styles.modalFullscreenWrap : undefined}
     >
       <ModalProvider>
-        <WidgetRenderer key={'modal'} widgetEndpoint={widgetEndpoint} />
+        <WidgetRenderer extras={extras} key={'modal'} widgetEndpoint={widgetEndpoint} />
       </ModalProvider>
     </AntDModal>
   )

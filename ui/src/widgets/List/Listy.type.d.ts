@@ -667,6 +667,15 @@ export interface Listy {
            */
           titleKey?: string
           /**
+           * request extras for the widget this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widget reads (`extras.<key>` in its widgetDataTemplate, resourcesRefsTemplate or apiRef RESTAction) and whose VALUES name the row field each takes its value from, e.g. `{"violationId": "id"}`. Only the fields named here are passed, never the whole row. They go into the opened widget's own request (`?extras=`), computed in snowplow, so the opened Form can prefill from the row with its widgetDataTemplate; declare the same keys in that widget's `keyExtras` so each row is its own cached answer. Without it, or when fired from no row, the widget opens exactly as before.
+           */
+          extras?: {
+            /**
+             * the name of the row field (a column's valueKey) this extra takes its value from
+             */
+            [k: string]: string
+          }
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -704,6 +713,15 @@ export interface Listy {
            * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
            */
           titleKey?: string
+          /**
+           * request extras for the widget this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widget reads (`extras.<key>` in its widgetDataTemplate, resourcesRefsTemplate or apiRef RESTAction) and whose VALUES name the row field each takes its value from, e.g. `{"violationId": "id"}`. Only the fields named here are passed, never the whole row. They go into the opened widget's own request (`?extras=`), computed in snowplow, so the opened Form can prefill from the row with its widgetDataTemplate; declare the same keys in that widget's `keyExtras` so each row is its own cached answer. Without it, or when fired from no row, the widget opens exactly as before.
+           */
+          extras?: {
+            /**
+             * the name of the row field (a column's valueKey) this extra takes its value from
+             */
+            [k: string]: string
+          }
           /**
            * Whether this action shows an in-flight indicator while it runs.
            */
