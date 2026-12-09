@@ -44,10 +44,16 @@ export const decideStepUp = (ctx: ActionContext, verb: string, url: string, runt
  * The write's confirm. The extra argument is passed ONLY when there is a verification to show, so a write that
  * is not gated calls `ctx.confirm` with exactly the arguments it always had.
  */
-export const confirmWrite = (ctx: ActionContext, radius: BlastRadius, action: WidgetAction & { type: 'rest' }, runtime: ActionRuntime, gate: GateDecision | undefined): Promise<boolean> =>
-  (gate?.kind === 'held'
-    ? ctx.confirm(radius, action.confirmation, runtime.triggerDanger, verifiedLineOf(gate.credential, getLocale()))
-    : ctx.confirm(radius, action.confirmation, runtime.triggerDanger))
+export const confirmWrite = async (ctx: ActionContext, radius: BlastRadius, action: WidgetAction & { type: 'rest' }, runtime: ActionRuntime, gate: GateDecision | undefined): Promise<boolean> => {
+  if (gate?.kind === 'held') { return ctx.confirm(radius, action.confirmation, runtime.triggerDanger, verifiedLineOf(gate.credential, getLocale())) }
+  // Gated and nothing held: this dialog is where the person verifies (Verify in place of the action's own button).
+  if (gate?.kind === 'needed') {
+    return ctx.confirm(radius, action.confirmation, runtime.triggerDanger, undefined, {
+      acr: gate.acr, expiredAt: gate.expiredAt, label: gate.label, reopen: await reopenableOf(action, runtime),
+    })
+  }
+  return ctx.confirm(radius, action.confirmation, runtime.triggerDanger)
+}
 
 /**
  * After the person confirmed: the credential the request must carry (none for a write that is not gated), or

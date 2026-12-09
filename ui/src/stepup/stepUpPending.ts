@@ -106,6 +106,16 @@ export const takePending = (now: number = Date.now()): PendingStepUp | null => {
   }
 }
 
+/** Whether THIS tab made a redirect trip with this `state` (peeks; spends nothing). A popup's state is never saved, so it never matches. */
+export const isRedirectTripState = (state: string | null): boolean => {
+  try {
+    const raw = sessionStorage.getItem(STEP_UP_PENDING_KEY)
+    return raw !== null && state !== null && (JSON.parse(raw) as { state?: unknown }).state === state
+  } catch {
+    return false
+  }
+}
+
 /** A same-site path only: the saved return must never become an open redirect. */
 export const safeReturnPath = (path: string): string =>
   (path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : '/')

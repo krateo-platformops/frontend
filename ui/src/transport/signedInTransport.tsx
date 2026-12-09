@@ -14,8 +14,9 @@ import { useEffect, useMemo, type ReactNode } from 'react'
 import { useConfigContext } from '../context/ConfigContext'
 import { subscribeSse } from '../hooks/signedInSseClient'
 import { holdTelemetryCredential } from '../otel/telemetryCredential'
+import { dropOnSessionChange } from '../stepup/stepUpCredential'
 import { authFailureCauseOf } from '../utils/authFailureCause'
-import { getAccessToken } from '../utils/getAccessToken'
+import { getAccessToken, onAccessTokenInvalidated } from '../utils/getAccessToken'
 import { isSessionResumePending, raiseSessionExpired } from '../utils/sessionResume'
 
 import { createAllowlistedPost, parsePublicPostPaths } from './allowlistedPost'
@@ -56,6 +57,9 @@ export const signedInTransport: WidgetTransport = {
  */
 export const SignedInTransportProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => holdTelemetryCredential(getAccessToken), [])
+  // A step-up credential belongs to the session it was made in: a new session credential drops it. Wired here, in the
+  // one place a signed-in page may read the session, so the credential store itself stays off the token getter.
+  useEffect(() => { dropOnSessionChange(onAccessTokenInvalidated) }, [])
   const { config } = useConfigContext()
   const allowlist = config?.api.PUBLIC_POST_PATHS
   const transport = useMemo<WidgetTransport>(

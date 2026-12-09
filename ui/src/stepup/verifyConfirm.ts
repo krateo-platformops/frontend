@@ -1,0 +1,179 @@
+/**
+ * The action's own confirm dialog, turned into the place where the person verifies.
+ *
+ * A gated write with no valid credential does not get a separate "verification required" prompt: the confirm that
+ * would have said Approve says Verify. Verify opens the sign-in service's code step in a popup (popupVerify.ts),
+ * the dialog waits, and when the service is done it returns to the confirm step with the Verified line; the
+ * person's own click on Approve is what sends. Nothing is sent by the dialog going from step to step.
+ *
+ * Resolves `true` only for that click on Approve with a verification held, and `false` for everything else (Cancel,
+ * a dead end, silence, a trip to the provider by redirect when the browser refused the window).
+ */
+import type { ModalFuncProps } from 'antd/es/modal/interface'
+
+import type { VerifiedAs } from '../hooks/confirmModalProps'
+import { getLocale, t } from '../i18n'
+import { getUserInfo } from '../utils/getUserInfo'
+
+import { openVerifyPopup, type PopupSession } from './popupVerify'
+import { credentialStatus } from './stepUpCredential'
+import { noticeForNoOffer, resolveStepUpOffer, startStepUp, type StepUpOffer } from './stepUpFlow'
+import { verifiedLineOf } from './stepUpGate'
+import { showStepUpNotice } from './stepUpNotice'
+import type { PendingAction } from './stepUpPending'
+import { type VerifyView, verifyDialogProps } from './verifyDialogProps'
+
+/** What the confirm needs to know to offer Verify. */
+export interface VerifyRequest {
+  acr: string
+  /** The list entry's label, for the sentence. */
+  label?: string
+  /** When an earlier verification ran out. */
+  expiredAt?: number
+  /** What to reopen if the verification has to go by redirect (the browser refused the window); null where the origin cannot be reopened. */
+  reopen: PendingAction | null
+}
+
+/** The part of antd's `modal` this needs. */
+export interface ConfirmHost {
+  confirm: (props: ModalFuncProps) => { destroy: () => void; update: (props: ModalFuncProps) => void }
+}
+
+export const runVerifyingConfirm = async ({ authnBase, base, host, request, returnTo, timeoutMs }: {
+  authnBase: string
+  /** The action's own confirm props (title, body, the Approve button); with the Verified line once verified. */
+  base: (verified?: VerifiedAs) => ModalFuncProps
+  host: ConfirmHost
+  request: VerifyRequest
+  returnTo: string
+  timeoutMs: number
+}): Promise<boolean> => {
+  let offer: StepUpOffer = await resolveStepUpOffer(authnBase)
+  if (!offer.ok && offer.reason === 'not-configured') {
+    showStepUpNotice(noticeForNoOffer(offer))
+    return false
+  }
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false
+    let view: VerifyView = offer.ok ? 'needs' : 'unreachable'
+    let session: PopupSession | null = null
+    const live: { timer?: ReturnType<typeof setTimeout>; instance?: ReturnType<ConfirmHost['confirm']> } = {}
+    let username: string | undefined
+    const handlers = { cancel: () => undefined as void, ok: (_close: () => void) => undefined as void }
+
+    const render = (): ModalFuncProps => {
+      const status = credentialStatus(request.acr, getUserInfo().username)
+      const verified = view === 'verified' && status.state === 'valid' ? verifiedLineOf(status.credential, getLocale()) : undefined
+      return verifyDialogProps(view, base(verified), { expiredAt: request.expiredAt, label: request.label, locale: getLocale(), username }, {
+        onCancel: () => { handlers.cancel() },
+        onOk: (close) => { handlers.ok(close) },
+      })
+    }
+    const show = (next: VerifyView) => {
+      view = next
+      live.instance?.update(render())
+    }
+    const settle = (value: boolean) => {
+      if (settled) { return }
+      settled = true
+      clearTimeout(live.timer)
+      resolve(value)
+    }
+    const end = (close: () => void, value: boolean) => {
+      close()
+      settle(value)
+    }
+
+    const refreshOffer = async (close: () => void) => {
+      offer = await resolveStepUpOffer(authnBase)
+      if (offer.ok) {
+        show('needs')
+        return
+      }
+      if (offer.reason === 'not-configured') {
+        showStepUpNotice(noticeForNoOffer(offer))
+        end(close, false)
+        return
+      }
+      show('unreachable')
+    }
+
+    const afterWindow = (close: () => void, popup: PopupSession) => {
+      void popup.done.then((outcome) => {
+        session = null
+        if (settled) { return }
+        if (outcome.kind === 'verified') {
+          show('verified')
+          return
+        }
+        if (outcome.kind === 'closed') {
+          show('closed')
+          return
+        }
+        if (outcome.kind === 'unavailable') {
+          showStepUpNotice({ kind: 'failed', text: t('app.auth.social-login.needs-secure-context'), title: t('app.stepup.prompt.title') })
+          end(close, false)
+          return
+        }
+        switch (outcome.reason) {
+          case 'different-person':
+            username = getUserInfo().username
+            show('different')
+            return
+          case 'not-configured':
+          case 'cannot-reach':
+            showStepUpNotice({ kind: outcome.reason })
+            end(close, false)
+            return
+          case 'unreachable':
+            show('unreachable')
+            return
+          default:
+            show('refused')
+        }
+      })
+    }
+
+    handlers.ok = (close) => {
+      if (view === 'verified') {
+        end(close, true)
+        return
+      }
+      if (view === 'waiting') {
+        session?.focus()
+        return
+      }
+      if (view === 'unreachable' || !offer.ok) {
+        void refreshOffer(close)
+        return
+      }
+      // THE CLICK: the window is opened here, before anything is awaited, or a popup blocker takes it.
+      const popup = openVerifyPopup(offer, request.acr, authnBase)
+      if (popup === null) {
+        // The browser refused the window: the redirect, which needs no window.
+        void (async () => {
+          const started = await startStepUp(offer, { acr: request.acr, action: request.reopen, returnTo })
+          if (!started) { showStepUpNotice({ kind: 'failed', text: t('app.auth.social-login.needs-secure-context'), title: t('app.stepup.prompt.title') }) }
+          end(close, false)
+        })()
+        return
+      }
+      session = popup
+      show('waiting')
+      afterWindow(close, popup)
+    }
+    handlers.cancel = () => {
+      session?.cancel()
+      settle(false)
+    }
+
+    live.instance = host.confirm(render())
+    // Deny on silence, like every other confirm: an unanswered dialog does not hold the next action hostage.
+    live.timer = setTimeout(() => {
+      session?.cancel()
+      live.instance?.destroy()
+      settle(false)
+    }, timeoutMs)
+  })
+}

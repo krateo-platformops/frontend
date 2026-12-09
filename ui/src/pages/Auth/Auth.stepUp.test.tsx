@@ -112,3 +112,74 @@ describe('a step-up return at the OIDC callback', () => {
     expect(urls(fetchMock).some((url) => url.includes('/oidc/stepup'))).toBe(false)
   })
 })
+
+describe('a step-up callback in a POPUP the portal opened', () => {
+  const asPopup = (opener: { location: { origin: string }; postMessage: ReturnType<typeof vi.fn> } | null, name = '') => {
+    Object.defineProperty(window, 'opener', { configurable: true, value: opener })
+    Object.defineProperty(window, 'name', { configurable: true, value: name, writable: true })
+  }
+  afterEach(() => {
+    Object.defineProperty(window, 'opener', { configurable: true, value: null })
+    Object.defineProperty(window, 'name', { configurable: true, value: '', writable: true })
+  })
+
+  it('posts {type, code, state} to the opener at THIS origin (never "*"), closes, and exchanges nothing', async () => {
+    const opener = { location: { origin: window.location.origin }, postMessage: vi.fn() }
+    asPopup(opener, 'krateo-stepup')
+    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined)
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderCallback(`/auth?code=the-code&state=${STEP_UP_STATE_PREFIX}abc&kind=oidc`)
+
+    await waitFor(() => { expect(opener.postMessage).toHaveBeenCalledTimes(1) })
+    expect(opener.postMessage).toHaveBeenCalledWith({ code: 'the-code', state: `${STEP_UP_STATE_PREFIX}abc`, type: 'krateo-stepup' }, window.location.origin)
+    expect(close).toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+    close.mockRestore()
+  })
+
+  it('a refused provider answer is forwarded as an error with the state, no code', async () => {
+    const opener = { location: { origin: window.location.origin }, postMessage: vi.fn() }
+    asPopup(opener)
+    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined)
+    renderCallback(`/auth?error=access_denied&state=${STEP_UP_STATE_PREFIX}abc&kind=oidc`)
+    await waitFor(() => { expect(opener.postMessage).toHaveBeenCalledTimes(1) })
+    expect(opener.postMessage).toHaveBeenCalledWith({ error: 'access_denied', state: `${STEP_UP_STATE_PREFIX}abc`, type: 'krateo-stepup' }, window.location.origin)
+    close.mockRestore()
+  })
+
+  it('an opener of ANOTHER origin gets nothing', async () => {
+    const opener = { location: { origin: 'https://evil.example.com' }, postMessage: vi.fn() }
+    asPopup(opener)
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('[]', { status: 200 }))))
+    renderCallback(`/auth?code=the-code&state=${STEP_UP_STATE_PREFIX}abc&kind=oidc`)
+    await waitFor(() => { expect(screen.getByTestId('where').textContent).toBe('/') })
+    expect(opener.postMessage).not.toHaveBeenCalled()
+  })
+
+  it('a window named for the code step that lost its opener says so, and does not load the portal inside itself', async () => {
+    asPopup(null, 'krateo-stepup')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    renderCallback(`/auth?code=the-code&state=${STEP_UP_STATE_PREFIX}abc&kind=oidc`)
+    expect(await screen.findByText(/can't be reached any more/)).toBeTruthy()
+    expect(screen.queryByTestId('where')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a tab that made its OWN redirect trip with this state is that trip\'s return, even with an opener', async () => {
+    const opener = { location: { origin: window.location.origin }, postMessage: vi.fn() }
+    asPopup(opener)
+    const token = stepUpToken('admin@example.com')
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => Promise.resolve(toUrl(input).endsWith('/strategies')
+      ? new Response(JSON.stringify([OIDC]), { status: 200 })
+      : new Response(JSON.stringify({ accessToken: token }), { status: 200 }))))
+    savePending({ acr: 'gold', action: null, at: Date.now(), returnTo: '/access-requests', state: `${STEP_UP_STATE_PREFIX}abc`, verifier: 'v' })
+    renderCallback(`/auth?code=the-code&state=${STEP_UP_STATE_PREFIX}abc&kind=oidc`)
+    await waitFor(() => { expect(screen.getByTestId('where').textContent).toBe('/access-requests') })
+    expect(opener.postMessage).not.toHaveBeenCalled()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('valid')
+  })
+})

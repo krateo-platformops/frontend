@@ -103,6 +103,34 @@ describe('the step-up gate in the dispatcher', () => {
     expect(ctx.notification.error).not.toHaveBeenCalled()
   })
 
+  it('a gated write with no credential: the ONE confirm is where the person verifies (Verify request, with what to reopen); after it, one write with the step-up bearer and no second prompt', async () => {
+    const fetchMock = serve(() => response(200, { metadata: { name: 'req-1', namespace: 'team-a' } }))
+    const stepUp = stepUpFor()
+    // The dialog verifies (stepup/verifyConfirm.ts) and resolves true: stand in for it by holding what it would hold.
+    const ctx = makeCtx({
+      confirm: vi.fn(() => {
+        holdCredential(cred())
+        return Promise.resolve(true)
+      }),
+      stepUp,
+    })
+    await dispatchAction(approve(), { customPayload: { name: 'req-1' }, resourcesRefs: refs(approvePath), widget }, ctx)
+
+    expect(ctx.confirm).toHaveBeenCalledTimes(1)
+    const call = (ctx.confirm as Mock).mock.calls[0] as unknown[]
+    expect(call[3]).toBeUndefined()
+    expect(call[4]).toEqual({
+      acr: 'gold',
+      expiredAt: undefined,
+      label: 'Approving an access request',
+      reopen: { actionId: 'approve', rowDigest: await rowDigestOf({ name: 'req-1' }), widget: 'Table:krateo-system/requests' },
+    })
+    expect(stepUp.require).not.toHaveBeenCalled()
+    const sent = writes(fetchMock)
+    expect(sent).toHaveLength(1)
+    expect(authOf(sent[0])).toBe('Bearer step-up-token')
+  })
+
   it('the dialog is the same one, with a Verified line, when a credential is held; ONE click sends with the step-up bearer', async () => {
     holdCredential(cred())
     const fetchMock = serve(() => response(200, { metadata: { name: 'req-1', namespace: 'team-a' } }))
