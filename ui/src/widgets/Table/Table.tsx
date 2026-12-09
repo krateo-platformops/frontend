@@ -700,7 +700,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
  */
 const TableWithRowActions = (props: WidgetProps<TableWidgetData>) => {
   const { deniedRefIds, resourcesRefs, widget, widgetData } = props
-  const fireRowAction = useFireRowAction({ actions: widgetData.actions, deniedRefIds, noun: 'table', resourcesRefs, widget })
+  // Mounted means loaded: WidgetRenderer shows its loading state until the widget's query has answered.
+  const liveRows = { loaded: true, rows: () => (widgetData.dataSource ?? []).map(tableRowValues), version: widgetData.dataSource }
+  const fireRowAction = useFireRowAction({ actions: widgetData.actions, deniedRefIds, liveRows, noun: 'table', resourcesRefs, widget })
   return <TableView {...props} fireRowAction={fireRowAction} />
 }
 

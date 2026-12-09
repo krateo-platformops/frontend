@@ -1,11 +1,11 @@
-import { Button, ConfigProvider, Segmented, Switch } from 'antd'
+import { Button, ConfigProvider, Radio, Segmented, Switch } from 'antd'
 import type { SwitchProps } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 
 import { t, useTranslation } from '../../i18n'
 
 import styles from './Form.module.css'
-import { labelledOptionsOf } from './labelledOptions'
+import { type LabelledOption, labelledOptionsOf } from './labelledOptions'
 
 /** A choice shows as a segmented control with at least this many values… */
 const SEGMENTS_MIN = 2
@@ -51,6 +51,51 @@ export const SegmentedInput = ({ allowClear, choices, id, label, onChange, value
     <div className={styles.segmented}>
       {/* antd selects the first segment of a `value` it is not given; `null` is a value that names none. */}
       <Segmented<string | number> aria-label={label} disabled={disabled} id={id} onChange={(next) => { onChange?.(next) }} options={[...choices]} value={value ?? (null as unknown as string)} />
+      {allowClear && value !== undefined && value !== null
+        ? <Button onClick={() => { onChange?.(undefined) }} size='small' type='link'>{t('app.widgets.form.clear')}</Button>
+        : null}
+    </div>
+  )
+}
+
+/** Options that carry a description are cards while there are at most this many; beyond it a Select holds them. */
+const CARDS_MAX = 6
+
+/**
+ * The options of a closed choice drawn as radio cards, or undefined when it is not one: a labelled
+ * `oneOf` (labelledOptions.ts) of 2 to 6 options in which EVERY option carries a `description`, so
+ * what each choice means is read before it is made. Any option without one, or more than 6
+ * options, keeps the Select. Meaning is only ever taken from an option's own `description`, never
+ * guessed from the field's prose.
+ */
+export const cardsOf = (node: JSONSchema4): LabelledOption[] | undefined => {
+  const options = labelledOptionsOf(node)
+  if (!options || options.length < SEGMENTS_MIN || options.length > CARDS_MAX) { return undefined }
+  return options.every((option) => !!option.description) ? options : undefined
+}
+
+/** A closed choice as cards: the option's title, then what choosing it means. An optional one can be cleared. */
+export const RadioCardsInput = ({ allowClear, id, label, onChange, options, value }: {
+  allowClear?: boolean
+  id?: string
+  /** the field's name, which names the group to a screen reader */
+  label: string
+  onChange?: (next: string | undefined) => void
+  options: readonly LabelledOption[]
+  value?: string
+}): React.ReactNode => {
+  useTranslation()
+  const { componentDisabled: disabled } = ConfigProvider.useConfig()
+  return (
+    <div className={styles.choiceCards}>
+      <Radio.Group aria-label={label} className={styles.choiceCardList} disabled={disabled} id={id} onChange={(event) => { onChange?.(event.target.value as string) }} value={value ?? null}>
+        {options.map((option) => (
+          <Radio className={styles.choiceCard} key={option.value} value={option.value}>
+            <span className={styles.choiceCardTitle}>{option.label}</span>
+            <span className={styles.choiceCardText}>{option.description}</span>
+          </Radio>
+        ))}
+      </Radio.Group>
       {allowClear && value !== undefined && value !== null
         ? <Button onClick={() => { onChange?.(undefined) }} size='small' type='link'>{t('app.widgets.form.clear')}</Button>
         : null}

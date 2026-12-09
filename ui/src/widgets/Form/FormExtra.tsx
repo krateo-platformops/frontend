@@ -14,6 +14,8 @@ interface FormExtraProps {
   // The status shown left of the buttons: what still needs attention (AttentionStatus).
   attention?: React.ReactNode
   buttonConfig?: WidgetType['spec']['widgetData']['buttonConfig']
+  /** the primary button is danger-styled: the form's submit is destructive (`typedConfirmation`) */
+  danger?: boolean | undefined
   disabled?: boolean | undefined
   form?: string | undefined
   loading?: boolean
@@ -21,7 +23,7 @@ interface FormExtraProps {
   // plain (htmlType='button') button so it does NOT trigger form validation — clicking
   // it persists the current field values as-is. Only wired for the inline (non-drawer)
   // render; the drawer omits it.
-  onDraft?: (() => void | Promise<void>) | undefined
+  onDraft?: (() => unknown) | undefined
   // Disables ONLY the primary (submit) button while leaving Cancel/Reset usable — used by
   // `submitDisabledWhenPristine` so an unchanged form (e.g. a version picker still on the
   // current version) can't submit a no-op.
@@ -41,7 +43,7 @@ interface FormExtraProps {
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ attention, buttonConfig, disabled = false, form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
@@ -80,6 +82,7 @@ export const FormExtra = ({ attention, buttonConfig, disabled = false, form, loa
   const primary = (
     <Button
       block={primaryConfig?.block || undefined}
+      danger={danger || undefined}
       disabled={submitDisabled}
       form={form}
       htmlType='submit'

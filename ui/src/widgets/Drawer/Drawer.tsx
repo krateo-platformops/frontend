@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/DrawerHeader'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { LAYER } from '../../theme/layers'
+import { askToLeave } from '../../utils/leaveGuard'
 
 import { type DrawerData, DrawerProvider } from './DrawerContext'
 
@@ -61,10 +62,15 @@ const Drawer = () => {
   }
 
   const { size, title, widgetEndpoint } = properties
-  // The one way out of the drawer: the X, and whatever the content offers to close it (a Cancel).
   const close = () => {
     closeDrawer()
     setDrawerData({})
+  }
+  // The ONE way a person leaves the drawer: the X, the mask, Escape, and the Cancel a form in it offers
+  // (DrawerContext's `close`). A form in the drawer that holds changes asks first (utils/leaveGuard.ts). A
+  // finished write closes the drawer through closeDrawer itself, not through here, so it is never asked.
+  const leave = () => {
+    if (!askToLeave('drawer', close)) { close() }
   }
 
   return (
@@ -82,7 +88,7 @@ const Drawer = () => {
         */
         isOpen ? 'open' : 'closed'
       }
-      onClose={close}
+      onClose={leave}
       open={isOpen}
       // Inset the drawer's right edge by the docked Agentiko rail width (a :root var the rail
       // publishes; 0 when the rail is closed/absent) so the mask + panel cover the content and
@@ -96,7 +102,7 @@ const Drawer = () => {
       // Notifications both used to land on zIndexPopupBase and let DOM order decide which won.
       zIndex={LAYER.DRAWER}
     >
-      <DrawerProvider close={close} footerSlot={footerSlot} setDrawerData={setDrawerData}>
+      <DrawerProvider close={leave} footerSlot={footerSlot} setDrawerData={setDrawerData}>
         <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
       </DrawerProvider>
     </AntdDrawer>

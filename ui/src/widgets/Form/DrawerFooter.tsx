@@ -18,6 +18,8 @@ interface DrawerFooterProps {
   busy: boolean
   /** how many values differ from what the form opened with */
   changed: number
+  /** the primary is danger-styled: the form's submit is destructive (`typedConfirmation`) */
+  danger?: boolean | undefined
   /** the form is locked (its write is waiting for an event) */
   disabled: boolean
   form: string
@@ -40,7 +42,7 @@ interface DrawerFooterProps {
  * "Save N changes". Cancel is the form's `secondary` button as the CR set it (its label, its icon, its
  * `navigateTo`, hidden), and with none of those leaves the drawer.
  */
-export const DrawerFooter = ({ attention, busy, buttonConfig, changed, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, submitDisabled }: DrawerFooterProps): React.ReactNode => {
+export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, submitDisabled }: DrawerFooterProps): React.ReactNode => {
   useTranslation()
   const navigate = useNavigate()
   const secondary = buttonConfig?.secondary
@@ -70,7 +72,7 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, disabled,
     buttons = (
       <>
         <Button disabled={busy} htmlType='button' onClick={onBack}>{t('app.widgets.form.drawer-back')}</Button>
-        <Button htmlType='button' loading={busy} onClick={onSave} type='primary'>
+        <Button danger={danger || undefined} htmlType='button' loading={busy} onClick={onSave} type='primary'>
           {primary?.label || t('app.widgets.form.drawer-save', { count: changed })}
         </Button>
       </>
@@ -94,7 +96,7 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, disabled,
     buttons = (
       <>
         {cancel}
-        <Button disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button>
+        <Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button>
       </>
     )
   }

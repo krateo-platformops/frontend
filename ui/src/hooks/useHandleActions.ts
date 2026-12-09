@@ -8,6 +8,7 @@ import { useConfigContext } from '../context/ConfigContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
+import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGate'
 import { SIGN_IN_TO_ACT, useWidgetTransport } from '../transport/widgetTransport'
 import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, WidgetAction } from '../types/Widget'
 import { jqText, useResolveJqExpression } from '../utils/jq-expression'
@@ -22,13 +23,15 @@ import { openModal } from '../widgets/Modal/Modal'
 import type { EventData } from './actionEvents'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
+import { runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
+import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
 import { writeTargetName } from './callPath'
 import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
-import { buildConfirmModalProps, confirmWithTimeout } from './confirmModalProps'
+import { buildConfirmModalProps, confirmWithTimeout, type VerifiedAs } from './confirmModalProps'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
 import { refusalNotice } from './refusalTitle'
@@ -109,6 +112,17 @@ export interface ActionRuntime {
   onRefused?: (causes: RefusalCause[]) => boolean
   /** Set only by the Form, for a submit: takes over any other failure (not field causes), shown inline, no toast. Absent: today's toast. */
   onFailed?: (failure: ActionFailure) => boolean
+  /**
+   * Set only by the Form, for a submit: called once the write is accepted, before the host closes or
+   * the page moves on, so the Form can stop treating what it holds as unsaved (leaving is then not asked about).
+   */
+  onSucceeded?: () => void
+  /**
+   * Set only when a widget REOPENS an action after a step-up the cluster itself asked for (a 403 the portal's
+   * list did not foresee): the level whose credential this one request must carry even though the list does
+   * not name the write. Absent everywhere else.
+   */
+  stepUpAcr?: string
 }
 
 /**
@@ -129,7 +143,13 @@ export interface ActionContext extends ModalHost {
    * when the human clicks Confirm. `confirmation` is the rest action's own words for the SAME
    * dialog (title, message, Alert, OK label; the facts fold under "What will be sent").
    */
-  confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean) => Promise<boolean>
+  confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean, verified?: VerifiedAs) => Promise<boolean>
+  /**
+   * The step-up gate (src/stepup): decides, before a gated write is sent, whether the portal holds the stronger
+   * sign-in the platform's list asks for, and starts getting it when it does not. Absent means nothing is gated,
+   * which is what every context built without one (and every public page) gets: writes go out exactly as before.
+   */
+  stepUp?: StepUpGate
   resolveJq: (expression: string, values: Record<string, unknown>) => Promise<unknown>
   setLoading: (loading: boolean) => void
   invalidateQueries: () => Promise<unknown>
@@ -163,46 +183,6 @@ export interface ActionContext extends ModalHost {
   /** Whether this snowplow advertises `call.provenance` (hooks/snowplowCapabilities.ts: read once
    * per session, false on an older snowplow or an unreadable /capabilities). */
   supportsCallProvenance: () => Promise<boolean>
-}
-
-const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
-  if (!action.path) {
-    // Navigation must target a real route via `path`. The legacy resourceRefId →
-    // `?widgetEndpoint=` content-swap bypass is removed.
-    ctx.message.destroy()
-    ctx.notification.error({
-      description: t('app.common.actions.navigate.no-path'),
-      message: t('app.common.actions.error-title'),
-      placement: 'bottomLeft',
-    })
-
-    return
-  }
-
-  // A full `${…}` jq path resolves against the widget; otherwise, for a per-row action
-  // (List rowAction) the row rides in as customPayload — interpolate `${field}` placeholders
-  // from it (e.g. /marketplace/${name}/install), so one action serves every row. Static
-  // paths (no placeholders / no customPayload) pass through unchanged.
-  let updatedUrl = action.path
-  if (action.path.startsWith('${')) {
-    updatedUrl = jqText(await ctx.resolveJq(action.path, { widget: runtime.widget }))
-  } else if (runtime.customPayload) {
-    updatedUrl = interpolateRedirectUrl(runtime.customPayload, action.path) ?? action.path
-  }
-
-  if (!action.requireConfirmation || await ctx.confirm()) {
-    await ctx.navigate(updatedUrl)
-  }
-}
-
-const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext): void => {
-  ctx.setLoading(false)
-  ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: resourceRef.path })
-}
-
-const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext): void => {
-  ctx.setLoading(false)
-  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path })
 }
 
 const runRest = async (
@@ -283,10 +263,16 @@ const runRest = async (
   // Nothing was confirmed, so the provenance asserts none (`confirmed: false` below); the write is
   // audited all the same.
   const personalChoice = action.confirmAgentOnly === true && runtime.origin?.actor !== 'agent'
+  // The URL the request will go to, built BEFORE the dialog: the step-up gate matches on exactly this URL, and
+  // decides here so a person who has already verified sees it on the dialog they confirm (actionStepUp.ts).
+  const updatedUrl = customPayload
+    ? updateNameNamespace(url, writeTargetName(verb, payload?.metadata?.name), payload?.metadata?.namespace)
+    : url
+  const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
     radius = buildBlastRadius({ maskTargets: secretTargets, path: resourceRef.path, payload, verb })
-    if (!personalChoice && !(await ctx.confirm(radius, action.confirmation, runtime.triggerDanger))) {
+    if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
       ctx.setLoading(false)
 
       return
@@ -296,6 +282,10 @@ const runRest = async (
 
     return
   }
+
+  // STEP-UP, after the confirm and before anything is sent: a gated write with no valid credential is not sent.
+  const sendWith = await stepUpBeforeSend(ctx, gate, action, runtime)
+  if (!sendWith) { return }
 
   // X5 — THE INTERACTION STARTS HERE: validation has passed, the gate (if any) has been confirmed,
   // and from this point on every millisecond is the portal's. A declined confirm returned above
@@ -463,10 +453,6 @@ const runRest = async (
     }
   }
 
-  const updatedUrl = customPayload
-    ? updateNameNamespace(url, writeTargetName(verb, payload?.metadata?.name), payload?.metadata?.namespace)
-    : url
-
   const headersObject = getHeadersObject(headers)
   if (!headersObject) {
     ctx.message.destroy()
@@ -486,7 +472,8 @@ const runRest = async (
     // A widget's own headers never assert provenance: that header is the portal's, sent once.
     ...withoutProvenanceHeader(headersObject),
     Accept: 'application/json',
-    Authorization: `Bearer ${ctx.getAccessToken()}`,
+    // The step-up credential rides ONLY on a request that matched a gated entry; every other request keeps the session's.
+    Authorization: `Bearer ${sendWith.credential?.token ?? ctx.getAccessToken()}`,
     // A scalar write is op 0 of a confirmed set of one.
     ...provenance?.headerFor(0),
   }
@@ -517,6 +504,8 @@ const runRest = async (
   provenance?.settle({ message: secrets ? scrub(jsonResponse.reason ?? `HTTP ${res.status}`) : jsonResponse.message ?? '', ok: res.ok, status: res.status })
 
   if (!res.ok) {
+    // The platform asking for a stronger sign-in is not an error: ask, and reopen the action (actionStepUp.ts).
+    if (await stepUpOnRefusal(ctx, { body: jsonResponse, status: res.status }, sendWith.credential, action, runtime)) { return held.span?.failed('the platform asked for a step-up') }
     // A 422 Invalid with field causes is the form's to show on its fields (Form.tsx onRefused).
     if (handedToForm(res.status, jsonResponse, runtime.onRefused, scrub)) {
       ctx.message.destroy()
@@ -539,6 +528,8 @@ const runRest = async (
 
     return
   }
+
+  runtime.onSucceeded?.()
 
   if (jsonResponse.metadata?.uid) {
     resourceUid = jsonResponse.metadata.uid
@@ -771,6 +762,8 @@ export const useHandleAction = () => {
     cleanupsRef.current.clear()
   }, [])
 
+  const stepUpGate = useConfiguredStepUpGate(getAccessToken)
+
   const buildCtx = (): ActionContext => ({
     apiBaseUrl: config?.api.SNOWPLOW_API_BASE_URL ?? '',
     closeDrawer,
@@ -782,7 +775,7 @@ export const useHandleAction = () => {
     // the raised zIndex that keeps this gate ABOVE the Agentiko preview Drawer) are built by
     // the pure buildConfirmModalProps so the fix is unit-testable. The Confirm button goes
     // danger for anything irreversible (a DELETE, or a set containing one).
-    confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean) => new Promise<boolean>((resolve) => {
+    confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean, verified?: VerifiedAs) => new Promise<boolean>((resolve) => {
       // Re-entrancy guard for the ONE HITL gate. A single user gesture could dispatch the
       // action twice, stacking a second identical confirm that then lingered on screen after
       // the first write had already run (and could double-submit if confirmed). While a
@@ -800,7 +793,7 @@ export const useHandleAction = () => {
       // subsequent action into a silent no-op. confirmWithTimeout denies after the window,
       // destroys the dialog, and clears the flag through the same settle path as a click.
       void confirmWithTimeout(
-        (onOk, onCancel) => modal.confirm(buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger)),
+        (onOk, onCancel) => modal.confirm(buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified)),
         CONFIRM_TIMEOUT_MS,
         () => { confirmOpenRef.current = false },
       ).then(resolve)
@@ -828,6 +821,7 @@ export const useHandleAction = () => {
     reloadRoutes,
     resolveJq,
     setLoading: setIsActionLoading,
+    stepUp: writes && session ? stepUpGate : undefined,
     subscribeSse,
     supportsCallProvenance: () => snowplowReadsCallProvenance(config?.api.SNOWPLOW_API_BASE_URL ?? '', getAccessToken),
     writes: writes && !!session,
@@ -854,13 +848,17 @@ export const useHandleAction = () => {
     // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
     onRefused?: (causes: RefusalCause[]) => boolean, triggerDanger?: boolean,
     // The Form's: takes over every other failure of its submit (ActionRuntime.onFailed).
-    onFailed?: (failure: ActionFailure) => boolean
+    onFailed?: (failure: ActionFailure) => boolean,
+    // Set only by a widget reopening an action after a step-up the cluster asked for (ActionRuntime.stepUpAcr).
+    stepUpAcr?: string,
+    // The Form's: the write was accepted (ActionRuntime.onSucceeded).
+    onSucceeded?: () => void
   ) => {
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.
     const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
-    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, origin, resourcesRefs, secretPaths, triggerDanger, widget }, buildCtx())
+    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, onSucceeded, origin, resourcesRefs, secretPaths, stepUpAcr, triggerDanger, widget }, buildCtx())
   }
 
   /**

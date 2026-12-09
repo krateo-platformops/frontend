@@ -21,6 +21,7 @@ import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 
+import { reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
 import { runRestSet, type WriteOp } from './runRestSet'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
@@ -82,11 +83,13 @@ export const runRestFanOut = async (
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation })
+  const results = await runRestSet(ops, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr })
   if (!results || !results.every((result) => result.ok)) {
     return
   }
 
+  // Every write of the set applied (a partial set is not success): the Form stops holding what it sent.
+  runtime.onSucceeded?.()
   ctx.closeDrawer()
   if (onSuccessNavigateTo) {
     const target = interpolateRedirectUrl(omitSecretPaths(customPayload ?? {}, runtime.secretPaths ?? []), onSuccessNavigateTo) ?? onSuccessNavigateTo

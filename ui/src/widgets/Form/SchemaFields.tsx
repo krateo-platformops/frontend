@@ -12,7 +12,7 @@ import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
 import { ChipListInput } from './ChipListInput'
 import { chipListRule } from './chipRules'
-import { SegmentedInput, segmentsOf, StateSwitch } from './choiceControls'
+import { cardsOf, RadioCardsInput, SegmentedInput, segmentsOf, StateSwitch } from './choiceControls'
 import { isFreeMap, isSecretMapNode, isTypedMap, isUntypedObject, usesChips, usesYaml } from './controlShapes'
 import { useAdvancedPanels } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
@@ -181,6 +181,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   // A short closed choice is segments, in the frame: all its values in view, one click to pick one.
   const segments = options.framed ? segmentsOf(node) : undefined
   if (segments) { return <SegmentedInput allowClear={options.allowClear} choices={segments} label={labelOfPath(fieldPath, node)} /> }
+
+  // Options that each say what they mean are cards, in the frame: the consequence is read before the choice.
+  const cards = options.framed ? cardsOf(node) : undefined
+  if (cards) { return <RadioCardsInput allowClear={options.allowClear} label={labelOfPath(fieldPath, node)} options={cards} /> }
 
   // Labelled `oneOf` options (they win over a plain `enum`) and `textareas` — opt-in presentations.
   const presented = presentationControlFor(node)
@@ -664,9 +668,15 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const entry = ([key, node]: [string, JSONSchema4]) => renderEntry(key, node, hide, namePath, scope, required.has(key), group, registry, presentation, marks, framed, rootContext)
   // Short sibling fields share a row, and a `fieldLayout` entry overrides that (fieldLayout.ts); a
   // field alone on its row renders as it always did, with no wrapper.
-  const rows = (list: Array<[string, JSONSchema4]>) => layoutRows(list, pair).map((row) => (row.length === 1
-    ? entry(row[0])
-    : <div className={styles.pairRow} key={row.map(([key]) => key).join('|')} style={{ '--row-cols': row.length } as React.CSSProperties}>{row.map(entry)}</div>))
+  // `away` is the settings a fold's filter hides: each stays where it is, mounted, in a hidden wrapper, so
+  // filtering moves nothing and a hidden field keeps its value, validates and submits as before.
+  const rows = (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => layoutRows(list, pair).map((row) => {
+    const shown = away ? row.filter(([key]) => !away.has(key)) : row
+    const place = (each: [string, JSONSchema4]) => (away ? <div hidden={away.has(each[0])} key={each[0]}>{entry(each)}</div> : entry(each))
+    return row.length === 1
+      ? place(row[0])
+      : <div className={styles.pairRow} hidden={!!away && shown.length === 0} key={row.map(([key]) => key).join('|')} style={{ '--row-cols': Math.max(shown.length, 1) } as React.CSSProperties}>{row.map(place)}</div>
+  })
 
   // Under `requiredMark: optional` each optional field says so where it stands, in schema order:
   // the mark sets it apart, not a collapse.
@@ -691,7 +701,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
     />
   )
   // In the frame the fold names what its settings are set to (OptionalFold.tsx).
-  const framedFold = <OptionalFold entries={optionalEntries} onChange={setOpenPanels} open={openPanels} scope={scope}>{rows(optionalEntries)}</OptionalFold>
+  const framedFold = <OptionalFold entries={optionalEntries} onChange={setOpenPanels} open={openPanels} rows={rows} scope={scope} />
   let fold: React.ReactNode = null
   if (optionalEntries.length > 0) { fold = framed ? framedFold : advanced }
 

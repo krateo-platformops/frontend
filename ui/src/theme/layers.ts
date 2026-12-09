@@ -29,6 +29,9 @@
  *                         the widget drawer previously tied at 1000 and DOM order decided, which
  *                         is to say nobody decided.
  *
+ *   LEAVE (1060)          "Leave without creating?": asked from a page or from a drawer, so above
+ *                         both, and below the confirm because it hosts no gated action.
+ *
  *   CONFIRM (1100)        The blast-radius gate. Must be above everything that can host a gated
  *                         action, or the trapped-gate bug returns. Derived from PREVIEW rather
  *                         than written as a literal, so raising a lower surface cannot silently
@@ -50,6 +53,8 @@ export const LAYER = {
   PREVIEW: 1010,
   /** Notifications — transient chrome; the bell must always reach the front. */
   NOTIFICATIONS: 1050,
+  /** The question asked before a form's unsaved changes are lost: over the drawer it can be asked from. */
+  LEAVE: 1060,
   /** Blast-radius confirm — above every surface that can host a gated action. */
   CONFIRM: 1100,
 } as const

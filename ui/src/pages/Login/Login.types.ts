@@ -13,6 +13,12 @@ export type AuthResponseType = {
     avatarURL: string
   } | null
   groups: string[]
+  /**
+   * How the person signed in, in the terms of `GET /strategies` (authn 0.35.4+): `kind` and, for a
+   * strategy a CR configures, `name`. The login response is stored whole as `K_user`, so this is
+   * kept with the session; a step-up reads it to find the OIDC strategy the person came in by.
+   */
+  strategy?: { kind: string; name?: string }
   data: {
     apiVersion: string
     clusters: {
@@ -45,6 +51,14 @@ export type AuthModeType = {
   extensions?: {
     authCodeURL: string
     redirectURL: string
+    /** OIDC only, and only when the config enables step-up: the complete step-up authorization request. */
+    stepUpAuthCodeURL?: string
+    /** Where to POST the step-up code (authn `/oidc/stepup`). */
+    stepUpPath?: string
+    /** The request's `acr_values`, space-separated. */
+    stepUpAcrValues?: string
+    /** The request's `max_age`, in seconds, as a string. */
+    stepUpMaxAge?: string
   }
   name: string
   kind: string
