@@ -27,6 +27,7 @@ import type { WidgetAction } from '../types/Widget'
 import { omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 import { getResourceRef } from '../utils/utils'
 
+import { reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
 import { runRestSet, type WriteOp } from './runRestSet'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
@@ -100,7 +101,7 @@ export const runRestOps = async (
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
-  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation })
+  const results = await runRestSet(writeOps, ctx, runtime.origin, { confirmation: action.confirmation, reopen: await reopenableOf(action, runtime), stepUpAcr: runtime.stepUpAcr })
   if (!results || !results.every((result) => result.ok)) {
     return
   }

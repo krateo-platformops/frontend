@@ -184,7 +184,9 @@ export const ListView = ({
   const spotlight = searchParams.get('spotlight')
   // Fire a per-row action: look it up by id in the shared action map and dispatch it with
   // the row's data as customPayload (so one action definition serves every row).
-  const fireRowAction = useFireRowAction({ actions, deniedRefIds, noun: 'list', resourcesRefs, widget })
+  // `loading` is the widget's own "still resolving" flag; until it clears, the items are not the answer yet.
+  const liveRows = { loaded: !loading, rows: () => items as Record<string, unknown>[], version: items }
+  const fireRowAction = useFireRowAction({ actions, deniedRefIds, liveRows, noun: 'list', resourcesRefs, widget })
 
   // Chip mode (Marketplace facet chips) lays its items out as a wrapping pill row, not a
   // vertical split list.

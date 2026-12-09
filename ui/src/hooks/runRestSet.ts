@@ -21,12 +21,15 @@
  */
 
 import { buildBlastRadiusSet, parseTargetFromPath, type WriteOp } from '../components/BlastRadius/buildBlastRadius'
-import { t } from '../i18n'
+import { getLocale, t } from '../i18n'
+import type { StepUpCredential } from '../stepup/stepUpCredential'
+import type { PendingAction } from '../stepup/stepUpPending'
 import type { RestActionConfirmation } from '../types/Widget'
 import { redactSecretValues } from '../utils/secretFields'
 import { countNoun } from '../utils/utils'
 
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
+import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, takeSetRefusal } from './setStepUp'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
 import { carriesBody, contentTypeOf } from './writeContentType'
@@ -77,6 +80,12 @@ export interface SetDispatchOptions {
    * provenance record and per-item results are UNAFFECTED.
    */
   skipRevalidate?: boolean
+  /**
+   * Step-up (hooks/setStepUp.ts): `stepUpAcr` is the level an action reopened after a step-up the cluster asked for
+   * must carry; `reopen` is what to reopen on return (absent or null: the origin cannot be reopened).
+   */
+  stepUpAcr?: string
+  reopen?: PendingAction | null
 }
 
 /**
@@ -106,7 +115,7 @@ export interface WriteOpResult {
  */
 export type RunRestSetContext = Pick<
   ActionContext,
-  'apiBaseUrl' | 'confirm' | 'getAccessToken' | 'invalidateQueries' | 'message' | 'notification' | 'provenanceEnabled' | 'registerCleanup' | 'setLoading' | 'supportsCallProvenance'
+  'apiBaseUrl' | 'confirm' | 'getAccessToken' | 'invalidateQueries' | 'message' | 'notification' | 'provenanceEnabled' | 'registerCleanup' | 'setLoading' | 'stepUp' | 'supportsCallProvenance'
 >
 
 /** Human identity of one op for the failure toast (e.g. "DELETE fireworksapps/my-app"). */
@@ -117,7 +126,13 @@ const opLabel = (op: { verb: string; gvr: { resource: string }; name?: string })
  * Dispatch ONE op through the same fetch path runRest uses; never throws (errors → result).
  * `provenanceHeader` is this op's X-Krateo-Provenance fragment (empty on the record path).
  */
-const dispatchOp = async (op: WriteOp, index: number, ctx: RunRestSetContext, provenanceHeader: Record<string, string>): Promise<WriteOpResult> => {
+const dispatchOp = async (
+  op: WriteOp,
+  index: number,
+  ctx: RunRestSetContext,
+  provenanceHeader: Record<string, string>,
+  credential?: StepUpCredential,
+): Promise<{ result: WriteOpResult; refusal: ReturnType<typeof refusalOfOp> }> => {
   try {
     const res = await fetchWithTimeout(ctx.apiBaseUrl + op.path, {
       // Same body rule as runRest: only POST/PUT/PATCH carry one — and with it its Content-Type
@@ -125,7 +140,8 @@ const dispatchOp = async (op: WriteOp, index: number, ctx: RunRestSetContext, pr
       body: carriesBody(op.verb) ? JSON.stringify(op.payload ?? {}) : undefined,
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${ctx.getAccessToken()}`,
+        // The step-up credential rides ONLY an op that matched a gated entry; every other op keeps the session token.
+        Authorization: `Bearer ${credential?.token ?? ctx.getAccessToken()}`,
         ...(carriesBody(op.verb) ? { 'Content-Type': contentTypeOf(op.verb) } : {}),
         ...provenanceHeader,
       },
@@ -135,10 +151,13 @@ const dispatchOp = async (op: WriteOp, index: number, ctx: RunRestSetContext, pr
     const message = body.message ?? (res.ok ? 'OK' : `HTTP ${res.status}`)
     // A form with secret fields: an apiserver message can quote the value ("Invalid value: …").
     const uid = res.ok ? body.metadata?.uid : undefined
-    return { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: res.ok, status: res.status, ...(uid ? { uid } : {}) }
+    return {
+      refusal: res.ok ? null : refusalOfOp(ctx, res.status, body, credential),
+      result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: res.ok, status: res.status, ...(uid ? { uid } : {}) },
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    return { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: false, status: 0 }
+    return { refusal: null, result: { index, message: op.secretValues ? redactSecretValues(message, op.secretValues) : message, ok: false, status: 0 } }
   }
 }
 
@@ -160,7 +179,17 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   const radius = buildBlastRadiusSet(ops)
   const sandboxConfined = options?.skipConfirmForSandbox !== undefined
     && isSetConfinedToNamespace(ops, options.skipConfirmForSandbox)
-  if (!sandboxConfined && !(await ctx.confirm(radius, options?.confirmation))) {
+  // Step-up: which ops are gated, decided before the confirm so it can show the Verified line.
+  const gated = await decideSet(ctx, ops, options?.stepUpAcr)
+  const verified = setVerifiedLine(gated, getLocale())
+  if (!sandboxConfined && !(await (verified ? ctx.confirm(radius, options?.confirmation, undefined, verified) : ctx.confirm(radius, options?.confirmation)))) {
+    ctx.setLoading(false)
+
+    return null
+  }
+  // Past the confirm and before ANYTHING is sent: a gated op with no valid credential asks for one, and nothing goes.
+  const decisions = await setBeforeSend(ctx, gated, options?.reopen ?? null)
+  if (decisions === null) {
     ctx.setLoading(false)
 
     return null
@@ -177,12 +206,15 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
   // Never rejects; on the first write of a session it waits on the one /capabilities read.
   const provenance = await beginWriteProvenance(ctx, origin, radius, { confirmed: !sandboxConfined, requestedAt })
   const results: WriteOpResult[] = []
+  let refusal: ReturnType<typeof refusalOfOp> = null
   try {
     for (const [index, op] of ops.entries()) {
       // eslint-disable-next-line no-await-in-loop -- ORDERED dispatch is the contract: op N+1 must not fire until op N succeeded
-      const result = await dispatchOp(op, index, ctx, provenance.headerFor(index))
+      const sent = await dispatchOp(op, index, ctx, provenance.headerFor(index), credentialForOp(decisions, index))
+      const { result } = sent
       results.push(result)
       if (!result.ok) {
+        refusal = sent.refusal
         break
       }
     }
@@ -205,7 +237,10 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
 
   // `silent` (previewPage v2): the caller renders the outcome itself (drawer content /
   // chip) — suppress ONLY the toasts; results, provenance and invalidation are intact.
-  if (!options?.silent) {
+  // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below). A dead end
+  // (step-up not set up) asks nothing, so the set's own failure toast, with what was applied, stays and the notice follows it.
+  const askedToVerify = failed !== undefined && refusal?.kind === 'require'
+  if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
     if (!failed) {
       ctx.notification.success({
@@ -234,6 +269,13 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
       const timer = setTimeout(() => { void ctx.invalidateQueries() }, ms)
       ctx.registerCleanup(() => clearTimeout(timer))
     }
+  }
+
+  // Last, because a trip to the sign-in provider leaves the page: whatever was applied has been revalidated by now.
+  // The prompt tells the truth about it (earlier ops were written and are not rolled back), and then the set is not reopened.
+  if (failed && refusal) {
+    ctx.message.destroy()
+    await takeSetRefusal(ctx, refusal, failed.index, options?.reopen ?? null)
   }
 
   return results
