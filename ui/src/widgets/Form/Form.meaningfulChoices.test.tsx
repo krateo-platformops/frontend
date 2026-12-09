@@ -81,6 +81,8 @@ const widgetData = (schema: object, extra: Partial<FormWidgetData> = {}): FormWi
 
 const renderForm = (data: FormWidgetData) => render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
 const submit = () => { fireEvent.submit(document.querySelector('form') as HTMLFormElement) }
+/** The preset field's own item: the framed form also draws the phone's section select, which is not this field. */
+const presetItem = () => screen.getByText('Capability preset', { selector: '[class*="fieldName"]' }).closest('.ant-form-item') as HTMLElement
 const verbsShown = () => screen.queryByText('Verbs', { selector: '[class*="fieldName"]' }) !== null
 
 describe('Form: choices that carry meaning', () => {
@@ -88,13 +90,13 @@ describe('Form: choices that carry meaning', () => {
     renderForm(widgetData(schemaWith(preset(4))))
     expect(screen.getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByText('Means operator.')).toBeTruthy()
-    expect(document.querySelector('.ant-select')).toBeNull()
+    expect(presetItem().querySelector('.ant-select')).toBeNull()
   })
 
   it('keeps the Select beyond 6 options, and when an option has no description', () => {
     const { unmount } = renderForm(widgetData(schemaWith(preset(7))))
     expect(screen.queryAllByRole('radio')).toHaveLength(0)
-    expect(document.querySelector('.ant-select')).not.toBeNull()
+    expect(presetItem().querySelector('.ant-select')).not.toBeNull()
     unmount()
     const undescribed = { ...preset(3), oneOf: [{ const: 'viewer', description: 'Reads.', title: 'viewer' }, { const: 'editor', title: 'editor' }] }
     renderForm(widgetData(schemaWith(undescribed)))

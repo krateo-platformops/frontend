@@ -2872,6 +2872,7 @@
   "app.widgets.form.save": "Salva",
   "app.widgets.form.save-draft": "Salva la bozza",
   "app.widgets.form.saving": "Salvataggio in corso…",
+  "app.widgets.form.section-of": "Sezione {n} di {total}",
   "app.widgets.form.sections": "Sezioni",
   "app.widgets.form.show-keys": "Mostra chiavi",
   "app.widgets.form.submit": "Invia",
