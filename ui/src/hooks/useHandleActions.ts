@@ -113,6 +113,11 @@ export interface ActionRuntime {
   /** Set only by the Form, for a submit: takes over any other failure (not field causes), shown inline, no toast. Absent: today's toast. */
   onFailed?: (failure: ActionFailure) => boolean
   /**
+   * Set only by the Form, for a submit: called once the write is accepted, before the host closes or
+   * the page moves on, so the Form can stop treating what it holds as unsaved (leaving is then not asked about).
+   */
+  onSucceeded?: () => void
+  /**
    * Set only when a widget REOPENS an action after a step-up the cluster itself asked for (a 403 the portal's
    * list did not foresee): the level whose credential this one request must carry even though the list does
    * not name the write. Absent everywhere else.
@@ -524,6 +529,8 @@ const runRest = async (
     return
   }
 
+  runtime.onSucceeded?.()
+
   if (jsonResponse.metadata?.uid) {
     resourceUid = jsonResponse.metadata.uid
     // (3) replay any events that arrived before resourceUid was known
@@ -843,13 +850,15 @@ export const useHandleAction = () => {
     // The Form's: takes over every other failure of its submit (ActionRuntime.onFailed).
     onFailed?: (failure: ActionFailure) => boolean,
     // Set only by a widget reopening an action after a step-up the cluster asked for (ActionRuntime.stepUpAcr).
-    stepUpAcr?: string
+    stepUpAcr?: string,
+    // The Form's: the write was accepted (ActionRuntime.onSucceeded).
+    onSucceeded?: () => void
   ) => {
     // `formSubmitInteraction` resolves the TEMPLATED route and returns undefined when there is
     // none — no templated route, no span (otel/route.ts): a concrete path would poison the metric's
     // series cap, and a missing key would split the span name into two series.
     const asInteraction = formSubmitInteraction(routes, interaction === 'form.submit')
-    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, origin, resourcesRefs, secretPaths, stepUpAcr, triggerDanger, widget }, buildCtx())
+    await dispatchAction(action, { customPayload, deniedRefIds, interaction: asInteraction, onFailed, onRefused, onSucceeded, origin, resourcesRefs, secretPaths, stepUpAcr, triggerDanger, widget }, buildCtx())
   }
 
   /**

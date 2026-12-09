@@ -88,6 +88,8 @@ export const runRestFanOut = async (
     return
   }
 
+  // Every write of the set applied (a partial set is not success): the Form stops holding what it sent.
+  runtime.onSucceeded?.()
   ctx.closeDrawer()
   if (onSuccessNavigateTo) {
     const target = interpolateRedirectUrl(omitSecretPaths(customPayload ?? {}, runtime.secretPaths ?? []), onSuccessNavigateTo) ?? onSuccessNavigateTo

@@ -1513,6 +1513,13 @@
   margin: var(--spacing-xs) 0 0;
 }
 
+/* The action bar's note on the draft kept in this browser, beside the status of the fields. */
+.draftStatus {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+  white-space: nowrap;
+}
+
 /* Choices that carry meaning: a labelled oneOf whose options each have a description is radio cards
    (mockup "Choices that carry meaning"): two columns, one on a narrow screen; the picked card is outlined. */
 .choiceCards {

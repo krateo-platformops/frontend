@@ -23,7 +23,7 @@ interface FormExtraProps {
   // plain (htmlType='button') button so it does NOT trigger form validation — clicking
   // it persists the current field values as-is. Only wired for the inline (non-drawer)
   // render; the drawer omits it.
-  onDraft?: (() => void | Promise<void>) | undefined
+  onDraft?: (() => unknown) | undefined
   // Disables ONLY the primary (submit) button while leaving Cancel/Reset usable — used by
   // `submitDisabledWhenPristine` so an unchanged form (e.g. a version picker still on the
   // current version) can't submit a no-op.

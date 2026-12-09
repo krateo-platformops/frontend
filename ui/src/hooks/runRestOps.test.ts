@@ -128,6 +128,25 @@ describe('dispatchAction — W3-2 ops (one submit → N DISTINCT writes via the 
     expect(ctx.navigate).toHaveBeenCalledWith('/settings/access/alice')
   })
 
+  it('tells the Form the submit succeeded, before the drawer closes and the page moves on, only when ALL ops applied', async () => {
+    const order: string[] = []
+    const onSucceeded = vi.fn(() => { order.push('succeeded') })
+    const ctx = makeCtx({
+      closeDrawer: vi.fn(() => { order.push('close') }),
+      navigate: vi.fn(() => { order.push('navigate') }),
+      resolveJq: opsResolveJq(),
+    })
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    await dispatchAction(opsAction(), { customPayload: { namespace: 'team-a', subject: 'alice' }, onSucceeded, resourcesRefs: rbacRefs() }, ctx)
+    expect(order).toEqual(['succeeded', 'close', 'navigate'])
+
+    // The second write fails: a partial set is not success.
+    const partial = vi.fn()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(fakeResponse(true, '{}')).mockResolvedValue(fakeResponse(false, '{}')))
+    await dispatchAction(opsAction(), { customPayload: { namespace: 'team-a', subject: 'alice' }, onSucceeded: partial, resourcesRefs: rbacRefs() }, makeCtx({ resolveJq: opsResolveJq() }))
+    expect(partial).not.toHaveBeenCalled()
+  })
+
   it('declined set confirm: NOTHING is dispatched and no navigation happens', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
     vi.stubGlobal('fetch', fetchMock)

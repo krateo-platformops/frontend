@@ -7,8 +7,10 @@
  * module store, so unmounting + remounting the component keeps it open — proven below by NOT re-opening
  * it after the remount.
  */
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { closeLeaveRequest, registerLeaveEntry, useLeaveRequest } from '../../utils/leaveGuard'
 
 import Drawer, { closeDrawer, openDrawer } from './Drawer'
 
@@ -40,5 +42,44 @@ describe('Drawer — #37 open-state survives remount', () => {
     // And an explicit close still works across the store.
     act(() => { closeDrawer() })
     expect(screen.queryByText('Deploy to fleet')).toBeNull()
+  })
+})
+
+describe('Drawer — a form in it that holds changes', () => {
+  const Asked = () => {
+    const request = useLeaveRequest()
+    return request ? <button onClick={request.proceed} type='button'>asked-leave</button> : null
+  }
+  const holding = (changed: number) => registerLeaveEntry({ changed: () => changed, name: () => undefined, saveDraft: undefined, scope: 'drawer', verb: () => 'create' })
+
+  it('closes at once when nothing was changed', () => {
+    render(<Drawer />)
+    act(() => { openDrawer({ title: 'New thing', widgetEndpoint: '/call?name=new' }) })
+    const unregister = holding(0)
+    fireEvent.click(document.querySelector('.ant-drawer-close') as HTMLElement)
+    unregister()
+    expect(screen.queryByText('New thing')).toBeNull()
+  })
+
+  it('asks before the X, the mask or Escape close it, and closes only when the person leaves', () => {
+    render(<><Drawer /><Asked /></>)
+    act(() => { openDrawer({ title: 'New thing', widgetEndpoint: '/call?name=new' }) })
+    const unregister = holding(2)
+    fireEvent.click(document.querySelector('.ant-drawer-close') as HTMLElement)
+    expect(screen.queryByText('New thing')).not.toBeNull()
+    act(() => { screen.getByText('asked-leave').click() })
+    act(() => { closeLeaveRequest() })
+    unregister()
+    expect(screen.queryByText('New thing')).toBeNull()
+  })
+
+  it('is not asked when a finished write closes it (closeDrawer is the write\'s own close)', () => {
+    render(<><Drawer /><Asked /></>)
+    act(() => { openDrawer({ title: 'New thing', widgetEndpoint: '/call?name=new' }) })
+    const unregister = holding(2)
+    act(() => { closeDrawer() })
+    unregister()
+    expect(screen.queryByText('New thing')).toBeNull()
+    expect(screen.queryByText('asked-leave')).toBeNull()
   })
 })
