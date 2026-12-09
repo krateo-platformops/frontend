@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react'
 
 import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/DrawerHeader'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { PageDefaultsReset } from '../../context/PageDefaultsContext'
 import { LAYER } from '../../theme/layers'
 import { askToLeave } from '../../utils/leaveGuard'
 
@@ -103,7 +104,10 @@ const Drawer = () => {
       zIndex={LAYER.DRAWER}
     >
       <DrawerProvider close={leave} footerSlot={footerSlot} setDrawerData={setDrawerData}>
-        <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
+        {/* A drawer's widgets neither read nor feed the page's default extras. */}
+        <PageDefaultsReset>
+          <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
+        </PageDefaultsReset>
       </DrawerProvider>
     </AntdDrawer>
   )

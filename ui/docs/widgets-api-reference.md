@@ -1926,7 +1926,7 @@ Select is a form-control widget wrapping Ant Design Select. It renders inside a 
 | label | no | antd Form.Item `label` | string |
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule | boolean |
-| defaultValue | no | antd Form.Item `initialValue` | string |
+| defaultValue | no | antd Form.Item `initialValue`. On a URL-bound Select (`queryParam`, single mode) it is the value the Select stands for while the address lacks `?<queryParam>=`: shown, and read by every widget on the page as `<queryParam>=<defaultValue>` in its extras, without being written to the address. Clearing then writes `<queryParam>=*` (all), so a cleared Select does not return to the default. | string |
 | options | yes | antd Select `options` | array |
 | options[].label | no | option label (defaults to value) | string |
 | options[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |

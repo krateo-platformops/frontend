@@ -2,6 +2,7 @@ import { Button, Form, Select as AntdSelect, type RefSelectProps } from 'antd'
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { useRegisterPageDefault } from '../../context/PageDefaultsContext'
 import { t, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -107,6 +108,11 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   // instead of letting me select several, then Apply".
   const [staged, setStaged] = useState<string[]>([])
   const urlRaw = queryParam ? (searchParams.get(queryParam) ?? '') : ''
+  // A URL-bound SINGLE Select with a `defaultValue` stands for it while the address lacks its param: it
+  // shows it, and registers it as a default extra of the page, so every widget reads `<queryParam>=<default>`
+  // as if the address carried it (context/PageDefaultsContext). Nothing is written to the address.
+  const standsForDefault = !!queryParam && mode !== 'multiple' && mode !== 'tags' && defaultValue !== undefined && defaultValue !== '' && !searchParams.has(queryParam)
+  useRegisterPageDefault(standsForDefault ? queryParam : undefined, defaultValue)
   useEffect(() => {
     if (!open) { setStaged(urlRaw ? urlRaw.split(',') : []) }
   }, [urlRaw, open])
@@ -124,7 +130,12 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     const isAll = staged.length === 0
     const allLabel = placeholder ?? 'All'
     const multiValue = isAll ? [ALL_SCOPE] : staged
-    const value = isMulti ? multiValue : (raw || undefined)
+    // Single mode: the address's value; else the default the Select stands for. `*` is the explicit "all" a
+    // cleared Select writes when it has a default (below): it matches no option, so it draws the placeholder.
+    const singleValue = searchParams.has(queryParam) ? raw : (defaultValue ?? '')
+    const showsSingle = standsForDefault || searchParams.has(queryParam)
+    const single = showsSingle && singleValue !== ALL_SCOPE && singleValue !== '' ? singleValue : undefined
+    const value = isMulti ? multiValue : single
     const commit = (selected: string[]) => {
       setSearchParams((prev) => {
         const params = new URLSearchParams(prev)
@@ -142,8 +153,19 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     const onChange = (next?: string | string[]) => {
       if (Array.isArray(next)) {
         commit(next)
+      } else if (next) {
+        commit([next])
+      } else if (defaultValue !== undefined && defaultValue !== '' && !isMulti) {
+        // Cleared, and the Select has a default: "all" must be said, or the page would stand for the default
+        // again. The explicit `*` is what a data source reads as "no filter" (a clear without a default
+        // still deletes the param, as it always did).
+        setSearchParams((prev) => {
+          const params = new URLSearchParams(prev)
+          params.set(queryParam, ALL_SCOPE)
+          return params
+        }, { replace: false })
       } else {
-        commit(next ? [next] : [])
+        commit([])
       }
     }
     // Multi-select: toggling a checkbox only STAGES it; nothing is applied until Apply commits the
