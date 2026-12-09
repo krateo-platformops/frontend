@@ -78,16 +78,17 @@ export const verifiedLineOf = (credential: StepUpCredential, locale?: string): {
  *
  *   krateo:step-up-required acr=<acr> capability=<id>; <human label>
  *
- * Only the text up to the FIRST `;` is parsed (it is machine-written); what follows is the label, shown as
- * text. Anything else, including a message that merely contains the words, is an ordinary 403.
+ * The token is found ANYWHERE in the message, after the apiserver's prefix: an admission denial always arrives as
+ * `<kind> "<name>" is invalid: : ValidatingAdmissionPolicy '<policy>' with binding '<binding>' denied request: <token>`.
+ * It must start the message or follow whitespace (a token glued to other text is not one), and the whole grammar
+ * must match, `;` included: it is machine-written, and what follows the `;` is the label, shown as text. A message
+ * that merely contains the words is an ordinary 403. Nothing keys on the policy or binding names.
  */
 export const parseStepUpRequired = (message: unknown): { acr: string; capability: string; label?: string } | null => {
   if (typeof message !== 'string') { return null }
-  const semicolon = message.indexOf(';')
-  const head = semicolon === -1 ? message : message.slice(0, semicolon)
-  const match = /^krateo:step-up-required acr=(\S+) capability=(\S+)$/.exec(head.trimEnd())
-  if (!match || semicolon === -1) { return null }
-  const label = message.slice(semicolon + 1).trim().slice(0, 160)
+  const match = /(?:^|\s)krateo:step-up-required acr=(\S+) capability=([^\s;]+)\s*;/.exec(message)
+  if (!match) { return null }
+  const label = message.slice(match.index + match[0].length).trim().slice(0, 160)
   return { acr: match[1], capability: match[2], ...(label === '' ? {} : { label }) }
 }
 
@@ -103,7 +104,8 @@ export type StepUpRefusal =
  * credential the refused request carried, if it carried one (then a refusal can never mean "get one" again
  * for the same reason: that would loop).
  *
- *   - 403 whose Status message starts `krateo:step-up-required acr=… capability=…;`: the cluster refused a write
+ *   - 403 whose Status message carries `krateo:step-up-required acr=… capability=…;` (anywhere in the message, after
+ *     the apiserver's prefix): the cluster refused a write
  *     the portal's list did not foresee. Nothing was written.
  *   - 401 whose cause is a step-up one (`StepUpRequired`, `InsufficientAssurance`, or, for a request that
  *     carried the step-up token, its expiry): classified by utils/authFailureCause.ts with the token kind.
