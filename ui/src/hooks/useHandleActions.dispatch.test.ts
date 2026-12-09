@@ -517,6 +517,25 @@ describe('dispatchAction — W3-1 fanOutPath (one submit → N ordered writes vi
     expect(ctx.notification.error).toHaveBeenCalled()
   })
 
+  it('tells the Form the submit succeeded, before the drawer closes and the page moves on, only when ALL writes applied', async () => {
+    const order: string[] = []
+    const onSucceeded = vi.fn(() => { order.push('succeeded') })
+    const ctx = makeCtx({
+      closeDrawer: vi.fn(() => { order.push('close') }),
+      navigate: vi.fn(() => { order.push('navigate') }),
+      resolveJq: fanResolveJq(),
+    })
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(fakeResponse(true, '{}'))))
+    await dispatchAction(fanAction(), { customPayload: { clusters: ['spoke-a', 'spoke-b'], name: 'demo' }, onSucceeded, resourcesRefs: refs([postRef]) }, ctx)
+    expect(order).toEqual(['succeeded', 'close', 'navigate'])
+
+    // The second write fails: a partial set is not success.
+    const partial = vi.fn()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(fakeResponse(true, '{}')).mockResolvedValue(fakeResponse(false, '{}')))
+    await dispatchAction(fanAction(), { customPayload: { clusters: ['spoke-a', 'spoke-b'], name: 'demo' }, onSucceeded: partial, resourcesRefs: refs([postRef]) }, makeCtx({ resolveJq: fanResolveJq() }))
+    expect(partial).not.toHaveBeenCalled()
+  })
+
   it('fanOutPath + onEventNavigateTo is a config error (single-uid event redirect is meaningless for a set)', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
     vi.stubGlobal('fetch', fetchMock)
