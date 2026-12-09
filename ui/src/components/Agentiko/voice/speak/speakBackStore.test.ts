@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createComposerDraftStore } from '../../composerDraftStore'
 
-import { createSpeakBackStore, REFUSAL_ANNOUNCEMENT, SPEAK_BACK_NOTICE_KEY, SPEAK_BACK_PREF_KEY } from './speakBackStore'
+import { createSpeakBackStore, refusalAnnouncement, SPEAK_BACK_NOTICE_KEY, SPEAK_BACK_PREF_KEY } from './speakBackStore'
 import type { Speaker, SpeechDeps, SpeechUtteranceLike, SpeechVoiceLike } from './speechEngine'
 
 const LOCAL_EN: SpeechVoiceLike = { lang: 'en-US', localService: true, name: 'Samantha' }
@@ -269,7 +269,7 @@ describe('the autoplay refusal (FR 78)', () => {
     store.speakAnswer(VOICE_TURN)
     expect(store.getSnapshot().announcement).toBe('')
     fake.refuse()
-    expect(store.getSnapshot().announcement).toBe(REFUSAL_ANNOUNCEMENT)
+    expect(store.getSnapshot().announcement).toBe(refusalAnnouncement())
   })
 
   /**

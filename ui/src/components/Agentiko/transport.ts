@@ -115,7 +115,7 @@ const asRecord = (value: unknown): Record<string, unknown> | undefined =>
  * That is unreadable AND misleading (it reads like a broken agent). This is a transient quota
  * limit, not an auth or config failure, so the honest, actionable message is "retry in a moment".
  */
-export const RATE_LIMIT_NOTICE = t('app.agentiko.transport.rate-limited')
+export const rateLimitMessage = (): string => t('app.agentiko.transport.rate-limited')
 
 /**
  * Detect a provider rate-limit / quota-exhausted signal in a raw error string, robustly across the
@@ -136,7 +136,7 @@ export const rateLimitNotice = (raw: string | undefined): string | null => {
   // phrase), not as a bare number that happens to appear somewhere in the text.
   const has429 = /(?:^|\b)429\b(?![.\d])/.test(raw)
     && (/["']?(?:code|status)["']?\s*[:=]\s*["']?429\b/i.test(raw) || hasTooManyRequests)
-  return hasResourceExhausted || hasTooManyRequests || has429 ? RATE_LIMIT_NOTICE : null
+  return hasResourceExhausted || hasTooManyRequests || has429 ? rateLimitMessage() : null
 }
 
 /** Per-stream state carried across SSE events (so `session` fires once). */
@@ -156,7 +156,7 @@ interface KagentStreamState {
  * turn usually IS still running server-side, so this must read as a lost connection, not as a
  * failed agent — an empty bubble (the pre-fix behaviour) reads as "the agent had nothing to say".
  */
-export const STREAM_LOST_NOTICE = t('app.agentiko.transport.stream-lost')
+export const streamLostNotice = (): string => t('app.agentiko.transport.stream-lost')
 
 /** Text of a part list, ignoring tool DataParts. Used by the `tasks/get` recovery, which must not
  *  re-emit tool frames the live stream already delivered. */
@@ -327,7 +327,7 @@ const describeHttpFailure = (status: number): string => {
   }
   // A rate-limit can also surface as an HTTP 429 at the gateway (not just an in-band JSON-RPC error).
   if (status === 429) {
-    return RATE_LIMIT_NOTICE
+    return rateLimitMessage()
   }
   return t('app.agentiko.transport.http-failed', { status })
 }
@@ -491,7 +491,7 @@ const streamJsonRpc = (
       }
       // Nothing arrived and nothing could be recovered: say so rather than finalizing blank.
       if (!sawText) {
-        handlers.onFrame({ kind: 'error', message: STREAM_LOST_NOTICE })
+        handlers.onFrame({ kind: 'error', message: streamLostNotice() })
       }
       observed.onFrame({ kind: 'done' })
       return

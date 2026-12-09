@@ -7,15 +7,15 @@ import { describe, expect, it } from 'vitest'
 import { BLUEPRINT_PREVIEW_CAPTION, buildBlueprintPreviewPayload } from '../../components/Agentiko/blueprintPreviewPayload'
 
 import {
-  FAILED_RENDER_CAPTION,
-  STALE_RENDER_CAPTION,
-  UNRENDERED_CAPTION,
+  failedRenderCaption,
+  staleRenderCaption,
+  unrenderedCaption,
   heldBlueprintPayload,
   lastRenderOf,
   renderCaption,
   sameFiles,
 } from './heldBlueprintPayload'
-import { STALE_OUTCOME, renderOutcomeCopy } from './renderOutcome'
+import { staleOutcome, renderOutcomeCopy } from './renderOutcome'
 import { startChart } from './startChart'
 
 const started = startChart({ description: '', name: 'builder-publish', version: '0.1.0' })
@@ -72,7 +72,7 @@ describe('heldBlueprintPayload', () => {
 
 describe('the Source caption, measured against the files the render was OF', () => {
   it('before any preview: what the tabs are, and that Source fills on Preview', () => {
-    expect(renderCaption(files, null)).toBe(UNRENDERED_CAPTION)
+    expect(renderCaption(files, null)).toBe(unrenderedCaption())
   })
 
   it('a render of exactly these files: the builder\'s own caption', () => {
@@ -83,12 +83,12 @@ describe('the Source caption, measured against the files the render was OF', () 
 
   it('files changed since: old, and said so', () => {
     const render = lastRenderOf({ files: [{ content: 'x', path: 'Chart.yaml' }], objects: [OBJECT] })
-    expect(renderCaption(files, render)).toBe(STALE_RENDER_CAPTION)
+    expect(renderCaption(files, render)).toBe(staleRenderCaption())
   })
 
   it('a failed render of these very files is a failure, not "changed since"', () => {
     const render = lastRenderOf({ error: 'boom', files: Object.entries(files).map(([path, content]) => ({ content, path })), objects: [] })
-    expect(renderCaption(files, render)).toBe(FAILED_RENDER_CAPTION)
+    expect(renderCaption(files, render)).toBe(failedRenderCaption())
   })
 
   it('sameFiles: same paths, same bytes', () => {
@@ -112,7 +112,7 @@ describe('renderOutcomeCopy — the answer, in the person\'s words', () => {
   it('failed points at Source; refused lists the problems; stale is the same sentence everywhere', () => {
     expect(renderOutcomeCopy({ id: 'x', message: 'It did not render.', outcome: 'failed' }).title).toBe('It did not render. The render error is in Source.')
     expect(renderOutcomeCopy({ id: 'x', message: 'Fix these.', outcome: 'refused', problems: ['a', 'b'] })).toEqual({ lines: ['a', 'b'], title: 'Fix these.', type: 'warning' })
-    expect(renderOutcomeCopy({ id: 'x', message: 'provider wording', outcome: 'stale' })).toEqual({ title: STALE_OUTCOME, type: 'info' })
+    expect(renderOutcomeCopy({ id: 'x', message: 'provider wording', outcome: 'stale' })).toEqual({ title: staleOutcome(), type: 'info' })
     expect(renderOutcomeCopy({ id: 'x', message: 'No render here.', outcome: 'unavailable' })).toEqual({ title: 'No render here.', type: 'warning' })
   })
 })

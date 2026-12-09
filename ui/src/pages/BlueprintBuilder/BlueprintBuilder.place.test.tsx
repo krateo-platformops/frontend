@@ -19,7 +19,7 @@ import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 
 import { CRDS, PALETTE_STATUS, golden } from './__fixtures__/s4a'
 import { ARCHITECTURE_TEMPLATE_PATH } from './architecture'
-import { CHART_CHANGED } from './BlueprintBuilder'
+import { chartChanged } from './BlueprintBuilder'
 import { answer, hold, installAntdShims, installScrollShim, listen, mountWithConfig, mountWithProvider, renderedPayload, routeFetch, scrolled, seededChart, type Answer, type HeldProvider } from './blueprintTestHarness'
 import { graphBlockIn } from './graphCompile'
 import { placedNameExpression } from './naming'
@@ -371,7 +371,7 @@ describe('BlueprintBuilder — placing (screen 5)', () => {
     batches.stop()
     expect(batches.seen).toEqual([])
     expect(Object.keys(provider.store.get()?.files ?? {})).not.toContain('templates/repository.yaml')
-    expect(refusalUnder(row(/^Repository · v2022-11-28/))).toBe(CHART_CHANGED)
+    expect(refusalUnder(row(/^Repository · v2022-11-28/))).toBe(chartChanged())
   })
 
   it('the page left while its CRD is read: no batch is sent from the page that is gone', async () => {

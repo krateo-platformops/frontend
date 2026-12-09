@@ -12,7 +12,7 @@ import { graphDouble } from '../../components/DependencyGraph/flowGraphDouble'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 
 import { PALETTE_STATUS } from './__fixtures__/s4a'
-import { COMPOSITIONS_DENIED, CUSTOM_DENIED, PALETTE_NOT_CONFIGURED, PALETTE_RA_MISSING } from './blueprintPalette'
+import { compositionsDenied, customDenied, paletteNotConfigured, paletteRaMissing } from './blueprintPalette'
 import { hold, installAntdShims, installScrollShim, listen, mount, mountWithConfig, routeFetch, seededChart } from './blueprintTestHarness'
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
@@ -105,14 +105,14 @@ describe('BlueprintBuilder — the palette (screen 4)', () => {
 
   it('5. crds 403: the custom sentence, while native and compositions still render', async () => {
     await open({ ...PALETTE_STATUS, custom: { error: { code: 403, message: 'forbidden', reason: 'Forbidden' } } })
-    expect(within(section('Custom resources')).getByText(CUSTOM_DENIED)).toBeTruthy()
+    expect(within(section('Custom resources')).getByText(customDenied())).toBeTruthy()
     expect(rowNames('Kubernetes native')).toHaveLength(9)
     expect(rowNames('Krateo compositions')).toHaveLength(3)
   })
 
   it('6. compdefs 403 (cyberjoker): the compositions sentence', async () => {
     await open({ ...PALETTE_STATUS, compositions: { error: { code: 403, message: 'forbidden', reason: 'Forbidden' } } })
-    expect(within(section('Krateo compositions')).getByText(COMPOSITIONS_DENIED)).toBeTruthy()
+    expect(within(section('Krateo compositions')).getByText(compositionsDenied())).toBeTruthy()
     expect(within(section('Krateo compositions')).queryAllByRole('button')).toEqual([])
     expect(within(section('Custom resources')).getByText('72 kinds · 3 providers')).toBeTruthy()
   })
@@ -122,8 +122,8 @@ describe('BlueprintBuilder — the palette (screen 4)', () => {
     const batches = listen<FilesBatchDetail>(AGENTIKO_PREVIEW_FILES_BATCH_EVENT)
     mountWithConfig()
     hold(seededChart())
-    await waitFor(() => expect(within(palette()).getByText(PALETTE_RA_MISSING)).toBeTruthy())
-    expect(within(palette()).getAllByText(PALETTE_RA_MISSING)).toHaveLength(1)
+    await waitFor(() => expect(within(palette()).getByText(paletteRaMissing())).toBeTruthy())
+    expect(within(palette()).getAllByText(paletteRaMissing())).toHaveLength(1)
     expect(within(palette()).queryByRole('group', { name: 'Custom resources' })).toBeNull()
     act(() => { within(section('Kubernetes native')).getByRole('button', { name: /^ConfigMap/ }).click() })
     batches.stop()
@@ -135,7 +135,7 @@ describe('BlueprintBuilder — the palette (screen 4)', () => {
     const fetched = routeFetch({})
     mount()
     hold(seededChart())
-    await waitFor(() => expect(within(palette()).getByText(PALETTE_NOT_CONFIGURED)).toBeTruthy())
+    await waitFor(() => expect(within(palette()).getByText(paletteNotConfigured())).toBeTruthy())
     expect(fetched).not.toHaveBeenCalled()
   })
 

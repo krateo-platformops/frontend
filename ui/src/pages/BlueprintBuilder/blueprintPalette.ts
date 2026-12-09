@@ -59,11 +59,11 @@ export interface PaletteRead {
 }
 
 /** The English values, for callers that compare against them; the reads below take the catalog's text when they answer. */
-export const PALETTE_NOT_CONFIGURED = t('app.blueprint.palette-read.not-configured')
-export const PALETTE_RA_MISSING = t('app.blueprint.palette-read.ra-missing')
-export const PALETTE_RA_DENIED = t('app.blueprint.palette-read.ra-denied')
-export const CUSTOM_DENIED = t('app.blueprint.palette-read.custom-denied')
-export const COMPOSITIONS_DENIED = t('app.blueprint.palette-read.compositions-denied')
+export const paletteNotConfigured = (): string => t('app.blueprint.palette-read.not-configured')
+export const paletteRaMissing = (): string => t('app.blueprint.palette-read.ra-missing')
+export const paletteRaDenied = (): string => t('app.blueprint.palette-read.ra-denied')
+export const customDenied = (): string => t('app.blueprint.palette-read.custom-denied')
+export const compositionsDenied = (): string => t('app.blueprint.palette-read.compositions-denied')
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   ((typeof value === 'object' && value !== null && !Array.isArray(value)) ? value as Record<string, unknown> : null)

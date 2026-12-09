@@ -16,7 +16,7 @@
 import { builderRegistry } from '../../builders/builderRegistry'
 import BuilderHost from '../../builders/host/BuilderHost'
 
-export { CHART_CHANGED, GATE_CAPTION } from './useBlueprintWorkbench'
+export { chartChanged, gateCaption } from './useBlueprintWorkbench'
 
 /** The Builder this page hosts, by name. */
 const BUILDER = 'blueprint-builder'
