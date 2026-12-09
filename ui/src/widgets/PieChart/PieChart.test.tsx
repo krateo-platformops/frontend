@@ -15,7 +15,7 @@
  * WHAT THIS STILL DOES NOT CATCH: G2 itself renaming the key it honours upstream. That reverts the
  * legend to near-black with this file green, and only a real render could see it.
  */
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { getColorCode } from '../../theme/palette'
@@ -43,6 +43,7 @@ import type { PieChartWidgetData } from './PieChart'
 afterEach(() => {
   cleanup()
   pieProps.length = 0
+  delete document.documentElement.dataset.theme
 })
 
 type LegendShape = { color?: Record<string, unknown> }
@@ -98,5 +99,27 @@ describe('PieChart widget — legend text legible on the dark theme', () => {
 
   it('honours legend:false rather than forcing an inked legend', () => {
     expect(renderPie({ legend: false }).legend, 'legend:false must pass through as `false`, not as an inked legend object').toBe(false)
+  })
+})
+
+describe('PieChart widget — follows the theme toggle', () => {
+  // G2 reads the legend ink and the palette when it draws, and does not draw again on a toggle:
+  // a donut drawn in dark kept its white labels on the light card. Keyed on the mode, it is drawn anew.
+  it('draws again in the new mode, with that mode\'s legend ink', async () => {
+    document.documentElement.dataset.theme = 'dark'
+    const dark = renderPie({})
+    expect((dark.legend as LegendShape).color?.itemLabelFill).toBe(getColorCode('text'))
+
+    const drawn = pieProps.length
+    // The mode is read through a MutationObserver on data-theme, which fires as a microtask: let it run inside act.
+    await act(async () => {
+      document.documentElement.dataset.theme = 'light'
+      await Promise.resolve()
+    })
+    const light = pieProps[pieProps.length - 1]
+
+    expect(pieProps.length, 'the toggle did not reach the chart').toBeGreaterThan(drawn)
+    expect((light.legend as LegendShape).color?.itemLabelFill).toBe(getColorCode('text'))
+    expect((light.legend as LegendShape).color?.itemLabelFill).not.toBe((dark.legend as LegendShape).color?.itemLabelFill)
   })
 })
