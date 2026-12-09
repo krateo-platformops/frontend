@@ -2398,7 +2398,7 @@
   "app.widgets.form.optional-n-changed": "{count, plural, one {# changed} other {# changed}}",
   "app.widgets.form.optional-n-unchanged": "{count, plural, one {# at its default or not set} other {# at defaults or not set}}",
   "app.widgets.form.optional-search-aria": "Find a setting",
-  "app.widgets.form.optional-search-changed": "{count, plural, one {{names} is the # changed setting.} other {{names} are the # changed settings.}}",
+  "app.widgets.form.optional-search-changed": "{count, plural, one {{names} is the only changed setting.} other {{names} are the # changed settings.}}",
   "app.widgets.form.optional-search-count": "{shown} of {total}",
   "app.widgets.form.optional-search-empty": "No settings match “{query}”.",
   "app.widgets.form.optional-search-empty-any": "No settings match.",

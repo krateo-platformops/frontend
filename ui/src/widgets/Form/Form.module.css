@@ -1538,3 +1538,11 @@
 .foldEmpty {
   margin: var(--spacing-sm) 0 0;
 }
+
+/* The text a fold's search matched, in a field's name and description (highlight.tsx). */
+.match {
+  background: color-mix(in srgb, var(--primary-color) 24%, transparent);
+  border-radius: var(--radius-sm, 2px);
+  color: inherit;
+  padding: 0;
+}

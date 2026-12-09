@@ -1,14 +1,17 @@
 import { SubnodeOutlined } from '@ant-design/icons'
 import { Form as AntdForm, Collapse, Input, Segmented, Tag } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { t, useTranslation } from '../../i18n'
 
+import { FailedFieldsContext } from './failedFields'
 import type { FieldPath } from './fieldDependencies'
 import styles from './Form.module.css'
+import { HighlightContext } from './highlight'
 import { SchemaRootContext } from './schemaRoot'
 import { fieldLabel } from './schemaRules'
+import { revealFailedField } from './scrollFailedField'
 import { SEARCH_THRESHOLD, type SettingChip, settingChip, settingMatches } from './settingsSummary'
 import { FormRefsContext } from './useFieldOptions'
 import { getDefaultsFromSchema } from './utils'
@@ -68,6 +71,26 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
   }
   const shownEntries = entries.filter(matches)
   const away = new Set(entries.filter((entry) => !matches(entry)).map(([key]) => key))
+  // A failed submit (or a jump to a field that needs attention) on a setting the filter hides: the field
+  // is mounted but not on view, so the filter is lifted and the field is brought into view.
+  const failed = useContext(FailedFieldsContext)
+  const reveal = useRef<FieldPath | null>(null)
+  useEffect(() => {
+    const target = failed?.[0]
+    if (!target || !filtering || target.length <= scope.length || !scope.every((part, index) => target[index] === part)) { return }
+    if (!away.has(String(target[scope.length]))) { return }
+    reveal.current = target
+    setQuery('')
+    setOnly('all')
+    // runs when a failure is reported, with the filter as it is then
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failed])
+  useEffect(() => {
+    if (reveal.current && !filtering) {
+      revealFailedField(form, reveal.current)
+      reveal.current = null
+    }
+  })
   const changedNames = entries.filter(([key]) => changedKeys.has(key)).map(([key, node]) => fieldLabel(key, node))
   const options = [
     { label: t('app.widgets.form.optional-filter-all'), value: 'all' },
@@ -90,7 +113,7 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
           <Segmented onChange={(value) => { setOnly(value as typeof only) }} options={options} value={only} />
         </div>
       ) : null}
-      {searchable ? rows(entries, away) : rows(entries)}
+      <HighlightContext.Provider value={filtering ? query : ''}>{searchable ? rows(entries, away) : rows(entries)}</HighlightContext.Provider>
       {shownEntries.length === 0 ? <p className={styles.foldEmpty} role='status'>{query.trim() ? t('app.widgets.form.optional-search-empty', { query: query.trim() }) : t('app.widgets.form.optional-search-empty-any')}</p> : null}
       {filtering ? (
         <p className={styles.foldHint}>

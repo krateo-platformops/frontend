@@ -43,7 +43,7 @@ type Props = Record<string, unknown>
 const flat = (total: number): Props => {
   const named: Props = {
     backup_retention_period: { default: 7, description: 'The days to retain backups for.', type: 'integer' },
-    backup_window: { description: 'The daily time range (in UTC) during which automated backups are created.', type: 'string' },
+    backup_window: { description: 'The daily time range (in UTC) during which automated backups are created.', pattern: '^[0-9:-]+$', type: 'string' },
     deletion_protection: { default: false, description: 'The database can not be deleted when this value is set to true.', type: 'boolean' },
     multi_az: { default: false, description: 'Specifies if the RDS instance is multi-AZ.', title: 'Multi-AZ', type: 'boolean' },
   }
@@ -143,7 +143,7 @@ describe('the Changed toggle', () => {
     await waitFor(() => { expect(screen.getByText('Changed · 1')).toBeTruthy() })
     fireEvent.click(screen.getByText('Changed · 1'))
     expect(shown()).toEqual(['multi_az'])
-    expect(screen.getByText('Multi-AZ is the 1 changed setting.', { exact: false })).toBeTruthy()
+    expect(screen.getByText('Multi-AZ is the only changed setting.', { exact: false })).toBeTruthy()
   })
 
   it('names the changed and the unchanged settings in the folded row', async () => {
@@ -175,5 +175,30 @@ describe('a setting the filter hides', () => {
       const rows = [...document.querySelectorAll<HTMLElement>('[class*="reviewRow"]')].map((row) => row.textContent ?? '')
       expect(rows.some((row) => row.includes('Backup window') && row.includes('09:46-10:16'))).toBe(true)
     })
+  })
+})
+
+describe('the matched text', () => {
+  it('is marked in the name and the description of each setting shown', () => {
+    open(48)
+    type('backup')
+    const marked = [...document.querySelectorAll('[class*="optionalFold"] mark')].map((mark) => mark.textContent)
+    expect(marked.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(marked.map((each) => each?.toLowerCase()))).toEqual(new Set(['backup']))
+    type('')
+    expect(document.querySelectorAll('[class*="optionalFold"] mark')).toHaveLength(0)
+  })
+})
+
+describe('a hidden setting that fails validation', () => {
+  it('lifts the filter, so the setting and its message are on view', async () => {
+    open(48, { initialValues: { engine: 'postgres', identifier: 'orders', instance_class: 'db.t4g.medium', name: 'orders' } })
+    fireEvent.change(document.getElementById('backup_window') as HTMLInputElement, { target: { value: 'not a window' } })
+    type('multi-az')
+    expect(shown()).toEqual(['multi_az'])
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement)
+    await waitFor(() => { expect((search() as HTMLInputElement).value).toBe('') })
+    expect(shown()).toContain('backup_window')
+    expect((document.getElementById('backup_window') as HTMLElement).closest('[hidden]')).toBeNull()
   })
 })

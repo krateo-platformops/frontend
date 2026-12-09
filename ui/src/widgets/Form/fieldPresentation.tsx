@@ -9,6 +9,7 @@ import type { FieldPath } from './fieldDependencies'
 import { HELP_KEY } from './fieldKeys'
 import styles from './Form.module.css'
 import { FramedContext } from './frameContexts'
+import { HighlightContext, highlightText } from './highlight'
 import { keyRepeatsTitle } from './keyRepeatsTitle'
 import { defaultAt, isDefaultAt, labelled, text } from './reviewModel'
 import { SchemaRootContext } from './schemaRoot'
@@ -160,20 +161,21 @@ const DefaultMark = ({ atDefault, node, scope }: DefaultMarkProps & { node: JSON
 const FieldHeader = ({ defaultMark, isRequired, marks, node, schemaKey: key }: { schemaKey: string; node: JSONSchema4; isRequired: boolean; marks?: Marks; defaultMark?: DefaultMarkProps }): React.ReactNode => {
   const keysAllowed = useContext(FieldKeysContext)
   const keysOn = useContext(ShowKeysContext)
+  const term = useContext(HighlightContext)
   const description = typeof node.description === 'string' ? node.description : ''
   const label = fieldLabel(key, node)
   const authored = typeof node.title === 'string' && node.title.trim() !== ''
   return (
     <span className={defaultMark ? `${styles.fieldLabel} ${styles.fieldLabelMarked}` : styles.fieldLabel}>
       <span className={styles.fieldName}>
-        {label}
+        {highlightText(label, term)}
         {requiredMarkFor(isRequired, marks)}
         {/* The key beside a title that says something else (UX review round 3), see `showsKey`.
             aria-hidden, so the accessible name stays the title. */}
         {keysAllowed && keysOn && showsKey(key, label, authored) ? <span aria-hidden='true' className={styles.fieldKey}>{key}</span> : null}
       </span>
       {defaultMark ? <DefaultMark {...defaultMark} node={node} /> : null}
-      {description ? <span className={styles.fieldDesc}>{description}</span> : null}
+      {description ? <span className={styles.fieldDesc}>{highlightText(description, term)}</span> : null}
     </span>
   )
 }
