@@ -12,8 +12,9 @@ import { join } from 'node:path'
 import { cleanup, render, screen } from '@testing-library/react'
 import { load } from 'js-yaml'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { i18n, resolveMessageKeys, setLocale } from '../../i18n'
 import type * as Utils from '../../utils/utils'
 
 import PageHeader from './PageHeader'
@@ -199,5 +200,38 @@ describe('progress: null is "no progress line" (snowplow validates the resolved 
       spec: { versions: Array<{ schema: { openAPIV3Schema: { properties: { spec: { properties: { widgetData: { properties: { progress: { nullable?: boolean } } } } } } } } }> }
     }
     expect(crd.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties.widgetData.properties.progress.nullable).toBe(true)
+  })
+})
+
+/*
+ * The greeting as the portal writes it: `titleKey` names a catalog entry whose value has its braces
+ * ICU-escaped (`'{'greeting'}'`), the catalog turns that into the bare tokens, and the widget fills them.
+ * The whole way, not a literal handed to resolveLocalTokens.
+ */
+describe('PageHeader: a catalog greeting', () => {
+  const ENTRY = { 'test.greeting.title': "'{'greeting'}', '{'displayName'}'" }
+  const viewer = (displayName: string) => vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'K_user' ? JSON.stringify({ user: { displayName } }) : null) })
+
+  beforeEach(() => {
+    i18n.addResources('en', 'translation', ENTRY)
+    i18n.addResources('it', 'translation', ENTRY)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 0, 1, 20, 0, 0))
+  })
+  afterEach(async () => {
+    cleanup()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    await setLocale('en')
+  })
+
+  it.each([['it', 'Buonasera, admin'], ['en', 'Good evening, admin']] as const)('%s reads "%s"', async (locale, expected) => {
+    await setLocale(locale)
+    viewer('admin')
+    const { title } = resolveMessageKeys({ title: 'Good {localTimeOfDay}', titleKey: 'test.greeting.title' }, 'PageHeader @ test')
+    // The catalog gives bare braces: the tokens survive the ICU round trip for the widget to fill.
+    expect(title).toBe('{greeting}, {displayName}')
+    const { container } = renderHeader({ title })
+    expect(container.querySelector('h1')?.textContent).toBe(expected)
   })
 })
