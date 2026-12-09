@@ -2,6 +2,7 @@ import { Modal as AntDModal } from 'antd'
 import { useEffect, useState } from 'react'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { WidgetExtrasProvider } from '../../context/WidgetExtrasContext'
 
 import styles from './Modal.module.css'
 import { ModalProvider } from './ModalContext'
@@ -85,7 +86,9 @@ const Modal = () => {
       wrapClassName={size === 'fullscreen' ? styles.modalFullscreenWrap : undefined}
     >
       <ModalProvider>
-        <WidgetRenderer extras={extras} key={'modal'} widgetEndpoint={widgetEndpoint} />
+        <WidgetExtrasProvider extras={extras}>
+          <WidgetRenderer key={'modal'} widgetEndpoint={widgetEndpoint} />
+        </WidgetExtrasProvider>
       </ModalProvider>
     </AntDModal>
   )
