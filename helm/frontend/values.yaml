@@ -205,6 +205,14 @@ config:
   #   says nothing about credit. A failed read keeps what the rail knew.
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT), like USER_LOCALE.
   TENANT_CREDIT: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system
+  # The platform's gated actions: the writes that need a stronger sign-in than the session has. The installer renders
+  #   them as ConfigMap krateo-system/krateo-gated-actions, key actions.json (a list of {capability, acr, match, label}).
+  #   The portal reads it through snowplow /call AS THE PERSON, and before sending a write that matches an entry asks
+  #   them to verify (redirect to the sign-in provider and back, then one click). "" = no read: the portal gates
+  #   nothing itself, and the cluster's own refusal (a 403 naming the requirement) is the only gate. A list that is
+  #   absent or unreadable gates nothing and is logged once in the browser console.
+  #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT), like USER_LOCALE.
+  STEP_UP_GATED_ACTIONS: /call?resource=configmaps&apiVersion=v1&name=krateo-gated-actions&namespace=krateo-system
   # Browser OpenTelemetry traces endpoint. Empty by default: the browser OTel SDK stays OFF until
   # a non-empty endpoint is set. Set it HERE, at the Helm path `config.OTEL_COLLECTOR_URL`. The
   # browser reads the same value as `config.api.OTEL_COLLECTOR_URL` in config.json, which is the

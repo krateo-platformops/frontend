@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { GATED_ACTIONS_KEY, resetGatedActionsCache } from './gatedActionsRead'
+import { clearStepUpCredentials, credentialStatus, holdCredential } from './stepUpCredential'
+import { decideGate, parseStepUpRequired, recheckGate, stepUpRefusalOf, verifiedLineOf } from './stepUpGate'
+import { signIn } from './testSupport'
+
+const NOW = Date.UTC(2026, 11, 9, 14, 0, 0)
+const list = [{
+  acr: 'gold',
+  capability: 'access-request.decide',
+  label: 'Approving an access request',
+  match: { group: 'identity.example.com', resource: 'accessrequests', verbs: ['patch'] },
+}]
+const config = { apiBaseUrl: 'https://snowplow.example.com', gatedPath: '/call?gated', getAccessToken: () => 'session-token' }
+const approve = '/call?resource=accessrequests&apiVersion=identity.example.com%2Fv1alpha1&name=req-1&namespace=team-a'
+const cred = (over = {}) => ({ acr: 'gold', expiresAt: NOW + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com', ...over })
+
+describe('decideGate', () => {
+  beforeEach(() => {
+    resetGatedActionsCache()
+    clearStepUpCredentials()
+    localStorage.clear()
+    signIn('admin@example.com')
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ data: { [GATED_ACTIONS_KEY]: JSON.stringify(list) } }), ok: true, status: 200 })))
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('a gated write with no credential is `needed`: the caller must not send it', async () => {
+    expect(await decideGate(config, 'PATCH', approve, undefined, NOW)).toEqual({ acr: 'gold', kind: 'needed', label: 'Approving an access request' })
+  })
+
+  it('with a valid credential for the acr it is `held`, and carries the credential to send', async () => {
+    holdCredential(cred())
+    const decision = await decideGate(config, 'PATCH', approve, undefined, NOW)
+    expect(decision).toMatchObject({ acr: 'gold', kind: 'held' })
+    expect(decision.kind === 'held' && decision.credential.token).toBe('step-up-token')
+  })
+
+  it('REUSE: another write of the same acr inside the lifetime is held too, with no new trip', async () => {
+    holdCredential(cred())
+    const other = '/call?resource=accessrequests&apiVersion=identity.example.com%2Fv1alpha1&name=req-2&namespace=team-b'
+    expect((await decideGate(config, 'PATCH', approve, undefined, NOW)).kind).toBe('held')
+    expect((await decideGate(config, 'PATCH', other, undefined, NOW + 60_000)).kind).toBe('held')
+  })
+
+  it('after expiry it is `needed` again and says when it ran out', async () => {
+    holdCredential(cred())
+    const decision = await decideGate(config, 'PATCH', approve, undefined, NOW + 15 * 60_000 + 1)
+    expect(decision).toEqual({ acr: 'gold', expiredAt: NOW + 15 * 60_000, kind: 'needed', label: 'Approving an access request' })
+  })
+
+  it('the dialog may be open when it runs out: recheck sees it', async () => {
+    holdCredential(cred())
+    const held = await decideGate(config, 'PATCH', approve, undefined, NOW)
+    expect(recheckGate(held, NOW + 1000).kind).toBe('held')
+    expect(recheckGate(held, NOW + 20 * 60_000).kind).toBe('needed')
+  })
+
+  it('a credential of someone else is not used', async () => {
+    holdCredential(cred({ username: 'someone.else@example.com' }))
+    expect((await decideGate(config, 'PATCH', approve, undefined, NOW)).kind).toBe('needed')
+  })
+
+  it.each([
+    ['a read', 'GET', approve],
+    ['another verb', 'DELETE', approve],
+    ['another resource', 'PATCH', '/call?resource=configmaps&apiVersion=v1&name=x&namespace=ns'],
+    ['a path that is not /call', 'PATCH', '/healthz'],
+  ])('%s is open, and reads nothing it need not', async (_name, method, url) => {
+    expect(await decideGate(config, method, url, undefined, NOW)).toEqual({ kind: 'open' })
+  })
+
+  it('an unreadable list gates nothing', async () => {
+    resetGatedActionsCache()
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('down'))))
+    expect(await decideGate(config, 'PATCH', approve, undefined, NOW)).toEqual({ kind: 'open' })
+  })
+
+  it('RESUMED after a 403 the list did not foresee: the held credential of that acr is the one to send', async () => {
+    resetGatedActionsCache()
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ json: () => Promise.resolve({}), ok: false, status: 404 })))
+    holdCredential(cred())
+    expect(await decideGate(config, 'PATCH', approve, 'gold', NOW)).toMatchObject({ acr: 'gold', kind: 'held' })
+    expect(await decideGate(config, 'PATCH', approve, undefined, NOW)).toEqual({ kind: 'open' })
+    expect(await decideGate(config, 'PATCH', approve, 'silver', NOW)).toEqual({ kind: 'open' })
+  })
+
+  it('the Verified line carries who and until when', () => {
+    expect(verifiedLineOf(cred(), 'en-GB')).toEqual({ until: expect.stringMatching(/^\d{2}:\d{2}$/) as string, username: 'admin@example.com' })
+  })
+
+  it('credentialStatus is untouched by a decision that was open', async () => {
+    await decideGate(config, 'GET', approve, undefined, NOW)
+    expect(credentialStatus('gold', 'admin@example.com', NOW)).toEqual({ state: 'none' })
+  })
+})
+
+describe('parseStepUpRequired', () => {
+  it('reads acr and capability up to the first ";" and the label after it', () => {
+    expect(parseStepUpRequired('krateo:step-up-required acr=gold capability=access-request.decide; Approving an access request'))
+      .toEqual({ acr: 'gold', capability: 'access-request.decide', label: 'Approving an access request' })
+  })
+
+  it('parses ONLY up to the first ";": a later one belongs to the label', () => {
+    expect(parseStepUpRequired('krateo:step-up-required acr=gold capability=c; a; b acr=evil capability=x')?.label).toBe('a; b acr=evil capability=x')
+    expect(parseStepUpRequired('krateo:step-up-required acr=gold capability=c; a; b acr=evil capability=x')?.acr).toBe('gold')
+  })
+
+  it('a label is optional', () => {
+    expect(parseStepUpRequired('krateo:step-up-required acr=gold capability=c;')).toEqual({ acr: 'gold', capability: 'c' })
+  })
+
+  it.each([
+    ['an ordinary 403', 'only a member of the decider groups may change spec.decision'],
+    ['the words inside another message', 'denied: krateo:step-up-required acr=gold capability=c;'],
+    ['no semicolon', 'krateo:step-up-required acr=gold capability=c'],
+    ['no capability', 'krateo:step-up-required acr=gold;'],
+    ['not a string', 42],
+    ['nothing', undefined],
+  ])('%s is not a step-up demand', (_name, message) => {
+    expect(parseStepUpRequired(message)).toBeNull()
+  })
+})
+
+describe('stepUpRefusalOf', () => {
+  const demand = { message: 'krateo:step-up-required acr=gold capability=c; Approving an access request' }
+
+  beforeEach(() => { clearStepUpCredentials() })
+
+  it('a 403 that names the requirement asks for that acr, with the label', () => {
+    expect(stepUpRefusalOf(403, demand)).toEqual({ acr: 'gold', kind: 'require', label: 'Approving an access request' })
+  })
+
+  it('any other 403 is untouched', () => {
+    expect(stepUpRefusalOf(403, { message: 'forbidden' })).toBeNull()
+    expect(stepUpRefusalOf(403, null)).toBeNull()
+  })
+
+  it('a 403 naming it after a step-up credential WAS sent is an ordinary refusal: no loop', () => {
+    expect(stepUpRefusalOf(403, demand, { acr: 'gold' })).toBeNull()
+  })
+
+  it('a 401 StepUpRequired enters the flow', () => {
+    expect(stepUpRefusalOf(401, { details: { causes: [{ reason: 'StepUpRequired' }] } })).toEqual({ acr: undefined, expiredAt: undefined, kind: 'require' })
+  })
+
+  it('a plain session 401 is not step-up (today\'s handling)', () => {
+    expect(stepUpRefusalOf(401, { details: { causes: [{ reason: 'SessionCredentialMissing' }] } })).toBeNull()
+    expect(stepUpRefusalOf(401, {})).toBeNull()
+  })
+
+  it('a 401 for a request that carried the step-up token is an expired step-up, even with no reason: ask again, saying when it ran out', () => {
+    holdCredential({ acr: 'gold', expiresAt: NOW + 1, token: 't', username: 'u' })
+    expect(stepUpRefusalOf(401, {}, { acr: 'gold' }, NOW)).toEqual({ acr: 'gold', expiredAt: NOW, kind: 'require' })
+  })
+
+  it('a SECOND StepUpRequired right after a verification is a dead end, not a third prompt', () => {
+    expect(stepUpRefusalOf(401, { details: { causes: [{ reason: 'StepUpRequired' }] } }, { acr: 'gold' })).toEqual({ kind: 'dead-end' })
+  })
+
+  it('other statuses are untouched', () => {
+    expect(stepUpRefusalOf(500, demand)).toBeNull()
+    expect(stepUpRefusalOf(422, demand)).toBeNull()
+  })
+})

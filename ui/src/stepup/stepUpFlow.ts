@@ -1,0 +1,198 @@
+/**
+ * The step-up trip: out to the sign-in provider (`startStepUp`) and back (`handleStepUpReturn`).
+ *
+ * OUT. The portal asks the provider for the stronger sign-in with authn's own step-up request
+ * (`stepUpAuthCodeURL`, from `GET /strategies`, which already carries `acr_values` and `max_age`), with the
+ * portal's OWN `state` and a PKCE challenge (authn keeps neither). The tab remembers only what stepUpPending.ts
+ * lists, then leaves by a full redirect. A popup is not used.
+ *
+ * BACK. The OIDC callback (same redirect_uri as login) hands the return here when `state` carries the step-up
+ * prefix. The portal checks the `state` against the trip THIS TAB made, posts the code to authn's
+ * `/oidc/stepup`, checks the credential is for the person who is signed in, and keeps it in memory.
+ * It never sends the gated request itself: the page reopens the same dialog and one click does that.
+ */
+import { t } from '../i18n'
+import type { AuthModeType } from '../pages/Login/Login.types'
+import { newCodeVerifier, codeChallengeOf, newSocialLoginState, socialLoginURL } from '../pages/Login/SocialLogin/SocialLogin'
+import { accountCannotReachLevel, AUTH_FAILURE_REASONS, authFailureCauseOf } from '../utils/authFailureCause'
+import { getUserInfo } from '../utils/getUserInfo'
+import { LOGIN_FAILURE_TITLE, loginFailureCauseOf, strategiesFailureOf } from '../utils/loginFailureCause'
+import { fetchStrategies, strategiesFailureFrom } from '../utils/strategies'
+
+import { holdCredential, STEP_UP_GROUP, stepUpClaimsOf } from './stepUpCredential'
+import { showStepUpNotice, type StepUpNotice } from './stepUpNotice'
+import {
+  type PendingAction,
+  type PendingStepUp,
+  requestResume,
+  safeReturnPath,
+  savePending,
+  STEP_UP_STATE_PREFIX,
+  takePending,
+} from './stepUpPending'
+
+/** How the person signed in, from the login response kept as `K_user`. Null for a session that predates it. */
+export const sessionStrategy = (): { kind: string; name?: string } | null => {
+  try {
+    const raw = localStorage.getItem('K_user')
+    if (!raw) { return null }
+    const { strategy } = JSON.parse(raw) as { strategy?: { kind?: unknown; name?: unknown } }
+    if (typeof strategy?.kind !== 'string') { return null }
+    return { kind: strategy.kind, ...(typeof strategy.name === 'string' ? { name: strategy.name } : {}) }
+  } catch {
+    return null
+  }
+}
+
+export type StepUpOffer =
+  | { ok: true; authCodeURL: string; path: string; name: string; acrValues: string[] }
+  /** `unavailable`: /strategies could not be read, so nothing is known (not the same as "not configured"). */
+  | { ok: false; reason: 'not-configured' }
+  | { ok: false; reason: 'unavailable'; title: string; text: string }
+
+/**
+ * Whether, and how, the step-up the person's own sign-in supports can be offered: only for the OIDC strategy
+ * they came in by, and only when authn advertises a `stepUpAuthCodeURL` and `stepUpPath` for it. Basic, LDAP and
+ * OAuth sign-ins have none.
+ */
+export const resolveStepUpOffer = async (authnBase: string): Promise<StepUpOffer> => {
+  const strategy = sessionStrategy()
+  if (strategy?.kind !== 'oidc' || !authnBase) { return { ok: false, reason: 'not-configured' } }
+  let methods: AuthModeType[]
+  try {
+    methods = await fetchStrategies(`${authnBase}/strategies`)
+  } catch (error) {
+    const cause = strategiesFailureOf(strategiesFailureFrom(error), 'callback')
+    return { ok: false, reason: 'unavailable', text: cause.text, title: LOGIN_FAILURE_TITLE[cause.action] }
+  }
+  const entry = methods.find((method) => method.kind === 'oidc' && (strategy.name === undefined || method.name === strategy.name))
+  const authCodeURL = entry?.extensions?.stepUpAuthCodeURL
+  const path = entry?.extensions?.stepUpPath
+  if (!entry || !authCodeURL || !path) { return { ok: false, reason: 'not-configured' } }
+  return {
+    acrValues: (entry.extensions?.stepUpAcrValues ?? '').split(/\s+/).filter(Boolean),
+    authCodeURL,
+    name: entry.name,
+    ok: true,
+    path,
+  }
+}
+
+/** The notice for an offer that is not one. */
+export const noticeForNoOffer = (offer: Extract<StepUpOffer, { ok: false }>): Omit<StepUpNotice, 'id'> =>
+  (offer.reason === 'not-configured' ? { kind: 'not-configured' } : { kind: 'failed', text: offer.text, title: offer.title })
+
+/**
+ * Leave for the provider. Saves the trip first, then redirects the whole tab. Resolves `false` (and leaves
+ * nothing saved) when this browser cannot make a PKCE challenge, which an OIDC step-up always needs.
+ */
+export const startStepUp = async (
+  offer: Extract<StepUpOffer, { ok: true }>,
+  trip: { acr: string; action: PendingAction | null; returnTo: string },
+  assign: (url: string) => void = (url) => { window.location.assign(url) },
+): Promise<boolean> => {
+  const verifier = newCodeVerifier()
+  const challenge = await codeChallengeOf(verifier)
+  if (challenge === null) { return false }
+  const state = `${STEP_UP_STATE_PREFIX}${newSocialLoginState()}`
+  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), returnTo: trip.returnTo, state, verifier })
+  assign(socialLoginURL(offer.authCodeURL, state, challenge))
+  return true
+}
+
+/** What authn's refusal of the step-up code means for the person (utils/authFailureCause.ts, origin 'step-up-exchange'). */
+const noticeForExchangeFailure = (
+  status: number,
+  body: unknown,
+  retry: NonNullable<StepUpNotice['retry']>,
+): Omit<StepUpNotice, 'id'> => {
+  const first = authFailureCauseOf(body, { origin: 'step-up-exchange' })
+  // InsufficientAssurance after the trip is the account's limit, not a prompt to repeat: it is offered once,
+  // so this is already the answer to a trip that was made.
+  const cause = first.reason === AUTH_FAILURE_REASONS.insufficientAssurance ? accountCannotReachLevel(first.reason) : first
+  switch (cause.action) {
+    case 'configuration-fault':
+      return { kind: cause.reason === AUTH_FAILURE_REASONS.insufficientAssurance ? 'cannot-reach' : 'not-configured' }
+    case 'step-up':
+      return { kind: 'stale', retry }
+    case 'server-fault':
+      return { kind: 'failed', text: t('app.auth.failure.server-fault.description'), title: t('app.auth.failure.server-fault.title') }
+    default: {
+      const login = loginFailureCauseOf(status, body, 'redirect')
+      return { kind: 'failed', text: login.text, title: LOGIN_FAILURE_TITLE[login.action] }
+    }
+  }
+}
+
+/** Where a step-up return ends up, and what to tell the person. */
+export interface StepUpReturn {
+  returnTo: string
+  notice?: Omit<StepUpNotice, 'id'>
+}
+
+const NOT_USED: Omit<StepUpNotice, 'id'> = { kind: 'not-used' }
+
+/** Whether a callback's `state` is a step-up return's (by prefix), as opposed to a login's. */
+export const isStepUpState = (state: string | null): boolean => state !== null && state.startsWith(STEP_UP_STATE_PREFIX)
+
+/**
+ * Finish a step-up return. Always spends the saved trip, whatever the outcome. Never throws.
+ *
+ * `params` are the callback's query: `code`, `state`, and the provider's `error` when it refused.
+ */
+export const handleStepUpReturn = async (
+  params: { code: string | null; state: string | null; error: string | null },
+  authnBase: string,
+): Promise<StepUpReturn> => {
+  const pending: PendingStepUp | null = takePending()
+  // THIS TAB's own check: the state must be exactly the one it sent. A different tab, an old link, a reused
+  // `state` all fail here, and nothing is exchanged.
+  if (pending === null || params.state !== pending.state) { return { notice: NOT_USED, returnTo: '/' } }
+  const returnTo = safeReturnPath(pending.returnTo)
+  const sessionUsername = getUserInfo().username
+  if (!sessionUsername) { return { notice: NOT_USED, returnTo: '/' } }
+  // The provider answered with an error (the person cancelled, or it refused): nothing to exchange.
+  if (params.error !== null || !params.code) { return { notice: NOT_USED, returnTo } }
+
+  const offer = await resolveStepUpOffer(authnBase)
+  if (!offer.ok) { return { notice: noticeForNoOffer(offer), returnTo } }
+
+  const retry = { acr: pending.acr, action: pending.action, returnTo }
+  let response: Response
+  try {
+    response = await fetch(`${authnBase}${offer.path}?name=${encodeURIComponent(offer.name)}`, {
+      headers: {
+        'X-Auth-Code': params.code,
+        ...(pending.verifier === null ? {} : { 'X-Code-Verifier': pending.verifier }),
+      },
+      method: 'POST',
+    })
+  } catch {
+    const cause = strategiesFailureOf({ kind: 'unreachable' }, 'callback')
+    return { notice: { kind: 'failed', text: cause.text, title: LOGIN_FAILURE_TITLE[cause.action] }, returnTo }
+  }
+  const body: unknown = await response.json().catch(() => null)
+
+  if (!response.ok) { return { notice: noticeForExchangeFailure(response.status, body, retry), returnTo } }
+
+  const token = (body as { accessToken?: unknown } | null)?.accessToken
+  const claims = typeof token === 'string' ? stepUpClaimsOf(token) : null
+  if (typeof token !== 'string' || claims === null || claims.expiresAt <= Date.now()) {
+    return { notice: { kind: 'failed', text: t('app.auth.failure.server-fault.description'), title: t('app.auth.failure.server-fault.title') }, returnTo }
+  }
+  // The credential is for whoever the provider authenticated. If that is not the person signed in here it is
+  // discarded unseen: it is never held, never sent.
+  if (claims.username !== sessionUsername) { return { notice: { kind: 'different-person' }, returnTo } }
+  if (!claims.groups.includes(STEP_UP_GROUP)) {
+    return { notice: { kind: 'cannot-reach' }, returnTo }
+  }
+
+  holdCredential({ acr: pending.acr, expiresAt: claims.expiresAt, token, username: claims.username })
+  if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }
+  return { returnTo }
+}
+
+/** Apply a return: show its notice, if any. The caller navigates to `returnTo`. */
+export const announceStepUpReturn = (result: StepUpReturn): void => {
+  if (result.notice) { showStepUpNotice(result.notice) }
+}

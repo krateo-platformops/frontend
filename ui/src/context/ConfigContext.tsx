@@ -147,6 +147,11 @@ export interface Config {
      * and its first paint waits for the answer (i18n/LocaleBoot). Unset: no read, English, and the switcher
      * in the account menu is disabled. A failed read falls back the same way, logged. */
     USER_LOCALE?: string
+    /** The `/call` path of the platform's gated-actions list (ConfigMap `krateo-system/krateo-gated-actions`, key
+     * `actions.json`): the writes that need a stronger sign-in than the session has. The portal reads it as the
+     * person and, before sending a write that matches an entry, asks them to verify (src/stepup). Unset: the
+     * default path. `""`: nothing is read and nothing is gated by the portal. */
+    STEP_UP_GATED_ACTIONS?: string
     /** The `/call` endpoint of the portal's `tenant-trial` RESTAction, the one source of the tenant's LLM credit
      * (the dashboard's trial card reads it too): while the credit is suspended its `.status.credit` says why and
      * until when, and the Agentiko rail shows it above the chat input and holds Send (components/Agentiko/llmCredit).

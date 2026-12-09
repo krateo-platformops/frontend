@@ -13,6 +13,7 @@ import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { useTranslation } from '../../i18n'
+import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { ResourcesRefs, WidgetAction, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
@@ -152,7 +153,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     .flat()
     .find(({ id }) => id === clickActionId)
 
-  const onClick = async () => {
+  const onClick = async (stepUpAcr?: string) => {
     if (!action) {
       if (clickActionId) {
         notification.error({
@@ -165,8 +166,11 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
       return
     }
 
-    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds)
+    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds, undefined, undefined, undefined, undefined, undefined, stepUpAcr)
   }
+
+  // A click that was waiting on a step-up reopens its dialog once the person is verified.
+  useResumeStepUp(widget, ({ actionId }, acr) => (actionId === action?.id ? onClick(acr) : undefined))
 
   const handleClick = () => {
     onClick().catch((error) => {

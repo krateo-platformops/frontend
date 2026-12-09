@@ -7,12 +7,13 @@
  * without rendering the hook, and to keep useHandleActions.ts under its line cap.
  */
 import type { ModalFuncProps } from 'antd/es/modal/interface'
-import { createElement, type ReactElement } from 'react'
+import { createElement, Fragment, type ReactElement } from 'react'
 
 import ActionConfirmation from '../components/BlastRadius/ActionConfirmation'
 import BlastRadiusConfirm, { VERB_INTENT } from '../components/BlastRadius/BlastRadiusConfirm'
 import { dismissButtonProps } from '../components/DismissButton'
 import { t } from '../i18n'
+import VerifiedLine from '../stepup/VerifiedLine'
 import { LAYER } from '../theme/layers'
 import type { RestActionConfirmation } from '../types/Widget'
 
@@ -43,6 +44,9 @@ export const ABOVE_PREVIEW_DRAWER_Z_INDEX = LAYER.CONFIRM
  */
 export const BLAST_RADIUS_CONFIRM_Z_INDEX = ABOVE_PREVIEW_DRAWER_Z_INDEX
 
+/** Who verified for a gated write and until when (local HH:MM): the dialog's "✓ Verified as … · until …" line. */
+export interface VerifiedAs { username: string; until: string }
+
 /**
  * Pure builder for the blast-radius confirm modal's props (the single HITL gate).
  * Extracted so the raised zIndex — the fix that keeps the confirm above the preview
@@ -64,7 +68,8 @@ export const buildConfirmModalProps = (
   onOk: () => void,
   onCancel: () => void,
   confirmation?: RestActionConfirmation,
-  triggerDanger?: boolean
+  triggerDanger?: boolean,
+  verified?: VerifiedAs
 ): ModalFuncProps => {
   const isSet = radius !== undefined && 'ops' in radius
   const irreversible = radius !== undefined
@@ -93,6 +98,11 @@ export const buildConfirmModalProps = (
     title = confirmation.title || title
     okText = confirmation.okLabel || okText
     content = createElement(ActionConfirmation, { confirmation, radius })
+  }
+
+  // A gated write the person has just verified for: the dialog says so, above everything else it shows.
+  if (verified) {
+    content = createElement(Fragment, null, createElement(VerifiedLine, verified), content)
   }
 
   return {
