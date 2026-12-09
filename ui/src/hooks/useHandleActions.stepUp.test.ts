@@ -22,7 +22,7 @@ const gated = [{
   match: { group: 'identity.example.com', resource: 'accessrequests', verbs: ['patch'] },
 }]
 const approvePath = '/call?resource=accessrequests&apiVersion=identity.example.com%2Fv1alpha1&name=req-1&namespace=team-a'
-const refs = (path: string, verb = 'PATCH'): ResourcesRefs => ({ items: [{ allowed: true, id: 'ref', path, payload: {}, verb }] })
+const refs = (path: string, verb: 'PATCH' | 'POST' = 'PATCH'): ResourcesRefs => ({ items: [{ allowed: true, id: 'ref', path, payload: {}, verb }] })
 const widget = { kind: 'Table', metadata: { name: 'requests', namespace: 'krateo-system' } } as unknown as Widget
 const decision = { spec: { decision: 'approved' } }
 
