@@ -90,6 +90,12 @@ describe('PageHeader', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening), /)
   })
 
+  it('resolves {greeting} to the whole phrase of the time of day', () => {
+    renderHeader({ title: '{greeting}, {displayName}' })
+    expect(screen.queryByText(/\{greeting\}/)).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^(Good morning|Good afternoon|Good evening), /)
+  })
+
   it('resolves client-side tokens in the subtitle too', () => {
     renderHeader({ subtitle: 'Hello {displayName}', title: 'X' })
     expect(screen.queryByText(/\{displayName\}/)).toBeNull()
