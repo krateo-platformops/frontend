@@ -1,3 +1,5 @@
+import { Select } from 'antd'
+
 import { t, useTranslation } from '../../i18n'
 
 import styles from './Form.module.css'
@@ -26,12 +28,31 @@ const Meta = ({ item }: { item: OutlineItem }): React.ReactNode => {
 /**
  * The form's map (mockup screen 01): one item per section with its state, and under them how many of
  * the required fields have a value. An item scrolls its section into view; the section in view is
- * marked `aria-current`. On a phone it is a scrolling row of chips above the fields.
+ * marked `aria-current`. On a phone it is a select ("Section 2 of 6") that sticks above the fields.
  */
 export const FormOutline = ({ current, onSelect, outline }: { current: string; onSelect: (id: string) => void; outline: Outline }): React.ReactNode => {
   useTranslation()
   const { filled, total } = outline.progress
+  const position = Math.max(0, outline.items.findIndex((item) => item.id === current))
+  const name = outline.items[position]?.label ?? ''
   return (
+    <>
+      {/* Phone (575px and under): the map is one select that says where you are and jumps. */}
+      <div className={styles.secPhone}>
+        <Select
+          aria-label={t('app.widgets.form.sections')}
+          className={styles.secPhoneSelect}
+          labelRender={() => (
+            <span className={styles.secPhoneLabel}>
+              <span className={styles.secPhoneName}>{name}</span>
+              <span className={styles.secPhoneOf}>{t('app.widgets.form.section-of', { n: position + 1, total: outline.items.length })}</span>
+            </span>
+          )}
+          onChange={onSelect}
+          options={outline.items.map((item) => ({ label: item.label, value: item.id }))}
+          value={current}
+        />
+      </div>
     <nav aria-label={t('app.widgets.form.sections')} className={styles.secNav}>
       <div aria-hidden='true' className={styles.secNavHead}>{t('app.widgets.form.sections')}</div>
       {outline.items.map((item) => (
@@ -56,5 +77,6 @@ export const FormOutline = ({ current, onSelect, outline }: { current: string; o
         )
         : null}
     </nav>
+    </>
   )
 }

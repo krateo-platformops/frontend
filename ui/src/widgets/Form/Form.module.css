@@ -707,6 +707,11 @@
   min-width: 0;
 }
 
+/* The phone's section select (FormOutline.tsx): drawn only at 575px and under. */
+.secPhone {
+  display: none;
+}
+
 /* Short sibling fields on one row (fieldLayout.ts): two columns, one when the card is narrow. */
 .pairRow {
   column-gap: var(--spacing-md);
@@ -1399,12 +1404,64 @@
     gap: var(--spacing-md);
   }
 
+  /* The map is the select (.secPhone), sticky above the cards; the rail of chips goes. */
   .secNav {
+    display: none;
+  }
+
+  .secPhone {
+    background: var(--panelbg-color);
+    display: block;
+    margin: 0 calc(-1 * var(--spacing-xs));
+    padding: var(--spacing-xs);
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .secPhoneSelect {
+    width: 100%;
+  }
+
+  .secPhoneLabel {
+    align-items: baseline;
+    display: flex;
+    gap: var(--spacing-sm);
+    justify-content: space-between;
+    min-width: 0;
+  }
+
+  .secPhoneName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .secPhoneOf {
+    color: var(--gray-color);
     flex: 0 0 auto;
-    flex-direction: row;
-    gap: var(--spacing-xs);
-    overflow-x: auto;
-    position: static;
+    font-size: var(--krateo-text-caption);
+  }
+
+  /* The action bar stays pinned; its status takes the first line, the buttons the full width under it. */
+  .actionRow {
+    flex-wrap: wrap;
+  }
+
+  .actionLeft {
+    flex-basis: 100%;
+  }
+
+  .actionRow > :global(.ant-space) {
+    flex: 1 1 100%;
+  }
+
+  .actionRow > :global(.ant-space) > :global(.ant-space-item) {
+    flex: 1;
+  }
+
+  .actionRow > :global(.ant-space) button {
+    width: 100%;
   }
 
   .secNavHead,
