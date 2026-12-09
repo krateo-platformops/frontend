@@ -23,7 +23,7 @@ export const localeFromBrowser = (preferred: readonly string[]): Locale => {
 /** What this browser prefers: its list, else its one language, else nothing (a non-browser). */
 export const browserPreferences = (): readonly string[] => {
   if (typeof navigator === 'undefined') { return [] }
-  if (navigator.languages.length > 0) { return navigator.languages }
+  if (navigator.languages?.length > 0) { return navigator.languages }
   return navigator.language ? [navigator.language] : []
 }
 
