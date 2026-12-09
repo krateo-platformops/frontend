@@ -98,29 +98,35 @@ describe('Form — submitDisabled', () => {
 // Inside a drawer the buttons render in the drawer's footer: it must carry the same gate as the inline bar.
 describe('Form — submitDisabled inside a drawer', () => {
   const footerSubmit = (): HTMLButtonElement | null => footerSlot?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null
-  const inDrawer = (data: FormWidgetData) => {
+  const openFooter = () => {
     insideDrawer = true
     footerSlot = document.body.appendChild(document.createElement('div'))
-    return render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
   }
   afterEach(() => {
     footerSlot?.remove()
     footerSlot = null
   })
 
-  it('submitDisabled: true disables the footer submit', () => {
-    inDrawer(widgetData({ submitDisabled: true }))
+  it('submitDisabled: true disables the header submit', () => {
+    openFooter()
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ submitDisabled: true })} />)
     expect(footerSubmit()?.disabled).toBe(true)
   })
 
-  it('absent: the footer submit is enabled', () => {
-    inDrawer(widgetData())
+  it('absent: the header submit is enabled', () => {
+    openFooter()
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData()} />)
     expect(footerSubmit()?.disabled).toBe(false)
   })
 
   it('submitDisabledWhenPristine: disabled while pristine, enabled once a field changes', async () => {
-    inDrawer(widgetData({ initialValues: { name: 'a' }, submitDisabledWhenPristine: true }))
+    openFooter()
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ initialValues: { name: 'a' }, submitDisabledWhenPristine: true })} />)
     expect(footerSubmit()?.disabled).toBe(true)
+    cleanup()
+    footerSlot?.remove()
+    openFooter()
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ initialValues: { name: 'a' }, submitDisabledWhenPristine: true })} />)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'x' } })
     await waitFor(() => { expect(footerSubmit()?.disabled).toBe(false) })
   })
