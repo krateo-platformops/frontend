@@ -171,10 +171,10 @@ for (const scheme of ['light', 'dark'] as const) {
           await expect(page.getByRole('combobox', { name: 'Sections' })).toBeVisible()
           await expect(page.locator('[class*="secPhoneOf"]')).toHaveText('Section 1 of 6')
         }
-        expect((await entryState(page, width, /^Name and location/)).state).toBe('done')
-        expect((await entryState(page, width, /^Database/)).text).toContain('1 left')
-        expect((await entryState(page, width, /^Storage/)).text).toContain('1 left')
-        expect((await entryState(page, width, /^Resources/)).state).toBe('plain')
+        await expect.poll(async () => (await entryState(page, width, /^Name and location/)).state).toBe('done')
+        await expect.poll(async () => (await entryState(page, width, /^Database/)).text).toContain('1 left')
+        await expect.poll(async () => (await entryState(page, width, /^Storage/)).text).toContain('1 left')
+        await expect.poll(async () => (await entryState(page, width, /^Resources/)).state).toBe('plain')
         await closeOutline(page, width)
 
         // Labels are humanised from keys; keys are not shown.
@@ -216,10 +216,10 @@ for (const scheme of ['light', 'dark'] as const) {
 
         // Typing in a section updates its state; a required field the person emptied is an error, not just left.
         await page.locator('#database_dbName').fill('orders')
-        expect((await entryState(page, width, /^Database/)).state).toBe('done')
+        await expect.poll(async () => (await entryState(page, width, /^Database/)).state).toBe('done')
         await closeOutline(page, width)
         await page.locator('#name').fill('')
-        expect((await entryState(page, width, /^Name and location/)).text).toContain('1 error')
+        await expect.poll(async () => (await entryState(page, width, /^Name and location/)).text).toContain('1 error')
         await closeOutline(page, width)
       })
 
@@ -233,8 +233,8 @@ for (const scheme of ['light', 'dark'] as const) {
         } else {
           await expect(page.locator('[class*="secPhoneOf"]')).toHaveText('Section 3 of 6')
         }
-        expect((await entryState(page, width, /^Database/)).text).toContain('1 error')
-        expect((await entryState(page, width, /^Storage/)).text).toContain('1 error')
+        await expect.poll(async () => (await entryState(page, width, /^Database/)).text).toContain('1 error')
+        await expect.poll(async () => (await entryState(page, width, /^Storage/)).text).toContain('1 error')
         await closeOutline(page, width)
         await shot(page, `frame-errors-${scheme}-${width}`)
       })
