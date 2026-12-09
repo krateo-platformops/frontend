@@ -1512,3 +1512,80 @@
   line-height: 1.45;
   margin: var(--spacing-xs) 0 0;
 }
+
+/* Choices that carry meaning: a labelled oneOf whose options each have a description is radio cards
+   (mockup "Choices that carry meaning"): two columns, one on a narrow screen; the picked card is outlined. */
+.choiceCards {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.choiceCardList {
+  display: grid !important;
+  gap: var(--spacing-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  width: 100%;
+}
+
+.choiceCard {
+  align-items: flex-start !important;
+  background: var(--panelbg-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  margin: 0 !important;
+  padding: var(--spacing-sm) var(--spacing-smd);
+}
+
+.choiceCard:global(.ant-radio-wrapper-checked) {
+  background: color-mix(in srgb, var(--primary-color) 8%, var(--panelbg-color));
+  border-color: var(--primary-color);
+}
+
+.choiceCard :global(.ant-radio) {
+  margin-top: var(--spacing-xxs);
+}
+
+.choiceCard > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.choiceCardTitle {
+  font-weight: var(--font-weight-medium);
+}
+
+.choiceCardText {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+}
+
+/* The typed confirmation of a destructive submit (mockup "Choices that carry meaning"): its own input above the action bar. */
+.typedConfirmation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.typedLabel {
+  font-weight: var(--font-weight-medium);
+}
+
+.typedInput {
+  font-family: var(--font-mono);
+}
+
+.typedLeft {
+  color: var(--faint-color);
+  font-family: inherit;
+  font-size: var(--krateo-text-caption);
+  white-space: nowrap;
+}
+
+.typedHint {
+  color: var(--faint-color);
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+}

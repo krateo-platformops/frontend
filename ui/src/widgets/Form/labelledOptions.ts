@@ -17,15 +17,16 @@ import type { JSONSchema4 } from 'json-schema'
  * Only a `oneOf` whose every item has a string `const` is this; any other `oneOf` (a union of
  * object shapes, say) is left as it always was.
  */
-export interface LabelledOption { label: string; value: string }
+export interface LabelledOption { label: string; value: string; description?: string }
 
 export const labelledOptionsOf = (node: JSONSchema4): LabelledOption[] | undefined => {
   if (node.type !== 'string' || !Array.isArray(node.oneOf) || node.oneOf.length === 0) { return undefined }
   const items = node.oneOf as unknown[]
   if (!items.every((item) => !!item && typeof item === 'object' && typeof (item as { const?: unknown }).const === 'string')) { return undefined }
-  return (items as Array<{ const: string; title?: unknown }>).map((item) => ({
+  return (items as Array<{ const: string; description?: unknown; title?: unknown }>).map((item) => ({
     label: typeof item.title === 'string' && item.title ? item.title : item.const,
     value: item.const,
+    ...(typeof item.description === 'string' && item.description.trim() ? { description: item.description.trim() } : {}),
   }))
 }
 
