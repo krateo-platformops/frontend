@@ -1432,6 +1432,14 @@
     min-width: 0;
   }
 
+  /* An option says what its section needs, as the rail's item does. */
+  .secPhoneOption {
+    align-items: baseline;
+    display: flex;
+    gap: var(--spacing-sm);
+    justify-content: space-between;
+  }
+
   .secPhoneName {
     overflow: hidden;
     text-overflow: ellipsis;

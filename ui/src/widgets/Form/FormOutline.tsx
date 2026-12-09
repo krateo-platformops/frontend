@@ -74,6 +74,15 @@ export const FormOutline = ({ current, onSelect, outline }: { current: string; o
             </span>
           )}
           onChange={onSelect}
+          optionRender={(option) => {
+            const item = outline.items.find((candidate) => candidate.id === option.value)
+            return (
+              <span className={styles.secPhoneOption} data-outline-state={item?.state}>
+                <span className={styles.secPhoneName}>{option.label}</span>
+                {item ? <Meta item={item} /> : null}
+              </span>
+            )
+          }}
           options={outline.items.map((item) => ({ label: item.label, value: item.id }))}
           value={current}
         />
