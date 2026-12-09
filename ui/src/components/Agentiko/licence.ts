@@ -14,9 +14,20 @@
  */
 import { createContext, useContext } from 'react'
 
+import { agentikoConfig } from '../../context/agentikoConfig'
+import type { Config } from '../../context/ConfigContext'
+
 export const AgentikoLicenceContext = createContext<boolean | null>(null)
 
 export const useAgentikoLicensed = (): boolean => useContext(AgentikoLicenceContext) ?? true
+
+/**
+ * The licence as config.json states it: an agent endpoint is configured and `AGENTIKO_AVAILABLE` is not
+ * `"false"`. For what is decided outside AgentikoProvider (the tab's icon); the provider also counts
+ * the dev-only echo transport as an endpoint.
+ */
+export const licensedByConfig = (api: Partial<Config['api']> | null | undefined): boolean =>
+  Boolean(agentikoConfig(api, 'API_BASE_URL')) && agentikoConfig(api, 'AVAILABLE') !== 'false'
 
 /** Where "Activate licence" leads. */
 export const AGENTIKO_LICENCE_URL = 'https://agentiko.eu/'
