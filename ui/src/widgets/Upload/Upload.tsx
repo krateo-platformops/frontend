@@ -6,7 +6,7 @@ import useApp from 'antd/es/app/useApp'
 
 import { useConfigContext } from '../../context/ConfigContext'
 import { t } from '../../i18n'
-import { SIGN_IN_TO_ACT, useWidgetTransport } from '../../transport/widgetTransport'
+import { signInToAct, useWidgetTransport } from '../../transport/widgetTransport'
 import type { WidgetProps } from '../../types/Widget'
 import { getResourceRef } from '../../utils/utils'
 
@@ -30,8 +30,8 @@ const Upload = ({ resourcesRefs, uid, widgetData }: WidgetProps<UploadWidgetData
 
   const customRequest: UploadProps['customRequest'] = ({ file, onError, onProgress, onSuccess }) => {
     if (!writes || !session) {
-      const error = new Error(SIGN_IN_TO_ACT)
-      notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+      const error = new Error(signInToAct())
+      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
       onError?.(error)
       return
     }

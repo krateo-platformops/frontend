@@ -1,0 +1,113 @@
+import type { IconProp } from '@fortawesome/fontawesome-svg-core'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Button, Space } from 'antd'
+import { useNavigate } from 'react-router'
+
+import { dismissButtonProps } from '../../components/DismissButton'
+import { t, useTranslation } from '../../i18n'
+import { carryScopeParams } from '../../utils/navigation'
+
+import styles from './Form.module.css'
+import type { Form as WidgetType } from './Form.type'
+
+interface DrawerFooterProps {
+  /** what still needs the person (AttentionStatus), left of the count */
+  attention?: React.ReactNode
+  buttonConfig?: WidgetType['spec']['widgetData']['buttonConfig']
+  /** the primary is busy: the write is on its way */
+  busy: boolean
+  /** how many values differ from what the form opened with */
+  changed: number
+  /** the primary is danger-styled: the form's submit is destructive (`typedConfirmation`) */
+  danger?: boolean | undefined
+  /** the form is locked (its write is waiting for an event) */
+  disabled: boolean
+  form: string
+  /** leaves the drawer through its own way out, so a guard on it covers this too */
+  onCancel: () => void
+  /** "Back" from the Review to the fields */
+  onBack: () => void
+  /** "Save N changes" on the Review */
+  onSave: () => void
+  /** the first button is "Review changes" and the primary is on the Review */
+  reviewing: boolean
+  /** the form has a Review step to go to */
+  reviewable: boolean
+  submitDisabled: boolean
+}
+
+/**
+ * The actions of a form in a drawer, under its fields (mockup "Editing in a drawer"): how many values
+ * have changed on the left, Cancel and the primary on the right. Over the Review the buttons are Back and
+ * "Save N changes". Cancel is the form's `secondary` button as the CR set it (its label, its icon, its
+ * `navigateTo`, hidden), and with none of those leaves the drawer.
+ */
+export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, disabled, form, onBack, onCancel, onSave, reviewable, reviewing, submitDisabled }: DrawerFooterProps): React.ReactNode => {
+  useTranslation()
+  const navigate = useNavigate()
+  const secondary = buttonConfig?.secondary
+  const primary = buttonConfig?.primary
+  const icon = (name: string | undefined) => (name ? <FontAwesomeIcon icon={name as IconProp} /> : undefined)
+
+  const leave = () => {
+    if (secondary?.navigateTo) {
+      void navigate(carryScopeParams(secondary.navigateTo))
+    } else {
+      onCancel()
+    }
+  }
+
+  let left: React.ReactNode = null
+  if (changed > 0) {
+    left = (
+      <span className={styles.unsaved} data-form-unsaved>
+        <span aria-hidden='true' className={styles.unsavedDot} />
+        {t('app.widgets.form.drawer-unsaved', { count: changed })}
+      </span>
+    )
+  }
+
+  let buttons: React.ReactNode
+  if (reviewing) {
+    buttons = (
+      <>
+        <Button disabled={busy} htmlType='button' onClick={onBack}>{t('app.widgets.form.drawer-back')}</Button>
+        <Button danger={danger || undefined} htmlType='button' loading={busy} onClick={onSave} type='primary'>
+          {primary?.label || t('app.widgets.form.drawer-save', { count: changed })}
+        </Button>
+      </>
+    )
+  } else {
+    const cancel = secondary?.hidden
+      ? null
+      : (
+        <Button
+          {...dismissButtonProps}
+          disabled={disabled}
+          htmlType='button'
+          icon={icon(secondary?.icon)}
+          onClick={() => { leave() }}
+        >
+          {secondary?.label || t('app.widgets.form.drawer-cancel')}
+        </Button>
+      )
+    let submitLabel = primary?.label || t('app.widgets.form.submit')
+    if (reviewable) { submitLabel = buttonConfig?.review?.label || t('app.widgets.form.drawer-review') }
+    buttons = (
+      <>
+        {cancel}
+        <Button danger={danger || undefined} disabled={submitDisabled} form={form} htmlType='submit' icon={icon(primary?.icon)} loading={busy} type='primary'>{submitLabel}</Button>
+      </>
+    )
+  }
+
+  return (
+    <div className={styles.drawerFooter} data-form-drawer-footer>
+      <div className={styles.actionLeft}>
+        {attention}
+        {left}
+      </div>
+      <Space>{buttons}</Space>
+    </div>
+  )
+}

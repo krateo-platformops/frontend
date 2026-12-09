@@ -21,3 +21,9 @@
   font-size: var(--krateo-text-body-lg);
   font-weight: var(--font-weight-bold);
 }
+
+/* The state the drawer's content is in ("Review changes"), beside its title. */
+.tag {
+  font-size: var(--krateo-text-label-xs);
+  margin: 0;
+}

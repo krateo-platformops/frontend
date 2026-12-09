@@ -15,7 +15,15 @@ import { closeLeaveRequest, registerLeaveEntry, useLeaveRequest } from '../../ut
 import Drawer, { closeDrawer, openDrawer } from './Drawer'
 
 // The real WidgetRenderer pulls the whole widget/data stack; the Drawer's open-state is independent of it.
-vi.mock('../../components/WidgetRenderer', () => ({ default: () => <div>drawer-widget</div> }))
+// The widget offers a Cancel, as a form's footer does: it leaves through the drawer's own `close`.
+vi.mock('../../components/WidgetRenderer', async () => {
+  const { useDrawerContext } = await import('./DrawerContext')
+  const Widget = () => {
+    const { close } = useDrawerContext()
+    return <div>drawer-widget<button onClick={close} type='button'>drawer-cancel</button></div>
+  }
+  return { default: Widget }
+})
 
 afterEach(() => {
   act(() => { closeDrawer() })
@@ -70,6 +78,28 @@ describe('Drawer — a form in it that holds changes', () => {
     act(() => { screen.getByText('asked-leave').click() })
     act(() => { closeLeaveRequest() })
     unregister()
+    expect(screen.queryByText('New thing')).toBeNull()
+  })
+
+  it('the Cancel a form offers asks the same question as the X, and closes only when the person leaves', () => {
+    render(<><Drawer /><Asked /></>)
+    act(() => { openDrawer({ title: 'New thing', widgetEndpoint: '/call?name=new' }) })
+    const unregister = holding(1)
+    fireEvent.click(screen.getByText('drawer-cancel'))
+    expect(screen.queryByText('New thing')).not.toBeNull()
+    act(() => { screen.getByText('asked-leave').click() })
+    act(() => { closeLeaveRequest() })
+    unregister()
+    expect(screen.queryByText('New thing')).toBeNull()
+  })
+
+  it('CONTROL: the Cancel closes at once when nothing was changed', () => {
+    render(<><Drawer /><Asked /></>)
+    act(() => { openDrawer({ title: 'New thing', widgetEndpoint: '/call?name=new' }) })
+    const unregister = holding(0)
+    fireEvent.click(screen.getByText('drawer-cancel'))
+    unregister()
+    expect(screen.queryByText('asked-leave')).toBeNull()
     expect(screen.queryByText('New thing')).toBeNull()
   })
 

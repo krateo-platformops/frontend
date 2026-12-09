@@ -10,7 +10,7 @@ import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
 import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGate'
 import { runVerifyingConfirm, type VerifyRequest } from '../stepup/verifyConfirm'
-import { SIGN_IN_TO_ACT, useWidgetTransport } from '../transport/widgetTransport'
+import { signInToAct, useWidgetTransport } from '../transport/widgetTransport'
 import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, WidgetAction } from '../types/Widget'
 import { jqText, useResolveJqExpression } from '../utils/jq-expression'
 import { navigateOrExternal } from '../utils/navigation'
@@ -688,7 +688,7 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
   if (action.type === 'rest' && ctx.writes === false) {
     ctx.setLoading(false)
     ctx.message.destroy()
-    ctx.notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+    ctx.notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
 
     return
   }
@@ -886,7 +886,7 @@ export const useHandleAction = () => {
   const handleActionSet = async (ops: readonly WriteOp[], origin?: WriteOrigin, options?: SetDispatchOptions): Promise<WriteOpResult[] | null> => {
     // A write-set is writes; on a transport that makes none it is refused unsent, like a scalar `rest`.
     if (!writes || !session) {
-      notification.info({ description: SIGN_IN_TO_ACT, message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
+      notification.info({ description: signInToAct(), message: t('app.common.actions.sign-in.title'), placement: 'bottomLeft' })
       return null
     }
     return runRestSet(ops, buildCtx(), origin, options)

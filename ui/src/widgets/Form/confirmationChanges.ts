@@ -37,3 +37,15 @@ export const withResolvedChanges = (action: RestAction, initial: Record<string, 
   })
   return { ...action, confirmation: { ...confirmation, changes } }
 }
+
+/**
+ * The action with the confirmation's `changes` left out: for a Form whose own Review has just listed old
+ * and new for every value, so the confirmation's message and alert stand alone and nothing is said twice.
+ */
+export const withoutListedChanges = (action: RestAction): RestAction => {
+  const { confirmation } = action
+  if (!confirmation?.changes) { return action }
+  const { changes: listed, ...rest } = confirmation
+  void listed
+  return { ...action, confirmation: rest }
+}

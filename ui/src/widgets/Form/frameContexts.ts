@@ -1,5 +1,7 @@
 import { createContext } from 'react'
 
+import type { ChangeRow } from './changeModel'
+
 /** True inside the schema form's frame (SchemaForm): its fields take the frame's placeholders and hints. */
 export const FramedContext = createContext(false)
 
@@ -13,3 +15,6 @@ export interface FrameSummary { allRequiredFilled: boolean; changed: number }
 export const FrameSummaryContext = createContext<(summary: FrameSummary) => void>(() => undefined)
 
 export const RequiredLeftContext = createContext<(labels: string[]) => void>(() => undefined)
+
+/** What the form holds against what it opened with, for a form in a drawer (changeModel.ts): the section says how many values in it changed. Empty elsewhere. */
+export const ChangeRowsContext = createContext<readonly ChangeRow[]>([])

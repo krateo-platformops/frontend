@@ -47,7 +47,8 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
    * ready, converging or unjudged, in words. The pill states the subject; the page states the rest.
    */
 
-  // Resolve client-side tokens the same way Paragraph does. The chart emits `{localTimeOfDay}` and
+  // Resolve client-side tokens the same way Paragraph does. The chart emits `{greeting}` (the whole phrase,
+  // from the catalog: "Good evening" / "Buonasera") or the older `{localTimeOfDay}`, and
   // `{displayName}` LITERALLY and expects the browser to substitute them — server-side they would
   // be wrong, because snowplow caches a no-apiRef widget's rendered output with `now` frozen and
   // the frontend no longer volunteers identity in `?extras=`.

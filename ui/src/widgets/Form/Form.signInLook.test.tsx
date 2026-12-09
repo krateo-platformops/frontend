@@ -89,7 +89,7 @@ describe('a Form in a brand frame: the sign-in card\'s form', () => {
   it('no connector rail; antd\'s own label height, size and weight', () => {
     expect(ruleOf(formCss, '.signInForm .field')).toMatch(/border-left:\s*0;/)
     expect(ruleOf(formCss, '.signInForm .field')).toMatch(/padding-left:\s*0;/)
-    expect(ruleOf(formCss, '.signInForm .field :global(.ant-form-item-label) > label')).toMatch(/height:\s*auto;/)
+    expect(ruleOf(formCss, '.form .field:global(.ant-form-item) :global(.ant-form-item-label) > label')).toMatch(/height:\s*auto;/)
     for (const property of ['color', 'font-size', 'font-weight', 'line-height']) {
       expect(ruleOf(formCss, '.signInForm .fieldName')).toMatch(new RegExp(`${property}:\\s*inherit;`))
     }

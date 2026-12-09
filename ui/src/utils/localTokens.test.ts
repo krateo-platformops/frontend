@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { DISPLAY_NAME_FALLBACK, DISPLAY_NAME_TOKEN, LOCAL_TIME_OF_DAY_TOKEN, localTimeOfDay, resolveLocalTokens, viewerDisplayName } from './localTokens'
+import { setLocale } from '../i18n'
+
+import { DISPLAY_NAME_FALLBACK, DISPLAY_NAME_TOKEN, LOCAL_TIME_OF_DAY_TOKEN, GREETING_TOKEN, localGreeting, localTimeOfDay, resolveLocalTokens, viewerDisplayName } from './localTokens'
 
 /** A Date at a fixed LOCAL hour (minutes/seconds irrelevant to the bucketing). */
 const atHour = (hour: number): Date => new Date(2026, 0, 1, hour, 0, 0)
@@ -82,5 +84,50 @@ describe('resolveLocalTokens — {displayName} (greeting client-render)', () => 
     stubUser(undefined)
     expect(resolveLocalTokens(`Good ${LOCAL_TIME_OF_DAY_TOKEN}, ${DISPLAY_NAME_TOKEN}`))
       .toMatch(/^Good (morning|afternoon|evening), there$/)
+  })
+})
+
+describe('{greeting}: the whole phrase, from the catalog, by the viewer\'s hour', () => {
+  afterEach(async () => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+    await setLocale('en')
+  })
+
+  const phrases: Array<[string, number, string, string]> = [
+    ['the last hour of the night', 0, 'Good morning', 'Buongiorno'],
+    ['the last hour before noon', 11, 'Good morning', 'Buongiorno'],
+    ['noon', 12, 'Good afternoon', 'Buon pomeriggio'],
+    ['the last afternoon hour', 17, 'Good afternoon', 'Buon pomeriggio'],
+    ['six in the evening', 18, 'Good evening', 'Buonasera'],
+    ['late evening', 23, 'Good evening', 'Buonasera'],
+  ]
+
+  it.each(phrases)('%s (hour %i): English and Italian', async (_name, hour, english, italian) => {
+    await setLocale('en')
+    expect(localGreeting(atHour(hour))).toBe(english)
+    await setLocale('it')
+    expect(localGreeting(atHour(hour))).toBe(italian)
+  })
+
+  it('a catalog-resolved title "{greeting}, {displayName}" reads "Buonasera, admin"', async () => {
+    await setLocale('it')
+    stubUser('admin')
+    vi.useFakeTimers()
+    vi.setSystemTime(atHour(20))
+    expect(resolveLocalTokens(`${GREETING_TOKEN}, ${DISPLAY_NAME_TOKEN}`)).toBe('Buonasera, admin')
+    await setLocale('en')
+    expect(resolveLocalTokens(`${GREETING_TOKEN}, ${DISPLAY_NAME_TOKEN}`)).toBe('Good evening, admin')
+  })
+
+  it('CONTROL: {localTimeOfDay} still writes its English word, whatever the language', async () => {
+    await setLocale('it')
+    vi.useFakeTimers()
+    vi.setSystemTime(atHour(20))
+    expect(resolveLocalTokens(`Good ${LOCAL_TIME_OF_DAY_TOKEN}`)).toBe('Good evening')
+  })
+
+  it('text with no {greeting} is left as written', () => {
+    expect(resolveLocalTokens('Welcome')).toBe('Welcome')
   })
 })
