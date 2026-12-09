@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router'
 
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import RefChild, { refChildState } from '../../components/RefChild'
-import { RowActionControls, useFireRowAction } from '../../components/RowActions'
+import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -101,7 +101,7 @@ const measureHeaderWidths = (table: HTMLElement | null): ColumnWidths => {
  */
 const ROW_ACTIONS_KEY = '\u0000rowActions'
 
-type FireRowAction = (actionId: string, row: unknown) => Promise<void>
+type FireRowAction = (actionId: string, row: unknown, danger?: boolean) => Promise<void>
 
 /**
  * The events that started inside a `rowActions` cell (#700). The cell marks them on the way up and
@@ -118,7 +118,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
-  const { bordered, columns, dataSource, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns, dataSource, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   const navigate = useNavigate()
@@ -360,8 +360,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       render: (_: unknown, row: TableRow) => (
         <RowActionControls
           display={rowActionsDisplay}
-          onFire={(actionId) => { void fireRowAction(actionId, tableRowValues(row)) }}
-          rowActions={actionControls}
+          onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
+          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against
           // 37.7px without them, and a virtual table — whose row estimate is a text row — opened
@@ -674,9 +674,12 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
 
   // The control is rendered ONLY when there is something to export and a URL to export from, and
   // the wrapper only when the control is. An existing table with no exportable column keeps the
-  // DOM it has always had — no element, no extra div, nothing to re-lay-out — which is why this
-  // needs no CRD flag to stay out of the way.
-  if (!exportRequestFor || buildExportRequest(columns, 'csv') === null) {
+  // DOM it has always had: no element, no extra div, nothing to re-lay-out.
+  //
+  // `exportable: false` switches the control off for a table that shows personal data: no button,
+  // no menu, no wrapper (this control is the only way into an export). Absent or true keeps the
+  // behaviour above.
+  if (exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null) {
     return table
   }
 

@@ -114,7 +114,7 @@ describe('a reorderable, fixed list of objects', () => {
 describe('an ordinary list of objects is unchanged by the same schema without the entry flags', () => {
   it('keeps Add and Remove, draws every field, and has no Move', () => {
     mount({})
-    expect(screen.getByText('Add Sections')).toBeTruthy()
+    expect(screen.getByText('Add section')).toBeTruthy()
     expect(screen.getAllByLabelText(/^Remove/)).toHaveLength(3)
     expect(screen.queryByLabelText(/^Move/)).toBeNull()
     expect(document.getElementById('sections_0_id')).not.toBeNull()

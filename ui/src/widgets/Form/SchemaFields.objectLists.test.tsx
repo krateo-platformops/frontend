@@ -51,7 +51,8 @@ const HOSTS: JSONSchema4 = {
   items: {
     type: 'object',
     required: ['host'],
-    properties: { path: { type: 'string', default: '/' }, host: { type: 'string' } },
+    // five fields: a list of up to four is a grid (SchemaFields.grid.test.tsx), this is the card rows
+    properties: { path: { type: 'string', default: '/' }, host: { type: 'string' }, port: { type: 'integer' }, protocol: { type: 'string' }, tls: { type: 'boolean' } },
   },
 }
 const SCHEMA: JSONSchema4 = {
@@ -144,9 +145,9 @@ describe('a list of objects with NO declared fields', () => {
     expect(onFinish.mock.calls[0][0]).toMatchObject({ pullSecrets: [{ name: 'regcred' }] })
   })
 
-  it('opens as JSON when an item holds something rows cannot', () => {
+  it('opens as YAML when an item holds something rows cannot', () => {
     mount({ pullSecrets: [{ nested: { a: 1 } }] })
     expect(screen.getByText('Edit as rows').closest('button')?.disabled).toBe(true)
-    expect(document.querySelector('textarea')?.value).toContain('"nested"')
+    expect(document.querySelector('textarea')?.value).toContain('nested:')
   })
 })

@@ -40,6 +40,7 @@ import { t } from '../i18n'
 import { WidgetTransportProvider } from '../transport/widgetTransport'
 import { getResourceEndpoint } from '../utils/utils'
 import Drawer from '../widgets/Drawer'
+import { FieldKeysContext } from '../widgets/Form/fieldPresentation'
 import Modal from '../widgets/Modal'
 
 import { createAnonymousTransport, parsePublicPostPaths } from './anonymousTransport'
@@ -107,21 +108,25 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
     <QueryClientProvider client={queryClient}>
       <WidgetTransportProvider value={transport}>
         <WidgetScopeProvider scope='page'>
-          <main className={styles.page}>
-            {/* P3 sits INSIDE the PageRoot, unlike P1 and P2, which replace the page. The PageRoot
-                holds the fragment captured when the page opened, and the failed root has already
-                cleared it from the address bar, so a Retry that remounted the PageRoot would read
-                the page without the link's inputs. */}
-            <PageRootProvider endpoint={endpoint} onFailed={onRootFailed}>
-              {state === 'unavailable'
-                ? <PublicPageUnavailable onRetry={retry} />
-                : <WidgetRenderer widgetEndpoint={endpoint} />}
-            </PageRootProvider>
-          </main>
-          {/* The page's own overlays: an openDrawer/openModal action on a public page opens here,
-              under the same anonymous transport. */}
-          <Drawer />
-          <Modal />
+          {/* A visitor has no use for a form field's schema key (what a chart author and values.yaml
+              call it): beside a title it reads as a stray word. */}
+          <FieldKeysContext.Provider value={false}>
+            <main className={styles.page}>
+              {/* P3 sits INSIDE the PageRoot, unlike P1 and P2, which replace the page. The PageRoot
+                  holds the fragment captured when the page opened, and the failed root has already
+                  cleared it from the address bar, so a Retry that remounted the PageRoot would read
+                  the page without the link's inputs. */}
+              <PageRootProvider endpoint={endpoint} onFailed={onRootFailed}>
+                {state === 'unavailable'
+                  ? <PublicPageUnavailable onRetry={retry} />
+                  : <WidgetRenderer widgetEndpoint={endpoint} />}
+              </PageRootProvider>
+            </main>
+            {/* The page's own overlays: an openDrawer/openModal action on a public page opens here,
+                under the same anonymous transport. */}
+            <Drawer />
+            <Modal />
+          </FieldKeysContext.Provider>
         </WidgetScopeProvider>
       </WidgetTransportProvider>
     </QueryClientProvider>

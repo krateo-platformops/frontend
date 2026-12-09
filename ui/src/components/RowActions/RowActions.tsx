@@ -37,7 +37,22 @@ export interface RowAction {
    * filled Create, had no focal point). Ignored in the kebab menu, whose items have no emphasis.
    */
   type?: 'primary' | 'default'
+  /**
+   * The key of a field of the row that decides, row by row, whether this action is shown: only on a
+   * row where that field is the string "true". Anything else, or no field, hides it (see
+   * visibleRowActions). Unset: shown on every row.
+   */
+  visibleWhenKey?: string
 }
+
+/**
+ * The row actions to draw on ONE row: an entry with a `visibleWhenKey` stays only when `read(key)`
+ * is the string "true" (fails closed: a missing field, or any other value, hides it); an entry
+ * without one always stays. `read` is how the host reads a field of its row: a Table row's cell
+ * `stringValue`, a List item's property. The first entry still left is the primary button.
+ */
+export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown): RowAction[] =>
+  rowActions.filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */
 export const rowActionButtonType = (rowAction: RowAction, actionIndex: number): 'primary' | 'default' =>
@@ -63,7 +78,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
   const { t } = useTranslation()
   const { handleAction } = useHandleAction()
 
-  return async (actionId: string, row: unknown) => {
+  return async (actionId: string, row: unknown, danger?: boolean) => {
     const allActions = (actions ? Object.values(actions).flat() : []) as WidgetAction[]
     const action = allActions.find((candidate) => candidate.id === actionId)
     if (!action) {
@@ -74,7 +89,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
       })
       return
     }
-    await handleAction(action, resourcesRefs ?? { items: [] }, row as Record<string, unknown>, widget, undefined, deniedRefIds)
+    await handleAction(action, resourcesRefs ?? { items: [] }, row as Record<string, unknown>, widget, undefined, deniedRefIds, undefined, undefined, undefined, danger)
   }
 }
 
@@ -90,7 +105,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
  */
 export const RowActionControls = ({ display, onFire, rowActions, size = 'middle' }: {
   display?: RowActionsDisplay
-  onFire: (actionId: string) => void
+  onFire: (actionId: string, danger?: boolean) => void
   rowActions: RowAction[]
   size?: 'small' | 'middle'
 }) => {
@@ -107,7 +122,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
             key={rowAction.actionId}
             // Neither a click nor the Enter/Space that activates the button may reach the row:
             // the row's own onKeyDown would navigate and preventDefault the button's click away.
-            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId) }}
+            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
             onKeyDown={(event) => { event.stopPropagation() }}
             size={size}
             type={rowActionButtonType(rowAction, actionIndex)}
@@ -131,7 +146,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
-          onFire(key)
+          onFire(key, rowActions.find((rowAction) => rowAction.actionId === key)?.danger)
         },
       }}
       trigger={['click']}

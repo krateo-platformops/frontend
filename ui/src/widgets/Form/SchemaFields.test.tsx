@@ -184,8 +184,8 @@ describe('SchemaFields — Advanced/required partition (FRM1)', () => {
         <SchemaFields schema={ingress} />
       </AntdForm>,
     )
-    fireEvent.click(screen.getByText('Add hosts'))
-    fireEvent.click(screen.getByText('Add paths'))
+    fireEvent.click(screen.getByText('Add Hosts'))
+    fireEvent.click(screen.getByText('Add path'))
     expect(container.querySelector('.ant-collapse')).toBeNull()
     expect(document.getElementById('hosts_0_host')).toBeTruthy()
     expect(document.getElementById('hosts_0_paths_0_pathType')).toBeTruthy()
@@ -253,16 +253,16 @@ describe('SchemaFields — rows for lists of objects and typed maps', () => {
 
   it('submits the rows as an array of objects and the map as an object', async () => {
     const onFinish = mount()
-    fireEvent.click(screen.getByText('Add columns'))
+    fireEvent.click(screen.getByText('Add column'))
     fireEvent.change(document.getElementById('columns_0_title') as Element, { target: { value: 'Pod' } })
     fireEvent.change(document.getElementById('columns_0_valueKey') as Element, { target: { value: 'pod' } })
-    fireEvent.click(screen.getByText('Add entry'))
+    fireEvent.click(screen.getByText('Add label'))
     fireEvent.change(screen.getByLabelText('key 1'), { target: { value: 'team' } })
     fireEvent.change(screen.getByLabelText('value 1'), { target: { value: 'platform' } })
     // records' items declare no fields: one item, one key/value row; `1` is sent as a number
-    fireEvent.click(screen.getByText('Add records'))
-    fireEvent.change(screen.getByLabelText('records 1 key 1'), { target: { value: 'a' } })
-    fireEvent.change(screen.getByLabelText('records 1 value 1'), { target: { value: '1' } })
+    fireEvent.click(screen.getByText('Add Records'))
+    fireEvent.change(screen.getByLabelText('Records 1 key 1'), { target: { value: 'a' } })
+    fireEvent.change(screen.getByLabelText('Records 1 value 1'), { target: { value: '1' } })
     fireEvent.click(screen.getByText('submit'))
 
     await vi.waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
@@ -275,17 +275,17 @@ describe('SchemaFields — rows for lists of objects and typed maps', () => {
 
   it('a row keeps its item schema\'s required fields — a blank valueKey does not submit', async () => {
     const onFinish = mount()
-    fireEvent.click(screen.getByText('Add columns'))
+    fireEvent.click(screen.getByText('Add column'))
     fireEvent.change(document.getElementById('columns_0_title') as Element, { target: { value: 'Pod' } })
     fireEvent.click(screen.getByText('submit'))
-    await vi.waitFor(() => expect(document.body.textContent).toContain('valueKey is required'))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Value key is required'))
     expect(onFinish).not.toHaveBeenCalled()
   })
 
   it('a required list with no rows says so', async () => {
     mount()
     fireEvent.click(screen.getByText('submit'))
-    await vi.waitFor(() => expect(document.body.textContent).toContain('columns is required'))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Columns is required'))
   })
 })
 
@@ -342,7 +342,9 @@ describe('SchemaFields — secret fields render as a password control', () => {
     const masked = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="password"]')).map((input) => input.value)
     expect(masked).toEqual(expect.arrayContaining(['map-secret', 'list-secret']))
     expect(container.textContent).not.toContain('list-secret')
-    expect(getAllByText('Add entry')).toHaveLength(2)
+    // the list of secrets keeps its "Add entry"; the map is rows, added by the noun of its field
+    expect(getAllByText('Add entry')).toHaveLength(1)
+    expect(getAllByText('Add cred')).toHaveLength(1)
   })
 
   it('still submits the typed value under the same name', async () => {

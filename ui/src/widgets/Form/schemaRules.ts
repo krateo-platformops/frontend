@@ -2,10 +2,11 @@ import type { Rule } from 'antd/es/form'
 import type { JSONSchema4 } from 'json-schema'
 
 import { REQUIRED_MESSAGE_KEY } from './fieldKeys'
+import { humanizeKey } from './humanize'
 
-/** The name a person reads for a property: its `title`, falling back to the schema key. */
+/** The name a person reads for a property: its `title`, falling back to the schema key said as words (humanize.ts). */
 export const fieldLabel = (key: string, node: JSONSchema4): string =>
-  (typeof node.title === 'string' && node.title.trim() ? node.title : key)
+  (typeof node.title === 'string' && node.title.trim() ? node.title : humanizeKey(key))
 
 /**
  * What a required field says when it is left empty: its `validationMessages` entry's
@@ -43,7 +44,7 @@ export const requiredInGroup = (message: string, group: Array<string | number>):
  * authoring mistake, or a Go-only construct) is skipped rather than blocking the form: the API
  * server still validates the value.
  */
-const compilePattern = (pattern: unknown): RegExp | undefined => {
+export const compilePattern = (pattern: unknown): RegExp | undefined => {
   if (typeof pattern !== 'string') { return undefined }
   try {
     return new RegExp(pattern)
@@ -53,7 +54,7 @@ const compilePattern = (pattern: unknown): RegExp | undefined => {
 }
 
 /** Bounds of a number node; `exclusiveMinimum`/`exclusiveMaximum` are a flag in draft-04 and a number from draft-06. */
-const numberBounds = (node: JSONSchema4): { min?: number; max?: number; exclusiveMin: boolean; exclusiveMax: boolean } => {
+export const numberBounds = (node: JSONSchema4): { min?: number; max?: number; exclusiveMin: boolean; exclusiveMax: boolean } => {
   const exclusiveMinimum = node.exclusiveMinimum as boolean | number | undefined
   const exclusiveMaximum = node.exclusiveMaximum as boolean | number | undefined
   return {
@@ -93,6 +94,52 @@ const check = (message: string, ok: (value: unknown) => boolean): Rule => ({
   validator: (_rule, value: unknown) => (isEmpty(value) || ok(value) ? Promise.resolve() : Promise.reject(new Error(message))),
 })
 
+/** One constraint a scalar value must meet: what is said when it does not, and whether it does. */
+export interface ScalarCheck { message: string; ok: (value: unknown) => boolean }
+
+const ok = (message: string, test: (value: unknown) => boolean): ScalarCheck => ({ message, ok: test })
+
+/**
+ * The constraints a string or number node puts on a value — `pattern`, length, bounds, whole number — each
+ * with the sentence a field shows. A scalar field's rules are these (`rulesFor`), and a chip of a list is
+ * held to the same ones (chipRules.ts), so one constraint says one thing wherever it is broken.
+ */
+export const scalarChecks = (label: string, node: JSONSchema4): ScalarCheck[] => {
+  const out: ScalarCheck[] = []
+  if (node.type === 'string' || (node.type === undefined && typeof node.pattern === 'string')) {
+    const pattern = compilePattern(node.pattern)
+    if (pattern) {
+      out.push(ok(`${label} must match ${node.pattern as string}`, (value) => typeof value !== 'string' || pattern.test(value)))
+    }
+    if (typeof node.minLength === 'number') {
+      const min = node.minLength
+      out.push(ok(`${label} must be at least ${min} characters`, (value) => typeof value !== 'string' || value.length >= min))
+    }
+    if (typeof node.maxLength === 'number') {
+      const max = node.maxLength
+      out.push(ok(`${label} must be at most ${max} characters`, (value) => typeof value !== 'string' || value.length <= max))
+    }
+  }
+
+  if (node.type === 'integer' || node.type === 'number') {
+    const { exclusiveMax, exclusiveMin, max, min } = numberBounds(node)
+    if (typeof min === 'number') {
+      out.push(exclusiveMin
+        ? ok(`${label} must be greater than ${min}`, (value) => typeof value !== 'number' || value > min)
+        : ok(`${label} must be at least ${min}`, (value) => typeof value !== 'number' || value >= min))
+    }
+    if (typeof max === 'number') {
+      out.push(exclusiveMax
+        ? ok(`${label} must be less than ${max}`, (value) => typeof value !== 'number' || value < max)
+        : ok(`${label} must be at most ${max}`, (value) => typeof value !== 'number' || value <= max))
+    }
+    if (node.type === 'integer') {
+      out.push(ok(`${label} must be a whole number`, (value) => typeof value !== 'number' || Number.isInteger(value)))
+    }
+  }
+  return out
+}
+
 /**
  * The client-side rules a schema node implies — `required` plus the constraints the API server
  * would otherwise be the first to reject (`pattern`, string length, number bounds, item counts),
@@ -107,37 +154,7 @@ export const rulesFor = (key: string, node: JSONSchema4, isRequired: boolean): R
     rules.push({ message: requiredMessageFor(key, node), required: true })
   }
 
-  if (node.type === 'string' || (node.type === undefined && typeof node.pattern === 'string')) {
-    const pattern = compilePattern(node.pattern)
-    if (pattern) {
-      rules.push(check(`${label} must match ${node.pattern as string}`, (value) => typeof value !== 'string' || pattern.test(value)))
-    }
-    if (typeof node.minLength === 'number') {
-      const min = node.minLength
-      rules.push(check(`${label} must be at least ${min} characters`, (value) => typeof value !== 'string' || value.length >= min))
-    }
-    if (typeof node.maxLength === 'number') {
-      const max = node.maxLength
-      rules.push(check(`${label} must be at most ${max} characters`, (value) => typeof value !== 'string' || value.length <= max))
-    }
-  }
-
-  if (node.type === 'integer' || node.type === 'number') {
-    const { exclusiveMax, exclusiveMin, max, min } = numberBounds(node)
-    if (typeof min === 'number') {
-      rules.push(exclusiveMin
-        ? check(`${label} must be greater than ${min}`, (value) => typeof value !== 'number' || value > min)
-        : check(`${label} must be at least ${min}`, (value) => typeof value !== 'number' || value >= min))
-    }
-    if (typeof max === 'number') {
-      rules.push(exclusiveMax
-        ? check(`${label} must be less than ${max}`, (value) => typeof value !== 'number' || value < max)
-        : check(`${label} must be at most ${max}`, (value) => typeof value !== 'number' || value <= max))
-    }
-    if (node.type === 'integer') {
-      rules.push(check(`${label} must be a whole number`, (value) => typeof value !== 'number' || Number.isInteger(value)))
-    }
-  }
+  rules.push(...scalarChecks(label, node).map((each) => check(each.message, each.ok)))
 
   if (node.type === 'array') {
     rules.push(...itemCountRules(label, node))

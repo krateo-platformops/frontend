@@ -1,13 +1,20 @@
-import { Form as AntdForm, ConfigProvider } from 'antd'
+import { Form as AntdForm, ConfigProvider, Tag } from 'antd'
 import type { FormItemProps, FormProps } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 import { createContext, useContext, useMemo } from 'react'
 
+import { t, useTranslation } from '../../i18n'
+
 import type { FieldPath } from './fieldDependencies'
 import { HELP_KEY } from './fieldKeys'
 import styles from './Form.module.css'
+import { FramedContext } from './frameContexts'
 import { keyRepeatsTitle } from './keyRepeatsTitle'
+import { defaultAt, isDefaultAt, labelled, text } from './reviewModel'
+import { SchemaRootContext } from './schemaRoot'
 import { fieldLabel, hasValue } from './schemaRules'
+import { FormRefsContext } from './useFieldOptions'
+import { getDefaultsFromSchema } from './utils'
 
 /**
  * How a schema form marks and reports its fields, from `widgetData`. Every member is an opt-in:
@@ -88,11 +95,12 @@ export const requiredMarkFor = (isRequired: boolean, marks: Marks | undefined): 
 const PORTAL_KEY = /^__.+__$/
 
 /**
- * Whether a field's header shows its schema key beside the title: when the title says something
- * else (not for "Instance name" over `instanceName`, which would only repeat it, see `keyRepeatsTitle`), and the key is not one the portal
- * adds itself (`PORTAL_KEY`).
+ * Whether a field's header shows its schema key, with "Show keys" on: when the label is said from the
+ * key (no `title`) the key is the field's name and is shown; when an author's title only spells the
+ * key ("Instance name" over `instanceName`, see `keyRepeatsTitle`) it would repeat it, so not; and
+ * never for a key the portal adds itself (`PORTAL_KEY`).
  */
-const showsKey = (key: string, label: string): boolean => !keyRepeatsTitle(key, label) && !PORTAL_KEY.test(key)
+const showsKey = (key: string, label: string, authored: boolean): boolean => !(authored && keyRepeatsTitle(key, label)) && !PORTAL_KEY.test(key)
 
 /**
  * One COHERENT header for every property — the property's human `title` (the label the blueprint
@@ -103,22 +111,75 @@ const showsKey = (key: string, label: string): boolean => !keyRepeatsTitle(key, 
  * author and values.yaml use stays findable. A key the portal adds itself (`__composition_name__`)
  * is not such a name, and is not shown.
  */
-export const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean, marks?: Marks): React.ReactNode => {
+/**
+ * Whether a field's header may show its schema key. True by default; false for an ANONYMOUS visitor
+ * (a public page, see Form.tsx): the key is the name a chart author and `values.yaml` use, which a
+ * person who is not signed in has no use for, and beside a title it reads as a stray word
+ * ("What would you like to use it for? useCase").
+ */
+export const FieldKeysContext = createContext(true)
+
+/**
+ * Whether the schema key is shown in every field's header: the "Show keys" checkbox of a framed form
+ * (SchemaForm). Off by default, and off where there is no checkbox: a flat form shows no keys.
+ */
+export const ShowKeysContext = createContext(false)
+
+/** Where a field stands against its default, for the mark in its header (`DefaultMark`). */
+export interface DefaultMarkProps {
+  /** say "default" beside the label while the value is the default; false where the input says it itself */
+  atDefault: boolean
+  /** the field's absolute path */
+  scope: FieldPath
+}
+
+/**
+ * A field with a default says where it stands, in the frame: "Changed · default On" once the person
+ * has set a different value, and (for a control that has no room for it inside) "default" while it
+ * holds the default. "Default" is the Review's notion (reviewModel.ts), so the two agree. A field
+ * with no default says nothing: there is nothing to differ from.
+ */
+const DefaultMark = ({ atDefault, node, scope }: DefaultMarkProps & { node: JSONSchema4 }): React.ReactNode => {
+  useTranslation()
+  const framed = useContext(FramedContext)
+  const root = useContext(SchemaRootContext)
+  const { options: registry } = useContext(FormRefsContext)
+  const form = AntdForm.useFormInstance()
+  const value = AntdForm.useWatch(scope, { form, preserve: true }) as unknown
+  const defaults = useMemo(() => (root ? getDefaultsFromSchema(root.schema) : {}), [root])
+  const fallback = defaultAt(defaults, scope)
+  if (!framed || fallback === undefined || !hasValue(value)) { return null }
+  if (isDefaultAt(defaults, scope, value)) {
+    return atDefault ? <span className={styles.defaultMark}>{t('app.widgets.form.review-default')}</span> : null
+  }
+  const at = scope.map(String)
+  const shown = Array.isArray(fallback) ? fallback.map((each) => text(labelled(at, node, registry, each))).join(', ') : text(labelled(at, node, registry, fallback))
+  return <Tag className={styles.changedTag}>{t('app.widgets.form.changed-default', { value: shown })}</Tag>
+}
+
+const FieldHeader = ({ defaultMark, isRequired, marks, node, schemaKey: key }: { schemaKey: string; node: JSONSchema4; isRequired: boolean; marks?: Marks; defaultMark?: DefaultMarkProps }): React.ReactNode => {
+  const keysAllowed = useContext(FieldKeysContext)
+  const keysOn = useContext(ShowKeysContext)
   const description = typeof node.description === 'string' ? node.description : ''
   const label = fieldLabel(key, node)
+  const authored = typeof node.title === 'string' && node.title.trim() !== ''
   return (
-    <span className={styles.fieldLabel}>
+    <span className={defaultMark ? `${styles.fieldLabel} ${styles.fieldLabelMarked}` : styles.fieldLabel}>
       <span className={styles.fieldName}>
         {label}
         {requiredMarkFor(isRequired, marks)}
         {/* The key beside a title that says something else (UX review round 3), see `showsKey`.
             aria-hidden, so the accessible name stays the title. */}
-        {showsKey(key, label) ? <span aria-hidden='true' className={styles.fieldKey}>{key}</span> : null}
+        {keysAllowed && keysOn && showsKey(key, label, authored) ? <span aria-hidden='true' className={styles.fieldKey}>{key}</span> : null}
       </span>
+      {defaultMark ? <DefaultMark {...defaultMark} node={node} /> : null}
       {description ? <span className={styles.fieldDesc}>{description}</span> : null}
     </span>
   )
 }
+
+export const fieldHeader = (key: string, node: JSONSchema4, isRequired: boolean, marks?: Marks, defaultMark?: DefaultMarkProps): React.ReactNode =>
+  <FieldHeader defaultMark={defaultMark} isRequired={isRequired} marks={marks} node={node} schemaKey={key} />
 
 /**
  * A field's `fieldHelp` (written on its node by fieldConfig.ts) as the Form.Item `extra` under its

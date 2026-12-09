@@ -4,12 +4,10 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Avatar, Card, List as AntdList, Button, Progress, Statistic, Tag, Tooltip, Typography } from 'antd'
 import type { ListGridType } from 'antd/es/list'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import { childHealthFromRow, useReportChildHealth } from '../../components/PageHealth'
-import type { ConditionLike } from '../../components/PageHealth'
-import { RowActionControls, rowActionButtonType, useFireRowAction } from '../../components/RowActions'
+import { RowActionControls, rowActionButtonType, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
@@ -35,6 +33,12 @@ import { pagerRange } from '../../utils/pagerRange'
  * (The filter chip is deliberately not a caller — it is already an antd Button, which carries all
  * of this natively. Adding a role to it would give the element two.)
  */
+/** A field of a List item's data (what a row action's `visibleWhenKey` reads); an item that is not an object has none. */
+const rowField = (item: unknown, key: string): unknown => {
+  if (!item || typeof item !== 'object') { return undefined }
+  return (item as Record<string, unknown>)[key]
+}
+
 const rowNavProps = (to: string | undefined, go: (path: string) => void) => {
   if (!to) { return {} }
   const activate = () => { go(to) }
@@ -175,8 +179,6 @@ export const ListView = ({
   useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  // Stable per INSTANCE, so two lists on one page report into their own scopes.
-  const reportScope = useId()
   // `?spotlight=<name>` highlights the matching card tile — used by a global-search hit for a
   // not-yet-installed blueprint, which routes to /marketplace?q=<name>&spotlight=<name>.
   const spotlight = searchParams.get('spotlight')
@@ -201,36 +203,6 @@ export const ListView = ({
     // tiles touching the header line (UX review round 3). borderedGrid spaces them evenly.
     listClassName = styles.borderedGrid
   }
-
-  // COMPOSED CHILDREN → the page's health rollup.
-  //
-  // The `tree` rowVariant IS the composed-children list (that is what it was built for and the only
-  // thing it is used for: the detail Relations tree). Its rows are the child resources the page's
-  // subject owns, so they are exactly the set the page's status pill has to answer for — and until
-  // this report existed, nothing carried them upward: the header stated the composition's own
-  // `Ready` while a child below it read `NotReady`.
-  //
-  // Every other variant reports nothing, so no other page changes.
-  const childHealth = useMemo(() => {
-    if (!itemTemplate || itemTemplate.rowVariant !== 'tree') { return [] }
-    return items.flatMap((item) => {
-      const row = resolveRow(itemTemplate, item)
-      const raw = (item && typeof item === 'object' ? item : {}) as { conditions?: unknown }
-      const child = childHealthFromRow({
-        color: row.color,
-        // Preferred whenever the row's data carries them: raw conditions are the honest source,
-        // and reading ALL of them is what catches `Ready=True` sitting on `Synced=False`.
-        conditions: Array.isArray(raw.conditions) ? (raw.conditions as ConditionLike[]) : undefined,
-        // The chart's own verdict when it states one; `excluded` drops the row from the count.
-        health: row.health,
-        href: row.navigateTo || undefined,
-        kind: row.primaryText,
-        name: row.subPrimaryText,
-      })
-      return child ? [child] : []
-    })
-  }, [itemTemplate, items])
-  useReportChildHealth(reportScope, childHealth)
 
   // M2 (approved motion set): in a chip row with exactly ONE active chip, the active background is
   // one pill behind the row that slides to the chip chosen next, instead of jumping. Measured from the
@@ -414,8 +386,7 @@ export const ListView = ({
         // Tree row (detail Relations): a tight single-line mono row — status dot + Kind + muted
         // inline name + right-aligned colored state. NO `└─` connector: every row is a direct child
         // of the composition the page header already names, so a branch with no drawn parent read
-        // as a broken tree (UX review round 3; the choice was removing it over adding a root row). The
-        // variant still reports each child's health upward (childHealth above).
+        // as a broken tree (UX review round 3; the choice was removing it over adding a root row).
         if (itemTemplate.rowVariant === 'tree') {
           return (
             <AntdList.Item
@@ -442,7 +413,7 @@ export const ListView = ({
           // "Configure" on another (the Marketplace: an installed chart). A static label has no
           // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
           // the button: an empty <button> has no name to announce and nothing to say.
-          const cardActions = (itemTemplate.rowActions ?? []).flatMap((rowAction, actionIndex) => {
+          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key)).flatMap((rowAction, actionIndex) => {
             const label = interpolate(rowAction.label, item)
             const icon = interpolate(rowAction.icon, item)
             if (!label) { return [] }
@@ -513,7 +484,7 @@ export const ListView = ({
           )
         }
 
-        const rowActions = itemTemplate.rowActions ?? []
+        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key))
 
         // The kebab (`menu`, the default) or — `rowActionsDisplay: buttons` — the verbs on the row as
         // antd Buttons, for lists whose every row carries something the person came to do (Resume /
@@ -525,7 +496,7 @@ export const ListView = ({
             <RowActionControls
               display={itemTemplate.rowActionsDisplay}
               key='row-actions'
-              onFire={(actionId) => { void fireRowAction(actionId, item) }}
+              onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }}
               rowActions={rowActions}
             />
           )

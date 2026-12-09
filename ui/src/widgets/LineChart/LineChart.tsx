@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
+import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
@@ -131,6 +132,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   // 640px default and kept it when the tab came back (issue #603), so `useAutoFitChart` re-fits the
   // chart on every non-zero measurement of the container — see that hook.
   const { onReady, ref, width } = useAutoFitChart<HTMLDivElement>()
+  const { tooltip: tooltipMount } = useChartTooltip()
   const height = widgetData.height ?? 300
   // Decided once, when the container first has a width (the chart's first paint), before the browser
   // paints: undefined until then, so the Line never mounts with a guess.
@@ -186,7 +188,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           axis={timeAxis}
           colorField={widgetData.colorField}
           data={slots?.data ?? timedData}
-          {...(slots || items ? { interaction: { tooltip: { filter: hasTooltipValue } } } : {})}
+          {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, filter: hasTooltipValue } } } : { interaction: { tooltip: tooltipMount } })}
           key={`${uid}-${mode}`}
           legend={widgetData.legend === false ? false : centeredLegend()}
           onReady={onReady}

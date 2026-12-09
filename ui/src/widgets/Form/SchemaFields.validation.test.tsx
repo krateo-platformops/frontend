@@ -53,8 +53,8 @@ describe('rulesFor', () => {
     expect(rules?.[0]).toMatchObject({ message: 'Name is required', required: true })
   })
 
-  it('falls back to the key when there is no title', () => {
-    expect(rulesFor('secretName', { type: 'string' }, true)?.[0]).toMatchObject({ message: 'secretName is required' })
+  it('falls back to the key said as words when there is no title', () => {
+    expect(rulesFor('secretName', { type: 'string' }, true)?.[0]).toMatchObject({ message: 'Secret name is required' })
   })
 
   it('returns no rules for an unconstrained optional field', () => {
@@ -80,10 +80,10 @@ describe('rulesFor', () => {
 
   it('checks number bounds, both draft-04 and draft-06 exclusive forms', async () => {
     expect(await firstError({ minimum: 1, title: 'Workers', type: 'integer' }, -5)).toBe('Workers must be at least 1')
-    expect(await firstError({ maximum: 10, type: 'number' }, 11)).toBe('key must be at most 10')
-    expect(await firstError({ exclusiveMinimum: 0, type: 'number' } as unknown as JSONSchema4, 0)).toBe('key must be greater than 0')
-    expect(await firstError({ exclusiveMaximum: true, maximum: 5, type: 'number' }, 5)).toBe('key must be less than 5')
-    expect(await firstError({ type: 'integer' }, 1.5)).toBe('key must be a whole number')
+    expect(await firstError({ maximum: 10, type: 'number' }, 11)).toBe('Key must be at most 10')
+    expect(await firstError({ exclusiveMinimum: 0, type: 'number' } as unknown as JSONSchema4, 0)).toBe('Key must be greater than 0')
+    expect(await firstError({ exclusiveMaximum: true, maximum: 5, type: 'number' }, 5)).toBe('Key must be less than 5')
+    expect(await firstError({ type: 'integer' }, 1.5)).toBe('Key must be a whole number')
     expect(await firstError({ maximum: 10, minimum: 1, type: 'integer' }, 3)).toBeNull()
   })
 
@@ -136,13 +136,14 @@ describe('SchemaFields — schema constraints in the form', () => {
     expect(await screen.findByText('Name is required')).toBeTruthy()
   })
 
-  it('edits a typeless preserve-unknown node as JSON and submits an object', async () => {
+  it('edits a typeless preserve-unknown node as key/value rows and submits an object', async () => {
     const onFinish = vi.fn()
     const { container } = renderInForm(onFinish)
     fireEvent.change(container.querySelector('input#name') as HTMLInputElement, { target: { value: 'ok' } })
-    const extras = container.querySelector('textarea#extras') as HTMLTextAreaElement
-    expect(extras).toBeTruthy()
-    fireEvent.change(extras, { target: { value: '{"tier":"gold"}' } })
+    expect(container.querySelector('textarea#extras')).toBeNull()
+    fireEvent.click(screen.getByText('Add extra'))
+    fireEvent.change(screen.getByLabelText('key 1'), { target: { value: 'tier' } })
+    fireEvent.change(screen.getByLabelText('value 1'), { target: { value: 'gold' } })
     fireEvent.click(screen.getByText('submit'))
     await waitFor(() => { expect(onFinish).toHaveBeenCalled() })
     expect(onFinish.mock.calls[0][0]).toMatchObject({ extras: { tier: 'gold' }, name: 'ok' })

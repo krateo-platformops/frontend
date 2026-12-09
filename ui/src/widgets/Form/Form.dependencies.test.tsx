@@ -134,20 +134,23 @@ const calls = (name: string) => fetchMock.mock.calls
 describe('Form — dependsOn', () => {
   it('waits for its parent without calling, then loads with the parent value', async () => {
     renderForm(widgetData())
-    expect(fieldItem('Zone').textContent).toContain('Choose Region first.')
+    expect(fieldItem('Zone').textContent).toContain('Choose the region first')
     await waitFor(() => { expect(calls('regions')).toHaveLength(1) })
     expect(calls('zones')).toHaveLength(0)
     await pick('Region', 'eu')
     await waitFor(() => { expect(calls('zones')).toEqual([{ region: 'eu' }]) })
-    expect(fieldItem('Zone').textContent).not.toContain('Choose Region first.')
+    expect(fieldItem('Zone').textContent).not.toContain('Choose the region first')
   })
 
   it('clears the dependent chain when the person changes the parent', async () => {
     renderForm(widgetData())
     await pick('Region', 'eu')
     await waitFor(() => { expect(calls('zones')).toHaveLength(1) })
+    // the field is disabled while its options load (screen 04): pick once it is open again
+    await waitFor(() => { expect(fieldItem('Zone').querySelector('.ant-select-disabled')).toBeNull() })
     await pick('Zone', 'eu-b')
     await waitFor(() => { expect(calls('subnets')).toHaveLength(1) })
+    await waitFor(() => { expect(fieldItem('Subnet').querySelector('.ant-select-disabled')).toBeNull() })
     await pick('Subnet', 'eu-b-1')
     expect(selected('Subnet')).toContain('eu-b-1')
     await pick('Region', 'us')

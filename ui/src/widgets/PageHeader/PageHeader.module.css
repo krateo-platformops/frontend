@@ -60,25 +60,6 @@
   min-width: 0;
 }
 
-/* The composed-children exception pill. Interactive only when the child row carried a route, so a
- * non-navigable one is never given a pointer it cannot honour. */
-.childHealth {
-  align-items: center;
-  display: inline-flex;
-  gap: var(--spacing-xs);
-}
-
-.childHealth[role='button'] {
-  cursor: pointer;
-}
-
-/* The word before the child pill: it names the SUBJECT of the pill (the resources under this page)
- * outside it, so the pill stays one Kubernetes token (approved mockup, portal UX review). */
-.childWhose {
-  color: var(--gray-color);
-  font-size: var(--krateo-text-caption);
-}
-
 /* `progress`: something on the page is in progress (approved mockup, incident "no sign of life").
    "Re-analysis since 11:54 UTC · 12 min", the minutes ticking in HeaderProgress while live, a live
    mark, and a hint under it. Muted like the subtitle; the times in the text colour. */
@@ -137,7 +118,7 @@
   font-size: var(--krateo-text-caption);
 }
 
-/* `note`: muted text after the pills, on the title line (the "resources" word's ink and size). */
+/* `note`: muted text after the pills, on the title line (muted ink, caption size). */
 .note {
   color: var(--gray-color);
   font-size: var(--krateo-text-caption);

@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Button, Collapse, Descriptions, Form as AntdForm, Result, Space, Spin, Tag, Typography } from 'antd'
+import { Alert, Button, Collapse, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import dayjs from 'dayjs'
 import type { JSONSchema4 } from 'json-schema'
@@ -9,35 +9,46 @@ import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
-import YamlBlock from '../../components/YamlBlock'
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { t, useTranslation } from '../../i18n'
+import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
-import { maskSecretPaths, omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
+import { omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
 import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
+import { AttentionStatus } from './AttentionStatus'
 import { withResolvedChanges } from './confirmationChanges'
-import { FailedFieldsContext, RefusedFieldsContext } from './failedFields'
+import { EditRequestContext, type EditRequest } from './editRequest'
+import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
 import { applyFieldConfig } from './fieldConfig'
 import { collectDependencies, dependentsToClear, type FieldPath } from './fieldDependencies'
 import { anyInputType } from './fieldInputs'
-import { createOptionRegistry, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
+import { createOptionRegistry } from './fieldOptions'
 import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } from './fieldPresentation'
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 import { FormExtra } from './FormExtra'
+import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
 import { FormResult } from './FormResult'
-import { labelledOptionsOf, labelledOptionsProblem, optionLabelFor } from './labelledOptions'
+import { FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
+import { labelledOptionsProblem } from './labelledOptions'
 import { RefusalAlert } from './RefusalAlert'
+import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { setFormReviewing } from './reviewPhase'
-import { SchemaForm } from './SchemaFields'
+import { ReviewStep } from './ReviewStep'
+import { ReviewSummary } from './ReviewSummary'
+import { SchemaForm } from './SchemaForm'
+import { revealFailedField } from './scrollFailedField'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
+import { formSections } from './sections'
+import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
+import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useRefusal } from './useRefusal'
+import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitPost } from './useSubmitPost'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
@@ -64,67 +75,6 @@ export const convertDayjsToISOString = (values: Record<string, unknown>) => {
 const DRAFT_STORAGE_PREFIX = 'K_draft__'
 
 /**
- * Read-only summary shown in the in-place Review step (`reviewBeforeSubmit`). Renders the
- * validated values that WILL create the resource as an antd `Descriptions`, labelled from
- * the schema (`title` → key), name+namespace first, with the per-user draft key and empty
- * values omitted. Object/array values are shown as YAML.
- */
-/**
- * Display a reviewed value: objects/arrays as YAML, booleans as Yes/No, else as text.
- *
- * Objects were `JSON.stringify` on one line, so an ingress with two hosts, their paths and a tls
- * block read as one wrapped run of braces — while the confirm dialog one click later showed the
- * same object as YAML. It is the same YamlBlock now (C24).
- */
-const formatReviewValue = (value: unknown): React.ReactNode => {
-  if (typeof value === 'object') { return <YamlBlock value={value} /> }
-  if (typeof value === 'boolean') { return value ? 'Yes' : 'No' }
-  if (typeof value === 'number') { return String(value) }
-  if (typeof value === 'string') { return value }
-  return ''
-}
-
-/**
- * The value with nothing-entered removed at every depth: empty strings, lists and objects, and
- * `undefined`. A section the person never opened arrives as an object whose keys are all
- * `undefined` — it serialises to `{}` and is not "nothing" to a shallow check. `undefined` when
- * the whole value is empty.
- */
-const pruneEmpty = (value: unknown): unknown => {
-  if (value === undefined || value === null || value === '') { return undefined }
-  if (Array.isArray(value)) {
-    const kept = value.map(pruneEmpty).filter((each) => each !== undefined)
-    return kept.length ? kept : undefined
-  }
-  if (typeof value === 'object') {
-    const kept = Object.entries(value as Record<string, unknown>)
-      .map(([key, each]) => [key, pruneEmpty(each)] as const)
-      .filter(([, each]) => each !== undefined)
-    return kept.length ? Object.fromEntries(kept) : undefined
-  }
-  return value
-}
-
-/** Sort key: identity (name, namespace) first, everything else after. */
-const reviewFieldOrder = (key: string): number => {
-  if (key === 'name') { return 0 }
-  if (key === 'namespace') { return 1 }
-  return 2
-}
-
-/**
- * The review step, with the fields Agentiko authored marked as such.
- *
- * WHY THE MARK MATTERS. "The agent fills, the human submits" is only a safeguard if the human
- * can tell WHICH values came from the agent. Without it the review reads as the user's own
- * form, and an agent-authored value is approved on the strength of a glance — the reviewer has
- * no way to know which lines deserve a second look. The tag is the difference between review
- * and rubber-stamp.
- *
- * `agentKeys` carries only the keys, never the values: what the agent proposed is already the
- * value on screen, and the mark is about PROVENANCE, not content.
- */
-/**
  * Which fields in the review still hold the value Agentiko wrote?
  *
  * Not simply "which keys did the agent touch". A field the human CORRECTED after the agent filled
@@ -147,67 +97,7 @@ export const agentAuthoredKeys = (
   }
 })
 
-/**
- * A top-level option field (`autocomplete` / `dependencies`) reviewed by the labels it showed — "United
- * States (us)" — while the payload keeps the value. A value with no recorded label, or a label
- * that is the value itself, reads as before.
- */
-const withOptionLabels = (key: string, value: unknown, node: JSONSchema4 | undefined, registry: OptionRegistry | undefined): unknown => {
-  // …and a labelled `oneOf` field by its titles (labelledOptions.ts).
-  const fromRegistry = registry && node && getFieldOptionsSpec(node) ? registry : undefined
-  if (!fromRegistry && !labelledOptionsOf(node ?? {})) { return value }
-  const labelled = (entry: unknown) => {
-    const label = optionLabelFor(node, entry) ?? fromRegistry?.labelFor([key], entry)
-    return label && label !== String(entry) ? t('app.widgets.form.label-value', { label, value: String(entry) }) : entry
-  }
-  return Array.isArray(value) ? value.map(labelled) : labelled(value)
-}
-
-export const ReviewSummary = ({ agentKeys, optionLabels, schema, secretPaths, values }: {
-  agentKeys?: readonly string[]
-  /** the labels option fields showed, keyed by field (see OptionRegistry) */
-  optionLabels?: OptionRegistry
-  schema?: JSONSchema4
-  /** secret fields beyond the schema's own (a composable Form's password Inputs) */
-  secretPaths?: readonly SecretPath[]
-  values: Record<string, unknown>
-}): React.ReactNode => {
-  useTranslation()
-  const authored = new Set(agentKeys ?? [])
-  // A secret field (`format: password` / `writeOnly`) is confirmed as present, never redisplayed.
-  const shown = maskSecretPaths(values, [...secretFieldPaths(schema), ...(secretPaths ?? [])])
-  const items = Object.entries(shown)
-    .filter(([key]) => key !== '__owner')
-    // Nothing entered is nothing to review: an empty string, list or object (a section the person
-    // never opened) is left out, as the empty list always was, and so is an empty leaf inside one.
-    .map(([key, value]) => [key, pruneEmpty(value)] as const)
-    .filter(([, value]) => value !== undefined)
-    .sort(([keyA], [keyB]) => reviewFieldOrder(keyA) - reviewFieldOrder(keyB))
-    .map(([key, value]) => {
-      const node = schema?.properties?.[key]
-      const base = (typeof node?.title === 'string' && node.title) || key
-      const label = authored.has(key)
-        // eslint-disable-next-line no-restricted-syntax -- the product name, which is never translated
-        ? <span>{base} <Tag className={styles.agentTag}>Agentiko</Tag></span>
-        : base
-
-      return { children: formatReviewValue(withOptionLabels(key, value, node, optionLabels)), key, label }
-    })
-  const authoredCount = items.filter((item) => authored.has(item.key)).length
-
-  return (
-    <Descriptions
-      bordered
-      className={styles.reviewSummary}
-      column={1}
-      items={items}
-      size='small'
-      title={authoredCount
-        ? t('app.widgets.form.review-agentiko', { authored: authoredCount, total: items.length })
-        : t('app.widgets.form.review')}
-    />
-  )
-}
+export { ReviewSummary }
 
 /**
  * Composable Form: provides the antd Form context + submit, and renders its
@@ -223,7 +113,8 @@ export const ReviewSummary = ({ agentKeys, optionLabels, schema, secretPaths, va
  */
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, validationMessages } = widgetData
+  const locale = useLocale()
+  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -238,14 +129,21 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     let parsed: JSONSchema4 | undefined = schema
     if (typeof stringSchema === 'string' && stringSchema.trim() !== '') {
       try {
-        parsed = JSON.parse(stringSchema) as JSONSchema4
+        // The sibling-key rule (`titleKey` beside `title`, `descriptionKey` beside `description`, at any depth).
+        // WidgetRenderer resolves the widgetData OBJECT, and a string is opaque to it, so a schema carried as
+        // `stringSchema` is resolved here, once, after the parse. The keys are removed as they resolve, so
+        // nothing downstream (field code, rules, a validator) ever sees an unknown `<x>Key` keyword.
+        parsed = resolveMessageKeys(JSON.parse(stringSchema) as JSONSchema4, 'Form stringSchema')
       } catch {
         // malformed string schema — fall back to the object schema
       }
     }
 
-    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, objectFields, suggestions, textareas, validationMessages })
-  }, [schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, objectFields, suggestions, textareas, validationMessages])
+    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages })
+  // `locale` is read by no line above: resolveMessageKeys reads the active language itself, outside React, so
+  // the memo's only way to know it changed is to depend on it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages])
   const presentation = useMemo<FieldPresentation>(() => ({
     hasFeedback: hasFeedback === 'rules' || hasFeedback === 'none' ? hasFeedback : undefined,
     requiredMark: requiredMark === 'optional' || requiredMark === 'hidden' ? requiredMark : undefined,
@@ -263,16 +161,29 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // only yields validated, registered fields.
   const [form] = AntdForm.useForm()
 
-  // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
-  // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form)
-
   // In-place Review state: the validated values captured on "Review →" (null = editing).
   const [reviewValues, setReviewValues] = useState<Record<string, unknown> | null>(null)
   const reviewing = !insideDrawer && !!reviewBeforeSubmit && reviewValues !== null
+  // "Edit" on a review group: the section to show on the form, and focus on its first field (editRequest.ts).
+  const [editRequest, setEditRequest] = useState<EditRequest | null>(null)
+  const fieldsRoot = useRef<HTMLDivElement>(null)
+  const editRequestValue = useMemo(() => ({ request: editRequest, root: fieldsRoot }), [editRequest])
   const [failedFields, setFailedFields] = useState<FieldPath[] | null>(null)
+  // The frame's header tools ("Show keys") and the required fields still empty (its action bar summary).
+  const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null)
+  const [requiredLeft, setRequiredLeft] = useState<string[]>([])
+  const [frameSummary, setFrameSummary] = useState<FrameSummary>({ allRequiredFilled: false, changed: 0 })
+  // Every field holding an error, from the browser's rules or the cluster's refusal: counted on the
+  // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
+  const attention = useFieldAttention({ form, schema: jsonSchema, showFailed: setFailedFields })
+
+  // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
+  // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
+  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors)
+  // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
+  const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
-  const refused = useRefusal({ busy: isActionLoading || reviewing, form, hide: propertiesToHide, schema: jsonSchema, showFailed: setFailedFields })
+  const refused = useRefusal({ applyErrors: attention.applyErrors, busy: isActionLoading || reviewing, form, hide: propertiesToHide, onMarked: attention.failed, schema: jsonSchema, showFailed: setFailedFields })
   // The summary lists what is still marked: a field the person has fixed leaves it.
   const stillRefused = {
     also: refused.refusal?.also ?? [],
@@ -511,6 +422,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
     refused.clear()
+    submitFailure.clear()
     // `submitPost`: POST to the allow-listed path; the form stays mounted, disabled, button loading.
     if (submitPost) {
       await postSubmit(submitPost, convertDayjsToISOString(formValues))
@@ -547,14 +459,12 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
     const values = convertDayjsToISOString(formValues)
 
-    // X5: this submit is a `krateo.form.submit` interaction. The SPAN IS NOT STARTED HERE — the
-    // dispatcher starts it once it is past the blast-radius confirm, because the contract's
-    // boundary excludes the user's own confirm time (a gate that can sit open for five minutes
-    // would dominate the p95). Reaching antd's onFinish already means validation passed, and a
-    // validation failure is correctly unmeasured: the user never waited on us.
+    // X5: this submit is a `krateo.form.submit` interaction. The SPAN IS NOT STARTED HERE: the
+    // dispatcher starts it past the blast-radius confirm, which the contract's boundary excludes.
+    // Reaching antd's onFinish means validation passed; a validation failure is unmeasured.
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
-    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused)
+    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show)
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
@@ -567,6 +477,30 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     }
 
     void onSubmit(formValues)
+  }
+
+  // What the write the Review will send is, from the action it will run (or the allow-listed post).
+  const reviewAction = reviewValues ? resolveSubmitAction(reviewValues) : undefined
+  const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)?.verb)
+  const review = useMemo(
+    () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
+    [reviewValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
+  )
+  // A save the cluster refused with field causes while the Review was showing: the errors are on the
+  // form's fields (and its outline and action bar), so the person is taken back to them.
+  const refusedWhileReviewing = reviewing && !!refused.refusal
+  useEffect(() => {
+    if (refusedWhileReviewing) { setReviewValues(null) }
+  }, [refusedWhileReviewing])
+
+  // "Review · <blueprint or kind>": the schema's own title (a blueprint's), else the kind the action writes.
+  const reviewRef = resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)
+  const payloadKind = (reviewRef?.payload as { kind?: unknown } | undefined)?.kind
+  let reviewSubject: string | undefined
+  if (typeof jsonSchema?.title === 'string' && jsonSchema.title.trim()) {
+    reviewSubject = jsonSchema.title
+  } else if (typeof payloadKind === 'string' && payloadKind.trim()) {
+    reviewSubject = payloadKind
   }
 
   if (!jsonSchema?.properties && !items?.length) {
@@ -612,7 +546,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     )
   }
 
-  if (isActionLoading) {
+  // The Review stays on screen while it is sent: only its primary button goes busy.
+  if (isActionLoading && !reviewing) {
     return (
       <div className={styles.loading}>
         <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} spinning />
@@ -623,24 +558,36 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // If the form is inside a Drawer, buttons are already rendered in the Drawer
   const shouldRenderButtonsInsideForm = !insideDrawer
 
+  const busy = isActionLoading || posting
+  let primaryLabel = buttonConfig?.primary?.label || t(reviewVerb === 'update' ? 'app.widgets.form.save' : 'app.widgets.form.create')
+  if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
+
   const reviewButtons = (
-    <Space>
-      <Button disabled={isActionLoading} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
-        {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
-      </Button>
-      <Button
-        htmlType='button'
-        loading={isActionLoading || posting}
-        onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
-        type='primary'
-      >
-        {buttonConfig?.primary?.label || t('app.widgets.form.create')}
-      </Button>
-    </Space>
+    <div className={styles.actionRow}>
+      <div className={styles.actionLeft}>
+        {review
+          ? <Typography.Text className={styles.reviewCounts} data-form-review-counts type='secondary'>{t('app.widgets.form.review-counts', { defaults: review.defaults, set: review.set })}</Typography.Text>
+          : null}
+      </div>
+      <Space>
+        <Button disabled={busy} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
+          {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
+        </Button>
+        <Button
+          htmlType='button'
+          loading={busy}
+          onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
+          type='primary'
+        >
+          {primaryLabel}
+        </Button>
+      </Space>
+    </div>
   )
 
   const editButtons = (
     <FormExtra
+      attention={<AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
       buttonConfig={buttonConfig}
       disabled={posting || undefined}
       form={formId}
@@ -682,6 +629,19 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     />
   ))
 
+  // A form with a frame (two sections or more, SchemaForm) has a header of its own: the eyebrow and
+  // subtitle only where the form or its schema says them, and the slot "Show keys" sits in.
+  let frameHeader: React.ReactNode = null
+  const heading = typeof title === 'string' ? title.trim() : ''
+  const eyebrow = reviewSubject && reviewSubject !== heading ? t(reviewVerb === 'update' ? 'app.widgets.form.eyebrow-edit' : 'app.widgets.form.eyebrow-new', { label: reviewSubject }) : undefined
+  const subtitle = typeof jsonSchema?.description === 'string' && jsonSchema.description.trim() ? jsonSchema.description : undefined
+  const framed = !!jsonSchema?.properties && formSections(jsonSchema.properties, propertiesToHide ?? [], []).length > 1
+  if (framed && !inBrandFrame && !reviewing && (heading || eyebrow || subtitle)) {
+    frameHeader = <FormFrameHeader eyebrow={eyebrow} heading={heading} setSlot={setToolsSlot} subtitle={subtitle} />
+  }
+
+  const formClass = [styles.form, inBrandFrame && styles.signInForm, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
+
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
@@ -690,15 +650,16 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   return (
     // Inside a Card's `brand` frame the form is the sign-in card's form (styles.signInForm): plain
     // antd fields, no connector rail, the action bar in the flow.
-    <div className={inBrandFrame ? `${styles.form} ${styles.signInForm}` : styles.form} data-inside-drawer={insideDrawer}>
+    <div className={formClass} data-inside-drawer={insideDrawer}>
       {/* The form's own heading: it goes with the form when a Result replaces it. */}
-      {typeof title === 'string' && title.trim() ? <FormHeading brand={inBrandFrame} title={title} /> : null}
+      {frameHeader}
+      {!frameHeader && typeof title === 'string' && title.trim() && !reviewing ? <FormHeading brand={inBrandFrame} title={title} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
       {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0)
         ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
         : null}
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
-      <div style={reviewing ? { display: 'none' } : undefined}>
+      <div ref={fieldsRoot} style={reviewing ? { display: 'none' } : undefined}>
         <AntdForm
           // While a `submitPost` is in flight the fields keep their values and cannot change.
           disabled={posting || disabled}
@@ -706,8 +667,15 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           id={formId}
           initialValues={effectiveInitialValues}
           layout={layout}
+          onFieldsChange={() => { attention.sync() }}
           onFinish={(formValues) => { onFinish(formValues as Record<string, unknown>) }}
-          onFinishFailed={({ errorFields }) => { refused.clear(); setFailedFields(errorFields.map(({ name }) => name)) }}
+          onFinishFailed={({ errorFields }) => {
+            refused.clear()
+            setFailedFields(errorFields.map(({ name }) => name))
+            attention.failed(errorFields.map(({ name }) => name))
+            // The first invalid field comes into view, with its message (scrollFailedField.ts), and has focus.
+            if (errorFields[0]) { revealFailedField(form, errorFields[0].name) }
+          }}
           onValuesChange={onValuesChange}
           // A `fieldInputs` type (email, url) would let the browser refuse the submit with its own
           // bubble before the form's rules run: the rules, under the fields, are the one report.
@@ -722,15 +690,23 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
                     fallback, which loses the authoring order of the fields. */}
                 {noticeNode}
                 {noticesNode}
-                <FailedFieldsContext.Provider value={failedFields}>
-                  <RefusedFieldsContext.Provider value={refused.standing}>
-                    <FieldPresentationContext.Provider value={presentation}>
-                      <FieldCheckContext.Provider value={checkEnv}>
-                        <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
-                      </FieldCheckContext.Provider>
-                    </FieldPresentationContext.Provider>
-                  </RefusedFieldsContext.Provider>
-                </FailedFieldsContext.Provider>
+                <EditRequestContext.Provider value={editRequestValue}>
+                  <FailedFieldsContext.Provider value={failedFields}>
+                    <FieldErrorsContext.Provider value={attention.paths}>
+                      <FieldPresentationContext.Provider value={presentation}>
+                        <FieldCheckContext.Provider value={checkEnv}>
+                          <HeaderToolsContext.Provider value={toolsSlot}>
+                            <RequiredLeftContext.Provider value={setRequiredLeft}>
+                              <FrameSummaryContext.Provider value={setFrameSummary}>
+                                <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                              </FrameSummaryContext.Provider>
+                            </RequiredLeftContext.Provider>
+                          </HeaderToolsContext.Provider>
+                        </FieldCheckContext.Provider>
+                      </FieldPresentationContext.Provider>
+                    </FieldErrorsContext.Provider>
+                  </FailedFieldsContext.Provider>
+                </EditRequestContext.Provider>
               </FormRefsContext.Provider>
             )
             : (
@@ -744,12 +720,28 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         </AntdForm>
       </div>
 
-      {reviewing && reviewValues ? <ReviewSummary agentKeys={agentAuthoredKeys(agentAuthoredRef.current, reviewValues)} optionLabels={optionRegistry} schema={jsonSchema} secretPaths={widgetSecretPaths} values={reviewValues} /> : null}
+      {reviewing && reviewValues && review
+        ? (
+          <ReviewStep
+            busy={busy}
+            eyebrow={reviewSubject}
+            hide={propertiesToHide}
+            model={review}
+            onEdit={(section) => { setReviewValues(null); setEditRequest({ nonce: (editRequest?.nonce ?? 0) + 1, section }) }}
+            schema={jsonSchema}
+            title={reviewTitle(reviewVerb, reviewValues)}
+            values={reviewValues}
+          />
+        )
+        : null}
 
       {/* What a `submitPost` response said, inline above the buttons — never a toast. */}
       {submitAlert
         ? <Alert description={submitAlert.description} role='alert' showIcon title={submitAlert.title} type={submitAlert.type} />
         : null}
+
+      {/* A submit the cluster or the network did not accept, directly above the action bar. */}
+      {submitFailure.failure ? <SubmitFailureAlert failure={submitFailure.failure} /> : null}
 
       {/* In a drawer the buttons live in the drawer's header, so there is no action bar to draw. */}
       {footer ? <div className={styles.extra}>{footer}</div> : null}

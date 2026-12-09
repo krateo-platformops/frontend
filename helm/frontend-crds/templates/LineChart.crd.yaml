@@ -139,7 +139,7 @@ spec:
                   description: '@ant-design/charts Line config (AntV G2)'
                   properties:
                     annotations:
-                      description: G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate
+                      description: 'G2 annotation marks passed through (e.g. a peak `point` marker + a dashed `lineX` "now" line); usually computed server-side via a widgetDataTemplate Text inside it follows the viewer''s language: a `titleKey`, `textKey` or `labelKey` beside the `title`, `text` or `label` it names is a catalog key, shown instead of the literal when the catalog has an entry (the literal stays as the fallback).'
                       items:
                         type: object
                         x-kubernetes-preserve-unknown-fields: true
@@ -148,7 +148,7 @@ spec:
                       description: render a gradient area fill under the line (G2 `area`); defaults to false
                       type: boolean
                     axis:
-                      description: G2 per-channel axis config (G2 `axis`), e.g. {"x":{"tickCount":6},"y":{"tickCount":4}}
+                      description: 'G2 per-channel axis config (G2 `axis`), e.g. {"x":{"tickCount":6},"y":{"tickCount":4}} Text inside it follows the viewer''s language: a `titleKey`, `textKey` or `labelKey` beside the `title`, `text` or `label` it names is a catalog key, shown instead of the literal when the catalog has an entry (the literal stays as the fallback).'
                       type: object
                       x-kubernetes-preserve-unknown-fields: true
                     colorField:

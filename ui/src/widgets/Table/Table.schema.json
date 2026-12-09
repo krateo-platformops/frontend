@@ -280,6 +280,10 @@
               "type": "boolean",
               "description": "Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false."
             },
+            "exportable": {
+              "type": "boolean",
+              "description": "Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it."
+            },
             "size": {
               "type": "string",
               "enum": [
@@ -336,6 +340,10 @@
                       "default"
                     ],
                     "description": "the button's emphasis where row actions show as buttons (a List card footer, or rowActionsDisplay: buttons). Unset: the first action is primary and the rest default. Set default on the first to have no primary. Ignored in the kebab menu."
+                  },
+                  "visibleWhenKey": {
+                    "type": "string",
+                    "description": "optional: the valueKey of a cell that decides, row by row, whether this action is shown. The action is drawn on a row whose cell at this key has `stringValue` \"true\"; on every other row it is absent (not disabled): a cell that is missing, one with no stringValue, or any other value hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty trailing cell (no kebab, no buttons). The cell needs no column. Unset, the action is shown on every row, exactly as without it."
                   }
                 }
               }

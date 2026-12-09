@@ -1,0 +1,70 @@
+import { Button, ConfigProvider, Segmented, Switch } from 'antd'
+import type { SwitchProps } from 'antd'
+import type { JSONSchema4 } from 'json-schema'
+
+import { t, useTranslation } from '../../i18n'
+
+import styles from './Form.module.css'
+import { labelledOptionsOf } from './labelledOptions'
+
+/** A choice shows as a segmented control with at least this many values… */
+const SEGMENTS_MIN = 2
+/** …and at most this many… */
+const SEGMENTS_MAX = 4
+/** …each named in at most this many characters; a longer name needs the room a Select gives it. */
+const SEGMENT_LABEL_MAX = 16
+
+export interface Choice { label: string; value: string | number }
+
+/**
+ * The values of a closed choice drawn as a segmented control, or undefined when it is a Select:
+ * 2 to 4 values AND every label at most 16 characters. An `enum` holding anything but strings and
+ * numbers is not one the control can hold. A `oneOf` of `{const, title}` is an author's own
+ * presentation of the choice (labelledOptions.ts) and keeps its Select.
+ */
+export const segmentsOf = (node: JSONSchema4): Choice[] | undefined => {
+  const values = node.enum
+  if (!Array.isArray(values) || labelledOptionsOf(node)) { return undefined }
+  if (values.length < SEGMENTS_MIN || values.length > SEGMENTS_MAX) { return undefined }
+  if (!values.every((value): value is string | number => typeof value === 'string' || typeof value === 'number')) { return undefined }
+  const choices = values.map((value) => ({ label: String(value), value }))
+  return choices.every((choice) => choice.label.length <= SEGMENT_LABEL_MAX) ? choices : undefined
+}
+
+/**
+ * A closed choice as segments. Nothing selected is shown as nothing selected (antd's own would
+ * mark the first), and an optional one can be cleared, as the Select it replaces could.
+ */
+export const SegmentedInput = ({ allowClear, choices, id, label, onChange, value }: {
+  allowClear?: boolean
+  choices: readonly Choice[]
+  id?: string
+  /** the field's name, which names the group to a screen reader */
+  label: string
+  onChange?: (next: string | number | undefined) => void
+  value?: string | number
+}): React.ReactNode => {
+  useTranslation()
+  // antd's Segmented does not read the form's `disabled` on its own.
+  const { componentDisabled: disabled } = ConfigProvider.useConfig()
+  return (
+    <div className={styles.segmented}>
+      {/* antd selects the first segment of a `value` it is not given; `null` is a value that names none. */}
+      <Segmented<string | number> aria-label={label} disabled={disabled} id={id} onChange={(next) => { onChange?.(next) }} options={[...choices]} value={value ?? (null as unknown as string)} />
+      {allowClear && value !== undefined && value !== null
+        ? <Button onClick={() => { onChange?.(undefined) }} size='small' type='link'>{t('app.widgets.form.clear')}</Button>
+        : null}
+    </div>
+  )
+}
+
+/** A switch that says its state in words, "On" or "Off", beside it. */
+export const StateSwitch = ({ checked, ...rest }: SwitchProps): React.ReactNode => {
+  useTranslation()
+  return (
+    <span className={styles.stateSwitch}>
+      <Switch {...rest} checked={!!checked} />
+      <span className={styles.stateWord}>{t(checked ? 'app.widgets.form.review-on' : 'app.widgets.form.review-off')}</span>
+    </span>
+  )
+}

@@ -33,6 +33,26 @@ export interface Card {
        */
       anchorId?: string
       /**
+       * draws the body cut to this height in pixels, fading out at the bottom, with a button that opens it whole (and closes it again). For a body that is useful at a glance but long in full, such as a graph: the reader sees that there is more, and one click shows it. A body no taller than this is drawn whole, with no fade and no button. The header, the extra slot and the footer are never cut.
+       */
+      collapsedHeight?: number
+      /**
+       * the text of the button that opens a body cut by `collapsedHeight`. Absent, "Show all".
+       */
+      expandLabel?: string
+      /**
+       * the i18n message key for `expandLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `expandLabel` is shown, so keep writing it.
+       */
+      expandLabelKey?: string
+      /**
+       * the text of the button that closes it again. Absent, "Show less".
+       */
+      collapseLabel?: string
+      /**
+       * the i18n message key for `collapseLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `collapseLabel` is shown, so keep writing it.
+       */
+      collapseLabelKey?: string
+      /**
        * draws the sign-in card's brand: the brand band with the logo across the top of the card (above any `cover`), the sign-in card's radius, elevation and body padding, and the installation line ("to Krateo PlatformOps · <installation>") under the heading of the content — the `title` of a Form in the card — so the line goes with that heading when a Result replaces the form. The logo and the installation's name come from the frontend's own config (`login.logoUrl`, `login.logoAlt`, `login.installationName`), never from the CR
        */
       brand?: boolean

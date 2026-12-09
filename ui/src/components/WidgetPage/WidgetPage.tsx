@@ -9,7 +9,6 @@ import { useRoutesContext } from '../../context/RoutesContext'
 import { templatedRouteOf } from '../../otel/route'
 import { useCompositionOpenSpan } from '../../otel/useCompositionOpenSpan'
 import Page404 from '../../pages/Page404'
-import { PageHealthProvider } from '../PageHealth'
 import PageSearch from '../PageSearch'
 import WidgetRenderer from '../WidgetRenderer'
 import { WidgetLoading } from '../WidgetStates'
@@ -129,11 +128,7 @@ export const WidgetPage = ({ defaultWidgetEndpoint }: { defaultWidgetEndpoint?: 
   }
   const searchPlaceholder = PAGE_SEARCH[location.pathname]
   return (
-    // Child-health scope = the page. A detail page's status pill and its composed-children list are
-    // two independently-resolved widgets; this is what lets the pill answer for the children (see
-    // PageHealthContext). Keyed by pathname so one composition's children are never rolled up into
-    // the next page's header.
-    <PageHealthProvider key={location.pathname}>
+    <>
       <span hidden ref={pageMarker} />
       {searchPlaceholder ? <PageSearch placeholder={searchPlaceholder} /> : null}
       {/* The page root: it reads the fragment keys its CR declares (`krateo.io/fragment-keys`)
@@ -142,7 +137,7 @@ export const WidgetPage = ({ defaultWidgetEndpoint }: { defaultWidgetEndpoint?: 
       <PageRootProvider endpoint={widgetEndpoint}>
         <WidgetRenderer key='content' widgetEndpoint={widgetEndpoint} />
       </PageRootProvider>
-    </PageHealthProvider>
+    </>
   )
 }
 

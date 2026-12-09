@@ -61,10 +61,10 @@ describe('BlueprintBuilder — the form editor (screen 10)', () => {
     openEditor()
     const form = within(formPane())
     expect(form.getByText('credentials — not rendered while the schema has a problem')).toBeTruthy()
-    for (const label of ['name', 'builder', 'url', 'create', 'files']) {
+    for (const label of ['Name', 'Builder', 'Url', 'Create', 'Files']) {
       expect(form.getAllByText(label).length).toBeGreaterThan(0)
     }
-    expect(form.queryByText('authMethod')).toBeNull()
+    expect(form.queryByText('Auth method')).toBeNull()
   })
 
   it('4. Fix it for me: ONE file edit of values.schema.json, the golden bytes — and once held, no problems and Credentials renders', async () => {
@@ -78,7 +78,7 @@ describe('BlueprintBuilder — the form editor (screen 10)', () => {
     await waitFor(() => expect(schemaPane().querySelectorAll('[data-problem]')).toHaveLength(0))
     expect(within(screen.getByRole('dialog')).queryByText(/publish blocked/)).toBeNull()
     expect(within(formPane()).queryByText(/not rendered while the schema has a problem/)).toBeNull()
-    expect(within(formPane()).getAllByText('authMethod').length).toBeGreaterThan(0)
+    expect(within(formPane()).getAllByText('Auth method').length).toBeGreaterThan(0)
   })
 
   it('5. a combinator is marked — and has no fix to offer', () => {

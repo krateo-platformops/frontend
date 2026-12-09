@@ -124,7 +124,8 @@ describe('textareas', () => {
 
   it('ignores an entry naming a field with a list of values, or not a string', () => {
     const { container } = renderForm(base({ textareas: [{ name: 'tier' }, { name: 'country' }, { name: 'replicas' }, { name: 'nonexistent' }] }))
-    expect(itemOf(container, 'Tier').querySelector('.ant-select')).not.toBeNull()
+    // a two-value enum is segments (screen 03), a longer or labelled one a Select: neither became a text area
+    expect(itemOf(container, 'Tier').querySelector('.ant-segmented')).not.toBeNull()
     expect(itemOf(container, 'Country').querySelector('.ant-select')).not.toBeNull()
     expect(itemOf(container, 'Replicas').querySelector('textarea')).toBeNull()
   })

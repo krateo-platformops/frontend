@@ -155,7 +155,7 @@ describe('every declared exception says why', () => {
       'pages/PageBuilder/DataBindingModal.tsx',
       'pages/PageBuilder/DataBindingModal.tsx',
       'pages/PageBuilder/DataBindingModal.tsx',
-      'widgets/Form/Form.tsx',
+      'widgets/Form/ReviewSummary.tsx',
     ])
   })
 })

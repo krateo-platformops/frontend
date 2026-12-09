@@ -26,9 +26,14 @@ import { bootLocale, LocaleBoot, resetLocaleBoot } from './LocaleBoot'
 
 library.add(fas)
 
-const answer = (over: Record<string, unknown> = {}) => ({
+/** What snowplow `/call` really answers for a RESTAction: the object itself, the filter's output under `.status`. */
+const envelope = (status: Record<string, unknown>) => ({
+  apiVersion: 'templates.krateo.io/v1', kind: 'RESTAction', metadata: { name: 'user-locale', namespace: 'krateo-system' }, status,
+})
+const flat = (over: Record<string, unknown> = {}) => ({
   available: true, cmName: 'dashboard-x', namespace: 'krateo-user-layouts', orgDefault: '', personal: '', state: 'ready', ...over,
 })
+const answer = (over: Record<string, unknown> = {}) => envelope(flat(over))
 
 interface Deferred { resolve: (body: unknown, status?: number) => void; reject: (error: Error) => void }
 
