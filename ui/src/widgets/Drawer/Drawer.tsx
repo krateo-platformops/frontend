@@ -6,7 +6,7 @@ import WidgetRenderer from '../../components/WidgetRenderer'
 import { LAYER } from '../../theme/layers'
 import { askToLeave } from '../../utils/leaveGuard'
 
-import { DrawerProvider } from './DrawerContext'
+import { type DrawerData, DrawerProvider } from './DrawerContext'
 
 interface DrawerProps {
   widgetEndpoint: string
@@ -54,13 +54,24 @@ export const closeDrawer = () => {
 
 const Drawer = () => {
   const { isOpen, properties } = useSyncExternalStore(store.subscribe, store.getSnapshot)
-  const [drawerData, setDrawerData] = useState<{ title?: string; extra?: React.ReactNode }>({})
+  const [drawerData, setDrawerData] = useState<DrawerData>({})
+  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null)
 
   if (!properties) {
     return null
   }
 
   const { size, title, widgetEndpoint } = properties
+  const close = () => {
+    closeDrawer()
+    setDrawerData({})
+  }
+  // The ONE way a person leaves the drawer: the X, the mask, Escape, and the Cancel a form in it offers
+  // (DrawerContext's `close`). A form in the drawer that holds changes asks first (utils/leaveGuard.ts). A
+  // finished write closes the drawer through closeDrawer itself, not through here, so it is never asked.
+  const leave = () => {
+    if (!askToLeave('drawer', close)) { close() }
+  }
 
   return (
     <AntdDrawer
@@ -68,22 +79,16 @@ const Drawer = () => {
       closable={drawerCloseProps.closable}
       destroyOnHidden
       extra={drawerData.extra}
+      // A form's actions sit under its fields, in a footer it fills (DrawerData.footer): none is drawn for a
+      // drawer whose content asks for none, which would be a blank strip.
+      footer={drawerData.footer ? <div ref={setFooterSlot} /> : undefined}
       key={
         /* This make sure that the content of the drawer is destroyed and recreated when
         the drawer is closed and reopened, to prevent the form from showing stale data
         */
         isOpen ? 'open' : 'closed'
       }
-      onClose={() => {
-        const close = () => {
-          closeDrawer()
-          setDrawerData({})
-        }
-        // The X, the mask and Escape are the person leaving: a form in the drawer that holds changes
-        // asks first (utils/leaveGuard.ts). A finished write closes the drawer through closeDrawer
-        // itself, not through here, so it is never asked.
-        if (!askToLeave('drawer', close)) { close() }
-      }}
+      onClose={leave}
       open={isOpen}
       // Inset the drawer's right edge by the docked Agentiko rail width (a :root var the rail
       // publishes; 0 when the rail is closed/absent) so the mask + panel cover the content and
@@ -92,12 +97,12 @@ const Drawer = () => {
       size={size || 'default'}
       // #86 §0.10: title via the shared DrawerHeader (default 16px tier) — consistent typography
       // across every drawer. The title string is unchanged (openDrawer dispatch untouched).
-      title={<DrawerHeader title={drawerData.title || title} />}
+      title={<DrawerHeader tag={drawerData.tag} title={drawerData.title || title} />}
       // C23: page content, at antd's own base. Declared rather than inherited — this drawer and
       // Notifications both used to land on zIndexPopupBase and let DOM order decide which won.
       zIndex={LAYER.DRAWER}
     >
-      <DrawerProvider setDrawerData={setDrawerData}>
+      <DrawerProvider close={leave} footerSlot={footerSlot} setDrawerData={setDrawerData}>
         <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
       </DrawerProvider>
     </AntdDrawer>

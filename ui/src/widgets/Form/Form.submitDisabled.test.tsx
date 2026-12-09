@@ -10,6 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import Form, { type FormWidgetData } from './Form'
 
 let insideDrawer = false
+let footerSlot: HTMLElement | null = null
 const setDrawerData = vi.fn()
 const handleAction = vi.fn((..._args: unknown[]) => Promise.resolve())
 let agentDraft: Record<string, unknown> | null = null
@@ -21,7 +22,7 @@ vi.mock('../../components/Agentiko/agentDraft', () => ({
   useAgentDraft: () => ({ draft: agentDraft, nonce: 1 }),
 }))
 vi.mock('../Drawer/DrawerContext', () => ({
-  useDrawerContext: () => ({ insideDrawer, setDrawerData }),
+  useDrawerContext: () => ({ close: undefined, footerSlot, insideDrawer, setDrawerData }),
 }))
 vi.mock('../../components/WidgetRenderer', () => ({ default: () => null }))
 vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
@@ -94,40 +95,39 @@ describe('Form — submitDisabled', () => {
   })
 })
 
-// Inside a drawer the buttons render in the drawer header: the `extra` the Form hands the drawer
-// must carry the same gate as the inline bar. Rendering it stands in for the header.
+// Inside a drawer the buttons render in the drawer's footer: it must carry the same gate as the inline bar.
 describe('Form — submitDisabled inside a drawer', () => {
-  const lastExtra = (): React.ReactElement => (setDrawerData.mock.calls.at(-1)?.[0] as { extra: React.ReactElement }).extra
-  // The header stand-in: the drawer renders the `extra` the Form handed it.
-  const headerSubmit = (): HTMLButtonElement | null => {
-    const { container, unmount } = render(<>{lastExtra()}</>)
-    const button = container.querySelector<HTMLButtonElement>('button[type="submit"]')
-    const disabled = button?.disabled
-    unmount()
-    return button && { disabled } as HTMLButtonElement
-  }
-
-  it('submitDisabled: true disables the header submit', () => {
+  const footerSubmit = (): HTMLButtonElement | null => footerSlot?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null
+  const openFooter = () => {
     insideDrawer = true
-    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ submitDisabled: true })} />)
-    expect(headerSubmit()?.disabled).toBe(true)
+    footerSlot = document.body.appendChild(document.createElement('div'))
+  }
+  afterEach(() => {
+    footerSlot?.remove()
+    footerSlot = null
   })
 
-  it('absent: the header submit is enabled', () => {
-    insideDrawer = true
+  it('submitDisabled: true disables the footer submit', () => {
+    openFooter()
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ submitDisabled: true })} />)
+    expect(footerSubmit()?.disabled).toBe(true)
+  })
+
+  it('absent: the footer submit is enabled', () => {
+    openFooter()
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData()} />)
-    expect(headerSubmit()?.disabled).toBe(false)
+    expect(footerSubmit()?.disabled).toBe(false)
   })
 
   it('submitDisabledWhenPristine: disabled while pristine, enabled once a field changes', async () => {
-    insideDrawer = true
+    openFooter()
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ initialValues: { name: 'a' }, submitDisabledWhenPristine: true })} />)
-    expect(headerSubmit()?.disabled).toBe(true)
+    expect(footerSubmit()?.disabled).toBe(true)
     cleanup()
-    insideDrawer = true
+    footerSlot?.remove()
+    openFooter()
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ initialValues: { name: 'a' }, submitDisabledWhenPristine: true })} />)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'x' } })
-    await waitFor(() => { expect((lastExtra().props as { submitDisabled: boolean }).submitDisabled).toBe(false) })
-    expect(headerSubmit()?.disabled).toBe(false)
+    await waitFor(() => { expect(footerSubmit()?.disabled).toBe(false) })
   })
 })

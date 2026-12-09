@@ -64,4 +64,13 @@ describe('what a finished write closes', () => {
     expect(ctx.closeDrawer).toHaveBeenCalledTimes(1)
     expect(ctx.closeModal).not.toHaveBeenCalled()
   })
+
+  it('inside a Drawer: the save closes it and says so in a success toast, not an error', async () => {
+    ok()
+    const ctx = makeCtx({ insideModal: false })
+    await dispatchAction(submit, { resourcesRefs: refs }, ctx)
+    expect(ctx.closeDrawer).toHaveBeenCalledTimes(1)
+    expect(ctx.notification.success).toHaveBeenCalledTimes(1)
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+  })
 })
