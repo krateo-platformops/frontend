@@ -57,6 +57,12 @@ const catalog = new Set(Object.keys(en))
 const CHART_KEY_PREFIXES = [
   // The portal chart dashboard-page.
   'app.dashboard.',
+  // X2 step 3, batch B: the portal charts portal-agents, builders-page, clusters-page, marketplace-page and portal (the shell).
+  'app.agents.',
+  'app.builders.',
+  'app.clusters.',
+  'app.marketplace.',
+  'app.portal.',
 ] as const
 
 const isChartKey = (key: string): boolean => CHART_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
