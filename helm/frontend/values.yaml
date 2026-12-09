@@ -213,8 +213,11 @@ config:
   #   absent or unreadable gates nothing and is logged once in the browser console.
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT), like USER_LOCALE.
   STEP_UP_GATED_ACTIONS: /call?resource=configmaps&apiVersion=v1&name=krateo-gated-actions&namespace=krateo-system
-  # Browser OpenTelemetry collector endpoint. Empty by default: the browser OTel
-  # SDK stays OFF until a non-empty endpoint is set (frontend gates on config.api.OTEL_COLLECTOR_URL).
+  # Browser OpenTelemetry traces endpoint. Empty by default: the browser OTel SDK stays OFF until
+  # a non-empty endpoint is set. Set it HERE, at the Helm path `config.OTEL_COLLECTOR_URL`. The
+  # browser reads the same value as `config.api.OTEL_COLLECTOR_URL` in config.json, which is the
+  # runtime object's shape, not a Helm path (ui/src/otel/endpoint.ts: OTEL_TRACES_ENDPOINT, a key
+  # this chart does not render, wins over this one when both are set).
   OTEL_COLLECTOR_URL: ""
   # Capability flag (chart-authored, NOT an operator knob) — STRING-typed on purpose: the krateo
   # installer's config plumbing (chart-inspector) emits only strings, and a boolean field wedges the
