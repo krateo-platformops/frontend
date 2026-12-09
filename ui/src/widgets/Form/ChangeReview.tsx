@@ -40,7 +40,8 @@ export const ChangeReview = ({ model }: { model: ChangeModel }): React.ReactNode
 
   return (
     <section aria-labelledby={titleId} className={styles.changeReview} data-form-change-review data-form-review>
-      <header className={styles.changeHead}>
+      {/* a card's heading row inside its frame, not a screen header (ScreenHeader's job), as the review groups' */}
+      <div className={styles.changeHead}>
         <Typography.Title className={styles.changeTitle} id={titleId} level={4} ref={heading} tabIndex={-1}>
           {t('app.widgets.form.changes-count', { count: model.changed })}
         </Typography.Title>
@@ -51,7 +52,7 @@ export const ChangeReview = ({ model }: { model: ChangeModel }): React.ReactNode
             </Button>
           )
           : null}
-      </header>
+      </div>
       <dl className={styles.changeRows}>
         {ordered.map((row) => (
           <div className={row.changed ? styles.changeRow : `${styles.changeRow} ${styles.changeRowSame}`} data-change={row.changed ? 'changed' : 'same'} key={row.path.join('.')}>
