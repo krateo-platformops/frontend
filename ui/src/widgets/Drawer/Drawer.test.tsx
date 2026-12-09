@@ -18,12 +18,11 @@ import Drawer, { closeDrawer, openDrawer } from './Drawer'
 // The widget offers a Cancel, as a form's footer does: it leaves through the drawer's own `close`.
 vi.mock('../../components/WidgetRenderer', async () => {
   const { useDrawerContext } = await import('./DrawerContext')
-  return {
-    default: function Widget() {
-      const { close } = useDrawerContext()
-      return <div>drawer-widget<button onClick={close} type='button'>drawer-cancel</button></div>
-    },
+  const Widget = () => {
+    const { close } = useDrawerContext()
+    return <div>drawer-widget<button onClick={close} type='button'>drawer-cancel</button></div>
   }
+  return { default: Widget }
 })
 
 afterEach(() => {
