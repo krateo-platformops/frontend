@@ -42,8 +42,8 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
   entries: ReadonlyArray<[string, JSONSchema4]>
   onChange: (keys: string[]) => void
   open: string[]
-  /** the fields of some of the settings; the fold calls it for the ones the filter shows and the ones it hides */
-  rows: (list: Array<[string, JSONSchema4]>) => React.ReactNode
+  /** the fields of the settings, those named in `away` hidden (the filter's) */
+  rows: (list: Array<[string, JSONSchema4]>, away?: ReadonlySet<string>) => React.ReactNode
   /** the absolute path of the object the settings belong to */
   scope: FieldPath
 }): React.ReactNode => {
@@ -67,7 +67,7 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
     return settingMatches(key, node, query)
   }
   const shownEntries = entries.filter(matches)
-  const hiddenEntries = entries.filter((entry) => !matches(entry))
+  const away = new Set(entries.filter((entry) => !matches(entry)).map(([key]) => key))
   const changedNames = entries.filter(([key]) => changedKeys.has(key)).map(([key, node]) => fieldLabel(key, node))
   const options = [
     { label: t('app.widgets.form.optional-filter-all'), value: 'all' },
@@ -90,8 +90,8 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
           <Segmented onChange={(value) => { setOnly(value as typeof only) }} options={options} value={only} />
         </div>
       ) : null}
-      {shownEntries.length > 0 ? rows(shownEntries) : <p className={styles.foldEmpty} role='status'>{query.trim() ? t('app.widgets.form.optional-search-empty', { query: query.trim() }) : t('app.widgets.form.optional-search-empty-any')}</p>}
-      <div hidden>{rows(hiddenEntries)}</div>
+      {searchable ? rows(entries, away) : rows(entries)}
+      {shownEntries.length === 0 ? <p className={styles.foldEmpty} role='status'>{query.trim() ? t('app.widgets.form.optional-search-empty', { query: query.trim() }) : t('app.widgets.form.optional-search-empty-any')}</p> : null}
       {filtering ? (
         <p className={styles.foldHint}>
           {t('app.widgets.form.optional-search-hint', { total: entries.length })}
@@ -117,10 +117,10 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
                 <Tag className={styles.foldChip}>{t('app.widgets.form.optional-n-unchanged', { count: entries.length - changedKeys.size })}</Tag>
               </span>
             ) : (
-            <span className={styles.foldChips}>
-              {shown.map((chip) => <Tag className={chip.changed ? `${styles.foldChip} ${styles.foldChipChanged}` : styles.foldChip} key={chip.key}>{chip.text}</Tag>)}
-              {more > 0 ? <Tag className={styles.foldChip}>{t('app.widgets.form.optional-more', { count: more })}</Tag> : null}
-            </span>
+              <span className={styles.foldChips}>
+                {shown.map((chip) => <Tag className={chip.changed ? `${styles.foldChip} ${styles.foldChipChanged}` : styles.foldChip} key={chip.key}>{chip.text}</Tag>)}
+                {more > 0 ? <Tag className={styles.foldChip}>{t('app.widgets.form.optional-more', { count: more })}</Tag> : null}
+              </span>
             )}
           </span>
         ),
