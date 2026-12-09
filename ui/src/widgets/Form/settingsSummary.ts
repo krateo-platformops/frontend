@@ -123,3 +123,14 @@ export const settingChip = ({ defaults, key, node, path, registry, values }: {
     : text(labelled(at, node, registry, kept))
   return chip(shown, changedLeaf(defaults, path, value))
 }
+
+/** A fold with more optional settings than this gains a filter (mockup "Long flat forms"). */
+export const SEARCH_THRESHOLD = 12
+
+/** Whether a setting's title, key or description holds what was typed (case and surrounding space ignored). */
+export const settingMatches = (key: string, node: JSONSchema4, query: string): boolean => {
+  const needle = query.trim().toLowerCase()
+  if (!needle) { return true }
+  const description = typeof node.description === 'string' ? node.description : ''
+  return [fieldLabel(key, node), key, description].some((haystack) => haystack.toLowerCase().includes(needle))
+}

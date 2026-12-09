@@ -32,6 +32,7 @@ vi.mock('../../builders/clusterBuilders', () => ({ ensureBuildersLoaded: vi.fn()
 vi.mock('../../widgets/Drawer', () => ({ default: () => null }))
 vi.mock('../../widgets/Modal', () => ({ default: () => null }))
 vi.mock('../SessionResume', () => ({ default: () => null }))
+vi.mock('../LeaveGuard', () => ({ default: () => null }))
 vi.mock('../Breadcrumb', () => ({ default: () => null }))
 vi.mock('../Notifications', () => ({
   NotificationsBell: () => null,
