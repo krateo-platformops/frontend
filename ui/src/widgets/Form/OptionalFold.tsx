@@ -1,14 +1,18 @@
 import { SubnodeOutlined } from '@ant-design/icons'
-import { Form as AntdForm, Collapse, Tag } from 'antd'
+import { Form as AntdForm, Collapse, Input, Segmented, Tag } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
-import { useContext, useMemo } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { t, useTranslation } from '../../i18n'
 
+import { FailedFieldsContext } from './failedFields'
 import type { FieldPath } from './fieldDependencies'
 import styles from './Form.module.css'
+import { HighlightContext } from './highlight'
 import { SchemaRootContext } from './schemaRoot'
-import { type SettingChip, settingChip } from './settingsSummary'
+import { fieldLabel } from './schemaRules'
+import { revealFailedField } from './scrollFailedField'
+import { SEARCH_THRESHOLD, type SettingChip, settingChip, settingMatches } from './settingsSummary'
 import { FormRefsContext } from './useFieldOptions'
 import { getDefaultsFromSchema } from './utils'
 
@@ -37,11 +41,12 @@ const nest = (scope: FieldPath, value: unknown): unknown =>
  * marked. The fields themselves stay mounted while it is folded (`forceRender`), so they validate and
  * submit exactly as an open field does.
  */
-export const OptionalFold = ({ children, entries, onChange, open, scope }: {
-  children: React.ReactNode
+export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
   entries: ReadonlyArray<[string, JSONSchema4]>
   onChange: (keys: string[]) => void
   open: string[]
+  /** the fields of the settings, those named in `away` hidden (the filter's) */
+  rows: (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => React.ReactNode
   /** the absolute path of the object the settings belong to */
   scope: FieldPath
 }): React.ReactNode => {
@@ -54,21 +59,92 @@ export const OptionalFold = ({ children, entries, onChange, open, scope }: {
   // `values` is the object the settings belong to; the chips read it at the field's path inside it.
   const chips = entries.map(([key, node]) => settingChip({ defaults, key, node, path: [...scope, key], registry, values: scope.length ? nest(scope, values) : values }))
   const { more, shown } = shownChips(chips)
+  const searchable = entries.length > SEARCH_THRESHOLD
+  const [query, setQuery] = useState('')
+  const [only, setOnly] = useState<'all' | 'changed'>('all')
+  const changedKeys = new Set(chips.filter((chip) => chip.changed).map((chip) => chip.key))
+  const filtering = searchable && (query.trim() !== '' || only !== 'all')
+  const matches = ([key, node]: [string, JSONSchema4]): boolean => {
+    if (!filtering) { return true }
+    if (only === 'changed' && !changedKeys.has(key)) { return false }
+    return settingMatches(key, node, query)
+  }
+  const shownEntries = entries.filter(matches)
+  const away = new Set(entries.filter((entry) => !matches(entry)).map(([key]) => key))
+  // A failed submit (or a jump to a field that needs attention) on a setting the filter hides: the field
+  // is mounted but not on view, so the filter is lifted and the field is brought into view.
+  const failed = useContext(FailedFieldsContext)
+  const reveal = useRef<FieldPath | null>(null)
+  useEffect(() => {
+    const target = failed?.[0]
+    if (!target || !filtering || target.length <= scope.length || !scope.every((part, index) => target[index] === part)) { return }
+    if (!away.has(String(target[scope.length]))) { return }
+    reveal.current = target
+    setQuery('')
+    setOnly('all')
+    // runs when a failure is reported, with the filter as it is then
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failed])
+  useEffect(() => {
+    if (reveal.current && !filtering) {
+      revealFailedField(form, reveal.current)
+      reveal.current = null
+    }
+  })
+  const changedNames = entries.filter(([key]) => changedKeys.has(key)).map(([key, node]) => fieldLabel(key, node))
+  const options = [
+    { label: t('app.widgets.form.optional-filter-all'), value: 'all' },
+    { label: t('app.widgets.form.optional-filter-changed', { count: changedKeys.size }), value: 'changed' },
+  ]
+  // The hidden settings stay mounted, so they keep their value, validate and submit as a shown one does.
+  const body = (
+    <>
+      {searchable ? (
+        <div className={styles.foldFilter}>
+          <Input
+            allowClear
+            aria-label={t('app.widgets.form.optional-search-aria')}
+            className={styles.foldSearch}
+            onChange={(event) => { setQuery(event.target.value) }}
+            placeholder={t('app.widgets.form.optional-search-placeholder')}
+            suffix={filtering ? <span className={styles.foldSearchCount}>{t('app.widgets.form.optional-search-count', { shown: shownEntries.length, total: entries.length })}</span> : null}
+            value={query}
+          />
+          <Segmented onChange={(value) => { setOnly(value as typeof only) }} options={options} value={only} />
+        </div>
+      ) : null}
+      <HighlightContext.Provider value={filtering ? query : ''}>{searchable ? rows(entries, away) : rows(entries)}</HighlightContext.Provider>
+      {shownEntries.length === 0 ? <p className={styles.foldEmpty} role='status'>{query.trim() ? t('app.widgets.form.optional-search-empty', { query: query.trim() }) : t('app.widgets.form.optional-search-empty-any')}</p> : null}
+      {filtering ? (
+        <p className={styles.foldHint}>
+          {t('app.widgets.form.optional-search-hint', { total: entries.length })}
+          {changedNames.length > 0 ? ` ${t('app.widgets.form.optional-search-changed', { count: changedNames.length, names: new Intl.ListFormat(undefined, { type: 'conjunction' }).format(changedNames) })}` : ''}
+        </p>
+      ) : null}
+    </>
+  )
   return (
     <Collapse
       activeKey={open}
       className={styles.optionalFold}
       items={[{
-        children,
+        children: body,
         forceRender: true,
         key: 'advanced',
         label: (
           <span className={styles.foldSummary}>
             <span className={styles.foldCount}>{t('app.widgets.form.optional-settings', { count: entries.length })}</span>
-            <span className={styles.foldChips}>
-              {shown.map((chip) => <Tag className={chip.changed ? `${styles.foldChip} ${styles.foldChipChanged}` : styles.foldChip} key={chip.key}>{chip.text}</Tag>)}
-              {more > 0 ? <Tag className={styles.foldChip}>{t('app.widgets.form.optional-more', { count: more })}</Tag> : null}
-            </span>
+            {searchable ? (
+              <span className={styles.foldChips}>
+                {changedKeys.size > 0 ? <Tag className={`${styles.foldChip} ${styles.foldChipChanged}`}>{t('app.widgets.form.optional-n-changed', { count: changedKeys.size })}</Tag> : null}
+                <Tag className={styles.foldChip}>{t('app.widgets.form.optional-n-unchanged', { count: entries.length - changedKeys.size })}</Tag>
+              </span>
+            ) : (
+              <span className={styles.foldChips}>
+                {shown.map((chip) => <Tag className={chip.changed ? `${styles.foldChip} ${styles.foldChipChanged}` : styles.foldChip} key={chip.key}>{chip.text}</Tag>)}
+                {more > 0 ? <Tag className={styles.foldChip}>{t('app.widgets.form.optional-more', { count: more })}</Tag> : null}
+              </span>
+            )}
           </span>
         ),
       }]}

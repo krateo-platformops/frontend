@@ -1589,3 +1589,38 @@
   font-size: var(--krateo-text-caption);
   margin: 0;
 }
+
+/* The filter of a long fold (OptionalFold.tsx): a search and the All | Changed toggle. */
+.foldFilter {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.foldSearch {
+  flex: 1;
+  min-width: 200px;
+}
+
+.foldSearchCount,
+.foldHint,
+.foldEmpty {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+}
+
+.foldHint,
+.foldEmpty {
+  margin: var(--spacing-sm) 0 0;
+}
+
+/* The text a fold's search matched, in a field's name and description (highlight.tsx). */
+.match {
+  background: color-mix(in srgb, var(--primary-color) 24%, transparent);
+  border-radius: var(--radius-sm, 2px);
+  color: inherit;
+  padding: 0;
+}
+
