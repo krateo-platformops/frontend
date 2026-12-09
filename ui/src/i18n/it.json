@@ -1848,6 +1848,7 @@
   "app.widgets.form.submit-failed-description": "Riprova più tardi.",
   "app.widgets.form.submit-failed-title": "Impossibile inviare questo form.",
   "app.widgets.form.top-level": "Generale",
+  "app.widgets.form.typed-confirmation-hint": "Digita {text} esattamente, come mostrato, per abilitare {action}.",
   "app.widgets.form.value": "valore",
   "app.widgets.form.value-header": "Valore",
   "app.widgets.form.yaml-discard": "Scarta questa modifica, mantieni l'ultimo valore valido",

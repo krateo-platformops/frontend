@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+/**
+ * "Choices that carry meaning" (Form redesign): a labelled `oneOf` whose options each say what they
+ * mean is drawn as radio cards (up to 6; beyond that, or with an option left unexplained, the
+ * Select it always was); the fields only one choice needs appear once it is picked, saying why; a
+ * typed confirmation names what to type and enables the destructive button only on an exact match.
+ */
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import Form, { type FormWidgetData } from './Form'
+
+const handleAction = vi.fn((..._args: unknown[]) => Promise.resolve())
+let agentDraft: Record<string, unknown> | null = null
+
+vi.mock('../../hooks/useHandleActions', () => ({
+  useHandleAction: () => ({ handleAction, isActionLoading: false }),
+}))
+vi.mock('../../components/Agentiko/agentDraft', () => ({
+  useAgentDraft: () => ({ draft: agentDraft, nonce: 1 }),
+}))
+vi.mock('../Drawer/DrawerContext', () => ({
+  useDrawerContext: () => ({ insideDrawer: false, setDrawerData: vi.fn() }),
+}))
+vi.mock('../../components/WidgetRenderer', () => ({ default: () => null }))
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('antd/es/app/useApp', () => ({ default: () => ({ message: {}, modal: {}, notification: { error: vi.fn(), success: vi.fn() } }) }))
+
+beforeAll(() => {
+  const noop = () => undefined
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({
+      addEventListener: noop,
+      addListener: noop,
+      dispatchEvent: () => false,
+      matches: false,
+      media: query,
+      onchange: null,
+      removeEventListener: noop,
+      removeListener: noop,
+    }),
+    writable: true,
+  })
+  globalThis.ResizeObserver = class {
+    disconnect = noop
+    observe = noop
+    unobserve = noop
+  }
+})
+beforeEach(() => {
+  handleAction.mockClear()
+  agentDraft = null
+  localStorage.clear()
+})
+afterEach(() => { cleanup() })
+
+
+/* eslint-disable sort-keys/sort-keys-fix */
+const preset = (count: number, describe = true) => ({
+  type: 'string',
+  title: 'Capability preset',
+  oneOf: ['viewer', 'operator', 'editor', 'custom', 'a5', 'a6', 'a7'].slice(0, count).map((value) => ({ const: value, title: value, ...(describe ? { description: `Means ${value}.` } : {}) })),
+})
+const schemaWith = (presetNode: object) => ({
+  type: 'object',
+  properties: {
+    name: { title: 'Name', type: 'string' },
+    preset: presetNode,
+    verbs: { title: 'Verbs', type: 'array', items: { type: 'string' } },
+  },
+  required: ['name', 'preset'],
+})
+/* eslint-enable sort-keys/sort-keys-fix */
+
+const widgetData = (schema: object, extra: Partial<FormWidgetData> = {}): FormWidgetData => ({
+  actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] },
+  initialValues: { name: 'ada' },
+  stringSchema: JSON.stringify(schema),
+  submitActionId: 'submit',
+  ...extra,
+})
+
+const renderForm = (data: FormWidgetData) => render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={data} />)
+const submit = () => { fireEvent.submit(document.querySelector('form') as HTMLFormElement) }
+const verbsShown = () => screen.queryByText('Verbs', { selector: '[class*="fieldName"]' }) !== null
+
+describe('Form: choices that carry meaning', () => {
+  it('draws a described labelled oneOf as radio cards, each with its meaning', () => {
+    renderForm(widgetData(schemaWith(preset(4))))
+    expect(screen.getAllByRole('radio')).toHaveLength(4)
+    expect(screen.getByText('Means operator.')).toBeTruthy()
+    expect(document.querySelector('.ant-select')).toBeNull()
+  })
+
+  it('keeps the Select beyond 6 options, and when an option has no description', () => {
+    const { unmount } = renderForm(widgetData(schemaWith(preset(7))))
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+    expect(document.querySelector('.ant-select')).not.toBeNull()
+    unmount()
+    const undescribed = { ...preset(3), oneOf: [{ const: 'viewer', description: 'Reads.', title: 'viewer' }, { const: 'editor', title: 'editor' }] }
+    renderForm(widgetData(schemaWith(undescribed)))
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+  })
+
+  it('leaves a plain enum to the segmented control / Select of its own rule', () => {
+    renderForm(widgetData(schemaWith({ enum: ['a', 'b'], title: 'Capability preset', type: 'string' })))
+    expect(document.querySelector('.ant-segmented')).not.toBeNull()
+  })
+
+  it('shows the fields only custom needs once custom is picked, with the reason, and does not submit them before', async () => {
+    const data = widgetData(schemaWith(preset(4)), {
+      displayingDependencies: [{ dependsOn: { conditionType: 'value', name: 'preset', value: { stringValue: 'custom', type: 'string' } }, name: 'verbs' }],
+    })
+    renderForm(data)
+    expect(verbsShown()).toBe(false)
+    fireEvent.click(screen.getByLabelText(/operator/))
+    submit()
+    await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
+    expect(handleAction.mock.calls[0][2]).toEqual({ name: 'ada', preset: 'operator' })
+    handleAction.mockClear()
+    fireEvent.click(screen.getByLabelText(/custom/))
+    await waitFor(() => { expect(verbsShown()).toBe(true) })
+    expect(screen.getByText('Shown because Capability preset is custom')).toBeTruthy()
+  })
+})
+
+describe('Form: typed confirmation', () => {
+  const data = () => widgetData(
+    { type: 'object', properties: { confirm: { title: 'Type the cluster name to confirm', type: 'string' } } },
+    { buttonConfig: { primary: { label: 'Retire cluster' } }, initialValues: {}, typedConfirmation: { name: 'confirm', text: 'prod-eu-1' } },
+  )
+  const button = () => screen.getByRole('button', { name: 'Retire cluster' }) as HTMLButtonElement
+  const type = (value: string) => { fireEvent.change(document.querySelector('input#confirm') as HTMLInputElement, { target: { value } }) }
+
+  it('names exactly what to type, and keeps the button disabled until it matches', async () => {
+    renderForm(data())
+    expect(screen.getByText('Type prod-eu-1 exactly, as shown, to enable Retire cluster.')).toBeTruthy()
+    expect(button().disabled).toBe(true)
+    type('prod-eu-')
+    expect(button().disabled).toBe(true)
+    type('PROD-EU-1')
+    expect(button().disabled).toBe(true)
+    type('prod-eu-1 ')
+    expect(button().disabled).toBe(true)
+    type('prod-eu-1')
+    await waitFor(() => { expect(button().disabled).toBe(false) })
+  })
+
+  it('does not submit on a mismatch even when the form is submitted directly', async () => {
+    renderForm(data())
+    type('nope')
+    submit()
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(handleAction).not.toHaveBeenCalled()
+  })
+})

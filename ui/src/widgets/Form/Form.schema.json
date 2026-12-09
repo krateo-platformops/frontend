@@ -1721,6 +1721,23 @@
               "description": "when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.",
               "type": "boolean"
             },
+            "typedConfirmation": {
+              "type": "object",
+              "description": "a typed confirmation for a destructive submit: the primary button turns danger-styled and stays disabled until the named field holds exactly `text` (compared as typed: case and spaces count). The field is one of the form's own string fields, whose title is the prompt (e.g. \"Type the cluster name to confirm\"); under it the form says exactly what to type and which button it enables. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.",
+              "additionalProperties": false,
+              "required": ["name", "text"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "the dotted path of the string field the person types the confirmation in"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "exactly what must be typed, e.g. the name of the cluster being retired"
+                }
+              }
+            },
             "submitPost": {
               "type": "object",
               "description": "submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`",

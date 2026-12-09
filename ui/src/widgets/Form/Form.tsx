@@ -4,6 +4,7 @@ import { Alert, Button, Collapse, Form as AntdForm, Result, Space, Spin, Typogra
 import useApp from 'antd/es/app/useApp'
 import dayjs from 'dayjs'
 import type { JSONSchema4 } from 'json-schema'
+import { get } from 'lodash'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
@@ -114,7 +115,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -139,11 +140,15 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       }
     }
 
-    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages })
+    // The typed confirmation names exactly what to type, under its field, beside the author's own help.
+    const typedHelp = typedConfirmation?.name && typedConfirmation.text
+      ? [{ name: typedConfirmation.name, text: t('app.widgets.form.typed-confirmation-hint', { text: typedConfirmation.text, action: buttonConfig?.primary?.label || t('app.widgets.form.submit') }) }]
+      : []
+    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp: [...(fieldHelp ?? []).filter((entry) => !typedHelp.some((own) => own.name === entry.name)), ...typedHelp], fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages })
   // `locale` is read by no line above: resolveMessageKeys reads the active language itself, outside React, so
   // the memo's only way to know it changed is to depend on it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages])
+  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages, typedConfirmation, buttonConfig?.primary?.label])
   const presentation = useMemo<FieldPresentation>(() => ({
     hasFeedback: hasFeedback === 'rules' || hasFeedback === 'none' ? hasFeedback : undefined,
     requiredMark: requiredMark === 'optional' || requiredMark === 'hidden' ? requiredMark : undefined,
@@ -358,7 +363,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     return !dirty
   }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
   // The one value both renders read: the inline action bar and the drawer header's.
-  const submitBlocked = submitPristine || submitDisabledByData === true
+  // A typed confirmation: the primary button stays disabled until the named field holds exactly the text.
+  const typedBlocked = !!typedConfirmation?.name && !!typedConfirmation.text
+    && get(watchedValues, typedConfirmation.name) !== typedConfirmation.text
+  const submitBlocked = submitPristine || submitDisabledByData === true || typedBlocked
+  const submitDanger = !!typedConfirmation?.name && !!typedConfirmation.text
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -373,10 +382,10 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // Set once, then again only when the submit gate flips (pristine -> dirty), so the header's
     // button follows the form as the inline one does.
     if (insideDrawer && alreadySetDrawerData.current !== submitBlocked) {
-      setDrawerData({ extra: <FormExtra buttonConfig={buttonConfig} form={formId} loading={isActionLoading} submitDisabled={submitBlocked} /> })
+      setDrawerData({ extra: <FormExtra buttonConfig={buttonConfig} danger={submitDanger} form={formId} loading={isActionLoading} submitDisabled={submitBlocked} /> })
       alreadySetDrawerData.current = submitBlocked
     }
-  }, [buttonConfig, formId, insideDrawer, isActionLoading, setDrawerData, submitBlocked])
+  }, [buttonConfig, formId, insideDrawer, isActionLoading, setDrawerData, submitBlocked, submitDanger])
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)
@@ -421,6 +430,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     : undefined
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
+    // Enter in the field must not get past the disabled button.
+    if (typedBlocked) { return }
     refused.clear()
     submitFailure.clear()
     // `submitPost`: POST to the allow-listed path; the form stays mounted, disabled, button loading.
@@ -589,6 +600,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     <FormExtra
       attention={<AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
       buttonConfig={buttonConfig}
+      danger={submitDanger}
       disabled={posting || undefined}
       form={formId}
       loading={isActionLoading || posting}
