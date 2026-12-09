@@ -219,10 +219,43 @@ describe('the step-up trip, back', () => {
     savePending(pending())
     expect((await back()).notice).toEqual({
       kind: 'stale',
-      retry: { acr: 'gold', action: pending().action, returnTo: '/access-requests?tab=waiting' },
+      retry: { acr: 'gold', action: pending().action, redone: true, returnTo: '/access-requests?tab=waiting' },
     })
     // Nothing was saved by the failure: the repeat saves its own trip.
     expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).toBeNull()
+  })
+
+  it('Verify again is ONE redo: the trip it makes is marked, and a second Stale from it is the administrator\'s (not configured), with no retry', async () => {
+    serve(() => failure('StaleAuthentication'))
+    savePending(pending())
+    const first = (await back()).notice
+    expect(first).toMatchObject({ kind: 'stale', retry: { redone: true } })
+
+    // The redo: the same trip, made as the redo, remembers that.
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    await startStepUp(offer, (first as { retry: { acr: string; action: null; returnTo: string; redone: boolean } }).retry, vi.fn())
+    const saved = JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string) as { redone?: boolean; state: string }
+    expect(saved.redone).toBe(true)
+
+    const second = await handleStepUpReturn({ code: 'again', error: null, state: saved.state }, AUTHN)
+    expect(second.notice).toEqual({ kind: 'not-configured' })
+    expect(second.notice).not.toHaveProperty('retry')
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+  })
+
+  it('a first trip is not marked as a redo', async () => {
+    serve(() => json(200, {}))
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    await startStepUp(offer, { acr: 'gold', action: null, returnTo: '/' }, vi.fn())
+    expect(JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string)).not.toHaveProperty('redone')
+  })
+
+  it('an offer with NO stepUpMaxAge (code-only step-up) is still an offer: only the URL and the path are needed', async () => {
+    const { stepUpMaxAge: _omitted, ...extensions } = oidc.extensions
+    serve(() => json(200, {}), [{ ...oidc, extensions }])
+    expect(await resolveStepUpOffer(AUTHN)).toMatchObject({ authCodeURL: oidc.extensions.stepUpAuthCodeURL, ok: true, path: '/oidc/stepup' })
   })
 
   it.each(['StepUpNotEnabled', 'StepUpMisconfigured'])('%s: not configured', async (reason) => {

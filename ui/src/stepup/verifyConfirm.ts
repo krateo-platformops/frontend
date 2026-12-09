@@ -60,6 +60,9 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
     let session: PopupSession | null = null
     const live: { timer?: ReturnType<typeof setTimeout>; instance?: ReturnType<ConfirmHost['confirm']> } = {}
     let username: string | undefined
+    // A `StaleAuthentication` earns ONE redo: the next window is made as that redo, and a second Stale from it is the
+    // administrator's (stepUpFlow.exchangeStepUpCode), never another "Verify again".
+    let stale = false
     const handlers = { cancel: () => undefined as void, ok: (_close: () => void) => undefined as void }
 
     const render = (): ModalFuncProps => {
@@ -104,6 +107,7 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
         session = null
         if (settled) { return }
         if (outcome.kind === 'verified') {
+          stale = false
           show('verified')
           return
         }
@@ -129,6 +133,10 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
           case 'unreachable':
             show('unreachable')
             return
+          case 'stale':
+            stale = true
+            show('refused')
+            return
           default:
             show('refused')
         }
@@ -149,11 +157,11 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
         return
       }
       // THE CLICK: the window is opened here, before anything is awaited, or a popup blocker takes it.
-      const popup = openVerifyPopup(offer, request.acr, authnBase)
+      const popup = openVerifyPopup(offer, request.acr, authnBase, undefined, stale)
       if (popup === null) {
         // The browser refused the window: the redirect, which needs no window.
         void (async () => {
-          const started = await startStepUp(offer, { acr: request.acr, action: request.reopen, returnTo })
+          const started = await startStepUp(offer, { acr: request.acr, action: request.reopen, redone: stale, returnTo })
           if (!started) { showStepUpNotice({ kind: 'failed', text: t('app.auth.social-login.needs-secure-context'), title: t('app.stepup.prompt.title') }) }
           end(close, false)
         })()

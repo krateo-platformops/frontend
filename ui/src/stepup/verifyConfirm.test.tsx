@@ -118,7 +118,7 @@ describe('the action dialog, verifying in place', () => {
     click('ok')
     // Synchronously after the click: the window was asked for, with the offer already in hand.
     expect(hoisted.open).toHaveBeenCalledTimes(1)
-    expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com')
+    expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
     expect(state.closed).toBe(false)
     expect(state.props.okText).toBe('Bring the window back')
     expect(text()).toContain('Finish verifying in the window that opened. This dialog continues when you\'re done.')
@@ -208,6 +208,29 @@ describe('the action dialog, verifying in place', () => {
     expect(text()).toContain('The verification could not be completed. Try again.')
   })
 
+  it('a Stale answer is ONE redo: Verify again opens the window marked as the redo, and the redo\'s own Stale is the administrator\'s (existing "not configured" dialog, no more Verify)', async () => {
+    const one = fakeSession()
+    const two = fakeSession()
+    hoisted.open.mockReturnValueOnce(one.session).mockReturnValueOnce(two.session)
+    const { click, host, state } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
+    one.finish({ kind: 'failed', reason: 'stale' })
+    await settled()
+    expect(state.props.title).toBe('Verification not accepted')
+
+    click('ok')
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, true)
+    // The window's exchange (stepUpFlow) answers the redo's Stale as not configured.
+    two.finish({ kind: 'failed', reason: 'not-configured' })
+    expect(await result).toBe(false)
+    expect(state.closed).toBe(true)
+    expect(getStepUpNotice()?.kind).toBe('not-configured')
+    expect(hoisted.open).toHaveBeenCalledTimes(2)
+  })
+
   it('another account was verified: names the signed-in one, Verify again, and no credential is held', async () => {
     const { finish, session } = fakeSession()
     hoisted.open.mockReturnValue(session)
@@ -265,7 +288,7 @@ describe('the action dialog, verifying in place', () => {
     await settled()
     click('ok')
     expect(await result).toBe(false)
-    expect(hoisted.start).toHaveBeenCalledWith(OFFER, { acr: 'gold', action: request.reopen, returnTo: '/access-requests' })
+    expect(hoisted.start).toHaveBeenCalledWith(OFFER, { acr: 'gold', action: request.reopen, redone: false, returnTo: '/access-requests' })
     expect(state.closed).toBe(true)
   })
 

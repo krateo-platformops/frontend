@@ -45,6 +45,8 @@ export interface PendingStepUp {
   /** Null when the origin cannot be reopened (a Form, an agent): the page just comes back. */
   action: PendingAction | null
   acr: string
+  /** This trip is the one redo a `StaleAuthentication` earns; a second Stale from it is the administrator's, not another redo. */
+  redone?: boolean
   /** Epoch ms. */
   at: number
 }

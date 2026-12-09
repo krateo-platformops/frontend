@@ -67,6 +67,32 @@ describe('the code step in a popup', () => {
     session?.cancel()
   })
 
+  it('an offer with no max_age and no stepUpMaxAge (code-only) still starts the window', async () => {
+    const popup = fakePopup()
+    const session = openVerifyPopup({ ...offer, authCodeURL: 'https://idp.example.com/auth?client_id=c&acr_values=gold' }, 'gold', AUTHN, depsFor(popup))
+    await sent(popup)
+    expect(new URL(popup.location.href).searchParams.has('max_age')).toBe(false)
+    expect(popup.location.href).toContain('code_challenge=')
+    session?.cancel()
+  })
+
+  it('a Stale answer to the code of a window that was itself the redo is the administrator\'s: not configured, nothing held', async () => {
+    const popup = fakePopup()
+    vi.stubGlobal('fetch', vi.fn(() => json(403, { details: { causes: [{ reason: 'StaleAuthentication' }] }, kind: 'Status' })))
+    const redo = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup), true)
+    await sent(popup)
+    message({ data: { code: 'c', state: stateOf(popup), type: STEP_UP_MESSAGE } })
+    expect(await redo?.done).toEqual({ kind: 'failed', reason: 'not-configured' })
+
+    resetPopupForTests()
+    const first = fakePopup()
+    const firstWindow = openVerifyPopup(offer, 'gold', AUTHN, depsFor(first))
+    await sent(first)
+    message({ data: { code: 'c', state: stateOf(first), type: STEP_UP_MESSAGE } })
+    // The FIRST Stale is still the person's redo.
+    expect(await firstWindow?.done).toEqual({ kind: 'failed', reason: 'stale' })
+  })
+
   it('keeps the verifier in memory: neither storage holds anything of the trip', async () => {
     const popup = fakePopup()
     const session = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup))

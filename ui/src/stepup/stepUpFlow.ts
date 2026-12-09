@@ -88,14 +88,14 @@ export const noticeForNoOffer = (offer: Extract<StepUpOffer, { ok: false }>): Om
  */
 export const startStepUp = async (
   offer: Extract<StepUpOffer, { ok: true }>,
-  trip: { acr: string; action: PendingAction | null; returnTo: string },
+  trip: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean },
   assign: (url: string) => void = (url) => { window.location.assign(url) },
 ): Promise<boolean> => {
   const verifier = newCodeVerifier()
   const challenge = await codeChallengeOf(verifier)
   if (challenge === null) { return false }
   const state = `${STEP_UP_STATE_PREFIX}${newSocialLoginState()}`
-  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), returnTo: trip.returnTo, state, verifier })
+  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), ...(trip.redone ? { redone: true } : {}), returnTo: trip.returnTo, state, verifier })
   assign(socialLoginURL(offer.authCodeURL, state, challenge))
   return true
 }
@@ -114,7 +114,8 @@ const noticeForExchangeFailure = (
     case 'configuration-fault':
       return { kind: cause.reason === AUTH_FAILURE_REASONS.insufficientAssurance ? 'cannot-reach' : 'not-configured' }
     case 'step-up':
-      return { kind: 'stale', retry }
+      // The redo this offers is the only one: a trip made as that redo (`redone`) that is Stale again is handled by the caller.
+      return { kind: 'stale', retry: { ...retry, redone: true } }
     case 'server-fault':
       return { kind: 'failed', text: t('app.auth.failure.server-fault.description'), title: t('app.auth.failure.server-fault.title') }
     default: {
@@ -137,11 +138,13 @@ export type ExchangeResult =
  * here, hold the credential (in memory only). Shared by the redirect return and the popup, so both refuse and
  * compare the same way. Never throws, never sends the gated request.
  */
-export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, retry, sessionUsername, verifier }: {
+export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, retry, sessionUsername, verifier }: {
   acr: string
   authnBase: string
   code: string
   offer: Extract<StepUpOffer, { ok: true }>
+  /** This exchange answers a verification that was itself the redo of a Stale one. */
+  redone?: boolean
   retry?: NonNullable<StepUpNotice['retry']>
   sessionUsername: string
   verifier: string | null
@@ -163,6 +166,10 @@ export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, retry, s
 
   if (!response.ok) {
     const notice = noticeForExchangeFailure(response.status, body, retry ?? { acr, action: null, returnTo: '/' })
+    // Stale AGAIN, straight after the one redo: authn checks the age of the sign-in at the exchange whether or not
+    // it asked for a maximum, so a fresh verification still too old is the realm's setup, not the person's to repeat.
+    // Said as the administrator's "not configured" outcome (the existing words), and never offered again.
+    if (notice.kind === 'stale' && redone) { return { notice: { kind: 'not-configured' }, ok: false, reason: 'not-configured' } }
     const reason: ExchangeFailure = notice.kind === 'not-configured' || notice.kind === 'cannot-reach' || notice.kind === 'stale' ? notice.kind : 'refused'
     return { notice, ok: false, reason }
   }
@@ -215,7 +222,7 @@ export const handleStepUpReturn = async (
   if (!offer.ok) { return { notice: noticeForNoOffer(offer), returnTo } }
 
   const exchanged = await exchangeStepUpCode({
-    acr: pending.acr, authnBase, code: params.code, offer, retry: { acr: pending.acr, action: pending.action, returnTo }, sessionUsername, verifier: pending.verifier,
+    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, returnTo }, sessionUsername, verifier: pending.verifier,
   })
   if (!exchanged.ok) { return { notice: exchanged.notice, returnTo } }
   if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }

@@ -77,6 +77,7 @@ export const openVerifyPopup = (
   acr: string,
   authnBase: string,
   deps: PopupDeps = realDeps(),
+  redone = false,
 ): PopupSession | null => {
   if (active) {
     active.focus()
@@ -123,7 +124,7 @@ export const openVerifyPopup = (
     state = null
     verifier = null
     closePopup()
-    void exchangeStepUpCode({ acr, authnBase, code, offer, sessionUsername: username, verifier: sentVerifier })
+    void exchangeStepUpCode({ acr, authnBase, code, offer, redone, sessionUsername: username, verifier: sentVerifier })
       .then((result) => { settle(result.ok ? { kind: 'verified' } : { kind: 'failed', reason: result.reason }) })
   }
 
