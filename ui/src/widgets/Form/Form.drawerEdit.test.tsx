@@ -140,10 +140,13 @@ describe('Form in a drawer: Jump to', () => {
     expect(container.querySelector('nav')).toBeNull()
     expect(screen.getByText('Jump to')).toBeTruthy()
     setSize('50Gi')
-    await userEvent.click(screen.getByRole('combobox'))
-    await waitFor(() => { expect(document.querySelectorAll('.ant-select-item-option').length).toBeGreaterThan(0) })
+    const jump = screen.getByRole('combobox', { name: 'Jump to' })
+    await userEvent.click(jump)
+    // The options of THIS select: the dropdown that holds the listbox it controls (another select has its own).
+    const listId = jump.getAttribute('aria-controls') ?? ''
     await waitFor(() => {
-      const options = [...document.querySelectorAll('.ant-select-item-option')].map((option) => option.textContent)
+      const dropdown = document.getElementById(listId)?.closest('.ant-select-dropdown')
+      const options = [...(dropdown?.querySelectorAll('.ant-select-item-option') ?? [])].map((option) => option.textContent)
       expect(options).toEqual(['Name and location', 'General', 'Storage1 changed'])
     })
   })
