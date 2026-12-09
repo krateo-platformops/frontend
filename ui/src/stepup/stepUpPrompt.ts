@@ -15,8 +15,16 @@ import { clockTime } from './stepUpCredential'
 /** What the gated action is called in the dialog's sentence when the list gave no label. */
 export const defaultActionLabel = (): string => t('app.stepup.prompt.action-default')
 
+const contentOf = ({ action, applied, expiredAt, locale }: { action: string; applied?: number; expiredAt?: number; locale?: string }): string => {
+  // Part of a write set was already written: that is said instead, because "nothing has been sent" would be untrue.
+  if (applied !== undefined && applied > 0) { return t('app.stepup.prompt.description-partial', { action, applied }) }
+  return expiredAt === undefined
+    ? t('app.stepup.prompt.description', { action })
+    : t('app.stepup.prompt.description-expired', { action, time: clockTime(expiredAt, locale) })
+}
+
 export const buildStepUpPromptProps = (
-  { expiredAt, label, locale }: { expiredAt?: number; label?: string; locale?: string },
+  { applied, expiredAt, label, locale }: { applied?: number; expiredAt?: number; label?: string; locale?: string },
   onOk: () => void,
   onCancel: () => void,
 ): ModalFuncProps => {
@@ -24,9 +32,7 @@ export const buildStepUpPromptProps = (
   return {
     cancelButtonProps: dismissButtonProps,
     cancelText: t('app.common.action.cancel'),
-    content: expiredAt === undefined
-      ? t('app.stepup.prompt.description', { action })
-      : t('app.stepup.prompt.description-expired', { action, time: clockTime(expiredAt, locale) }),
+    content: contentOf({ action, applied, expiredAt, locale }),
     okText: t('app.stepup.prompt.continue'),
     onCancel,
     onOk,

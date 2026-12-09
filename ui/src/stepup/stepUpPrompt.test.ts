@@ -22,6 +22,14 @@ describe('the "Additional verification required" dialog', () => {
     expect(content).toMatch(/^Your verification ran out at 15:02\. Approving an access request needs a stronger sign-in/)
   })
 
+  it('says so when part of a write set was already written, and never says "nothing has been sent" then', () => {
+    const one = buildStepUpPromptProps({ applied: 1, label: 'Approving an access request' }, vi.fn(), vi.fn()).content as string
+    expect(one).toContain('1 earlier change was already applied and will not be undone')
+    expect(one).not.toContain('Nothing has been sent')
+    expect(buildStepUpPromptProps({ applied: 3 }, vi.fn(), vi.fn()).content as string).toContain('3 earlier changes were already applied')
+    expect(buildStepUpPromptProps({ applied: 0 }, vi.fn(), vi.fn()).content as string).toContain('Nothing has been sent yet')
+  })
+
   it('Continue and Cancel are the only ways out, and they call what they were given', () => {
     const ok = vi.fn()
     const cancel = vi.fn()

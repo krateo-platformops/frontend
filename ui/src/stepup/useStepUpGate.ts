@@ -28,6 +28,8 @@ export interface StepUpRequirement {
   label?: string
   /** When an earlier verification ran out, for the "ran out at" wording. */
   expiredAt?: number
+  /** Ops of a write set that were already written before the refusal (not rolled back); the prompt says so. */
+  applied?: number
   /** What to reopen on return; null when the origin cannot be reopened. */
   action: PendingAction | null
 }
@@ -67,7 +69,7 @@ const ask = async (
     return
   }
   const proceed = await confirmWithTimeout(
-    (onOk, onCancel) => prompt(buildStepUpPromptProps({ expiredAt: requirement.expiredAt, label: requirement.label, locale }, onOk, onCancel)),
+    (onOk, onCancel) => prompt(buildStepUpPromptProps({ applied: requirement.applied, expiredAt: requirement.expiredAt, label: requirement.label, locale }, onOk, onCancel)),
     PROMPT_TIMEOUT_MS,
   )
   if (!proceed) { return }
