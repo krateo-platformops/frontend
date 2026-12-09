@@ -42,7 +42,7 @@ import { formPreviewGap } from './formPreview'
 import type { ReadinessChoices } from './readinessOptions'
 import { defaultReadiness } from './readyWhen'
 import { formSuppressions } from './schemaEdit'
-import { MISSING_READINESS } from './stepperModel'
+import { missingReadiness } from './stepperModel'
 import { PLACED_MARKER } from './templateGen'
 
 const Field = ({ children, label }: { children: React.ReactNode; label: string }) => (
@@ -181,7 +181,7 @@ const NodeFields = ({ editing, hasFile, levels, node, onOpenFile, onRefusal }: {
           aria-label={t('app.blueprint.node.ready-when')}
           onChange={(value: string) => onRefusal(editing.onSetReadyWhen(value === '' ? null : value))}
           options={editing.readyWhen.options.map((option) => ({ label: option.label, value: option.value }))}
-          placeholder={MISSING_READINESS}
+          placeholder={missingReadiness()}
           size='small'
           value={current ?? undefined}
         />

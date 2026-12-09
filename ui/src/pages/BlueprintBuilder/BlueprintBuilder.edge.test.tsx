@@ -17,7 +17,7 @@ import { CRDS, PALETTE_STATUS } from './__fixtures__/s4a'
 import { applyPlan, edgeChart } from './__fixtures__/s4b'
 import { installAntdShims, installScrollShim, listen, mountWithProvider, routeFetch, type Answer } from './blueprintTestHarness'
 import { planEdge, planRemoveNode } from './planEdge'
-import { CUSTOM_NOTE } from './readinessOptions'
+import { customNote } from './readinessOptions'
 import { conditionReadyWhen } from './readyWhen'
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
@@ -115,7 +115,7 @@ describe('BlueprintBuilder — drawing an edge (screen 6)', () => {
     ])
     expect(within(edge).getByText('.status.conditions[type=Ready]')).toBeTruthy()
     expect(radio(/\.status\.default_branch/).checked).toBe(true)
-    expect(within(edge).getByText(CUSTOM_NOTE)).toBeTruthy()
+    expect(within(edge).getByText(customNote())).toBeTruthy()
     expect(within(edge).queryByText(/Waits for every item/)).toBeNull()
   })
 

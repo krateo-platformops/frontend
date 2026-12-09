@@ -13,7 +13,7 @@ import { lintHeldDraft } from '../../components/Agentiko/proposedChart'
 import type { WriteOp } from '../../components/BlastRadius/buildBlastRadius'
 
 import { planPlaceGroup, readController, restDefinitionPath, type ControllerPlan } from './controllerChart'
-import { CONTROLLER_STALE_OUTCOME, CONTROLLER_STARTED, controllerOutcomeCopy, controllerPreviewPayload } from './controllerPreviewPayload'
+import { controllerStaleOutcome, CONTROLLER_STARTED, controllerOutcomeCopy, controllerPreviewPayload } from './controllerPreviewPayload'
 import {
   controllerDraftJson,
   controllerVerdict,
@@ -208,7 +208,7 @@ describe('review of #430', () => {
   })
 
   it('4. the controller\'s own words: stale, started as info, a failed render opens on Source, a nameless draft is a controller', () => {
-    expect(controllerOutcomeCopy({ id: 'x', message: 'The controller changed while it was rendering — preview it again.', outcome: 'stale' }).title).toBe(CONTROLLER_STALE_OUTCOME)
+    expect(controllerOutcomeCopy({ id: 'x', message: 'The controller changed while it was rendering — preview it again.', outcome: 'stale' }).title).toBe(controllerStaleOutcome())
     expect(controllerOutcomeCopy({ diagnostic: diag('render.started'), id: 'x', message: CONTROLLER_STARTED, outcome: 'unavailable' }).type).toBe('info')
     expect(controllerOutcomeCopy({ id: 'x', message: 'Controller preview needs oasgen-render …', outcome: 'unavailable' }).type).toBe('warning')
     expect(controllerOutcomeCopy({ id: 'x', message: 'The controller did not render, so it cannot be published yet.', outcome: 'failed' }).title).toBe('The controller did not render, so it cannot be published yet. Its problems are in Source.')

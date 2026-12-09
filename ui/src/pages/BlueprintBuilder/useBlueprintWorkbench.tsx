@@ -82,9 +82,9 @@ const NOTHING: Record<string, string> = {}
 const NO_RESOURCES: ResourceNode[] = []
 
 /** The English values, for callers that compare against them; the workbench reads the catalog when it speaks. */
-export const CHART_CHANGED = t('app.blueprint.workbench.chart-changed')
+export const chartChanged = (): string => t('app.blueprint.workbench.chart-changed')
 
-export const GATE_CAPTION = t('app.blueprint.workbench.gate-caption', { path: ARCHITECTURE_TEMPLATE_PATH })
+export const gateCaption = (): string => t('app.blueprint.workbench.gate-caption', { path: ARCHITECTURE_TEMPLATE_PATH })
 
 /** The chart a broadcast holds, by its Chart.yaml name ('' when it has none) — or null for no chart. */
 const chartOf = (files: Readonly<Record<string, string>>): string | null =>
@@ -210,7 +210,7 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
   const sourceNotes = useMemo(() => unmanagedGateNotes(files), [files])
   const gatedText = edges.accepted && gated ? files[gated] : undefined
   const highlight = useMemo((): FileHighlight | null => (gated && gatedText !== undefined
-    ? { caption: GATE_CAPTION, path: gated, ranges: gateLineRanges(gatedText) }
+    ? { caption: gateCaption(), path: gated, ranges: gateLineRanges(gatedText) }
     : null), [gated, gatedText])
 
   // Own keys only: a template path named `constructor` is not a file this chart holds.

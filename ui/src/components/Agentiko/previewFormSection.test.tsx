@@ -9,7 +9,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
-import { FORM_PREVIEW_TITLE, PreviewFormSection } from './previewFormSection'
+import { formPreviewTitle, PreviewFormSection } from './previewFormSection'
 
 beforeAll(() => {
   // antd needs these browser APIs; jsdom has neither.
@@ -51,7 +51,7 @@ const SCHEMA_TEXT = JSON.stringify({
 describe('PreviewFormSection', () => {
   it('renders the titled section with the spliced name/namespace + draft fields, hiding the hidden ones', () => {
     const { getByText, queryByText } = render(<PreviewFormSection formSchema={SCHEMA_TEXT} />)
-    expect(getByText(FORM_PREVIEW_TITLE)).toBeTruthy()
+    expect(getByText(formPreviewTitle())).toBeTruthy()
     // The splice: synthetic name + namespace, first-class form fields.
     expect(getByText('Name')).toBeTruthy()
     expect(getByText('Namespace')).toBeTruthy()

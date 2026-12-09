@@ -18,7 +18,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { randomId } from '../../utils/utils'
 
 import { createExplicitApprovalGovernor, type ApprovalGovernor, type ApprovalPause } from './approval'
-import { APPROVAL_LINK_PARAM, LINKED_APPROVAL_NOTE, linkedApprovalNotice, loadLinkedApproval, railNamespaceOf } from './approvalLink'
+import { APPROVAL_LINK_PARAM, linkedApprovalNote, linkedApprovalNotice, loadLinkedApproval, railNamespaceOf } from './approvalLink'
 import type { AskAccess } from './availability'
 import { agentikoConversationStore } from './conversationStore'
 import { deriveSessionsBase } from './evidence'
@@ -54,7 +54,7 @@ export const useApprovalLink = ({ access, agent, approvalRef, endpoint, newThrea
     }
     agentikoConversationStore.setContextId(contextId, agent)
     const pause: ApprovalPause = { ...result.pause, origin: 'link' }
-    setMessages((prev) => [...prev, { approvalAt: now, createdAt: now, id: randomId(), role: 'assistant', text: LINKED_APPROVAL_NOTE }])
+    setMessages((prev) => [...prev, { approvalAt: now, createdAt: now, id: randomId(), role: 'assistant', text: linkedApprovalNote() }])
     approvalRef.current = { governor: createExplicitApprovalGovernor(), pause }
     setPendingApproval(pause)
   }, [agent, approvalRef, endpoint, newThread, setMessages, setOpen, setPendingApproval])

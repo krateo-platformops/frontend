@@ -24,20 +24,20 @@ import { renderedForms } from './controllerRender'
 import { diag, renderDiagnostic, renderEnglish } from './diagnostic'
 import { servedAsDiagnostic } from './servedVersion'
 
-export const CONTROLLER_FILES_CAPTION = t('app.controller.preview.caption-files')
+export const controllerFilesCaption = (): string => t('app.controller.preview.caption-files')
 
 /** A render that shows as it is: what each tab holds, and that nothing was applied. */
-export const CONTROLLER_RENDERED_CAPTION = t('app.controller.preview.caption-rendered')
+export const controllerRenderedCaption = (): string => t('app.controller.preview.caption-rendered')
 
 /** A render that no longer describes the files. */
-export const CONTROLLER_STALE_CAPTION = t('app.controller.preview.caption-stale')
+export const controllerStaleCaption = (): string => t('app.controller.preview.caption-stale')
 
 /** A render that failed. */
-export const CONTROLLER_FAILED_CAPTION = t('app.controller.preview.caption-failed')
+export const controllerFailedCaption = (): string => t('app.controller.preview.caption-failed')
 
-export const RENDERED_PLACEHOLDER = t('app.controller.preview.placeholder')
-export const RENDERED_FAILED_PLACEHOLDER = t('app.controller.preview.placeholder-failed')
-export const RENDERED_NO_FORM_PLACEHOLDER = t('app.controller.preview.placeholder-no-form')
+export const renderedPlaceholder = (): string => t('app.controller.preview.placeholder')
+export const renderedFailedPlaceholder = (): string => t('app.controller.preview.placeholder-failed')
+export const renderedNoFormPlaceholder = (): string => t('app.controller.preview.placeholder-no-form')
 
 const verbLine = (model: ControllerModel): string[] => model.kinds.map((entry) => {
   const resource = (entry.restDefinition.spec as { resource?: { verbsDescription?: { action?: string; method?: string; path?: string }[] } } | undefined)?.resource
@@ -88,7 +88,7 @@ const initialTabOf = (hasForms: boolean, render: LastRender | null): AgentikoPre
 }
 
 /** The Preview answer's notice, in the controller's words (renderOutcomeCopy speaks of a chart). */
-export const CONTROLLER_STALE_OUTCOME = t('app.controller.preview.stale-outcome')
+export const controllerStaleOutcome = (): string => t('app.controller.preview.stale-outcome')
 
 /** The answer to a controller start with no Kind yet: held, and what Preview needs first. */
 export const CONTROLLER_STARTED = renderEnglish(diag('render.started'))

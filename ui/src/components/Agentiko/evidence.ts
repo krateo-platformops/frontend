@@ -310,7 +310,7 @@ const TRACE_FETCH_FAILURES: Record<number, string> = {
  *  five tool calls and was traced in the same trace as the turn, but its A2A reply carried no session
  *  id (no `invoke_agent` span either). A missing id is a missing LINK; what the specialist did is not
  *  visible from here, so the sentence does not guess. */
-export const NO_DELEGATION_SESSION = t('app.agentiko.evidence.no-delegation-session')
+export const noDelegationSession = (): string => t('app.agentiko.evidence.no-delegation-session')
 
 /** The request never completed: DNS, TLS, a dead gateway, an offline browser, a blocked origin. The
  *  browser's own wording for this is `TypeError: Failed to fetch`, which the panel used to render
@@ -336,7 +336,7 @@ export const fetchDelegationEvidence = async (
   if (!entry.sessionId) {
     // Not an empty trace — an unlooked-at one. Returning [] here rendered as "no tool calls
     // recorded", which asserts a fact nobody checked (frontend#181).
-    throw new Error(NO_DELEGATION_SESSION)
+    throw new Error(noDelegationSession())
   }
   let response: Response
   try {

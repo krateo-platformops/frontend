@@ -95,4 +95,4 @@ export const watchMicrophonePermission = (
 }
 
 /** FR 18: the instruction attached to the denied control, since the fix is not in the page. */
-export const MICROPHONE_BLOCKED_HINT = t('app.agentiko.voice.permission.blocked-hint')
+export const microphoneBlockedHint = (): string => t('app.agentiko.voice.permission.blocked-hint')
