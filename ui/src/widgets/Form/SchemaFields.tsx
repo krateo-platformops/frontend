@@ -12,7 +12,7 @@ import { isSecretArrayNode, isSecretSchemaNode } from '../../utils/secretFields'
 import { checkboxItem, getCheckboxSpec } from './checkboxField'
 import { ChipListInput } from './ChipListInput'
 import { chipListRule } from './chipRules'
-import { SegmentedInput, segmentsOf, StateSwitch } from './choiceControls'
+import { cardsOf, RadioCardsInput, SegmentedInput, segmentsOf, StateSwitch } from './choiceControls'
 import { isFreeMap, isSecretMapNode, isTypedMap, isUntypedObject, usesChips, usesYaml } from './controlShapes'
 import { useAdvancedPanels } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
@@ -181,6 +181,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   // A short closed choice is segments, in the frame: all its values in view, one click to pick one.
   const segments = options.framed ? segmentsOf(node) : undefined
   if (segments) { return <SegmentedInput allowClear={options.allowClear} choices={segments} label={labelOfPath(fieldPath, node)} /> }
+
+  // Options that each say what they mean are cards, in the frame: the consequence is read before the choice.
+  const cards = options.framed ? cardsOf(node) : undefined
+  if (cards) { return <RadioCardsInput allowClear={options.allowClear} label={labelOfPath(fieldPath, node)} options={cards} /> }
 
   // Labelled `oneOf` options (they win over a plain `enum`) and `textareas` — opt-in presentations.
   const presented = presentationControlFor(node)

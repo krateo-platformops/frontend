@@ -1181,6 +1181,23 @@ export interface Form {
        */
       submitDisabledWhenPristine?: boolean
       /**
+       * a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.
+       */
+      typedConfirmation?: {
+        /**
+         * the label of the confirmation input, e.g. "Type the cluster name to confirm"
+         */
+        prompt: string
+        /**
+         * the i18n message key for `prompt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prompt` is shown, so keep writing it.
+         */
+        promptKey?: string
+        /**
+         * exactly what must be typed, e.g. the name of the cluster being retired
+         */
+        text: string
+      }
+      /**
        * submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
        */
       submitPost?: {
