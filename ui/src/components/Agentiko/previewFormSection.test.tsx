@@ -6,8 +6,8 @@
  * are absent, every control is disabled (read-only mount), and an unparseable schema
  * renders nothing — never a crash.
  */
-import { render } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { FORM_PREVIEW_TITLE, PreviewFormSection } from './previewFormSection'
 
@@ -33,6 +33,10 @@ beforeAll(() => {
     unobserve = noop
   }
 })
+
+// Unmount what each test mounted: vitest runs without globals, so Testing Library does not do it, and the
+// form's section select (antd Select) would still hold scheduled work when the environment is torn down.
+afterEach(() => { cleanup() })
 
 const SCHEMA_TEXT = JSON.stringify({
   properties: {

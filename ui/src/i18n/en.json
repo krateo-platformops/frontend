@@ -2872,6 +2872,7 @@
   "app.widgets.form.save": "Save",
   "app.widgets.form.save-draft": "Save draft",
   "app.widgets.form.saving": "Saving…",
+  "app.widgets.form.section-of": "Section {n} of {total}",
   "app.widgets.form.sections": "Sections",
   "app.widgets.form.show-keys": "Show keys",
   "app.widgets.form.submit": "Submit",
