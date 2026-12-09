@@ -8,6 +8,9 @@
  * applied only when `itemTemplate.color` RESOLVES, never as the `gray` fallback the other variants
  * draw.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { cleanup, render, screen, within } from '@testing-library/react'
@@ -178,5 +181,21 @@ describe('Listy rowVariant: statistic', () => {
     expect(card.tabIndex).toBe(0)
     card.click()
     expect(navigate).toHaveBeenCalledWith('/incidents?status=Open')
+  })
+})
+
+describe('Listy rowVariant: statistic, the title', () => {
+  it('is the tile\'s antd Statistic title, in the stat card', () => {
+    renderStrip()
+    expect(tile('Open incidents').classList.contains(styles.statCard)).toBe(true)
+    expect(screen.getByText('Open incidents').closest('.ant-statistic-title')).not.toBeNull()
+  })
+
+  it('reads at a glance: body size, bold, the text colour (not antd\'s 13px muted label)', () => {
+    const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = sheet.match(/\.statCard :global\(\.ant-statistic \.ant-statistic-title\)\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(rule).toMatch(/color:\s*var\(--text-color\);/)
+    expect(rule).toMatch(/font-size:\s*var\(--krateo-text-body\);/)
+    expect(rule).toMatch(/font-weight:\s*var\(--font-weight-bold\);/)
   })
 })

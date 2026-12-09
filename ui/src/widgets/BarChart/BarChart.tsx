@@ -5,7 +5,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale } from '../../theme/chart-utils'
-import { getColorCode } from '../../theme/palette'
+import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { hasTooltipValue } from '../../utils/chartSlots'
 import { formatClock, formatDate, formatFull, formatFullDay, formatMoment } from '../../utils/dateFormat'
@@ -70,6 +70,10 @@ export const barTimeTitle = (value: unknown, unit: TimeUnit): unknown => {
  */
 const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const { t } = useTranslation()
+  // The chart's colours (legend and axis ink, the palette) are read from the theme when G2 draws, and
+  // G2 does not draw again on a theme toggle: keyed on the mode, the chart is drawn anew in the new one
+  // (in light, a legend drawn in dark kept white labels on the white card).
+  const mode = useDocumentThemeMode()
   // Same autoFit gap as LineChart (issue #603): G2 re-fits on WINDOW resize only, so a Column that
   // re-rendered inside a hidden tab pane drew at its 640px default and kept it once shown again.
   // The container observer re-fits it whenever the container has a real size. Unlike LineChart the
@@ -117,7 +121,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
         group={widgetData.group}
         height={widgetData.height}
         {...(slotField ? { interaction: { tooltip: { filter: hasTooltipValue } } } : {})}
-        key={uid}
+        key={`${uid}-${mode}`}
         legend={widgetData.legend === false ? false : inkLegend()}
         onReady={onReady}
         scale={scale}

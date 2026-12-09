@@ -1,18 +1,14 @@
-/* Scoped to the Statistic widget root (className on the antd Statistic). The stat
-   label is the flight-deck EYEBROW: IBM Plex Mono, uppercase, letter-spaced, small
-   and muted — the instrument-panel caption above a big display numeral (matches the
-   Petrol render's COMPOSITIONS / HEALTHY / RECONCILES·H / FAILED labels). The
-   title→value rhythm stays tight so the card isn't airy. Stat labels are always
-   short captions (never headings), so uppercasing is always correct. */
+/* Scoped to the Statistic widget root (className on the antd Statistic). The title reads at a
+   glance, as the stats strip's does (Listy rowVariant statistic, ListView.module.css): body size,
+   bold, in the text colour, above the big numeral (portal review: the 11px muted mono eyebrow was
+   hard to read). The title→value rhythm stays tight so the card isn't airy. */
 .statistic {
-  :global(.ant-statistic-title) {
-    color: var(--gray-color);
-    font-family: var(--font-mono);
-    font-size: var(--krateo-text-label-sm);
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0.08em;
+  /* Three classes, so it wins over antd's own `.ant-statistic .ant-statistic-title`, injected after this sheet. */
+  :global(.ant-statistic-header .ant-statistic-title) {
+    color: var(--text-color);
+    font-size: var(--krateo-text-body);
+    font-weight: var(--font-weight-bold);
     margin-bottom: 0;
-    text-transform: uppercase;
   }
 
   :global(.ant-statistic-header) {

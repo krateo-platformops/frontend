@@ -7,7 +7,7 @@ import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
-import { getColorCode } from '../../theme/palette'
+import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { hasTooltipValue } from '../../utils/chartSlots'
 import { formatClock, formatDate, formatFull, formatFullDay } from '../../utils/dateFormat'
@@ -119,6 +119,10 @@ const placeInTime = (
  */
 const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   const { t } = useTranslation()
+  // The chart's colours (legend and axis ink, the palette) are read from the theme when G2 draws, and
+  // G2 does not draw again on a theme toggle: keyed on the mode, the chart is drawn anew in the new one
+  // (in light, a legend drawn in dark kept white labels on the white card).
+  const mode = useDocumentThemeMode()
   // Gate the chart on a measured (>0) container width so autoFit's FIRST paint runs against a real
   // size (no 0/transient-width layout race, e.g. a donut centre off-canvas). After that, autoFit owns
   // sizing, at the current pixel ratio — passing a fixed width instead left the canvas locked to its
@@ -185,7 +189,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           colorField={widgetData.colorField}
           data={slots?.data ?? timedData}
           {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, filter: hasTooltipValue } } } : { interaction: { tooltip: tooltipMount } })}
-          key={uid}
+          key={`${uid}-${mode}`}
           legend={widgetData.legend === false ? false : centeredLegend()}
           onReady={onReady}
           point={widgetData.point}
