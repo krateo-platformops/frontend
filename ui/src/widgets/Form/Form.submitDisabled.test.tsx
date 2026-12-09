@@ -107,13 +107,13 @@ describe('Form — submitDisabled inside a drawer', () => {
     footerSlot = null
   })
 
-  it('submitDisabled: true disables the header submit', () => {
+  it('submitDisabled: true disables the footer submit', () => {
     openFooter()
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ submitDisabled: true })} />)
     expect(footerSubmit()?.disabled).toBe(true)
   })
 
-  it('absent: the header submit is enabled', () => {
+  it('absent: the footer submit is enabled', () => {
     openFooter()
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData()} />)
     expect(footerSubmit()?.disabled).toBe(false)
