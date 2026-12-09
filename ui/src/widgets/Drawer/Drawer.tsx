@@ -73,15 +73,15 @@ const Drawer = () => {
       closable={drawerCloseProps.closable}
       destroyOnHidden
       extra={drawerData.extra}
+      // A form's actions sit under its fields, in a footer it fills (DrawerData.footer): none is drawn for a
+      // drawer whose content asks for none, which would be a blank strip.
+      footer={drawerData.footer ? <div ref={setFooterSlot} /> : undefined}
       key={
         /* This make sure that the content of the drawer is destroyed and recreated when
         the drawer is closed and reopened, to prevent the form from showing stale data
         */
         isOpen ? 'open' : 'closed'
       }
-      // A form's actions sit under its fields, in a footer it fills (DrawerData.footer): none is drawn for a
-      // drawer whose content asks for none, which would be a blank strip.
-      footer={drawerData.footer ? <div ref={setFooterSlot} /> : undefined}
       onClose={close}
       open={isOpen}
       // Inset the drawer's right edge by the docked Agentiko rail width (a :root var the rail

@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import Form, { type FormWidgetData } from './Form'
 
 let insideDrawer = false
-let footerSlot: HTMLElement | null = null
+const footerSlot: HTMLElement | null = null
 
 vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({ handleAction: vi.fn(() => Promise.resolve()), isActionLoading: false }),

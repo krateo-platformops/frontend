@@ -1206,6 +1206,89 @@
   max-width: 952px;
 }
 
+/* The Review of an edit: only what changes, old to new. */
+.changeReview {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.changeHead {
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.changeHead .changeTitle {
+  font-size: var(--krateo-text-body);
+  margin: 0;
+}
+
+.changeRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.changeRow {
+  display: grid;
+  gap: var(--spacing-md);
+  grid-template-columns: minmax(120px, 35%) minmax(0, 1fr);
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.changeRow + .changeRow {
+  border-top: 1px solid var(--border-color);
+}
+
+.changeRow dt {
+  color: var(--gray-color);
+  overflow-wrap: anywhere;
+}
+
+.changeRow dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.changeRowSame dd {
+  color: var(--gray-color);
+}
+
+.diff {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.diff del {
+  color: var(--gray-color);
+  text-decoration-color: var(--error-color);
+}
+
+.diff ins {
+  background: var(--success-bg-color, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--success-color);
+  font-weight: 600;
+  padding: 0 var(--spacing-xxs);
+  text-decoration: none;
+}
+
+.diffArrow {
+  color: var(--gray-color);
+}
+
+/* In a drawer the sections stack under their select instead of sitting beside an outline. */
+.sectionedDrawer {
+  align-items: stretch;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
 .reviewGroup {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -1571,88 +1654,4 @@
 
 .jumpMetaErr {
   color: var(--error-color);
-}
-
-/* The Review of an edit: only what changes, old to new. */
-.changeReview {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.changeHead {
-  align-items: center;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  justify-content: space-between;
-  padding: var(--spacing-xs) var(--spacing-md);
-}
-
-.changeHead .changeTitle {
-  font-size: var(--krateo-text-body);
-  margin: 0;
-}
-
-.changeRows {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.changeRows > div {
-  border-top: 1px solid var(--border-color);
-  display: grid;
-  gap: var(--spacing-md);
-  grid-template-columns: minmax(120px, 35%) minmax(0, 1fr);
-  padding: var(--spacing-xs) var(--spacing-md);
-}
-
-.changeRows > div:first-child {
-  border-top: 0;
-}
-
-.changeRows dt {
-  color: var(--gray-color);
-  overflow-wrap: anywhere;
-}
-
-.changeRows dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.changeRowSame dd {
-  color: var(--gray-color);
-}
-
-.diff {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-xs);
-}
-
-.diff del {
-  color: var(--gray-color);
-  text-decoration-color: var(--error-color);
-}
-
-.diff ins {
-  background: var(--success-bg-color, transparent);
-  border-radius: var(--radius-sm);
-  color: var(--success-color);
-  font-weight: 600;
-  padding: 0 var(--spacing-xxs);
-  text-decoration: none;
-}
-
-.diffArrow {
-  color: var(--gray-color);
-}
-
-/* In a drawer the sections stack under their select instead of sitting beside an outline. */
-.sectionedDrawer {
-  align-items: stretch;
-  flex-direction: column;
-  gap: var(--spacing-xs);
 }

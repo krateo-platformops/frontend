@@ -23,7 +23,7 @@ export interface DrawerHeaderProps {
   tag?: string | undefined
 }
 
-export const DrawerHeader = ({ emphasis = 'default', icon, title }: DrawerHeaderProps) => (
+export const DrawerHeader = ({ emphasis = 'default', icon, tag, title }: DrawerHeaderProps) => (
   <div className={styles.head}>
     {icon ? <FontAwesomeIcon className={styles.icon} icon={icon} /> : null}
     <span className={emphasis === 'prominent' ? styles.titleProminent : styles.title}>{title}</span>

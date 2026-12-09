@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Button, Collapse, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
+import { Alert, Button, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import dayjs from 'dayjs'
 import type { JSONSchema4 } from 'json-schema'
@@ -18,7 +18,6 @@ import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
 import { AttentionStatus } from './AttentionStatus'
-import { buildChanges } from './changeModel'
 import { ChangeReview } from './ChangeReview'
 import { withoutListedChanges, withResolvedChanges } from './confirmationChanges'
 import { DrawerFooter } from './DrawerFooter'
@@ -35,6 +34,7 @@ import type { Form as WidgetType } from './Form.type'
 import { FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
+import { FormNotices } from './FormNotices'
 import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { labelledOptionsProblem } from './labelledOptions'
@@ -49,6 +49,7 @@ import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRe
 import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
+import { useDrawerEdit } from './useDrawerEdit'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useRefusal } from './useRefusal'
@@ -157,8 +158,6 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const { close: closeDrawerWindow, footerSlot, insideDrawer, setDrawerData } = useDrawerContext()
   // Inside a Card's `brand` frame the title is the brand heading, with the installation line under it.
   const inBrandFrame = useContext(BrandFrameContext)
-  // The drawer's footer holds the actions of a form it hosts, locked while a write waits for its event.
-  const [awaitingEvent, setAwaitingEvent] = useState(false)
 
   const { notification } = useApp()
   const { handleAction, isActionLoading } = useHandleAction()
@@ -367,20 +366,10 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // The one value both renders read: the inline action bar and the drawer header's.
   const submitBlocked = submitPristine || submitDisabledByData === true
 
-  // A form in a drawer says how many values differ from what it opened with, and its Review lists them
-  // old to new (changeModel.ts). The initial values stand in for a field not yet registered.
-  const changeInput = { hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths }
-  const liveChanges = useMemo(
-    () => (insideDrawer ? buildChanges({ ...changeInput, values: convertDayjsToISOString({ ...effectiveInitialValues, ...watchedValues }) }) : null),
-    // changeInput is rebuilt from the dependencies listed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insideDrawer, watchedValues, effectiveInitialValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
-  )
-  const reviewChanges = useMemo(
-    () => (insideDrawer && reviewValues ? buildChanges({ ...changeInput, values: { ...effectiveInitialValues, ...reviewValues } }) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insideDrawer, reviewValues, effectiveInitialValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
-  )
+  // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
+  const liveValues = useMemo(() => watchedValues && convertDayjsToISOString(watchedValues), [watchedValues])
+  const drawerEdit = useDrawerEdit({ hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
+  const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -390,12 +379,6 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     setFormReviewing(formId, reviewing)
     return () => { setFormReviewing(formId, false) }
   }, [formId, reviewing])
-
-  // A drawer draws a footer for the form's actions (portaled below), and says in its header when the
-  // Review is showing.
-  useEffect(() => {
-    if (insideDrawer) { setDrawerData({ footer: true, tag: reviewing ? t('app.widgets.form.drawer-review') : undefined }) }
-  }, [insideDrawer, reviewing, setDrawerData])
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)
@@ -571,23 +554,23 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // A form in a drawer keeps its footer while the write is on its way: the primary goes busy, as the Review's does.
   const drawerFooter = insideDrawer && footerSlot && liveChanges
     ? createPortal(
-        <DrawerFooter
-          attention={<AttentionStatus allFilled={false} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
-          busy={busy}
-          buttonConfig={buttonConfig}
-          changed={reviewChanges?.changed ?? liveChanges.changed}
-          disabled={awaitingEvent || posting}
-          form={formId}
-          onBack={() => { setReviewValues(null) }}
-          onCancel={() => { closeDrawerWindow?.() }}
-          onSave={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
-          reviewable={!!reviewBeforeSubmit}
-          reviewing={reviewing}
-          submitDisabled={submitBlocked || awaitingEvent}
-        />,
-        footerSlot,
-      )
-  : null
+      <DrawerFooter
+        attention={<AttentionStatus allFilled={false} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
+        busy={busy}
+        buttonConfig={buttonConfig}
+        changed={reviewChanges?.changed ?? liveChanges.changed}
+        disabled={awaitingEvent || posting}
+        form={formId}
+        onBack={() => { setReviewValues(null) }}
+        onCancel={() => { closeDrawerWindow?.() }}
+        onSave={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
+        reviewable={!!reviewBeforeSubmit}
+        reviewing={reviewing}
+        submitDisabled={submitBlocked || awaitingEvent}
+      />,
+      footerSlot,
+    )
+    : null
 
   // The Review stays on screen while it is sent: only its primary button goes busy.
   if (isActionLoading && !reviewing) {
@@ -640,37 +623,6 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || 'Review →') : undefined}
     />
   )
-
-  // `notice`: an info Alert above the fields, or, with `noticeVariant: text`, a muted line.
-  let noticeNode: React.ReactNode = null
-  if (typeof notice === 'string' && notice.trim()) {
-    noticeNode = noticeVariant === 'text'
-      ? <Typography.Paragraph className={styles.noticeText} type='secondary'>{notice}</Typography.Paragraph>
-      : <Alert className={styles.notice} showIcon title={notice} type='info' />
-  }
-
-  // `notices`: after `notice`, one Alert each, info or (`type: warning`) warning: a title, its
-  // paragraphs, and the details text (verbatim, monospace) behind a collapsed Details section.
-  const noticesNode = (notices ?? []).filter(({ title }) => typeof title === 'string' && title.trim()).map(({ description, details, title, type }, index) => (
-    <Alert
-      className={styles.notice}
-      data-form-notice={index}
-      description={(description?.length || details)
-        ? (
-          <>
-            {description?.map((paragraph, i) => <Typography.Paragraph className={styles.noticeParagraph} key={i}>{paragraph}</Typography.Paragraph>)}
-            {details
-              ? <Collapse ghost items={[{ children: <pre className={styles.noticeDetails}>{details}</pre>, key: 'details', label: t('app.widgets.alert.details') }]} size='small' />
-              : null}
-          </>
-        )
-        : undefined}
-      key={index}
-      showIcon
-      title={title}
-      type={type === 'warning' ? 'warning' : 'info'}
-    />
-  ))
 
   // A form with a frame (two sections or more, SchemaForm) has a header of its own: the eyebrow and
   // subtitle only where the form or its schema says them, and the slot "Show keys" sits in.
@@ -731,8 +683,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
               <FormRefsContext.Provider value={formRefs}>
                 {/* What the schema's source could not carry — e.g. the blueprint formdef's CRD
                     fallback, which loses the authoring order of the fields. */}
-                {noticeNode}
-                {noticesNode}
+                <FormNotices notice={notice} noticeVariant={noticeVariant} notices={notices} />
                 <EditRequestContext.Provider value={editRequestValue}>
                   <FailedFieldsContext.Provider value={failedFields}>
                     <FieldErrorsContext.Provider value={attention.paths}>

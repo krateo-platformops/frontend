@@ -47,6 +47,14 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, disabled,
   const primary = buttonConfig?.primary
   const icon = (name: string | undefined) => (name ? <FontAwesomeIcon icon={name as IconProp} /> : undefined)
 
+  const leave = () => {
+    if (secondary?.navigateTo) {
+      void navigate(carryScopeParams(secondary.navigateTo))
+    } else {
+      onCancel()
+    }
+  }
+
   let left: React.ReactNode = null
   if (changed > 0) {
     left = (
@@ -76,7 +84,7 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, disabled,
           disabled={disabled}
           htmlType='button'
           icon={icon(secondary?.icon)}
-          onClick={() => { if (secondary?.navigateTo) { void navigate(carryScopeParams(secondary.navigateTo)) } else { onCancel() } }}
+          onClick={() => { leave() }}
         >
           {secondary?.label || t('app.widgets.form.drawer-cancel')}
         </Button>

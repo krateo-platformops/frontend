@@ -76,7 +76,7 @@ const SCHEMA = {
 /* eslint-enable sort-keys/sort-keys-fix */
 
 const widgetData = (extra: Partial<FormWidgetData> = {}): FormWidgetData => ({
-  actions: { rest: [{ confirmation: { changes: [{ label: 'Name', name: 'name' }], message: 'Save?' }, headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] },
+  actions: { rest: [{ confirmation: { changes: [{ label: 'Name', name: 'name' }], message: 'Save?', okLabel: 'Save', title: 'Save?' }, headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] },
   initialValues: { instances: 3, name: 'orders-db', storage: { class: 'fast', size: '20Gi' } },
   reviewBeforeSubmit: true,
   schema: SCHEMA,
@@ -97,7 +97,7 @@ describe('Form in a drawer: the footer', () => {
     expect(container.querySelector('[data-form-drawer-footer]')).toBeNull()
     // The drawer is asked for a footer to fill, and for no header buttons.
     expect(state.setDrawerData).toHaveBeenCalledWith(expect.objectContaining({ footer: true }))
-    expect(state.setDrawerData).not.toHaveBeenCalledWith(expect.objectContaining({ extra: expect.anything() }))
+    expect(state.setDrawerData.mock.calls.some(([data]) => typeof data === 'object' && data !== null && 'extra' in data)).toBe(false)
   })
 
   it('CONTROL: a form outside a drawer keeps its own action bar and has no footer', () => {
@@ -107,15 +107,16 @@ describe('Form in a drawer: the footer', () => {
     expect(container.querySelector('button[type="submit"]')).not.toBeNull()
   })
 
-  it('says nothing about changes until a value changes, then counts them', () => {
+  it('says nothing about changes until a value changes, then counts them', async () => {
     renderForm()
     expect(document.querySelector('[data-form-unsaved]')).toBeNull()
+    const said = () => document.querySelector('[data-form-unsaved]')?.textContent
     setSize('50Gi')
-    expect(document.querySelector('[data-form-unsaved]')?.textContent).toBe('1 unsaved change')
+    await waitFor(() => { expect(said()).toBe('1 unsaved change') })
     fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'slow' } })
-    expect(document.querySelector('[data-form-unsaved]')?.textContent).toBe('2 unsaved changes')
+    await waitFor(() => { expect(said()).toBe('2 unsaved changes') })
     setSize('20Gi')
-    expect(document.querySelector('[data-form-unsaved]')?.textContent).toBe('1 unsaved change')
+    await waitFor(() => { expect(said()).toBe('1 unsaved change') })
   })
 
   it('Cancel leaves through the drawer own way out', async () => {
@@ -140,8 +141,11 @@ describe('Form in a drawer: Jump to', () => {
     expect(screen.getByText('Jump to')).toBeTruthy()
     setSize('50Gi')
     await userEvent.click(screen.getByRole('combobox'))
-    const options = await screen.findAllByRole('option')
-    expect(options.map((option) => option.textContent)).toEqual(['General', 'Storage1 changed'])
+    await waitFor(() => { expect(document.querySelectorAll('.ant-select-item-option').length).toBeGreaterThan(0) })
+    await waitFor(() => {
+      const options = [...document.querySelectorAll('.ant-select-item-option')].map((option) => option.textContent)
+      expect(options).toEqual(['Name and location', 'General', 'Storage1 changed'])
+    })
   })
 
   it('CONTROL: outside a drawer the outline is the nav and there is no select', () => {
@@ -155,6 +159,7 @@ describe('Form in a drawer: Jump to', () => {
 describe('Form in a drawer: the Review of an edit', () => {
   const review = async () => {
     setSize('50Gi')
+    await waitFor(() => { expect(document.querySelector('[data-form-unsaved]')).not.toBeNull() })
     await userEvent.click(footer().getByRole('button', { name: 'Review changes' }))
     await screen.findByText('1 change')
   }
@@ -186,7 +191,7 @@ describe('Form in a drawer: the Review of an edit', () => {
     renderForm()
     await review()
     await userEvent.click(footer().getByRole('button', { name: 'Back' }))
-    expect((screen.getByLabelText('Size') as HTMLInputElement).value).toBe('50Gi')
+    expect((screen.getByLabelText<HTMLInputElement>('Size')).value).toBe('50Gi')
     expect(footer().getByRole('button', { name: 'Review changes' })).toBeTruthy()
   })
 

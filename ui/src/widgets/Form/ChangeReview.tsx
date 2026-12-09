@@ -39,7 +39,7 @@ export const ChangeReview = ({ model }: { model: ChangeModel }): React.ReactNode
   const ordered = [...rows.filter((row) => row.changed), ...rows.filter((row) => !row.changed)]
 
   return (
-    <section aria-labelledby={titleId} className={styles.changeReview} data-form-review data-form-change-review>
+    <section aria-labelledby={titleId} className={styles.changeReview} data-form-change-review data-form-review>
       <header className={styles.changeHead}>
         <Typography.Title className={styles.changeTitle} id={titleId} level={4} ref={heading} tabIndex={-1}>
           {t('app.widgets.form.changes-count', { count: model.changed })}
@@ -54,7 +54,7 @@ export const ChangeReview = ({ model }: { model: ChangeModel }): React.ReactNode
       </header>
       <dl className={styles.changeRows}>
         {ordered.map((row) => (
-          <div className={row.changed ? undefined : styles.changeRowSame} data-change={row.changed ? 'changed' : 'same'} key={row.path.join('.')}>
+          <div className={row.changed ? styles.changeRow : `${styles.changeRow} ${styles.changeRowSame}`} data-change={row.changed ? 'changed' : 'same'} key={row.path.join('.')}>
             <dt>{row.label}</dt>
             <dd>{row.changed ? <Diff row={row} /> : row.after}</dd>
           </div>
