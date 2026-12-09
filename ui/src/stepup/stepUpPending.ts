@@ -27,7 +27,11 @@ export interface PendingAction {
   /** `kind:namespace/name` of the widget (see widgetKeyOf). */
   widget: string
   actionId: string
-  row?: ActionRow
+  /**
+   * SHA-256 (hex) of the row the action was fired on (see rowDigestOf): a check value, never the row. A Table or List
+   * action carries it; the live row is looked up by it on return. Absent for an action that has no row.
+   */
+  rowDigest?: string
   /** The firing control was `danger`, so the reopened dialog's OK is too. */
   danger?: boolean
 }
@@ -56,6 +60,21 @@ export const scalarRow = (row: Record<string, unknown> | undefined): ActionRow |
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') { out[key] = value }
   }
   return out
+}
+
+/**
+ * A row's check value: SHA-256, hex, of its scalar values as a JSON array of [key, value] pairs sorted by key (an array,
+ * so the order does not depend on how an engine orders object keys). Undefined where WebCrypto is unavailable (a page
+ * that is not a secure context): the caller then does not offer to reopen.
+ */
+export const rowDigestOf = async (row: Record<string, unknown>): Promise<string | undefined> => {
+  const pairs = Object.entries(scalarRow(row) ?? {}).sort(([left], [right]) => Number(left > right) - Number(left < right))
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(pairs)))
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  } catch {
+    return undefined
+  }
 }
 
 export const savePending = (pending: PendingStepUp): void => {

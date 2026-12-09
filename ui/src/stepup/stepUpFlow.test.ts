@@ -27,7 +27,7 @@ const failure = (reason: string, status = 403) => json(status, { details: { caus
 
 const pending = (over = {}) => ({
   acr: 'gold',
-  action: { actionId: 'approve', row: { name: 'req-1' }, widget: 'Table:krateo-system/requests' },
+  action: { actionId: 'approve', rowDigest: 'a'.repeat(64), widget: 'Table:krateo-system/requests' },
   at: Date.now(),
   returnTo: '/access-requests?tab=waiting',
   state: `${STEP_UP_STATE_PREFIX}abc`,
@@ -91,7 +91,7 @@ describe('the step-up trip, out', () => {
     const offer = await resolveStepUpOffer(AUTHN)
     if (!offer.ok) { throw new Error('no offer') }
     const assign = vi.fn()
-    const action = { actionId: 'approve', row: { name: 'req-1' }, widget: 'Table:krateo-system/requests' }
+    const action = { actionId: 'approve', rowDigest: 'a'.repeat(64), widget: 'Table:krateo-system/requests' }
     expect(await startStepUp(offer, { acr: 'gold', action, returnTo: '/access-requests?tab=waiting' }, assign)).toBe(true)
 
     const url = new URL(assign.mock.calls[0][0] as string)
@@ -108,6 +108,9 @@ describe('the step-up trip, out', () => {
     expect(saved.state).toBe(url.searchParams.get('state'))
     expect(saved.returnTo).toBe('/access-requests?tab=waiting')
     expect(saved.action).toEqual(action)
+    // A check value crosses the trip, never a cell: no value of the row is anywhere in the stored JSON.
+    expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).not.toContain('req-1')
+    expect(Object.keys(saved.action as object).sort()).toEqual(['actionId', 'rowDigest', 'widget'])
     expect(saved.acr).toBe('gold')
     expect(typeof saved.verifier).toBe('string')
     expect(JSON.stringify(sessionStorage)).not.toContain('session-token')

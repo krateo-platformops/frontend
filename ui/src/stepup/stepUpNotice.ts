@@ -52,6 +52,7 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => { listeners.delete(listener) }
 }
 
-const snapshot = (): StepUpNotice | null => current
+export const getStepUpNotice = (): StepUpNotice | null => current
+const snapshot = getStepUpNotice
 
 export const useStepUpNotice = (): StepUpNotice | null => useSyncExternalStore(subscribe, snapshot, snapshot)

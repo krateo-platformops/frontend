@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 import { GATED_ACTIONS_KEY, resetGatedActionsCache } from '../stepup/gatedActionsRead'
 import { clearStepUpCredentials, holdCredential } from '../stepup/stepUpCredential'
 import { decideGate, recheckGate } from '../stepup/stepUpGate'
+import { rowDigestOf } from '../stepup/stepUpPending'
 import { signIn } from '../stepup/testSupport'
 import type { StepUpGate } from '../stepup/useStepUpGate'
 import type { ResourcesRefs, Widget } from '../types/Widget'
@@ -93,10 +94,12 @@ describe('the step-up gate in the dispatcher', () => {
     expect(writes(fetchMock)).toHaveLength(0)
     expect(stepUp.require).toHaveBeenCalledWith({
       acr: 'gold',
-      action: { actionId: 'approve', danger: true, row: { name: 'req-1' }, widget: 'Table:krateo-system/requests' },
+      action: { actionId: 'approve', danger: true, rowDigest: await rowDigestOf({ name: 'req-1' }), widget: 'Table:krateo-system/requests' },
       expiredAt: undefined,
       label: 'Approving an access request',
     })
+    // The check value crosses the trip; no cell of the row (the name, the nested object) does.
+    expect(JSON.stringify((stepUp.require as Mock).mock.calls)).not.toContain('req-1')
     expect(ctx.notification.error).not.toHaveBeenCalled()
   })
 
@@ -186,7 +189,7 @@ describe('the step-up gate in the dispatcher', () => {
       expect(writes(fetchMock)).toHaveLength(1)
       expect(stepUp.require).toHaveBeenCalledWith({
         acr: 'gold',
-        action: { actionId: 'approve', row: undefined, widget: 'Table:krateo-system/requests' },
+        action: { actionId: 'approve', widget: 'Table:krateo-system/requests' },
         kind: 'require',
         label: 'Approving an access request',
       })

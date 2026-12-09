@@ -14,7 +14,7 @@ import { getLocale } from '../i18n'
 import type { StepUpCredential } from '../stepup/stepUpCredential'
 import { type GateDecision, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
 import { showStepUpNotice } from '../stepup/stepUpNotice'
-import { type PendingAction, scalarRow, widgetKeyOf } from '../stepup/stepUpPending'
+import { type PendingAction, rowDigestOf, widgetKeyOf } from '../stepup/stepUpPending'
 import type { WidgetAction } from '../types/Widget'
 
 import type { BlastRadius } from './blastRadius.types'
@@ -23,14 +23,17 @@ import type { ActionContext, ActionRuntime } from './useHandleActions'
 /**
  * What a step-up trip must remember to reopen THIS action on return, or null when it cannot be reopened: the
  * action fires from a Form (its values would be lost, and may be secrets), from an agent, or from no widget.
- * The row is the Table/List row's scalar values, which is what the action reads its target from.
+ * A Table/List row is remembered by its check value only (rowDigestOf), never by its cells: on return the widget
+ * finds the live row with that digest. A row action that cannot be digested is not reopenable.
  */
-export const reopenableOf = (action: WidgetAction, runtime: ActionRuntime): PendingAction | null => {
+export const reopenableOf = async (action: WidgetAction, runtime: ActionRuntime): Promise<PendingAction | null> => {
   const widget = widgetKeyOf(runtime.widget)
   const fromForm = runtime.onFailed !== undefined || runtime.onRefused !== undefined || runtime.interaction !== undefined || (runtime.secretPaths?.length ?? 0) > 0
   if (widget === null || fromForm || runtime.origin?.actor === 'agent') { return null }
 
-  return { actionId: action.id, ...(runtime.triggerDanger ? { danger: true } : {}), row: scalarRow(runtime.customPayload), widget }
+  const rowDigest = runtime.customPayload ? await rowDigestOf(runtime.customPayload) : undefined
+  if (runtime.customPayload && rowDigest === undefined) { return null }
+  return { actionId: action.id, ...(runtime.triggerDanger ? { danger: true } : {}), ...(rowDigest ? { rowDigest } : {}), widget }
 }
 
 /** The write's gate decision, or undefined when there is no gate on this context. `url` is the URL the request will go to. */
@@ -62,7 +65,7 @@ export const stepUpBeforeSend = async (
   const now = ctx.stepUp.recheck(gate)
   if (now.kind === 'needed') {
     ctx.setLoading(false)
-    await ctx.stepUp.require({ acr: now.acr, action: reopenableOf(action, runtime), expiredAt: now.expiredAt, label: now.label })
+    await ctx.stepUp.require({ acr: now.acr, action: await reopenableOf(action, runtime), expiredAt: now.expiredAt, label: now.label })
 
     return null
   }
@@ -89,7 +92,7 @@ export const stepUpOnRefusal = async (
   if (ask.kind === 'dead-end') {
     showStepUpNotice({ kind: 'not-configured' })
   } else {
-    await ctx.stepUp.require({ ...ask, action: reopenableOf(action, runtime) })
+    await ctx.stepUp.require({ ...ask, action: await reopenableOf(action, runtime) })
   }
 
   return true

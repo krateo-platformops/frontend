@@ -30,7 +30,7 @@ const OIDC = {
   name: 'idp',
   path: '/oidc/login',
 }
-const action = { actionId: 'approve', row: { name: 'req-1' }, widget: 'Table:krateo-system/requests' }
+const action = { actionId: 'approve', rowDigest: 'a'.repeat(64), widget: 'Table:krateo-system/requests' }
 const config = { apiBaseUrl: 'https://snowplow.example.com', authnBase: 'https://authn.example.com', gatedPath: '/p', getAccessToken: () => 't' }
 
 /** The dialog answers the way the test says. */
