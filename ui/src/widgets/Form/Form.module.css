@@ -1561,3 +1561,31 @@
   color: var(--gray-color);
   font-size: var(--krateo-text-caption);
 }
+
+/* The typed confirmation of a destructive submit (mockup "Choices that carry meaning"): its own input above the action bar. */
+.typedConfirmation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.typedLabel {
+  font-weight: var(--font-weight-medium);
+}
+
+.typedInput {
+  font-family: var(--font-mono);
+}
+
+.typedLeft {
+  color: var(--faint-color);
+  font-family: inherit;
+  font-size: var(--krateo-text-caption);
+  white-space: nowrap;
+}
+
+.typedHint {
+  color: var(--faint-color);
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+}

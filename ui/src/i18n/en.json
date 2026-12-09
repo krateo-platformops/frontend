@@ -2081,6 +2081,7 @@
   "app.widgets.form.submit-failed-title": "We couldn't send this form.",
   "app.widgets.form.top-level": "General",
   "app.widgets.form.typed-confirmation-hint": "Type {text} exactly, as shown, to enable {action}.",
+  "app.widgets.form.typed-confirmation-left": "{count, plural, one {# more character} other {# more characters}}",
   "app.widgets.form.value": "value",
   "app.widgets.form.value-header": "Value",
   "app.widgets.form.yaml-discard": "Discard this edit, keep the last valid value",

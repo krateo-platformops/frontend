@@ -35,6 +35,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'panelFooter',
   'placeholder',
   'prefix',
+  'prompt',
   'requiredMessage',
   'retryAfterDescription',
   'retryAfterMessage',

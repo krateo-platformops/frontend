@@ -125,13 +125,14 @@ describe('Form: choices that carry meaning', () => {
 
 describe('Form: typed confirmation', () => {
   const data = () => widgetData(
-    { properties: { confirm: { title: 'Type the cluster name to confirm', type: 'string' } }, type: 'object' },
-    { buttonConfig: { primary: { label: 'Retire cluster' } }, initialValues: {}, typedConfirmation: { name: 'confirm', text: 'prod-eu-1' } },
+    { properties: { name: { title: 'Name', type: 'string' } }, type: 'object' },
+    { buttonConfig: { primary: { label: 'Retire cluster' } }, initialValues: { name: 'prod-eu-1' }, typedConfirmation: { prompt: 'Type the cluster name to confirm', text: 'prod-eu-1' } },
   )
   const button = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Retire cluster' })
-  const type = (value: string) => { fireEvent.change(document.querySelector('input#confirm') as HTMLInputElement, { target: { value } }) }
+  const input = () => screen.getByLabelText<HTMLInputElement>(/Type the cluster name to confirm/)
+  const type = (value: string) => { fireEvent.change(input(), { target: { value } }) }
 
-  it('names exactly what to type, and keeps the button disabled until it matches', async () => {
+  it('draws its own required input, names exactly what to type, and keeps the button disabled until it matches', async () => {
     renderForm(data())
     expect(screen.getByText('Type prod-eu-1 exactly, as shown, to enable Retire cluster.')).toBeTruthy()
     expect(button().disabled).toBe(true)
@@ -145,11 +146,36 @@ describe('Form: typed confirmation', () => {
     await waitFor(() => { expect(button().disabled).toBe(false) })
   })
 
+  it('counts the characters left only while the typed text is the start of the text', () => {
+    renderForm(data())
+    expect(screen.queryByText(/more character/)).toBeNull()
+    type('prod-eu-')
+    expect(screen.getByText('1 more character')).toBeTruthy()
+    type('prod')
+    expect(screen.getByText('5 more characters')).toBeTruthy()
+    type('prod-xx')
+    expect(screen.queryByText(/more character/)).toBeNull()
+    type('prod-eu-1')
+    expect(screen.queryByText(/more character/)).toBeNull()
+  })
+
   it('does not submit on a mismatch even when the form is submitted directly', async () => {
     renderForm(data())
     type('nope')
     submit()
     await new Promise((resolve) => { setTimeout(resolve, 50) })
     expect(handleAction).not.toHaveBeenCalled()
+  })
+
+  it('never sends what was typed, and clears it after the submit', async () => {
+    renderForm(data())
+    type('prod-eu-1')
+    submit()
+    await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
+    const values = handleAction.mock.calls[0][2] as Record<string, unknown>
+    expect(values).toEqual({ name: 'prod-eu-1' })
+    expect(JSON.stringify(values)).not.toContain('Type the cluster')
+    await waitFor(() => { expect(input().value).toBe('') })
+    expect(button().disabled).toBe(true)
   })
 })

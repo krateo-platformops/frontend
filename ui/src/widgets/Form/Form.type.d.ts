@@ -1181,13 +1181,17 @@ export interface Form {
        */
       submitDisabledWhenPristine?: boolean
       /**
-       * a typed confirmation for a destructive submit: the primary button turns danger-styled and stays disabled until the named field holds exactly `text` (compared as typed: case and spaces count). The field is one of the form's own string fields, whose title is the prompt (e.g. "Type the cluster name to confirm"); under it the form says exactly what to type and which button it enables. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.
+       * a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.
        */
       typedConfirmation?: {
         /**
-         * the dotted path of the string field the person types the confirmation in
+         * the label of the confirmation input, e.g. "Type the cluster name to confirm"
          */
-        name: string
+        prompt: string
+        /**
+         * the i18n message key for `prompt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prompt` is shown, so keep writing it.
+         */
+        promptKey?: string
         /**
          * exactly what must be typed, e.g. the name of the cluster being retired
          */

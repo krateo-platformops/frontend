@@ -1,6 +1,6 @@
 import { Form as AntdForm } from 'antd'
 import type { FormInstance } from 'antd'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
 
@@ -21,11 +21,13 @@ interface Gate {
  * "some field has a DEFINED value that differs from its initial": an absent/undefined value is
  * treated as unchanged (still pristine), which keeps the button disabled until a real change.
  *
- * `typedConfirmation` keeps it disabled until the named field holds exactly the text, and makes
- * the button danger-styled (`submitDanger`). `blockedByTyping` lets the submit handler refuse too,
- * so Enter in the field cannot get past the disabled button.
+ * `typedConfirmation` keeps it disabled until what is typed in its own input (`typed`, state held
+ * here, never a form value) is exactly the text, and makes the button danger-styled
+ * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
+ * cannot get past the disabled button.
  */
-export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; submitBlocked: boolean; submitDanger: boolean } => {
+export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
+  const [typed, setTyped] = useState('')
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
     if (!submitDisabledWhenPristine) { return false }
@@ -35,6 +37,6 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, subm
     })
     return !dirty
   }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
-  const blockedByTyping = typedBlocked(typedConfirmation, watchedValues)
-  return { blockedByTyping, submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping, submitDanger: isTypedConfirmation(typedConfirmation) }
+  const blockedByTyping = typedBlocked(typedConfirmation, typed)
+  return { blockedByTyping, setTyped, submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping, submitDanger: isTypedConfirmation(typedConfirmation), typed }
 }
