@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 import { GATED_ACTIONS_KEY, resetGatedActionsCache } from '../stepup/gatedActionsRead'
 import { clearStepUpCredentials, holdCredential } from '../stepup/stepUpCredential'
 import { decideGate, recheckGate } from '../stepup/stepUpGate'
+import { dismissStepUpNotice, getStepUpNotice } from '../stepup/stepUpNotice'
 import { signIn } from '../stepup/testSupport'
 import type { StepUpGate } from '../stepup/useStepUpGate'
 import type { ResourcesRefs } from '../types/Widget'
@@ -181,6 +182,25 @@ describe('a write set and the step-up gate', () => {
       expect(stepUp.require).not.toHaveBeenCalled()
       expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it('a dead end on op 2 of 3 (step-up not set up): the set\'s own toast says 1 applied and the rest not run, AND the not-configured notice follows', async () => {
+    dismissStepUpNotice()
+    holdCredential(cred())
+    const fetchMock = serve([() => response(200, {}), () => response(401, { details: { causes: [{ reason: 'StepUpRequired' }] } })])
+    const stepUp = stepUpFor()
+    const ctx = makeCtx({ stepUp })
+    const third: WriteOp = { path: plainPath, payload: {}, verb: 'PATCH' }
+    await runRestSet([PLAIN_SET[0], SET[1], third], ctx)
+
+    expect(writes(fetchMock)).toHaveLength(2)
+    expect(stepUp.require).not.toHaveBeenCalled()
+    expect(ctx.notification.error).toHaveBeenCalledTimes(1)
+    const shown = (ctx.notification.error as Mock).mock.calls[0][0] as { description: string; message: string }
+    expect(shown.message).toBe('Write set partially applied')
+    expect(shown.description).toContain('The first 1 op was already applied')
+    expect(shown.description).toContain('The remaining 1 op was NOT executed')
+    expect(getStepUpNotice()?.kind).toBe('not-configured')
   })
 
   it('an `ops` action rides it: the gated op is asked for BEFORE any is sent, and the set is reopenable from a button', async () => {

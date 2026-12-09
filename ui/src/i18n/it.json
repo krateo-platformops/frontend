@@ -1706,7 +1706,7 @@
   "app.stepup.prompt.continue": "Continua con la verifica",
   "app.stepup.prompt.description": "{action} richiede un accesso più forte di quello di questa sessione. Andrai al tuo provider di accesso e tornerai a questa pagina. Non è stato ancora inviato nulla.",
   "app.stepup.prompt.description-expired": "La tua verifica è scaduta alle {time}. {action} richiede un accesso più forte di quello di questa sessione. Andrai al tuo provider di accesso e tornerai a questa pagina. Non è stato ancora inviato nulla.",
-  "app.stepup.prompt.description-partial": "{action} richiede un accesso più forte di quello di questa sessione. {applied, plural, one {# modifica precedente è già stata applicata} other {# modifiche precedenti sono già state applicate}} e non verrà annullata, mentre il resto non è stato inviato. La verifica non le ripeterà. Andrai al tuo provider di accesso e tornerai a questa pagina.",
+  "app.stepup.prompt.description-partial": "{action} richiede un accesso più forte di quello di questa sessione. {applied, plural, one {# modifica precedente è già stata applicata e non verrà annullata, mentre il resto non è stato inviato. La verifica non la ripeterà.} other {# modifiche precedenti sono già state applicate e non verranno annullate, mentre il resto non è stato inviato. La verifica non le ripeterà.}} Andrai al tuo provider di accesso e tornerai a questa pagina.",
   "app.stepup.prompt.title": "Verifica aggiuntiva richiesta",
   "app.stepup.stale.description": "L'accesso rafforzato deve essere recente, e questo è più vecchio di quanto la piattaforma accetti. Non è stato inviato nulla.",
   "app.stepup.stale.title": "La verifica ha richiesto troppo tempo",

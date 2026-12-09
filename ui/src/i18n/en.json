@@ -1706,7 +1706,7 @@
   "app.stepup.prompt.continue": "Continue to verification",
   "app.stepup.prompt.description": "{action} needs a stronger sign-in than this session has. You'll go to your sign-in provider and come back to this page. Nothing has been sent yet.",
   "app.stepup.prompt.description-expired": "Your verification ran out at {time}. {action} needs a stronger sign-in than this session has. You'll go to your sign-in provider and come back to this page. Nothing has been sent yet.",
-  "app.stepup.prompt.description-partial": "{action} needs a stronger sign-in than this session has. {applied, plural, one {# earlier change was} other {# earlier changes were}} already applied and will not be undone, and the rest was not sent. Verifying will not repeat them. You'll go to your sign-in provider and come back to this page.",
+  "app.stepup.prompt.description-partial": "{action} needs a stronger sign-in than this session has. {applied, plural, one {# earlier change was already applied and will not be undone, and the rest was not sent. Verifying will not repeat it.} other {# earlier changes were already applied and will not be undone, and the rest was not sent. Verifying will not repeat them.}} You'll go to your sign-in provider and come back to this page.",
   "app.stepup.prompt.title": "Additional verification required",
   "app.stepup.stale.description": "The stronger sign-in has to be recent, and this one is older than the platform accepts. Nothing was sent.",
   "app.stepup.stale.title": "The verification took too long",

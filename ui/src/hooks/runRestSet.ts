@@ -237,8 +237,9 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
 
   // `silent` (previewPage v2): the caller renders the outcome itself (drawer content /
   // chip) — suppress ONLY the toasts; results, provenance and invalidation are intact.
-  // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below).
-  const askedToVerify = failed !== undefined && refusal !== null
+  // The platform asking for a stronger sign-in is not an error to toast: the person is asked instead (below). A dead end
+  // (step-up not set up) asks nothing, so the set's own failure toast, with what was applied, stays and the notice follows it.
+  const askedToVerify = failed !== undefined && refusal?.kind === 'require'
   if (!options?.silent && !askedToVerify) {
     ctx.message.destroy()
     if (!failed) {

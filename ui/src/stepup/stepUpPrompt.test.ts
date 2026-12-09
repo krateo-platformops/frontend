@@ -24,9 +24,9 @@ describe('the "Additional verification required" dialog', () => {
 
   it('says so when part of a write set was already written, and never says "nothing has been sent" then', () => {
     const one = buildStepUpPromptProps({ applied: 1, label: 'Approving an access request' }, vi.fn(), vi.fn()).content as string
-    expect(one).toContain('1 earlier change was already applied and will not be undone')
+    expect(one).toContain('1 earlier change was already applied and will not be undone, and the rest was not sent. Verifying will not repeat it.')
     expect(one).not.toContain('Nothing has been sent')
-    expect(buildStepUpPromptProps({ applied: 3 }, vi.fn(), vi.fn()).content as string).toContain('3 earlier changes were already applied')
+    expect(buildStepUpPromptProps({ applied: 3 }, vi.fn(), vi.fn()).content as string).toContain('3 earlier changes were already applied and will not be undone, and the rest was not sent. Verifying will not repeat them.')
     expect(buildStepUpPromptProps({ applied: 0 }, vi.fn(), vi.fn()).content as string).toContain('Nothing has been sent yet')
   })
 
