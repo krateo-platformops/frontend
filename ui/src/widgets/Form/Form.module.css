@@ -1512,3 +1512,29 @@
   line-height: 1.45;
   margin: var(--spacing-xs) 0 0;
 }
+
+/* The filter of a long fold (OptionalFold.tsx): a search and the Changed / Required toggles. */
+.foldFilter {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.foldSearch {
+  flex: 1;
+  min-width: 200px;
+}
+
+.foldSearchCount,
+.foldHint,
+.foldEmpty {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+}
+
+.foldHint,
+.foldEmpty {
+  margin: var(--spacing-sm) 0 0;
+}

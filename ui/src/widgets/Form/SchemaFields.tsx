@@ -691,7 +691,7 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
     />
   )
   // In the frame the fold names what its settings are set to (OptionalFold.tsx).
-  const framedFold = <OptionalFold entries={optionalEntries} onChange={setOpenPanels} open={openPanels} scope={scope}>{rows(optionalEntries)}</OptionalFold>
+  const framedFold = <OptionalFold entries={optionalEntries} onChange={setOpenPanels} open={openPanels} rows={rows} scope={scope} />
   let fold: React.ReactNode = null
   if (optionalEntries.length > 0) { fold = framed ? framedFold : advanced }
 
