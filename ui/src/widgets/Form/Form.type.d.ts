@@ -1181,6 +1181,19 @@ export interface Form {
        */
       submitDisabledWhenPristine?: boolean
       /**
+       * a typed confirmation for a destructive submit: the primary button turns danger-styled and stays disabled until the named field holds exactly `text` (compared as typed: case and spaces count). The field is one of the form's own string fields, whose title is the prompt (e.g. "Type the cluster name to confirm"); under it the form says exactly what to type and which button it enables. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.
+       */
+      typedConfirmation?: {
+        /**
+         * the dotted path of the string field the person types the confirmation in
+         */
+        name: string
+        /**
+         * exactly what must be typed, e.g. the name of the cluster being retired
+         */
+        text: string
+      }
+      /**
        * submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
        */
       submitPost?: {

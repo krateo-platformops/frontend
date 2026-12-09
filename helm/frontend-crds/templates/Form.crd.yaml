@@ -1702,6 +1702,20 @@ spec:
                     titleKey:
                       description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                       type: string
+                    typedConfirmation:
+                      description: 'a typed confirmation for a destructive submit: the primary button turns danger-styled and stays disabled until the named field holds exactly `text` (compared as typed: case and spaces count). The field is one of the form''s own string fields, whose title is the prompt (e.g. "Type the cluster name to confirm"); under it the form says exactly what to type and which button it enables. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.'
+                      properties:
+                        name:
+                          description: the dotted path of the string field the person types the confirmation in
+                          type: string
+                        text:
+                          description: exactly what must be typed, e.g. the name of the cluster being retired
+                          minLength: 1
+                          type: string
+                      required:
+                        - name
+                        - text
+                      type: object
                     validationMessages:
                       description: the messages a field's validation shows, in place of the generated ones. A checkbox has its own, in `checkboxes`
                       items:

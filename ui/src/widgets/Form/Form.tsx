@@ -4,7 +4,6 @@ import { Alert, Button, Collapse, Form as AntdForm, Result, Space, Spin, Typogra
 import useApp from 'antd/es/app/useApp'
 import dayjs from 'dayjs'
 import type { JSONSchema4 } from 'json-schema'
-import { get } from 'lodash'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
@@ -46,10 +45,12 @@ import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRe
 import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
+import { withTypedHelp } from './typedConfirmation'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useRefusal } from './useRefusal'
 import { useSubmitFailure } from './useSubmitFailure'
+import { useSubmitGate } from './useSubmitGate'
 import { useSubmitPost } from './useSubmitPost'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
@@ -140,11 +141,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       }
     }
 
-    // The typed confirmation names exactly what to type, under its field, beside the author's own help.
-    const typedHelp = typedConfirmation?.name && typedConfirmation.text
-      ? [{ name: typedConfirmation.name, text: t('app.widgets.form.typed-confirmation-hint', { text: typedConfirmation.text, action: buttonConfig?.primary?.label || t('app.widgets.form.submit') }) }]
-      : []
-    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp: [...(fieldHelp ?? []).filter((entry) => !typedHelp.some((own) => own.name === entry.name)), ...typedHelp], fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages })
+    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp: withTypedHelp(fieldHelp, typedConfirmation, buttonConfig?.primary?.label || t('app.widgets.form.submit')), fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages })
   // `locale` is read by no line above: resolveMessageKeys reads the active language itself, outside React, so
   // the memo's only way to know it changed is to depend on it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -347,27 +344,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value })))
   }, [effectiveInitialValues, form])
 
-  // Live form values (re-renders on any field change). Used only to gate the submit button when
-  // `submitDisabledWhenPristine` is set: disabled until at least one field differs from its initial
-  // value — so e.g. a version picker still on the installed version can't submit a no-op update.
-  // `[]` watches the whole store. The store is partial before fields settle, so DIRTY is defined as
-  // "some field has a DEFINED value that differs from its initial" — an absent/undefined value is
-  // treated as unchanged (still pristine), which keeps the button disabled until a real change.
-  const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
-  const submitPristine = useMemo<boolean>(() => {
-    if (!submitDisabledWhenPristine) { return false }
-    const dirty = !!watchedValues && Object.keys(effectiveInitialValues).some((key) => {
-      const current = watchedValues[key]
-      return current !== undefined && JSON.stringify(current) !== JSON.stringify(effectiveInitialValues[key])
-    })
-    return !dirty
-  }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
-  // The one value both renders read: the inline action bar and the drawer header's.
-  // A typed confirmation: the primary button stays disabled until the named field holds exactly the text.
-  const typedBlocked = !!typedConfirmation?.name && !!typedConfirmation.text
-    && get(watchedValues, typedConfirmation.name) !== typedConfirmation.text
-  const submitBlocked = submitPristine || submitDisabledByData === true || typedBlocked
-  const submitDanger = !!typedConfirmation?.name && !!typedConfirmation.text
+  // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
+  const { blockedByTyping, submitBlocked, submitDanger } = useSubmitGate(form, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -430,8 +408,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     : undefined
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
-    // Enter in the field must not get past the disabled button.
-    if (typedBlocked) { return }
+    if (blockedByTyping) { return }
     refused.clear()
     submitFailure.clear()
     // `submitPost`: POST to the allow-listed path; the form stays mounted, disabled, button loading.

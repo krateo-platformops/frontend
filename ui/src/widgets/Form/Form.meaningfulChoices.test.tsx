@@ -5,7 +5,7 @@
  * Select it always was); the fields only one choice needs appear once it is picked, saying why; a
  * typed confirmation names what to type and enables the destructive button only on an exact match.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Form, { type FormWidgetData } from './Form'
@@ -53,7 +53,6 @@ beforeEach(() => {
   localStorage.clear()
 })
 afterEach(() => { cleanup() })
-
 
 /* eslint-disable sort-keys/sort-keys-fix */
 const preset = (count: number, describe = true) => ({
@@ -126,10 +125,10 @@ describe('Form: choices that carry meaning', () => {
 
 describe('Form: typed confirmation', () => {
   const data = () => widgetData(
-    { type: 'object', properties: { confirm: { title: 'Type the cluster name to confirm', type: 'string' } } },
+    { properties: { confirm: { title: 'Type the cluster name to confirm', type: 'string' } }, type: 'object' },
     { buttonConfig: { primary: { label: 'Retire cluster' } }, initialValues: {}, typedConfirmation: { name: 'confirm', text: 'prod-eu-1' } },
   )
-  const button = () => screen.getByRole('button', { name: 'Retire cluster' }) as HTMLButtonElement
+  const button = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Retire cluster' })
   const type = (value: string) => { fireEvent.change(document.querySelector('input#confirm') as HTMLInputElement, { target: { value } }) }
 
   it('names exactly what to type, and keeps the button disabled until it matches', async () => {
