@@ -1,5 +1,5 @@
 /**
- * At phone width (575px and under) the section navigator stacks above the fields instead of
+ * At phone width (575px and under) the section navigator stacks above the fields (a sticky "Section 2 of 6" select) instead of
  * sitting beside them — at 390px the 196px rail left the field column ~150px, so labels broke
  * mid-word and inputs shrank to ~50px. The Card header wraps its `extra` under the title.
  *
@@ -28,12 +28,18 @@ describe('phone layout', () => {
     expect(form('.sectioned')).toMatch(/flex-direction:\s*column;/)
   })
 
-  it('turns the rail into a scrolling row that no longer reserves 196px', () => {
-    const nav = form('.secNav')
-    expect(nav).toMatch(/flex-direction:\s*row;/)
-    expect(nav).toMatch(/overflow-x:\s*auto;/)
-    expect(nav).toMatch(/flex:\s*0 0 auto;/)
-    expect(nav).toMatch(/position:\s*static;/)
+  it('swaps the rail for a sticky section select that no longer reserves 196px', () => {
+    expect(form('.secNav')).toMatch(/display:\s*none;/)
+    const select = form('.secPhone')
+    expect(select).toMatch(/display:\s*block;/)
+    expect(select).toMatch(/position:\s*sticky;/)
+    expect(select).toMatch(/top:\s*0;/)
+  })
+
+  it('keeps the action bar\'s status on its own line over full-width buttons', () => {
+    expect(form('.actionRow')).toMatch(/flex-wrap:\s*wrap;/)
+    expect(form('.actionLeft')).toMatch(/flex-basis:\s*100%;/)
+    expect(form('.actionRow > :global(.ant-space) button')).toMatch(/width:\s*100%;/)
   })
 
   it('wraps a Card header\'s extra under the title', () => {

@@ -123,6 +123,24 @@ const shot = async (page: Page, name: string) => {
   if (process.env.FORM_SHOTS) { await page.screenshot({ fullPage: false, path: `${process.env.FORM_SHOTS}/${name}.png` }) }
 }
 
+/** What a section's outline entry says: the rail's button on a wide screen, the phone select's option on a phone. */
+const outlineEntry = async (page: Page, width: number, name: RegExp) => {
+  if (width > 575) { return page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name }) }
+  const select = page.getByRole('combobox', { name: 'Sections' })
+  if (await select.getAttribute('aria-expanded') !== 'true') { await select.click() }
+  return page.locator('.ant-select-item-option').filter({ hasText: name })
+}
+
+/** Opens the phone select, reads what each entry says, and closes it again; on a wide screen reads the rail. */
+const entryState = async (page: Page, width: number, name: RegExp) => {
+  const entry = await outlineEntry(page, width, name)
+  const holder = width > 575 ? entry : entry.locator('[data-outline-state]')
+  return { state: await holder.getAttribute('data-outline-state'), text: (await entry.textContent()) ?? '' }
+}
+const closeOutline = async (page: Page, width: number) => {
+  if (width <= 575) { await page.keyboard.press('Escape') }
+}
+
 const box = async (locator: ReturnType<Page['locator']>) => {
   const found = await locator.boundingBox()
   if (!found) { throw new Error('not on screen') }
@@ -145,12 +163,19 @@ for (const scheme of ['light', 'dark'] as const) {
 
         // The outline: state per section, and the progress under it.
         const outline = page.getByRole('navigation', { name: 'Sections' })
-        await expect(outline.getByRole('button', { name: /^Name and location/ })).toHaveAttribute('data-outline-state', 'done')
-        await expect(outline.getByRole('button', { name: /^Database/ })).toContainText('1 left')
-        await expect(outline.getByRole('button', { name: /^Storage/ })).toContainText('1 left')
-        await expect(outline.getByRole('button', { name: /^Resources/ })).toHaveAttribute('data-outline-state', 'plain')
-        await expect(outline.getByRole('button', { name: /^Name and location/ })).toHaveAttribute('aria-current', 'true')
-        if (width > 575) { await expect(outline.locator('[data-outline-progress]')).toHaveText('2 of 4 required filled') }
+        if (width > 575) {
+          await expect(outline.getByRole('button', { name: /^Name and location/ })).toHaveAttribute('aria-current', 'true')
+          await expect(outline.locator('[data-outline-progress]')).toHaveText('2 of 4 required filled')
+        } else {
+          // Phone: the select says where you are, and its options say where each section stands.
+          await expect(page.getByRole('combobox', { name: 'Sections' })).toBeVisible()
+          await expect(page.locator('[class*="secPhoneOf"]')).toHaveText('Section 1 of 6')
+        }
+        await expect.poll(async () => (await entryState(page, width, /^Name and location/)).state).toBe('done')
+        await expect.poll(async () => (await entryState(page, width, /^Database/)).text).toContain('1 left')
+        await expect.poll(async () => (await entryState(page, width, /^Storage/)).text).toContain('1 left')
+        await expect.poll(async () => (await entryState(page, width, /^Resources/)).state).toBe('plain')
+        await closeOutline(page, width)
 
         // Labels are humanised from keys; keys are not shown.
         await expect(page.getByText('Enable PDB', { exact: true })).toBeVisible()
@@ -179,27 +204,38 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(description.width).toBeGreaterThan(Math.max(instances.width, image.width) - 2)
 
         // Clicking an outline item scrolls to it and marks it.
-        await outline.getByRole('button', { name: /^Resources/ }).click()
-        await expect(outline.getByRole('button', { name: /^Resources/ })).toHaveAttribute('aria-current', 'true')
+        await (await outlineEntry(page, width, /^Resources/)).click()
+        if (width > 575) {
+          await expect(outline.getByRole('button', { name: /^Resources/ })).toHaveAttribute('aria-current', 'true')
+        } else {
+          await expect(page.locator('[class*="secPhoneOf"]')).toHaveText('Section 5 of 6')
+        }
         await expect(page.getByRole('heading', { name: 'Resources' })).toBeFocused()
         await page.waitForTimeout(900)
         await shot(page, `frame-resources-${scheme}-${width}`)
 
         // Typing in a section updates its state; a required field the person emptied is an error, not just left.
         await page.locator('#database_dbName').fill('orders')
-        await expect(outline.getByRole('button', { name: /^Database/ })).toHaveAttribute('data-outline-state', 'done')
+        await expect.poll(async () => (await entryState(page, width, /^Database/)).state).toBe('done')
+        await closeOutline(page, width)
         await page.locator('#name').fill('')
-        await expect(outline.getByRole('button', { name: /^Name and location/ })).toContainText('1 error')
+        await expect.poll(async () => (await entryState(page, width, /^Name and location/)).text).toContain('1 error')
+        await closeOutline(page, width)
       })
 
       test('a failed submit puts the error count on the section and scrolls to the first failing field', async ({ page }) => {
         await open(page)
         await page.getByRole('button', { name: 'Create' }).click()
-        const outline = page.getByRole('navigation', { name: 'Sections' })
-        await expect(outline.getByRole('button', { name: /^Database/ })).toContainText('1 error')
-        await expect(outline.getByRole('button', { name: /^Storage/ })).toContainText('1 error')
+        // Focus first: opening the phone select moves it.
         await expect(page.locator('#database_dbName')).toBeFocused()
-        await expect(outline.getByRole('button', { name: /^Database/ })).toHaveAttribute('aria-current', 'true')
+        if (width > 575) {
+          await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: /^Database/ })).toHaveAttribute('aria-current', 'true')
+        } else {
+          await expect(page.locator('[class*="secPhoneOf"]')).toHaveText('Section 3 of 6')
+        }
+        await expect.poll(async () => (await entryState(page, width, /^Database/)).text).toContain('1 error')
+        await expect.poll(async () => (await entryState(page, width, /^Storage/)).text).toContain('1 error')
+        await closeOutline(page, width)
         await shot(page, `frame-errors-${scheme}-${width}`)
       })
     })

@@ -151,7 +151,8 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   }, [allRequiredFilled, changed])
 
   if (!framed) {
-    return <SchemaFields hide={hide} schema={schema} />
+    // A container of its own, so short fields pair only where the form is wide enough (Form.module.css .secFields)
+    return <div className={styles.secFields}><SchemaFields hide={hide} schema={schema} /></div>
   }
 
   const changedBySection = new Map<string, number>()

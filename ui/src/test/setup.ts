@@ -1,4 +1,5 @@
-import { configure } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
+import { afterEach } from 'vitest'
 
 import { installBuilders } from '../builders/builderRegistry'
 import { fixtureBuilders } from '../builders/fixtures/fixtureBuilders'
@@ -13,6 +14,13 @@ import { fixtureBuilders } from '../builders/fixtures/fixtureBuilders'
  * Builder swaps it in (swapBuildersForTest).
  */
 installBuilders(fixtureBuilders())
+
+/**
+ * Unmount every tree a test rendered, after each test. This config has no `globals: true`, so Testing
+ * Library cannot register its own auto-cleanup, and a suite that forgets `afterEach(cleanup)` leaves its
+ * React tree (and the timers antd schedules) alive until jsdom is torn down under it.
+ */
+afterEach(() => { cleanup() })
 
 /**
  * Testing Library's async budget, set explicitly because its default is not survivable here.
