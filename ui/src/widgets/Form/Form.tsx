@@ -5,6 +5,7 @@ import useApp from 'antd/es/app/useApp'
 import dayjs from 'dayjs'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
@@ -17,7 +18,10 @@ import { getEndpointUrl } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
 import { AttentionStatus } from './AttentionStatus'
-import { withResolvedChanges } from './confirmationChanges'
+import { buildChanges } from './changeModel'
+import { ChangeReview } from './ChangeReview'
+import { withoutListedChanges, withResolvedChanges } from './confirmationChanges'
+import { DrawerFooter } from './DrawerFooter'
 import { EditRequestContext, type EditRequest } from './editRequest'
 import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
@@ -32,7 +36,7 @@ import { FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
 import { FormResult } from './FormResult'
-import { FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
+import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { labelledOptionsProblem } from './labelledOptions'
 import { RefusalAlert } from './RefusalAlert'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
@@ -52,6 +56,8 @@ import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitPost } from './useSubmitPost'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
+
+const NO_CHANGES: readonly never[] = []
 
 export type FormWidgetData = WidgetType['spec']['widgetData']
 
@@ -148,10 +154,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     hasFeedback: hasFeedback === 'rules' || hasFeedback === 'none' ? hasFeedback : undefined,
     requiredMark: requiredMark === 'optional' || requiredMark === 'hidden' ? requiredMark : undefined,
   }), [hasFeedback, requiredMark])
-  const { insideDrawer, setDrawerData } = useDrawerContext()
+  const { close: closeDrawerWindow, footerSlot, insideDrawer, setDrawerData } = useDrawerContext()
   // Inside a Card's `brand` frame the title is the brand heading, with the installation line under it.
   const inBrandFrame = useContext(BrandFrameContext)
-  const alreadySetDrawerData = useRef<boolean | null>(null)
+  // The drawer's footer holds the actions of a form it hosts, locked while a write waits for its event.
+  const [awaitingEvent, setAwaitingEvent] = useState(false)
 
   const { notification } = useApp()
   const { handleAction, isActionLoading } = useHandleAction()
@@ -163,7 +170,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   // In-place Review state: the validated values captured on "Review →" (null = editing).
   const [reviewValues, setReviewValues] = useState<Record<string, unknown> | null>(null)
-  const reviewing = !insideDrawer && !!reviewBeforeSubmit && reviewValues !== null
+  const reviewing = !!reviewBeforeSubmit && reviewValues !== null
   // "Edit" on a review group: the section to show on the form, and focus on its first field (editRequest.ts).
   const [editRequest, setEditRequest] = useState<EditRequest | null>(null)
   const fieldsRoot = useRef<HTMLDivElement>(null)
@@ -360,6 +367,21 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // The one value both renders read: the inline action bar and the drawer header's.
   const submitBlocked = submitPristine || submitDisabledByData === true
 
+  // A form in a drawer says how many values differ from what it opened with, and its Review lists them
+  // old to new (changeModel.ts). The initial values stand in for a field not yet registered.
+  const changeInput = { hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths }
+  const liveChanges = useMemo(
+    () => (insideDrawer ? buildChanges({ ...changeInput, values: convertDayjsToISOString({ ...effectiveInitialValues, ...watchedValues }) }) : null),
+    // changeInput is rebuilt from the dependencies listed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [insideDrawer, watchedValues, effectiveInitialValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
+  )
+  const reviewChanges = useMemo(
+    () => (insideDrawer && reviewValues ? buildChanges({ ...changeInput, values: { ...effectiveInitialValues, ...reviewValues } }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [insideDrawer, reviewValues, effectiveInitialValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
+  )
+
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
 
@@ -369,14 +391,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     return () => { setFormReviewing(formId, false) }
   }, [formId, reviewing])
 
+  // A drawer draws a footer for the form's actions (portaled below), and says in its header when the
+  // Review is showing.
   useEffect(() => {
-    // Set once, then again only when the submit gate flips (pristine -> dirty), so the header's
-    // button follows the form as the inline one does.
-    if (insideDrawer && alreadySetDrawerData.current !== submitBlocked) {
-      setDrawerData({ extra: <FormExtra buttonConfig={buttonConfig} form={formId} loading={isActionLoading} submitDisabled={submitBlocked} /> })
-      alreadySetDrawerData.current = submitBlocked
-    }
-  }, [buttonConfig, formId, insideDrawer, isActionLoading, setDrawerData, submitBlocked])
+    if (insideDrawer) { setDrawerData({ footer: true, tag: reviewing ? t('app.widgets.form.drawer-review') : undefined }) }
+  }, [insideDrawer, reviewing, setDrawerData])
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)
@@ -454,7 +473,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     }
 
     if (effectiveAction.onEventNavigateTo) {
-      setDrawerData({ extra: <FormExtra buttonConfig={buttonConfig} disabled form={formId} loading={isActionLoading} /> })
+      setAwaitingEvent(true)
     }
 
     const values = convertDayjsToISOString(formValues)
@@ -464,13 +483,15 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // Reaching antd's onFinish means validation passed; a validation failure is unmeasured.
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
-    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show)
+    // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
+    const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
+    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show)
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
   // values and switch to the in-place Review step instead of submitting. Otherwise submit.
   const onFinish = (formValues: Record<string, unknown>) => {
-    if (reviewBeforeSubmit && !insideDrawer && reviewValues === null) {
+    if (reviewBeforeSubmit && reviewValues === null) {
       setReviewValues(convertDayjsToISOString(formValues))
 
       return
@@ -546,11 +567,34 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     )
   }
 
+  const busy = isActionLoading || posting
+  // A form in a drawer keeps its footer while the write is on its way: the primary goes busy, as the Review's does.
+  const drawerFooter = insideDrawer && footerSlot && liveChanges
+    ? createPortal(
+        <DrawerFooter
+          attention={<AttentionStatus allFilled={false} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />}
+          busy={busy}
+          buttonConfig={buttonConfig}
+          changed={reviewChanges?.changed ?? liveChanges.changed}
+          disabled={awaitingEvent || posting}
+          form={formId}
+          onBack={() => { setReviewValues(null) }}
+          onCancel={() => { closeDrawerWindow?.() }}
+          onSave={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
+          reviewable={!!reviewBeforeSubmit}
+          reviewing={reviewing}
+          submitDisabled={submitBlocked || awaitingEvent}
+        />,
+        footerSlot,
+      )
+  : null
+
   // The Review stays on screen while it is sent: only its primary button goes busy.
   if (isActionLoading && !reviewing) {
     return (
       <div className={styles.loading}>
         <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} spinning />
+        {drawerFooter}
       </div>
     )
   }
@@ -558,7 +602,6 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // If the form is inside a Drawer, buttons are already rendered in the Drawer
   const shouldRenderButtonsInsideForm = !insideDrawer
 
-  const busy = isActionLoading || posting
   let primaryLabel = buttonConfig?.primary?.label || t(reviewVerb === 'update' ? 'app.widgets.form.save' : 'app.widgets.form.create')
   if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
 
@@ -698,7 +741,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
                           <HeaderToolsContext.Provider value={toolsSlot}>
                             <RequiredLeftContext.Provider value={setRequiredLeft}>
                               <FrameSummaryContext.Provider value={setFrameSummary}>
-                                <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                                <ChangeRowsContext.Provider value={liveChanges?.rows ?? NO_CHANGES}>
+                                  <SchemaForm hide={propertiesToHide} schema={jsonSchema} />
+                                </ChangeRowsContext.Provider>
                               </FrameSummaryContext.Provider>
                             </RequiredLeftContext.Provider>
                           </HeaderToolsContext.Provider>
@@ -720,7 +765,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         </AntdForm>
       </div>
 
-      {reviewing && reviewValues && review
+      {reviewing && insideDrawer && reviewChanges ? <ChangeReview model={reviewChanges} /> : null}
+      {reviewing && !insideDrawer && reviewValues && review
         ? (
           <ReviewStep
             busy={busy}
@@ -743,8 +789,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {/* A submit the cluster or the network did not accept, directly above the action bar. */}
       {submitFailure.failure ? <SubmitFailureAlert failure={submitFailure.failure} /> : null}
 
-      {/* In a drawer the buttons live in the drawer's header, so there is no action bar to draw. */}
+      {/* In a drawer the buttons live in the drawer's footer (portaled), so there is no action bar to draw here. */}
       {footer ? <div className={styles.extra}>{footer}</div> : null}
+      {drawerFooter}
     </div>
   )
 }

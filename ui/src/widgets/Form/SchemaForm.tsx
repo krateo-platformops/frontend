@@ -4,6 +4,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { t, useTranslation } from '../../i18n'
+import { useDrawerContext } from '../Drawer/DrawerContext'
 
 import { EditRequestContext, focusFirstField } from './editRequest'
 import { errorsBySection, FieldErrorsContext, useShowFailedSection } from './failedFields'
@@ -11,7 +12,8 @@ import type { FieldPath } from './fieldDependencies'
 import { FieldKeysContext, ShowKeysContext } from './fieldPresentation'
 import styles from './Form.module.css'
 import { FormOutline } from './FormOutline'
-import { FramedContext, FrameSummaryContext, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
+import { JumpTo } from './JumpTo'
+import { ChangeRowsContext, FramedContext, FrameSummaryContext, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { RequiredIfUsedTag } from './OptionalFold'
 import { buildOutline, requiredFields, sectionFieldCounts } from './outlineModel'
 import { SchemaFields, useSchemaRoot } from './SchemaFields'
@@ -73,6 +75,9 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const toolsSlot = useContext(HeaderToolsContext)
   const reportLeft = useContext(RequiredLeftContext)
   const reportSummary = useContext(FrameSummaryContext)
+  // A drawer is too narrow for the outline beside the cards: its sections are a select above them.
+  const { insideDrawer } = useDrawerContext()
+  const changeRows = useContext(ChangeRowsContext)
   const watched = AntdForm.useWatch([], { form, preserve: true }) as unknown
 
   const cards = useRef(new Map<string, HTMLElement>())
@@ -149,6 +154,13 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
     return <SchemaFields hide={hide} schema={schema} />
   }
 
+  const changedBySection = new Map<string, number>()
+  for (const row of changeRows) {
+    if (row.changed) {
+      const section = sectionOfPath(row.path)
+      changedBySection.set(section, (changedBySection.get(section) ?? 0) + 1)
+    }
+  }
   const outline = buildOutline(sections, required, failing, sectionFieldCounts({ hidden, hide, schema }))
   const others = (keep: readonly string[]) => Object.keys(properties).filter((key) => !keep.includes(key))
   const sectionFields = (id: string): React.ReactNode => {
@@ -167,8 +179,10 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
       <FramedContext.Provider value>
         <ShowKeysContext.Provider value={showKeys}>
           {keysToggle}
-          <div className={styles.sectioned}>
-            <FormOutline current={current} onSelect={goTo} outline={outline} />
+          <div className={insideDrawer ? `${styles.sectioned} ${styles.sectionedDrawer}` : styles.sectioned}>
+            {insideDrawer
+              ? <JumpTo changed={changedBySection} current={current} onSelect={goTo} outline={outline} />
+              : <FormOutline current={current} onSelect={goTo} outline={outline} />}
             <div className={styles.secBody}>
               {sections.map((section) => {
                 const description = sectionDescription(section.id, properties)

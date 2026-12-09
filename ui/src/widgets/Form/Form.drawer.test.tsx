@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The Form's action bar. Outside a drawer it holds the form's buttons. Inside a drawer the buttons
- * move to the drawer's header, so the Form draws no action bar at all: an empty one shows as a
- * blank strip under the fields.
+ * move to the drawer's footer, under the fields, so the Form draws no action bar of its own: an empty
+ * one shows as a blank strip under the fields.
  */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import Form, { type FormWidgetData } from './Form'
 
 let insideDrawer = false
+let footerSlot: HTMLElement | null = null
 
 vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({ handleAction: vi.fn(() => Promise.resolve()), isActionLoading: false }),
@@ -18,7 +19,7 @@ vi.mock('../../components/Agentiko/agentDraft', () => ({
   useAgentDraft: () => ({ draft: null, nonce: 1 }),
 }))
 vi.mock('../Drawer/DrawerContext', () => ({
-  useDrawerContext: () => ({ insideDrawer, setDrawerData: vi.fn() }),
+  useDrawerContext: () => ({ close: undefined, footerSlot, insideDrawer, setDrawerData: vi.fn() }),
 }))
 vi.mock('../../components/WidgetRenderer', () => ({ default: () => null }))
 vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }))
@@ -62,7 +63,7 @@ describe('Form action bar', () => {
     expect(actionBar(container)?.querySelector('button')).not.toBeNull()
   })
 
-  it('is not drawn inside a drawer, whose header holds the buttons', () => {
+  it('is not drawn inside a drawer, whose footer holds the buttons', () => {
     insideDrawer = true
     const { container } = render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData} />)
     expect(actionBar(container)).toBeNull()

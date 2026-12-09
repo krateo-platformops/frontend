@@ -1,5 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Tag } from 'antd'
 import type { ReactNode } from 'react'
 
 import styles from './DrawerHeader.module.css'
@@ -18,12 +19,15 @@ export interface DrawerHeaderProps {
   title: ReactNode
   icon?: IconProp
   emphasis?: 'default' | 'prominent'
+  /** a small label beside the title ("Review changes") */
+  tag?: string | undefined
 }
 
 export const DrawerHeader = ({ emphasis = 'default', icon, title }: DrawerHeaderProps) => (
   <div className={styles.head}>
     {icon ? <FontAwesomeIcon className={styles.icon} icon={icon} /> : null}
     <span className={emphasis === 'prominent' ? styles.titleProminent : styles.title}>{title}</span>
+    {tag ? <Tag className={styles.tag}>{tag}</Tag> : null}
   </div>
 )
 

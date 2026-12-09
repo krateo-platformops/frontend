@@ -5,7 +5,7 @@ import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/Dr
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { LAYER } from '../../theme/layers'
 
-import { DrawerProvider } from './DrawerContext'
+import { type DrawerData, DrawerProvider } from './DrawerContext'
 
 interface DrawerProps {
   widgetEndpoint: string
@@ -53,13 +53,19 @@ export const closeDrawer = () => {
 
 const Drawer = () => {
   const { isOpen, properties } = useSyncExternalStore(store.subscribe, store.getSnapshot)
-  const [drawerData, setDrawerData] = useState<{ title?: string; extra?: React.ReactNode }>({})
+  const [drawerData, setDrawerData] = useState<DrawerData>({})
+  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null)
 
   if (!properties) {
     return null
   }
 
   const { size, title, widgetEndpoint } = properties
+  // The one way out of the drawer: the X, and whatever the content offers to close it (a Cancel).
+  const close = () => {
+    closeDrawer()
+    setDrawerData({})
+  }
 
   return (
     <AntdDrawer
@@ -73,10 +79,10 @@ const Drawer = () => {
         */
         isOpen ? 'open' : 'closed'
       }
-      onClose={() => {
-        closeDrawer()
-        setDrawerData({})
-      }}
+      // A form's actions sit under its fields, in a footer it fills (DrawerData.footer): none is drawn for a
+      // drawer whose content asks for none, which would be a blank strip.
+      footer={drawerData.footer ? <div ref={setFooterSlot} /> : undefined}
+      onClose={close}
       open={isOpen}
       // Inset the drawer's right edge by the docked Agentiko rail width (a :root var the rail
       // publishes; 0 when the rail is closed/absent) so the mask + panel cover the content and
@@ -85,12 +91,12 @@ const Drawer = () => {
       size={size || 'default'}
       // #86 §0.10: title via the shared DrawerHeader (default 16px tier) — consistent typography
       // across every drawer. The title string is unchanged (openDrawer dispatch untouched).
-      title={<DrawerHeader title={drawerData.title || title} />}
+      title={<DrawerHeader tag={drawerData.tag} title={drawerData.title || title} />}
       // C23: page content, at antd's own base. Declared rather than inherited — this drawer and
       // Notifications both used to land on zIndexPopupBase and let DOM order decide which won.
       zIndex={LAYER.DRAWER}
     >
-      <DrawerProvider setDrawerData={setDrawerData}>
+      <DrawerProvider close={close} footerSlot={footerSlot} setDrawerData={setDrawerData}>
         <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
       </DrawerProvider>
     </AntdDrawer>
