@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FiltersProvider from '../components/FiltesProvider/FiltersProvider'
 import { type Config, ConfigContext } from '../context/ConfigContext'
 
-import { NO_PUBLIC_NAMESPACE, PUBLIC_ROUTE_PATHS, PublicRoute } from './PublicPage'
+import { noPublicNamespace, PUBLIC_ROUTE_PATHS, PublicRoute } from './PublicPage'
 
 const SNOWPLOW = 'http://snowplow.test'
 
@@ -65,7 +65,7 @@ describe('a short public address on a config with no public-pages namespace', ()
     expect(await screen.findByText("This page isn't public")).toBeTruthy()
     // Nothing read at all, so nothing read from FRONTEND_NAMESPACE (krateo-system).
     expect(snowplowUrls()).toEqual([])
-    expect(screen.getByText(NO_PUBLIC_NAMESPACE)).toBeTruthy()
+    expect(screen.getByText(noPublicNamespace())).toBeTruthy()
   })
 
   it('treats an empty PUBLIC_NAMESPACE the same way', async () => {
@@ -73,7 +73,7 @@ describe('a short public address on a config with no public-pages namespace', ()
 
     expect(await screen.findByText("This page isn't public")).toBeTruthy()
     expect(snowplowUrls()).toEqual([])
-    expect(screen.getByText(NO_PUBLIC_NAMESPACE)).toBeTruthy()
+    expect(screen.getByText(noPublicNamespace())).toBeTruthy()
   })
 
   it('leaves /public/:namespace/:slug as it is: it reads in the namespace the address names', async () => {
@@ -83,6 +83,6 @@ describe('a short public address on a config with no public-pages namespace', ()
     const url = new URL(snowplowUrls()[0])
     expect(url.searchParams.get('name')).toBe('page-demo')
     expect(url.searchParams.get('namespace')).toBe('team-a')
-    expect(screen.queryByText(NO_PUBLIC_NAMESPACE)).toBeNull()
+    expect(screen.queryByText(noPublicNamespace())).toBeNull()
   })
 })

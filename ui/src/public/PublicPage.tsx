@@ -134,7 +134,7 @@ export const PublicPage = ({ endpoint }: { endpoint: string | null }) => {
 }
 
 /** What a short address says when the config names no public-pages namespace. */
-export const NO_PUBLIC_NAMESPACE = t('app.common.public.no-namespace')
+export const noPublicNamespace = (): string => t('app.common.public.no-namespace')
 
 /**
  * The route element: the address → the page root, one PublicPage per address.
@@ -151,7 +151,7 @@ export const PublicRoute = () => {
   const { config } = useConfigContext()
   const publicNamespace = config?.params.PUBLIC_NAMESPACE
   if (namespace === undefined && !publicNamespace) {
-    return <main className={styles.page}><PublicPageNotShared subtitle={NO_PUBLIC_NAMESPACE} /></main>
+    return <main className={styles.page}><PublicPageNotShared subtitle={noPublicNamespace()} /></main>
   }
   const endpoint = publicPageEndpoint(slug, namespace ?? publicNamespace)
   return <PublicPage endpoint={endpoint} key={`${namespace ?? ''}/${slug ?? ''}`} />

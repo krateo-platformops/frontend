@@ -95,7 +95,7 @@ export interface WidgetTransport {
  * What a page without a signed-in session says when something on it would write — a snowplow
  * `rest` action, an action set, an upload. Nothing is sent; the person is told to sign in.
  */
-export const SIGN_IN_TO_ACT = t('app.common.actions.sign-in.description')
+export const signInToAct = (): string => t('app.common.actions.sign-in.description')
 
 /**
  * The context DEFAULT is anonymous, with an empty POST allowlist and nothing listening for a 401.

@@ -411,7 +411,11 @@
   white-space: normal;
 }
 
-.field :global(.ant-form-item-label) > label {
+/* `height: auto` beats antd's `size: large` label height, `.ant-form-large .ant-form-item
+   .ant-form-item-label > label` (the 40px control height around a 17px name, which left a 24px gap
+   between a label and its input). That rule has three classes, so this one has four: the form's own
+   class in front and the item's, which every field is, behind `.field`. Any size, any frame. */
+.form .field:global(.ant-form-item) :global(.ant-form-item-label) > label {
   display: block;
   height: auto;
   width: 100%;
@@ -1211,6 +1215,89 @@
   max-width: 952px;
 }
 
+/* The Review of an edit: only what changes, old to new. */
+.changeReview {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.changeHead {
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.changeHead .changeTitle {
+  font-size: var(--krateo-text-body);
+  margin: 0;
+}
+
+.changeRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.changeRow {
+  display: grid;
+  gap: var(--spacing-md);
+  grid-template-columns: minmax(120px, 35%) minmax(0, 1fr);
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.changeRow + .changeRow {
+  border-top: 1px solid var(--border-color);
+}
+
+.changeRow dt {
+  color: var(--gray-color);
+  overflow-wrap: anywhere;
+}
+
+.changeRow dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.changeRowSame dd {
+  color: var(--gray-color);
+}
+
+.diff {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.diff del {
+  color: var(--gray-color);
+  text-decoration-color: var(--error-color);
+}
+
+.diff ins {
+  background: var(--success-bg-color, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--success-color);
+  font-weight: 600;
+  padding: 0 var(--spacing-xxs);
+  text-decoration: none;
+}
+
+.diffArrow {
+  color: var(--gray-color);
+}
+
+/* In a drawer the sections stack under their select instead of sitting beside an outline. */
+.sectionedDrawer {
+  align-items: stretch;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
 .reviewGroup {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -1348,12 +1435,6 @@
 .signInForm .field {
   border-left: 0;
   padding-left: 0;
-}
-
-/* antd's own label, at its own colour, size and weight. `height: auto` beats antd's `size: large`
-   label height (35px around a 17px name), which `.field … > label` loses to. */
-.signInForm .field :global(.ant-form-item-label) > label {
-  height: auto;
 }
 
 .signInForm .fieldName {
@@ -1697,3 +1778,62 @@
   padding: 0;
 }
 
+/* The actions of a form in a drawer, in the drawer's footer: the count of changes left, the buttons right. */
+.drawerFooter {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+  width: 100%;
+}
+
+.unsaved {
+  align-items: center;
+  color: var(--gray-color);
+  display: inline-flex;
+  font-size: var(--krateo-text-body-sm);
+  gap: var(--spacing-xs);
+}
+
+.unsavedDot {
+  background: var(--primary-color);
+  border-radius: 50%;
+  flex: none;
+  height: 6px;
+  width: 6px;
+}
+
+/* "Jump to": the outline of a form too narrow for one, a select above the fields that stays in view. */
+.jump {
+  align-items: center;
+  background: var(--panelbg-color);
+  color: var(--gray-color);
+  display: flex;
+  font-size: var(--krateo-text-caption);
+  gap: var(--spacing-xs);
+  padding-bottom: var(--spacing-xs);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.jump :global(.ant-select) {
+  flex: 1;
+}
+
+.jumpOption {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+}
+
+.jumpMeta {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  white-space: nowrap;
+}
+
+.jumpMetaErr {
+  color: var(--error-color);
+}
