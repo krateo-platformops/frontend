@@ -9,6 +9,7 @@ import { useAgentikoLicensed } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { t } from '../../i18n'
+import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -28,7 +29,9 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
     .flat()
     .find(({ id }) => id === clickActionId)
 
-  const onClick = async () => {
+  const drawsDangerOf = () => Boolean(danger) && intent !== 'dismiss' && intent !== 'agentiko'
+
+  const onClick = async (stepUpAcr?: string) => {
     if (!action) {
       notification.error({
         description: t('app.widgets.form.no-action', { id: clickActionId }),
@@ -41,9 +44,11 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
 
     // The dialog an action opens goes danger when the button that opened it is: a dismiss or agentiko
     // button never draws danger (`roleProps`), so it opens a plain one.
-    const drawsDanger = Boolean(danger) && intent !== 'dismiss' && intent !== 'agentiko'
-    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds, undefined, undefined, undefined, drawsDanger)
+    await handleAction(action, resourcesRefs, undefined, widget, undefined, deniedRefIds, undefined, undefined, undefined, drawsDangerOf(), undefined, stepUpAcr)
   }
+
+  // A click that was waiting on a step-up reopens its dialog once the person is verified.
+  useResumeStepUp(widget, ({ actionId }, acr) => (actionId === action?.id ? onClick(acr) : undefined))
 
   const handleClick = (event: React.MouseEvent<HTMLElement, MouseEvent>) => {
     event.stopPropagation()

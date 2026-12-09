@@ -8,6 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useConfigContext } from '../../context/ConfigContext'
 import useCatchError from '../../hooks/useCatchError'
 import { useTranslation } from '../../i18n'
+import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -24,7 +25,7 @@ import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/L
 import { takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
 
-const Auth = () => {
+const SocialAuthCallback = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { catchError } = useCatchError()
@@ -327,6 +328,46 @@ const Auth = () => {
         </Space>
       )
   )
+}
+
+/**
+ * A callback that comes back from a STEP-UP trip, not from a sign-in: its `state` carries the step-up prefix
+ * (stepup/stepUpPending.ts). It exchanges nothing for a session and never touches `K_user`: the credential it
+ * obtains is held in memory for the gated write, and the page the person was on is reopened (stepup/stepUpFlow.ts).
+ * The return's outcome, good or not, is shown there, never here.
+ */
+const StepUpReturnPage = () => {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const { config } = useConfigContext()
+  // One return, one decision: the saved trip is spent on the first run, so a second would find none.
+  const started = useRef(false)
+
+  useEffect(() => {
+    if (started.current) { return }
+    started.current = true
+    void (async () => {
+      const result = await handleStepUpReturn(
+        { code: searchParams.get('code'), error: searchParams.get('error'), state: searchParams.get('state') },
+        config?.api.AUTHN_API_BASE_URL ?? '',
+      )
+      announceStepUpReturn(result)
+      void navigate(result.returnTo, { replace: true })
+    })()
+  }, [config, navigate, searchParams])
+
+  return (
+    <Space direction='vertical' size='large' style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', width: '100%' }}>
+      <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
+      <Typography.Text>{t('app.auth.callback.in-progress')}</Typography.Text>
+    </Space>
+  )
+}
+
+const Auth = () => {
+  const [searchParams] = useSearchParams()
+  return isStepUpState(searchParams.get('state')) ? <StepUpReturnPage /> : <SocialAuthCallback />
 }
 
 export default Auth

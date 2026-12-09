@@ -593,6 +593,10 @@
           "type": "string",
           "title": "Tenant Credit"
         },
+        "STEP_UP_GATED_ACTIONS": {
+          "type": "string",
+          "title": "Step Up Gated Actions"
+        },
         "OTEL_COLLECTOR_URL": {
           "type": "string",
           "title": "Otel Collector URL",

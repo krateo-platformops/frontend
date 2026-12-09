@@ -13,6 +13,7 @@ import { LiveRefreshFirehose } from '../../hooks/useLiveRefresh'
 import { useTranslation } from '../../i18n'
 import { LocaleBoot } from '../../i18n/LocaleBoot'
 import { useDocumentLoadSpan } from '../../otel/useDocumentLoadSpan'
+import StepUpNoticeHost from '../../stepup/StepUpNoticeHost'
 import { SignedInTransportProvider } from '../../transport/signedInTransport'
 import Drawer from '../../widgets/Drawer'
 import Modal from '../../widgets/Modal'
@@ -178,6 +179,7 @@ export const ShellRoute = () => {
               <Drawer />
               <Modal />
               <SessionResumeModal />
+              <StepUpNoticeHost />
               {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
                 remounts never tear it down — the header only carries the bell. */}
               <NotificationsDrawer />

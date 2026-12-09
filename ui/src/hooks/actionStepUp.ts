@@ -1,0 +1,96 @@
+/**
+ * The step-up gate as `runRest` meets it: four steps around a confirmed write, kept out of useHandleActions.ts
+ * (max-lines) and kept together because they share one decision.
+ *
+ *   decideStepUp     BEFORE the dialog: is this write gated, and is a verification held? (so the dialog can say so)
+ *   confirmWrite     the same confirm as always; with a verification held it carries the "Verified as … until …" line
+ *   stepUpBeforeSend AFTER the confirm, BEFORE the request: a gated write without a valid credential is not sent
+ *   stepUpOnRefusal  after a refusal: the platform asking for a stronger sign-in enters the same flow
+ *
+ * With no gate on the context (`ctx.stepUp` absent: a public page, a test) every step is a pass-through and the
+ * write is byte-identical to what it was.
+ */
+import { getLocale } from '../i18n'
+import type { StepUpCredential } from '../stepup/stepUpCredential'
+import { type GateDecision, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
+import { showStepUpNotice } from '../stepup/stepUpNotice'
+import { type PendingAction, scalarRow, widgetKeyOf } from '../stepup/stepUpPending'
+import type { WidgetAction } from '../types/Widget'
+
+import type { BlastRadius } from './blastRadius.types'
+import type { ActionContext, ActionRuntime } from './useHandleActions'
+
+/**
+ * What a step-up trip must remember to reopen THIS action on return, or null when it cannot be reopened: the
+ * action fires from a Form (its values would be lost, and may be secrets), from an agent, or from no widget.
+ * The row is the Table/List row's scalar values, which is what the action reads its target from.
+ */
+export const reopenableOf = (action: WidgetAction, runtime: ActionRuntime): PendingAction | null => {
+  const widget = widgetKeyOf(runtime.widget)
+  const fromForm = runtime.onFailed !== undefined || runtime.onRefused !== undefined || runtime.interaction !== undefined || (runtime.secretPaths?.length ?? 0) > 0
+  if (widget === null || fromForm || runtime.origin?.actor === 'agent') { return null }
+
+  return { actionId: action.id, ...(runtime.triggerDanger ? { danger: true } : {}), row: scalarRow(runtime.customPayload), widget }
+}
+
+/** The write's gate decision, or undefined when there is no gate on this context. `url` is the URL the request will go to. */
+export const decideStepUp = (ctx: ActionContext, verb: string, url: string, runtime: ActionRuntime): Promise<GateDecision | undefined> =>
+  (ctx.stepUp ? ctx.stepUp.decide(verb, url, runtime.stepUpAcr) : Promise.resolve(undefined))
+
+/**
+ * The write's confirm. The extra argument is passed ONLY when there is a verification to show, so a write that
+ * is not gated calls `ctx.confirm` with exactly the arguments it always had.
+ */
+export const confirmWrite = (ctx: ActionContext, radius: BlastRadius, action: WidgetAction & { type: 'rest' }, runtime: ActionRuntime, gate: GateDecision | undefined): Promise<boolean> =>
+  (gate?.kind === 'held'
+    ? ctx.confirm(radius, action.confirmation, runtime.triggerDanger, verifiedLineOf(gate.credential, getLocale()))
+    : ctx.confirm(radius, action.confirmation, runtime.triggerDanger))
+
+/**
+ * After the person confirmed: the credential the request must carry (none for a write that is not gated), or
+ * null when the write must NOT be sent because a verification is needed first. A credential that ran out while
+ * the dialog was open counts as none. When it returns null the person has been asked, and the action is
+ * remembered so it reopens on return.
+ */
+export const stepUpBeforeSend = async (
+  ctx: ActionContext,
+  gate: GateDecision | undefined,
+  action: WidgetAction,
+  runtime: ActionRuntime,
+): Promise<{ credential?: StepUpCredential } | null> => {
+  if (!ctx.stepUp || !gate || gate.kind === 'open') { return {} }
+  const now = ctx.stepUp.recheck(gate)
+  if (now.kind === 'needed') {
+    ctx.setLoading(false)
+    await ctx.stepUp.require({ acr: now.acr, action: reopenableOf(action, runtime), expiredAt: now.expiredAt, label: now.label })
+
+    return null
+  }
+
+  return now.kind === 'held' ? { credential: now.credential } : {}
+}
+
+/**
+ * A refused write that is the platform asking for a stronger sign-in (a 401 with a step-up cause, or a 403 whose
+ * message names the requirement). True when it was taken: the person is asked to verify and the action reopens
+ * on return; nothing was written, and no error is shown. False for every other refusal, which the caller shows
+ * as it always has.
+ */
+export const stepUpOnRefusal = async (
+  ctx: ActionContext,
+  response: { status: number; body: unknown },
+  credential: StepUpCredential | undefined,
+  action: WidgetAction,
+  runtime: ActionRuntime,
+): Promise<boolean> => {
+  const ask = ctx.stepUp ? stepUpRefusalOf(response.status, response.body, credential ? { acr: credential.acr } : undefined) : null
+  if (!ctx.stepUp || !ask) { return false }
+  ctx.message.destroy()
+  if (ask.kind === 'dead-end') {
+    showStepUpNotice({ kind: 'not-configured' })
+  } else {
+    await ctx.stepUp.require({ ...ask, action: reopenableOf(action, runtime) })
+  }
+
+  return true
+}

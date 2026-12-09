@@ -1,0 +1,57 @@
+/**
+ * What the person is told about a step-up that could not go on, held until the notice host
+ * (StepUpNotice, mounted in the Shell) shows it. A store rather than a prop because the callback that
+ * learns of the problem and the page that shows it are different components.
+ */
+import { useSyncExternalStore } from 'react'
+
+import type { PendingAction } from './stepUpPending'
+
+export type StepUpNoticeKind =
+  /** Step-up is not set up for this sign-in or cluster. Close. */
+  | 'not-configured'
+  /** The provider returned a different person. The credential was discarded. Close. */
+  | 'different-person'
+  /** The provider finished but did not confirm the level. Offered once. Close. */
+  | 'cannot-reach'
+  /** The verification was too old. Verify again repeats the trip. */
+  | 'stale'
+  /** The return did not match a trip this tab started. A toast, not a dialog. */
+  | 'not-used'
+  /** The exchange failed for a reason that is not the person's: authn's classified text. */
+  | 'failed'
+
+export interface StepUpNotice {
+  kind: StepUpNoticeKind
+  /** For `stale`: what a repeat needs. */
+  retry?: { acr: string; action: PendingAction | null; returnTo: string }
+  /** For `failed`: the classified title and text. */
+  title?: string
+  text?: string
+  /** Bumped per notice so an identical one shows again. */
+  id: number
+}
+
+let current: StepUpNotice | null = null
+let counter = 0
+const listeners = new Set<() => void>()
+
+export const showStepUpNotice = (notice: Omit<StepUpNotice, 'id'>): void => {
+  counter += 1
+  current = { ...notice, id: counter }
+  listeners.forEach((listener) => { listener() })
+}
+
+export const dismissStepUpNotice = (): void => {
+  current = null
+  listeners.forEach((listener) => { listener() })
+}
+
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+const snapshot = (): StepUpNotice | null => current
+
+export const useStepUpNotice = (): StepUpNotice | null => useSyncExternalStore(subscribe, snapshot, snapshot)
