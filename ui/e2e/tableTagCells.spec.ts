@@ -38,8 +38,8 @@ const tableData = {
 }
 
 const fixtures: Record<string, unknown> = {
-  'page-table': widget('Flex', 'page-table', { allowedResources: ['tables'], vertical: true, items: [{ resourceRefId: 'cost-table' }] }, [ref('cost-table', 'tables', 'cost-table')]),
   'cost-table': widget('Table', 'cost-table', tableData),
+  'page-table': widget('Flex', 'page-table', { allowedResources: ['tables'], items: [{ resourceRefId: 'cost-table' }], vertical: true }, [ref('cost-table', 'tables', 'cost-table')]),
 }
 
 const open = async (page: Page) => {
