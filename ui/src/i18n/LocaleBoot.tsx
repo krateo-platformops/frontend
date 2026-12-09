@@ -31,8 +31,9 @@ import { chooseLocale, type LocaleRead, readLocale } from './personalLocale'
  * (WIDGET_READ_DEADLINE_MS, hooks/widgetRequest.ts), so it never holds the shell longer than the
  * shell's first widget read, even when the transport ignores the abort signal.
  *
- * ONCE PER SIGN-IN, not per mount: a remount with the same person (the shell remounts) shows at once,
- * and a different person signing in reads again. The sign-in page never reaches this: it stays English.
+ * ONCE PER SIGN-IN, not per mount: a remount with the same person (the shell remounts) shows at once
+ * and puts that person's language back in force (a step-up trip through /auth, outside the shell, follows the
+ * browser's), and a different person signing in reads again. The routes outside the shell (sign-in, public pages) never reach this: they follow the browser's language (./browserLocale).
  */
 export type BootStatus = 'pending' | 'ready'
 
@@ -84,7 +85,14 @@ export interface BootInput {
 export const bootLocale = (input: BootInput): Promise<void> => {
   const identity = input.username
   if (inFlight?.identity === identity) { return inFlight.done }
-  if (state.status === 'ready' && state.identity === identity) { return Promise.resolve() }
+  if (state.status === 'ready' && state.identity === identity) {
+    // Read already, so not read again: but the page may have been left and come back (a step-up trip through
+    // /auth, which follows the browser's language), so the language this person chose is put back in force.
+    const chosen = chooseLocale(state.read)
+    return chosen === getLocale() ? Promise.resolve() : setLocale(chosen).catch((error: unknown) => {
+      console.error('language: could not apply the language, so the page stays as it is:', error)
+    })
+  }
   publish({ identity, read: null, status: 'pending' })
   const done = (async () => {
     let read: LocaleRead | null = null

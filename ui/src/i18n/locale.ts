@@ -13,10 +13,13 @@ import { DEFAULT_LOCALE, i18n, type Locale, SUPPORTED_LOCALES } from './i18n'
  * `setLocale` is the only thing that moves it, and everything that follows the locale follows HERE:
  * the catalog (i18next), dayjs's locale (every date a widget formats), the document's `lang`, and, by
  * `useLocale`, antd's locale pack (ThemeModeContext hands `antdLocaleOf(useLocale())` to the
- * ConfigProvider, so a Table's empty text and a DatePicker's placeholder follow). Nothing reads
- * `navigator.language` or a URL: which locale applies is decided at sign-in from the person's choice,
- * else the Platform's default, else English (./personalLocale), and the account menu's switcher calls
- * `setLocale` once its write has landed. No widget, resolver or catalog changes.
+ * ConfigProvider, so a Table's empty text and a DatePicker's placeholder follow). Which locale applies
+ * is decided in two places, by who is looking. INSIDE the signed-in shell, at sign-in, from the person's
+ * choice, else the Platform's default, else English (./personalLocale, ./LocaleBoot); the account menu's
+ * switcher calls `setLocale` once its write has landed. OUTSIDE it (the sign-in page, its callbacks, the
+ * public pages) the visitor has no account, so it is the BROWSER's language: `navigator.languages`,
+ * matched by primary subtag, else English (./browserLocale), never stored. Nothing reads a URL. No
+ * widget, resolver or catalog changes.
  */
 export const isSupportedLocale = (value: unknown): value is Locale =>
   typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)

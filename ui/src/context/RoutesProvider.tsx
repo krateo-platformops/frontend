@@ -12,6 +12,7 @@ import { currentBuilderRegistry, subscribeBuilders } from '../builders/builderRe
 import { builderRoutes, builderRoutesSignature, mergeShellChildren, replaceBuilderRoutes } from '../builders/host/builderRoutes'
 import ShellRoute from '../components/Shell'
 import WidgetPage from '../components/WidgetPage'
+import { BrowserLocale } from '../i18n/browserLocale'
 import Auth from '../pages/Auth/Auth'
 import Login from '../pages/Login'
 import Logout from '../pages/Logout'
@@ -71,10 +72,11 @@ const ShellRoutes = () => useRoutes(usePageRoutes())
 const ShellElement = () => <PageParamsProvider routes={usePageRoutes()}><ShellRoute /></PageParamsProvider>
 
 const defaultRoutes: RouteObject[] = [
-  { element: <Login />, path: '/login' },
-  { element: <Auth />, path: '/auth' },
-  { element: <Logout />, path: '/logout' },
-  ...PUBLIC_ROUTE_PATHS.map((path) => ({ element: <PublicRoute />, path })),
+  // Outside the signed-in shell, so the visitor's language is the browser's (i18n/browserLocale.tsx).
+  { element: <BrowserLocale><Login /></BrowserLocale>, path: '/login' },
+  { element: <BrowserLocale><Auth /></BrowserLocale>, path: '/auth' },
+  { element: <BrowserLocale><Logout /></BrowserLocale>, path: '/logout' },
+  ...PUBLIC_ROUTE_PATHS.map((path) => ({ element: <BrowserLocale><PublicRoute /></BrowserLocale>, path })),
   {
     children: [
       { element: <Profile />, path: '/profile' },

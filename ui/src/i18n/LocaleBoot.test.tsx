@@ -21,6 +21,7 @@ vi.mock('../context/ConfigContext', () => ({
   }),
 }))
 
+import { BrowserLocale } from './browserLocale'
 import { getLocale, setLocale } from './locale'
 import { bootLocale, LocaleBoot, resetLocaleBoot } from './LocaleBoot'
 
@@ -107,6 +108,32 @@ describe('first paint waits for the language read, which runs alongside the shel
       pending[0].resolve(answer())
       return Promise.resolve()
     })
+  })
+
+  it('the shell, then /auth in an Italian browser, then the shell again: the account\'s language is back, with no second read', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['it-IT'])
+    const { fetch, pending, transport } = held()
+    const shell = () => <WidgetTransportProvider value={transport}><LocaleBoot><Child onMount={vi.fn()} /></LocaleBoot></WidgetTransportProvider>
+    const first = render(shell())
+    await waitFor(() => { expect(fetch).toHaveBeenCalledTimes(1) })
+    await act(() => {
+      pending[0].resolve(answer({ personal: 'en' }))
+      return Promise.resolve()
+    })
+    await waitFor(() => { expect(shown().hidden).toBe(false) })
+    expect(getLocale()).toBe('en')
+    first.unmount()
+
+    // The step-up trip: /auth is outside the shell and follows the browser.
+    const auth = render(<BrowserLocale><p>auth</p></BrowserLocale>)
+    expect(getLocale()).toBe('it')
+    auth.unmount()
+
+    // Back in the shell: shown at once, language already the account's, nothing read again.
+    render(shell())
+    await waitFor(() => { expect(getLocale()).toBe('en') })
+    expect(shown().hidden).toBe(false)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('a remount for the same person shows at once and does not read again', async () => {
