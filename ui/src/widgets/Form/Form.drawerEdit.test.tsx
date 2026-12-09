@@ -139,6 +139,9 @@ describe('Form in a drawer: Jump to', () => {
     const { container } = renderForm()
     expect(container.querySelector('nav')).toBeNull()
     expect(screen.getByText('Jump to')).toBeTruthy()
+    // Jump to is the only section chooser: the outline's phone select (aria-label Sections) is not drawn beside it.
+    expect(screen.queryByRole('combobox', { name: 'Sections' })).toBeNull()
+    expect(screen.getAllByRole('combobox')).toHaveLength(1)
     setSize('50Gi')
     const jump = screen.getByRole('combobox', { name: 'Jump to' })
     await userEvent.click(jump)
@@ -156,6 +159,8 @@ describe('Form in a drawer: Jump to', () => {
     const { container } = renderForm()
     expect(container.querySelector('nav')).not.toBeNull()
     expect(screen.queryByText('Jump to')).toBeNull()
+    // and the query that finds no phone select in a drawer does find the outline's here
+    expect(screen.queryByRole('combobox', { name: 'Sections' })).not.toBeNull()
   })
 })
 
