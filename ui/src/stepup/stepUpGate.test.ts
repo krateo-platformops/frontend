@@ -116,9 +116,26 @@ describe('parseStepUpRequired', () => {
     expect(parseStepUpRequired('krateo:step-up-required acr=gold capability=c;')).toEqual({ acr: 'gold', capability: 'c' })
   })
 
+  it('finds the token AFTER the apiserver\'s admission prefix, keeping the label', () => {
+    const message = 'The accessrequests "a" is invalid: : ValidatingAdmissionPolicy \'krateo-gated-actions\' with binding \'krateo-gated-actions\' denied request: krateo:step-up-required acr=gold capability=identity-lifecycle.access-request.decide; Approve or reject an access request'
+    expect(parseStepUpRequired(message))
+      .toEqual({ acr: 'gold', capability: 'identity-lifecycle.access-request.decide', label: 'Approve or reject an access request' })
+  })
+
+  it('does not key on the policy or binding names', () => {
+    expect(parseStepUpRequired('x is invalid: : ValidatingAdmissionPolicy \'other\' with binding \'b\' denied request: krateo:step-up-required acr=silver capability=c; L'))
+      .toEqual({ acr: 'silver', capability: 'c', label: 'L' })
+  })
+
+  it('caps a long label at 160 characters', () => {
+    expect(parseStepUpRequired(`prefix: krateo:step-up-required acr=gold capability=c; ${'x'.repeat(300)}`)?.label).toHaveLength(160)
+  })
+
   it.each([
-    ['an ordinary 403', 'only a member of the decider groups may change spec.decision'],
-    ['the words inside another message', 'denied: krateo:step-up-required acr=gold capability=c;'],
+    ['the words without the grammar, after a prefix', 'denied request: step-up is required for this; try again'],
+    ['a token without ";" after a prefix', 'denied request: krateo:step-up-required acr=gold capability=c'],
+    ['a token glued to preceding text', 'denied request:krateo:step-up-required acr=gold capability=c; label'],
+    ['a token glued to a word', 'xkrateo:step-up-required acr=gold capability=c; label'],
     ['no semicolon', 'krateo:step-up-required acr=gold capability=c'],
     ['no capability', 'krateo:step-up-required acr=gold;'],
     ['not a string', 42],
@@ -135,6 +152,15 @@ describe('stepUpRefusalOf', () => {
 
   it('a 403 that names the requirement asks for that acr, with the label', () => {
     expect(stepUpRefusalOf(403, demand)).toEqual({ acr: 'gold', kind: 'require', label: 'Approving an access request' })
+  })
+
+  it('a 403 with the apiserver\'s prefix asks for that acr', () => {
+    const body = { message: 'The accessrequests "a" is invalid: : ValidatingAdmissionPolicy \'p\' with binding \'p\' denied request: krateo:step-up-required acr=gold capability=c; Approve it' }
+    expect(stepUpRefusalOf(403, body)).toEqual({ acr: 'gold', kind: 'require', label: 'Approve it' })
+  })
+
+  it('the same message as a 422 is not taken (only a 403 is the agreed contract)', () => {
+    expect(stepUpRefusalOf(422, { message: 'x denied request: krateo:step-up-required acr=gold capability=c; Approve it' })).toBeNull()
   })
 
   it('any other 403 is untouched', () => {
