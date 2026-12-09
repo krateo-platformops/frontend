@@ -89,6 +89,9 @@ export const openVerifyPopup = (
   let state: string | null = null
   let verifier: string | null = null
   let settled = false
+  // opening (the PKCE step) and waiting (the person is verifying) can end as "closed"; exchanging cannot.
+  let exchanging = false
+  let closedSeen = false
   let finish: (outcome: PopupOutcome) => void = () => undefined
   const done = new Promise<PopupOutcome>((resolve) => { finish = resolve })
   // The handlers are reached through this object so each can be defined before the one that needs it.
@@ -110,8 +113,8 @@ export const openVerifyPopup = (
 
   handlers.message = (event) => {
     const data = event.data as Partial<StepUpMessage> | null
-    // Only this origin, only the state this window was sent with: anything else is not for us and changes nothing.
-    if (event.origin !== deps.origin || data?.type !== STEP_UP_MESSAGE || state === null || data.state !== state) { return }
+    // Only this origin, only THIS window, only the state it was sent with: anything else is not for us and changes nothing.
+    if (event.origin !== deps.origin || event.source !== popup || data?.type !== STEP_UP_MESSAGE || state === null || data.state !== state) { return }
     const username = deps.sessionUsername()
     if (typeof data.code !== 'string' || data.code === '' || !username) {
       closePopup()
@@ -123,14 +126,18 @@ export const openVerifyPopup = (
     const sentVerifier = verifier
     state = null
     verifier = null
+    exchanging = true
     closePopup()
     void exchangeStepUpCode({ acr, authnBase, code, offer, redone, sessionUsername: username, verifier: sentVerifier })
       .then((result) => { settle(result.ok ? { kind: 'verified' } : { kind: 'failed', reason: result.reason }) })
   }
 
   poll.timer = setInterval(() => {
-    // A window that closed while the exchange is under way is not "closed without finishing".
-    if (popup.closed && state !== null) { settle({ kind: 'closed' }) }
+    // A window that closed while the exchange is under way is not "closed without finishing". The window closes
+    // itself right after it posts, so a close is believed only when seen on two polls with no message in between.
+    if (!popup.closed || exchanging || settled) { return }
+    if (closedSeen) { settle({ kind: 'closed' }) }
+    closedSeen = true
   }, CLOSED_POLL_MS)
   window.addEventListener('message', listener)
 

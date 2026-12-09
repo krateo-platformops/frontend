@@ -76,7 +76,7 @@ describe('the verifying dialog on the real antd modal', () => {
     await waitFor(() => { expect(popup.location.href).toContain('state=stepup.') })
     const state = new URL(popup.location.href).searchParams.get('state')
     await act(async () => {
-      window.dispatchEvent(new MessageEvent('message', { data: { code: 'c', state, type: STEP_UP_MESSAGE }, origin: window.location.origin }))
+      window.dispatchEvent(new MessageEvent('message', { data: { code: 'c', state, type: STEP_UP_MESSAGE }, origin: window.location.origin, source: popup as unknown as MessageEventSource }))
       await Promise.resolve()
     })
 

@@ -21,14 +21,22 @@ const offer: Extract<StepUpOffer, { ok: true }> = {
   path: '/oidc/stepup',
 }
 
-const fakePopup = () => ({ close: vi.fn(function close(this: { closed: boolean }) { this.closed = true }), closed: false, focus: vi.fn(), location: { href: '' } })
+const made: { last?: object } = {}
+const fakePopup = () => {
+  const popup = { close: vi.fn(function close(this: { closed: boolean }) { this.closed = true }), closed: false, focus: vi.fn(), location: { href: '' } }
+  made.last = popup
+  return popup
+}
 const depsFor = (popup: ReturnType<typeof fakePopup> | null): PopupDeps & { open: ReturnType<typeof vi.fn> } => ({
   open: vi.fn(() => popup as unknown as Window | null),
   origin: ORIGIN,
   sessionUsername: () => 'admin@example.com',
 })
 const json = (status: number, body: unknown) => Promise.resolve({ json: () => Promise.resolve(body), ok: status < 300, status } as Response)
-const message = (init: { origin?: string; data: unknown }) => window.dispatchEvent(new MessageEvent('message', { data: init.data, origin: init.origin ?? ORIGIN }))
+/** `source` defaults to the window the test opened last: a message from the popup itself. */
+const message = (init: { origin?: string; data: unknown; source?: object | null }) => window.dispatchEvent(new MessageEvent('message', {
+  data: init.data, origin: init.origin ?? ORIGIN, source: (init.source === undefined ? made.last : init.source) as MessageEventSource | null,
+}))
 /** The `state` the popup was sent to. */
 const stateOf = (popup: ReturnType<typeof fakePopup>) => new URL(popup.location.href).searchParams.get('state') as string
 const sent = async (popup: ReturnType<typeof fakePopup>) => {
@@ -73,7 +81,10 @@ describe('the code step in a popup', () => {
     await sent(popup)
     expect(new URL(popup.location.href).searchParams.has('max_age')).toBe(false)
     expect(popup.location.href).toContain('code_challenge=')
-    session?.cancel()
+    // ...and it completes: nothing about the exchange depends on a maximum age.
+    vi.stubGlobal('fetch', vi.fn(() => json(200, { accessToken: stepUpToken('admin@example.com') })))
+    message({ data: { code: 'c', state: stateOf(popup), type: STEP_UP_MESSAGE } })
+    expect(await session?.done).toEqual({ kind: 'verified' })
   })
 
   it('a Stale answer to the code of a window that was itself the redo is the administrator\'s: not configured, nothing held', async () => {
@@ -175,6 +186,43 @@ describe('the code step in a popup', () => {
     vi.advanceTimersByTime(1000)
     expect(await session?.done).toEqual({ kind: 'closed' })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a window closed during the PKCE step, before it was sent anywhere, is "closed" too', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const popup = fakePopup()
+    const session = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup))
+    // Closed in the same tick as the click: the challenge is not computed yet.
+    Object.assign(popup, { closed: true })
+    vi.advanceTimersByTime(2000)
+    expect(await session?.done).toEqual({ kind: 'closed' })
+  })
+
+  it('a message that arrives just after the window closed itself still wins over "closed"', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const popup = fakePopup()
+    vi.stubGlobal('fetch', vi.fn(() => json(200, { accessToken: stepUpToken('admin@example.com') })))
+    const session = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup))
+    await vi.waitFor(() => { expect(popup.location.href).not.toBe('') })
+    // The popup posts and closes; the poll sees the close first, the message lands before the second look.
+    Object.assign(popup, { closed: true })
+    vi.advanceTimersByTime(600)
+    message({ data: { code: 'c', state: stateOf(popup), type: STEP_UP_MESSAGE } })
+    vi.advanceTimersByTime(2000)
+    expect(await session?.done).toEqual({ kind: 'verified' })
+  })
+
+  it('a message from another window (same origin, right state) is not the popup\'s and changes nothing', async () => {
+    const popup = fakePopup()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const session = openVerifyPopup(offer, 'gold', AUTHN, depsFor(popup))
+    await sent(popup)
+    const state = stateOf(popup)
+    message({ data: { code: 'c', state, type: STEP_UP_MESSAGE }, source: {} })
+    message({ data: { code: 'c', state, type: STEP_UP_MESSAGE }, source: null })
+    expect(fetchMock).not.toHaveBeenCalled()
+    session?.cancel()
   })
 
   it('a verification for ANOTHER account is refused and never held', async () => {
