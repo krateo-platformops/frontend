@@ -32,7 +32,7 @@ import { chooseLocale, type LocaleRead, readLocale } from './personalLocale'
  * shell's first widget read, even when the transport ignores the abort signal.
  *
  * ONCE PER SIGN-IN, not per mount: a remount with the same person (the shell remounts) shows at once,
- * and a different person signing in reads again. The sign-in page never reaches this: it stays English.
+ * and a different person signing in reads again. The routes outside the shell (sign-in, public pages) never reach this: they follow the browser's language (./browserLocale).
  */
 export type BootStatus = 'pending' | 'ready'
 
