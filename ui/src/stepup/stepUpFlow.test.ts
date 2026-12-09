@@ -1,0 +1,260 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { clearStepUpCredentials, credentialStatus } from './stepUpCredential'
+import { handleStepUpReturn, isStepUpState, resolveStepUpOffer, startStepUp } from './stepUpFlow'
+import { clearResume, PENDING_TTL_MS, pendingResume, STEP_UP_PENDING_KEY, STEP_UP_STATE_PREFIX, savePending } from './stepUpPending'
+import { signIn, stepUpToken } from './testSupport'
+
+const AUTHN = 'https://authn.example.com'
+const oidc = {
+  extensions: {
+    authCodeURL: 'https://idp.example.com/auth?client_id=c&redirect_uri=https%3A%2F%2Fportal.example.com%2Fauth%3Fkind%3Doidc',
+    redirectURL: 'https://portal.example.com/auth?kind=oidc',
+    stepUpAcrValues: 'gold',
+    stepUpAuthCodeURL: 'https://idp.example.com/auth?client_id=c&redirect_uri=https%3A%2F%2Fportal.example.com%2Fauth%3Fkind%3Doidc&acr_values=gold&max_age=300',
+    stepUpMaxAge: '300',
+    stepUpPath: '/oidc/stepup',
+  },
+  kind: 'oidc',
+  name: 'idp',
+  path: '/oidc/login',
+}
+const NO_STEP_UP = { ...oidc, extensions: { authCodeURL: oidc.extensions.authCodeURL, redirectURL: oidc.extensions.redirectURL } }
+
+const json = (status: number, body: unknown) => Promise.resolve({ json: () => Promise.resolve(body), ok: status < 300, status } as Response)
+const failure = (reason: string, status = 403) => json(status, { details: { causes: [{ reason }] }, kind: 'Status' })
+
+const pending = (over = {}) => ({
+  acr: 'gold',
+  action: { actionId: 'approve', rowDigest: 'a'.repeat(64), widget: 'Table:krateo-system/requests' },
+  at: Date.now(),
+  returnTo: '/access-requests?tab=waiting',
+  state: `${STEP_UP_STATE_PREFIX}abc`,
+  verifier: 'verifier-1',
+  ...over,
+})
+
+/** A fetch that serves /strategies and the step-up POST; `exchange` is what authn answers the code with. */
+const serve = (exchange: () => Promise<Response>, strategies: unknown[] = [oidc]) => {
+  const fetchMock = vi.fn((url: string) => (url.endsWith('/strategies') ? json(200, strategies) : exchange()))
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+/** A clean browser, signed in as the admin. */
+const reset = () => {
+  localStorage.clear()
+  sessionStorage.clear()
+  clearStepUpCredentials()
+  clearResume()
+  signIn('admin@example.com')
+}
+
+const exchangeCalls = (fetchMock: ReturnType<typeof serve>) => fetchMock.mock.calls.filter(([url]) => !(url).endsWith('/strategies'))
+
+describe('the step-up trip, out', () => {
+  beforeEach(reset)
+
+  it('offers step-up only for the OIDC strategy the person signed in with, when authn advertises it', async () => {
+    serve(() => json(200, {}))
+    expect(await resolveStepUpOffer(AUTHN)).toMatchObject({ authCodeURL: oidc.extensions.stepUpAuthCodeURL, name: 'idp', ok: true, path: '/oidc/stepup' })
+  })
+
+  it.each([
+    ['basic', { kind: 'basic' }],
+    ['ldap', { kind: 'ldap', name: 'corp' }],
+    ['oauth', { kind: 'oauth', name: 'idp' }],
+    ['an older session with no strategy', null],
+  ])('%s sign-in: not configured', async (_name, strategy) => {
+    signIn('admin@example.com', strategy)
+    serve(() => json(200, {}))
+    expect(await resolveStepUpOffer(AUTHN)).toEqual({ ok: false, reason: 'not-configured' })
+  })
+
+  it('an OIDC config with no step-up extensions: not configured', async () => {
+    serve(() => json(200, {}), [NO_STEP_UP])
+    expect(await resolveStepUpOffer(AUTHN)).toEqual({ ok: false, reason: 'not-configured' })
+  })
+
+  it('does not take another OIDC config for the person\'s own', async () => {
+    serve(() => json(200, {}), [{ ...oidc, name: 'other' }])
+    expect(await resolveStepUpOffer(AUTHN)).toEqual({ ok: false, reason: 'not-configured' })
+  })
+
+  it('unreachable /strategies is not "not configured"', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('down'))))
+    expect(await resolveStepUpOffer(AUTHN)).toMatchObject({ ok: false, reason: 'unavailable' })
+  })
+
+  it('redirects to authn\'s step-up request with the portal\'s OWN state and a PKCE challenge, and saves exactly the trip', async () => {
+    serve(() => json(200, {}))
+    const offer = await resolveStepUpOffer(AUTHN)
+    if (!offer.ok) { throw new Error('no offer') }
+    const assign = vi.fn()
+    const action = { actionId: 'approve', rowDigest: 'a'.repeat(64), widget: 'Table:krateo-system/requests' }
+    expect(await startStepUp(offer, { acr: 'gold', action, returnTo: '/access-requests?tab=waiting' }, assign)).toBe(true)
+
+    const url = new URL(assign.mock.calls[0][0] as string)
+    expect(url.origin + url.pathname).toBe('https://idp.example.com/auth')
+    expect(url.searchParams.get('acr_values')).toBe('gold')
+    expect(url.searchParams.get('max_age')).toBe('300')
+    expect(url.searchParams.get('state')).toMatch(/^stepup\.[A-Za-z0-9_-]{43}$/)
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+    expect(url.searchParams.get('code_challenge')).toBeTruthy()
+
+    const saved = JSON.parse(sessionStorage.getItem(STEP_UP_PENDING_KEY) as string) as Record<string, unknown>
+    // ONLY these. No credential, no token, no body.
+    expect(Object.keys(saved).sort()).toEqual(['acr', 'action', 'at', 'returnTo', 'state', 'verifier'])
+    expect(saved.state).toBe(url.searchParams.get('state'))
+    expect(saved.returnTo).toBe('/access-requests?tab=waiting')
+    expect(saved.action).toEqual(action)
+    // A check value crosses the trip, never a cell: no value of the row is anywhere in the stored JSON.
+    expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).not.toContain('req-1')
+    expect(Object.keys(saved.action as object).sort()).toEqual(['actionId', 'rowDigest', 'widget'])
+    expect(saved.acr).toBe('gold')
+    expect(typeof saved.verifier).toBe('string')
+    expect(JSON.stringify(sessionStorage)).not.toContain('session-token')
+    // The login state key is not borrowed.
+    expect(localStorage.getItem('KrateoSL')).toBeNull()
+  })
+
+  it('a step-up state is told from a login one by its prefix', () => {
+    expect(isStepUpState('stepup.x')).toBe(true)
+    expect(isStepUpState('abc')).toBe(false)
+    expect(isStepUpState(null)).toBe(false)
+  })
+})
+
+describe('the step-up trip, back', () => {
+  beforeEach(() => {
+    reset()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const back = (over: Partial<{ code: string | null; state: string | null; error: string | null }> = {}) =>
+    handleStepUpReturn({ code: 'code-1', error: null, state: `${STEP_UP_STATE_PREFIX}abc`, ...over }, AUTHN)
+
+  it('success: posts the code with the verifier, holds the credential IN MEMORY, spends the trip, and reopens the action', async () => {
+    const token = stepUpToken('admin@example.com')
+    const fetchMock = serve(() => json(200, { accessToken: token, groups: ['krateo:loa:2'], user: { username: 'admin@example.com' } }))
+    savePending(pending())
+
+    const result = await back()
+
+    expect(result).toEqual({ returnTo: '/access-requests?tab=waiting' })
+    const [[url, init]] = exchangeCalls(fetchMock) as unknown as [[string, RequestInit]]
+    expect(url).toBe(`${AUTHN}/oidc/stepup?name=idp`)
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ 'X-Auth-Code': 'code-1', 'X-Code-Verifier': 'verifier-1' })
+
+    const status = credentialStatus('gold', 'admin@example.com')
+    expect(status.state === 'valid' && status.credential.token).toBe(token)
+    expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).toBeNull()
+    expect(JSON.stringify({ ...localStorage })).not.toContain(token)
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain(token)
+    expect(pendingResume()).toEqual({ acr: 'gold', action: pending().action })
+    // The session credential is untouched.
+    expect((JSON.parse(localStorage.getItem('K_user') as string) as { accessToken: string }).accessToken).toBe('session-token')
+  })
+
+  it('a return with no trip in this tab is "not used": nothing is exchanged and the page loads at home', async () => {
+    const fetchMock = serve(() => json(200, {}))
+    expect(await back()).toEqual({ notice: { kind: 'not-used' }, returnTo: '/' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a state that does not match the trip is "not used", nothing is exchanged, and the trip is spent', async () => {
+    const fetchMock = serve(() => json(200, {}))
+    savePending(pending())
+    expect(await back({ state: `${STEP_UP_STATE_PREFIX}other` })).toEqual({ notice: { kind: 'not-used' }, returnTo: '/' })
+    expect(exchangeCalls(fetchMock)).toHaveLength(0)
+    expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).toBeNull()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+    expect(pendingResume()).toBeNull()
+  })
+
+  it('a trip older than its lifetime does not match', async () => {
+    serve(() => json(200, {}))
+    savePending(pending({ at: Date.now() - PENDING_TTL_MS - 1 }))
+    expect((await back()).notice).toEqual({ kind: 'not-used' })
+  })
+
+  it('a different person: discarded, never held, never reopened', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('someone.else@example.com') }))
+    savePending(pending())
+    expect(await back()).toEqual({ notice: { kind: 'different-person' }, returnTo: '/access-requests?tab=waiting' })
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+    expect(credentialStatus('gold', 'someone.else@example.com').state).toBe('none')
+    expect(pendingResume()).toBeNull()
+  })
+
+  it('a credential that is not in the loa:2 group is the account\'s limit', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com', 900_000, Date.now(), []) }))
+    savePending(pending())
+    expect((await back()).notice).toEqual({ kind: 'cannot-reach' })
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+  })
+
+  it('an already-expired credential is not held', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com', -60_000) }))
+    savePending(pending())
+    expect((await back()).notice?.kind).toBe('failed')
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+  })
+
+  it('InsufficientAssurance: the account cannot reach the level, offered once (no retry on the notice)', async () => {
+    serve(() => failure('InsufficientAssurance'))
+    savePending(pending())
+    const result = await back()
+    expect(result.notice).toEqual({ kind: 'cannot-reach' })
+    expect(result.notice).not.toHaveProperty('retry')
+  })
+
+  it('StaleAuthentication: "took too long", and Verify again carries what a repeat of the trip needs', async () => {
+    serve(() => failure('StaleAuthentication'))
+    savePending(pending())
+    expect((await back()).notice).toEqual({
+      kind: 'stale',
+      retry: { acr: 'gold', action: pending().action, returnTo: '/access-requests?tab=waiting' },
+    })
+    // Nothing was saved by the failure: the repeat saves its own trip.
+    expect(sessionStorage.getItem(STEP_UP_PENDING_KEY)).toBeNull()
+  })
+
+  it.each(['StepUpNotEnabled', 'StepUpMisconfigured'])('%s: not configured', async (reason) => {
+    serve(() => failure(reason, reason === 'StepUpNotEnabled' ? 403 : 500))
+    savePending(pending())
+    expect((await back()).notice).toEqual({ kind: 'not-configured' })
+  })
+
+  it('IssuanceFailed is authn\'s fault, said as such', async () => {
+    serve(() => failure('IssuanceFailed', 500))
+    savePending(pending())
+    expect((await back()).notice?.kind).toBe('failed')
+  })
+
+  it('the provider\'s own refusal (the person cancelled): nothing exchanged, back to the page, "not used"', async () => {
+    const fetchMock = serve(() => json(200, {}))
+    savePending(pending())
+    expect(await back({ code: null, error: 'access_denied' })).toEqual({ notice: { kind: 'not-used' }, returnTo: '/access-requests?tab=waiting' })
+    expect(exchangeCalls(fetchMock)).toHaveLength(0)
+  })
+
+  it('a saved return that is not a same-site path is not followed', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com') }))
+    savePending(pending({ returnTo: '//evil.example.com/x' }))
+    expect((await back()).returnTo).toBe('/')
+  })
+
+  it('a trip with no reopenable action just comes back, and the credential is held for the next try', async () => {
+    serve(() => json(200, { accessToken: stepUpToken('admin@example.com') }))
+    savePending(pending({ action: null }))
+    expect(await back()).toEqual({ returnTo: '/access-requests?tab=waiting' })
+    expect(pendingResume()).toBeNull()
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('valid')
+  })
+})

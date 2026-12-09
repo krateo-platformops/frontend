@@ -4,6 +4,7 @@ import { App, Button, Dropdown, Space } from 'antd'
 
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { useTranslation } from '../../i18n'
+import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 
 /**
@@ -65,9 +66,11 @@ export type RowActionsDisplay = 'menu' | 'buttons'
  * dispatch it with `row` as customPayload. An id the map does not define is reported, not ignored.
  * `noun` names the widget in that report ("The list does not define an action").
  */
-export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, widget }: {
+export const useFireRowAction = ({ actions, deniedRefIds, liveRows, noun, resourcesRefs, widget }: {
   actions?: WidgetActions
   deniedRefIds?: string[]
+  /** The rows the widget holds now, so an action that waited on a step-up finds its row again by digest. */
+  liveRows?: LiveRows
   noun: 'list' | 'table'
   resourcesRefs?: ResourcesRefs
   widget?: Widget
@@ -78,7 +81,7 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
   const { t } = useTranslation()
   const { handleAction } = useHandleAction()
 
-  return async (actionId: string, row: unknown, danger?: boolean) => {
+  const fire = async (actionId: string, row: unknown, danger?: boolean, stepUpAcr?: string) => {
     const allActions = (actions ? Object.values(actions).flat() : []) as WidgetAction[]
     const action = allActions.find((candidate) => candidate.id === actionId)
     if (!action) {
@@ -89,8 +92,12 @@ export const useFireRowAction = ({ actions, deniedRefIds, noun, resourcesRefs, w
       })
       return
     }
-    await handleAction(action, resourcesRefs ?? { items: [] }, row as Record<string, unknown>, widget, undefined, deniedRefIds, undefined, undefined, undefined, danger)
+    await handleAction(action, resourcesRefs ?? { items: [] }, row as Record<string, unknown>, widget, undefined, deniedRefIds, undefined, undefined, undefined, danger, undefined, stepUpAcr)
   }
+  // A row action that was waiting on a step-up reopens, for the same row, once the person is verified.
+  useResumeStepUp(widget, ({ actionId, danger, row }, acr) => fire(actionId, row, danger, acr), liveRows)
+
+  return fire
 }
 
 /**

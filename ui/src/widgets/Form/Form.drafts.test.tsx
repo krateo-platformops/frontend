@@ -61,7 +61,7 @@ afterEach(() => { cleanup() })
 
 // The write is accepted: handleAction's last argument is the Form's `onSucceeded`.
 const acceptWrite = (...args: unknown[]) => {
-  const [, , , , , , , , , , , onSucceeded] = args
+  const [, , , , , , , , , , , , onSucceeded] = args
   if (typeof onSucceeded === 'function') { (onSucceeded as () => void)() }
   return Promise.resolve()
 }

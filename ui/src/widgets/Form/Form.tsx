@@ -46,12 +46,14 @@ import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRe
 import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
+import { TypedConfirmationInput } from './TypedConfirmationInput'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
 import { useFormLeaveGuard } from './useFormLeaveGuard'
 import { useRefusal } from './useRefusal'
 import { useSubmitFailure } from './useSubmitFailure'
+import { useSubmitGate } from './useSubmitGate'
 import { useSubmitPost } from './useSubmitPost'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
@@ -100,7 +102,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -320,23 +322,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     form.setFields(Object.entries(effectiveInitialValues).map(([name, value]) => ({ name, touched: false, value })))
   }, [effectiveInitialValues, form])
 
-  // Live form values (re-renders on any field change). Used only to gate the submit button when
-  // `submitDisabledWhenPristine` is set: disabled until at least one field differs from its initial
-  // value — so e.g. a version picker still on the installed version can't submit a no-op update.
-  // `[]` watches the whole store. The store is partial before fields settle, so DIRTY is defined as
-  // "some field has a DEFINED value that differs from its initial" — an absent/undefined value is
-  // treated as unchanged (still pristine), which keeps the button disabled until a real change.
-  const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
-  const submitPristine = useMemo<boolean>(() => {
-    if (!submitDisabledWhenPristine) { return false }
-    const dirty = !!watchedValues && Object.keys(effectiveInitialValues).some((key) => {
-      const current = watchedValues[key]
-      return current !== undefined && JSON.stringify(current) !== JSON.stringify(effectiveInitialValues[key])
-    })
-    return !dirty
-  }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
-  // The one value both renders read: the inline action bar and the drawer header's.
-  const submitBlocked = submitPristine || submitDisabledByData === true
+  // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
+  const { blockedByTyping, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -351,10 +338,10 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // Set once, then again only when the submit gate flips (pristine -> dirty), so the header's
     // button follows the form as the inline one does.
     if (insideDrawer && alreadySetDrawerData.current !== submitBlocked) {
-      setDrawerData({ extra: <FormExtra buttonConfig={buttonConfig} form={formId} loading={isActionLoading} submitDisabled={submitBlocked} /> })
+      setDrawerData({ extra: <FormExtra buttonConfig={buttonConfig} danger={submitDanger} form={formId} loading={isActionLoading} submitDisabled={submitBlocked} /> })
       alreadySetDrawerData.current = submitBlocked
     }
-  }, [buttonConfig, formId, insideDrawer, isActionLoading, setDrawerData, submitBlocked])
+  }, [buttonConfig, formId, insideDrawer, isActionLoading, setDrawerData, submitBlocked, submitDanger])
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)
@@ -390,6 +377,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   })
 
   const onSubmit = async (formValues: Record<string, unknown>) => {
+    if (blockedByTyping) { return }
     refused.clear()
     submitFailure.clear()
     // `submitPost`: POST to the allow-listed path; the form stays mounted, disabled, button loading.
@@ -433,7 +421,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // Reaching antd's onFinish means validation passed; a validation failure is unmeasured.
     // The write's confirmation lists what this submit changes, old to new (`confirmation.changes`), from what
     // the form opened with: only the Form knows both.
-    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show, drafts.succeeded)
+    await handleAction(withResolvedChanges(effectiveAction, effectiveInitialValues, values), resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show, undefined, drafts.succeeded)
+    setTyped('')
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
@@ -558,6 +547,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     <FormExtra
       attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}</>}
       buttonConfig={buttonConfig}
+      danger={submitDanger}
       disabled={posting || undefined}
       form={formId}
       loading={isActionLoading || posting}
@@ -690,6 +680,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
             )}
         </AntdForm>
       </div>
+      {submitDanger && typedConfirmation && !reviewing ? <TypedConfirmationInput action={buttonConfig?.primary?.label || t('app.widgets.form.submit')} confirmation={typedConfirmation} disabled={posting || disabled} onChange={setTyped} value={typed} /> : null}
 
       {reviewing && reviewValues && review
         ? (
