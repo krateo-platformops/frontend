@@ -187,7 +187,7 @@ describe('ReviewSummary — sections nothing was set in', () => {
 })
 
 describe('ReviewSummary — a partly filled section with duplicate leaf names (the blueprint\'s Child krateo)', () => {
-  const component = (title: string) => ({ properties: { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' }, version: { title: 'Version', type: 'string' } }, title, type: 'object' })
+  const component = (title: string): JSONSchema4 => ({ properties: { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' }, version: { title: 'Version', type: 'string' } }, title, type: 'object' })
   const schema: JSONSchema4 = {
     properties: {
       childKrateo: {
