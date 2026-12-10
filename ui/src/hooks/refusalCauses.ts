@@ -34,9 +34,13 @@ export const causesOf = (body: unknown): RefusalCause[] => {
 export const handedToForm = (
   status: number,
   body: unknown,
-  onRefused: ((causes: RefusalCause[]) => boolean) | undefined,
+  onRefused: ((causes: RefusalCause[], message?: string) => boolean) | undefined,
   scrub: (text: string) => string,
 ): boolean => {
   const causes = status === 422 ? causesOf(body) : []
-  return causes.length > 0 && !!onRefused?.(causes.map((cause) => ({ ...cause, message: scrub(cause.message) })))
+  // The Status's own sentence rides along (scrubbed like the causes) so the form can say it as the primary line.
+  const said = (body as { message?: unknown } | null)?.message
+  const message = typeof said === 'string' && said.trim() ? scrub(said) : undefined
+  const refused = causes.map((cause) => ({ ...cause, message: scrub(cause.message) }))
+  return causes.length > 0 && !!(message === undefined ? onRefused?.(refused) : onRefused?.(refused, message))
 }

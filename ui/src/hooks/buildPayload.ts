@@ -35,6 +35,13 @@ export const buildPayloadDetailed = async (
 
   // 2. the action payload and the referenced resource payload are merged
   finalPayload = merge({}, payload, resourcePayload)
+  // The OBJECT the action names is the action's to name: a ref's payload fills what the action leaves
+  // out, but never replaces the `metadata.name` / `metadata.namespace` the action's own payload carries
+  // (a widgetDataTemplate puts the row's there). The request's target follows the body (resolveWriteTarget).
+  for (const key of ['name', 'namespace'] as const) {
+    const own = (payload as { metadata?: Record<string, unknown> } | undefined)?.metadata?.[key]
+    if (typeof own === 'string' && own.length > 0) { set(finalPayload, ['metadata', key], own) }
+  }
 
   if (payloadToOverride && payloadToOverride.length > 0 && customPayload) {
     // 3. the values defined in payloadToOverride are interpolated. PLANNED FIRST, all of them,

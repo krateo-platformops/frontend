@@ -8,7 +8,7 @@ import type { ServerFieldError } from './applyFieldErrors'
 import type { FieldCheckEnv } from './fieldCheck'
 import type { ResultSpec } from './FormResult'
 import { pickBodyExtras, sendPost } from './postOutcome'
-import { mapSubmitOutcome, type ShownAlert, type SubmitPostSpec } from './submitPost'
+import { mapSubmitOutcome, resultForMissingExtras, type ShownAlert, type SubmitPostSpec } from './submitPost'
 
 /**
  * A Form's `submitPost` and what its `fieldChecks` need: the allow-listed post of the transport in
@@ -16,8 +16,10 @@ import { mapSubmitOutcome, type ShownAlert, type SubmitPostSpec } from './submit
  * in a body, and what an answer put on screen — a Result instead of the form, an inline Alert above
  * the buttons. While a submit is in flight `posting` is true (the form disabled, the button loading)
  * and a second one is ignored; unmounting aborts it. `values` are JSON-ready (dates as ISO strings).
+ * When the page lacks an extra the spec's `requiresExtras` names, that Result is the one on screen, from the
+ * first render: nothing is posted, because the form behind it could only fail.
  */
-export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly ServerFieldError[]) => void) => {
+export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly ServerFieldError[]) => void, spec?: SubmitPostSpec) => {
   const { post } = useWidgetTransport()
   const extras = useFragmentExtras()
   const [result, setResult] = useState<ResultSpec | null>(null)
@@ -58,5 +60,7 @@ export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly
     }
   }
 
-  return { alert, checkEnv, posting, result, submit }
+  const missingResult = resultForMissingExtras(spec, extras)
+
+  return { alert, checkEnv, posting, result: missingResult ?? result, submit }
 }

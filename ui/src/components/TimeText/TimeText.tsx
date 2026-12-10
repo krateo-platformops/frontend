@@ -1,6 +1,7 @@
 import { Tooltip } from 'antd'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 
+import { useLocale } from '../../i18n'
 import { useMinuteTick } from '../../utils/clock'
 import { formatFull, formatTime, type TimeForm, type TimeFormatOptions, toInstant } from '../../utils/dateFormat'
 
@@ -30,6 +31,8 @@ const TimeText = ({ children, className, form, options, style, value }: TimeText
   // Re-read each minute, so "52 minutes ago" becomes "53" with the page left open (utils/clock). Only a time
   // said as how long ago moves with the clock: a moment or a date does not, and a pinned `options.now` (a
   // test) never does.
+  // The text is written in the language in force: switching it re-renders this.
+  useLocale()
   useMinuteTick((form === 'age' || form === 'ago') && options?.now === undefined)
   const [byFocus, setByFocus] = useState(false)
   const [byHover, setByHover] = useState(false)

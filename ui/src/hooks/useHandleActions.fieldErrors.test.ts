@@ -48,7 +48,8 @@ describe('the refusal hand-over', () => {
     refuseWith(422, status(422, 'Invalid', { causes: CAUSES }))
     const onRefused = vi.fn(() => true)
     const ctx = await run(onRefused)
-    expect(onRefused).toHaveBeenCalledWith(CAUSES)
+    // The Status's own sentence rides along as the second argument (the form's primary line).
+    expect(onRefused).toHaveBeenCalledWith(CAUSES, 'refused')
     expect(ctx.notification.error).not.toHaveBeenCalled()
   })
 
