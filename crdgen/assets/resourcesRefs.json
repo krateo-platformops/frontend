@@ -73,6 +73,13 @@
                         "required": [
                             "perPage"
                         ]
+                    },
+                    "extras": {
+                        "type": "object",
+                        "description": "This reference's own extras: key to value, handed to the child as its request extras. On a resourcesRefsTemplate template each value is a jq template evaluated per iterator item; on a resourcesRefs item the values are literal. On a key the parent's request also carries, the item's value wins. The child lists each key in its spec.keyExtras to get a cell per value. The keys slice, username, groups, displayName and tz are refused.",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
