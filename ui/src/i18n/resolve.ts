@@ -33,7 +33,7 @@ const format = (locale: Locale, key: string, params: MessageParams | undefined):
 const fill = (locale: Locale, key: string, params: MessageParams | undefined, source: string | undefined): string | undefined => {
   const text = format(locale, key, params)
   if (params === undefined) { return text }
-  const template = i18n.getResource(locale, 'translation', key)
+  const template: unknown = i18n.getResource(locale, 'translation', key)
   if (typeof template !== 'string' || text !== template || !/\{[^}]+\}/.test(template)) { return text }
 
   const tag = `${source ?? 'unknown widget'}|${key}|params`
