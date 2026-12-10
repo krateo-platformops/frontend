@@ -14,6 +14,7 @@ import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../s
 import { isRedirectTripState } from '../../stepup/stepUpPending'
 import { spacing } from '../../theme/tokens'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
+import { rememberIdpLogout } from '../../utils/idpLogout'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CALLBACK_NO_STRATEGY,
@@ -206,6 +207,8 @@ const SocialAuthCallback = () => {
 
       if (userData) {
         localStorage.setItem('K_user', JSON.stringify(userData))
+        // What logout needs to end the provider's session too (utils/logout.ts).
+        rememberIdpLogout(methodData.extensions)
         // Uphold the invariant that a K_user write drops the module-level token cache so the next
         // fetch reads the fresh token (mirrors SessionResumeModal / getAccessToken's contract).
         invalidateAccessTokenCache()
