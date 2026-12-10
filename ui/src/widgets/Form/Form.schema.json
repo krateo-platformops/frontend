@@ -1780,6 +1780,114 @@
                     "type": "string"
                   }
                 },
+                "requiresExtras": {
+                  "type": "object",
+                  "description": "the page's fragment extras this form cannot work without, e.g. a confirmation link's `s` and `t`. When any key of `keys` is absent or empty, the `result` is shown instead of the form: the form never renders, its `fieldChecks` never fire and no request is sent. When all are present the form renders as usual. Use it when `bodyExtras` carries what the endpoint needs, so a page opened without them shows why instead of a form that can only fail",
+                  "additionalProperties": false,
+                  "required": [
+                    "keys",
+                    "result"
+                  ],
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "description": "the names of fragment extras (the keys the page root declares in `krateo.io/fragment-keys`) that must all be present and non-empty",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "result": {
+                      "type": "object",
+                      "description": "an antd Result shown INSTEAD of the form when a key of `keys` is missing (see `requiresExtras`). It has no response to interpolate, so `{body.<dotted>}`, `{value}` and `{retryAfter}` are left as written. A `button` action works as in `responses[].result`",
+                      "additionalProperties": false,
+                      "required": [
+                        "status",
+                        "title"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "success",
+                            "info",
+                            "warning",
+                            "error"
+                          ],
+                          "description": "antd Result `status`"
+                        },
+                        "title": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "antd Result `title`"
+                        },
+                        "titleKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
+                        },
+                        "subtitle": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "antd Result `subTitle`"
+                        },
+                        "subtitleKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it."
+                        },
+                        "icon": {
+                          "type": "string",
+                          "description": "an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon"
+                        },
+                        "extra": {
+                          "type": "array",
+                          "description": "the Result's actions, in order",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind",
+                              "label",
+                              "href"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "button",
+                                  "link"
+                                ],
+                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                              },
+                              "label": {
+                                "x-krateo-translatable": true,
+                                "type": "string",
+                                "description": "the button's or the link's text"
+                              },
+                              "labelKey": {
+                                "type": "string",
+                                "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                              },
+                              "href": {
+                                "type": "string",
+                                "description": "an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action",
+                                "pattern": "^(https?://|mailto:|/([^/\\\\\\s\\x00-\\x1f\\x7f]|$))[^\\s\\x00-\\x1f\\x7f]*$"
+                              },
+                              "text": {
+                                "x-krateo-translatable": true,
+                                "type": "string",
+                                "description": "plain text before a `link`, e.g. `Already have an account?`"
+                              },
+                              "textKey": {
+                                "type": "string",
+                                "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "timeoutMs": {
                   "type": "integer",
                   "description": "the client timeout in milliseconds; 10000 when absent. A timeout is `otherwise`. Leave room for an endpoint that holds its answer",

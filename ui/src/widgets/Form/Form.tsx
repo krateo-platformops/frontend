@@ -173,7 +173,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
   // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors)
+  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost)
   // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
   const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
