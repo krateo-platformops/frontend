@@ -500,8 +500,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       const held = blueprintStore.get()
       const heldName = heldDraftIdentity(held)
       const approvedPublish = /\b(publish|open the (?:pull request|pr|merge request|mr)|go ahead|do it|approve|proceed|looks good|ship it)\b/i.test(lastUserTextRef.current)
-      // Not while the live preview's render still lists problems, nor after the data loop reported.
-      const nudge = held && heldName && approvedPublish && !holdsPublish() ? narratedPublishNudge(held, heldName, builderTargets) : null
+      // Not while the live preview's render still lists problems, nor after the data loop reported, nor for a
+      // draft no clean preview armed: that publish is refused before any dialog, and the reply said to preview.
+      const nudge = held && heldName && approvedPublish && !holdsPublish() && blueprintGate.isArmed(heldName) ? narratedPublishNudge(held, heldName, builderTargets) : null
       if (nudge) {
         recoveryCountRef.current += 1
         setMessages((prev) => prev.map((message) => (message.id === assistantId ? { ...message, text: '↻ One moment — preparing the change request…' } : message)))
