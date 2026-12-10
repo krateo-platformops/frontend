@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Result, Space, Spin, Typography } from 'antd'
+import { Button, Result, Space, Spin, Typography } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
@@ -24,6 +24,7 @@ import {
   loginFailureCauseOf,
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
+import { signOut } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
@@ -31,14 +32,21 @@ import { takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLo
 import StartSignInAgain from '../Login/StartSignInAgain'
 
 /*
- * What the failed callback offers. A restart's link IS the remedy. A policy refusal offers nothing: the
- * same policy answers every attempt, so a way back to the login page would only invite the retry its text
- * tells nobody to make.
+ * What the failed callback offers. A restart's link IS the remedy.
+ *
+ * A policy refusal offers no way back that reads as a retry, but it must not be a dead end either, and
+ * "back to login" alone would be wrong: with the identity provider's session still alive the next
+ * sign-in returns silently as the same refused person. So it offers one neutral action, Sign out, which
+ * ends that session (utils/logout.signOut) so a different person can sign in.
  */
-const callbackExtra = (failure: LoginFailureCause | null, returnLabel: string) => {
+const callbackExtra = (
+  failure: LoginFailureCause | null,
+  labels: { back: string; signOut: string },
+  onSignOut: () => void,
+) => {
   if (failure?.action === 'restart') { return <StartSignInAgain /> }
-  if (failure?.action === 'policy-refused') { return undefined }
-  return <Link to='/login'>{returnLabel}</Link>
+  if (failure?.action === 'policy-refused') { return <Button onClick={onSignOut} type='primary'>{labels.signOut}</Button> }
+  return <Link to='/login'>{labels.back}</Link>
 }
 
 const SocialAuthCallback = () => {
@@ -323,7 +331,11 @@ const SocialAuthCallback = () => {
            * page" would describe the navigation rather than the action, and this is the one failure
            * on this page where the person can finish the job themselves.
            */
-          extra={callbackExtra(failure, t('app.auth.callback.return-to-login'))}
+          extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, () => {
+            // The refused sign-in stored nothing, so say which provider this was before leaving through it.
+            rememberIdpLogout(methods?.find((method) => method.kind === kind && method.extensions?.redirectURL)?.extensions)
+            void signOut('/login')
+          })}
           status={failure?.action === 'escalate' ? 'error' : 'warning'}
           /*
            * Every failure path now sets `failure` before `showError`. The generic fallback stays only

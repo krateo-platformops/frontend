@@ -728,6 +728,7 @@
   "app.auth.callback.generic-problem": "There seems to be an authentication problem using this method",
   "app.auth.callback.in-progress": "Authentication in progress...",
   "app.auth.callback.return-to-login": "Return to the Login page",
+  "app.auth.callback.sign-out": "Sign out",
   "app.auth.failure.expired.description": "Your session has expired. Sign in to continue right where you left off.",
   "app.auth.failure.expired.title": "Session expired",
   "app.auth.failure.misconfigured.description": "This installation sent a credential issued for another service, so the request was refused before anything was read or changed. Signing in again will not help. An administrator must fix the sign-in configuration.",

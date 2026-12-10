@@ -728,6 +728,7 @@
   "app.auth.callback.generic-problem": "Sembra esserci un problema di autenticazione con questo metodo",
   "app.auth.callback.in-progress": "Autenticazione in corso...",
   "app.auth.callback.return-to-login": "Torna alla pagina di accesso",
+  "app.auth.callback.sign-out": "Esci",
   "app.auth.failure.expired.description": "La sessione è scaduta. Accedi per riprendere da dove avevi interrotto.",
   "app.auth.failure.expired.title": "Sessione scaduta",
   "app.auth.failure.misconfigured.description": "Questa installazione ha inviato una credenziale emessa per un altro servizio, quindi la richiesta è stata rifiutata prima di leggere o modificare qualsiasi cosa. Accedere di nuovo non serve. Un amministratore deve correggere la configurazione dell’accesso.",
