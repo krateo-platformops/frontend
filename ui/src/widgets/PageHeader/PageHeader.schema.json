@@ -32,6 +32,16 @@
               "type": "string",
               "description": "the page title (H1). The one required field \u2014 a page header without a title is not a page header"
             },
+            "titleParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+            },
             "titleKey": {
               "type": "string",
               "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -46,6 +56,16 @@
               "type": "string",
               "description": "the noun the counter counts, rendered inside the same brackets (e.g. '23 blueprints'). Use it when WHAT is being counted changes \u2014 a bare '(23)' beside a filtered catalog does not say 23 of what"
             },
+            "counterLabelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `counterLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `counterLabelKey`; if the message needs a value that is not here, `counterLabel` is shown."
+            },
             "counterLabelKey": {
               "type": "string",
               "description": "the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it."
@@ -54,6 +74,16 @@
               "x-krateo-translatable": true,
               "type": "string",
               "description": "one line of supporting context below the title. Must NOT restate the title \u2014 say it once per page. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` (\"3 weeks ago\"), `{age:…}` (\"3 weeks\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), e.g. \"Composition \u00b7 ns \u00b7 created {ago:2026-11-04T10:10:27Z}\". Never an age computed in jq: snowplow caches the rendered text with `now` frozen."
+            },
+            "subtitleParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `subtitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown."
             },
             "subtitleKey": {
               "type": "string",
@@ -73,6 +103,16 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss"
+                  },
+                  "labelParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
                   },
                   "labelKey": {
                     "type": "string",
@@ -120,6 +160,16 @@
                   "type": "string",
                   "description": "the note, in plain words; an empty string draws nothing"
                 },
+                "textParams": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
+                },
                 "textKey": {
                   "type": "string",
                   "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
@@ -128,6 +178,16 @@
                   "x-krateo-translatable": true,
                   "type": "string",
                   "description": "the longer explanation shown on hover and focus"
+                },
+                "tooltipParams": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `tooltipKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown."
                 },
                 "tooltipKey": {
                   "type": "string",
@@ -152,6 +212,16 @@
                   "type": "string",
                   "description": "what is happening, as the lead-in to the time, e.g. \"Re-analysis since\" or \"Resolved at\""
                 },
+                "labelParams": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                },
                 "labelKey": {
                   "type": "string",
                   "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -168,6 +238,16 @@
                   "x-krateo-translatable": true,
                   "type": "string",
                   "description": "one muted line under it while live, e.g. \"Usually 2\u20133 min; longer when the model is rate-limited.\""
+                },
+                "hintParams": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `hintKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `hintKey`; if the message needs a value that is not here, `hint` is shown."
                 },
                 "hintKey": {
                   "type": "string",

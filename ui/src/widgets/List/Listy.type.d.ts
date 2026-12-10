@@ -81,6 +81,12 @@ export interface Listy {
        */
       header?: string
       /**
+       * the values for the placeholders of the message `headerKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headerKey`; if the message needs a value that is not here, `header` is shown.
+       */
+      headerParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `header`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `header` is shown, so keep writing it.
        */
       headerKey?: string
@@ -88,6 +94,12 @@ export interface Listy {
        * antd List footer (ReactNode in antd; string here)
        */
       footer?: string
+      /**
+       * the values for the placeholders of the message `footerKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerKey`; if the message needs a value that is not here, `footer` is shown.
+       */
+      footerParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it.
        */
@@ -143,6 +155,12 @@ export interface Listy {
          * card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
          */
         cardCta?: string
+        /**
+         * the values for the placeholders of the message `cardCtaKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `cardCtaKey`; if the message needs a value that is not here, `cardCta` is shown.
+         */
+        cardCtaParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it.
          */
@@ -297,6 +315,12 @@ export interface Listy {
            */
           label: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -367,6 +391,12 @@ export interface Listy {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -374,6 +404,12 @@ export interface Listy {
              * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
              */
             message: string
+            /**
+             * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+             */
+            messageParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
              */
@@ -390,6 +426,12 @@ export interface Listy {
                * the Alert's text, e.g. "1 composition was created from it."
                */
               message: string
+              /**
+               * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+               */
+              messageParams?: {
+                [k: string]: number | string
+              }
               /**
                * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                */
@@ -411,6 +453,12 @@ export interface Listy {
                  */
                 tag?: string
                 /**
+                 * the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.
+                 */
+                tagParams?: {
+                  [k: string]: number | string
+                }
+                /**
                  * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
                  */
                 tagKey?: string
@@ -429,6 +477,12 @@ export interface Listy {
                */
               label: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -446,6 +500,12 @@ export interface Listy {
              */
             okLabel: string
             /**
+             * the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown.
+             */
+            okLabelParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
              */
             okLabelKey?: string
@@ -454,6 +514,12 @@ export interface Listy {
            * a message that will be displayed inside a toast in case of error
            */
           errorMessage?: string
+          /**
+           * the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.
+           */
+          errorMessageParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
            */
@@ -495,6 +561,12 @@ export interface Listy {
            */
           successMessage?: string
           /**
+           * the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.
+           */
+          successMessageParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
            */
           successMessageKey?: string
@@ -510,6 +582,12 @@ export interface Listy {
              * the Undo button's text. Absent, "Undo".
              */
             label?: string
+            /**
+             * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+             */
+            labelParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
              */
@@ -556,6 +634,12 @@ export interface Listy {
              * message to display while waiting for the event
              */
             loadingMessage?: string
+            /**
+             * the values for the placeholders of the message `loadingMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `loadingMessageKey`; if the message needs a value that is not here, `loadingMessage` is shown.
+             */
+            loadingMessageParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
              */
@@ -663,6 +747,12 @@ export interface Listy {
            */
           title?: string
           /**
+           * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+           */
+          titleParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
            */
           titleKey?: string
@@ -709,6 +799,12 @@ export interface Listy {
            * title shown in the modal header
            */
           title?: string
+          /**
+           * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+           */
+          titleParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
            */

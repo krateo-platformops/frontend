@@ -182,6 +182,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const stillRefused = {
     also: refused.refusal?.also ?? [],
     fields: (refused.refusal?.fields ?? []).filter(({ path }) => refused.standing.some((each) => each.join('.') === path.join('.'))),
+    message: refused.refusal?.message,
   }
 
   // Agentiko AgentDraft (Phase 3 gated form-fill): values Agentiko proposes for the create form;
@@ -613,7 +614,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {/* A draft that came back with the form, said with its time (formDrafts.ts), and the way to drop it. */}
       {drafts.restored && !reviewing ? <RestoredDraft draft={drafts.restored} onDiscard={drafts.discard} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
-      {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0)
+      {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0 || !!stillRefused.message)
         ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
         : null}
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}

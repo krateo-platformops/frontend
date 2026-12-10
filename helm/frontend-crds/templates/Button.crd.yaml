@@ -216,6 +216,11 @@ spec:
                               titleKey:
                                 description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                                 type: string
+                              titleParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                type: object
                               type:
                                 description: type of drawer action
                                 enum:
@@ -272,6 +277,11 @@ spec:
                               titleKey:
                                 description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                                 type: string
+                              titleParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                type: object
                               type:
                                 description: type of modal action
                                 enum:
@@ -312,6 +322,11 @@ spec:
                                             tagKey:
                                               description: the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
                                               type: string
+                                            tagParams:
+                                              additionalProperties:
+                                                x-kubernetes-int-or-string: true
+                                              description: 'the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.'
+                                              type: object
                                           required:
                                             - label
                                           type: object
@@ -322,6 +337,11 @@ spec:
                                       messageKey:
                                         description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                         type: string
+                                      messageParams:
+                                        additionalProperties:
+                                          x-kubernetes-int-or-string: true
+                                        description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                        type: object
                                       type:
                                         description: 'the Alert''s type: warning (amber), info or error'
                                         enum:
@@ -346,6 +366,11 @@ spec:
                                         labelKey:
                                           description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                                           type: string
+                                        labelParams:
+                                          additionalProperties:
+                                            x-kubernetes-int-or-string: true
+                                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                          type: object
                                         name:
                                           description: 'the Form field''s name: the key the Form collects the value under'
                                           type: string
@@ -363,18 +388,33 @@ spec:
                                   messageKey:
                                     description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                     type: string
+                                  messageParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                    type: object
                                   okLabel:
                                     description: 'the OK button''s label: the verb the action performs, e.g. "Uninstall". The button is danger-styled when the write deletes, as without a confirmation'
                                     type: string
                                   okLabelKey:
                                     description: the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
                                     type: string
+                                  okLabelParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown.'
+                                    type: object
                                   title:
                                     description: 'the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?"'
                                     type: string
                                   titleKey:
                                     description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                                     type: string
+                                  titleParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                                    type: object
                                 required:
                                   - message
                                   - okLabel
@@ -386,6 +426,11 @@ spec:
                               errorMessageKey:
                                 description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
                                 type: string
+                              errorMessageParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.'
+                                type: object
                               fanOutPath:
                                 description: 'name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action'
                                 type: string
@@ -419,6 +464,11 @@ spec:
                                   loadingMessageKey:
                                     description: the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
                                     type: string
+                                  loadingMessageParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `loadingMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `loadingMessageKey`; if the message needs a value that is not here, `loadingMessage` is shown.'
+                                    type: object
                                   reloadRoutes:
                                     description: Re-fetch the route table before navigating. Set it when the action creates its own destination — publishing a new page, for example — so the route exists by the time the navigation happens.
                                     type: boolean
@@ -497,6 +547,11 @@ spec:
                               successMessageKey:
                                 description: the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
                                 type: string
+                              successMessageParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.'
+                                type: object
                               type:
                                 description: type of action to execute
                                 enum:
@@ -511,6 +566,11 @@ spec:
                                   labelKey:
                                     description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                                     type: string
+                                  labelParams:
+                                    additionalProperties:
+                                      x-kubernetes-int-or-string: true
+                                    description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                    type: object
                                   restore:
                                     description: the payload fields the undo puts back, each as it was before the action
                                     items:
@@ -543,6 +603,11 @@ spec:
                     ariaLabelKey:
                       description: the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
                       type: string
+                    ariaLabelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `ariaLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `ariaLabelKey`; if the message needs a value that is not here, `ariaLabel` is shown.'
+                      type: object
                     block:
                       description: antd Button block (full width)
                       type: boolean
@@ -596,6 +661,11 @@ spec:
                     labelKey:
                       description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                       type: string
+                    labelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                      type: object
                     shape:
                       description: the shape of the button
                       enum:
@@ -616,6 +686,11 @@ spec:
                     tooltipKey:
                       description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
                       type: string
+                    tooltipParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.'
+                      type: object
                     type:
                       description: the visual style of the button
                       enum:

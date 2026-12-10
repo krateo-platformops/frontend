@@ -42,6 +42,16 @@
                   "type": "string",
                   "description": "logo alt text"
                 },
+                "altParams": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `altKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `altKey`; if the message needs a value that is not here, `alt` is shown."
+                },
                 "altKey": {
                   "type": "string",
                   "description": "the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it."

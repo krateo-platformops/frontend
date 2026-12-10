@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import { resetMissingKeyWarnings } from './resolve'
 
-import { i18n, resolveMessageKeys } from '.'
+import { i18n, resolveMessageKeys, setLocale } from '.'
 
 const BUNDLE = 'translation'
 
@@ -73,5 +73,65 @@ describe('resolveMessageKeys: the sibling `<field>Key` rule', () => {
     const out = resolveMessageKeys(input)
     expect(out.keep).toBe(untouched)
     expect(input).toHaveProperty('titleKey')
+  })
+})
+
+describe('resolveMessageKeys: the `<field>Params` sibling', () => {
+  const PLURAL_EN = '{count, plural, one {# kind} other {# kinds}}'
+  let warn: MockInstance<typeof console.warn>
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'p.greet': 'Hello {name}', 'p.kinds': PLURAL_EN, 'p.plain': 'No params here' })
+    i18n.addResources('it', BUNDLE, { 'p.greet': 'Ciao {name}', 'p.kinds': '{count, plural, one {# tipo} other {# tipi}}' })
+    resetMissingKeyWarnings()
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    warn.mockRestore()
+    await setLocale('en')
+  })
+
+  it('fills the message in English and consumes the params with the key', () => {
+    const out = resolveMessageKeys({ label: 'Hello', labelKey: 'p.greet', labelParams: { name: 'Ada' } })
+    expect(out).toEqual({ label: 'Hello Ada' })
+    expect(out).not.toHaveProperty('labelParams')
+  })
+
+  it('applies the catalog plural of the language in force', async () => {
+    const tree = (count: number) => ({ title: `${count} kinds`, titleKey: 'p.kinds', titleParams: { count } })
+    expect(resolveMessageKeys(tree(1))).toEqual({ title: '1 kind' })
+    expect(resolveMessageKeys(tree(46))).toEqual({ title: '46 kinds' })
+    await setLocale('it')
+    expect(resolveMessageKeys(tree(1))).toEqual({ title: '1 tipo' })
+    expect(resolveMessageKeys(tree(46))).toEqual({ title: '46 tipi' })
+  })
+
+  it('works inside an open array item, beside other keys', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ dataSource: [{ detail: 'x', detailKey: 'p.kinds', detailParams: { count: 3 }, id: 'a' }] })
+    expect(out).toEqual({ dataSource: [{ detail: '3 tipi', id: 'a' }] })
+  })
+
+  it('resolves a key that has no params as before', () => {
+    expect(resolveMessageKeys({ label: 'lit', labelKey: 'p.plain' })).toEqual({ label: 'No params here' })
+  })
+
+  it('falls back to the literal, not to a blank or a throw, when a param the message needs is missing', () => {
+    const out = resolveMessageKeys({ label: 'Hello there', labelKey: 'p.greet', labelParams: { other: 1 } })
+    expect(out).toEqual({ label: 'Hello there' })
+  })
+
+  it('leaves a `*Params` field alone when there is no key beside it', () => {
+    const tree = { label: 'x', labelParams: { name: 'Ada' } }
+    expect(resolveMessageKeys(tree)).toBe(tree)
+  })
+
+  it('drops a nested param value and keeps the scalars', () => {
+    const out = resolveMessageKeys({ label: 'x', labelKey: 'p.greet', labelParams: { name: 'Ada', nested: { a: 1 } } })
+    expect(out).toEqual({ label: 'Hello Ada' })
   })
 })

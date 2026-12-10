@@ -24,6 +24,12 @@ export interface RefusedField {
 export interface Refusal {
   fields: RefusedField[]
   also: Array<{ field: string; message: string }>
+  /**
+   * The apiserver's own sentence, for a refusal no field of the form carries: the primary line, so the
+   * person is told what happened before any "also". Absent when fields are marked (they say it) or when
+   * the Status had none.
+   */
+  message?: string
 }
 
 const SEGMENT = /^([^.[\]]+)((?:\[\d+\])*)$/
@@ -123,7 +129,7 @@ const startsWith = (path: FieldPath, prefix: FieldPath): boolean => prefix.every
  * cause with no path are not, and are kept in `also` so nothing the apiserver said is dropped.
  * Fields come out in section order (the order focus and the Alert's links follow).
  */
-export const interpret = (causes: RefusalCause[], schema: JSONSchema4 | undefined, hide: string[] | undefined, values: unknown): Refusal => {
+export const interpret = (causes: RefusalCause[], schema: JSONSchema4 | undefined, hide: string[] | undefined, values: unknown, status?: string): Refusal => {
   const fields: RefusedField[] = []
   const also: Refusal['also'] = []
   const hidden = hiddenPaths(schema, values)
@@ -156,7 +162,13 @@ export const interpret = (causes: RefusalCause[], schema: JSONSchema4 | undefine
     const [rightSection, rightKey] = rank(right.each.path)
     return leftSection - rightSection || leftKey - rightKey || left.at - right.at
   })
-  return { also, fields: ordered.map(({ each }) => each) }
+  const marked = ordered.map(({ each }) => each)
+  // Nothing marked: the Status's own sentence is the primary line, and a cause it already says (the
+  // apiserver builds it from them: `Event "x" is invalid: <field>: <cause>`) is not said a second time.
+  if (marked.length === 0 && status) {
+    return { also: also.filter(({ message }) => !status.includes(message.trim())), fields: marked, message: status }
+  }
+  return { also, fields: marked }
 }
 
 /** The leaf paths a `onValuesChange` payload names: an object or list is walked to the values in it. */

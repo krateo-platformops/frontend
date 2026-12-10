@@ -137,3 +137,4 @@
 {"literal": "' '", "reason": "the Review's \"Show defaults\" checkbox became a Your values / All switch (an antd Segmented: a radio group), approved in the Review redesign mockup"}
 {"literal": "'shows the steps, the sections in the form order, and the rows under each'", "reason": "the Review step no longer draws a stepper of its own: the page's stepper already says it is the last step (approved in the Review redesign mockup)"}
 {"literal": "'Configure'", "reason": "the Review step no longer draws a stepper of its own: the page's stepper already says it is the last step (approved in the Review redesign mockup)"}
+{"literal": "'Also refused: metadata.labels: bad label'", "reason": "the lone unmatched cause is no longer prefixed 'Also refused:'; 'Also' now labels only additional causes; frontend #1021"}

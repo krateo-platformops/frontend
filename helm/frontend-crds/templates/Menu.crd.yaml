@@ -166,6 +166,11 @@ spec:
                           labelKey:
                             description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                             type: string
+                          labelParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            type: object
                           linkOnly:
                             description: 'the entry is a link to a path another entry''s route serves (a page''s krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId'
                             type: boolean

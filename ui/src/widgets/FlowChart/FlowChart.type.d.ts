@@ -28,6 +28,12 @@ export interface FlowChart {
          */
         detail?: string
         /**
+         * the values for the placeholders of the message `detailKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailKey`; if the message needs a value that is not here, `detail` is shown.
+         */
+        detailParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it.
          */
         detailKey?: string
@@ -85,6 +91,12 @@ export interface FlowChart {
            */
           message?: string
           /**
+           * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+           */
+          messageParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
            */
           messageKey?: string
@@ -125,6 +137,12 @@ export interface FlowChart {
            * optional tooltip message describing the status
            */
           message?: string
+          /**
+           * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+           */
+          messageParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
            */
@@ -191,6 +209,12 @@ export interface FlowChart {
              */
             message?: string
             /**
+             * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+             */
+            messageParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
              */
             messageKey?: string
@@ -231,6 +255,12 @@ export interface FlowChart {
              * optional tooltip message
              */
             message?: string
+            /**
+             * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+             */
+            messageParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
              */

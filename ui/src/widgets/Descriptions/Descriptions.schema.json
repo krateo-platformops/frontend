@@ -64,6 +64,16 @@
                     "type": "string",
                     "description": "the label of the item"
                   },
+                  "labelParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                  },
                   "labelKey": {
                     "type": "string",
                     "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -98,6 +108,16 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "(variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section"
+                  },
+                  "sectionParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `sectionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `sectionKey`; if the message needs a value that is not here, `section` is shown."
                   },
                   "sectionKey": {
                     "type": "string",
@@ -139,6 +159,16 @@
               "x-krateo-translatable": true,
               "type": "string",
               "description": "the title displayed above the description list"
+            },
+            "titleParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
             },
             "titleKey": {
               "type": "string",
