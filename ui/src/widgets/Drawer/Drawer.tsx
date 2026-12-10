@@ -82,6 +82,9 @@ const Drawer = () => {
       closable={drawerCloseProps.closable}
       destroyOnHidden
       extra={drawerData.extra}
+      // No focus trap: antd's default pulls focus back into the drawer, and the Agentiko rail beside it
+      // (never overlaid, see rootStyle) could then not be typed in while the drawer is open.
+      focusable={{ trap: false }}
       // A form's actions sit under its fields, in a footer it fills (DrawerData.footer): none is drawn for a
       // drawer whose content asks for none, which would be a blank strip.
       footer={drawerData.footer ? <div ref={setFooterSlot} /> : undefined}
