@@ -50,8 +50,30 @@ const open = async (page: Page, theme: 'dark' | 'light', available: boolean) => 
   await page.getByRole('button', { name: 'Account menu' }).click()
   const popover = page.locator('.ant-popover:not(.ant-popover-hidden)').last()
   await expect(popover.getByRole('menuitem', { name: /Language/ })).toBeVisible()
-  // The popover scales in: measure it once it has stopped moving.
-  await popover.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)))
+  // The popover is positioned after it mounts and then scales in, and its rows lay out with it: a read
+  // in that window sees a zero-size box at the page's corner. Measure once the Language row's box is
+  // non-empty and has not moved for ten consecutive frames (frames, not a timer: the test's own timeout
+  // is the only clock).
+  await popover.getByRole('menuitem', { name: /Language/ }).evaluate((row) => new Promise<void>((resolve) => {
+    const key = () => {
+      const rect = row.getBoundingClientRect()
+      return `${rect.x},${rect.y},${rect.width},${rect.height}`
+    }
+    let last = ''
+    let same = 0
+    const frame = () => {
+      const now = key()
+      const rect = row.getBoundingClientRect()
+      same = now === last && rect.width > 0 && rect.height > 0 ? same + 1 : 0
+      last = now
+      if (same >= 10) {
+        resolve()
+        return
+      }
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  }))
   return popover
 }
 
