@@ -43,7 +43,7 @@ import { WIDGET_KINDS } from './widgetKinds.generated'
  * compact rows into cards. They stay in the kind's schema, so a hand-written value still validates.
  */
 export const withoutParamSiblings = (node: JSONSchema4): JSONSchema4 => {
-  const properties = node.properties as Record<string, JSONSchema4> | undefined
+  const { properties } = node
   const kept = properties && Object.fromEntries(Object.entries(properties)
     .filter(([name, child]) => !(name.endsWith('Params') && child.type === 'object' && `${name.slice(0, -'Params'.length)}Key` in properties))
     .map(([name, child]) => [name, withoutParamSiblings(child)]))
