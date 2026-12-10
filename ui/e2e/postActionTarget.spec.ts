@@ -121,3 +121,73 @@ test('the same Form in a Drawer: the refusal is shown there too', async ({ page 
   await expect.poll(() => writes.length).toBe(1)
   await expect(page.getByText(/does not match event\.namespace/).first()).toBeVisible()
 })
+
+/**
+ * REVOKE: a row action that DELETEs a RoleBinding in the row's namespace. The row's name and namespace are
+ * the payload's `metadata` (a widgetDataTemplate fills them per row), and the ref was declared with another
+ * namespace. The request names exactly that object, and so does the confirm dialog.
+ */
+const openRevoke = async (page: Page, refPath: string, metadata?: { name: string; namespace: string }) => {
+  const snowplow = 'http://localhost:4174/sp'
+  const deletes: string[] = []
+  const fixtures: Record<string, unknown> = {
+    'app-shell': widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [get('main', 'buttons', 'revoke')]),
+    revoke: widget('Button', 'revoke', {
+      actions: { rest: [{ id: 'revoke', ...(metadata ? { payload: { apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'RoleBinding', metadata } } : {}), resourceRefId: 'delete-binding', type: 'rest' }] },
+      clickActionId: 'revoke',
+      label: 'Revoke',
+    }, [{ allowed: true, id: 'delete-binding', path: refPath, payload: {}, verb: 'DELETE' }]),
+  }
+  await page.addInitScript(() => {
+    window.localStorage.setItem('K_user', JSON.stringify({ accessToken: 'SYNTHETIC-TOKEN-never-leaves', user: { displayName: 'Ada', username: 'ada' } }))
+  })
+  await page.route('**/config/config.json', (route) => route.fulfill({
+    body: JSON.stringify({
+      api: { AUTHN_API_BASE_URL: `${snowplow}/authn`, EVENTS_API_BASE_URL: `${snowplow}/events`, EVENTS_PUSH_API_BASE_URL: `${snowplow}/events`, INIT, SNOWPLOW_API_BASE_URL: snowplow },
+      params: { DELAY_SAVE_NOTIFICATION: '10000', FRONTEND_NAMESPACE: 'krateo-system', PUBLIC_NAMESPACE: 'krateo-public' },
+    }),
+    contentType: 'application/json',
+  }))
+  await page.route('**/sp/**', (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === 'DELETE') {
+      deletes.push(`${url.pathname}${url.search}`)
+      return route.fulfill({ body: JSON.stringify({ kind: 'Status', status: 'Success' }), contentType: 'application/json', status: 200 })
+    }
+    if (request.method() === 'POST') { return route.fulfill({ body: '{}', contentType: 'application/json', status: 201 }) }
+    const body = fixtures[url.searchParams.get('name') ?? '']
+    return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Revoke' }).click()
+  return deletes
+}
+
+const RB = '/call?apiVersion=rbac.authorization.k8s.io/v1&resource=rolebindings'
+
+test('Revoke: a DELETE with the row\'s name and namespace in its payload targets exactly that object, and the dialog names it', async ({ page }) => {
+  const deletes = await openRevoke(page, `${RB}&name=-&namespace=krateo-system`, { name: 'cap-ada-viewer', namespace: 'zz-s3-ns' })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('cap-ada-viewer')
+  await expect(dialog).toContainText('zz-s3-ns')
+  await expect(dialog).not.toContainText('krateo-system')
+  await dialog.getByRole('button', { name: /confirm|ok|apply|delete|revoke|send/i }).last().click()
+  await expect.poll(() => deletes.length).toBe(1)
+  const sent = new URL(`http://x${deletes[0]}`)
+  expect(sent.searchParams.get('resource')).toBe('rolebindings')
+  expect(sent.searchParams.get('name')).toBe('cap-ada-viewer')
+  expect(sent.searchParams.get('namespace')).toBe('zz-s3-ns')
+})
+
+test('Revoke, control: a DELETE whose ref already carries the row\'s name and namespace (no payload metadata) is unchanged', async ({ page }) => {
+  const deletes = await openRevoke(page, `${RB}&name=cap-bob-viewer&namespace=zz-s4-ns`)
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('cap-bob-viewer')
+  await expect(dialog).toContainText('zz-s4-ns')
+  await dialog.getByRole('button', { name: /confirm|ok|apply|delete|revoke|send/i }).last().click()
+  await expect.poll(() => deletes.length).toBe(1)
+  const sent = new URL(`http://x${deletes[0]}`)
+  expect(sent.searchParams.get('name')).toBe('cap-bob-viewer')
+  expect(sent.searchParams.get('namespace')).toBe('zz-s4-ns')
+})

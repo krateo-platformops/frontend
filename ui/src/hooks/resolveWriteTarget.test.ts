@@ -75,3 +75,20 @@ describe('the ref never overwrites the identity the action\'s payload names', ()
     expect(built.metadata?.namespace).toBe('krateo-system')
   })
 })
+
+describe('Revoke: DELETE of a RoleBinding in the row\'s namespace', () => {
+  const REVOKE = '/call?apiVersion=rbac.authorization.k8s.io/v1&resource=rolebindings&name=-&namespace=krateo-system'
+
+  it('the payload\'s name and namespace are exactly the object deleted', () => {
+    const url = query(resolveWriteTarget(REVOKE, 'DELETE', body({ name: 'cap-ada-viewer', namespace: 'zz-s3-ns' }), false))
+    expect(url.get('name')).toBe('cap-ada-viewer')
+    expect(url.get('namespace')).toBe('zz-s3-ns')
+    expect(url.get('apiVersion')).toBe('rbac.authorization.k8s.io/v1')
+  })
+
+  it('control: a ref that already carries the row\'s name and namespace, with no payload metadata, is returned unchanged', () => {
+    const own = '/call?apiVersion=rbac.authorization.k8s.io/v1&resource=rolebindings&name=cap-bob-viewer&namespace=zz-s4-ns'
+    expect(resolveWriteTarget(own, 'DELETE', undefined, false)).toBe(own)
+    expect(resolveWriteTarget(own, 'DELETE', {}, false)).toBe(own)
+  })
+})
