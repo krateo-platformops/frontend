@@ -53,7 +53,12 @@ const inScope = (extras?: Record<string, unknown>) => ({ children }: { children:
 const armed = async (extras?: Record<string, unknown>) => {
   const hook = renderHook(() => useWidgetQuery(FORM), { wrapper: inScope(extras) })
   await waitFor(() => { expect(getRefreshEntry(hook.result.current.widgetId)).toBeDefined() })
-  return { entry: getRefreshEntry(hook.result.current.widgetId)!, sent: new URL(String((fetchMock.mock.calls[0] as unknown as [string])[0])).searchParams.get('extras') }
+  const entry = getRefreshEntry(hook.result.current.widgetId)!
+  const sent = new URL(String((fetchMock.mock.calls.at(-1) as unknown as [string])[0])).searchParams.get('extras')
+  // The coordinates are compared with what the SAME request sent, parsed from the recorded URL, not with a literal:
+  // a second builder that disagreed with the read could not pass by coincidence.
+  expect(entry.coords.extras).toEqual(sent === null ? undefined : JSON.parse(sent))
+  return { entry, sent }
 }
 
 describe('refresh coordinates carry the read\'s extras', () => {
