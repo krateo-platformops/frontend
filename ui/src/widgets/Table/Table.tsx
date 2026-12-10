@@ -12,7 +12,7 @@ import { RowActionControls, useFireRowAction, visibleRowActions } from '../../co
 import TimeText from '../../components/TimeText'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
-import { useTranslation } from '../../i18n'
+import { useLocale, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, resolveTextColor } from '../../theme/palette'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
@@ -26,6 +26,7 @@ import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnW
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
 import { buildExportRequest } from './tableExport'
 import TableExportControl from './TableExportControl'
+import { groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
@@ -118,6 +119,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
+  const locale = useLocale()
   const { bordered, columns, dataSource, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
@@ -381,7 +383,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, minWidth, rulerEnd, rulerStart, title, valueKey, width }, index) => ({
+      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, title, valueKey, width }, index) => ({
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
         // the RAW dataSource values (numeric / kubectl-age / ISO-date / string,
         // sniffed per column) + `align: 'right'` for numeric/age columns. No
@@ -440,16 +442,34 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
 
           const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, stringValue, type, widthPercent } = cell
 
+          // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
+          // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
+          const wrapsAsSentence = (text: string | undefined): boolean => !truncating && isSentence(text ?? '')
+
           switch (kind) {
             case 'tag':
-              // Per-row colored Tag (e.g. status Healthy/Failed/Pending). The color rides on
-              // the cell so each row can differ. Resolved to the EXACT Petrol hex soft-tint
-              // (not antd's preset palette) so the status pill is cyan/crimson/magenta/amber.
-              //
-              // `.tagCell` + `title` are the backstop for a label the column floor still under-measures:
-              // the tag ellipsizes with its full text on hover, as an antd ellipsis cell does, instead
-              // of being cut mid-word. An explicit `tooltip` replaces that title (withCellTooltip).
-              return <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
+            // Per-row colored Tag (e.g. status Healthy/Failed/Pending). The color rides on
+            // the cell so each row can differ. Resolved to the EXACT Petrol hex soft-tint
+            // (not antd's preset palette) so the status pill is cyan/crimson/magenta/amber.
+            //
+            // `.tagCell` + `title` are the backstop for a label the column floor still under-measures:
+            // the tag ellipsizes with its full text on hover, as an antd ellipsis cell does, instead
+            // of being cut mid-word. An explicit `tooltip` replaces that title (withCellTooltip).
+            //
+            // `secondaryText` is the muted second line under the tag (a NotReady tag with its reason), on the
+            // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
+            // truncating table. Without one the cell is the bare tag, exactly as before.
+            {
+              const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
+              if (!secondaryText) { return tag }
+              const titled = truncating && !explicitTooltip(cell)
+              return (
+                <div className={styles.twoLines}>
+                  <span className={styles.lineMain}>{tag}</span>
+                  <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={titled ? secondaryText : undefined}>{secondaryText}</span>
+                </div>
+              )
+            }
 
             case 'bar': {
               // Reconciliation-rail gauge cell (desired-vs-actual): cyan CONVERGED fill to
@@ -567,7 +587,6 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   // unwrapped sentence (a proposal's evidence, a controller's next step) made the table several
                   // times its container's width, and the sentence that mattered was the one cut. A truncating
                   // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
-                  const wrapsAsSentence = (text: string | undefined): boolean => !truncating && isSentence(text ?? '')
                   let main: ReactNode
                   if (!stringValue) {
                     main = <span style={textStyle}>{EMPTY_CELL}</span>
@@ -592,7 +611,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 }
                 case 'number':
                 case 'integer':
-                  return <span style={{ color: resolveTextColor(color) }}>{numberValue ?? EMPTY_CELL}</span>
+                  return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
                 case 'decimal':
                   return <span style={{ color: resolveTextColor(color) }}>{decimalValue || EMPTY_CELL}</span>
                 case 'boolean':
