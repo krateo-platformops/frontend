@@ -35,6 +35,7 @@ import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '..
 import type { AuthFailureCause } from '../../utils/authFailureCause'
 import { authFailurePresentation } from '../../utils/authFailureCopy'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
+import { rememberIdpLogout } from '../../utils/idpLogout'
 import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
@@ -172,6 +173,7 @@ const SessionResumeModal = () => {
       const data = await res.json() as AuthResponseType
       // Store the fresh session exactly where Login puts it…
       localStorage.setItem('K_user', JSON.stringify(data))
+      rememberIdpLogout(undefined)
       // …and drop the module-level token cache so the very next fetch uses the new token.
       invalidateAccessTokenCache()
       // In-place resume: no IdP round-trip, so the stashed route is not needed.

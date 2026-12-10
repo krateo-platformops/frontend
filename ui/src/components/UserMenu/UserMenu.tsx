@@ -11,7 +11,7 @@ import { isSupportedLocale, setLocale, useLocale, useTranslation } from '../../i
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
 import { usePersonalLocale } from '../../i18n/usePersonalLocale'
 import type { AuthResponseType } from '../../pages/Login/Login.types'
-import { clearClientSession } from '../../utils/logout'
+import { signOut } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
 
 import styles from './UserMenu.module.css'
@@ -54,18 +54,10 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
   // no separate "role" field, so surface the actual groups instead of a fabricated label.
   const groups = (userData.groups ?? []).join(' · ')
 
-  const onLogout = async () => {
-    try {
-      // Shared with the standalone /logout recovery route (src/utils/logout.ts).
-      await clearClientSession()
-      // Refetch config.json so the post-redirect bootstrap starts clean.
-      await refetch()
-    } catch (error) {
-      console.error('Logout cleanup error', error)
-    } finally {
-      window.location.replace('/login')
-    }
-  }
+  // Shared with /logout and the session-expired prompt (src/utils/logout.ts signOut): wipes the
+  // client session and ends the identity provider's session. config.json is refetched after the
+  // wipe so the post-redirect bootstrap starts clean.
+  const onLogout = () => signOut('/login', async () => { await refetch() })
 
   // The bell's warning dot travels with it (Notifications.tsx NotificationsBell).
   const hasWarning = (notifications ?? []).some(ev => ev.type === 'Warning')
