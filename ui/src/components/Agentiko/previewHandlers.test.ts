@@ -30,6 +30,7 @@ const makeDeps = (renderBaseUrl?: string): VerbDeps => ({
 
 /** RA-transport deps: snowplow base URL + the RA's frontend namespace (the PREFERRED path). */
 const makeRADeps = (overrides?: Partial<VerbDeps>): VerbDeps => ({
+  blueprintsNamespace: 'krateo-blueprints',
   frontendNamespace: 'krateo-system',
   handleAction: vi.fn((): Promise<void> => Promise.resolve()),
   routePatterns: [],
@@ -358,6 +359,14 @@ describe('explainUpgradeImpact — the version-diff explain verb', () => {
     expect(payload.builder).toBe('inspect')
     expect(payload.summary).toContain('~ Deployment demo/api — changed: replicas')
     expect(payload.error).toBeUndefined()
+  })
+
+  it('reads the RA in the blueprint pages\' namespace, not the frontend\'s', async () => {
+    const fetchMock = stubFetch(() => Promise.resolve({ json: () => Promise.resolve({ status: { from: '1.1.0', rows: [], summary: 'no changes', to: '1.2.0' } }), ok: true, status: 200 }))
+    await explainUpgradeImpactSpec.apply(asProposal('explainUpgradeImpact', args), makeRADeps())
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url.searchParams.get('name')).toBe('upgrade-impact')
+    expect(url.searchParams.get('namespace')).toBe('krateo-blueprints')
   })
 
   it('renders a render/diff failure as drawer content (chip says diff failed)', async () => {

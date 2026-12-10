@@ -239,9 +239,13 @@ const NEGATED = /(?:\b(?:nothing|nobody|none|never|not|no|neither|nor)\b|n['’]
 /** A sentence looking back at an earlier turn is not a claim about this one. */
 const RETROSPECTIVE = /\b(?:earlier|previously|last\s+time|in\s+(?:my|the|an?)\s+(?:previous|last|earlier|prior)\s+(?:turn|reply|message|answer|step))\b/i
 
-/** Sentences (and lines) of the reply, in order. Quoted lines (`> …`) and code are not the agent speaking. */
+/** A control's label quoted after the verb that presses it ("press **I applied it**"): the page's words. */
+const CONTROL_LABEL = /\b((?:press|click|tap|select|choose|hit)\s+(?:on\s+)?(?:the\s+)?)(\*\*[^*\n]+\*\*|"[^"\n]+"|“[^”\n]+”|`[^`\n]+`)/gi
+
+/** Sentences (and lines) of the reply, in order. Quoted lines (`> …`), code and quoted control labels are not the agent speaking. */
 const sentencesOf = (text: string): string[] => text
   .replace(/```[\s\S]*?```/g, '\n')
+  .replace(CONTROL_LABEL, '$1the control')
   .split('\n')
   .filter((line) => !/^\s*>/.test(line))
   .flatMap((line) => line.split(/(?<=[.!?])\s+/))

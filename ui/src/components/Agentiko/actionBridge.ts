@@ -57,6 +57,8 @@ import type { AgentikoActionChip } from './types'
 import { DRAFT_VERB_REGISTRY, READONLY_VERB_REGISTRY } from './verbRegistry'
 
 const MUTATING_VERBS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+/** The blueprints-page chart's default `namespace`: where `upgrade-impact` lives when config names none. */
+const DEFAULT_BLUEPRINTS_NAMESPACE = 'krateo-blueprints'
 
 const asRec = (value: unknown): Record<string, unknown> | undefined =>
   (value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined)
@@ -656,6 +658,7 @@ export const useAgentikoActionBridge = (
   const { config } = useConfigContext()
   const snowplowBaseUrl = config?.api.SNOWPLOW_API_BASE_URL
   const frontendNamespace = config?.params.FRONTEND_NAMESPACE
+  const blueprintsNamespace = config?.api.BLUEPRINTS_NAMESPACE?.trim() || DEFAULT_BLUEPRINTS_NAMESPACE
   const renderBaseUrl = config?.api.RENDER_API_BASE_URL
   // FE-P4: the quarantined preview sandbox. Absent/empty = previewPage v2 OFF (v1
   // source preview) AND the applyResourceSet widgets/restactions carve-out fully closed.
@@ -909,9 +912,9 @@ export const useAgentikoActionBridge = (
     const sandboxWriter = sandboxNamespace
       ? { handleActionSet: (ops: Parameters<typeof handleActionSet>[0], options?: SetDispatchOptions) => handleActionSet(ops, origin, options), sandboxNamespace }
       : undefined
-    return (await spec.apply(proposal, { frontendNamespace, handleAction, renderBaseUrl, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
+    return (await spec.apply(proposal, { blueprintsNamespace, frontendNamespace, handleAction, renderBaseUrl, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
       ?? refused(proposal.verb)
-  }, [afterPreviewApply, beforePreviewApply, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, sandboxNamespace, snowplowBaseUrl])
+  }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, sandboxNamespace, snowplowBaseUrl])
 
   // A page's record stored after its preview was applied (an agent's page): the preview belongs to it then.
   useEffect(() => (sandboxNamespace
