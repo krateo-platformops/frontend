@@ -135,3 +135,38 @@ describe('resolveMessageKeys: the `<field>Params` sibling', () => {
     expect(out).toEqual({ label: 'Hello Ada' })
   })
 })
+
+describe('resolveMessageKeys: a Table cell\'s `stringValueKey` and `stringValueParams`', () => {
+  const cell = { kind: 'jsonSchemaType', stringValue: 'User ada', stringValueKey: 'cell.subject', stringValueParams: { name: 'ada' }, type: 'string', valueKey: 'subject' }
+  const row = [cell, { kind: 'jsonSchemaType', stringValue: 'Ready', stringValueKey: 'cell.ready', type: 'string', valueKey: 'state' }, { kind: 'jsonSchemaType', stringValue: 'my-pod-7d', type: 'string', valueKey: 'name' }]
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'cell.ready': 'Ready', 'cell.subject': 'User {name}' })
+    i18n.addResources('it', BUNDLE, { 'cell.ready': 'Pronto', 'cell.subject': 'Utente {name}' })
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    await setLocale('en')
+  })
+
+  it('translates a keyed cell in a row, fills its params, and leaves a data cell alone', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ dataSource: [row] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0].map((entry) => entry.stringValue)).toEqual(['Utente ada', 'Pronto', 'my-pod-7d'])
+    expect(JSON.stringify(out)).not.toMatch(/stringValue(Key|Params)/)
+    expect(out[0][0].valueKey).toBe('subject')
+  })
+
+  it('reads the English entry in English', () => {
+    const out = resolveMessageKeys({ dataSource: [row] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0].map((entry) => entry.stringValue)).toEqual(['User ada', 'Ready', 'my-pod-7d'])
+  })
+
+  it('keeps a cell without a key exactly as it was', () => {
+    const plain = { dataSource: [[row[2]]] }
+    expect(resolveMessageKeys(plain)).toBe(plain)
+  })
+})
