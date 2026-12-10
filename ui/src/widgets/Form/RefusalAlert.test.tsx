@@ -52,4 +52,37 @@ describe('RefusalAlert', () => {
     render(<RefusalAlert onJump={vi.fn()} refusal={{ also: [{ field: 'metadata.labels', message: 'nope' }], fields: [] }} />)
     expect(screen.queryByText('Details')).toBeNull()
   })
+
+  describe('a refusal no field carries', () => {
+    const STATUS = 'Event "e1" is invalid: involvedObject.namespace: Invalid value: "zz-s3-ns": does not match event.namespace'
+    const CAUSE = { field: 'involvedObject.namespace', message: 'Invalid value: "zz-s3-ns": does not match event.namespace' }
+    const text = () => document.querySelector('[data-form-refusal]')?.textContent ?? ''
+
+    it('one cause that the Status sentence already says: the sentence is the primary line, with no "Also refused"', () => {
+      render(<RefusalAlert onJump={vi.fn()} refusal={{ also: [], fields: [], message: STATUS }} />)
+      expect(text()).toContain(STATUS)
+      expect(screen.queryByText('Also refused:')).toBeNull()
+    })
+
+    it('a cause the sentence does not say is "also", after the sentence', () => {
+      render(<RefusalAlert onJump={vi.fn()} refusal={{ also: [{ field: 'metadata.labels', message: 'label too long' }], fields: [], message: STATUS }} />)
+      expect(text()).toContain(STATUS)
+      expect(screen.getAllByText('Also refused:')).toHaveLength(1)
+      expect(text()).toContain('label too long')
+      expect(text().indexOf(STATUS)).toBeLessThan(text().indexOf('Also refused:'))
+    })
+
+    it('no Status sentence: the first cause is said plainly and only the others are "also"', () => {
+      render(<RefusalAlert onJump={vi.fn()} refusal={{ also: [CAUSE, { field: 'metadata.labels', message: 'label too long' }], fields: [] }} />)
+      expect(text()).toContain(CAUSE.message)
+      expect(screen.getAllByText('Also refused:')).toHaveLength(1)
+      expect(text().indexOf(CAUSE.message)).toBeLessThan(text().indexOf('Also refused:'))
+    })
+
+    it('no Status sentence and one cause: no "Also refused" at all', () => {
+      render(<RefusalAlert onJump={vi.fn()} refusal={{ also: [CAUSE], fields: [] }} />)
+      expect(text()).toContain(CAUSE.message)
+      expect(screen.queryByText('Also refused:')).toBeNull()
+    })
+  })
 })

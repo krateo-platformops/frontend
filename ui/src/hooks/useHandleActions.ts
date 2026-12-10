@@ -110,7 +110,7 @@ export interface ActionRuntime {
    * does, the refusal is not also toasted; when it does not, or when this is absent, or when the
    * refusal is anything else, the single error notification is today's, unchanged.
    */
-  onRefused?: (causes: RefusalCause[]) => boolean
+  onRefused?: (causes: RefusalCause[], message?: string) => boolean
   /** Set only by the Form, for a submit: takes over any other failure (not field causes), shown inline, no toast. Absent: today's toast. */
   onFailed?: (failure: ActionFailure) => boolean
   /**
@@ -859,7 +859,7 @@ export const useHandleAction = () => {
     // router's table and a widget has no business matching URLs.
     interaction?: 'form.submit',
     // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
-    onRefused?: (causes: RefusalCause[]) => boolean, triggerDanger?: boolean,
+    onRefused?: (causes: RefusalCause[], message?: string) => boolean, triggerDanger?: boolean,
     // The Form's: takes over every other failure of its submit (ActionRuntime.onFailed).
     onFailed?: (failure: ActionFailure) => boolean,
     // Set only by a widget reopening an action after a step-up the cluster asked for (ActionRuntime.stepUpAcr).
