@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
 import type { WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 
 import styles from './Dropdown.module.css'
 import type { Dropdown as WidgetType } from './Dropdown.type'
@@ -28,7 +28,7 @@ const Dropdown = ({ resourcesRefs, uid, widgetData }: WidgetProps<DropdownWidget
   const children = items
     .map(({ resourceRefId }, index) => {
       const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-      return endpoint ? <WidgetRenderer key={`${uid}-${index}`} widgetEndpoint={endpoint} /> : null
+      return endpoint ? <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} key={`${uid}-${index}`} widgetEndpoint={endpoint} /> : null
     })
     .filter(Boolean)
 

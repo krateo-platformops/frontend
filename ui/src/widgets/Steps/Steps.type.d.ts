@@ -140,6 +140,12 @@ export interface Steps {
          */
         apiVersion?: string
         /**
+         * extras for the child this entry resolves to. The values are LITERAL strings (no jq); use `resourcesRefsTemplate` to compute them per item. The child is read with these as its `?extras=`, over the extras it inherits from the enclosing subtree (on a shared key the item's value wins). REQUIRED on the chart side: the child widget must declare each key in its `spec.keyExtras`, otherwise its answer is not cached per value. The keys `slice`, `username`, `groups`, `displayName` and `tz` are refused (the item fails with a 400 naming the keys, never a value).
+         */
+        extras?: {
+          [k: string]: string
+        }
+        /**
          * The author-chosen handle this widget uses to reference the resource, matching a resourceRefId in widgetData.
          */
         id: string
@@ -207,6 +213,12 @@ export interface Steps {
          * Group and version of the referenced resource, for example `widgets.templates.krateo.io/v1beta1`.
          */
         apiVersion?: string
+        /**
+         * extras for the child this entry resolves to, so one widget repeated per item of an iterator can show its own slice of data (one tile and one chart per currency). Each VALUE is a jq template, evaluated once per iterator item like `name` and `namespace`. The child is read with these as its `?extras=`, over the extras it inherits from the enclosing subtree (on a shared key the item's value wins). REQUIRED on the chart side: the child widget must declare each key in its `spec.keyExtras`, otherwise its answer is not cached per value. The keys `slice`, `username`, `groups`, `displayName` and `tz` are refused (the item fails with a 400 naming the keys, never a value).
+         */
+        extras?: {
+          [k: string]: string
+        }
         /**
          * The author-chosen handle this widget uses to reference the resource, matching a resourceRefId in widgetData.
          */

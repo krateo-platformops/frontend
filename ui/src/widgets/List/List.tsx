@@ -5,7 +5,7 @@ import WidgetRenderer from '../../components/WidgetRenderer'
 import { WidgetLoading } from '../../components/WidgetStates'
 import { useSseStream } from '../../hooks/useSseStream'
 import type { WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 
 import { ListView } from './ListView'
 import type { Listy as WidgetType } from './Listy.type'
@@ -47,7 +47,7 @@ const List = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetPr
   const renderChild = (item: unknown) => {
     if (!hasResourceRef(item)) { return null }
     const endpoint = getEndpointUrl(item.resourceRefId, resourcesRefs)
-    return endpoint ? <WidgetRenderer prefix={prefix} widgetEndpoint={endpoint} /> : null
+    return endpoint ? <WidgetRenderer extras={getRefExtras(item.resourceRefId, resourcesRefs)} prefix={prefix} widgetEndpoint={endpoint} /> : null
   }
 
   if (connecting) {

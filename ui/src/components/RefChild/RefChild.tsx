@@ -3,7 +3,7 @@ import { Result, Tooltip, Typography } from 'antd'
 
 import { useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 import WidgetRenderer from '../WidgetRenderer'
 
 import FailedPart from './FailedPart'
@@ -71,7 +71,7 @@ const RefChild = ({ deniedRefIds, density = 'block', failedRefs, label, resource
   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
 
   if (endpoint) {
-    return <WidgetRenderer widgetEndpoint={endpoint} />
+    return <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} widgetEndpoint={endpoint} />
   }
 
   // snowplow could not load it (a failure, not a denial): say so in the slot.

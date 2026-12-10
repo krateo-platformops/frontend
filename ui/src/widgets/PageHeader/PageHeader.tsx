@@ -6,7 +6,7 @@ import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { resolveLocalTokens } from '../../utils/localTokens'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 
 import HeaderProgress from './HeaderProgress'
 import styles from './PageHeader.module.css'
@@ -67,7 +67,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
       console.error(`PageHeader "${title}": action "${resourceRefId}" has no matching entry in resourcesRefs — it will not render.`)
       return null
     }
-    return <WidgetRenderer key={`${uid}-action-${index}`} widgetEndpoint={endpoint} />
+    return <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} key={`${uid}-action-${index}`} widgetEndpoint={endpoint} />
   }).filter(Boolean)
 
   return (

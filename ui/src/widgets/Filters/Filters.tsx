@@ -5,7 +5,7 @@ import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 import { closeDrawer } from '../Drawer/Drawer'
 
 import type { Filters as WidgetType } from './Filters.type'
@@ -55,7 +55,7 @@ const Filters = ({ resourcesRefs, widgetData }: WidgetProps<FiltersWidgetData>) 
       <Form autoComplete='off' form={filterForm} layout='vertical' name='filterForm' onFinish={onSubmit}>
         {items.map(({ resourceRefId }, index) => {
           const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-          return endpoint ? <WidgetRenderer key={`filter-${index}`} widgetEndpoint={endpoint} /> : null
+          return endpoint ? <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} key={`filter-${index}`} widgetEndpoint={endpoint} /> : null
         })}
       </Form>
       <Space>

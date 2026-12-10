@@ -5,7 +5,7 @@ import RefChild from '../../components/RefChild'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 import { ListView } from '../List/ListView'
 
 import styles from './Collapse.module.css'
@@ -89,7 +89,7 @@ const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widget
         {endpoint ? (
           // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only stops the header from taking the click; the control inside is the interactive element
           <span className={styles.extraWidget} onClick={(event) => { event.stopPropagation() }} onKeyDown={(event) => { event.stopPropagation() }}>
-            <WidgetRenderer widgetEndpoint={endpoint} />
+            <WidgetRenderer extras={getRefExtras(panel.extraRefId, resourcesRefs)} widgetEndpoint={endpoint} />
           </span>
         ) : null}
       </span>

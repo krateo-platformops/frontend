@@ -2,7 +2,7 @@ import { Space } from 'antd'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
 import type { WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 
 import styles from './ButtonGroup.module.css'
 import type { ButtonGroup as WidgetType } from './ButtonGroup.type'
@@ -30,7 +30,7 @@ const ButtonGroup = ({ resourcesRefs, uid, widgetData }: WidgetProps<ButtonGroup
               return null
             }
 
-            return <WidgetRenderer key={`${uid}-${index}`} widgetEndpoint={endpoint} />
+            return <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} key={`${uid}-${index}`} widgetEndpoint={endpoint} />
           })
           .filter(Boolean)}
       </Space>

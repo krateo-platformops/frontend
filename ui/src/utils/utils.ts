@@ -17,6 +17,16 @@ export const getResourceRef = (resourceRefId: string, resourcesRefs: ResourcesRe
   return backendEndpoint
 }
 
+/**
+ * The extras a resourcesRefs item carries for its child (`extras` next to `path`), or undefined when
+ * it has none. Pure: the container has already resolved the endpoint with getEndpointUrl, which is the
+ * one that reports a missing ref.
+ */
+export const getRefExtras = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs | undefined): Record<string, string> | undefined => {
+  const extras = resourceRefId ? resourcesRefs?.items?.find(({ id }) => id === resourceRefId)?.extras : undefined
+  return extras && Object.keys(extras).length > 0 ? extras : undefined
+}
+
 export const getEndpointUrl = (resourceRefId: string, resourcesRefs: ResourcesRefs) => {
   const backendEndpoint = getResourceRef(resourceRefId, resourcesRefs)
 

@@ -5,6 +5,7 @@ import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../../conte
 import { FragmentExtrasProvider, PageRootReset, usePageRoot } from '../../context/PageRootContext'
 import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
+import { ItemExtrasProvider } from '../../context/WidgetExtrasContext'
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
 import { useTimeSwitches } from '../../hooks/useTimeSwitches'
@@ -26,6 +27,11 @@ import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbid
 import styles from './WidgetRenderer.module.css'
 
 type WidgetRendererProps = {
+  /**
+   * The extras the resourcesRefs item this widget was resolved from carries (`getRefExtras`): it is read,
+   * and everything under it, with them over the extras it inherits. None: the widget is as it always was.
+   */
+  extras?: Readonly<Record<string, string>> | undefined
   /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
    *  of the full error card, which does not fit the column and which the page area explains in full. */
   failureNotice?: 'navigation'
@@ -118,7 +124,7 @@ const parseWidget = (
   return element
 }
 
-const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRendererBody = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // X6: widgets render widgets, and nothing bounded that. A CR whose resourcesRefs points back at
   // an ancestor — directly or through a cycle — recursed until the browser's stack gave out. The
   // check runs BEFORE the fetch: a cycle should cost zero requests, not a request per turn of it.
@@ -441,5 +447,9 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
 
   return withChain(withFreshness(renderedWidget))
 }
+
+const WidgetRenderer = ({ extras, ...props }: WidgetRendererProps) => (
+  extras ? <ItemExtrasProvider extras={extras}><WidgetRendererBody {...props} /></ItemExtrasProvider> : <WidgetRendererBody {...props} />
+)
 
 export default WidgetRenderer

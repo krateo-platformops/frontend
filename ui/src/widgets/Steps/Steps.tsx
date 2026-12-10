@@ -4,7 +4,7 @@ import { Steps as AntdSteps } from 'antd'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
 import type { WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 import { useAnyFormReviewing } from '../Form/reviewPhase'
 
 import styles from './Steps.module.css'
@@ -28,7 +28,7 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
             ? (
               <>
                 {description && <span>{description}</span>}
-                <WidgetRenderer key={`${uid}-step-${index}`} widgetEndpoint={endpoint} />
+                <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} key={`${uid}-step-${index}`} widgetEndpoint={endpoint} />
               </>
             )
             : description,

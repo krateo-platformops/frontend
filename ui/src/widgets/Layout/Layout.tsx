@@ -9,7 +9,7 @@ import type { ShellSlots } from '../../components/Shell/ShellSlots'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { t as translate, useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 
 import styles from './Layout.module.css'
 import type { Layout as WidgetType } from './Layout.type'
@@ -41,7 +41,7 @@ const EMPTY_SHELL_SLOTS: ShellSlots = {}
 const slot = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs, failedRefs?: Record<string, RefFailure>, failureNotice?: 'navigation') => {
   if (!resourceRefId) { return null }
   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-  if (endpoint) { return <WidgetRenderer failureNotice={failureNotice} widgetEndpoint={endpoint} /> }
+  if (endpoint) { return <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} failureNotice={failureNotice} widgetEndpoint={endpoint} /> }
   // snowplow reported the region's widget as failed (>= 1.12.75): say so where it would be, instead
   // of an empty region. The sider reads as the navigation (approved mockup, section 2).
   const failure = failedRefs?.[resourceRefId]
@@ -75,7 +75,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   // layout, while its React effects (which is where the global state is applied) still run.
   const effectNodes = (effects ?? []).map((refId) => {
     const endpoint = getEndpointUrl(refId, resourcesRefs)
-    return endpoint ? <WidgetRenderer key={refId} optional widgetEndpoint={endpoint} /> : null
+    return endpoint ? <WidgetRenderer extras={getRefExtras(refId, resourcesRefs)} key={refId} optional widgetEndpoint={endpoint} /> : null
   })
 
   // R1 (see DEFAULT_SIDER_BREAKPOINT). `md === false` rather than `!md`: until antd's first

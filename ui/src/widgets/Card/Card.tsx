@@ -16,7 +16,7 @@ import { useTranslation } from '../../i18n'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { ResourcesRefs, WidgetAction, WidgetProps } from '../../types/Widget'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 
 import styles from './Card.module.css'
 import type { Card as WidgetType } from './Card.type'
@@ -47,7 +47,7 @@ const FooterItem = ({ resourceRefId, resourcesRefs }: { resourceRefId: string; r
   // snapped to the natural size on load — a visible pop.)
   return (
     <div className={styles.item}>
-      <WidgetRenderer widgetEndpoint={endpoint}/>
+      <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} widgetEndpoint={endpoint}/>
     </div>
   )
 }
@@ -121,7 +121,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   // `brand`: the sign-in card's band (logo from the frontend's own config.login, never from the CR)
   // across the top, above any `cover` widget. The installation line is drawn by the heading of the
   // framed content (BrandFrameContext), so it goes with that heading.
-  const coverWidget = coverEndpoint ? <WidgetRenderer widgetEndpoint={coverEndpoint} /> : undefined
+  const coverWidget = coverEndpoint ? <WidgetRenderer extras={getRefExtras(cover, resourcesRefs)} widgetEndpoint={coverEndpoint} /> : undefined
   const coverNode = brand ? <><BrandBandFromConfig />{coverWidget}</> : coverWidget
   // The frame options, all opt-in: absent, the card's class, body class and style are as before.
   // `maxWidth` travels as a custom property so the phone rule (Card.module.css) can lift the cap.
@@ -276,7 +276,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
               )}
               {extra && renderExtraValue()}
               {/* #83 §0.7: a real widget (e.g. a Button) in the header top-right, with its own action. */}
-              {extraEndpoint && <WidgetRenderer widgetEndpoint={extraEndpoint} />}
+              {extraEndpoint && <WidgetRenderer extras={getRefExtras(extraRefId, resourcesRefs)} widgetEndpoint={extraEndpoint} />}
               {tooltip && (
                 <Tooltip title={tooltip}>
                   {/* C9: a Tooltip describes, it does not name — an icon-only button needs its own label. */}

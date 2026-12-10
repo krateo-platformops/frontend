@@ -13,7 +13,7 @@ import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { omitSecretPaths, secretFieldPaths, type SecretPath } from '../../utils/secretFields'
-import { getEndpointUrl } from '../../utils/utils'
+import { getEndpointUrl, getRefExtras } from '../../utils/utils'
 import { useDrawerContext } from '../Drawer/DrawerContext'
 
 import { AttentionStatus } from './AttentionStatus'
@@ -672,7 +672,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
               <SecretFieldsContext.Provider value={secretRegistry}>
                 {items?.map(({ resourceRefId }, index) => {
                   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-                  return endpoint ? <WidgetRenderer key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
+                  return endpoint ? <WidgetRenderer extras={getRefExtras(resourceRefId, resourcesRefs)} key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
                 })}
               </SecretFieldsContext.Provider>
             )}
