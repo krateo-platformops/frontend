@@ -57,7 +57,10 @@ const fetchMock = vi.fn((input: string, init?: RequestInit): Promise<Response> =
     reject(new DOMException('aborted', 'AbortError'))
   })
 }))
-beforeEach(() => { fetchMock.mockClear(); vi.stubGlobal('fetch', fetchMock) })
+beforeEach(() => {
+  fetchMock.mockClear()
+  vi.stubGlobal('fetch', fetchMock)
+})
 afterEach(() => { cleanup() })
 
 const extrasOf = (name: string) => fetchMock.mock.calls
