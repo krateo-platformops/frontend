@@ -86,6 +86,8 @@ const CHART_KEY_PREFIXES = [
   'app.clusters.',
   'app.marketplace.',
   'app.portal.',
+  // The saas chart krateo-capability-roles (the Capabilities & roles admin page and its two create pages).
+  'app.capabilities.',
 ] as const
 
 const isChartKey = (key: string): boolean => CHART_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
