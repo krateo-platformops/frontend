@@ -82,6 +82,16 @@ export interface Menu {
          */
         group?: string
         /**
+         * the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
+         */
+        groupKey?: string
+        /**
+         * the values for the placeholders of the message `groupKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupKey`; if the message needs a value that is not here, `group` is shown.
+         */
+        groupParams?: {
+          [k: string]: number | string
+        }
+        /**
          * set to 'divider' to render a visual separator at this order position; no path or label needed
          */
         type?: 'divider'
