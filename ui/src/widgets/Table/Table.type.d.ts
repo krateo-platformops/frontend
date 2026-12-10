@@ -68,6 +68,10 @@ export interface Table {
          */
         minWidth?: number
         /**
+         * optional, for a column of number or integer cells: `grouped` writes each value with the viewer's thousands separators in the portal's active language (88334 reads "88,334" in English and "88.334" in Italian); decimals are not changed. Only the rendering changes: the column still sorts on the numeric value and an export carries the raw number. Unset, a number is shown exactly as sent, as a port (8080), a year (2026) or a replica count should be.
+         */
+        numberFormat?: 'grouped'
+        /**
          * optional, for a column of `span` cells (a waterfall): the label at the start of the bars' scale, e.g. "0". With `rulerEnd`, the header shows the two labels at the ends of the bars' track, as written (not upper-cased), instead of the title; the title stays the column's name for assistive tech. A column with a ruler has no sorter.
          */
         rulerStart?: string
@@ -109,7 +113,7 @@ export interface Table {
          */
         stringValue?: string
         /**
-         * optional, on a jsonSchemaType string cell: a second line under the value, muted and small (e.g. the service under a span's name in a trace waterfall). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
+         * optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
          */
         secondaryText?: string
         /**
@@ -576,6 +580,15 @@ export interface Table {
            */
           titleKey?: string
           /**
+           * request extras for every widget inside the drawer or modal this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widgets read and whose VALUES name the row field each takes its value from, e.g. `{"rowName": "name"}`. Only the fields named here are passed, never the whole row. They go into the request (`?extras=`) of EVERY widget inside the drawer or modal, not only the first (a Flex holding a Descriptions and a Form: each is read on its own), and win over the page's own query and route extras there. Snowplow folds them into each widget's template data at the TOP LEVEL, so a widgetDataTemplate or resourcesRefsTemplate reads `.<key>` (not `.extras.<key>`); a key the widget's apiRef result already has WINS over the extra and silently shadows it, so choose distinctive keys (e.g. `rowNamespace`, `rowKind`, `rowName`). In an apiRef RESTAction the extras are read as `.<key>`, and in step filters also as `.extras.<key>`; a key that names a reserved dict key is refused with a 400. REQUIRED on the chart side: every widget in the drawer or modal that reads one of these keys must declare it in its `spec.keyExtras`; otherwise snowplow keys its cache without the row and can serve a cell stored for another row, or one stored with no extras, as an unprefilled answer. Without `extras`, or when fired from no row, the widget opens exactly as before.
+           */
+          extras?: {
+            /**
+             * the name of the row field (a column's valueKey) this extra takes its value from
+             */
+            [k: string]: string
+          }
+          /**
            * Whether this action shows an in-flight indicator while it runs.
            */
           loading?: {
@@ -613,6 +626,15 @@ export interface Table {
            * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
            */
           titleKey?: string
+          /**
+           * request extras for every widget inside the drawer or modal this action opens, taken from the row the action was fired for (a row action of a Table or List): an object whose KEYS are the extras names the opened widgets read and whose VALUES name the row field each takes its value from, e.g. `{"rowName": "name"}`. Only the fields named here are passed, never the whole row. They go into the request (`?extras=`) of EVERY widget inside the drawer or modal, not only the first (a Flex holding a Descriptions and a Form: each is read on its own), and win over the page's own query and route extras there. Snowplow folds them into each widget's template data at the TOP LEVEL, so a widgetDataTemplate or resourcesRefsTemplate reads `.<key>` (not `.extras.<key>`); a key the widget's apiRef result already has WINS over the extra and silently shadows it, so choose distinctive keys (e.g. `rowNamespace`, `rowKind`, `rowName`). In an apiRef RESTAction the extras are read as `.<key>`, and in step filters also as `.extras.<key>`; a key that names a reserved dict key is refused with a 400. REQUIRED on the chart side: every widget in the drawer or modal that reads one of these keys must declare it in its `spec.keyExtras`; otherwise snowplow keys its cache without the row and can serve a cell stored for another row, or one stored with no extras, as an unprefilled answer. Without `extras`, or when fired from no row, the widget opens exactly as before.
+           */
+          extras?: {
+            /**
+             * the name of the row field (a column's valueKey) this extra takes its value from
+             */
+            [k: string]: string
+          }
           /**
            * Whether this action shows an in-flight indicator while it runs.
            */

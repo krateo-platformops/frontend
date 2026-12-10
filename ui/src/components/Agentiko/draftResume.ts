@@ -56,7 +56,7 @@ export type RecordRead =
   | { ok: true; record: DraftRecordBody }
   | { ok: false; message: string }
 
-export const RESUME_NOT_CONFIGURED = t('app.agentiko.draft-resume.not-configured')
+export const resumeNotConfigured = (): string => t('app.agentiko.draft-resume.not-configured')
 
 /** The logged-in session's Bearer. Best-effort — no token (or no storage in tests) is no header. */
 const authHeader = (): Record<string, string> => {
@@ -77,7 +77,7 @@ export const readDraftRecordByName = async (
   name: string,
 ): Promise<RecordRead> => {
   if (!snowplowBaseUrl || !sandboxNamespace) {
-    return { message: RESUME_NOT_CONFIGURED, ok: false }
+    return { message: resumeNotConfigured(), ok: false }
   }
   if (!isDraftRecordName(name)) {
     return { message: t('app.agentiko.draft-resume.not-a-name', { name: String(name) }), ok: false }

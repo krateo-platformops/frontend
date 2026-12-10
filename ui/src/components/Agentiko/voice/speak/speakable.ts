@@ -45,7 +45,7 @@ import type { AgentikoActionChip } from '../../types'
 export const SPEAK_CAP_CHARS = 1200
 
 /** FR 72: the fixed tail after a capped answer. The written answer is never abridged. */
-export const SPEAK_TRUNCATION_TAIL = t('app.agentiko.voice.speak.truncation-tail')
+export const speakTruncationTail = (): string => t('app.agentiko.voice.speak.truncation-tail')
 
 /** FR 74: Chromium stalls on long utterances; the queue is chunked at sentence boundaries. */
 export const SPEAK_CHUNK_CHARS = 200
@@ -309,7 +309,7 @@ export interface SpeakableMessage {
  */
 export const speakableForMessage = (message: SpeakableMessage): string => {
   const { text: capped, truncated } = capSpeakable(speakableFromMarkdown(message.text))
-  return [capped, truncated ? SPEAK_TRUNCATION_TAIL : '', actionSentence(message.actions)]
+  return [capped, truncated ? speakTruncationTail() : '', actionSentence(message.actions)]
     .filter(Boolean)
     .join(' ')
     .trim()

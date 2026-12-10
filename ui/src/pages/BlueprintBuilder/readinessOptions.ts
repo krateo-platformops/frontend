@@ -71,7 +71,7 @@ export interface ReadinessChoices {
 }
 
 /** The English value, for callers that compare against it; the choices below read the catalog. */
-export const CUSTOM_NOTE = t('app.blueprint.readiness.custom-note')
+export const customNote = (): string => t('app.blueprint.readiness.custom-note')
 
 const fieldOption = (value: string): ReadinessOption => ({ hint: t('app.blueprint.readiness.hint-set'), label: value, value })
 

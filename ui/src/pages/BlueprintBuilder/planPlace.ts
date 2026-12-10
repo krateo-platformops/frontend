@@ -45,8 +45,8 @@ export type PlacePlan =
   | { ok: false; reason: string }
 
 /** The English values, for callers that compare against them; the plans below read the catalog when they refuse. */
-export const NO_DESCRIPTOR = t('app.blueprint.place.no-descriptor', { path: ARCHITECTURE_TEMPLATE_PATH })
-export const DESCRIPTOR_REFUSED = t('app.blueprint.place.descriptor-refused')
+export const noDescriptor = (): string => t('app.blueprint.place.no-descriptor', { path: ARCHITECTURE_TEMPLATE_PATH })
+export const descriptorRefused = (): string => t('app.blueprint.place.descriptor-refused')
 
 /** Own keys only: a template path named `constructor` is not a file the chart holds. */
 const holds = (files: Readonly<Record<string, string>>, path: string): boolean => Object.prototype.hasOwnProperty.call(files, path)

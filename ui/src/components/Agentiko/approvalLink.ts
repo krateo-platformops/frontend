@@ -113,7 +113,7 @@ export const loadLinkedApproval = async (
 }
 
 /** The note the approval card hangs on, so the reader knows where the decision came from. */
-export const LINKED_APPROVAL_NOTE = t('app.agentiko.approval-link.waiting')
+export const linkedApprovalNote = (): string => t('app.agentiko.approval-link.waiting')
 
 /** What the rail says when a link opens no decision: every outcome is said, never silently dropped. */
 export const linkedApprovalNotice = (result: Exclude<LinkedApproval, { kind: 'paused' }>): string => {

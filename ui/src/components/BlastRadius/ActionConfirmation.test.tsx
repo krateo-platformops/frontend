@@ -8,7 +8,7 @@ import type { BlastRadius, BlastRadiusSet } from '../../hooks/blastRadius.types'
 import { BLAST_RADIUS_CONFIRM_Z_INDEX, buildConfirmModalProps } from '../../hooks/confirmModalProps'
 import type { RestActionConfirmation } from '../../types/Widget'
 
-import { WHAT_WILL_BE_SENT } from './ActionConfirmation'
+import { whatWillBeSent } from './ActionConfirmation'
 import BlastRadiusConfirm from './BlastRadiusConfirm'
 
 /**
@@ -51,7 +51,7 @@ const uninstall: RestActionConfirmation = {
 }
 
 // The header's accessible name also carries the expand icon's label ("right"), so match the words.
-const sentDisclosure = new RegExp(WHAT_WILL_BE_SENT)
+const sentDisclosure = new RegExp(whatWillBeSent())
 
 const renderContent = (content: ReactNode) => render(<ThemeModeProvider>{content}</ThemeModeProvider>)
 
@@ -159,7 +159,7 @@ describe('buildConfirmModalProps — without a confirmation, the dialog is uncha
     renderContent(props.content)
     expect(screen.getByTestId('blast-radius-confirm')).toBeTruthy()
     expect(screen.queryByTestId('action-confirmation')).toBeNull()
-    expect(screen.queryByText(WHAT_WILL_BE_SENT)).toBeNull()
+    expect(screen.queryByText(whatWillBeSent())).toBeNull()
   })
 
   it('an explicit undefined confirmation builds the same props as none', () => {

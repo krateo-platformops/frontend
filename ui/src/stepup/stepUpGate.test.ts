@@ -116,10 +116,12 @@ describe('parseStepUpRequired', () => {
     expect(parseStepUpRequired('krateo:step-up-required acr=gold capability=c;')).toEqual({ acr: 'gold', capability: 'c' })
   })
 
+  // The installer's real output. The label is the SUBJECT of the dialog's sentence ("{label} needs a stronger sign-in..."),
+  // so gating labels are gerund phrases ("Approving or rejecting..."), never imperatives ("Approve or reject...").
   it('finds the token AFTER the apiserver\'s admission prefix, keeping the label', () => {
-    const message = 'The accessrequests "a" is invalid: : ValidatingAdmissionPolicy \'krateo-gated-actions\' with binding \'krateo-gated-actions\' denied request: krateo:step-up-required acr=gold capability=identity-lifecycle.access-request.decide; Approve or reject an access request'
+    const message = 'The accessrequests "a" is invalid: : ValidatingAdmissionPolicy \'krateo-gated-actions\' with binding \'krateo-gated-actions\' denied request: krateo:step-up-required acr=gold capability=identity-lifecycle.access-request.decide; Approving or rejecting an access request'
     expect(parseStepUpRequired(message))
-      .toEqual({ acr: 'gold', capability: 'identity-lifecycle.access-request.decide', label: 'Approve or reject an access request' })
+      .toEqual({ acr: 'gold', capability: 'identity-lifecycle.access-request.decide', label: 'Approving or rejecting an access request' })
   })
 
   it('does not key on the policy or binding names', () => {
@@ -156,12 +158,12 @@ describe('stepUpRefusalOf', () => {
   })
 
   it('a 403 with the apiserver\'s prefix asks for that acr', () => {
-    const body = { message: 'The accessrequests "a" is invalid: : ValidatingAdmissionPolicy \'p\' with binding \'p\' denied request: krateo:step-up-required acr=gold capability=c; Approve it' }
-    expect(stepUpRefusalOf(403, body)).toEqual({ acr: 'gold', kind: 'require', label: 'Approve it' })
+    const body = { message: 'The accessrequests "a" is invalid: : ValidatingAdmissionPolicy \'p\' with binding \'p\' denied request: krateo:step-up-required acr=gold capability=c; Approving it' }
+    expect(stepUpRefusalOf(403, body)).toEqual({ acr: 'gold', kind: 'require', label: 'Approving it' })
   })
 
   it('the same message as a 422 is not taken (only a 403 is the agreed contract)', () => {
-    expect(stepUpRefusalOf(422, { message: 'x denied request: krateo:step-up-required acr=gold capability=c; Approve it' })).toBeNull()
+    expect(stepUpRefusalOf(422, { message: 'x denied request: krateo:step-up-required acr=gold capability=c; Approving it' })).toBeNull()
   })
 
   it('any other 403 is untouched', () => {

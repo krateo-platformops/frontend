@@ -698,10 +698,10 @@ export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntim
   try {
     switch (action.type) {
       case 'openDrawer':
-        runOpenDrawer(action, resourceRef, ctx)
+        runOpenDrawer(action, resourceRef, ctx, runtime)
         break
       case 'openModal':
-        runOpenModal(action, resourceRef, ctx)
+        runOpenModal(action, resourceRef, ctx, runtime)
         break
       case 'rest':
         await runRest(action, resourceRef, url, runtime, ctx, held)

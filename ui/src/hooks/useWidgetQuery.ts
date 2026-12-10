@@ -7,9 +7,11 @@ import { useSearchParams } from 'react-router'
 
 import { isTimeoutError } from '../components/WidgetStates'
 import { useConfigContext } from '../context/ConfigContext'
+import { EMPTY_PAGE_DEFAULTS, usePageDefaults } from '../context/PageDefaultsContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import { usePageParams } from '../context/PageParamsContext'
 import { useFragmentExtras, usePageRoot } from '../context/PageRootContext'
+import { useScopeExtras } from '../context/WidgetExtrasContext'
 import { useWidgetScope } from '../context/WidgetScopeContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
@@ -79,11 +81,18 @@ export const buildExtrasParam = (
   injectIdentity: boolean = true,
   callerExtras: Readonly<Record<string, unknown>> = EMPTY_CALLER_EXTRAS,
   fragmentExtras: Readonly<Record<string, string>> = EMPTY_FRAGMENT_EXTRAS,
+  pageDefaults: Readonly<Record<string, string>> = EMPTY_PAGE_DEFAULTS,
 ): string => {
   // `tab` is PAGE STATE (which Tabs tab is open, utils/navigation PAGE_STATE_PARAMS), not an input
   // to any data source: leaving it out keeps every widget's key, and its snowplow L1 cell, the same
   // whichever tab the address names, so opening a deep link or switching tabs refetches nothing.
   const extras: Record<string, unknown> = Object.fromEntries([...searchParams.entries()].filter(([key]) => key !== 'tab'))
+  // The page's DEFAULT extras (context/PageDefaultsContext): what a widget on the page stands for while the
+  // address does not carry it, so the lowest layer: a key the query string has wins. Written only for a key
+  // the query lacks, so with none registered nothing is written and the string is byte-identical to before.
+  for (const [key, value] of Object.entries(pageDefaults)) {
+    if (!(key in extras)) { extras[key] = value }
+  }
   // The page's FRAGMENT extras (context/pageFragment.ts) beat the query string and nothing else:
   // a fragment is exactly as easy to type as a query, so it must not override the identity (which
   // the query cannot either) or a route param. Precedence, extended: caller > route > identity >
@@ -221,7 +230,11 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const scope = useWidgetScope()
   const routeParams = scope === 'chrome' ? EMPTY_ROUTE_PARAMS : matchedParams
   const widgetSearchParams = scope === 'chrome' ? EMPTY_SEARCH_PARAMS : searchParams
-  const { defaultPageSize, extras: callerExtras, optional = false } = options
+  const { defaultPageSize, extras: ownExtras, optional = false } = options
+  // The extras the drawer or modal this widget is inside handed its whole subtree (context/WidgetExtrasContext.tsx):
+  // caller extras to this widget AND to the children its answer prefetches; the widget's own `extras` option wins over them.
+  const scopeExtras = useScopeExtras()
+  const callerExtras = ownExtras ? { ...scopeExtras, ...ownExtras } : scopeExtras
   // The page's fragment extras, when this widget is below a page root that declares fragment keys
   // the page was opened with. They must never reach a URL — a fragment exists precisely so they
   // reach no server log — so a widget that carries any reads through POST /call/read, with the
@@ -238,7 +251,9 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // and is the page anyone sees, so the identity an earlier sign-in left in storage must not ride on
   // its reads either — it would also tell the RESTActions who is looking.
   const injectIdentity = shouldInjectIdentity(config, transport)
-  const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras)
+  // Chrome owns no page input, so it takes no page default either (the same reason it takes no query).
+  const pageDefaults = usePageDefaults(widgetEndpoint)
+  const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
   const queryClient = useQueryClient()
   // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
   // FragmentExtrasProvider value=pickFragment(pageRoot.fragment, fragmentKeysOf(root))), so the
@@ -323,8 +338,8 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     if (isPageRoot) { markTiming(TIMING_PAGE_READ_START, widgetEndpoint) }
     const widget = await fetchWidgetPage(read, pageParam, signal)
     if (isPageRoot) { markTiming(TIMING_PAGE_ANSWER, widgetEndpoint) }
-    // What a child rendered by RefChild sends: this widget's envelope without its caller extras (a
-    // child carries none), with the fragment extras the child will be handed.
+    // What a child rendered by RefChild sends: this widget's envelope without its own `extras` option (a
+    // child carries none), but with the drawer's or modal's scope extras, with the fragment extras the child will be handed.
     const childFragment = isPageRoot && pageRoot && typeof widget.status === 'object' ? pickFragment(pageRoot.fragment, fragmentKeysOf(widget)) : fragmentExtras
     const childExtrasInBody = Object.keys(childFragment).length > 0
     // This widget's own query: still observed means still displayed (see ChildReadContext.isWanted).
@@ -332,7 +347,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     prefetchChildren(queryClient, widget, {
       isWanted: () => (queryClient.getQueryCache().find({ exact: true, queryKey: ownKey })?.getObserversCount() ?? 0) > 0,
       baseUrl: config!.api.SNOWPLOW_API_BASE_URL,
-      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, EMPTY_CALLER_EXTRAS, childFragment),
+      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, scopeExtras, childFragment),
       extrasInBody: childExtrasInBody,
       liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live && !childExtrasInBody,
       search: widgetSearchParams,

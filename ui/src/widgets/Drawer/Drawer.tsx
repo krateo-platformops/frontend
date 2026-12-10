@@ -3,12 +3,15 @@ import { useState, useSyncExternalStore } from 'react'
 
 import { DrawerHeader, drawerCloseProps } from '../../components/DrawerHeader/DrawerHeader'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { WidgetExtrasProvider } from '../../context/WidgetExtrasContext'
 import { LAYER } from '../../theme/layers'
 import { askToLeave } from '../../utils/leaveGuard'
 
 import { type DrawerData, DrawerProvider } from './DrawerContext'
 
 interface DrawerProps {
+  /** request extras for the opened widget, from the row a row action was fired for (see actionNavigate.ts `rowExtras`) */
+  extras?: Record<string, unknown> | undefined
   widgetEndpoint: string
   size?: 'default' | 'large' | undefined
   title?: string | undefined
@@ -61,7 +64,7 @@ const Drawer = () => {
     return null
   }
 
-  const { size, title, widgetEndpoint } = properties
+  const { extras, size, title, widgetEndpoint } = properties
   const close = () => {
     closeDrawer()
     setDrawerData({})
@@ -103,7 +106,9 @@ const Drawer = () => {
       zIndex={LAYER.DRAWER}
     >
       <DrawerProvider close={leave} footerSlot={footerSlot} setDrawerData={setDrawerData}>
-        <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
+        <WidgetExtrasProvider extras={extras}>
+          <WidgetRenderer key={'drawer'} widgetEndpoint={widgetEndpoint} />
+        </WidgetExtrasProvider>
       </DrawerProvider>
     </AntdDrawer>
   )

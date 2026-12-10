@@ -19,7 +19,7 @@ export interface OutcomeCopy {
 
 /** The stale answer, verbatim across every surface that reports it. */
 /** The English value, for callers that compare against it; the copy below reads the catalog. */
-export const STALE_OUTCOME = t('app.blueprint.render.stale')
+export const staleOutcome = (): string => t('app.blueprint.render.stale')
 
 const COPY: Record<DraftRenderResultDetail['outcome'], (detail: DraftRenderResultDetail) => OutcomeCopy> = {
   failed: (detail) => ({

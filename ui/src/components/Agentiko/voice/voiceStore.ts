@@ -129,7 +129,7 @@ const IDLE: VoiceState = {
 }
 
 /** FR 12: said as information, not as a failure — what was said is still transcribed. */
-export const MAX_DURATION_NOTICE = t('app.agentiko.voice.max-duration')
+export const maxDurationNotice = (): string => t('app.agentiko.voice.max-duration')
 
 /** FR 31: the live-region strings, announced once each as the phase moves. */
 export const VOICE_ANNOUNCEMENTS = Object.freeze({
@@ -354,7 +354,7 @@ export const createVoiceStore = (
     void startRecording(deps, mimeType, {
       onAutoStop: (reason) => {
         if (mineIsCurrent()) {
-          set({ info: reason === 'max-duration' ? MAX_DURATION_NOTICE : null })
+          set({ info: reason === 'max-duration' ? maxDurationNotice() : null })
         }
       },
       onError: (error) => {

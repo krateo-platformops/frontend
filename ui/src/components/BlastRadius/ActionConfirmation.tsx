@@ -22,7 +22,7 @@ import styles from './ActionConfirmation.module.css'
 import BlastRadiusConfirm from './BlastRadiusConfirm'
 
 /** The disclosure's label: what the folded facts are, in the person's words. */
-export const WHAT_WILL_BE_SENT = t('app.common.action-confirmation.what-will-be-sent')
+export const whatWillBeSent = (): string => t('app.common.action-confirmation.what-will-be-sent')
 
 type AlertItem = NonNullable<NonNullable<RestActionConfirmation['alert']>['items']>[number]
 
@@ -42,7 +42,7 @@ const AlertItemRow = ({ item }: { item: AlertItem }) => (
 export const MAX_LISTED_CHANGES = 8
 
 /** What an empty value is called in the list. */
-export const NO_VALUE = t('app.common.action-confirmation.no-value')
+export const noValue = (): string => t('app.common.action-confirmation.no-value')
 
 type Change = NonNullable<RestActionConfirmation['changes']>[number]
 

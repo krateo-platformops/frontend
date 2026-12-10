@@ -23,13 +23,13 @@ import { t } from '../../i18n'
 
 /** Before any Preview: what the two tabs are, and that Source fills only on request. */
 /** The English values, for callers that compare against them; the payload below reads the catalog. */
-export const UNRENDERED_CAPTION = t('app.blueprint.held.unrendered')
+export const unrenderedCaption = (): string => t('app.blueprint.held.unrendered')
 
 /** A render that no longer describes the files: kept on screen, and said to be old. */
-export const STALE_RENDER_CAPTION = t('app.blueprint.held.stale')
+export const staleRenderCaption = (): string => t('app.blueprint.held.stale')
 
 /** A render whose chart failed — kept on screen with its error, and said to have failed. */
-export const FAILED_RENDER_CAPTION = t('app.blueprint.held.failed')
+export const failedRenderCaption = (): string => t('app.blueprint.held.failed')
 
 /** The render as the builder keeps it: its objects or its error, and the files it rendered. */
 export interface LastRender {
