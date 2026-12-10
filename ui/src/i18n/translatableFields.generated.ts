@@ -40,6 +40,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'retryAfterDescription',
   'retryAfterMessage',
   'section',
+  'stringValue',
   'subTitle',
   'subtitle',
   'successMessage',
