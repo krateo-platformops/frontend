@@ -29,6 +29,17 @@ import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/L
 import { takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
 import StartSignInAgain from '../Login/StartSignInAgain'
 
+/*
+ * What the failed callback offers. A restart's link IS the remedy. A policy refusal offers nothing: the
+ * same policy answers every attempt, so a way back to the login page would only invite the retry its text
+ * tells nobody to make.
+ */
+const callbackExtra = (failure: LoginFailureCause | null, returnLabel: string) => {
+  if (failure?.action === 'restart') { return <StartSignInAgain /> }
+  if (failure?.action === 'policy-refused') { return undefined }
+  return <Link to='/login'>{returnLabel}</Link>
+}
+
 const SocialAuthCallback = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -406,17 +417,6 @@ const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
       <Typography.Text>{opener === null ? t('app.stepup.dialog.orphan') : t('app.auth.callback.in-progress')}</Typography.Text>
     </Space>
   )
-}
-
-/*
- * What the failed callback offers. A restart's link IS the remedy. A policy refusal offers nothing: the
- * same policy answers every attempt, so a way back to the login page would only invite the retry its text
- * tells nobody to make.
- */
-const callbackExtra = (failure: LoginFailureCause | null, returnLabel: string) => {
-  if (failure?.action === 'restart') { return <StartSignInAgain /> }
-  if (failure?.action === 'policy-refused') { return undefined }
-  return <Link to='/login'>{returnLabel}</Link>
 }
 
 const Auth = () => {
