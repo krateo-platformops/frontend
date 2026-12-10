@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
+import enCatalog from './en.json'
+import itCatalog from './it.json'
 import { resetMissingKeyWarnings } from './resolve'
 
 import { i18n, resolveMessageKeys, setLocale } from '.'
@@ -168,5 +170,34 @@ describe('resolveMessageKeys: a Table cell\'s `stringValueKey` and `stringValueP
   it('keeps a cell without a key exactly as it was', () => {
     const plain = { dataSource: [[row[2]]] }
     expect(resolveMessageKeys(plain)).toBe(plain)
+  })
+})
+
+describe('resolveMessageKeys: a Menu item\'s `groupKey`', () => {
+  const items = [
+    { group: 'Operations', groupKey: 'app.portal.nav-group.operations', label: 'Incidents', order: 1 },
+    { group: 'Operations', groupKey: 'app.portal.nav-group.operations', label: 'Alerts', order: 2 },
+    { group: 'Observability', groupKey: 'app.portal.nav-group.observability', label: 'Logs', order: 3 },
+    { group: 'Custom section', label: 'Own page', order: 4 },
+  ]
+
+  // The suites above empty the bundles; this one reads the real catalogs.
+  beforeEach(() => {
+    i18n.addResources('en', BUNDLE, enCatalog)
+    i18n.addResources('it', BUNDLE, itCatalog)
+  })
+
+  afterEach(async () => { await setLocale('en') })
+
+  it('names the heading in Italian from the catalog, the same text for every entry of a group', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ items }).items as Array<{ group: string }>
+    expect(out.map((item) => item.group)).toEqual(['Operazioni', 'Operazioni', 'Osservabilità', 'Custom section'])
+    expect(JSON.stringify(out)).not.toContain('groupKey')
+  })
+
+  it('keeps the English heading in English, and a group with no key as written', () => {
+    const out = resolveMessageKeys({ items }).items as Array<{ group: string }>
+    expect(out.map((item) => item.group)).toEqual(['Operations', 'Operations', 'Observability', 'Custom section'])
   })
 })

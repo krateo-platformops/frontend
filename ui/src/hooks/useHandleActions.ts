@@ -26,10 +26,9 @@ import { type ActionFailure, httpFailure, isTransportError, markTransportError, 
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
-import { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
+import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
-import { writeTargetName } from './callPath'
 import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { buildConfirmModalProps, confirmWithTimeout, type VerifiedAs } from './confirmModalProps'
@@ -110,7 +109,7 @@ export interface ActionRuntime {
    * does, the refusal is not also toasted; when it does not, or when this is absent, or when the
    * refusal is anything else, the single error notification is today's, unchanged.
    */
-  onRefused?: (causes: RefusalCause[]) => boolean
+  onRefused?: (causes: RefusalCause[], message?: string) => boolean
   /** Set only by the Form, for a submit: takes over any other failure (not field causes), shown inline, no toast. Absent: today's toast. */
   onFailed?: (failure: ActionFailure) => boolean
   /**
@@ -266,13 +265,11 @@ const runRest = async (
   const personalChoice = action.confirmAgentOnly === true && runtime.origin?.actor !== 'agent'
   // The URL the request will go to, built BEFORE the dialog: the step-up gate matches on exactly this URL, and
   // decides here so a person who has already verified sees it on the dialog they confirm (actionStepUp.ts).
-  const updatedUrl = customPayload
-    ? updateNameNamespace(url, writeTargetName(verb, payload?.metadata?.name), payload?.metadata?.namespace)
-    : url
+  const updatedUrl = resolveWriteTarget(url, verb, payload, !!customPayload)
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, path: resourceRef.path, payload, verb })
+    radius = buildBlastRadius({ maskTargets: secretTargets, path: resolveWriteTarget(resourceRef.path, verb, payload, !!customPayload), payload, verb })
     if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
       ctx.setLoading(false)
 
@@ -859,7 +856,7 @@ export const useHandleAction = () => {
     // router's table and a widget has no business matching URLs.
     interaction?: 'form.submit',
     // The Form's: takes over a 422 that names fields (ActionRuntime.onRefused).
-    onRefused?: (causes: RefusalCause[]) => boolean, triggerDanger?: boolean,
+    onRefused?: (causes: RefusalCause[], message?: string) => boolean, triggerDanger?: boolean,
     // The Form's: takes over every other failure of its submit (ActionRuntime.onFailed).
     onFailed?: (failure: ActionFailure) => boolean,
     // Set only by a widget reopening an action after a step-up the cluster asked for (ActionRuntime.stepUpAcr).

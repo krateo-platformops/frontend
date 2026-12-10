@@ -39,9 +39,9 @@ export const useRefusal = ({ applyErrors, busy, form, hide, onMarked, schema, sh
     setFocusAt(null)
   }
 
-  const onRefused = (causes: RefusalCause[]): boolean => {
+  const onRefused = (causes: RefusalCause[], message?: string): boolean => {
     if (!causes.length) { return false }
-    const found = interpret(causes, schema, hide, form.getFieldsValue(true))
+    const found = interpret(causes, schema, hide, form.getFieldsValue(true), message)
     const paths = found.fields.map(({ path }) => path)
     setRefusal(found)
     setStanding(paths)

@@ -13,19 +13,22 @@
  * "Wed 4 November 2026, 11:10:27 (UTC+1)".
  *
  * Always the VIEWER's time zone (the browser's), text and charts alike: `timeZone` is a parameter only
- * so a test can pin one. Built on Intl, so a locale can be passed once the portal has i18n
- * (frontend#317); until then every caller gets English.
+ * so a test can pin one. Built on Intl, in the language in force (`getLocale`: the person's choice, else the
+ * browser's, else English); `locale` is a parameter so a test can pin one. A component that shows these
+ * texts must re-render when the language changes: it calls `useLocale`.
  *
  * Thresholds, on whole units (rounded down, as kubectl does): under a minute "just now"; then minutes;
  * hours; days up to 6; weeks up to 8 (under 60 days); months up to 11; then years.
  */
+
+import { getLocale, isSupportedLocale, resolveMessage } from '../i18n'
 
 import { nowMs } from './clock'
 
 export type TimeForm = 'age' | 'ago' | 'date' | 'moment'
 
 export interface TimeFormatOptions {
-  /** BCP 47 locale. English until the portal has i18n (frontend#317). */
+  /** BCP 47 locale. Defaults to the language in force (`getLocale`). */
   locale?: string
   /** The clock, as an epoch in milliseconds. Defaults to the page's clock (`nowMs`, utils/clock). */
   now?: number
@@ -33,7 +36,8 @@ export interface TimeFormatOptions {
   timeZone?: string
 }
 
-const DEFAULT_LOCALE = 'en'
+/** The locale a call without one is written in: the language in force now, read at call time. */
+const localeOf = (options: TimeFormatOptions): string => options.locale ?? getLocale()
 
 /** An RFC3339 / ISO-8601 date or date-time. Anything else is not read as a time: `Date.parse` accepts "5". */
 const ISO_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i
@@ -77,7 +81,7 @@ const yearOf = (date: Date, locale: string, timeZone: string | undefined): strin
 
 /** "4 Nov" this year, "10 Sep 2025" another; the year is the viewer's, as is the day. */
 const dayLabel = (date: Date, options: TimeFormatOptions, timeZone: string | undefined): string => {
-  const locale = options.locale ?? DEFAULT_LOCALE
+  const locale = localeOf(options)
   const parts = partsOf(date, { day: 'numeric', month: 'short', year: 'numeric' }, locale, timeZone)
   const thisYear = yearOf(new Date(options.now ?? nowMs()), locale, timeZone)
   return `${parts.day} ${parts.month}${parts.year === thisYear ? '' : ` ${parts.year}`}`
@@ -87,7 +91,7 @@ const dayLabel = (date: Date, options: TimeFormatOptions, timeZone: string | und
 export const formatClock = (value: unknown, options: TimeFormatOptions = {}): string => {
   const date = toInstant(value)
   if (!date) { return typeof value === 'string' ? value : '' }
-  const parts = partsOf(date, CLOCK, options.locale ?? DEFAULT_LOCALE, options.timeZone)
+  const parts = partsOf(date, CLOCK, localeOf(options), options.timeZone)
   return `${parts.hour}:${parts.minute}`
 }
 
@@ -135,16 +139,16 @@ export const formatFull = (value: unknown, options: TimeFormatOptions = {}): str
   const date = toInstant(value)
   if (!date) { return '' }
   const timeZone = zoneFor(value, options.timeZone)
-  const day = fullDay(date, options.locale ?? DEFAULT_LOCALE, timeZone)
+  const day = fullDay(date, localeOf(options), timeZone)
   if (typeof value === 'string' && DATE_ONLY_RE.test(value.trim())) { return day }
-  const clock = partsOf(date, { ...CLOCK, second: '2-digit' }, options.locale ?? DEFAULT_LOCALE, timeZone)
+  const clock = partsOf(date, { ...CLOCK, second: '2-digit' }, localeOf(options), timeZone)
   return `${day}, ${clock.hour}:${clock.minute}:${clock.second} (${offsetLabel(offsetMinutes(date, timeZone))})`
 }
 
 /** The full day an instant falls on, in the viewer's zone, without the clock: "Tue 24 November 2026" (a chart's daily bucket). */
 export const formatFullDay = (value: unknown, options: TimeFormatOptions = {}): string => {
   const date = toInstant(value)
-  return date ? fullDay(date, options.locale ?? DEFAULT_LOCALE, zoneFor(value, options.timeZone)) : ''
+  return date ? fullDay(date, localeOf(options), zoneFor(value, options.timeZone)) : ''
 }
 
 type Unit = 'day' | 'hour' | 'minute' | 'month' | 'week' | 'year'
@@ -162,7 +166,11 @@ const magnitude = (seconds: number): [number, Unit] => {
   return [Math.floor(days / 365), 'year']
 }
 
-const JUST_NOW = 'just now'
+/** "just now", in the language in force; the English literal when the catalog has no entry. */
+const justNow = (options: TimeFormatOptions): string => {
+  const primary = options.locale?.split('-')[0]
+  return resolveMessage('app.common.time.just-now', { literal: 'just now', locale: isSupportedLocale(primary) ? primary : undefined })
+}
 
 const secondsSince = (date: Date, options: TimeFormatOptions): number => ((options.now ?? nowMs()) - date.getTime()) / 1000
 
@@ -174,9 +182,9 @@ export const formatAgo = (value: unknown, options: TimeFormatOptions = {}): stri
   const date = toInstant(value)
   if (!date) { return typeof value === 'string' ? value : '' }
   const seconds = secondsSince(date, options)
-  if (Math.abs(seconds) < 60) { return JUST_NOW }
+  if (Math.abs(seconds) < 60) { return justNow(options) }
   const [count, unit] = magnitude(Math.abs(seconds))
-  return new Intl.RelativeTimeFormat(options.locale ?? DEFAULT_LOCALE, { numeric: 'always' }).format(seconds > 0 ? -count : count, unit)
+  return new Intl.RelativeTimeFormat(localeOf(options), { numeric: 'always' }).format(seconds > 0 ? -count : count, unit)
 }
 
 /**
@@ -187,10 +195,10 @@ export const formatAge = (value: unknown, options: TimeFormatOptions = {}): stri
   const date = toInstant(value)
   if (!date) { return typeof value === 'string' ? value : '' }
   const seconds = secondsSince(date, options)
-  if (Math.abs(seconds) < 60) { return JUST_NOW }
+  if (Math.abs(seconds) < 60) { return justNow(options) }
   if (seconds < 0) { return formatAgo(date, options) }
   const [count, unit] = magnitude(seconds)
-  return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, { style: 'unit', unit, unitDisplay: 'long' }).format(count)
+  return new Intl.NumberFormat(localeOf(options), { style: 'unit', unit, unitDisplay: 'long' }).format(count)
 }
 
 /**

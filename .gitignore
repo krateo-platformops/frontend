@@ -72,3 +72,5 @@ crdgen/crdgen
 # file, and an arm64 build of it was committed by accident (#616). CI, the tests and the image
 # build their own (bin/jqcheck, /out/jqcheck); nothing reads this one.
 builder-gate/jqcheck/jqcheck
+# a symlinked node_modules (a worktree sharing one install) is not matched by the directory form above
+ui/node_modules
