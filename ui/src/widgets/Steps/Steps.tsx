@@ -1,6 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Steps as AntdSteps } from 'antd'
+import { Link } from 'react-router'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
 import type { WidgetProps } from '../../types/Widget'
@@ -21,15 +22,22 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
     <AntdSteps
       className={styles.steps}
       current={formReviewing && reviewCurrent !== undefined ? reviewCurrent : current}
-      items={items.map(({ description, eyebrow, icon, resourceRefId, status: itemStatus, subTitle, title }, index) => {
+      items={items.map(({ description, eyebrow, icon, link, resourceRefId, status: itemStatus, subTitle, title }, index) => {
         const endpoint = resourceRefId ? getEndpointUrl(resourceRefId, resourcesRefs) : undefined
+        // A finished wizard step's way back ("Change blueprint"): a plain SPA link under the
+        // description. The step itself stays unclickable, so only the words that say what happens
+        // navigate.
+        const linkNode = link
+          ? <Link className={styles.link} to={link.navigateTo}>{link.label}</Link>
+          : undefined
         return {
-          description: endpoint
+          description: endpoint || linkNode
             ? (
-              <>
+              <span className={styles.descriptionStack}>
                 {description && <span>{description}</span>}
-                <WidgetRenderer key={`${uid}-step-${index}`} widgetEndpoint={endpoint} />
-              </>
+                {linkNode}
+                {endpoint && <WidgetRenderer key={`${uid}-step-${index}`} widgetEndpoint={endpoint} />}
+              </span>
             )
             : description,
           icon: icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined,

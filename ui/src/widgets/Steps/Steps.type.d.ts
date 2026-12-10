@@ -75,6 +75,23 @@ export interface Steps {
          * optional id of a widget to render inline below this step's description (e.g. an action button for the active step)
          */
         resourceRefId?: string
+        /**
+         * a link drawn under this step's description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable.
+         */
+        link?: {
+          /**
+           * the link's text
+           */
+          label: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
+           * the portal path the link opens, e.g. /compositions/new
+           */
+          navigateTo: string
+        }
       }[]
       /**
        * the layout orientation of the steps (antd Steps `orientation`)

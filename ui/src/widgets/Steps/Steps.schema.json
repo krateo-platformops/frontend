@@ -100,6 +100,30 @@
                   "resourceRefId": {
                     "type": "string",
                     "description": "optional id of a widget to render inline below this step's description (e.g. an action button for the active step)"
+                  },
+                  "link": {
+                    "type": "object",
+                    "description": "a link drawn under this step's description, to another page: on a finished step of a wizard, the way back to it (e.g. \"Change blueprint\" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable.",
+                    "additionalProperties": false,
+                    "required": [
+                      "label",
+                      "navigateTo"
+                    ],
+                    "properties": {
+                      "label": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "the link's text"
+                      },
+                      "labelKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                      },
+                      "navigateTo": {
+                        "type": "string",
+                        "description": "the portal path the link opens, e.g. /compositions/new"
+                      }
+                    }
                   }
                 }
               }
