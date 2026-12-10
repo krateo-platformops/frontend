@@ -40,9 +40,9 @@ const refusal = (cause: Record<string, unknown>) => JSON.stringify({
 
 const toUrl = (input: RequestInfo | URL): string => (input instanceof Request ? input.url : String(input))
 
-const renderRefused = (cause: Record<string, unknown>) => {
+const renderRefused = (cause: Record<string, unknown>, strategies: unknown[] = [OIDC]) => {
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => (toUrl(input).endsWith('/strategies')
-    ? Promise.resolve(new Response(JSON.stringify([OIDC]), { status: 200 }))
+    ? Promise.resolve(new Response(JSON.stringify(strategies), { status: 200 }))
     : Promise.resolve(new Response(refusal(cause), { status: 403 })))))
   render(
     <MemoryRouter initialEntries={['/auth?code=the-code&state=the-state&kind=oidc']}>
@@ -65,6 +65,16 @@ afterEach(() => {
 })
 
 describe('Auth callback: a cluster policy refused the credential', () => {
+  it('Sign out ends the provider of the strategy that was REFUSED, not another of the same kind', async () => {
+    // Two oidc strategies; jsdom serves http:, so only the http redirectURL is the one the exchange picks.
+    const other = { ...OIDC, extensions: { ...OIDC.extensions, clientID: 'other', endSessionURL: 'https://other.test/logout', redirectURL: 'https://portal.test/auth' }, name: 'other' }
+    renderRefused({ policyCode: 'trial-expired' }, [other, OIDC])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(JSON.parse(localStorage.getItem(IDP_LOGOUT_KEY) ?? 'null')).toEqual({ clientID: 'x', endSessionURL: 'https://idp.test/logout' })
+  })
+
   it('Sign out calls the shared signOut, having named the provider it must end', async () => {
     renderRefused({ policyCode: 'trial-expired' })
 

@@ -49,6 +49,10 @@ const callbackExtra = (
   return <Link to='/login'>{labels.back}</Link>
 }
 
+/** The strategy a callback belongs to: its kind, and a redirect URL on the protocol this page was served over. */
+const selectCallbackMethod = (methods: AuthModeType[] | undefined, kind: string | null): AuthModeType | undefined => methods
+  ?.find((el) => (el.kind === kind) && el.extensions?.redirectURL && (el.extensions.redirectURL.indexOf(window.location.protocol) > -1))
+
 const SocialAuthCallback = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -79,6 +83,7 @@ const SocialAuthCallback = () => {
    * state mismatch. One callback, one decision.
    */
   const decided = useRef(false)
+  const exchangedMethod = useRef<AuthModeType | null>(null)
 
   /*
    * A callback with no `?code=` — the IdP sent back `?error=` (a cancelled consent, a refused
@@ -242,8 +247,9 @@ const SocialAuthCallback = () => {
 
     if (hasCode && !decided.current && !isSocialAuthError && isMethodSuccess) {
       decided.current = true
-      const methodData = methods
-        ?.find((el) => (el.kind === kind) && el.extensions?.redirectURL && (el.extensions.redirectURL.indexOf(window.location.protocol) > -1))
+      const methodData = selectCallbackMethod(methods, kind)
+      // The very strategy the code is exchanged with: a refused sign-in's Sign out must end ITS provider.
+      exchangedMethod.current = methodData ?? null
 
       // Require a recorded state that matches the returned one (see the refusal below).
       // This used to key off `authCodeURL.indexOf('&state=')` — a substring search of authn's URL —
@@ -333,7 +339,7 @@ const SocialAuthCallback = () => {
            */
           extra={callbackExtra(failure, { back: t('app.auth.callback.return-to-login'), signOut: t('app.auth.callback.sign-out') }, () => {
             // The refused sign-in stored nothing, so say which provider this was before leaving through it.
-            rememberIdpLogout(methods?.find((method) => method.kind === kind && method.extensions?.redirectURL)?.extensions)
+            rememberIdpLogout(exchangedMethod.current?.extensions)
             void signOut('/login')
           })}
           status={failure?.action === 'escalate' ? 'error' : 'warning'}
