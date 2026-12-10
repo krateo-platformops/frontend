@@ -72,6 +72,9 @@ const CHART_KEY_PREFIXES = [
   'app.observability.',
   // The portal chart reviews-page.
   'app.reviews.',
+  // The saas charts krateo-tag-governance and krateo-access-reviews (their pages, tables and forms).
+  'app.tag-governance.',
+  'app.access-reviews.',
   // The portal chart settings-page.
   'app.settings.',
   // The portal chart public-pages: the request-access form an anonymous visitor fills in.
