@@ -535,6 +535,15 @@
   width: 100%; /* a form in a row Flex would otherwise be as wide as its content, and pairing would never engage */
 }
 
+/* The sign-in card's form (a Form in a Card's `brand` frame) is not `.formFramed`, but a form with
+   sections in it draws the same rail, so it is the same container: the rail drops for the select
+   at the same width. */
+.signInForm {
+  container-name: rail;
+  container-type: inline-size;
+  width: 100%;
+}
+
 .sectioned {
   align-items: flex-start;
   display: flex;

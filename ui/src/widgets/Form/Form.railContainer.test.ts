@@ -72,4 +72,10 @@ describe('the sections rail is a container query', () => {
     expect(px(/border-left:\s*(\d+)px/, rule('.field')) + spacing.smd).toBe(14)
     expect(rule('.field')).toMatch(/padding-left:\s*var\(--spacing-smd\);/)
   })
+
+  it('the sign-in card\'s form (brand frame, not .formFramed) is the same container, so its rail drops too', () => {
+    expect(rule('.signInForm')).toMatch(/container-name:\s*rail;/)
+    expect(rule('.signInForm')).toMatch(/container-type:\s*inline-size;/)
+    expect(rule('.signInForm')).toMatch(/width:\s*100%;/)
+  })
 })

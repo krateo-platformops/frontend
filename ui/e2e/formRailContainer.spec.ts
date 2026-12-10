@@ -55,6 +55,7 @@ const flatSchema = JSON.stringify({
 })
 /* eslint-enable sort-keys/sort-keys-fix */
 let current = stringSchema
+let brand = false
 
 const fixtures: Record<string, unknown> = {
   'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }], vertical: true }, [ref('request-access-card', 'cards', 'request-access-card')]),
@@ -65,12 +66,13 @@ const fixtures: Record<string, unknown> = {
     submitPost: { path: '/request-access/api/v1/requests', responses: [{ result: { status: 'success', title: 'Sent' }, when: { status: [202] } }] },
     title: 'New tag policy',
   }),
-  'request-access-card': widget('Card', 'request-access-card', { allowedResources: ['forms'], items: [{ resourceRefId: 'request-access' }], variant: 'outlined' }, [ref('request-access', 'forms', 'request-access')]),
+  'request-access-card': widget('Card', 'request-access-card', { allowedResources: ['forms'], get brand() { return brand || undefined }, items: [{ resourceRefId: 'request-access' }], variant: 'outlined' }, [ref('request-access', 'forms', 'request-access')]),
 }
 
 /** The form's container is `width` wide (the form's own max-width), the screen stays as it is. */
-const open = async (page: Page, width: number, schema = stringSchema) => {
+const open = async (page: Page, width: number, schema = stringSchema, branded = false) => {
   current = schema
+  brand = branded
   const snowplow = `http://localhost:${PORT}/sp`
   await page.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
@@ -84,9 +86,9 @@ const open = async (page: Page, width: number, schema = stringSchema) => {
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/public/request-access')
-  await page.addStyleTag({ content: `[class*="formFramed"] { max-width: ${width}px !important; }` })
+  await page.addStyleTag({ content: `[class*="formFramed"], [class*="signInForm"] { max-width: ${width}px !important; }` })
   await expect(page.locator(schema === stringSchema ? '[data-form-section]' : '#key').first()).toBeVisible()
-  if (schema === stringSchema) { await expect.poll(async () => (await page.locator('[class*="formFramed"]').boundingBox())?.width).toBe(width) }
+  if (schema === stringSchema) { await expect.poll(async () => (await page.locator('[class*="formFramed"], [class*="signInForm"]').first().boundingBox())?.width).toBe(width) }
 }
 
 const shot = async (page: Page, name: string) => {
@@ -136,6 +138,17 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot(page, `drawer-edge-${scheme}`)
       // the 2px connector border and the 12px inset step left: the input's text starts at the content edge
       expect(onPage - inDrawer).toBe(14)
+    })
+
+    test('a sectioned form in the sign-in card (brand frame) collapses its rail in a narrow container too', async ({ page }) => {
+      await page.setViewportSize({ height: 900, width: 1280 })
+      await open(page, 480, stringSchema, true)
+      const form = page.locator('[data-form-section]').first().locator('xpath=ancestor::*[contains(@class,"signInForm")][1]')
+      await expect(form).toBeVisible()
+      await shot(page, `rail-${scheme}-brand-frame`)
+      await expect(page.getByRole('navigation', { name: 'Sections' })).toBeHidden()
+      await expect(page.getByRole('combobox', { name: 'Sections' })).toBeVisible()
+      expect(await form.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
     })
 
     test('a form 1000px wide keeps the rail, with its progress', async ({ page }) => {
