@@ -10,18 +10,18 @@ import { Result } from 'antd'
 
 import { t } from '../../i18n'
 
-export const BUILDERS_UNAVAILABLE_TITLE = t('app.builder.host.unavailable-title')
+export const buildersUnavailableTitle = (): string => t('app.builder.host.unavailable-title')
 
 const BuildersUnavailable = ({ reason }: { reason: string }) => (
   <Result
     status='warning'
     subTitle={(
       <>
-        <p>{`${BUILDERS_UNAVAILABLE_TITLE}: ${reason}`}</p>
+        <p>{`${buildersUnavailableTitle()}: ${reason}`}</p>
         <p>{t('app.builder.host.unavailable-text')}</p>
       </>
     )}
-    title={BUILDERS_UNAVAILABLE_TITLE}
+    title={buildersUnavailableTitle()}
   />
 )
 

@@ -10,7 +10,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { PermissionsNavigatorLike, PermissionStatusLike } from './permission'
-import { MICROPHONE_BLOCKED_HINT, watchMicrophonePermission } from './permission'
+import { microphoneBlockedHint, watchMicrophonePermission } from './permission'
 
 /** Let the permissions promise chain settle. Recursive rather than looped so the lint
  *  rule against awaiting in a loop stays on for the code that actually matters. */
@@ -117,6 +117,6 @@ describe('watchMicrophonePermission', () => {
   })
 
   it('names the fix in the blocked hint, because it is not in the page', () => {
-    expect(MICROPHONE_BLOCKED_HINT).toMatch(/lock icon in the address bar/i)
+    expect(microphoneBlockedHint()).toMatch(/lock icon in the address bar/i)
   })
 })

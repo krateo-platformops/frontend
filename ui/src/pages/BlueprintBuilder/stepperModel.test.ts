@@ -7,7 +7,7 @@ import { ARCHITECTURE_API_VERSION, deriveStates, parseArchitecture, serializeArc
 import { toArchitectureGraph } from './architectureGraph'
 import { extractArchitecture } from './gateExtract'
 import { conditionReadyWhen } from './readyWhen'
-import { INITIAL_STATE_NAME, MISSING_READINESS, stepperModel, type DerivedMachine } from './stepperModel'
+import { INITIAL_STATE_NAME, missingReadiness, stepperModel, type DerivedMachine } from './stepperModel'
 
 const machine = (arch: ChartArchitecture): DerivedMachine => {
   const derived = deriveStates(arch)
@@ -95,8 +95,8 @@ describe('stepperModel — the class default when readyWhen is omitted', () => {
     expect(stepperModel(arch, machine(arch), 0).leavesWhen).toEqual([
       { from: 'deploy', predicate: 'kstatus · available', source: 'default', to: 'svc' },
       { from: 'db', predicate: 'Ready=True and Synced=True', source: 'default', to: 'svc' },
-      { from: 'bucket', predicate: MISSING_READINESS, source: 'missing', to: 'svc' },
-      { from: 'sa', predicate: MISSING_READINESS, source: 'missing', to: 'svc' },
+      { from: 'bucket', predicate: missingReadiness(), source: 'missing', to: 'svc' },
+      { from: 'sa', predicate: missingReadiness(), source: 'missing', to: 'svc' },
       { from: 'queue', predicate: '.status.conditions[type=Ready] == True', source: 'readyWhen', to: 'svc' },
     ])
   })

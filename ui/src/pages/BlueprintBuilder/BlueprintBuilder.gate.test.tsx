@@ -20,7 +20,7 @@ import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 import { CRDS, PALETTE_STATUS } from './__fixtures__/s4a'
 import { applyPlan, edgeChart, gatedGolden, nodeIn } from './__fixtures__/s4b'
 import { ARCHITECTURE_TEMPLATE_PATH } from './architecture'
-import { GATE_CAPTION } from './BlueprintBuilder'
+import { gateCaption } from './BlueprintBuilder'
 import { installAntdShims, installScrollShim, listen, mountWithProvider, routeFetch, scrolled, type HeldProvider } from './blueprintTestHarness'
 import { GATE_BEGIN, GATE_END } from './gateGen'
 import { planEdge } from './planEdge'
@@ -146,7 +146,7 @@ describe('BlueprintBuilder — the generated gate (screen 7)', () => {
     await acceptScreen07()
     await waitFor(() => expect(scrolled).toHaveBeenCalled())
     expect(screen.getByTestId('gate-caption').textContent).toBe('Generated from templates/architecture.yaml — edit the descriptor, not this block.')
-    expect(GATE_CAPTION).toBe(screen.getByTestId('gate-caption').textContent)
+    expect(gateCaption()).toBe(screen.getByTestId('gate-caption').textContent)
     const lit = [...document.querySelectorAll('[data-gate="true"]')].map((line) => line.textContent?.replace(/^\d+/, '').trimEnd())
     expect(lit[0]).toBe(GATE_BEGIN)
     expect(lit).toContain('{{- if $gate }}')

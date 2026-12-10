@@ -20,7 +20,7 @@ import {
 } from './architecture'
 import { graphBlockIn } from './graphCompile'
 import { placedNameExpression } from './naming'
-import { DESCRIPTOR_REFUSED, NO_DESCRIPTOR, placementCrd, planPlace, type PalettePick } from './planPlace'
+import { descriptorRefused, noDescriptor, placementCrd, planPlace, type PalettePick } from './planPlace'
 import { startChart } from './startChart'
 
 const seeded = (name = 'orders'): Record<string, string> => {
@@ -141,16 +141,16 @@ describe('planPlace — the plan', () => {
 describe('planPlace — refusals', () => {
   it('no descriptor: add it first', () => {
     const { [ARCHITECTURE_TEMPLATE_PATH]: _gone, ...files } = seeded()
-    expect(planPlace(files, repository, null)).toEqual({ ok: false, reason: NO_DESCRIPTOR })
-    expect(NO_DESCRIPTOR).toBe('Add templates/architecture.yaml first — the canvas has the button.')
+    expect(planPlace(files, repository, null)).toEqual({ ok: false, reason: noDescriptor() })
+    expect(noDescriptor()).toBe('Add templates/architecture.yaml first — the canvas has the button.')
   })
 
   it('a descriptor the kernel refuses — or no block to read it from — is fixed in Chart files first', () => {
-    expect(DESCRIPTOR_REFUSED).toBe('The architecture file has problems — fix them in Chart files before placing.')
+    expect(descriptorRefused()).toBe('The architecture file has problems — fix them in Chart files before placing.')
     const files = seeded()
-    expect(planPlace({ ...files, [ARCHITECTURE_TEMPLATE_PATH]: 'kind: ConfigMap\n' }, repository, null)).toEqual({ ok: false, reason: DESCRIPTOR_REFUSED })
+    expect(planPlace({ ...files, [ARCHITECTURE_TEMPLATE_PATH]: 'kind: ConfigMap\n' }, repository, null)).toEqual({ ok: false, reason: descriptorRefused() })
     const broken = files[ARCHITECTURE_TEMPLATE_PATH].replace('resources: []', 'resources: 3')
-    expect(planPlace({ ...files, [ARCHITECTURE_TEMPLATE_PATH]: broken }, repository, null)).toEqual({ ok: false, reason: DESCRIPTOR_REFUSED })
+    expect(planPlace({ ...files, [ARCHITECTURE_TEMPLATE_PATH]: broken }, repository, null)).toEqual({ ok: false, reason: descriptorRefused() })
   })
 
   it('nesting the chart into itself is refused as a cycle', () => {

@@ -74,6 +74,8 @@ const CHART_KEY_PREFIXES = [
   'app.reviews.',
   // The portal chart settings-page.
   'app.settings.',
+  // The portal chart public-pages: the request-access form an anonymous visitor fills in.
+  'app.public.',
   // The portal chart resources-page.
   'app.resources.',
   // The portal chart search-page.

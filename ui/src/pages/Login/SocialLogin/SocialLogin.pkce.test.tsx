@@ -21,7 +21,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AuthModeType } from '../Login.types'
 
-import SocialLogin, { __resetOauthVerifierSupport, codeChallengeOf, OIDC_NEEDS_SECURE_CONTEXT, SOCIAL_LOGIN_VERIFIER_KEY } from './SocialLogin'
+import SocialLogin, { __resetOauthVerifierSupport, codeChallengeOf, oidcNeedsSecureContext, SOCIAL_LOGIN_VERIFIER_KEY } from './SocialLogin'
 
 vi.mock('../../../context/ConfigContext', () => ({
   useConfigContext: () => ({
@@ -214,7 +214,7 @@ describe('SocialLogin PKCE gate', () => {
       render(<SocialLogin method={method('oidc')} />)
       const button = screen.getByRole('button', { name: /sign in with oidc/i })
       expect((button as HTMLButtonElement).disabled).toBe(true)
-      expect(screen.getByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeTruthy()
+      expect(screen.getByText(oidcNeedsSecureContext())).toBeTruthy()
       fireEvent.click(button)
       await new Promise((resolve) => { setTimeout(resolve, 50) })
       expect(navigatedTo).toBe('')
@@ -225,14 +225,14 @@ describe('SocialLogin PKCE gate', () => {
       const url = await clickAndSettle('oauth')
       expect(url.searchParams.get('state')).not.toBeNull()
       expect((screen.getByRole<HTMLButtonElement>('button', { name: /sign in with oauth/i })).disabled).toBe(false)
-      expect(screen.queryByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeNull()
+      expect(screen.queryByText(oidcNeedsSecureContext())).toBeNull()
     })
   })
 
   it('with crypto.subtle the OIDC button is enabled, shows no reason, and the flow is unchanged', async () => {
     const url = await clickAndSettle('oidc')
     expect((screen.getByRole<HTMLButtonElement>('button', { name: /sign in with oidc/i })).disabled).toBe(false)
-    expect(screen.queryByText(OIDC_NEEDS_SECURE_CONTEXT)).toBeNull()
+    expect(screen.queryByText(oidcNeedsSecureContext())).toBeNull()
     expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/)
   })
 })

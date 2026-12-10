@@ -26,7 +26,7 @@ import { ThemeModeProvider } from '../../context/ThemeModeContext'
 
 import BlueprintBuilder from './BlueprintBuilder'
 import { answer, builderPublishChart, hold, installAntdShims, installScrollShim, listen, mount, renderedPayload, seededChart } from './blueprintTestHarness'
-import { STALE_RENDER_CAPTION, UNRENDERED_CAPTION } from './heldBlueprintPayload'
+import { staleRenderCaption, unrenderedCaption } from './heldBlueprintPayload'
 
 vi.mock('@ant-design/graphs', () => import('../../components/DependencyGraph/flowGraphDouble'))
 vi.mock('@antv/g6-extension-react', () => ({ ReactNode: vi.fn() }))
@@ -196,12 +196,12 @@ describe('BlueprintBuilder — Preview, and every answer in the person\'s words'
     const files = seededChart()
     mount()
     hold(files, { previewed: false })
-    expect(screen.getByText(UNRENDERED_CAPTION)).toBeTruthy()
+    expect(screen.getByText(unrenderedCaption())).toBeTruthy()
     answer({ id: pressPreview(), message: null, outcome: 'rendered', payload: renderedPayload(files, OBJECTS) })
     hold(files, { previewed: true })
-    expect(screen.queryByText(STALE_RENDER_CAPTION)).toBeNull()
+    expect(screen.queryByText(staleRenderCaption())).toBeNull()
     hold({ ...files, 'values.yaml': 'replicas: 2\n' }, { previewed: false })
-    expect(screen.getByText(STALE_RENDER_CAPTION)).toBeTruthy()
+    expect(screen.getByText(staleRenderCaption())).toBeTruthy()
   })
 
   it('takes back "Publish is on" once the chart changes — it no longer stands beside a disabled Publish', () => {
@@ -253,7 +253,7 @@ describe('BlueprintBuilder — only the HELD chart\'s preview is adopted', () =>
     })
     act(() => { fireEvent.click(screen.getByRole('tab', { name: 'Source' })) })
     expect(screen.queryByText('builder-publish-repo')).toBeNull()
-    expect(screen.getByText(UNRENDERED_CAPTION)).toBeTruthy()
+    expect(screen.getByText(unrenderedCaption())).toBeTruthy()
   })
 })
 
@@ -347,7 +347,7 @@ describe('BlueprintBuilder — publish, undo, close', () => {
     expect(screen.getByText(/No chart open/)).toBeTruthy()
     hold(files, { previewed: false })
     expect(screen.queryByText(/Rendered 2 objects/)).toBeNull()
-    expect(screen.getByText(UNRENDERED_CAPTION)).toBeTruthy()
+    expect(screen.getByText(unrenderedCaption())).toBeTruthy()
   })
 })
 

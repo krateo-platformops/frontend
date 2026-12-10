@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { actionSentence, capSpeakable, chunkForUtterances, speakableForMessage, speakableFromMarkdown, SPEAK_TRUNCATION_TAIL } from './speakable'
+import { actionSentence, capSpeakable, chunkForUtterances, speakableForMessage, speakableFromMarkdown, speakTruncationTail } from './speakable'
 
 const RCA = [
   '## Root cause',
@@ -149,16 +149,16 @@ describe('the FR 72 cap', () => {
 
   it('cuts at a sentence boundary, never mid-thought, and carries the tail once', () => {
     const spoken = speakableForMessage({ text: long })
-    const body = spoken.slice(0, spoken.indexOf(SPEAK_TRUNCATION_TAIL)).trim()
+    const body = spoken.slice(0, spoken.indexOf(speakTruncationTail())).trim()
     expect(body.endsWith('.')).toBe(true)
     expect(body.length).toBeLessThanOrEqual(1200)
-    expect(spoken.split(SPEAK_TRUNCATION_TAIL)).toHaveLength(2)
+    expect(spoken.split(speakTruncationTail())).toHaveLength(2)
   })
 
   it('leaves a short answer entirely alone', () => {
     const spoken = speakableForMessage({ text: 'Two replicas are Ready.' })
     expect(spoken).toBe('Two replicas are Ready.')
-    expect(spoken).not.toContain(SPEAK_TRUNCATION_TAIL)
+    expect(spoken).not.toContain(speakTruncationTail())
   })
 
   it('falls back to a word boundary when the window holds no sentence end at all', () => {
@@ -200,7 +200,7 @@ describe('FR 71 reversed — the action sentence is not spoken', () => {
       actions: [{ label: 'scale payments to 3', readOnly: false, verb: 'runAction' }],
       text: 'Long answer. '.repeat(400),
     })
-    expect(spoken).toContain(SPEAK_TRUNCATION_TAIL)
+    expect(spoken).toContain(speakTruncationTail())
     expect(spoken).not.toContain('proposes an action')
   })
 })

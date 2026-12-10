@@ -10,6 +10,7 @@ import { useConfigContext } from '../context/ConfigContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../context/pageFragment'
 import { usePageParams } from '../context/PageParamsContext'
 import { useFragmentExtras, usePageRoot } from '../context/PageRootContext'
+import { useScopeExtras } from '../context/WidgetExtrasContext'
 import { useWidgetScope } from '../context/WidgetScopeContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
@@ -221,7 +222,11 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   const scope = useWidgetScope()
   const routeParams = scope === 'chrome' ? EMPTY_ROUTE_PARAMS : matchedParams
   const widgetSearchParams = scope === 'chrome' ? EMPTY_SEARCH_PARAMS : searchParams
-  const { defaultPageSize, extras: callerExtras, optional = false } = options
+  const { defaultPageSize, extras: ownExtras, optional = false } = options
+  // The extras the drawer or modal this widget is inside handed its whole subtree (context/WidgetExtrasContext.tsx):
+  // caller extras to this widget AND to the children its answer prefetches; the widget's own `extras` option wins over them.
+  const scopeExtras = useScopeExtras()
+  const callerExtras = ownExtras ? { ...scopeExtras, ...ownExtras } : scopeExtras
   // The page's fragment extras, when this widget is below a page root that declares fragment keys
   // the page was opened with. They must never reach a URL — a fragment exists precisely so they
   // reach no server log — so a widget that carries any reads through POST /call/read, with the
@@ -323,8 +328,8 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     if (isPageRoot) { markTiming(TIMING_PAGE_READ_START, widgetEndpoint) }
     const widget = await fetchWidgetPage(read, pageParam, signal)
     if (isPageRoot) { markTiming(TIMING_PAGE_ANSWER, widgetEndpoint) }
-    // What a child rendered by RefChild sends: this widget's envelope without its caller extras (a
-    // child carries none), with the fragment extras the child will be handed.
+    // What a child rendered by RefChild sends: this widget's envelope without its own `extras` option (a
+    // child carries none), but with the drawer's or modal's scope extras, with the fragment extras the child will be handed.
     const childFragment = isPageRoot && pageRoot && typeof widget.status === 'object' ? pickFragment(pageRoot.fragment, fragmentKeysOf(widget)) : fragmentExtras
     const childExtrasInBody = Object.keys(childFragment).length > 0
     // This widget's own query: still observed means still displayed (see ChildReadContext.isWanted).
@@ -332,7 +337,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
     prefetchChildren(queryClient, widget, {
       isWanted: () => (queryClient.getQueryCache().find({ exact: true, queryKey: ownKey })?.getObserversCount() ?? 0) > 0,
       baseUrl: config!.api.SNOWPLOW_API_BASE_URL,
-      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, EMPTY_CALLER_EXTRAS, childFragment),
+      childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, scopeExtras, childFragment),
       extrasInBody: childExtrasInBody,
       liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live && !childExtrasInBody,
       search: widgetSearchParams,
