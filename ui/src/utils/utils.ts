@@ -22,7 +22,7 @@ export const getResourceRef = (resourceRefId: string, resourcesRefs: ResourcesRe
  * it has none. Pure: the container has already resolved the endpoint with getEndpointUrl, which is the
  * one that reports a missing ref.
  */
-export const getRefExtras = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs | undefined): Record<string, string> | undefined => {
+export const getRefExtras = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs | undefined): Record<string, unknown> | undefined => {
   const extras = resourceRefId ? resourcesRefs?.items?.find(({ id }) => id === resourceRefId)?.extras : undefined
   return extras && Object.keys(extras).length > 0 ? extras : undefined
 }

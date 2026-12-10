@@ -24,7 +24,7 @@ export interface ResourceRef {
    * Extras this item's child is read with, next to its `path` (never in it): a repeated child's own
    * slice of data. Only on an item whose ref declared `extras` (snowplow `ResourceRefResult.extras`).
    */
-  extras?: Record<string, string>
+  extras?: Record<string, unknown>
   id: string
   path: string
   verb: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT'

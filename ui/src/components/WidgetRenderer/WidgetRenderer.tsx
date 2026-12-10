@@ -31,7 +31,7 @@ type WidgetRendererProps = {
    * The extras the resourcesRefs item this widget was resolved from carries (`getRefExtras`): it is read,
    * and everything under it, with them over the extras it inherits. None: the widget is as it always was.
    */
-  extras?: Readonly<Record<string, string>> | undefined
+  extras?: Readonly<Record<string, unknown>> | undefined
   /** `navigation`: the sider's menu slot. A failed read shows one muted line (NavigationNotice) instead
    *  of the full error card, which does not fit the column and which the page area explains in full. */
   failureNotice?: 'navigation'
