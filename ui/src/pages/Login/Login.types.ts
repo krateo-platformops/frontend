@@ -59,6 +59,10 @@ export type AuthModeType = {
     stepUpAcrValues?: string
     /** The request's `max_age`, in seconds, as a string. */
     stepUpMaxAge?: string
+    /** OIDC only: the provider's end-session endpoint (provisional name; see utils/logout.ts). */
+    endSessionURL?: string
+    /** OIDC only: the client_id the end-session request names. */
+    clientID?: string
   }
   name: string
   kind: string
