@@ -26,10 +26,9 @@ import { type ActionFailure, httpFailure, isTransportError, markTransportError, 
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
-import { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
+import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
-import { writeTargetName } from './callPath'
 import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { buildConfirmModalProps, confirmWithTimeout, type VerifiedAs } from './confirmModalProps'
@@ -266,13 +265,11 @@ const runRest = async (
   const personalChoice = action.confirmAgentOnly === true && runtime.origin?.actor !== 'agent'
   // The URL the request will go to, built BEFORE the dialog: the step-up gate matches on exactly this URL, and
   // decides here so a person who has already verified sees it on the dialog they confirm (actionStepUp.ts).
-  const updatedUrl = customPayload
-    ? updateNameNamespace(url, writeTargetName(verb, payload?.metadata?.name), payload?.metadata?.namespace)
-    : url
+  const updatedUrl = resolveWriteTarget(url, verb, payload, !!customPayload)
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, path: resourceRef.path, payload, verb })
+    radius = buildBlastRadius({ maskTargets: secretTargets, path: resolveWriteTarget(resourceRef.path, verb, payload, !!customPayload), payload, verb })
     if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
       ctx.setLoading(false)
 
