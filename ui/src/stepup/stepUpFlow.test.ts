@@ -206,6 +206,14 @@ describe('the step-up trip, back', () => {
     expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
   })
 
+  it('a cluster policy that refuses the credential (403 CredentialRefused) is told in our words, with no retry on it', async () => {
+    serve(() => json(403, { details: { causes: [{ message: 'denied: [krateo:trial-expired]', policyCode: 'trial-expired', reason: 'CredentialRefused' }] }, kind: 'Status' }))
+    savePending(pending())
+    const { notice } = await back()
+    expect(notice).toEqual({ kind: 'failed', text: 'Your trial has expired.', title: 'Sign-in refused' })
+    expect(credentialStatus('gold', 'admin@example.com').state).toBe('none')
+  })
+
   it('InsufficientAssurance: the account cannot reach the level, offered once (no retry on the notice)', async () => {
     serve(() => failure('InsufficientAssurance'))
     savePending(pending())

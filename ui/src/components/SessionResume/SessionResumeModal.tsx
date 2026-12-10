@@ -36,7 +36,7 @@ import type { AuthFailureCause } from '../../utils/authFailureCause'
 import { authFailurePresentation } from '../../utils/authFailureCopy'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 import { rememberIdpLogout } from '../../utils/idpLogout'
-import { credentialUrlFailureOf } from '../../utils/loginFailureCause'
+import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
@@ -159,6 +159,12 @@ const SessionResumeModal = () => {
         method: 'GET',
       })
       if (!res.ok) {
+        // A cluster policy's refusal is not a wrong password: say what it says, with no retry in it.
+        const refusal = res.status === 403 ? loginFailureCauseOf(403, await res.json().catch(() => null), 'password') : null
+        if (refusal?.action === 'policy-refused') {
+          setSubmitError(refusal.text)
+          return
+        }
         setSubmitError(res.status === 401 || res.status === 403
           ? t('app.shell.session-resume.wrong-credentials')
           : t('app.shell.session-resume.sign-in-failed', { detail: `${res.status}: ${res.statusText}` }))
