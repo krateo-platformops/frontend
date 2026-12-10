@@ -179,8 +179,23 @@
                       "description": "used if kind = jsonSchemaType"
                     },
                     "stringValue": {
+                      "x-krateo-translatable": true,
                       "type": "string",
-                      "description": "value if type = string"
+                      "description": "value if type = string. A static word a RESTAction writes into a cell (a state, a kind of subject) is translated with `stringValueKey`, and `stringValueParams` fills a message that has a count or a name (\"User {name}\"). Leave both off for data: a name, a number, a percent."
+                    },
+                    "stringValueKey": {
+                      "type": "string",
+                      "description": "the i18n message key for `stringValue`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `stringValue` is shown, so keep writing it."
+                    },
+                    "stringValueParams": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "description": "the values for the placeholders of the message `stringValueKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `stringValueKey`; if the message needs a value that is not here, `stringValue` is shown."
                     },
                     "secondaryText": {
                       "type": "string",

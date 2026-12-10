@@ -196,6 +196,8 @@ dataSource:   # items a RESTAction emits
     detailParams: { count: 46 }
 ```
 
+A Table cell's static word is keyed the same way: `stringValueKey` and `stringValueParams` beside `stringValue` (`"User {name}"`). The Menu's sidebar heading is `groupKey` beside `group`.
+
 If the message needs a value `<field>Params` does not carry, the literal is shown (and the console
 names the key once), never the raw `{count}` template.
 

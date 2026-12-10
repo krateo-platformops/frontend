@@ -115,9 +115,19 @@ export interface Table {
          */
         type?: 'string' | 'number' | 'integer' | 'decimal' | 'boolean' | 'array' | 'null'
         /**
-         * value if type = string
+         * value if type = string. A static word a RESTAction writes into a cell (a state, a kind of subject) is translated with `stringValueKey`, and `stringValueParams` fills a message that has a count or a name ("User {name}"). Leave both off for data: a name, a number, a percent.
          */
         stringValue?: string
+        /**
+         * the i18n message key for `stringValue`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `stringValue` is shown, so keep writing it.
+         */
+        stringValueKey?: string
+        /**
+         * the values for the placeholders of the message `stringValueKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `stringValueKey`; if the message needs a value that is not here, `stringValue` is shown.
+         */
+        stringValueParams?: {
+          [k: string]: number | string
+        }
         /**
          * optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
          */
