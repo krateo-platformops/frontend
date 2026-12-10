@@ -21,16 +21,29 @@ const phoneRules = (file: string) => {
     .join('\n')
 }
 
+// The rail's rules are the CONTAINER's (a phone is one case of a narrow form: Form.railContainer.test.ts).
+const railRules = (file: string) => {
+  const css = readFileSync(join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const start = css.indexOf('@container rail (width < 540px)')
+  expect(start).toBeGreaterThan(-1)
+  const block = css.slice(start, css.indexOf('@media', start))
+  return (selector: string) => [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((match) => match[1].split(',').map((part) => part.replace('@container rail (width < 540px)', '').trim()).includes(selector))
+    .map((match) => match[2])
+    .join('\n')
+}
+
 describe('phone layout', () => {
   const form = phoneRules('Form.module.css')
+  const rail = railRules('Form.module.css')
 
   it('stacks the section navigator above the fields', () => {
-    expect(form('.sectioned')).toMatch(/flex-direction:\s*column;/)
+    expect(rail('.sectioned')).toMatch(/flex-direction:\s*column;/)
   })
 
   it('swaps the rail for a sticky section select that no longer reserves 196px', () => {
-    expect(form('.secNav')).toMatch(/display:\s*none;/)
-    const select = form('.secPhone')
+    expect(rail('.secNav')).toMatch(/display:\s*none;/)
+    const select = rail('.secPhone')
     expect(select).toMatch(/display:\s*block;/)
     expect(select).toMatch(/position:\s*sticky;/)
     expect(select).toMatch(/top:\s*0;/)

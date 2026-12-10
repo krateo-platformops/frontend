@@ -527,6 +527,10 @@
 }
 
 .formFramed {
+  /* The container the rail's width rule measures (@container rail, below). A size container is sized by its
+     parent, never by its content: the width below is what makes that so. */
+  container-name: rail;
+  container-type: inline-size;
   max-width: 1040px; /* the outline, the gap and a 720px card */
   width: 100%; /* a form in a row Flex would otherwise be as wide as its content, and pairing would never engage */
 }
@@ -1474,11 +1478,19 @@
   position: static;
 }
 
-/* Phone (575px and under, antd's `xs` edge): the outline stacks above the cards instead of sitting
-   210px to their left. At 390px the rail left the field column about 150px, so labels broke
-   mid-word and inputs shrank to ~50px. The outline becomes a horizontally scrolling row of chips
-   (no wrapping, no sticky offset, no heading or footer), and the cards take the full width. */
-@media (width <= 575px) {
+/* A form with sections beside a rail, in a container too narrow for both (the framed form, .formFramed):
+   the outline stacks above the cards instead of sitting 210px to their left, as a select (.secPhone) that
+   sticks above them, the cards take the full width, and the "N of M required filled" count (.secFoot) goes
+   because the action bar says what is left. A phone is the common case of it, but the rule is the
+   container's: a form in a narrow page column (a span-10 Col at 1280 is about 480px) needs it as much.
+   The threshold is what the two columns need, from their own sizes (container = the form's width):
+     rail 210 (.secNav flex-basis) + gap 32 (spacing-xl) + card border 2 + card padding 2 x 32
+     + the field's own inset 34 (measured: a 232px card body gives its input 198) + the narrowest input the
+     form already accepts, 198 (what each of two paired fields gets at the pairing threshold:
+     (480 - 16 gap) / 2 - 34, see .pairRow) = 540. Narrower, the input would be squeezed below what the form
+     accepts elsewhere (at 480 the rail left ~150px: a tiny Name input, one option per line), so the rail
+     goes. */
+@container rail (width < 540px) {
   .sectioned {
     align-items: stretch;
     flex-direction: column;
@@ -1493,9 +1505,8 @@
   .secPhone {
     background: var(--panelbg-color);
     display: block;
-    margin: 0 calc(-1 * var(--spacing-xs));
     order: -1;
-    padding: var(--spacing-xs);
+    padding: var(--spacing-xs) 0;
     position: sticky;
     top: 0;
     z-index: 3;
@@ -1533,7 +1544,28 @@
     font-size: var(--krateo-text-caption);
   }
 
-  /* The action bar stays pinned; its status takes the first line, the buttons the full width under it. */
+  .secNavHead,
+  .secFoot {
+    display: none;
+  }
+
+  .secItem {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .secBody {
+    max-width: none;
+  }
+
+  .secCard {
+    padding: var(--spacing-md);
+  }
+}
+
+/* Phone (575px and under, antd's `xs` edge): the action bar stays pinned; its status takes the first line,
+   the buttons the full width under it. (The sections' select above is the container's rule.) */
+@media (width <= 575px) {
   .actionRow {
     flex-wrap: wrap;
   }
@@ -1552,24 +1584,6 @@
 
   .actionRow > :global(.ant-space) button {
     width: 100%;
-  }
-
-  .secNavHead,
-  .secFoot {
-    display: none;
-  }
-
-  .secItem {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  .secBody {
-    max-width: none;
-  }
-
-  .secCard {
-    padding: var(--spacing-md);
   }
 }
 
