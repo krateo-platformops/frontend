@@ -30,7 +30,8 @@ export const splitLeaf = (name: string): [head: string, tail: string] | undefine
  *
  *   - Only on a page BELOW a first-level one. On a first-level page (/compositions) it was one crumb
  *     repeating the page's own title, so nothing is drawn, the wrapper included.
- *   - Only the SECTION crumb is the upper-case eyebrow. Route words and object names keep their own
+ *   - Only the SECTION crumb is the upper-case eyebrow; any crumb that is a registered page route with a nav label
+ *     shows that label. Route words and object names keep their own
  *     case: names are case-sensitive and people copy them, and upper-casing them showed a name the
  *     object does not have ("KRATEO-SYSTEM / EVENT-FEEDBACK-FORM", a trace id in capitals).
  *   - A long last crumb is cut in the MIDDLE: its end, the part that tells two names apart
@@ -52,14 +53,13 @@ const Breadcrumb = ({ className }: { className?: string }) => {
       // shorten; the section + namespace crumbs — the CLICKABLE ones — stay fully readable. The
       // per-position flex-shrink in the CSS makes the last crumb the single shrink target.
       const className = [styles.breadcrumbItem, index === 0 ? styles.section : '', isLast ? styles.leaf : ''].filter(Boolean).join(' ')
-      // The section crumb shows the route's NAV LABEL, not the raw slug (/kog-builder reads "API
-      // Builder", matching the sidebar item and the page H1). The label comes from the same chart nav
-      // CR that feeds the sidebar, so they cannot drift; routes without a labelled nav entry fall
-      // back to the slug. Deeper segments stay verbatim on purpose — they are Kubernetes resource
-      // names.
-      const sectionLabel = index === 0
-        ? menuRoutes.find((route) => route.path === `/${pathElement}`)?.title
-        : undefined
+      // A crumb shows the NAV LABEL of the page route it stands for, not the raw slug: /kog-builder reads
+      // "API Builder" and /settings/capabilities reads "Capabilities & roles", matching the sidebar item and
+      // the page H1, in the language the nav was resolved in. The label comes from the same chart nav CR that
+      // feeds the sidebar, so they cannot drift. A segment that is not a registered route with a label (a
+      // namespace, a resource name) stays verbatim on purpose: those are Kubernetes names, case-sensitive.
+      const routePath = `/${splitPath.slice(0, index + 1).join('/')}`
+      const sectionLabel = menuRoutes.find((route) => route.path === routePath)?.title || undefined
       const crumbText = sectionLabel ?? pathElement
       // The first crumb (the section) links to its list route, ONLY if that list route exists: the
       // nav declares only the six-segment detail route for `/resources`, so an unconditional link

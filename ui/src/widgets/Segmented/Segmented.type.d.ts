@@ -32,6 +32,12 @@ export interface Segmented {
            */
           label?: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -43,6 +49,12 @@ export interface Segmented {
            * a tooltip on the segment (antd option `tooltip`)
            */
           tooltip?: string
+          /**
+           * the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.
+           */
+          tooltipParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
            */
@@ -62,6 +74,12 @@ export interface Segmented {
            */
           label?: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -73,6 +91,12 @@ export interface Segmented {
            * a tooltip on the segment (antd option `tooltip`)
            */
           tooltip?: string
+          /**
+           * the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.
+           */
+          tooltipParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
            */
@@ -92,6 +116,12 @@ export interface Segmented {
            */
           label?: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -103,6 +133,12 @@ export interface Segmented {
            * a tooltip on the segment (antd option `tooltip`)
            */
           tooltip?: string
+          /**
+           * the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.
+           */
+          tooltipParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
            */
@@ -121,6 +157,12 @@ export interface Segmented {
        * what the group of choices is, for a screen reader (eg: `Time range`): the segments name the options, not the question
        */
       ariaLabel?: string
+      /**
+       * the values for the placeholders of the message `ariaLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `ariaLabelKey`; if the message needs a value that is not here, `ariaLabel` is shown.
+       */
+      ariaLabelParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
        */

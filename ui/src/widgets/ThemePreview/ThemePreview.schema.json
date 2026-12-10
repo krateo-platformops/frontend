@@ -38,6 +38,16 @@
               "description": "the name shown at the top of the sample sidebar",
               "type": "string"
             },
+            "brandParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `brandKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `brandKey`; if the message needs a value that is not here, `brand` is shown."
+            },
             "brandKey": {
               "type": "string",
               "description": "the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it."
@@ -58,6 +68,16 @@
               "description": "the sample page's heading",
               "type": "string"
             },
+            "headingParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `headingKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headingKey`; if the message needs a value that is not here, `heading` is shown."
+            },
             "headingKey": {
               "type": "string",
               "description": "the i18n message key for `heading`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `heading` is shown, so keep writing it."
@@ -66,6 +86,16 @@
               "x-krateo-translatable": true,
               "description": "the text inside the sample card",
               "type": "string"
+            },
+            "bodyParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `bodyKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `bodyKey`; if the message needs a value that is not here, `body` is shown."
             },
             "bodyKey": {
               "type": "string",
@@ -76,6 +106,16 @@
               "description": "the word on the sample status tag",
               "type": "string"
             },
+            "tagParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `tagKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown."
+            },
             "tagKey": {
               "type": "string",
               "description": "the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it."
@@ -84,6 +124,16 @@
               "x-krateo-translatable": true,
               "description": "the label of the sample primary button",
               "type": "string"
+            },
+            "buttonLabelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `buttonLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `buttonLabelKey`; if the message needs a value that is not here, `buttonLabel` is shown."
             },
             "buttonLabelKey": {
               "type": "string",

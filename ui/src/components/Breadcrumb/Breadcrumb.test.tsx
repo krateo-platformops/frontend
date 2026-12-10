@@ -63,6 +63,31 @@ describe('Breadcrumb — the section crumb links only where a list route exists'
   })
 })
 
+describe('Breadcrumb — a deeper crumb that is a labelled page route shows its nav label', () => {
+  const routes = [route('/settings', 'Settings'), route('/settings/capabilities', 'Capabilities & roles'), route('/settings/unlabelled')]
+
+  it('writes the label, not the slug, for /settings/capabilities', () => {
+    renderAt('/settings/capabilities', routes)
+    expect(screen.getByTitle('Capabilities & roles')).toBeTruthy()
+    expect(screen.queryByTitle('capabilities')).toBeNull()
+  })
+
+  it('writes the label the nav carries in the language it was resolved in', () => {
+    renderAt('/settings/capabilities', [route('/settings', 'Impostazioni'), route('/settings/capabilities', 'Capacità e ruoli')])
+    expect(screen.getByTitle('Impostazioni')).toBeTruthy()
+    expect(screen.getByTitle('Capacità e ruoli')).toBeTruthy()
+  })
+
+  it('keeps the slug for a route with no label, and a resource name that is no route', () => {
+    renderAt('/settings/unlabelled', routes)
+    expect(screen.getByTitle('unlabelled')).toBeTruthy()
+    cleanup()
+    renderAt('/compositions/demo/app', [route('/compositions', 'Compositions')])
+    expect(screen.getByTitle('demo')).toBeTruthy()
+    expect(screen.getByTitle('app')).toBeTruthy()
+  })
+})
+
 // BC-1 (UX audit, 2026-11-25).
 describe('Breadcrumb — names as they are, cut in the middle, none on a first-level page', () => {
   it('draws nothing on a first-level page, where it only repeated the title, wrapper included', () => {

@@ -45,6 +45,16 @@
               "description": "antd Form.Item `label`",
               "type": "string"
             },
+            "labelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+            },
             "labelKey": {
               "type": "string",
               "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -65,6 +75,16 @@
               "x-krateo-translatable": true,
               "description": "the text written beside the swatch while no colour is set, for example \"Default\" when an empty field means the default. antd writes \"Transparent\" for no value, which is wrong for a field that is empty rather than clear; with no placeholder an empty field writes nothing. Not used once a colour is set.",
               "type": "string"
+            },
+            "placeholderParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `placeholderKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `placeholderKey`; if the message needs a value that is not here, `placeholder` is shown."
             },
             "placeholderKey": {
               "type": "string",

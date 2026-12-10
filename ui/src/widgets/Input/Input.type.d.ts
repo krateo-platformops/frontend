@@ -24,6 +24,12 @@ export interface Input {
        */
       label?: string
       /**
+       * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+       */
+      labelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
        */
       labelKey?: string
@@ -39,6 +45,12 @@ export interface Input {
        * antd Input `placeholder`
        */
       placeholder?: string
+      /**
+       * the values for the placeholders of the message `placeholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `placeholderKey`; if the message needs a value that is not here, `placeholder` is shown.
+       */
+      placeholderParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
        */

@@ -144,6 +144,11 @@ spec:
                     checkedChildrenKey:
                       description: the i18n message key for `checkedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `checkedChildren` is shown, so keep writing it.
                       type: string
+                    checkedChildrenParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `checkedChildrenKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `checkedChildrenKey`; if the message needs a value that is not here, `checkedChildren` is shown.'
+                      type: object
                     defaultChecked:
                       description: initial checked state — antd Form.Item `initialValue`
                       type: boolean
@@ -156,6 +161,11 @@ spec:
                     labelKey:
                       description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                       type: string
+                    labelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                      type: object
                     name:
                       description: form field key — antd Form.Item `name`
                       type: string
@@ -171,6 +181,11 @@ spec:
                     unCheckedChildrenKey:
                       description: the i18n message key for `unCheckedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `unCheckedChildren` is shown, so keep writing it.
                       type: string
+                    unCheckedChildrenParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `unCheckedChildrenKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `unCheckedChildrenKey`; if the message needs a value that is not here, `unCheckedChildren` is shown.'
+                      type: object
                   required:
                     - name
                   type: object

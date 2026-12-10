@@ -26,6 +26,8 @@
  * @param route - The route string containing `${...}` placeholders to be replaced
  * @returns The interpolated route string or null if a placeholder could not be resolved
  */
+import { writeTargetName } from './callPath'
+
 export const interpolateRedirectUrl = (payload: Record<string, unknown>, route: string): string | null => {
   let allReplacementsSuccessful = true
 
@@ -86,6 +88,37 @@ export const updateNameNamespace = (path: string, name?: string, namespace?: str
   const ns = namespace ? `&namespace=${namespace}` : ''
 
   return `${base}?${qsParameters ? `${qsParameters}&` : ''}name=${name}${ns}`
+}
+
+const nonEmpty = (value: unknown): string | undefined => (typeof value === 'string' && value.length > 0 ? value : undefined)
+
+/** A query parameter's raw value on a path, as written (no decoding: `updateNameNamespace` writes raw too). */
+const rawParam = (path: string, key: string): string | undefined => {
+  const hit = (path.split('?')[1] ?? '').split('&').find((pair) => pair.startsWith(`${key}=`))
+  return hit ? hit.slice(key.length + 1) || undefined : undefined
+}
+
+/**
+ * THE TARGET OF A WRITE, one rule for every verb and every way of building the body.
+ *
+ * The object the request writes is the one its body names: `metadata.namespace` (and, for PUT, PATCH and
+ * DELETE, `metadata.name`) of the built payload. The ref's own namespace and name are only the DEFAULT, for
+ * a body that carries none: a row action whose widgetDataTemplate puts the row's namespace into its payload
+ * writes THERE, not to the namespace the ref was declared with. snowplow authorises the caller's own RBAC
+ * on the namespace of the request it receives, so naming the body's namespace asks for nothing the caller
+ * does not already hold.
+ *
+ * A POST's name is the collection placeholder when the body names none (snowplow ignores it for a create).
+ * `fromForm` keeps what a Form submit has always done: its target is the body's alone.
+ */
+export const resolveWriteTarget = (path: string, verb: string | undefined, payload: { metadata?: { name?: unknown; namespace?: unknown } } | undefined, fromForm: boolean): string => {
+  const bodyName = nonEmpty(payload?.metadata?.name)
+  const bodyNamespace = nonEmpty(payload?.metadata?.namespace)
+  if (fromForm) { return updateNameNamespace(path, writeTargetName(verb, bodyName), bodyNamespace) }
+  const name = bodyName ?? rawParam(path, 'name')
+  const namespace = bodyNamespace ?? rawParam(path, 'namespace')
+  if (name === rawParam(path, 'name') && namespace === rawParam(path, 'namespace')) { return path }
+  return updateNameNamespace(path, name ?? writeTargetName(verb, undefined), namespace)
 }
 
 /**

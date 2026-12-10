@@ -33,6 +33,12 @@ export interface Image {
        */
       alt?: string
       /**
+       * the values for the placeholders of the message `altKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `altKey`; if the message needs a value that is not here, `alt` is shown.
+       */
+      altParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `alt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `alt` is shown, so keep writing it.
        */
       altKey?: string
@@ -105,6 +111,12 @@ export interface Image {
        * native title tooltip (native img `title`)
        */
       title?: string
+      /**
+       * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+       */
+      titleParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
        */

@@ -41,9 +41,20 @@ export interface SubmitResponseSpec {
   alert?: SubmitAlertSpec
 }
 
+/**
+ * `requiresExtras`: the page's fragment extras a form cannot work without (a confirmation link's
+ * `s` and `t`). When any named key is absent or empty, `result` replaces the form: no field check
+ * fires and no request is sent. It is shown as written, with no response to interpolate.
+ */
+export interface RequiresExtrasSpec {
+  keys: string[]
+  result: ResultSpec
+}
+
 export interface SubmitPostSpec {
   path: string
   bodyExtras?: Record<string, string>
+  requiresExtras?: RequiresExtrasSpec
   timeoutMs?: number
   responses?: SubmitResponseSpec[]
   otherwise?: Omit<SubmitResponseSpec, 'when'>
@@ -60,6 +71,14 @@ export type SubmitEffect =
   | { kind: 'fieldErrors'; errors: Array<{ name: string; message: string }>; fallback: ShownAlert }
   | { kind: 'alert'; alert: ShownAlert }
   | { kind: 'none' }
+
+/** The `requiresExtras` result when a required key is missing from the page's extras (absent or empty), else undefined. */
+export const resultForMissingExtras = (spec: SubmitPostSpec | undefined, extras: Readonly<Record<string, string>>): ResultSpec | undefined => {
+  const required = spec?.requiresExtras
+  if (!required?.result) { return undefined }
+  const missing = (required.keys ?? []).some((key) => typeof extras[key] !== 'string' || extras[key] === '')
+  return missing ? required.result : undefined
+}
 
 /** Read when needed, not at import: the locale can change after this module loads. */
 export const defaultSubmitAlert = (): ShownAlert => ({ description: t('app.widgets.form.submit-failed-description'), title: t('app.widgets.form.submit-failed-title'), type: 'error' })
