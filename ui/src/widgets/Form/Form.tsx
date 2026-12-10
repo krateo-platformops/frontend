@@ -693,6 +693,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
             schema={jsonSchema}
             title={reviewTitle(reviewVerb, reviewValues)}
             values={reviewValues}
+            version={typeof jsonSchema?.version === 'string' && jsonSchema.version.trim() ? jsonSchema.version : undefined}
           />
         )
         : null}

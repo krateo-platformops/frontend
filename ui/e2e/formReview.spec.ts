@@ -127,15 +127,15 @@ for (const scheme of ['light', 'dark'] as const) {
         const storage = page.getByRole('region', { name: 'Storage and resources' })
         await expect(storage.getByText('Resources · requests')).toBeVisible()
         await expect(storage.getByText('Resources · limits')).toBeVisible()
-        await expect(page.getByRole('region', { name: 'General' }).getByText('Image name, Description')).toBeVisible()
+        await expect(page.getByRole('region', { name: 'General' }).getByRole('button', { name: '2 fields not set' })).toBeVisible()
         await expect(page.locator('[data-form-review-counts]')).toHaveText('6 values you set · 4 defaults')
         await shot(page, `review-${scheme}-${width}`)
 
         // Defaults can be hidden, and come back.
-        await page.getByRole('checkbox', { name: 'Show defaults' }).uncheck()
+        await page.getByText('Your values', { exact: true }).click()
         await expect(storage.getByText('Resources · limits')).toHaveCount(0)
         await shot(page, `review-hidden-defaults-${scheme}-${width}`)
-        await page.getByRole('checkbox', { name: 'Show defaults' }).check()
+        await page.getByText('All', { exact: true }).click()
 
         // Edit: back at that section, focus on its first field; change a value and review again.
         await page.getByRole('button', { name: 'Edit Storage and resources' }).click()

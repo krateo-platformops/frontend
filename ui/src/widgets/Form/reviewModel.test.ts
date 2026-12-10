@@ -206,3 +206,69 @@ describe('the title says what will happen to what', () => {
     expect(reviewTitle('create', { name: '<b>x</b>', namespace: 'n' })).toBe('Create <b>x</b> in n')
   })
 })
+
+describe('what a section holds, and the key of every row', () => {
+  const model = buildReview({ schema: SCHEMA, values: VALUES })
+
+  it('names each section by what it holds: your values, only defaults, or nothing', () => {
+    const states = buildReview({
+      schema: { properties: { a: { default: 'x', type: 'string' }, g: { properties: { p: { type: 'string' } }, type: 'object' }, h: { properties: { q: { default: 1, type: 'integer' } }, type: 'object' } }, type: 'object' },
+      values: { a: 'x', h: { q: 1 } },
+    })
+    expect(states.groups.map((each) => [each.id, each.state])).toEqual([['__general__', 'defaults'], ['g', 'none'], ['h', 'defaults']])
+    expect(model.groups.map((each) => each.state)).toEqual(['set', 'defaults', 'set'])
+  })
+
+  it('gives each section its own counts, which add up to the model\'s (the action bar reads the model\'s)', () => {
+    expect(model.groups.reduce((total, each) => total + each.set, 0)).toBe(model.set)
+    expect(model.groups.reduce((total, each) => total + each.defaults, 0)).toBe(model.defaults)
+  })
+
+  it('gives every row the path of its field in the payload, nested objects and list items included', () => {
+    const paths = model.groups.flatMap((each) => each.rows).flatMap((row) => (row.kind === 'row' ? [row.path] : []))
+    expect(paths).toContain('name')
+    expect(paths).toContain('storage.resources.requests.cpu')
+    const list = buildReview({ schema: { properties: { hosts: { items: { properties: { host: { type: 'string' } }, type: 'object' }, type: 'array' } }, type: 'object' }, values: { hosts: [{ host: 'a' }, { host: 'b' }] } })
+    expect(list.groups[0].rows.flatMap((row) => (row.kind === 'row' ? [row.path] : []))).toEqual(['hosts.0.host', 'hosts.1.host'])
+  })
+})
+
+describe('the fields left unset', () => {
+  const schema: JSONSchema4 = {
+    properties: {
+      childKrateo: {
+        properties: {
+          authn: { properties: { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' } }, title: 'Authn', type: 'object' },
+          snowplow: { properties: { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' } }, title: 'Snowplow', type: 'object' },
+          watchNamespaces: { title: 'Watch namespaces', type: 'string' },
+        },
+        title: 'Child krateo',
+        type: 'object',
+      },
+      name: { title: 'Name', type: 'string' },
+    },
+    type: 'object',
+  }
+
+  it('says whose each one is: the objects it sits in and its path, so two Names are two fields', () => {
+    const unset = buildReview({ schema, values: { name: 'a' } })
+    const child = unset.groups.find((each) => each.id === 'childKrateo')
+    expect(child?.state).toBe('none')
+    expect(child?.unsetFields).toEqual([
+      { label: 'Name', parents: ['Authn'], path: 'childKrateo.authn.name' },
+      { label: 'Repo', parents: ['Authn'], path: 'childKrateo.authn.repo' },
+      { label: 'Name', parents: ['Snowplow'], path: 'childKrateo.snowplow.name' },
+      { label: 'Repo', parents: ['Snowplow'], path: 'childKrateo.snowplow.repo' },
+      { label: 'Watch namespaces', parents: [], path: 'childKrateo.watchNamespaces' },
+    ])
+  })
+
+  it('counts them over every section, the number the summary header shows', () => {
+    expect(buildReview({ schema, values: { name: 'a' } }).unset).toBe(5)
+    expect(buildReview({ schema, values: { childKrateo: { watchNamespaces: 'x' }, name: 'a' } }).unset).toBe(4)
+  })
+
+  it('counts none for a hidden field', () => {
+    expect(buildReview({ hide: ['childKrateo'], schema, values: { name: 'a' } }).unset).toBe(0)
+  })
+})

@@ -20,17 +20,41 @@ import { hiddenPaths } from './visibleWhen'
  */
 export type ReviewRow =
   | { kind: 'heading'; label: string }
-  | { agent: boolean; indent: boolean; isDefault: boolean; kind: 'row'; label: string; value: string }
+  | { agent: boolean; indent: boolean; isDefault: boolean; kind: 'row'; label: string; path: string; value: string }
+
+/**
+ * A field nothing was entered in and the schema gives no default: its label, its key path (dotted,
+ * as the payload has it) and the labels of the objects it sits in, outermost first. The parents are
+ * what tell two fields of the same name apart ("Name" under "authn" and under "snowplow").
+ */
+export interface UnsetField {
+  label: string
+  parents: string[]
+  path: string
+}
+
+/**
+ * What a section holds: `set` has a value the person entered, `defaults` only values left at their
+ * default, `none` has no value at all (the blueprint's defaults apply).
+ */
+export type GroupState = 'defaults' | 'none' | 'set'
 
 export interface ReviewGroup {
   /** the section id the Edit link returns to (`__general__` for the top-level values) */
   id: string
   /** the group is a field Agentiko drafted */
   agent: boolean
+  /** values left at their default in this group */
+  defaults: number
   rows: ReviewRow[]
+  /** values the person set in this group */
+  set: number
+  state: GroupState
   title: string
   /** optional fields with no value and no default, by label */
   unset: string[]
+  /** the same fields with their key paths and parents */
+  unsetFields: UnsetField[]
 }
 
 export interface ReviewModel {
@@ -41,6 +65,8 @@ export interface ReviewModel {
   set: number
   /** the top-level fields with a value */
   topLevel: number
+  /** fields left unset, in every section */
+  unset: number
   /** how many of those Agentiko drafted */
   authored: number
 }
@@ -152,7 +178,7 @@ const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<s
     heading()
     const isDefault = isDefaultAt(ctx.defaults, at, raw)
     ctx.counts[isDefault ? 'defaults' : 'set'] += 1
-    out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: state.nested, isDefault, kind: 'row', label, value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
+    out.push({ agent: at.length === 1 && ctx.authored.has(at[0]), indent: state.nested, isDefault, kind: 'row', label, path: at.join('.'), value: Array.isArray(shown) ? shown.map(text).join(', ') : text(labelled(at, child, ctx.registry, shown)) })
   }
 
   for (const key of orderedKeys(node, value)) {
@@ -183,16 +209,16 @@ const walkObject = (ctx: Context, node: JSONSchema4 | undefined, value: Record<s
   }
 }
 
-/** The labels of the fields under `node` that hold no value, and have none to fall back on. */
-const unsetLabels = (node: JSONSchema4 | undefined, value: unknown, path: string[], skip: (path: string[], key: string) => boolean, out: string[]): void => {
+/** The fields under `node` that hold no value, and have none to fall back on, with their paths and parents. */
+const unsetFieldsOf = (node: JSONSchema4 | undefined, value: unknown, path: string[], parents: string[], skip: (path: string[], key: string) => boolean, out: UnsetField[]): void => {
   for (const [key, child] of Object.entries(node?.properties ?? {})) {
     if (skip(path, key)) { continue }
     const at = [...path, key]
     const here = isRecord(value) ? value[key] : undefined
     if (isGroup(child)) {
-      unsetLabels(child, here, at, skip, out)
+      unsetFieldsOf(child, here, at, [...parents, titleOf(child, key)], skip, out)
     } else if (here === undefined) {
-      out.push(titleOf(child, key))
+      out.push({ label: titleOf(child, key), parents, path: at.join('.') })
     }
   }
 }
@@ -239,7 +265,8 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
 
   for (const section of sections) {
     const rows: ReviewRow[] = []
-    const unset: string[] = []
+    const unsetFields: UnsetField[] = []
+    const before = { ...ctx.counts }
     const title = lone && isLoose(section.id) ? loneLabel : section.label
     if (isLoose(section.id)) {
       // "Name and location" holds the name and namespace, "General" the other loose values.
@@ -249,14 +276,22 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
       walkObject(ctx, { properties: Object.fromEntries(declared.filter(([key]) => keys.includes(key))) }, own, [], [], title, rows)
       const inSection = (key: string) => (section.id === LOCATION_SECTION ? located.includes(key) : !located.includes(key))
       const looseNode: JSONSchema4 = { properties: Object.fromEntries(declared.filter(([key, child]) => !isGroup(child) && inSection(key))) }
-      unsetLabels(looseNode, own, [], skip, unset)
+      unsetFieldsOf(looseNode, own, [], [], skip, unsetFields)
     } else {
       const entry = shown[section.id]
       if (isRecord(entry)) { walkObject(ctx, properties?.[section.id], entry, [section.id], [], title, rows) }
-      unsetLabels(properties?.[section.id], entry, [section.id], skip, unset)
+      unsetFieldsOf(properties?.[section.id], entry, [section.id], [], skip, unsetFields)
     }
-    if (rows.length || unset.length) {
-      groups.push({ agent: authored.has(section.id), id: section.id, rows, title, unset })
+    if (rows.length || unsetFields.length) {
+      const set = ctx.counts.set - before.set
+      const defaults = ctx.counts.defaults - before.defaults
+      let state: GroupState = 'none'
+      if (set) {
+        state = 'set'
+      } else if (defaults) {
+        state = 'defaults'
+      }
+      groups.push({ agent: authored.has(section.id), defaults, id: section.id, rows, set, state, title, unset: unsetFields.map(({ label }) => label), unsetFields })
     }
   }
 
@@ -267,6 +302,7 @@ export const buildReview = ({ agentKeys, hide, optionLabels, schema, secretPaths
     groups,
     set: ctx.counts.set,
     topLevel: topKeys.length,
+    unset: groups.reduce((total, group) => total + group.unsetFields.length, 0),
   }
 }
 
