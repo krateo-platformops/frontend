@@ -14,16 +14,26 @@
  */
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
+import { useRenderChain } from './RenderChainContext'
+
 export type PageDefaults = Readonly<Record<string, string>>
 
 /** The frozen "no defaults" value: one object, so "nothing" never re-keys a query. */
 export const EMPTY_PAGE_DEFAULTS: PageDefaults = Object.freeze({})
 
+interface Entry {
+  /** The endpoint of the widget that registered it: that widget's own read leaves it out (usePageDefaults). */
+  readonly owner: string | undefined
+  readonly value: string
+}
+
 interface Registry {
-  readonly defaults: PageDefaults
-  readonly register: (key: string, value: string) => void
+  readonly entries: Readonly<Record<string, Entry>>
+  readonly register: (key: string, value: string, owner: string | undefined) => void
   readonly unregister: (key: string) => void
 }
+
+const EMPTY_ENTRIES: Readonly<Record<string, Entry>> = Object.freeze({})
 
 const PageDefaultsContext = createContext<Registry | null>(null)
 
@@ -33,37 +43,52 @@ export const PageDefaultsReset = ({ children }: { children: ReactNode }) => (
 )
 
 export const PageDefaultsProvider = ({ children }: { children: ReactNode }) => {
-  const [defaults, setDefaults] = useState<PageDefaults>(EMPTY_PAGE_DEFAULTS)
+  const [entries, setEntries] = useState<Readonly<Record<string, Entry>>>(EMPTY_ENTRIES)
   // The SAME object back when nothing changes: registering a value twice, or unregistering what is not
   // there, is not a render, so it cannot become a refetch, let alone a loop.
-  const register = useCallback((key: string, value: string) => {
-    setDefaults((previous) => (previous[key] === value ? previous : Object.freeze({ ...previous, [key]: value })))
+  const register = useCallback((key: string, value: string, owner: string | undefined) => {
+    setEntries((previous) => (previous[key]?.value === value && previous[key].owner === owner ? previous : Object.freeze({ ...previous, [key]: Object.freeze({ owner, value }) })))
   }, [])
   const unregister = useCallback((key: string) => {
-    setDefaults((previous) => {
+    setEntries((previous) => {
       if (!(key in previous)) { return previous }
       const { [key]: _removed, ...rest } = previous
-      return Object.keys(rest).length ? Object.freeze(rest) : EMPTY_PAGE_DEFAULTS
+      return Object.keys(rest).length ? Object.freeze(rest) : EMPTY_ENTRIES
     })
   }, [])
-  const value = useMemo<Registry>(() => ({ defaults, register, unregister }), [defaults, register, unregister])
+  const value = useMemo<Registry>(() => ({ entries, register, unregister }), [entries, register, unregister])
   return <PageDefaultsContext.Provider value={value}>{children}</PageDefaultsContext.Provider>
 }
 
-/** The page's defaults for this widget: empty (the frozen singleton) outside a page root and on every page with none. */
-export const usePageDefaults = (): PageDefaults => useContext(PageDefaultsContext)?.defaults ?? EMPTY_PAGE_DEFAULTS
+/**
+ * The page's defaults as the widget reading `endpoint` sees them: every registered default EXCEPT the ones
+ * that same widget registered. A widget's default came from its own read, so feeding it back into that
+ * read is circular: registering would re-key the widget's own query, the renderer would show its loading
+ * state, the widget would unmount and unregister, the key would revert, and so on. Every other widget
+ * (a cascading Select included) reads with it.
+ * Empty (the frozen singleton) outside a page root and on every page with none.
+ */
+export const usePageDefaults = (endpoint?: string): PageDefaults => {
+  const entries = useContext(PageDefaultsContext)?.entries ?? EMPTY_ENTRIES
+  return useMemo(() => {
+    const visible = Object.entries(entries).filter(([, entry]) => entry.owner === undefined || entry.owner !== endpoint)
+    return visible.length ? Object.freeze(Object.fromEntries(visible.map(([key, entry]) => [key, entry.value]))) : EMPTY_PAGE_DEFAULTS
+  }, [entries, endpoint])
+}
 
 /**
- * Stand for `key=value` on this page while mounted. A `key` of undefined registers nothing, and
- * unregisters what an earlier render registered (the address gained the param, or the default went).
+ * Stand for `key=value` on this page while mounted, on behalf of the widget being rendered (the innermost
+ * endpoint of the render chain), whose own read does not carry it. A `key` of undefined registers nothing,
+ * and unregisters what an earlier render registered (the address gained the param, or the default went).
  */
 export const useRegisterPageDefault = (key: string | undefined, value: string | undefined): void => {
   const registry = useContext(PageDefaultsContext)
+  const owner = useRenderChain().at(-1)
   const register = registry?.register
   const unregister = registry?.unregister
   useEffect(() => {
     if (!register || !unregister || !key || value === undefined) { return undefined }
-    register(key, value)
+    register(key, value, owner)
     return () => { unregister(key) }
-  }, [register, unregister, key, value])
+  }, [register, unregister, key, value, owner])
 }

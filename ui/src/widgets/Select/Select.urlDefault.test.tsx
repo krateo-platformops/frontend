@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PageDefaultsReset } from '../../context/PageDefaultsContext'
 import { PageRootProvider } from '../../context/PageRootContext'
+import { RenderChainProvider } from '../../context/RenderChainContext'
 import { buildExtrasParam, useWidgetQuery } from '../../hooks/useWidgetQuery'
 
 import Select, { type SelectWidgetData } from './Select'
@@ -78,7 +79,8 @@ const page = (url: string, data: SelectWidgetData, extras?: ReactNode) => render
   <MemoryRouter initialEntries={[url]}>
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })}>
       <PageRootProvider endpoint='/call?page'>
-        <Select resourcesRefs={NO_REFS} uid='u' widgetData={data} />
+        {/* As the app renders it: inside the render chain of its own endpoint (WidgetRenderer). */}
+        <RenderChainProvider endpoint={OWN}><Select resourcesRefs={NO_REFS} uid='u' widgetData={data} /></RenderChainProvider>
         <Reader endpoint={OWN} />
         <Reader endpoint={SIBLING} />
         {extras}
@@ -95,15 +97,15 @@ describe('a URL-bound Select with a defaultValue', () => {
   it('shows the default when the address has no param, and the page reads with it; the address stays clean', async () => {
     const { container } = page('/usage', widgetData())
     expect(shown(container)).toBe('December 2026')
-    // Both the Select's own read and the sibling end up carrying month=2026-12 …
-    await waitFor(() => {
-      expect(extrasOf('usage').at(-1)).toMatchObject({ month: '2026-12' })
-      expect(extrasOf('month').at(-1)).toMatchObject({ month: '2026-12' })
-    })
+    // The sibling ends up carrying month=2026-12; the Select's own read never does (its default came
+    // from that read; see Select.pageDefaultSelfLoop.test.tsx) …
+    await waitFor(() => { expect(extrasOf('usage').at(-1)).toMatchObject({ month: '2026-12' }) })
+    expect(extrasOf('month').at(-1)).not.toMatchObject({ month: '2026-12' })
     // … after one read without it (the widgets read before the Select registered), and one with it: no loop.
     await new Promise((resolve) => { setTimeout(resolve, 300) })
     expect(extrasOf('usage').map((extras) => extras.month)).toEqual([undefined, '2026-12'])
-    expect(extrasOf('month').map((extras) => extras.month)).toEqual([undefined, '2026-12'])
+    expect(extrasOf('month').map((extras) => extras.month)).toEqual([undefined])
+    expect(extrasOf('month').map((extras) => extras.month)).not.toContain('2026-12')
     expect(screen.getByTestId('search').textContent).toBe('')
   })
 

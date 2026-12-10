@@ -252,7 +252,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // its reads either — it would also tell the RESTActions who is looking.
   const injectIdentity = shouldInjectIdentity(config, transport)
   // Chrome owns no page input, so it takes no page default either (the same reason it takes no query).
-  const pageDefaults = usePageDefaults()
+  const pageDefaults = usePageDefaults(widgetEndpoint)
   const extrasParam = buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, callerExtras, fragmentExtras, scope === 'chrome' ? EMPTY_PAGE_DEFAULTS : pageDefaults)
   const queryClient = useQueryClient()
   // The PAGE ROOT hands its children the fragment extras its own answer declares (WidgetRenderer:
