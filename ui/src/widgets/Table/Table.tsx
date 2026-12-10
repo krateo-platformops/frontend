@@ -12,7 +12,7 @@ import { RowActionControls, useFireRowAction, visibleRowActions } from '../../co
 import TimeText from '../../components/TimeText'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
-import { useTranslation } from '../../i18n'
+import { useLocale, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, resolveTextColor } from '../../theme/palette'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
@@ -26,6 +26,7 @@ import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnW
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
 import { buildExportRequest } from './tableExport'
 import TableExportControl from './TableExportControl'
+import { groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
@@ -118,6 +119,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
+  const locale = useLocale()
   const { bordered, columns, dataSource, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
@@ -381,7 +383,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, minWidth, rulerEnd, rulerStart, title, valueKey, width }, index) => ({
+      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, title, valueKey, width }, index) => ({
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
         // the RAW dataSource values (numeric / kubectl-age / ISO-date / string,
         // sniffed per column) + `align: 'right'` for numeric/age columns. No
@@ -609,7 +611,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                 }
                 case 'number':
                 case 'integer':
-                  return <span style={{ color: resolveTextColor(color) }}>{numberValue ?? EMPTY_CELL}</span>
+                  return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
                 case 'decimal':
                   return <span style={{ color: resolveTextColor(color) }}>{decimalValue || EMPTY_CELL}</span>
                 case 'boolean':
