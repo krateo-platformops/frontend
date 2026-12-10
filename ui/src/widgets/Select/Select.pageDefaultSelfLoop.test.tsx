@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import WidgetRenderer from '../../components/WidgetRenderer/WidgetRenderer'
 import { PageRootProvider } from '../../context/PageRootContext'
+import { useRenderChain } from '../../context/RenderChainContext'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
 import { registerWidget } from '../registry'
 import type { WidgetModule } from '../widget-module'
@@ -26,6 +27,16 @@ vi.stubGlobal('ResizeObserver', class { disconnect = vi.fn(); observe = vi.fn();
 vi.stubGlobal('matchMedia', (query: string) => ({ addEventListener: vi.fn(), addListener: vi.fn(), dispatchEvent: vi.fn(() => false), matches: false, media: query, onchange: null, removeEventListener: vi.fn(), removeListener: vi.fn() }))
 
 registerWidget(SelectModule as unknown as WidgetModule<unknown>)
+
+// The owner a registrant records is the render chain's innermost endpoint; the read that must leave the
+// default out is keyed by the endpoint WidgetRenderer hands useWidgetQuery. The fix rests on those two
+// strings being the same one, so a probe widget records the first as WidgetRenderer renders it.
+const seenOwners: Array<string | undefined> = []
+const ProbeWidget = () => {
+  seenOwners.push(useRenderChain().at(-1))
+  return null
+}
+registerWidget({ component: ProbeWidget, kind: 'OwnerProbe' })
 
 const OWN = '/call?resource=selects&apiVersion=widgets.templates.krateo.io/v1beta1&name=month&namespace=krateo-system'
 const SIBLING = '/call?resource=tables&apiVersion=widgets.templates.krateo.io/v1beta1&name=usage&namespace=krateo-system'
@@ -113,5 +124,23 @@ describe('a defaulted Select whose default comes from its own read', () => {
     await new Promise((resolve) => { setTimeout(resolve, 500) })
     expect(extrasOf('month')).toEqual([expect.objectContaining({ month: '2026-11' })])
     expect(extrasOf('usage')).toEqual([expect.objectContaining({ month: '2026-11' })])
+  })
+
+  it('the owner a registrant records is the endpoint WidgetRenderer reads with', async () => {
+    const PROBE = '/call?resource=probes&apiVersion=widgets.templates.krateo.io/v1beta1&name=probe&namespace=krateo-system'
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify({ ...selectBody, kind: 'OwnerProbe', metadata: { name: 'probe', namespace: 'krateo-system' } }), { headers: { 'Content-Type': 'application/json' }, status: 200 })))
+    seenOwners.length = 0
+    render(
+      <MemoryRouter initialEntries={['/usage']}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <PageRootProvider endpoint='/call?page'>
+            <WidgetRenderer widgetEndpoint={PROBE} />
+          </PageRootProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    )
+    await waitFor(() => { expect(seenOwners.length).toBeGreaterThan(0) })
+    expect(new Set(seenOwners)).toEqual(new Set([PROBE]))
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`http://sp.test${PROBE}`)
   })
 })
