@@ -196,7 +196,7 @@ export const previewRestDefSpec: VerbSpec = {
 }
 
 /** The graceful-absence chip label when the RA transport is unavailable (no snowplow base
- * URL / no frontend namespace) — the upgrade-impact RA is the ONLY transport (the render
+ * URL / no blueprints namespace) — the upgrade-impact RA is the ONLY transport (the render
  * service is never browser-exposed), so absence means no diff can be produced here. */
 export const UPGRADE_IMPACT_UNAVAILABLE_LABEL = 'upgrade impact unavailable — render service not reachable'
 
@@ -208,7 +208,7 @@ export const UPGRADE_IMPACT_UNAVAILABLE_LABEL = 'upgrade impact unavailable — 
  * The Update itself still goes through useHandleAction + the blast-radius gate — never here.
  *
  * TRANSPORT: the server-side RA over snowplow /call is the ONLY path (the ClusterIP render
- * service is never browser-exposed). No snowplow base URL / frontend namespace → a graceful
+ * service is never browser-exposed). No snowplow base URL / blueprints namespace → a graceful
  * "unavailable" chip, ZERO network. A render/diff failure is CONTENT (shown in the drawer).
  */
 export const explainUpgradeImpactSpec: VerbSpec = {
@@ -217,10 +217,11 @@ export const explainUpgradeImpactSpec: VerbSpec = {
     if (!args) {
       return null
     }
-    if (!deps.snowplowBaseUrl || !deps.frontendNamespace) {
+    if (!deps.snowplowBaseUrl || !deps.blueprintsNamespace) {
       return { label: UPGRADE_IMPACT_UNAVAILABLE_LABEL, readOnly: true, verb: 'explainUpgradeImpact' }
     }
-    const result = await callUpgradeImpactRA(deps.snowplowBaseUrl, deps.frontendNamespace, args)
+    // The RA ships with the blueprint pages (blueprints-page chart), in their namespace, not the frontend's.
+    const result = await callUpgradeImpactRA(deps.snowplowBaseUrl, deps.blueprintsNamespace, args)
     openAgentikoPreview({ ...buildUpgradeImpactPayload(result), builder: 'inspect' })
     const outcome = result.error
       ? 'diff failed'

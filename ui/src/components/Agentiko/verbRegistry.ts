@@ -57,6 +57,9 @@ export interface VerbDeps {
   /** The frontend namespace (config params.FRONTEND_NAMESPACE) where the `blueprint-render`
    * RESTAction lives — the `namespace` of its `/call` fetch. */
   frontendNamespace?: string
+  /** The blueprint pages' namespace (config api.BLUEPRINTS_NAMESPACE, else `krateo-blueprints`), where
+   * the `upgrade-impact` RESTAction explainUpgradeImpact fetches lives. */
+  blueprintsNamespace?: string
   /** LEGACY previewBlueprint transport: base URL of the Wave-4 helm-render dry-run service
    * (config api.RENDER_API_BASE_URL) for a DIRECT browser fetch. Used only as the fallback
    * when the RA transport is not available. Absent AND no RA transport → previewBlueprint

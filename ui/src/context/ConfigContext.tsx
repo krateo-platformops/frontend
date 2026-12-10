@@ -212,6 +212,9 @@ export interface Config {
      * signed-in person (builders/clusterBuilders.ts). Empty/absent → no builder opens, and the
      * builder routes say why — there is no bundled fallback and no guessed namespace. */
     BUILDERS_NAMESPACE?: string
+    /** The namespace of the blueprint pages (the blueprints-page chart's `namespace`), where the
+     * `upgrade-impact` RESTAction lives. Absent → `krateo-blueprints`, that chart's default. */
+    BLUEPRINTS_NAMESPACE?: string
     /** OTLP/HTTP traces endpoint of the OpenTelemetry collector. Optional and
      * default-OFF: when absent the browser starts NO trace provider and injects
      * no W3C `traceparent` header (byte-identical default runtime path). When
