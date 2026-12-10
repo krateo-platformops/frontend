@@ -9,6 +9,7 @@ import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
 import { formSubmitInteraction, startFormSubmit, type FormSubmitInteraction, type InteractionHeld } from '../otel/interactions'
 import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGate'
+import { runVerifyingConfirm, type VerifyRequest } from '../stepup/verifyConfirm'
 import { signInToAct, useWidgetTransport } from '../transport/widgetTransport'
 import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, WidgetAction } from '../types/Widget'
 import { jqText, useResolveJqExpression } from '../utils/jq-expression'
@@ -143,7 +144,7 @@ export interface ActionContext extends ModalHost {
    * when the human clicks Confirm. `confirmation` is the rest action's own words for the SAME
    * dialog (title, message, Alert, OK label; the facts fold under "What will be sent").
    */
-  confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean, verified?: VerifiedAs) => Promise<boolean>
+  confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean, verified?: VerifiedAs, verify?: VerifyRequest) => Promise<boolean>
   /**
    * The step-up gate (src/stepup): decides, before a gated write is sent, whether the portal holds the stronger
    * sign-in the platform's list asks for, and starts getting it when it does not. Absent means nothing is gated,
@@ -775,7 +776,7 @@ export const useHandleAction = () => {
     // the raised zIndex that keeps this gate ABOVE the Agentiko preview Drawer) are built by
     // the pure buildConfirmModalProps so the fix is unit-testable. The Confirm button goes
     // danger for anything irreversible (a DELETE, or a set containing one).
-    confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean, verified?: VerifiedAs) => new Promise<boolean>((resolve) => {
+    confirm: (radius?: BlastRadius | BlastRadiusSet, confirmation?: RestActionConfirmation, triggerDanger?: boolean, verified?: VerifiedAs, verify?: VerifyRequest) => new Promise<boolean>((resolve) => {
       // Re-entrancy guard for the ONE HITL gate. A single user gesture could dispatch the
       // action twice, stacking a second identical confirm that then lingered on screen after
       // the first write had already run (and could double-submit if confirmed). While a
@@ -787,6 +788,18 @@ export const useHandleAction = () => {
         return
       }
       confirmOpenRef.current = true
+      // A gated write with no credential: this same dialog is where the person verifies (stepup/verifyConfirm.ts).
+      if (verify) {
+        void runVerifyingConfirm({
+          authnBase: config?.api.AUTHN_API_BASE_URL ?? '',
+          base: (line) => buildConfirmModalProps(radius, () => undefined, () => undefined, confirmation, triggerDanger, line),
+          host: modal,
+          request: verify,
+          returnTo: `${window.location.pathname}${window.location.search}`,
+          timeoutMs: CONFIRM_TIMEOUT_MS,
+        }).then(resolve).finally(() => { confirmOpenRef.current = false })
+        return
+      }
       // DENY ON SILENCE. The promise settles only on a click, so an unanswered dialog hung
       // forever — and because confirmOpenRef stays true while one is open, every LATER action
       // resolved false at the guard above. Walking away from the screen therefore turned every

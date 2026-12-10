@@ -24,7 +24,7 @@ export type StepUpNoticeKind =
 export interface StepUpNotice {
   kind: StepUpNoticeKind
   /** For `stale`: what a repeat needs. */
-  retry?: { acr: string; action: PendingAction | null; returnTo: string }
+  retry?: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean }
   /** For `failed`: the classified title and text. */
   title?: string
   text?: string

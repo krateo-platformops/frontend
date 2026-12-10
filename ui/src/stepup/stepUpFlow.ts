@@ -88,14 +88,14 @@ export const noticeForNoOffer = (offer: Extract<StepUpOffer, { ok: false }>): Om
  */
 export const startStepUp = async (
   offer: Extract<StepUpOffer, { ok: true }>,
-  trip: { acr: string; action: PendingAction | null; returnTo: string },
+  trip: { acr: string; action: PendingAction | null; returnTo: string; redone?: boolean },
   assign: (url: string) => void = (url) => { window.location.assign(url) },
 ): Promise<boolean> => {
   const verifier = newCodeVerifier()
   const challenge = await codeChallengeOf(verifier)
   if (challenge === null) { return false }
   const state = `${STEP_UP_STATE_PREFIX}${newSocialLoginState()}`
-  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), returnTo: trip.returnTo, state, verifier })
+  savePending({ acr: trip.acr, action: trip.action, at: Date.now(), ...(trip.redone ? { redone: true } : {}), returnTo: trip.returnTo, state, verifier })
   assign(socialLoginURL(offer.authCodeURL, state, challenge))
   return true
 }
@@ -114,7 +114,8 @@ const noticeForExchangeFailure = (
     case 'configuration-fault':
       return { kind: cause.reason === AUTH_FAILURE_REASONS.insufficientAssurance ? 'cannot-reach' : 'not-configured' }
     case 'step-up':
-      return { kind: 'stale', retry }
+      // The redo this offers is the only one: a trip made as that redo (`redone`) that is Stale again is handled by the caller.
+      return { kind: 'stale', retry: { ...retry, redone: true } }
     case 'server-fault':
       return { kind: 'failed', text: t('app.auth.failure.server-fault.description'), title: t('app.auth.failure.server-fault.title') }
     default: {
@@ -122,6 +123,69 @@ const noticeForExchangeFailure = (
       return { kind: 'failed', text: login.text, title: LOGIN_FAILURE_TITLE[login.action] }
     }
   }
+}
+
+/** Why a code could not be turned into a held credential. */
+export type ExchangeFailure = 'unreachable' | 'refused' | 'different-person' | 'not-configured' | 'cannot-reach' | 'stale'
+
+export type ExchangeResult =
+  | { ok: true }
+  /** `notice` is what the redirect return shows for it; the popup dialog speaks for `reason` itself where it has words. */
+  | { ok: false; reason: ExchangeFailure; notice: Omit<StepUpNotice, 'id'> }
+
+/**
+ * Post an authorization code to authn's step-up exchange and, if it is accepted AND is for the person signed in
+ * here, hold the credential (in memory only). Shared by the redirect return and the popup, so both refuse and
+ * compare the same way. Never throws, never sends the gated request.
+ */
+export const exchangeStepUpCode = async ({ acr, authnBase, code, offer, redone, retry, sessionUsername, verifier }: {
+  acr: string
+  authnBase: string
+  code: string
+  offer: Extract<StepUpOffer, { ok: true }>
+  /** This exchange answers a verification that was itself the redo of a Stale one. */
+  redone?: boolean
+  retry?: NonNullable<StepUpNotice['retry']>
+  sessionUsername: string
+  verifier: string | null
+}): Promise<ExchangeResult> => {
+  let response: Response
+  try {
+    response = await fetch(`${authnBase}${offer.path}?name=${encodeURIComponent(offer.name)}`, {
+      headers: {
+        'X-Auth-Code': code,
+        ...(verifier === null ? {} : { 'X-Code-Verifier': verifier }),
+      },
+      method: 'POST',
+    })
+  } catch {
+    const cause = strategiesFailureOf({ kind: 'unreachable' }, 'callback')
+    return { notice: { kind: 'failed', text: cause.text, title: LOGIN_FAILURE_TITLE[cause.action] }, ok: false, reason: 'unreachable' }
+  }
+  const body: unknown = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    const notice = noticeForExchangeFailure(response.status, body, retry ?? { acr, action: null, returnTo: '/' })
+    // Stale AGAIN, straight after the one redo: authn checks the age of the sign-in at the exchange whether or not
+    // it asked for a maximum, so a fresh verification still too old is the realm's setup, not the person's to repeat.
+    // Said as the administrator's "not configured" outcome (the existing words), and never offered again.
+    if (notice.kind === 'stale' && redone) { return { notice: { kind: 'not-configured' }, ok: false, reason: 'not-configured' } }
+    const reason: ExchangeFailure = notice.kind === 'not-configured' || notice.kind === 'cannot-reach' || notice.kind === 'stale' ? notice.kind : 'refused'
+    return { notice, ok: false, reason }
+  }
+
+  const token = (body as { accessToken?: unknown } | null)?.accessToken
+  const claims = typeof token === 'string' ? stepUpClaimsOf(token) : null
+  if (typeof token !== 'string' || claims === null || claims.expiresAt <= Date.now()) {
+    return { notice: { kind: 'failed', text: t('app.auth.failure.server-fault.description'), title: t('app.auth.failure.server-fault.title') }, ok: false, reason: 'refused' }
+  }
+  // The credential is for whoever the provider authenticated. If that is not the person signed in here it is
+  // discarded unseen: it is never held, never sent.
+  if (claims.username !== sessionUsername) { return { notice: { kind: 'different-person' }, ok: false, reason: 'different-person' } }
+  if (!claims.groups.includes(STEP_UP_GROUP)) { return { notice: { kind: 'cannot-reach' }, ok: false, reason: 'cannot-reach' } }
+
+  holdCredential({ acr, expiresAt: claims.expiresAt, token, username: claims.username })
+  return { ok: true }
 }
 
 /** Where a step-up return ends up, and what to tell the person. */
@@ -157,37 +221,10 @@ export const handleStepUpReturn = async (
   const offer = await resolveStepUpOffer(authnBase)
   if (!offer.ok) { return { notice: noticeForNoOffer(offer), returnTo } }
 
-  const retry = { acr: pending.acr, action: pending.action, returnTo }
-  let response: Response
-  try {
-    response = await fetch(`${authnBase}${offer.path}?name=${encodeURIComponent(offer.name)}`, {
-      headers: {
-        'X-Auth-Code': params.code,
-        ...(pending.verifier === null ? {} : { 'X-Code-Verifier': pending.verifier }),
-      },
-      method: 'POST',
-    })
-  } catch {
-    const cause = strategiesFailureOf({ kind: 'unreachable' }, 'callback')
-    return { notice: { kind: 'failed', text: cause.text, title: LOGIN_FAILURE_TITLE[cause.action] }, returnTo }
-  }
-  const body: unknown = await response.json().catch(() => null)
-
-  if (!response.ok) { return { notice: noticeForExchangeFailure(response.status, body, retry), returnTo } }
-
-  const token = (body as { accessToken?: unknown } | null)?.accessToken
-  const claims = typeof token === 'string' ? stepUpClaimsOf(token) : null
-  if (typeof token !== 'string' || claims === null || claims.expiresAt <= Date.now()) {
-    return { notice: { kind: 'failed', text: t('app.auth.failure.server-fault.description'), title: t('app.auth.failure.server-fault.title') }, returnTo }
-  }
-  // The credential is for whoever the provider authenticated. If that is not the person signed in here it is
-  // discarded unseen: it is never held, never sent.
-  if (claims.username !== sessionUsername) { return { notice: { kind: 'different-person' }, returnTo } }
-  if (!claims.groups.includes(STEP_UP_GROUP)) {
-    return { notice: { kind: 'cannot-reach' }, returnTo }
-  }
-
-  holdCredential({ acr: pending.acr, expiresAt: claims.expiresAt, token, username: claims.username })
+  const exchanged = await exchangeStepUpCode({
+    acr: pending.acr, authnBase, code: params.code, offer, redone: pending.redone, retry: { acr: pending.acr, action: pending.action, returnTo }, sessionUsername, verifier: pending.verifier,
+  })
+  if (!exchanged.ok) { return { notice: exchanged.notice, returnTo } }
   if (pending.action) { requestResume({ acr: pending.acr, action: pending.action }) }
   return { returnTo }
 }

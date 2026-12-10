@@ -90,6 +90,15 @@ describe('a write set and the step-up gate', () => {
     expect(ctx.notification.error).not.toHaveBeenCalled()
   })
 
+  it('a gated op with no credential: the set\'s ONE confirm carries the Verify request (and no Verified line)', async () => {
+    serve([])
+    const ctx = makeCtx({ stepUp: stepUpFor() })
+    await runRestSet(SET, ctx, undefined, { reopen })
+    const call = (ctx.confirm as Mock).mock.calls[0] as unknown[]
+    expect(call[3]).toBeUndefined()
+    expect(call[4]).toEqual({ acr: 'gold', expiredAt: undefined, label: 'Approving an access request', reopen })
+  })
+
   it('with a credential: the matching op carries the step-up bearer, the other keeps the session token; the confirm shows the Verified line', async () => {
     holdCredential(cred())
     const fetchMock = serve([])

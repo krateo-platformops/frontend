@@ -45,6 +45,8 @@ export interface PendingStepUp {
   /** Null when the origin cannot be reopened (a Form, an agent): the page just comes back. */
   action: PendingAction | null
   acr: string
+  /** This trip is the one redo a `StaleAuthentication` earns; a second Stale from it is the administrator's, not another redo. */
+  redone?: boolean
   /** Epoch ms. */
   at: number
 }
@@ -103,6 +105,16 @@ export const takePending = (now: number = Date.now()): PendingStepUp | null => {
     return isPending(parsed) && now - parsed.at <= PENDING_TTL_MS ? parsed : null
   } catch {
     return null
+  }
+}
+
+/** Whether THIS tab made a redirect trip with this `state` (peeks; spends nothing). A popup's state is never saved, so it never matches. */
+export const isRedirectTripState = (state: string | null): boolean => {
+  try {
+    const raw = sessionStorage.getItem(STEP_UP_PENDING_KEY)
+    return raw !== null && state !== null && (JSON.parse(raw) as { state?: unknown }).state === state
+  } catch {
+    return false
   }
 }
 

@@ -1,0 +1,310 @@
+// @vitest-environment jsdom
+/**
+ * The action's dialog as the place to verify: Verify in place of Approve, the popup opened IN the click, the dialog
+ * waiting, back on the confirm step with the Verified line, and ONE click on Approve to send. Nothing here sends
+ * anything: the dialog only resolves.
+ */
+import { cleanup, render } from '@testing-library/react'
+import type { ModalFuncProps } from 'antd/es/modal/interface'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as PopupModule from './popupVerify'
+import { clearStepUpCredentials, holdCredential } from './stepUpCredential'
+import type * as FlowModule from './stepUpFlow'
+import { dismissStepUpNotice, getStepUpNotice } from './stepUpNotice'
+import { signIn } from './testSupport'
+import { runVerifyingConfirm, type ConfirmHost, type VerifyRequest } from './verifyConfirm'
+
+const hoisted = vi.hoisted(() => ({
+  open: vi.fn(),
+  resolveOffer: vi.fn(),
+  start: vi.fn(),
+}))
+vi.mock('./popupVerify', async (importOriginal) => ({ ...(await importOriginal<typeof PopupModule>()), openVerifyPopup: hoisted.open }))
+vi.mock('./stepUpFlow', async (importOriginal) => ({
+  ...(await importOriginal<typeof FlowModule>()),
+  resolveStepUpOffer: hoisted.resolveOffer,
+  startStepUp: hoisted.start,
+}))
+
+const OFFER = { acrValues: ['gold'], authCodeURL: 'https://idp.example.com/auth', name: 'idp', ok: true as const, path: '/oidc/stepup' }
+const request: VerifyRequest = { acr: 'gold', label: 'Approving an access request', reopen: { actionId: 'approve', widget: 'Table:krateo-system/requests' } }
+
+/** A popup session the test finishes by hand. */
+const fakeSession = () => {
+  let finish: (outcome: PopupModule.PopupOutcome) => void = () => undefined
+  const done = new Promise<PopupModule.PopupOutcome>((resolve) => { finish = resolve })
+  const session: PopupModule.PopupSession = { cancel: vi.fn(() => { finish({ kind: 'closed' }) }), done, focus: vi.fn() }
+  return { finish, session }
+}
+
+/** A dialog host that keeps the props the dialog currently has, as antd would render them. */
+const makeHost = () => {
+  const state: { props: ModalFuncProps; closed: boolean; destroyed: boolean } = { closed: false, destroyed: false, props: {} }
+  const host: ConfirmHost = {
+    confirm: (props) => {
+      state.props = props
+      return {
+        destroy: () => { state.destroyed = true },
+        update: (next) => { state.props = next },
+      }
+    },
+  }
+  const click = (button: 'ok' | 'cancel') => {
+    if (button === 'ok') {
+      (state.props.onOk as (close: () => void) => void)(() => { state.closed = true })
+    } else {
+      (state.props.onCancel as () => void)()
+    }
+  }
+  const text = () => {
+    const view = render(<div>{state.props.title}{state.props.content}</div>)
+    const out = view.container.textContent ?? ''
+    view.unmount()
+    return out
+  }
+  return { click, host, state, text }
+}
+
+const base = (verified?: { username: string; until: string }): ModalFuncProps => ({
+  content: <span data-testid='blast'>{verified ? `${verified.username} until ${verified.until}` : 'blast radius'}</span>,
+  okText: 'Approve',
+  title: 'Approve this request?',
+  zIndex: 1100,
+})
+
+const run = (host: ConfirmHost, req: VerifyRequest = request) =>
+  runVerifyingConfirm({ authnBase: 'https://authn.example.com', base, host, request: req, returnTo: '/access-requests', timeoutMs: 60_000 })
+
+const settled = () => new Promise((resolve) => { setTimeout(resolve, 0) })
+
+describe('the action dialog, verifying in place', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    clearStepUpCredentials()
+    dismissStepUpNotice()
+    hoisted.open.mockReset()
+    hoisted.start.mockReset().mockResolvedValue(true)
+    hoisted.resolveOffer.mockReset().mockResolvedValue(OFFER)
+    signIn('admin@example.com')
+  })
+  afterEach(cleanup)
+
+  it('says Verify in place of Approve, with the action\'s own title and body and "Nothing has been sent yet"', async () => {
+    const { host, state, text } = makeHost()
+    void run(host)
+    await settled()
+    expect(state.props.okText).toBe('Verify')
+    expect(state.props.title).toBe('Approve this request?')
+    const shown = text()
+    expect(shown).toContain('Approving an access request needs a fresh verification. Nothing has been sent yet.')
+    expect(shown).toContain('blast radius')
+  })
+
+  it('an earlier verification that ran out says when', async () => {
+    const { host, text } = makeHost()
+    void run(host, { ...request, expiredAt: new Date(2026, 11, 9, 15, 2).getTime() })
+    await settled()
+    expect(text()).toMatch(/Your verification ran out at 15[:.]02\. Verify again to continue\./)
+  })
+
+  it('Verify opens the window INSIDE the click (nothing awaited first), then the dialog waits', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const { click, host, state, text } = makeHost()
+    const result = run(host)
+    await settled()
+
+    click('ok')
+    // Synchronously after the click: the window was asked for, with the offer already in hand.
+    expect(hoisted.open).toHaveBeenCalledTimes(1)
+    expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
+    expect(state.closed).toBe(false)
+    expect(state.props.okText).toBe('Bring the window back')
+    expect(text()).toContain('Finish verifying in the window that opened. This dialog continues when you\'re done.')
+
+    click('ok')
+    expect(session.focus).toHaveBeenCalledTimes(1)
+    expect(state.closed).toBe(false)
+    finish({ kind: 'closed' })
+    void result
+  })
+
+  it('success: back on the confirm step with the Verified line and the action\'s own button; ONE click on it resolves true', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const { click, host, state, text } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+
+    holdCredential({ acr: 'gold', expiresAt: Date.now() + 15 * 60_000, token: 'step-up-token', username: 'admin@example.com' })
+    finish({ kind: 'verified' })
+    await settled()
+    expect(state.props.okText).toBe('Approve')
+    expect(text()).toMatch(/admin@example\.com until \d{2}[:.]\d{2}/)
+    // Nothing was sent: the dialog is still open and has not resolved.
+    expect(state.closed).toBe(false)
+    let resolved: boolean | undefined
+    void result.then((value) => { resolved = value })
+    await settled()
+    expect(resolved).toBeUndefined()
+
+    click('ok')
+    expect(await result).toBe(true)
+    expect(state.closed).toBe(true)
+  })
+
+  it('Cancel on the first step, and Cancel while waiting (which closes the window), both resolve false', async () => {
+    const first = makeHost()
+    const one = run(first.host)
+    await settled()
+    first.click('cancel')
+    expect(await one).toBe(false)
+
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const second = makeHost()
+    const two = run(second.host)
+    await settled()
+    second.click('ok')
+    second.click('cancel')
+    expect(session.cancel).toHaveBeenCalledTimes(1)
+    expect(await two).toBe(false)
+    finish({ kind: 'closed' })
+    await settled()
+    expect(second.state.props.title).not.toBe('Verification not completed')
+  })
+
+  it('the window closed with no message: "Verification not completed", with Verify again, and Verify again opens it again', async () => {
+    const one = fakeSession()
+    const two = fakeSession()
+    hoisted.open.mockReturnValueOnce(one.session).mockReturnValueOnce(two.session)
+    const { click, host, state, text } = makeHost()
+    void run(host)
+    await settled()
+    click('ok')
+    one.finish({ kind: 'closed' })
+    await settled()
+    expect(state.props.title).toBe('Verification not completed')
+    expect(state.props.okText).toBe('Verify again')
+    expect(text()).toContain('Verification was not completed. Nothing was sent.')
+
+    click('ok')
+    expect(hoisted.open).toHaveBeenCalledTimes(2)
+    expect(state.props.okText).toBe('Bring the window back')
+  })
+
+  it('a code that was refused: "Verification not accepted"', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const { click, host, state, text } = makeHost()
+    void run(host)
+    await settled()
+    click('ok')
+    finish({ kind: 'failed', reason: 'refused' })
+    await settled()
+    expect(state.props.title).toBe('Verification not accepted')
+    expect(text()).toContain('The verification could not be completed. Try again.')
+  })
+
+  it('a Stale answer is ONE redo: Verify again opens the window marked as the redo, and the redo\'s own Stale is the administrator\'s (existing "not configured" dialog, no more Verify)', async () => {
+    const one = fakeSession()
+    const two = fakeSession()
+    hoisted.open.mockReturnValueOnce(one.session).mockReturnValueOnce(two.session)
+    const { click, host, state } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
+    one.finish({ kind: 'failed', reason: 'stale' })
+    await settled()
+    expect(state.props.title).toBe('Verification not accepted')
+
+    click('ok')
+    expect(hoisted.open).toHaveBeenLastCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, true)
+    // The window's exchange (stepUpFlow) answers the redo's Stale as not configured.
+    two.finish({ kind: 'failed', reason: 'not-configured' })
+    expect(await result).toBe(false)
+    expect(state.closed).toBe(true)
+    expect(getStepUpNotice()?.kind).toBe('not-configured')
+    expect(hoisted.open).toHaveBeenCalledTimes(2)
+  })
+
+  it('another account was verified: names the signed-in one, Verify again, and no credential is held', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const { click, host, state, text } = makeHost()
+    void run(host)
+    await settled()
+    click('ok')
+    finish({ kind: 'failed', reason: 'different-person' })
+    await settled()
+    expect(state.props.title).toBe('Verified as a different account')
+    expect(text()).toContain('The sign-in service verified another account, not admin@example.com. Nothing was sent.')
+    expect(state.props.okText).toBe('Verify again')
+  })
+
+  it('the sign-in service cannot be reached (when the dialog opens): Try again, and Try again looks again', async () => {
+    hoisted.resolveOffer.mockResolvedValueOnce({ ok: false, reason: 'unavailable', text: 'x', title: 'y' })
+    const { click, host, state, text } = makeHost()
+    void run(host)
+    await settled()
+    expect(state.props.title).toBe('Couldn\'t reach the sign-in service')
+    expect(text()).toContain('Check your connection and try again. Nothing was sent.')
+    expect(state.props.okText).toBe('Try again')
+
+    click('ok')
+    await settled()
+    expect(hoisted.resolveOffer).toHaveBeenCalledTimes(2)
+    expect(state.props.okText).toBe('Verify')
+  })
+
+  it('step-up not configured: the existing notice, no dialog, resolves false', async () => {
+    hoisted.resolveOffer.mockResolvedValueOnce({ ok: false, reason: 'not-configured' })
+    const { host, state } = makeHost()
+    expect(await run(host)).toBe(false)
+    expect(state.props).toEqual({})
+    expect(getStepUpNotice()?.kind).toBe('not-configured')
+  })
+
+  it('a refusal that is the account\'s limit goes to the existing notice and closes the dialog', async () => {
+    const { finish, session } = fakeSession()
+    hoisted.open.mockReturnValue(session)
+    const { click, host, state } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+    finish({ kind: 'failed', reason: 'cannot-reach' })
+    expect(await result).toBe(false)
+    expect(state.closed).toBe(true)
+    expect(getStepUpNotice()?.kind).toBe('cannot-reach')
+  })
+
+  it('a BLOCKED window falls back to today\'s redirect: the trip is started with the action to reopen, the dialog closes', async () => {
+    hoisted.open.mockReturnValue(null)
+    const { click, host, state } = makeHost()
+    const result = run(host)
+    await settled()
+    click('ok')
+    expect(await result).toBe(false)
+    expect(hoisted.start).toHaveBeenCalledWith(OFFER, { acr: 'gold', action: request.reopen, redone: false, returnTo: '/access-requests' })
+    expect(state.closed).toBe(true)
+  })
+
+  it('silence denies, closes the window, and destroys the dialog', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const { session } = fakeSession()
+      hoisted.open.mockReturnValue(session)
+      const { click, host, state } = makeHost()
+      const result = runVerifyingConfirm({ authnBase: 'a', base, host, request, returnTo: '/', timeoutMs: 1000 })
+      await vi.advanceTimersByTimeAsync(0)
+      click('ok')
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(await result).toBe(false)
+      expect(state.destroyed).toBe(true)
+      expect(session.cancel).toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
+  })
+})

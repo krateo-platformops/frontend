@@ -8,8 +8,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useConfigContext } from '../../context/ConfigContext'
 import useCatchError from '../../hooks/useCatchError'
 import { useTranslation } from '../../i18n'
+import { STEP_UP_MESSAGE, STEP_UP_POPUP_NAME, type StepUpMessage } from '../../stepup/popupVerify'
 import { dropOnSessionChange } from '../../stepup/stepUpCredential'
 import { announceStepUpReturn, handleStepUpReturn, isStepUpState } from '../../stepup/stepUpFlow'
+import { isRedirectTripState } from '../../stepup/stepUpPending'
+import { spacing } from '../../theme/tokens'
 import { invalidateAccessTokenCache, onAccessTokenInvalidated } from '../../utils/getAccessToken'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -367,9 +370,54 @@ const StepUpReturnPage = () => {
   )
 }
 
+/** The opener of this window, when it is a window of this same origin; null otherwise (a cross-origin opener cannot be read). */
+const sameOriginOpener = (): Window | null => {
+  try {
+    const opener = window.opener as Window | null
+    return opener && opener.location.origin === window.location.origin ? opener : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The step-up code step finished in a POPUP the portal opened: hand the code to the portal window and close. This
+ * page never exchanges the code (the verifier is in the opener's memory), and posts to this exact origin, never `*`.
+ * A window that was named for it but lost its opener says so instead of loading the portal inside itself.
+ */
+const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
+  const { t } = useTranslation()
+  const [searchParams] = useSearchParams()
+  const sent = useRef(false)
+
+  useEffect(() => {
+    if (sent.current || opener === null) { return }
+    sent.current = true
+    const code = searchParams.get('code')
+    const message: StepUpMessage = {
+      state: searchParams.get('state') ?? '',
+      type: STEP_UP_MESSAGE,
+      ...(code ? { code } : { error: searchParams.get('error') ?? 'no-code' }),
+    }
+    opener.postMessage(message, window.location.origin)
+    window.close()
+  }, [opener, searchParams])
+
+  return (
+    <Space direction='vertical' size='large' style={{ alignItems: 'center', height: '100vh', justifyContent: 'center', padding: spacing.lg, width: '100%' }}>
+      <Typography.Text>{opener === null ? t('app.stepup.dialog.orphan') : t('app.auth.callback.in-progress')}</Typography.Text>
+    </Space>
+  )
+}
+
 const Auth = () => {
   const [searchParams] = useSearchParams()
-  return isStepUpState(searchParams.get('state')) ? <StepUpReturnPage /> : <SocialAuthCallback />
+  if (!isStepUpState(searchParams.get('state'))) { return <SocialAuthCallback /> }
+  // Opened by the portal for the code step, with the portal window still there: that window finishes it.
+  // A tab that made its own redirect trip with this state is that trip's return, whoever opened the tab.
+  const opener = sameOriginOpener()
+  if (!isRedirectTripState(searchParams.get('state')) && (opener !== null || window.name === STEP_UP_POPUP_NAME)) { return <StepUpPopupReturn opener={opener} /> }
+  return <StepUpReturnPage />
 }
 
 export default Auth

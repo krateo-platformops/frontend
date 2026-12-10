@@ -13,6 +13,7 @@ import type { StepUpCredential } from '../stepup/stepUpCredential'
 import { type GateDecision, stepUpRefusalOf, verifiedLineOf } from '../stepup/stepUpGate'
 import { showStepUpNotice } from '../stepup/stepUpNotice'
 import type { PendingAction } from '../stepup/stepUpPending'
+import type { VerifyRequest } from '../stepup/verifyConfirm'
 
 import type { VerifiedAs } from './confirmModalProps'
 import type { WriteOp } from './runRestSet'
@@ -41,6 +42,16 @@ export const setVerifiedLine = (decisions: SetDecisions | undefined, locale?: st
   const held = decisions?.find((decision) => decision.kind === 'held')
 
   return held?.kind === 'held' ? verifiedLineOf(held.credential, locale) : undefined
+}
+
+/**
+ * The set's one confirm, when some op is gated and has no credential: Verify in place of the set's own button (the
+ * dialog verifies; stepup/verifyConfirm.ts). The first such op names the level; one verification at a time.
+ */
+export const setVerifyRequest = (decisions: SetDecisions | undefined, reopen: PendingAction | null): VerifyRequest | undefined => {
+  const needed = decisions?.find((decision) => decision.kind === 'needed')
+
+  return needed?.kind === 'needed' ? { acr: needed.acr, expiredAt: needed.expiredAt, label: needed.label, reopen } : undefined
 }
 
 /**

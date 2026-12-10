@@ -29,7 +29,7 @@ import { redactSecretValues } from '../utils/secretFields'
 import { countNoun } from '../utils/utils'
 
 import { beginWriteProvenance, type WriteOrigin } from './provenance'
-import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, takeSetRefusal } from './setStepUp'
+import { credentialForOp, decideSet, refusalOfOp, setBeforeSend, setVerifiedLine, setVerifyRequest, takeSetRefusal } from './setStepUp'
 import type { ActionContext } from './useHandleActions'
 import { fetchWithTimeout, parseJsonResponse, POST_WRITE_REVALIDATE_DELAYS_MS } from './useHandleActions'
 import { carriesBody, contentTypeOf } from './writeContentType'
@@ -181,8 +181,14 @@ export const runRestSet = async (ops: readonly WriteOp[], ctx: RunRestSetContext
     && isSetConfinedToNamespace(ops, options.skipConfirmForSandbox)
   // Step-up: which ops are gated, decided before the confirm so it can show the Verified line.
   const gated = await decideSet(ctx, ops, options?.stepUpAcr)
-  const verified = setVerifiedLine(gated, getLocale())
-  if (!sandboxConfined && !(await (verified ? ctx.confirm(radius, options?.confirmation, undefined, verified) : ctx.confirm(radius, options?.confirmation)))) {
+  const verify = setVerifyRequest(gated, options?.reopen ?? null)
+  const verified = verify ? undefined : setVerifiedLine(gated, getLocale())
+  // Lazily: a sandbox-confined set passes no confirm at all.
+  const confirmSet = (): Promise<boolean> => {
+    if (verify) { return ctx.confirm(radius, options?.confirmation, undefined, undefined, verify) }
+    return verified ? ctx.confirm(radius, options?.confirmation, undefined, verified) : ctx.confirm(radius, options?.confirmation)
+  }
+  if (!sandboxConfined && !(await confirmSet())) {
     ctx.setLoading(false)
 
     return null
