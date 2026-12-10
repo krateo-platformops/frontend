@@ -24,6 +24,12 @@ export interface Switch {
        */
       label?: string
       /**
+       * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+       */
+      labelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
        */
       labelKey?: string
@@ -44,6 +50,12 @@ export interface Switch {
        */
       checkedChildren?: string
       /**
+       * the values for the placeholders of the message `checkedChildrenKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `checkedChildrenKey`; if the message needs a value that is not here, `checkedChildren` is shown.
+       */
+      checkedChildrenParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `checkedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `checkedChildren` is shown, so keep writing it.
        */
       checkedChildrenKey?: string
@@ -51,6 +63,12 @@ export interface Switch {
        * antd Switch `unCheckedChildren` (off-state label)
        */
       unCheckedChildren?: string
+      /**
+       * the values for the placeholders of the message `unCheckedChildrenKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `unCheckedChildrenKey`; if the message needs a value that is not here, `unCheckedChildren` is shown.
+       */
+      unCheckedChildrenParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `unCheckedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `unCheckedChildren` is shown, so keep writing it.
        */

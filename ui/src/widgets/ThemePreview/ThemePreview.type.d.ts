@@ -26,6 +26,12 @@ export interface ThemePreview {
        */
       brand?: string
       /**
+       * the values for the placeholders of the message `brandKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `brandKey`; if the message needs a value that is not here, `brand` is shown.
+       */
+      brandParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it.
        */
       brandKey?: string
@@ -42,6 +48,12 @@ export interface ThemePreview {
        */
       heading?: string
       /**
+       * the values for the placeholders of the message `headingKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headingKey`; if the message needs a value that is not here, `heading` is shown.
+       */
+      headingParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `heading`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `heading` is shown, so keep writing it.
        */
       headingKey?: string
@@ -49,6 +61,12 @@ export interface ThemePreview {
        * the text inside the sample card
        */
       body?: string
+      /**
+       * the values for the placeholders of the message `bodyKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `bodyKey`; if the message needs a value that is not here, `body` is shown.
+       */
+      bodyParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `body`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `body` is shown, so keep writing it.
        */
@@ -58,6 +76,12 @@ export interface ThemePreview {
        */
       tag?: string
       /**
+       * the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.
+       */
+      tagParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
        */
       tagKey?: string
@@ -65,6 +89,12 @@ export interface ThemePreview {
        * the label of the sample primary button
        */
       buttonLabel?: string
+      /**
+       * the values for the placeholders of the message `buttonLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `buttonLabelKey`; if the message needs a value that is not here, `buttonLabel` is shown.
+       */
+      buttonLabelParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `buttonLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `buttonLabel` is shown, so keep writing it.
        */

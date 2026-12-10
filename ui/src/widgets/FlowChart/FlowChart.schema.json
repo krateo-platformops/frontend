@@ -42,6 +42,16 @@
                     "type": "string",
                     "description": "architecture variant: the one line under the name, such as the readiness field and its value, a count, or what the node waits for"
                   },
+                  "detailParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `detailKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailKey`; if the message needs a value that is not here, `detail` is shown."
+                  },
                   "detailKey": {
                     "type": "string",
                     "description": "the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it."
@@ -112,6 +122,16 @@
                         "type": "string",
                         "description": "optional tooltip message displayed on hover"
                       },
+                      "messageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                      },
                       "messageKey": {
                         "type": "string",
                         "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
@@ -157,6 +177,16 @@
                         "x-krateo-translatable": true,
                         "type": "string",
                         "description": "optional tooltip message describing the status"
+                      },
+                      "messageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
                       },
                       "messageKey": {
                         "type": "string",
@@ -233,6 +263,16 @@
                               "type": "string",
                               "description": "optional tooltip message"
                             },
+                            "messageParams": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                            },
                             "messageKey": {
                               "type": "string",
                               "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
@@ -278,6 +318,16 @@
                               "x-krateo-translatable": true,
                               "type": "string",
                               "description": "optional tooltip message"
+                            },
+                            "messageParams": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
                             },
                             "messageKey": {
                               "type": "string",

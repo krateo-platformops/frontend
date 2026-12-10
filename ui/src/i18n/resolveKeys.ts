@@ -1,4 +1,4 @@
-import { resolveMessage } from './resolve'
+import { resolveMessage, type MessageParams } from './resolve'
 import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
 
 /**
@@ -10,6 +10,13 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
  *
  *   - `foo` is replaced by the resolved text, and
  *   - `fooKey` is REMOVED, so a widget never sees a field it did not declare.
+ *
+ * A message with a number or a name in it takes a second sibling, `fooParams`: an object of scalar
+ * values (`{ "count": 46 }`) that is handed to the catalog message as its ICU arguments, so the plural
+ * (`{count, plural, one {# kind} other {# kinds}}`) and the number format are the catalog's, per
+ * language. `fooParams` is consumed only beside a `fooKey` that resolved (it is removed with it);
+ * beside a literal alone it is left as it is, since it may be a real field. The literal `foo` is the
+ * English fallback, written out in full: it is shown as written when the catalog has no entry.
  *
  * It is generic on purpose. 148 fields across 37 widget kinds are translatable, and a per-widget
  * resolver would be 37 places that can each forget one. The rule needs no schema at runtime: the
@@ -29,9 +36,20 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
  * `<x>Key` that is not generated sits beside a non-translatable `<x>`.
  */
 const SUFFIX = 'Key'
+const PARAMS_SUFFIX = 'Params'
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The scalar entries of a `fooParams` object: what an ICU message can take. Anything nested is dropped. */
+const paramsOf = (value: unknown): MessageParams | undefined => {
+  if (!isPlainObject(value)) { return undefined }
+  const out: MessageParams = {}
+  for (const [name, entry] of Object.entries(value)) {
+    if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean' || entry === null) { out[name] = entry }
+  }
+  return out
+}
 
 const DEFAULT_NAMES: ReadonlySet<string> = new Set(TRANSLATABLE_FIELD_NAMES)
 
@@ -43,6 +61,15 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     if (!translatable.has(stem)) { return false }
     const literal = owner[stem]
     return literal === undefined || typeof literal === 'string'
+  }
+
+  // `fooParams` beside a `fooKey` that is a message key: it belongs to the key, so it is consumed with it.
+  const isParamsOfKey = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
+    if (!name.endsWith(PARAMS_SUFFIX) || name.length === PARAMS_SUFFIX.length) { return false }
+    if (!isPlainObject(value)) { return false }
+    const stem = name.slice(0, -PARAMS_SUFFIX.length)
+    const key = owner[`${stem}${SUFFIX}`]
+    return isMessageKeyField(`${stem}${SUFFIX}`, key, owner)
   }
 
   const walk = (node: unknown): unknown => {
@@ -67,9 +94,9 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     let changed = keyed.size > 0
     const next: Record<string, unknown> = {}
     for (const [name, value] of Object.entries(node)) {
-      if (isMessageKeyField(name, value, node)) { continue }
+      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node)) { continue }
       if (keyed.has(name)) {
-        next[name] = resolveMessage(keyed.get(name)!, { literal: value, source })
+        next[name] = resolveMessage(keyed.get(name)!, { literal: value, params: paramsOf(node[`${name}${PARAMS_SUFFIX}`]), source })
         continue
       }
       const resolved = walk(value)
@@ -78,7 +105,7 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     }
     // `fooKey` with no literal `foo` at all: the resolved text still has to land somewhere.
     for (const [field, key] of keyed) {
-      if (!(field in next)) { next[field] = resolveMessage(key, { literal: undefined, source }) }
+      if (!(field in next)) { next[field] = resolveMessage(key, { literal: undefined, params: paramsOf(node[`${field}${PARAMS_SUFFIX}`]), source }) }
     }
     return changed ? next : node
   }

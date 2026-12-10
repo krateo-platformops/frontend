@@ -36,6 +36,21 @@ import { WIDGET_KINDS } from './widgetKinds.generated'
 // The name rule lives with the authoring ops, so a person's drop form and an agent's addWidget
 // cannot disagree about what a legal name is.
 
+/**
+ * A schema without its generated `<field>Params` objects (scripts/i18n-schema.ts). They are for a
+ * RESTAction or a chart that computes a message's values, not for a person filling a drop form: each
+ * would be a JSON box beside its field, and one non-scalar field turns a Breadcrumb's or Table's
+ * compact rows into cards. They stay in the kind's schema, so a hand-written value still validates.
+ */
+export const withoutParamSiblings = (node: JSONSchema4): JSONSchema4 => {
+  const properties = node.properties as Record<string, JSONSchema4> | undefined
+  const kept = properties && Object.fromEntries(Object.entries(properties)
+    .filter(([name, child]) => !(name.endsWith('Params') && child.type === 'object' && `${name.slice(0, -'Params'.length)}Key` in properties))
+    .map(([name, child]) => [name, withoutParamSiblings(child)]))
+  const items = node.items && !Array.isArray(node.items) ? withoutParamSiblings(node.items) : node.items
+  return { ...node, ...(kept ? { properties: kept } : {}), ...(items ? { items } : {}) }
+}
+
 /** The required-fields subset of a kind's widgetData schema — what the drop actually asks for. */
 export const requiredSchema = (widgetKind: string): JSONSchema4 | null => {
   const entry = WIDGET_KINDS[widgetKind]
@@ -48,11 +63,11 @@ export const requiredSchema = (widgetKind: string): JSONSchema4 | null => {
   if (!required.length) {
     return null
   }
-  return {
+  return withoutParamSiblings({
     properties: Object.fromEntries(required.map((field) => [field, properties[field]])),
     required: [...required],
     type: 'object',
-  }
+  })
 }
 
 /**
@@ -92,14 +107,14 @@ export const createSchema = (widgetKind: string): JSONSchema4 | null => {
   if (!added.length) {
     return base
   }
-  return {
+  return withoutParamSiblings({
     properties: {
       ...(base?.properties ?? {}),
       ...Object.fromEntries(added.map(([field, shape]) => [field, shape(properties[field])])),
     },
     required: [...((base?.required as string[] | undefined) ?? [])],
     type: 'object',
-  }
+  })
 }
 
 /**

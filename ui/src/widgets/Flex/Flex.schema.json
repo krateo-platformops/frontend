@@ -84,6 +84,16 @@
               "description": "accessible name of the Flex element (`aria-label`), e.g. \"Filter incidents\". A `search` or `region` landmark needs one to be told apart from the page's others.",
               "type": "string"
             },
+            "ariaLabelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `ariaLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `ariaLabelKey`; if the message needs a value that is not here, `ariaLabel` is shown."
+            },
             "ariaLabelKey": {
               "type": "string",
               "description": "the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it."

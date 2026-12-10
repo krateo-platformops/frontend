@@ -36,6 +36,12 @@ export interface Markdown {
        */
       markdown: string
       /**
+       * the values for the placeholders of the message `markdownKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `markdownKey`; if the message needs a value that is not here, `markdown` is shown.
+       */
+      markdownParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `markdown`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `markdown` is shown, so keep writing it.
        */
       markdownKey?: string

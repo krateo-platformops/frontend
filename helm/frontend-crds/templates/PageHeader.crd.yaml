@@ -157,6 +157,11 @@ spec:
                     counterLabelKey:
                       description: the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it.
                       type: string
+                    counterLabelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `counterLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `counterLabelKey`; if the message needs a value that is not here, `counterLabel` is shown.'
+                      type: object
                     items:
                       description: 'the page''s actions, rendered on ONE row on the right edge, vertically centred on the title and subtitle together (level with the title when there is no subtitle); never stacked (design rule P26). At most one should be `type: primary`'
                       items:
@@ -177,12 +182,22 @@ spec:
                         textKey:
                           description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                           type: string
+                        textParams:
+                          additionalProperties:
+                            x-kubernetes-int-or-string: true
+                          description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                          type: object
                         tooltip:
                           description: the longer explanation shown on hover and focus
                           type: string
                         tooltipKey:
                           description: the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
                           type: string
+                        tooltipParams:
+                          additionalProperties:
+                            x-kubernetes-int-or-string: true
+                          description: 'the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.'
+                          type: object
                       required:
                         - text
                       type: object
@@ -196,12 +211,22 @@ spec:
                         hintKey:
                           description: the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
                           type: string
+                        hintParams:
+                          additionalProperties:
+                            x-kubernetes-int-or-string: true
+                          description: 'the values for the placeholders of the message `hintKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `hintKey`; if the message needs a value that is not here, `hint` is shown.'
+                          type: object
                         label:
                           description: what is happening, as the lead-in to the time, e.g. "Re-analysis since" or "Resolved at"
                           type: string
                         labelKey:
                           description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                           type: string
+                        labelParams:
+                          additionalProperties:
+                            x-kubernetes-int-or-string: true
+                          description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                          type: object
                         live:
                           description: 'still running: show the time waited (an age, "12 minutes"), ticking, and a live mark. False or absent: a settled time only, nothing ticks'
                           type: boolean
@@ -218,6 +243,11 @@ spec:
                     subtitleKey:
                       description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
                       type: string
+                    subtitleParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.'
+                      type: object
                     tags:
                       description: status pills on the title line, vertically centred with it
                       items:
@@ -252,6 +282,11 @@ spec:
                           labelKey:
                             description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                             type: string
+                          labelParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            type: object
                         required:
                           - label
                         type: object
@@ -262,6 +297,11 @@ spec:
                     titleKey:
                       description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
                       type: string
+                    titleParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
+                      type: object
                   required:
                     - title
                   type: object
