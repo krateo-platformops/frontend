@@ -152,7 +152,7 @@ const READING_ORDER = [CHART_YAML_PATH, 'templates/architecture.yaml', VALUES_SC
  * And a file whose CONTENT the redactor would change (a JWT, a long base64 run) is withheld, not
  * sent altered, for the same reason: the model must only ever rewrite bytes it was shown exactly.
  */
-export const summarizeChart = (held: BlueprintDraftHeld | null): ChartDraftSummary | undefined => {
+export const summarizeChart = (held: BlueprintDraftHeld | null, state: HeldDraftState = {}): ChartDraftSummary | undefined => {
   if (!namedBy('chart-files', held)) {
     return undefined
   }
@@ -174,7 +174,12 @@ export const summarizeChart = (held: BlueprintDraftHeld | null): ChartDraftSumma
       files.push({ content, path })
     }
   }
-  return { files, name: chartYamlName(held.files[CHART_YAML_PATH]), ...(withheld.length ? { withheld } : {}) }
+  return {
+    files,
+    name: chartYamlName(held.files[CHART_YAML_PATH]),
+    ...(state.previewed === undefined ? {} : { preview: state.previewed ? 'armed' as const : 'needed' as const }),
+    ...(withheld.length ? { withheld } : {}),
+  }
 }
 
 /** What the provider knows about the held draft that its files do not say. */
@@ -303,7 +308,7 @@ export const withHeldDraft = (
   if (controller) {
     return { ...envelope, controller }
   }
-  const chart = summarizeChart(held)
+  const chart = summarizeChart(held, state)
   return chart ? { ...envelope, chart } : envelope
 }
 

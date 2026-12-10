@@ -388,6 +388,11 @@ export interface ChartDraftSummary {
   /** Every file sent, in reading order (Chart.yaml, the descriptor, the schema, values, templates). */
   files: { path: string; content: string }[]
   /**
+   * `armed`: the last preview rendered the chart as it is now, so publishBlueprint may publish it.
+   * `needed`: it changed since (or never rendered) — the person presses Preview. Absent: not reported.
+   */
+  preview?: 'armed' | 'needed'
+  /**
    * Files held but NOT sent, and why — a file that would not survive the redactor intact, or one
    * past the size budget. The model must not rewrite one of these: it has not seen the bytes.
    */

@@ -280,6 +280,14 @@ describe('summarizeChart — the bytes chartPut rewrites', () => {
     expect(summarizeChart(null)).toBeUndefined()
   })
 
+  it('says whether its last preview stands, so a publish is not proposed blind', () => {
+    expect(summarizeChart(held(chart, 'blueprint'), { previewed: true })?.preview).toBe('armed')
+    expect(summarizeChart(held(chart, 'blueprint'), { previewed: false })?.preview).toBe('needed')
+    expect(summarizeChart(held(chart, 'blueprint'))?.preview).toBeUndefined()
+    const envelope = withHeldDraft({ route: '/blueprint-builder/compose', widgets: [] }, held(chart, 'blueprint'), { previewed: false })
+    expect(redactAgentikoContext(envelope).chart?.preview).toBe('needed')
+  })
+
   it('survives the redactor intact — a path naming a secret is not a secret\'s value', () => {
     // The redactor blanks the VALUE of a key containing "secret"; keyed by path, this file would
     // reach the model as "[redacted]" and a whole-file rewrite would write that back.
