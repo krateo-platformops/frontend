@@ -69,6 +69,9 @@ describe('findClaims — ordinary replies it must NEVER flag', () => {
     'To preview it, say "preview".',
     'Next, I need to preview the page before it can be published.',
     'I am going to preview the page now.',
+    // a control's label, quoted after the verb that presses it
+    'Free the memory, then press **I applied it** on the Review & apply step.',
+    'Then click "I applied it" to close the step.',
     // negations
     "I haven't published anything yet.",
     'I have not previewed the page.',
