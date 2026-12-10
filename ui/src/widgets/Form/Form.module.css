@@ -715,6 +715,14 @@
   min-width: 0;
 }
 
+/* In a drawer a flat form sits on the drawer's content edge, like the Descriptions and other
+   sibling widgets above it. Each field carries a 2px connector border and a 12px inset, so its
+   text starts 14px right of that edge; the fields' wrapper steps left by exactly that inset (the
+   connector then draws in the drawer's own padding). Pages and sectioned cards are untouched. */
+[data-inside-drawer='true'] :not(.secCard) > .secFields {
+  margin-left: calc(-1 * (2px + var(--spacing-smd)));
+}
+
 /* The phone's section select (FormOutline.tsx): drawn only at 575px and under. */
 .secPhone {
   display: none;

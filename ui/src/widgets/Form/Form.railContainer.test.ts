@@ -65,4 +65,11 @@ describe('the sections rail is a container query', () => {
     // what is about the PHONE's bar stays in the media query
     expect(phone).toMatch(/\.actionLeft\s*\{/)
   })
+
+  it('in a drawer the flat form steps left by the field inset (border + padding), nowhere else', () => {
+    const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => match[1].trim() === "[data-inside-drawer='true'] :not(.secCard) > .secFields")
+    expect(found?.[2]).toMatch(/margin-left:\s*calc\(-1 \* \(2px \+ var\(--spacing-smd\)\)\);/)
+    expect(px(/border-left:\s*(\d+)px/, rule('.field')) + spacing.smd).toBe(14)
+    expect(rule('.field')).toMatch(/padding-left:\s*var\(--spacing-smd\);/)
+  })
 })

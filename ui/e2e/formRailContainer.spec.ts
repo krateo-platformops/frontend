@@ -9,7 +9,11 @@
  * snowplow and the config are mocked with `page.route`; nothing leaves the machine. The form is the
  * public request-access page's (a Form needs no session there).
  *
- * `FORM_SHOTS=<dir>` also saves screenshots, light and dark, at 480 and 1000.
+ * A form in a ~390px column (the tag-governance page's) reads cleanly: select, full-width options.
+ * In a drawer a flat form sits on the drawer's content edge (the Form's `data-inside-drawer`); the
+ * drawer itself is not mounted here, so the attribute is set on the form the way Drawer.tsx does.
+ *
+ * `FORM_SHOTS=<dir>` also saves screenshots, light and dark, at 390, 480 and 1000, and the drawer edge.
  */
 import { expect, test, type Page } from '@playwright/test'
 
@@ -41,12 +45,23 @@ const stringSchema = JSON.stringify({
 })
 /* eslint-enable sort-keys/sort-keys-fix */
 
+/* eslint-disable sort-keys/sort-keys-fix -- the property order is the field order */
+/** A form with two short fields and no sections: the flat form a drawer holds. */
+const flatSchema = JSON.stringify({
+  title: 'Fix tag',
+  type: 'object',
+  required: ['key', 'value'],
+  properties: { key: { type: 'string', title: 'Tag key' }, value: { type: 'string', title: 'Tag value' } },
+})
+/* eslint-enable sort-keys/sort-keys-fix */
+let current = stringSchema
+
 const fixtures: Record<string, unknown> = {
   'page-request-access': widget('Flex', 'page-request-access', { allowedResources: ['cards'], gap: 'middle', items: [{ resourceRefId: 'request-access-card' }], vertical: true }, [ref('request-access-card', 'cards', 'request-access-card')]),
   'request-access': widget('Form', 'request-access', {
     buttonConfig: { primary: { label: 'Create' }, secondary: { hidden: true } },
     layout: 'vertical',
-    stringSchema,
+    get stringSchema() { return current },
     submitPost: { path: '/request-access/api/v1/requests', responses: [{ result: { status: 'success', title: 'Sent' }, when: { status: [202] } }] },
     title: 'New tag policy',
   }),
@@ -54,7 +69,8 @@ const fixtures: Record<string, unknown> = {
 }
 
 /** The form's container is `width` wide (the form's own max-width), the screen stays as it is. */
-const open = async (page: Page, width: number) => {
+const open = async (page: Page, width: number, schema = stringSchema) => {
+  current = schema
   const snowplow = `http://localhost:${PORT}/sp`
   await page.route('**/config/config.json', (route) => route.fulfill({
     body: JSON.stringify({
@@ -69,8 +85,8 @@ const open = async (page: Page, width: number) => {
   })
   await page.goto('/public/request-access')
   await page.addStyleTag({ content: `[class*="formFramed"] { max-width: ${width}px !important; }` })
-  await expect(page.locator('[data-form-section]').first()).toBeVisible()
-  await expect.poll(async () => (await page.locator('[class*="formFramed"]').boundingBox())?.width).toBe(width)
+  await expect(page.locator(schema === stringSchema ? '[data-form-section]' : '#key').first()).toBeVisible()
+  if (schema === stringSchema) { await expect.poll(async () => (await page.locator('[class*="formFramed"]').boundingBox())?.width).toBe(width) }
 }
 
 const shot = async (page: Page, name: string) => {
@@ -90,6 +106,36 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(name?.width).toBeGreaterThanOrEqual(198)
       // Nothing is wider than the form: no horizontal scroll inside it.
       expect(await page.locator('[class*="formFramed"]').evaluate((form) => form.scrollWidth <= form.clientWidth)).toBe(true)
+    })
+
+    test('a form in a 390px column: select, and every field and option fits without clipping', async ({ page }) => {
+      await open(page, 390)
+      await shot(page, `rail-${scheme}-390`)
+      await expect(page.getByRole('navigation', { name: 'Sections' })).toBeHidden()
+      await expect(page.getByRole('combobox', { name: 'Sections' })).toBeVisible()
+      const form = page.locator('[class*="formFramed"]')
+      expect(await form.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      // Every control sits inside the form, and the name input is not a sliver.
+      const box = (await form.boundingBox())!
+      const edges = await page.locator('[class*="formFramed"] input:visible, [class*="formFramed"] [role="radio"]:visible').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().right))
+      expect(edges.length).toBeGreaterThan(0)
+      for (const right of edges) { expect(right).toBeLessThanOrEqual(box.x + box.width + 0.5) }
+      expect((await page.locator('#name').boundingBox())!.width).toBeGreaterThanOrEqual(198)
+    })
+
+    test('in a drawer a flat form aligns on the content edge; on a page it does not move', async ({ page }) => {
+      await open(page, 600, flatSchema)
+      const edge = async () => {
+        const form = (await page.locator('[data-inside-drawer]').first().boundingBox())!
+        const input = (await page.locator('#key').boundingBox())!
+        return input.x - form.x
+      }
+      const onPage = await edge()
+      await page.locator('[data-inside-drawer]').first().evaluate((node) => node.setAttribute('data-inside-drawer', 'true'))
+      const inDrawer = await edge()
+      await shot(page, `drawer-edge-${scheme}`)
+      // the 2px connector border and the 12px inset step left: the input's text starts at the content edge
+      expect(onPage - inDrawer).toBe(14)
     })
 
     test('a form 1000px wide keeps the rail, with its progress', async ({ page }) => {
