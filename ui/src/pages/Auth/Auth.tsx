@@ -309,9 +309,7 @@ const SocialAuthCallback = () => {
            * page" would describe the navigation rather than the action, and this is the one failure
            * on this page where the person can finish the job themselves.
            */
-          extra={failure?.action === 'restart'
-            ? <StartSignInAgain />
-            : <Link to='/login'>{t('app.auth.callback.return-to-login')}</Link>}
+          extra={callbackExtra(failure, t('app.auth.callback.return-to-login'))}
           status={failure?.action === 'escalate' ? 'error' : 'warning'}
           /*
            * Every failure path now sets `failure` before `showError`. The generic fallback stays only
@@ -408,6 +406,17 @@ const StepUpPopupReturn = ({ opener }: { opener: Window | null }) => {
       <Typography.Text>{opener === null ? t('app.stepup.dialog.orphan') : t('app.auth.callback.in-progress')}</Typography.Text>
     </Space>
   )
+}
+
+/*
+ * What the failed callback offers. A restart's link IS the remedy. A policy refusal offers nothing: the
+ * same policy answers every attempt, so a way back to the login page would only invite the retry its text
+ * tells nobody to make.
+ */
+const callbackExtra = (failure: LoginFailureCause | null, returnLabel: string) => {
+  if (failure?.action === 'restart') { return <StartSignInAgain /> }
+  if (failure?.action === 'policy-refused') { return undefined }
+  return <Link to='/login'>{returnLabel}</Link>
 }
 
 const Auth = () => {
