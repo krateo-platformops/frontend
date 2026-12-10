@@ -2047,6 +2047,7 @@
   "app.incidents.apply-runs.column-message": "Messaggio",
   "app.incidents.apply-runs.column-result": "Risultato",
   "app.incidents.apply-runs.column-when": "Quando",
+  "app.incidents.awaiting.action-investigate": "Indaga →",
   "app.incidents.awaiting.detail-metric-no-incidents": "Metrica · non apre incidenti",
   "app.incidents.awaiting.detail-no-incidents": "Non apre incidenti",
   "app.incidents.awaiting.detail-not-opened": "Incidente non ancora aperto",
