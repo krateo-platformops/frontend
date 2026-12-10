@@ -1493,6 +1493,81 @@ spec:
                           description: 'the same-origin path to POST JSON to. Sent through the page transport''s allow-listed post: the path must be under one of the installation''s PUBLIC_POST_PATHS, and no credential is ever sent (public page or signed in). Any other path is refused unsent'
                           pattern: ^/[^/\\\s\x00-\x1f\x7f][^\\\s\x00-\x1f\x7f]*$
                           type: string
+                        requiresExtras:
+                          description: 'the page''s fragment extras this form cannot work without, e.g. a confirmation link''s `s` and `t`. When any key of `keys` is absent or empty, the `result` is shown instead of the form: the form never renders, its `fieldChecks` never fire and no request is sent. When all are present the form renders as usual. Use it when `bodyExtras` carries what the endpoint needs, so a page opened without them shows why instead of a form that can only fail'
+                          properties:
+                            keys:
+                              description: the names of fragment extras (the keys the page root declares in `krateo.io/fragment-keys`) that must all be present and non-empty
+                              items:
+                                type: string
+                              minItems: 1
+                              type: array
+                            result:
+                              description: an antd Result shown INSTEAD of the form when a key of `keys` is missing (see `requiresExtras`). It has no response to interpolate, so `{body.<dotted>}`, `{value}` and `{retryAfter}` are left as written. A `button` action works as in `responses[].result`
+                              properties:
+                                extra:
+                                  description: the Result's actions, in order
+                                  items:
+                                    properties:
+                                      href:
+                                        description: an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+                                        pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
+                                        type: string
+                                      kind:
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        enum:
+                                          - button
+                                          - link
+                                        type: string
+                                      label:
+                                        description: the button's or the link's text
+                                        type: string
+                                      labelKey:
+                                        description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                        type: string
+                                      text:
+                                        description: plain text before a `link`, e.g. `Already have an account?`
+                                        type: string
+                                      textKey:
+                                        description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                        type: string
+                                    required:
+                                      - href
+                                      - kind
+                                      - label
+                                    type: object
+                                  type: array
+                                icon:
+                                  description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+                                  type: string
+                                status:
+                                  description: antd Result `status`
+                                  enum:
+                                    - success
+                                    - info
+                                    - warning
+                                    - error
+                                  type: string
+                                subtitle:
+                                  description: antd Result `subTitle`
+                                  type: string
+                                subtitleKey:
+                                  description: the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+                                  type: string
+                                title:
+                                  description: antd Result `title`
+                                  type: string
+                                titleKey:
+                                  description: the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+                                  type: string
+                              required:
+                                - status
+                                - title
+                              type: object
+                          required:
+                            - keys
+                            - result
+                          type: object
                         responses:
                           description: what each response means, tried in order (first match wins)
                           items:
