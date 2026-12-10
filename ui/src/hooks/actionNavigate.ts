@@ -5,6 +5,7 @@
 import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { jqText } from '../utils/jq-expression'
+import { refEndpoint } from '../utils/refExtras'
 
 import { interpolateRedirectUrl } from './actionUrls'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
@@ -54,11 +55,11 @@ export const rowExtras = (mapping: Readonly<Record<string, string>> | undefined,
 export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
   const extras = rowExtras(action.extras, runtime?.customPayload)
-  ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+  ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: refEndpoint(resourceRef), ...(extras ? { extras } : {}) })
 }
 
 export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
   const extras = rowExtras(action.extras, runtime?.customPayload)
-  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: refEndpoint(resourceRef), ...(extras ? { extras } : {}) })
 }

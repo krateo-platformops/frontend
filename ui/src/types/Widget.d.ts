@@ -20,6 +20,8 @@ export interface ResourceRef {
   allowed: boolean
   /** Only on a part snowplow could not load; see RefFailure. */
   error?: RefFailure
+  /** The ref's own extras (snowplow #1792): string values, read with the child at `path` (utils/refExtras). */
+  extras?: Record<string, string>
   id: string
   path: string
   verb: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT'

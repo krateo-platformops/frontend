@@ -1,5 +1,7 @@
 import type { ResourcesRefs } from '../types/Widget'
 
+import { refEndpoint } from './refExtras'
+
 export const getResourceRef = (resourceRefId: string, resourcesRefs: ResourcesRefs) => {
   if (!resourcesRefs || resourcesRefs.items.length === 0) {
     console.error(`Cannot find resources refs for resource ref with ID ${resourceRefId}`)
@@ -20,7 +22,8 @@ export const getResourceRef = (resourceRefId: string, resourcesRefs: ResourcesRe
 export const getEndpointUrl = (resourceRefId: string, resourcesRefs: ResourcesRefs) => {
   const backendEndpoint = getResourceRef(resourceRefId, resourcesRefs)
 
-  return backendEndpoint?.path
+  // The path, with the ref's own extras on it when it has any (utils/refExtras).
+  return backendEndpoint ? refEndpoint(backendEndpoint) : undefined
 }
 
 /** snowplow's read route: a widget's endpoint is a `GET /call` read (getResourceEndpoint, or a
