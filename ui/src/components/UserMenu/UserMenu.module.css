@@ -23,14 +23,31 @@
       margin: 0;
       width: 100%;
     }
+
+    /* The Language item. antd lays a submenu title out as the icon followed by its label inline, and
+       gives the title a fixed height with overflow hidden. The label is a <span> (antd then leaves it
+       unwrapped, so it gets no inline flow of its own) and a block-level flex box: it dropped to a line
+       BELOW the icon, exactly where the fixed height clips it, so the row showed only the globe and the
+       chevron. A flex row puts the label beside the icon, and the height may grow for the reason line
+       under it; with no reason the row is the height every other item has. */
+    :global(.ant-menu-submenu-title) {
+      align-items: center;
+      display: flex;
+      height: auto;
+
+      /* the Menu itemHeight token (theme/tokens.ts) */
+      min-height: 36px;
+      padding-block: var(--spacing-xs);
+    }
   }
 
   .languageLabel {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     justify-content: center;
     line-height: 1.35;
-    width: 100%;
+    min-width: 0;
   }
 
   .languageRow {
