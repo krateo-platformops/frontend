@@ -367,3 +367,52 @@ describe('one way to submit', () => {
     expect(container.querySelector('form')).not.toBeNull()
   })
 })
+
+describe('submitPost.requiresExtras: a link the page was not opened with', () => {
+  const DEAD_LINK = {
+    keys: ['s', 't'] as [string, ...string[]],
+    result: { extra: [{ href: '/public/request-access', kind: 'button' as const, label: 'Request access again' }], status: 'warning' as const, title: 'This link has expired or was already used.' },
+  }
+  // The live check kept: with the form never mounting, it must never fire.
+  const GUARDED: FormWidgetData = { ...CONFIRM_FORM, initialValues: { username: 'jane-doe' }, submitPost: { ...CONFIRM_FORM.submitPost!, requiresExtras: DEAD_LINK } }
+  const shown = () => screen.queryByText('This link has expired or was already used.')
+
+  it('no extras: the Result replaces the form, its button goes back, and nothing is sent', async () => {
+    renderForm(GUARDED)
+    expect(shown()).not.toBeNull()
+    expect(screen.queryByText('Confirm and send request')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    fireEvent.click(screen.getByText('Request access again'))
+    expect(spies.navigate).toEqual(['/public/request-access'])
+    // Past the check's debounce, so a check that was going to fire would have.
+    await act(async () => {
+      await new Promise((resolve) => { setTimeout(resolve, 600) })
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('only one of the keys: still the Result, nothing sent', () => {
+    renderForm(GUARDED, { extras: { s: 'SUB-123' } })
+    expect(shown()).not.toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('a key that is empty counts as missing', () => {
+    renderForm(GUARDED, { extras: { s: 'SUB-123', t: '' } })
+    expect(shown()).not.toBeNull()
+  })
+
+  it('every key present: the form renders and submits as before', async () => {
+    reply(200, { status: 'filed', username: 'jane-doe' })
+    renderForm({ ...GUARDED, fieldChecks: undefined }, { extras: LINK })
+    expect(shown()).toBeNull()
+    confirm()
+    await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(1) })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({ submission: 'SUB-123', token: 'TOK-456', username: 'jane-doe' })
+  })
+
+  it('a form without requiresExtras is unchanged by missing extras', () => {
+    renderForm(CONFIRM)
+    expect(screen.getByText('Confirm and send request')).not.toBeNull()
+  })
+})
