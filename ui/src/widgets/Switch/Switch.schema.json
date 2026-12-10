@@ -35,6 +35,16 @@
               "type": "string",
               "description": "antd Form.Item `label`"
             },
+            "labelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+            },
             "labelKey": {
               "type": "string",
               "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -60,6 +70,16 @@
               "type": "string",
               "description": "antd Switch `checkedChildren` (on-state label)"
             },
+            "checkedChildrenParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `checkedChildrenKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `checkedChildrenKey`; if the message needs a value that is not here, `checkedChildren` is shown."
+            },
             "checkedChildrenKey": {
               "type": "string",
               "description": "the i18n message key for `checkedChildren`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `checkedChildren` is shown, so keep writing it."
@@ -68,6 +88,16 @@
               "x-krateo-translatable": true,
               "type": "string",
               "description": "antd Switch `unCheckedChildren` (off-state label)"
+            },
+            "unCheckedChildrenParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `unCheckedChildrenKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `unCheckedChildrenKey`; if the message needs a value that is not here, `unCheckedChildren` is shown."
             },
             "unCheckedChildrenKey": {
               "type": "string",

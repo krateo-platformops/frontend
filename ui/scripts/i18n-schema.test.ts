@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TRANSLATABLE_FIELD_NAMES } from '../src/i18n/translatableFields.generated'
 
-import { keyNameOf, markTranslatable, renderFieldNamesModule, shadowedFields, siblingSchemaOf, stringProperties, syncTranslationKeys, translatableFields } from './i18n-schema'
+import { keyNameOf, markTranslatable, paramsNameOf, paramsSchemaOf, renderFieldNamesModule, shadowedFields, siblingSchemaOf, stringProperties, syncTranslationKeys, translatableFields } from './i18n-schema'
 
 const UI = join(__dirname, '..')
 
@@ -65,13 +65,15 @@ describe('syncTranslationKeys', () => {
     expect(result.problems).toEqual([])
     expect(result.added.sort()).toEqual(['.spec.widgetData.items.items.label', '.spec.widgetData.title'])
     const data = propertiesOf(result.text, 'spec', 'widgetData')
-    expect(Object.keys(data).sort()).toEqual(['items', 'subtitle', 'title', 'titleKey'])
+    expect(Object.keys(data).sort()).toEqual(['items', 'subtitle', 'title', 'titleKey', 'titleParams'])
     expect(data.titleKey).toEqual(siblingSchemaOf('title'))
-    expect(Object.keys(propertiesOf(result.text, 'spec', 'widgetData', 'items', '[]')).sort()).toEqual(['label', 'labelKey', 'path'])
+    expect(data.titleParams).toEqual(paramsSchemaOf('title'))
+    expect(Object.keys(propertiesOf(result.text, 'spec', 'widgetData', 'items', '[]')).sort()).toEqual(['label', 'labelKey', 'labelParams', 'path'])
   })
 
   it('does not add a key beside a string that is not marked', () => {
     expect(result.text).not.toContain('subtitleKey')
+    expect(result.text).not.toContain('subtitleParams')
     expect(result.text).not.toContain('pathKey')
   })
 
@@ -95,6 +97,18 @@ describe('syncTranslationKeys', () => {
   it('refuses a marked field that is not a string, rather than generating a key for it', () => {
     const bad = SCHEMA.replace('"x-krateo-translatable": true,\n              "type": "string",\n              "description": "a title', '"x-krateo-translatable": true,\n              "type": "integer",\n              "description": "a title')
     expect(syncTranslationKeys(bad).problems.join()).toMatch(/not "string"/)
+  })
+
+  it('adds a missing `<field>Params` beside a `<field>Key` that already exists', () => {
+    const keyOnly = SCHEMA.replace('"subtitle": {', `${JSON.stringify('titleKey')}: ${JSON.stringify(siblingSchemaOf('title'))},\n            "subtitle": {`)
+    const out = syncTranslationKeys(keyOnly)
+    expect(out.problems).toEqual([])
+    expect(Object.keys(propertiesOf(out.text, 'spec', 'widgetData')).sort()).toEqual(['items', 'subtitle', 'title', 'titleKey', 'titleParams'])
+  })
+
+  it('refuses a `<field>Params` that already exists and is not the generated one', () => {
+    const clash = SCHEMA.replace('"subtitle": {', `${JSON.stringify(paramsNameOf('title'))}: { "type": "string" },\n            "subtitle": {`)
+    expect(syncTranslationKeys(clash).problems.join()).toMatch(/titleParams. already exists/)
   })
 
   it('refuses a `<field>Key` that already exists and is not the generated one', () => {

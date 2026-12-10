@@ -44,6 +44,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -51,6 +57,12 @@ export interface Form {
              * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
              */
             message: string
+            /**
+             * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+             */
+            messageParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
              */
@@ -67,6 +79,12 @@ export interface Form {
                * the Alert's text, e.g. "1 composition was created from it."
                */
               message: string
+              /**
+               * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+               */
+              messageParams?: {
+                [k: string]: number | string
+              }
               /**
                * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                */
@@ -88,6 +106,12 @@ export interface Form {
                  */
                 tag?: string
                 /**
+                 * the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.
+                 */
+                tagParams?: {
+                  [k: string]: number | string
+                }
+                /**
                  * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
                  */
                 tagKey?: string
@@ -106,6 +130,12 @@ export interface Form {
                */
               label: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -123,6 +153,12 @@ export interface Form {
              */
             okLabel: string
             /**
+             * the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown.
+             */
+            okLabelParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
              */
             okLabelKey?: string
@@ -131,6 +167,12 @@ export interface Form {
            * a message that will be displayed inside a toast in case of error
            */
           errorMessage?: string
+          /**
+           * the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.
+           */
+          errorMessageParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
            */
@@ -172,6 +214,12 @@ export interface Form {
            */
           successMessage?: string
           /**
+           * the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.
+           */
+          successMessageParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
            */
           successMessageKey?: string
@@ -187,6 +235,12 @@ export interface Form {
              * the Undo button's text. Absent, "Undo".
              */
             label?: string
+            /**
+             * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+             */
+            labelParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
              */
@@ -233,6 +287,12 @@ export interface Form {
              * message to display while waiting for the event
              */
             loadingMessage?: string
+            /**
+             * the values for the placeholders of the message `loadingMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `loadingMessageKey`; if the message needs a value that is not here, `loadingMessage` is shown.
+             */
+            loadingMessageParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
              */
@@ -340,6 +400,12 @@ export interface Form {
            */
           title?: string
           /**
+           * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+           */
+          titleParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
            */
           titleKey?: string
@@ -386,6 +452,12 @@ export interface Form {
            * title shown in the modal header
            */
           title?: string
+          /**
+           * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+           */
+          titleParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
            */
@@ -469,6 +541,12 @@ export interface Form {
            */
           label?: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -493,6 +571,12 @@ export interface Form {
            * text label for secondary button
            */
           label?: string
+          /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
@@ -519,6 +603,12 @@ export interface Form {
            */
           label?: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -536,6 +626,12 @@ export interface Form {
            */
           label?: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -548,6 +644,12 @@ export interface Form {
            * text label for the back-to-edit button
            */
           label?: string
+          /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
@@ -571,6 +673,12 @@ export interface Form {
            */
           text: string
           /**
+           * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+           */
+          textParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
            */
           textKey?: string
@@ -583,6 +691,12 @@ export interface Form {
          * the message under a required checkbox left unticked
          */
         requiredMessage?: string
+        /**
+         * the values for the placeholders of the message `requiredMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `requiredMessageKey`; if the message needs a value that is not here, `requiredMessage` is shown.
+         */
+        requiredMessageParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
          */
@@ -688,6 +802,12 @@ export interface Form {
                */
               label?: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -763,6 +883,12 @@ export interface Form {
            */
           message?: string
           /**
+           * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+           */
+          messageParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
            */
           messageKey?: string
@@ -770,6 +896,12 @@ export interface Form {
            * the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
            */
           retryAfterMessage?: string
+          /**
+           * the values for the placeholders of the message `retryAfterMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterMessageKey`; if the message needs a value that is not here, `retryAfterMessage` is shown.
+           */
+          retryAfterMessageParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
            */
@@ -797,6 +929,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -804,6 +942,12 @@ export interface Form {
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+             */
+            subtitleParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
              */
@@ -825,6 +969,12 @@ export interface Form {
                */
               label: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -836,6 +986,12 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+               */
+              textParams?: {
+                [k: string]: number | string
+              }
               /**
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
@@ -873,6 +1029,12 @@ export interface Form {
            */
           message?: string
           /**
+           * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+           */
+          messageParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
            */
           messageKey?: string
@@ -880,6 +1042,12 @@ export interface Form {
            * the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
            */
           retryAfterMessage?: string
+          /**
+           * the values for the placeholders of the message `retryAfterMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterMessageKey`; if the message needs a value that is not here, `retryAfterMessage` is shown.
+           */
+          retryAfterMessageParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `retryAfterMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterMessage` is shown, so keep writing it.
            */
@@ -907,6 +1075,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -914,6 +1088,12 @@ export interface Form {
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+             */
+            subtitleParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
              */
@@ -935,6 +1115,12 @@ export interface Form {
                */
               label: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -946,6 +1132,12 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+               */
+              textParams?: {
+                [k: string]: number | string
+              }
               /**
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
@@ -966,6 +1158,12 @@ export interface Form {
          * the help text
          */
         text: string
+        /**
+         * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+         */
+        textParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
          */
@@ -1031,6 +1229,12 @@ export interface Form {
          */
         placeholder?: string
         /**
+         * the values for the placeholders of the message `placeholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `placeholderKey`; if the message needs a value that is not here, `placeholder` is shown.
+         */
+        placeholderParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
          */
         placeholderKey?: string
@@ -1081,6 +1285,12 @@ export interface Form {
        */
       notice?: string
       /**
+       * the values for the placeholders of the message `noticeKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noticeKey`; if the message needs a value that is not here, `notice` is shown.
+       */
+      noticeParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `notice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `notice` is shown, so keep writing it.
        */
       noticeKey?: string
@@ -1101,6 +1311,12 @@ export interface Form {
          */
         details?: string
         /**
+         * the values for the placeholders of the message `detailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsKey`; if the message needs a value that is not here, `details` is shown.
+         */
+        detailsParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it.
          */
         detailsKey?: string
@@ -1108,6 +1324,12 @@ export interface Form {
          * the notice's one-line title
          */
         title: string
+        /**
+         * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+         */
+        titleParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
          */
@@ -1207,6 +1429,12 @@ export interface Form {
          */
         prompt: string
         /**
+         * the values for the placeholders of the message `promptKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `promptKey`; if the message needs a value that is not here, `prompt` is shown.
+         */
+        promptParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `prompt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prompt` is shown, so keep writing it.
          */
         promptKey?: string
@@ -1252,6 +1480,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -1259,6 +1493,12 @@ export interface Form {
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+             */
+            subtitleParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
              */
@@ -1280,6 +1520,12 @@ export interface Form {
                */
               label: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -1291,6 +1537,12 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+               */
+              textParams?: {
+                [k: string]: number | string
+              }
               /**
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
@@ -1336,6 +1588,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -1343,6 +1601,12 @@ export interface Form {
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+             */
+            subtitleParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
              */
@@ -1364,6 +1628,12 @@ export interface Form {
                */
               label: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -1375,6 +1645,12 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+               */
+              textParams?: {
+                [k: string]: number | string
+              }
               /**
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
@@ -1414,6 +1690,12 @@ export interface Form {
              */
             message?: string
             /**
+             * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+             */
+            messageParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
              */
             messageKey?: string
@@ -1431,6 +1713,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -1439,6 +1727,12 @@ export interface Form {
              */
             description?: string
             /**
+             * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
+             */
+            descriptionParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
              */
             descriptionKey?: string
@@ -1446,6 +1740,12 @@ export interface Form {
              * the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
              */
             retryAfterDescription?: string
+            /**
+             * the values for the placeholders of the message `retryAfterDescriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterDescriptionKey`; if the message needs a value that is not here, `retryAfterDescription` is shown.
+             */
+            retryAfterDescriptionParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
              */
@@ -1469,6 +1769,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -1476,6 +1782,12 @@ export interface Form {
              * antd Result `subTitle`
              */
             subtitle?: string
+            /**
+             * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+             */
+            subtitleParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
              */
@@ -1497,6 +1809,12 @@ export interface Form {
                */
               label: string
               /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
                * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                */
               labelKey?: string
@@ -1508,6 +1826,12 @@ export interface Form {
                * plain text before a `link`, e.g. `Already have an account?`
                */
               text?: string
+              /**
+               * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+               */
+              textParams?: {
+                [k: string]: number | string
+              }
               /**
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
@@ -1547,6 +1871,12 @@ export interface Form {
              */
             message?: string
             /**
+             * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+             */
+            messageParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
              */
             messageKey?: string
@@ -1564,6 +1894,12 @@ export interface Form {
              */
             title: string
             /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
              */
             titleKey?: string
@@ -1572,6 +1908,12 @@ export interface Form {
              */
             description?: string
             /**
+             * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
+             */
+            descriptionParams?: {
+              [k: string]: number | string
+            }
+            /**
              * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
              */
             descriptionKey?: string
@@ -1579,6 +1921,12 @@ export interface Form {
              * the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait ("30 seconds", or whole minutes above 60: "2 minutes"), stated once, with no countdown
              */
             retryAfterDescription?: string
+            /**
+             * the values for the placeholders of the message `retryAfterDescriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterDescriptionKey`; if the message needs a value that is not here, `retryAfterDescription` is shown.
+             */
+            retryAfterDescriptionParams?: {
+              [k: string]: number | string
+            }
             /**
              * the i18n message key for `retryAfterDescription`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `retryAfterDescription` is shown, so keep writing it.
              */
@@ -1607,6 +1955,12 @@ export interface Form {
            */
           label?: string
           /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
           labelKey?: string
@@ -1615,6 +1969,12 @@ export interface Form {
            */
           description?: string
           /**
+           * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
+           */
+          descriptionParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
            */
           descriptionKey?: string
@@ -1622,6 +1982,12 @@ export interface Form {
            * the heading the option is grouped under
            */
           group?: string
+          /**
+           * the values for the placeholders of the message `groupKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupKey`; if the message needs a value that is not here, `group` is shown.
+           */
+          groupParams?: {
+            [k: string]: number | string
+          }
           /**
            * the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
            */
@@ -1646,6 +2012,12 @@ export interface Form {
        */
       title?: string
       /**
+       * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+       */
+      titleParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
        */
       titleKey?: string
@@ -1661,6 +2033,12 @@ export interface Form {
          * shown when the field is required and left empty, in place of "<Label> is required"
          */
         requiredMessage?: string
+        /**
+         * the values for the placeholders of the message `requiredMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `requiredMessageKey`; if the message needs a value that is not here, `requiredMessage` is shown.
+         */
+        requiredMessageParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `requiredMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `requiredMessage` is shown, so keep writing it.
          */

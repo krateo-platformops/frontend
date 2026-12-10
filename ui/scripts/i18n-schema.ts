@@ -35,8 +35,22 @@
 
 export const TRANSLATABLE = 'x-krateo-translatable'
 export const KEY_SUFFIX = 'Key'
+export const PARAMS_SUFFIX = 'Params'
 
 export const keyNameOf = (field: string): string => `${field}${KEY_SUFFIX}`
+
+export const paramsNameOf = (field: string): string => `${field}${PARAMS_SUFFIX}`
+
+/**
+ * The generated `<field>Params` sibling: the values a parameterised catalog message takes (`{count, plural, ...}`,
+ * `{name}`), read by the resolver only beside a `<field>Key`. Strings and integers, which is what a message
+ * argument is on a page; a number that is not whole is written as text.
+ */
+export const paramsSchemaOf = (field: string): { additionalProperties: { type: string[] }; description: string; type: 'object' } => ({
+  additionalProperties: { type: ['integer', 'string'] },
+  description: `the values for the placeholders of the message \`${keyNameOf(field)}\` names, e.g. \`{"count": 46}\` for \`{count, plural, one {# kind} other {# kinds}}\`. Read only with \`${keyNameOf(field)}\`; if the message needs a value that is not here, \`${field}\` is shown.`,
+  type: 'object',
+})
 
 /** What the generated sibling is, exactly. `--check` compares against this, so it is the one definition. */
 export const siblingSchemaOf = (field: string): { description: string; type: 'string' } => ({
@@ -182,6 +196,9 @@ export const syncTranslationKeys = (text: string): SyncResult => {
         problems.push(`${where}: marked ${TRANSLATABLE} but its type is ${type ?? 'absent'}, not "string"`)
         continue
       }
+      const indent = lineIndent(text, property.keyStart)
+      const inner = `${indent}  `
+      const pieces: string[] = []
       const name = keyNameOf(property.key)
       const existing = member(map, name)
       const expected = siblingSchemaOf(property.key)
@@ -189,17 +206,37 @@ export const syncTranslationKeys = (text: string): SyncResult => {
         if (JSON.stringify(sortKeys(JSON.parse(existing.value.text))) !== JSON.stringify(sortKeys(expected))) {
           problems.push(`${where}: \`${name}\` already exists and is not the generated sibling of \`${property.key}\``)
         }
-        continue
+      } else {
+        pieces.push([
+          `${indent}${JSON.stringify(name)}: {`,
+          `${inner}"type": "string",`,
+          `${inner}"description": ${JSON.stringify(expected.description)}`,
+          `${indent}}`,
+        ].join('\n'))
       }
-      const indent = lineIndent(text, property.keyStart)
-      const inner = `${indent}  `
-      const body = [
-        `${indent}${JSON.stringify(name)}: {`,
-        `${inner}"type": "string",`,
-        `${inner}"description": ${JSON.stringify(expected.description)}`,
-        `${indent}}`,
-      ].join('\n')
-      edits.push({ at: property.value.end, insert: `,\n${body}` })
+      const paramsName = paramsNameOf(property.key)
+      const existingParams = member(map, paramsName)
+      const expectedParams = paramsSchemaOf(property.key)
+      if (existingParams) {
+        if (JSON.stringify(sortKeys(JSON.parse(existingParams.value.text))) !== JSON.stringify(sortKeys(expectedParams))) {
+          problems.push(`${where}: \`${paramsName}\` already exists and is not the generated sibling of \`${property.key}\``)
+        }
+      } else {
+        pieces.push([
+          `${indent}${JSON.stringify(paramsName)}: {`,
+          `${inner}"type": "object",`,
+          `${inner}"additionalProperties": {`,
+          `${inner}  "type": [`,
+          `${inner}    "integer",`,
+          `${inner}    "string"`,
+          `${inner}  ]`,
+          `${inner}},`,
+          `${inner}"description": ${JSON.stringify(expectedParams.description)}`,
+          `${indent}}`,
+        ].join('\n'))
+      }
+      if (pieces.length === 0) { continue }
+      edits.push({ at: property.value.end, insert: `,\n${pieces.join(',\n')}` })
       added.push(where)
     }
   }
@@ -221,8 +258,9 @@ export const shadowedFields = (text: string): string[] => {
   const out: string[] = []
   for (const { map, path } of propertyMaps(scan(text), '')) {
     for (const property of map.members) {
-      if (!property.key.endsWith(KEY_SUFFIX) || property.key.length === KEY_SUFFIX.length) { continue }
-      const base = member(map, property.key.slice(0, -KEY_SUFFIX.length))
+      const suffix = [KEY_SUFFIX, PARAMS_SUFFIX].find((candidate) => property.key.endsWith(candidate) && property.key.length > candidate.length)
+      if (suffix === undefined) { continue }
+      const base = member(map, property.key.slice(0, -suffix.length))
       if (base && !isTranslatable(base.value)) {
         out.push(`${path.replace(/\.properties/g, '')}.${property.key}`)
       }

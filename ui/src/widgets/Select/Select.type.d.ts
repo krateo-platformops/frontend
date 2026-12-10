@@ -24,6 +24,12 @@ export interface Select {
        */
       label?: string
       /**
+       * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+       */
+      labelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
        */
       labelKey?: string
@@ -44,6 +50,12 @@ export interface Select {
          */
         label?: string
         /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
          */
         labelKey?: string
@@ -60,6 +72,12 @@ export interface Select {
          */
         group?: string
         /**
+         * the values for the placeholders of the message `groupKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupKey`; if the message needs a value that is not here, `group` is shown.
+         */
+        groupParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `group`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `group` is shown, so keep writing it.
          */
         groupKey?: string
@@ -67,6 +85,12 @@ export interface Select {
          * what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: "acme", "tenant-acme")
          */
         hint?: string
+        /**
+         * the values for the placeholders of the message `hintKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `hintKey`; if the message needs a value that is not here, `hint` is shown.
+         */
+        hintParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
          */
@@ -85,6 +109,12 @@ export interface Select {
        */
       placeholder?: string
       /**
+       * the values for the placeholders of the message `placeholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `placeholderKey`; if the message needs a value that is not here, `placeholder` is shown.
+       */
+      placeholderParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
        */
       placeholderKey?: string
@@ -92,6 +122,12 @@ export interface Select {
        * antd Select `prefix`: text drawn inside the trigger before the value, e.g. the facet name ("Kind"), so a row of filter Selects reads "Kind · All", "Repo · All".
        */
       prefix?: string
+      /**
+       * the values for the placeholders of the message `prefixKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `prefixKey`; if the message needs a value that is not here, `prefix` is shown.
+       */
+      prefixParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `prefix`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prefix` is shown, so keep writing it.
        */
@@ -117,6 +153,12 @@ export interface Select {
        */
       summary?: string
       /**
+       * the values for the placeholders of the message `summaryKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `summaryKey`; if the message needs a value that is not here, `summary` is shown.
+       */
+      summaryParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `summary`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `summary` is shown, so keep writing it.
        */
       summaryKey?: string
@@ -124,6 +166,12 @@ export interface Select {
        * the footnote under the multi-select panel's Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher's own footnote, "scope persists across pages via ?<queryParam>="; an empty string draws no footnote.
        */
       panelFooter?: string
+      /**
+       * the values for the placeholders of the message `panelFooterKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `panelFooterKey`; if the message needs a value that is not here, `panelFooter` is shown.
+       */
+      panelFooterParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it.
        */

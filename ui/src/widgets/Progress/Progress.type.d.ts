@@ -68,6 +68,12 @@ export interface Progress {
        */
       label?: string
       /**
+       * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+       */
+      labelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
        */
       labelKey?: string
@@ -75,6 +81,12 @@ export interface Progress {
        * optional secondary readout (muted graphite) rendered under `label` (e.g. "all conditions True")
        */
       description?: string
+      /**
+       * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
+       */
+      descriptionParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
        */

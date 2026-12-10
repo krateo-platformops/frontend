@@ -33,6 +33,12 @@ export interface Badge {
        */
       text?: string
       /**
+       * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+       */
+      textParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
        */
       textKey?: string

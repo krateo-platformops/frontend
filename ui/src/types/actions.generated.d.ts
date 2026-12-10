@@ -27,6 +27,12 @@ export interface WidgetActions {
        */
       title: string
       /**
+       * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+       */
+      titleParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
        */
       titleKey?: string
@@ -34,6 +40,12 @@ export interface WidgetActions {
        * one or two sentences under the title saying what the action does, e.g. "This removes the blueprint my-blueprint from the Platform."
        */
       message: string
+      /**
+       * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+       */
+      messageParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
        */
@@ -50,6 +62,12 @@ export interface WidgetActions {
          * the Alert's text, e.g. "1 composition was created from it."
          */
         message: string
+        /**
+         * the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.
+         */
+        messageParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
          */
@@ -71,6 +89,12 @@ export interface WidgetActions {
            */
           tag?: string
           /**
+           * the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.
+           */
+          tagParams?: {
+            [k: string]: number | string
+          }
+          /**
            * the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it.
            */
           tagKey?: string
@@ -89,6 +113,12 @@ export interface WidgetActions {
          */
         label: string
         /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
          */
         labelKey?: string
@@ -106,6 +136,12 @@ export interface WidgetActions {
        */
       okLabel: string
       /**
+       * the values for the placeholders of the message `okLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown.
+       */
+      okLabelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it.
        */
       okLabelKey?: string
@@ -114,6 +150,12 @@ export interface WidgetActions {
      * a message that will be displayed inside a toast in case of error
      */
     errorMessage?: string
+    /**
+     * the values for the placeholders of the message `errorMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown.
+     */
+    errorMessageParams?: {
+      [k: string]: number | string
+    }
     /**
      * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
      */
@@ -155,6 +197,12 @@ export interface WidgetActions {
      */
     successMessage?: string
     /**
+     * the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.
+     */
+    successMessageParams?: {
+      [k: string]: number | string
+    }
+    /**
      * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
      */
     successMessageKey?: string
@@ -170,6 +218,12 @@ export interface WidgetActions {
        * the Undo button's text. Absent, "Undo".
        */
       label?: string
+      /**
+       * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+       */
+      labelParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
        */
@@ -216,6 +270,12 @@ export interface WidgetActions {
        * message to display while waiting for the event
        */
       loadingMessage?: string
+      /**
+       * the values for the placeholders of the message `loadingMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `loadingMessageKey`; if the message needs a value that is not here, `loadingMessage` is shown.
+       */
+      loadingMessageParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `loadingMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `loadingMessage` is shown, so keep writing it.
        */
@@ -323,6 +383,12 @@ export interface WidgetActions {
      */
     title?: string
     /**
+     * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+     */
+    titleParams?: {
+      [k: string]: number | string
+    }
+    /**
      * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
      */
     titleKey?: string
@@ -369,6 +435,12 @@ export interface WidgetActions {
      * title shown in the modal header
      */
     title?: string
+    /**
+     * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+     */
+    titleParams?: {
+      [k: string]: number | string
+    }
     /**
      * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
      */

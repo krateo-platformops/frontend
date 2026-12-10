@@ -57,6 +57,16 @@
                             "type": "string",
                             "description": "the dialog title: a question naming what will happen, e.g. \"Uninstall my-blueprint?\""
                           },
+                          "titleParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                          },
                           "titleKey": {
                             "type": "string",
                             "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -65,6 +75,16 @@
                             "x-krateo-translatable": true,
                             "type": "string",
                             "description": "one or two sentences under the title saying what the action does, e.g. \"This removes the blueprint my-blueprint from the Platform.\""
+                          },
+                          "messageParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
                           },
                           "messageKey": {
                             "type": "string",
@@ -93,6 +113,16 @@
                                 "type": "string",
                                 "description": "the Alert's text, e.g. \"1 composition was created from it.\""
                               },
+                              "messageParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "integer",
+                                    "string"
+                                  ]
+                                },
+                                "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                              },
                               "messageKey": {
                                 "type": "string",
                                 "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
@@ -119,6 +149,16 @@
                                       "x-krateo-translatable": true,
                                       "type": "string",
                                       "description": "a short neutral tag after the label, e.g. the object's own state word (Ready, Paused)"
+                                    },
+                                    "tagParams": {
+                                      "type": "object",
+                                      "additionalProperties": {
+                                        "type": [
+                                          "integer",
+                                          "string"
+                                        ]
+                                      },
+                                      "description": "the values for the placeholders of the message `tagKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown."
                                     },
                                     "tagKey": {
                                       "type": "string",
@@ -149,6 +189,16 @@
                                   "type": "string",
                                   "description": "what the person calls the field, e.g. \"Primary colour\""
                                 },
+                                "labelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                                },
                                 "labelKey": {
                                   "type": "string",
                                   "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -169,6 +219,16 @@
                             "type": "string",
                             "description": "the OK button's label: the verb the action performs, e.g. \"Uninstall\". The button is danger-styled when the write deletes, as without a confirmation"
                           },
+                          "okLabelParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `okLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `okLabelKey`; if the message needs a value that is not here, `okLabel` is shown."
+                          },
                           "okLabelKey": {
                             "type": "string",
                             "description": "the i18n message key for `okLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `okLabel` is shown, so keep writing it."
@@ -179,6 +239,16 @@
                         "x-krateo-translatable": true,
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of error"
+                      },
+                      "errorMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `errorMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown."
                       },
                       "errorMessageKey": {
                         "type": "string",
@@ -237,6 +307,16 @@
                         "type": "string",
                         "description": "a message that will be displayed inside a toast in case of success"
                       },
+                      "successMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `successMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown."
+                      },
                       "successMessageKey": {
                         "type": "string",
                         "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
@@ -257,6 +337,16 @@
                             "x-krateo-translatable": true,
                             "type": "string",
                             "description": "the Undo button's text. Absent, \"Undo\"."
+                          },
+                          "labelParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
                           },
                           "labelKey": {
                             "type": "string",
@@ -320,6 +410,16 @@
                             "x-krateo-translatable": true,
                             "type": "string",
                             "description": "message to display while waiting for the event"
+                          },
+                          "loadingMessageParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `loadingMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `loadingMessageKey`; if the message needs a value that is not here, `loadingMessage` is shown."
                           },
                           "loadingMessageKey": {
                             "type": "string",
@@ -482,6 +582,16 @@
                         "type": "string",
                         "description": "title shown in the drawer header"
                       },
+                      "titleParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                      },
                       "titleKey": {
                         "type": "string",
                         "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -546,6 +656,16 @@
                         "x-krateo-translatable": true,
                         "type": "string",
                         "description": "title shown in the modal header"
+                      },
+                      "titleParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
                       },
                       "titleKey": {
                         "type": "string",
@@ -669,6 +789,16 @@
                       "type": "string",
                       "description": "text label for primary button"
                     },
+                    "labelParams": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                    },
                     "labelKey": {
                       "type": "string",
                       "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -702,6 +832,16 @@
                       "type": "string",
                       "description": "text label for secondary button"
                     },
+                    "labelParams": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                    },
                     "labelKey": {
                       "type": "string",
                       "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -730,6 +870,16 @@
                       "type": "string",
                       "description": "text label for draft button"
                     },
+                    "labelParams": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                    },
                     "labelKey": {
                       "type": "string",
                       "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -750,6 +900,16 @@
                       "type": "string",
                       "description": "text label for the Review button"
                     },
+                    "labelParams": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                    },
                     "labelKey": {
                       "type": "string",
                       "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -765,6 +925,16 @@
                       "x-krateo-translatable": true,
                       "type": "string",
                       "description": "text label for the back-to-edit button"
+                    },
+                    "labelParams": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
                     },
                     "labelKey": {
                       "type": "string",
@@ -804,6 +974,16 @@
                         "type": "string",
                         "description": "the phrase of the label that is the link"
                       },
+                      "textParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
+                      },
                       "textKey": {
                         "type": "string",
                         "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
@@ -819,6 +999,16 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the message under a required checkbox left unticked"
+                  },
+                  "requiredMessageParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `requiredMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `requiredMessageKey`; if the message needs a value that is not here, `requiredMessage` is shown."
                   },
                   "requiredMessageKey": {
                     "type": "string",
@@ -985,6 +1175,16 @@
                                 "description": "Label of the option",
                                 "type": "string"
                               },
+                              "labelParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "integer",
+                                    "string"
+                                  ]
+                                },
+                                "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                              },
                               "labelKey": {
                                 "type": "string",
                                 "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -1098,6 +1298,16 @@
                           "type": "string",
                           "description": "the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}`"
                         },
+                        "messageParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                        },
                         "messageKey": {
                           "type": "string",
                           "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
@@ -1106,6 +1316,16 @@
                           "x-krateo-translatable": true,
                           "type": "string",
                           "description": "the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait (\"30 seconds\", or whole minutes above 60: \"2 minutes\"), stated once, with no countdown"
+                        },
+                        "retryAfterMessageParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `retryAfterMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterMessageKey`; if the message needs a value that is not here, `retryAfterMessage` is shown."
                         },
                         "retryAfterMessageKey": {
                           "type": "string",
@@ -1146,6 +1366,16 @@
                               "type": "string",
                               "description": "antd Result `title`"
                             },
+                            "titleParams": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                            },
                             "titleKey": {
                               "type": "string",
                               "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -1154,6 +1384,16 @@
                               "x-krateo-translatable": true,
                               "type": "string",
                               "description": "antd Result `subTitle`"
+                            },
+                            "subtitleParams": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `subtitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown."
                             },
                             "subtitleKey": {
                               "type": "string",
@@ -1188,6 +1428,16 @@
                                     "type": "string",
                                     "description": "the button's or the link's text"
                                   },
+                                  "labelParams": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": [
+                                        "integer",
+                                        "string"
+                                      ]
+                                    },
+                                    "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                                  },
                                   "labelKey": {
                                     "type": "string",
                                     "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -1201,6 +1451,16 @@
                                     "x-krateo-translatable": true,
                                     "type": "string",
                                     "description": "plain text before a `link`, e.g. `Already have an account?`"
+                                  },
+                                  "textParams": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": [
+                                        "integer",
+                                        "string"
+                                      ]
+                                    },
+                                    "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
                                   },
                                   "textKey": {
                                     "type": "string",
@@ -1259,6 +1519,16 @@
                         "type": "string",
                         "description": "the message under the field; may name `{value}` (the checked value), `{body.<dotted>}` and `{retryAfter}`"
                       },
+                      "messageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                      },
                       "messageKey": {
                         "type": "string",
                         "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
@@ -1267,6 +1537,16 @@
                         "x-krateo-translatable": true,
                         "type": "string",
                         "description": "the message instead of `message` when the answer carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait (\"30 seconds\", or whole minutes above 60: \"2 minutes\"), stated once, with no countdown"
+                      },
+                      "retryAfterMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `retryAfterMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterMessageKey`; if the message needs a value that is not here, `retryAfterMessage` is shown."
                       },
                       "retryAfterMessageKey": {
                         "type": "string",
@@ -1307,6 +1587,16 @@
                             "type": "string",
                             "description": "antd Result `title`"
                           },
+                          "titleParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                          },
                           "titleKey": {
                             "type": "string",
                             "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -1315,6 +1605,16 @@
                             "x-krateo-translatable": true,
                             "type": "string",
                             "description": "antd Result `subTitle`"
+                          },
+                          "subtitleParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `subtitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown."
                           },
                           "subtitleKey": {
                             "type": "string",
@@ -1349,6 +1649,16 @@
                                   "type": "string",
                                   "description": "the button's or the link's text"
                                 },
+                                "labelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                                },
                                 "labelKey": {
                                   "type": "string",
                                   "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -1362,6 +1672,16 @@
                                   "x-krateo-translatable": true,
                                   "type": "string",
                                   "description": "plain text before a `link`, e.g. `Already have an account?`"
+                                },
+                                "textParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
                                 },
                                 "textKey": {
                                   "type": "string",
@@ -1397,6 +1717,16 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the help text"
+                  },
+                  "textParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
                   },
                   "textKey": {
                     "type": "string",
@@ -1478,6 +1808,16 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the text the empty control shows"
+                  },
+                  "placeholderParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `placeholderKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `placeholderKey`; if the message needs a value that is not here, `placeholder` is shown."
                   },
                   "placeholderKey": {
                     "type": "string",
@@ -1567,6 +1907,16 @@
               "type": "string",
               "description": "a message shown above the fields of a schema form (e.g. the blueprint formdef's note that the form was built from the CRD)"
             },
+            "noticeParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `noticeKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noticeKey`; if the message needs a value that is not here, `notice` is shown."
+            },
             "noticeKey": {
               "type": "string",
               "description": "the i18n message key for `notice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `notice` is shown, so keep writing it."
@@ -1600,6 +1950,16 @@
                     "type": "string",
                     "description": "text shown verbatim, in monospace, when the reader opens Details (e.g. a controller's condition message)"
                   },
+                  "detailsParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `detailsKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsKey`; if the message needs a value that is not here, `details` is shown."
+                  },
                   "detailsKey": {
                     "type": "string",
                     "description": "the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it."
@@ -1608,6 +1968,16 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "the notice's one-line title"
+                  },
+                  "titleParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
                   },
                   "titleKey": {
                     "type": "string",
@@ -1749,6 +2119,16 @@
                   "minLength": 1,
                   "description": "the label of the confirmation input, e.g. \"Type the cluster name to confirm\""
                 },
+                "promptParams": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `promptKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `promptKey`; if the message needs a value that is not here, `prompt` is shown."
+                },
                 "promptKey": {
                   "type": "string",
                   "description": "the i18n message key for `prompt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prompt` is shown, so keep writing it."
@@ -1821,6 +2201,16 @@
                           "type": "string",
                           "description": "antd Result `title`"
                         },
+                        "titleParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                        },
                         "titleKey": {
                           "type": "string",
                           "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -1829,6 +2219,16 @@
                           "x-krateo-translatable": true,
                           "type": "string",
                           "description": "antd Result `subTitle`"
+                        },
+                        "subtitleParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `subtitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown."
                         },
                         "subtitleKey": {
                           "type": "string",
@@ -1863,6 +2263,16 @@
                                 "type": "string",
                                 "description": "the button's or the link's text"
                               },
+                              "labelParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "integer",
+                                    "string"
+                                  ]
+                                },
+                                "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                              },
                               "labelKey": {
                                 "type": "string",
                                 "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -1876,6 +2286,16 @@
                                 "x-krateo-translatable": true,
                                 "type": "string",
                                 "description": "plain text before a `link`, e.g. `Already have an account?`"
+                              },
+                              "textParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "integer",
+                                    "string"
+                                  ]
+                                },
+                                "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
                               },
                               "textKey": {
                                 "type": "string",
@@ -1952,6 +2372,16 @@
                             "type": "string",
                             "description": "antd Result `title`"
                           },
+                          "titleParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                          },
                           "titleKey": {
                             "type": "string",
                             "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -1960,6 +2390,16 @@
                             "x-krateo-translatable": true,
                             "type": "string",
                             "description": "antd Result `subTitle`"
+                          },
+                          "subtitleParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `subtitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown."
                           },
                           "subtitleKey": {
                             "type": "string",
@@ -1994,6 +2434,16 @@
                                   "type": "string",
                                   "description": "the button's or the link's text"
                                 },
+                                "labelParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                                },
                                 "labelKey": {
                                   "type": "string",
                                   "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -2007,6 +2457,16 @@
                                   "x-krateo-translatable": true,
                                   "type": "string",
                                   "description": "plain text before a `link`, e.g. `Already have an account?`"
+                                },
+                                "textParams": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
                                 },
                                 "textKey": {
                                   "type": "string",
@@ -2056,6 +2516,16 @@
                             "type": "string",
                             "description": "the message for a field with no other"
                           },
+                          "messageParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                          },
                           "messageKey": {
                             "type": "string",
                             "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
@@ -2085,6 +2555,16 @@
                             "type": "string",
                             "description": "antd Alert `title`"
                           },
+                          "titleParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                          },
                           "titleKey": {
                             "type": "string",
                             "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -2094,6 +2574,16 @@
                             "type": "string",
                             "description": "antd Alert `description`"
                           },
+                          "descriptionParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `descriptionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown."
+                          },
                           "descriptionKey": {
                             "type": "string",
                             "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
@@ -2102,6 +2592,16 @@
                             "x-krateo-translatable": true,
                             "type": "string",
                             "description": "the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait (\"30 seconds\", or whole minutes above 60: \"2 minutes\"), stated once, with no countdown"
+                          },
+                          "retryAfterDescriptionParams": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "description": "the values for the placeholders of the message `retryAfterDescriptionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterDescriptionKey`; if the message needs a value that is not here, `retryAfterDescription` is shown."
                           },
                           "retryAfterDescriptionKey": {
                             "type": "string",
@@ -2141,6 +2641,16 @@
                           "type": "string",
                           "description": "antd Result `title`"
                         },
+                        "titleParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                        },
                         "titleKey": {
                           "type": "string",
                           "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -2149,6 +2659,16 @@
                           "x-krateo-translatable": true,
                           "type": "string",
                           "description": "antd Result `subTitle`"
+                        },
+                        "subtitleParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `subtitleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown."
                         },
                         "subtitleKey": {
                           "type": "string",
@@ -2183,6 +2703,16 @@
                                 "type": "string",
                                 "description": "the button's or the link's text"
                               },
+                              "labelParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "integer",
+                                    "string"
+                                  ]
+                                },
+                                "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                              },
                               "labelKey": {
                                 "type": "string",
                                 "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -2196,6 +2726,16 @@
                                 "x-krateo-translatable": true,
                                 "type": "string",
                                 "description": "plain text before a `link`, e.g. `Already have an account?`"
+                              },
+                              "textParams": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "integer",
+                                    "string"
+                                  ]
+                                },
+                                "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
                               },
                               "textKey": {
                                 "type": "string",
@@ -2245,6 +2785,16 @@
                           "type": "string",
                           "description": "the message for a field with no other"
                         },
+                        "messageParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `messageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown."
+                        },
                         "messageKey": {
                           "type": "string",
                           "description": "the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it."
@@ -2274,6 +2824,16 @@
                           "type": "string",
                           "description": "antd Alert `title`"
                         },
+                        "titleParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+                        },
                         "titleKey": {
                           "type": "string",
                           "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -2283,6 +2843,16 @@
                           "type": "string",
                           "description": "antd Alert `description`"
                         },
+                        "descriptionParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `descriptionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown."
+                        },
                         "descriptionKey": {
                           "type": "string",
                           "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
@@ -2291,6 +2861,16 @@
                           "x-krateo-translatable": true,
                           "type": "string",
                           "description": "the description instead of `description` when the response carries a Retry-After of a positive number of seconds; `{retryAfter}` is that wait (\"30 seconds\", or whole minutes above 60: \"2 minutes\"), stated once, with no countdown"
+                        },
+                        "retryAfterDescriptionParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `retryAfterDescriptionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `retryAfterDescriptionKey`; if the message needs a value that is not here, `retryAfterDescription` is shown."
                         },
                         "retryAfterDescriptionKey": {
                           "type": "string",
@@ -2336,6 +2916,16 @@
                           "type": "string",
                           "description": "shown instead of the value"
                         },
+                        "labelParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                        },
                         "labelKey": {
                           "type": "string",
                           "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -2345,6 +2935,16 @@
                           "type": "string",
                           "description": "a muted second line"
                         },
+                        "descriptionParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `descriptionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown."
+                        },
                         "descriptionKey": {
                           "type": "string",
                           "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
@@ -2353,6 +2953,16 @@
                           "x-krateo-translatable": true,
                           "type": "string",
                           "description": "the heading the option is grouped under"
+                        },
+                        "groupParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `groupKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupKey`; if the message needs a value that is not here, `group` is shown."
                         },
                         "groupKey": {
                           "type": "string",
@@ -2392,6 +3002,16 @@
               "type": "string",
               "description": "a heading above the form's fields. It goes with the form when a `submitPost` or `fieldChecks` result replaces it, so a page's heading can live in the Form"
             },
+            "titleParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `titleKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown."
+            },
             "titleKey": {
               "type": "string",
               "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
@@ -2414,6 +3034,16 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "shown when the field is required and left empty, in place of \"<Label> is required\""
+                  },
+                  "requiredMessageParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `requiredMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `requiredMessageKey`; if the message needs a value that is not here, `requiredMessage` is shown."
                   },
                   "requiredMessageKey": {
                     "type": "string",
