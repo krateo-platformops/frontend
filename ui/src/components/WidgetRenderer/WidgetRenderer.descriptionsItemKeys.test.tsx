@@ -14,6 +14,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import itCatalog from '../../i18n/it.json'
 import { setLocale } from '../../i18n/locale'
+import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { signedInTransport } from '../../transport/signedInTransport'
 import { WidgetTransportProvider } from '../../transport/widgetTransport'
 import type { Widget } from '../../types/Widget'
@@ -112,5 +113,41 @@ describe('a template-emitted Descriptions item with a labelKey', () => {
     renderIt()
     expect(await screen.findByText('Name')).toBeTruthy()
     expect(screen.queryByText('app.tag-governance.fix-facts.name.label')).toBeNull()
+  })
+})
+
+describe('a Form schema `oneOf` option with a titleKey', () => {
+  // An access-review "on expiry" choice: a const and its title, inside schema.properties.<field>.oneOf[].
+  const form = (): Widget => ({
+    apiVersion: 'widgets.templates.krateo.io/v1beta1',
+    kind: 'Form',
+    metadata: { annotations: {}, creationTimestamp: '', generation: 1, name: 'f', namespace: 'ns', resourceVersion: '1', uid: 'u' },
+    spec: { widgetData: {} },
+    status: {
+      widgetData: {
+        schema: {
+          properties: {
+            onExpiry: {
+              oneOf: [
+                { const: 'keep', title: 'kept', titleKey: 'app.tag-governance.fix-facts.name.label' },
+                { const: 'revoke', title: 'revoked' },
+              ],
+              type: 'string',
+            },
+          },
+          type: 'object',
+        },
+      },
+    },
+  } as unknown as Widget)
+  const options = (widget: Widget) => ((widget.status as unknown as { widgetData: { schema: { properties: { onExpiry: { oneOf: { title: string; titleKey?: string }[] } } } } }).widgetData.schema.properties.onExpiry.oneOf)
+
+  it('resolves to the catalog text, drops the key, and leaves an option without one', async () => {
+    await setLocale('it')
+    const [keyed, plain] = options(resolveWidgetKeys(form(), 'Form'))
+    expect(keyed.title).toBe(itCatalog['app.tag-governance.fix-facts.name.label'])
+    expect(keyed.titleKey).toBeUndefined()
+    expect(plain.title).toBe('revoked')
+    await setLocale('en')
   })
 })
