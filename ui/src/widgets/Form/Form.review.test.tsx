@@ -151,7 +151,7 @@ describe('the Review step', () => {
     // what is unset is one line, never a joined list of names; it opens to the grouped list
     expect(within(general).queryByText('Image name')).toBeNull()
     await userEvent.click(within(general).getByRole('button', { name: '1 field not set' }))
-    expect(within(general).getByText('Image name')).toBeTruthy()
+    expect(within(general).getByText('Image name').nextElementSibling?.textContent).toBe('Not set')
 
     await userEvent.click(screen.getByText('Your values'))
     expect(within(general).queryByRole('button', { name: /not set$/ })).toBeNull()
