@@ -11,11 +11,17 @@
   .extra {
     background: var(--panelbg-color);
     border-top: 1px solid var(--border-color);
-    bottom: 0;
+
+    /* Flush with the bottom of the window. A sticky element stops at the edge of its scroll container's
+       content box, which is the container's bottom padding short of the window (the shell's content:
+       24px, with the page scrolling visibly beneath the bar). The bar takes that padding back. A
+       container with none leaves the variable unset and the bar at 0. */
+    bottom: calc(-1 * var(--content-padding-bottom, 0px));
+    box-shadow: 0 -4px 10px color-mix(in srgb, var(--text-color) 8%, transparent);
     display: flex;
     gap: var(--spacing-sm);
     justify-content: flex-end;
-    padding: var(--spacing-smd) var(--spacing-xs) var(--spacing-md);
+    padding: var(--spacing-smd) var(--spacing-md);
     position: sticky;
     z-index: 3;
   }
@@ -531,7 +537,6 @@
      parent, never by its content: the width below is what makes that so. */
   container-name: rail;
   container-type: inline-size;
-  max-width: 1040px; /* the outline, the gap and a 720px card */
   width: 100%; /* a form in a row Flex would otherwise be as wide as its content, and pairing would never engage */
 }
 
@@ -548,6 +553,7 @@
   align-items: flex-start;
   display: flex;
   gap: var(--spacing-xl);
+  max-width: 1040px; /* the outline, the gap and a 720px card: the form is as wide as its card, its sections are not */
 }
 
 .secNav {
@@ -1218,23 +1224,224 @@
   margin: 0;
 }
 
-.reviewAside {
-  align-items: flex-end;
+.reviewSummary {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+/* The numbers the action bar counts, as chips under the title. */
+.reviewFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  list-style: none;
+  margin: var(--spacing-smd) 0 0;
+  padding: 0;
+}
+
+.reviewFact {
+  background: var(--lightgray-color);
+  border: 1px solid var(--line-color);
+  border-radius: var(--radius-lg);
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  padding: var(--spacing-xxs) var(--spacing-smd);
+}
+
+/* The map beside the sections, as the Configure step has one. */
+.reviewBody {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--spacing-xl);
+}
+
+.reviewBodyFlat {
+  display: flex;
+}
+
+.reviewNav {
+  display: flex;
+  flex: 0 0 210px;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  position: sticky;
+  top: 12px;
+}
+
+.reviewNavItem {
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-color);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--krateo-text-body-sm);
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xs) var(--spacing-smd);
+  position: relative; /* the active mark (.secActive::before) is drawn against the item */
+  text-align: left;
+}
+
+.reviewNavItem:hover {
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+}
+
+.reviewNavText {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+.reviewNavText small {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-label-sm);
+}
+
+/* What a section holds: filled = your values, half = defaults only, ring = nothing set. */
+.reviewDot {
+  border: 1px solid var(--gray-color);
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: inline-block;
+  flex: 0 0 8px;
+  height: 8px;
+  margin-top: var(--spacing-xsm);
+  width: 8px;
+}
+
+.reviewDot_set {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.reviewDot_defaults {
+  background: linear-gradient(90deg, var(--primary-color) 50%, transparent 50%);
+  border-color: var(--primary-color);
+}
+
+.reviewKey {
+  border-top: 1px solid var(--line-color);
+  color: var(--gray-color);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--krateo-text-label-sm);
+  gap: var(--spacing-xsm);
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-smd) var(--spacing-smd) 0;
+}
+
+.reviewKey > div {
+  align-items: center;
+  display: flex;
   gap: var(--spacing-sm);
 }
 
-.reviewSteps {
-  min-width: 200px;
+.reviewKey .reviewDot {
+  margin-top: 0;
 }
 
-.reviewSummary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  max-width: 952px;
+/* The select that stands for the map in a narrow form (the same width rule as the Configure step's). */
+.reviewPhone {
+  display: none;
 }
+
+.reviewGroupCounts {
+  font-size: var(--krateo-text-caption);
+  margin-inline-start: auto;
+}
+
+.reviewPath {
+  color: var(--gray-color);
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  overflow-wrap: anywhere;
+}
+
+/* A section nothing was set in: one line, folded. */
+.reviewFolded {
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.reviewFoldedHead {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-smd);
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.reviewFoldToggle {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  height: auto;
+  justify-content: flex-start;
+  min-width: 0;
+  padding-block: var(--spacing-xxs);
+  text-align: left;
+  white-space: normal;
+}
+
+.reviewFoldAction {
+  color: var(--primary-color);
+  font-size: var(--krateo-text-caption);
+}
+
+.reviewUnsetMore {
+  border-top: 1px solid var(--border-color);
+  padding: var(--spacing-xxs) var(--spacing-md);
+}
+
+.reviewUnsetList {
+  border-top: 1px solid var(--border-color);
+}
+
+.reviewUnsetMore .reviewUnsetList {
+  border-top: 0;
+}
+
+.reviewUnsetGroup {
+  padding: var(--spacing-smd) var(--spacing-md) var(--spacing-xs);
+}
+
+.reviewUnsetGroup + .reviewUnsetGroup {
+  border-top: 1px solid var(--border-color);
+}
+
+.reviewUnsetGroupHead {
+  align-items: baseline;
+  display: flex;
+  font-size: var(--krateo-text-body-sm);
+  font-weight: 600;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+  margin-bottom: var(--spacing-xs);
+}
+
+.reviewUnsetLeaf {
+  align-items: baseline;
+  display: grid;
+  gap: var(--spacing-md);
+  grid-template-columns: minmax(120px, 25%) minmax(80px, 25%) minmax(0, 1fr);
+  padding: var(--spacing-xxs) 0 var(--spacing-xxs) var(--spacing-md);
+}
+
+.reviewUnsetLeaf .reviewPath {
+  text-align: end;
+}
+
+.reviewNotSet {
+  color: var(--gray-color);
+}
+
 
 /* The Review of an edit: only what changes, old to new. */
 .changeReview {
@@ -1404,11 +1611,6 @@
 
 /* Phone: the label stacks over its value, and the steps take their own line. */
 @media (width <= 575px) {
-  .reviewAside {
-    align-items: flex-start;
-    width: 100%;
-  }
-
   .reviewRows > div {
     gap: var(--spacing-xxs);
     grid-template-columns: minmax(0, 1fr);
@@ -1578,6 +1780,41 @@
   .secCard {
     padding: var(--spacing-md);
   }
+
+  /* The Review step's map: the same swap. */
+  .reviewBody {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+
+  .reviewNav {
+    display: none;
+  }
+
+  .reviewPhone {
+    background: var(--panelbg-color);
+    display: block;
+    padding: var(--spacing-xs) 0;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .reviewFoldAction {
+    display: none;
+  }
+
+  .reviewUnsetLeaf {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--spacing-xs);
+    row-gap: 0;
+  }
+
+  .reviewUnsetLeaf .reviewPath {
+    grid-column: 1 / -1;
+    text-align: start;
+  }
 }
 
 /* Phone (575px and under, antd's `xs` edge): the action bar stays pinned; its status takes the first line,
@@ -1591,12 +1828,15 @@
     flex-basis: 100%;
   }
 
+  /* One button under another, the primary on top, each the full width. */
   .actionRow > :global(.ant-space) {
+    align-items: stretch;
     flex: 1 1 100%;
+    flex-direction: column-reverse;
   }
 
   .actionRow > :global(.ant-space) > :global(.ant-space-item) {
-    flex: 1;
+    flex: none;
   }
 
   .actionRow > :global(.ant-space) button {

@@ -5,7 +5,7 @@
  * with Enter and Space. (Colour contrast is judged in the browser, by the e2e screenshots: jsdom
  * has no layout or styles for axe to measure.)
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -74,7 +74,7 @@ describe('the Review step, accessibly', () => {
     const review = container.querySelector('[data-form-review]') as HTMLElement
     const run = () => axe.run(review, { rules: { 'color-contrast': { enabled: false } } })
     expect((await run()).violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' | ')}`)).toEqual([])
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Show defaults' }))
+    await userEvent.click(screen.getByText('Your values'))
     expect((await run()).violations.map(({ id }) => id)).toEqual([])
   }, 60_000)
 
@@ -89,14 +89,23 @@ describe('the Review step, accessibly', () => {
     expect(screen.getByRole('button', { name: 'Edit Storage' })).toBeTruthy()
   })
 
-  it('reaches the Show defaults toggle and every Edit with Tab, and works them with the keyboard', async () => {
+  it('reaches the Your values / All switch, the sections map and every Edit with Tab, and works the Edit with the keyboard', async () => {
     const user = userEvent.setup()
     await reviewing()
     await user.tab()
-    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Show defaults' }))
-    await user.keyboard(' ')
-    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Show defaults' }).checked).toBe(false)
-    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('radiogroup', { name: 'Which values to list' }))
+    // the map: one button per section
+    const map = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('button')
+    expect(map).toHaveLength(3)
+    // the switch, then the map, then the Edits: each reached in turn (antd's switch takes more than one stop)
+    const visited: Element[] = []
+    const edit = screen.getByRole('button', { name: 'Edit Name and location' })
+    for (let stops = 0; stops < 8 && document.activeElement !== edit; stops += 1) {
+      // eslint-disable-next-line no-await-in-loop -- each Tab depends on where the last one landed
+      await user.tab()
+      if (document.activeElement) { visited.push(document.activeElement) }
+    }
+    expect(map.every((button) => visited.includes(button))).toBe(true)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Name and location' }))
     await user.tab()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit General' }))

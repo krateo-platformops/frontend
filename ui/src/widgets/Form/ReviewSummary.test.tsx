@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { JSONSchema4 } from 'json-schema'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
@@ -116,7 +117,7 @@ describe('ReviewSummary — secret fields are masked, never redisplayed', () => 
     expect(text).toContain('alice')
     // apiKey, password, and auth.token — the nested one, a row under its object's sub-heading.
     expect(screen.getAllByText('••••••')).toHaveLength(3)
-    expect(screen.getByText('Token').nextElementSibling?.textContent).toBe('••••••')
+    expect(screen.getByText('Token').closest('dt')?.nextElementSibling?.textContent).toBe('••••••')
   })
 })
 
@@ -129,12 +130,58 @@ describe('ReviewSummary — what reaches the review', () => {
     )
     const text = container.textContent ?? ''
     expect(screen.getByText('ingress · hosts · 1')).toBeTruthy()
-    expect(screen.getByText('host').nextElementSibling?.textContent).toBe('b.example.io')
+    expect(screen.getByText('host').closest('dt')?.nextElementSibling?.textContent).toBe('b.example.io')
     expect(text).not.toContain('{"')
     expect(text).not.toContain('service')
     expect(text).not.toContain('tags')
     // A section never opened arrives with its keys undefined — still nothing entered.
     expect(text).not.toContain('serviceAccount')
     expect(text).not.toContain('paths')
+  })
+})
+
+describe('ReviewSummary — sections nothing was set in', () => {
+  const schema: JSONSchema4 = {
+    properties: {
+      childKrateo: {
+        properties: {
+          authn: { properties: { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' } }, title: 'Authn', type: 'object' },
+          snowplow: { properties: { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' } }, title: 'Snowplow', type: 'object' },
+        },
+        title: 'Child krateo',
+        type: 'object',
+      },
+      name: { title: 'Name', type: 'string' },
+    },
+    type: 'object',
+  }
+  const folded = (container: HTMLElement) => container.querySelector('[data-review-group="childKrateo"]') as HTMLElement
+
+  it('is one line that says so, with its fields counted and not listed', () => {
+    const { container } = render(<ReviewSummary schema={schema} values={{ name: 'a' }} />)
+    expect(folded(container).textContent).toContain('Child krateo')
+    expect(folded(container).textContent).toContain('4 fields · none set — defaults from the blueprint apply')
+    expect(container.querySelector('[data-review-unset-list]')).toBeNull()
+    expect(screen.getByRole('button', { name: /Child krateo/ }).getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('opens to its fields grouped by the object they sit in, a name never alone', async () => {
+    const { container } = render(<ReviewSummary schema={schema} values={{ name: 'a' }} />)
+    await userEvent.click(screen.getByRole('button', { name: /Child krateo/ }))
+    expect(screen.getByRole('button', { name: /Child krateo/ }).getAttribute('aria-expanded')).toBe('true')
+    const groups = [...folded(container).querySelectorAll('[data-review-unset-group]')]
+    expect(groups.map((each) => each.getAttribute('data-review-unset-group'))).toEqual(['childKrateo.authn', 'childKrateo.snowplow'])
+    expect(groups[0].textContent).toContain('Authn')
+    expect(groups[0].textContent).toContain('childKrateo.authn.name')
+    expect(groups[1].textContent).toContain('childKrateo.snowplow.name')
+    // no comma wall: every field is a row of its own
+    expect(folded(container).textContent).not.toContain('Name, Repo')
+    await userEvent.click(screen.getByRole('button', { name: /Child krateo/ }))
+    expect(container.querySelector('[data-review-unset-list]')).toBeNull()
+  })
+
+  it('shows the key path of a row that has a value', () => {
+    const { container } = render(<ReviewSummary schema={schema} values={{ name: 'a' }} />)
+    expect(container.querySelector('[data-review-group="__location__"] code')?.textContent).toBe('name')
   })
 })
