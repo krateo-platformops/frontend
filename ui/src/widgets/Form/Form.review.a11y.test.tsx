@@ -106,11 +106,15 @@ describe('the Review step, accessibly', () => {
       if (document.activeElement) { visited.push(document.activeElement) }
     }
     expect(map.every((button) => visited.includes(button))).toBe(true)
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Name and location' }))
-    await user.tab()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit General' }))
-    await user.tab()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Storage' }))
+    // between one section's Edit and the next come that section's own controls (the unset line): bounded, in order
+    for (const name of ['Edit Name and location', 'Edit General', 'Edit Storage']) {
+      const target = screen.getByRole('button', { name })
+      for (let stops = 0; stops < 3 && document.activeElement !== target; stops += 1) {
+        // eslint-disable-next-line no-await-in-loop -- each Tab depends on where the last one landed
+        await user.tab()
+      }
+      expect(document.activeElement).toBe(target)
+    }
     await user.keyboard('{Enter}')
     await waitFor(() => { expect(document.activeElement).toBe(document.getElementById('storage_size')) })
   })

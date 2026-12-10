@@ -53,9 +53,6 @@ const visibleRows = (rows: readonly ReviewRow[], showDefaults: boolean): ReviewR
 // eslint-disable-next-line no-restricted-syntax -- the product name, which is never translated
 const AgentTag = () => <Tag className={styles.agentTag}>Agentiko</Tag>
 
-/** Up to this many unset fields, a section that has values names them on one line; more fold. */
-const INLINE_UNSET = 6
-
 /** The unset fields grouped by the objects they sit in, in schema order: a name is never alone, its parents say whose it is. */
 export const groupUnset = (fields: readonly UnsetField[]): Array<{ fields: UnsetField[]; parents: string[]; path: string }> => {
   const groups = new Map<string, { fields: UnsetField[]; parents: string[]; path: string }>()
@@ -124,7 +121,8 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
   if (group.state === 'none') { return <FoldedGroup busy={busy} group={group} onEdit={onEdit} /> }
   const rows = visibleRows(group.rows, showDefaults)
   const headingId = `review-group-${group.id}`
-  const inline = group.unsetFields.length <= INLINE_UNSET && group.unsetFields.every((field) => field.parents.length === 0)
+  // Unset fields are never named in a row: they are one line that opens to the grouped list. Under "Your values" the line goes.
+  const unsetLine = showDefaults && group.unsetFields.length > 0
 
   return (
     <section aria-labelledby={headingId} className={styles.reviewGroup} data-review-group={group.id} data-review-state={group.state}>
@@ -153,23 +151,16 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
               </dd>
             </div>
           )))}
-        {group.unsetFields.length && inline
-          ? (
-            <div className={`${styles.reviewRow} ${styles.reviewUnset}`}>
-              <dt>{group.unset.join(', ')}</dt>
-              <dd>{t('app.widgets.form.review-not-set')}</dd>
-            </div>
-          )
-          : null}
-        {!rows.length && !group.unsetFields.length
+        {!rows.length && !unsetLine
           ? <div><dd className={styles.reviewUnset}>{t('app.widgets.form.review-all-defaults')}</dd></div>
           : null}
       </dl>
-      {group.unsetFields.length && !inline
+      {unsetLine
         ? (
           <div className={styles.reviewUnsetMore}>
-            <Button aria-controls={moreId} aria-expanded={more} htmlType='button' onClick={() => { setMore((was) => !was) }} type='link'>
-              {t(more ? 'app.widgets.form.review-hide-unset' : 'app.widgets.form.review-show-unset', { count: group.unsetFields.length })}
+            <Button aria-controls={moreId} aria-expanded={more} className={styles.reviewUnsetToggle} htmlType='button' onClick={() => { setMore((was) => !was) }} type='text'>
+              {more ? <DownOutlined aria-hidden='true' /> : <RightOutlined aria-hidden='true' />}
+              {t('app.widgets.form.review-unset-line', { count: group.unsetFields.length })}
             </Button>
             <div hidden={!more} id={moreId}>{more ? <UnsetList fallback={group.title} fields={group.unsetFields} /> : null}</div>
           </div>

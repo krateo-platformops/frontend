@@ -127,7 +127,7 @@ for (const scheme of ['light', 'dark'] as const) {
         const storage = page.getByRole('region', { name: 'Storage and resources' })
         await expect(storage.getByText('Resources · requests')).toBeVisible()
         await expect(storage.getByText('Resources · limits')).toBeVisible()
-        await expect(page.getByRole('region', { name: 'General' }).getByText('Image name, Description')).toBeVisible()
+        await expect(page.getByRole('region', { name: 'General' }).getByRole('button', { name: '2 fields not set' })).toBeVisible()
         await expect(page.locator('[data-form-review-counts]')).toHaveText('6 values you set · 4 defaults')
         await shot(page, `review-${scheme}-${width}`)
 

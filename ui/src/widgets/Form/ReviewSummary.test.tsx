@@ -185,3 +185,47 @@ describe('ReviewSummary — sections nothing was set in', () => {
     expect(container.querySelector('[data-review-group="__location__"] code')?.textContent).toBe('name')
   })
 })
+
+describe('ReviewSummary — a partly filled section with duplicate leaf names (the blueprint\'s Child krateo)', () => {
+  const component = (title: string) => ({ properties: { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' }, version: { title: 'Version', type: 'string' } }, title, type: 'object' })
+  const schema: JSONSchema4 = {
+    properties: {
+      childKrateo: {
+        properties: { authn: component('Authn'), coreProvider: component('Core provider'), snowplow: component('Snowplow'), watchNamespaces: { title: 'Watch namespaces', type: 'string' } },
+        title: 'Child krateo',
+        type: 'object',
+      },
+      name: { title: 'Name', type: 'string' },
+    },
+    type: 'object',
+  }
+  const values = { childKrateo: { authn: { name: 'authn' }, snowplow: { repo: 'https://charts.example/snowplow', version: '1.2.3' } }, name: 'probe' }
+  const child = (container: HTMLElement) => container.querySelector('[data-review-group="childKrateo"]') as HTMLElement
+
+  it('shows the set values with their paths and the rest as one line, never a joined list of names', () => {
+    const { container } = render(<ReviewSummary schema={schema} values={values} />)
+    const text = child(container).textContent ?? ''
+    expect(text).toContain('childKrateo.authn.name')
+    expect(text).toContain('childKrateo.snowplow.version')
+    expect(screen.getByRole('button', { name: '7 fields not set' })).toBeTruthy()
+    expect(text).not.toMatch(/Name, Repo|Repo, Version|Name, Name/)
+  })
+
+  it('opens to the unset fields grouped by parent, each Name told apart by its path', async () => {
+    const { container } = render(<ReviewSummary schema={schema} values={values} />)
+    await userEvent.click(screen.getByRole('button', { name: '7 fields not set' }))
+    const groups = [...child(container).querySelectorAll('[data-review-unset-group]')]
+    expect(groups.map((each) => each.getAttribute('data-review-unset-group'))).toEqual(['childKrateo.authn', 'childKrateo.coreProvider', 'childKrateo.snowplow', 'childKrateo'])
+    expect(groups[0].textContent).toContain('childKrateo.authn.repo')
+    expect(groups[1].textContent).toContain('childKrateo.coreProvider.name')
+    expect(groups[2].textContent).toContain('childKrateo.snowplow.name')
+    expect(groups[3].textContent).toContain('Watch namespaces')
+    expect(groups.reduce((total, each) => total + each.querySelectorAll('[class*="reviewUnsetLeaf"] code').length, 0)).toBe(7)
+  })
+
+  it('drops the unset line under Your values', () => {
+    const { container } = render(<ReviewSummary schema={schema} showDefaults={false} values={values} />)
+    expect(screen.queryByRole('button', { name: /not set$/ })).toBeNull()
+    expect(child(container).textContent).toContain('childKrateo.authn.name')
+  })
+})

@@ -28,26 +28,31 @@ const widget = (kind: string, name: string, widgetData: Record<string, unknown>,
   status: { resourcesRefs: { items: refs }, widgetData },
 })
 
-// Five sections of eight fields: a form that scrolls well past one screen at 801px.
-const section = (title: string) => ({ properties: Object.fromEntries(Array.from({ length: 8 }, (_, index) => [`field${index + 1}`, { title: `Field ${index + 1}`, type: 'string' }])), title, type: 'object' })
+// Shaped like the selfservice-krateo blueprint: a Child krateo section of sub-objects that each hold
+// the same leaf names (Name, Repo, Version), beside small sections of their own.
+const COMPONENTS = ['authn', 'coreProvider', 'snowplow', 'eventsse', 'smithery', 'finopsDatabaseHandler', 'frontend', 'oasgenProvider']
+const leaves = { name: { title: 'Name', type: 'string' }, repo: { title: 'Repo', type: 'string' }, version: { title: 'Version', type: 'string' } }
+const titled = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (first) => first.toUpperCase())
 const stringSchema = JSON.stringify({
   properties: {
-    alpha: section('Alpha'),
-    beta: section('Beta'),
-    delta: section('Delta'),
-    epsilon: section('Epsilon'),
-    gamma: section('Gamma'),
+    childAdminUser: { properties: { displayName: { title: 'Display name', type: 'string' }, password: { format: 'password', title: 'Password', type: 'string' }, username: { title: 'Username', type: 'string' } }, title: 'Child admin user', type: 'object' },
+    childKrateo: { properties: { ...Object.fromEntries(COMPONENTS.map((key) => [key, { properties: leaves, title: titled(key), type: 'object' }])), watchNamespaces: { title: 'Watch namespaces', type: 'string' } }, title: 'Child krateo', type: 'object' },
+    datastore: { enum: ['etcd', 'postgres'], title: 'Datastore', type: 'string' },
+    etcdSnapshots: { properties: { image: { title: 'Image', type: 'string' }, keep: { title: 'Keep', type: 'string' } }, title: 'etcd snapshots', type: 'object' },
+    instanceName: { title: 'Instance name', type: 'string' },
     name: { title: 'Name', type: 'string' },
     namespace: { title: 'Namespace', type: 'string' },
   },
-  title: 'long-blueprint',
+  title: 'selfservice-krateo',
   type: 'object',
 })
 
-// A value in every field, so the Review has a row for each and is as tall as the form.
-const filled = Object.fromEntries(['alpha', 'beta', 'delta', 'epsilon', 'gamma'].map((key) => [key, Object.fromEntries(Array.from({ length: 8 }, (_, index) => [`field${index + 1}`, `value ${index + 1}`]))]))
+// Every Child krateo field set, so the Review has a row for each and is as tall as the form.
+const filled = { childAdminUser: { displayName: 'Admin', username: 'admin' }, childKrateo: Object.fromEntries(COMPONENTS.map((key) => [key, { name: key, repo: `https://charts.example/${key}`, version: '1.0.0' }])), datastore: 'etcd', etcdSnapshots: { image: 'img', keep: '5' }, instanceName: 'uiprobe' }
+// What a person really fills in: a few values, most of Child krateo left unset.
+const partial = { childKrateo: { authn: { name: 'authn' }, coreProvider: { name: 'core-provider' }, snowplow: { repo: 'https://charts.example/snowplow', version: '1.2.3' } }, datastore: 'etcd', instanceName: 'uiprobe' }
 
-const state = { initialValues: { ...filled, name: 'orders-db', namespace: 'team-payments' } as Record<string, unknown> }
+const state = { initialValues: { ...filled, name: 'ui-review-probe', namespace: 'tenant-zz-t3probe' } as Record<string, unknown> }
 
 const fixtures: Record<string, unknown> = {
   'app-shell': widget('Layout', 'app-shell', { hasSider: true, sider: { resourceRefId: 'sider' } }, [ref('sider', 'flexes', 'sider-content')]),
@@ -112,14 +117,14 @@ test.describe('the action bar, 1512x801', () => {
 
     await scrollTo(page, 'end')
     const end = await box(bar(page))
-    const last = await box(page.getByLabel(/^Field 8/).last())
+    const last = await box(page.getByLabel(/^Watch namespaces/).last())
     expect(last.y + last.height, 'the last field ends above the bar').toBeLessThanOrEqual(end.y)
   })
 
   test('Review: the same bar, flush, and the last section is not covered', async ({ page }) => {
     await open(page)
     await page.getByRole('button', { name: 'Review →' }).click()
-    await expect(page.getByRole('heading', { level: 3, name: 'Create orders-db in team-payments' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 3, name: 'Create ui-review-probe in tenant-zz-t3probe' })).toBeVisible()
     await scrollTo(page, 'middle')
     const mid = await box(bar(page))
     expect(mid.y + mid.height, 'the bar\'s bottom edge is the window\'s').toBeCloseTo(801, 0)
@@ -153,7 +158,7 @@ for (const scheme of ['dark', 'light'] as const) {
       test.use({ colorScheme: scheme, viewport: { height, width } })
 
       test('configure, review, a folded section opened', async ({ page }) => {
-        state.initialValues = { alpha: { field1: 'one', field2: 'two' }, name: 'ui-review-probe', namespace: 'tenant-zz-t3probe' }
+        state.initialValues = { ...partial, name: 'ui-review-probe', namespace: 'tenant-zz-t3probe' }
         await open(page)
         await scrollTo(page, 'middle')
         await page.screenshot({ path: `${SHOTS}/real-configure-${scheme}-${width}.png` })
@@ -161,7 +166,9 @@ for (const scheme of ['dark', 'light'] as const) {
         await expect(page.getByRole('heading', { level: 3 })).toBeVisible()
         await scroller(page).evaluate((node) => { node.scrollTop = 0 })
         await page.screenshot({ path: `${SHOTS}/real-review-${scheme}-${width}.png` })
-        await page.locator('[data-review-group="gamma"] button').first().click()
+        await scrollTo(page, 'middle')
+        await page.screenshot({ path: `${SHOTS}/real-review-mid-${scheme}-${width}.png` })
+        await page.locator('[data-review-group="childKrateo"]').getByRole('button', { name: /not set$/ }).click()
         await scrollTo(page, 'end')
         await page.screenshot({ path: `${SHOTS}/real-review-end-${scheme}-${width}.png` })
       })

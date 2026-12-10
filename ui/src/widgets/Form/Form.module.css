@@ -1400,6 +1400,11 @@
   padding: var(--spacing-xxs) var(--spacing-md);
 }
 
+.reviewUnsetToggle {
+  color: var(--gray-color);
+  padding-inline: var(--spacing-xs);
+}
+
 .reviewUnsetList {
   border-top: 1px solid var(--border-color);
 }
