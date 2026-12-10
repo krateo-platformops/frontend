@@ -199,7 +199,9 @@ describe('frame 2: every cause unmatched', () => {
     const alert = alertEl() as HTMLElement
     expect(within(alert).getByText('Save refused')).toBeTruthy()
     expect(alert.textContent).not.toMatch(/need attention|needs attention/)
-    expect(alert.textContent).toContain('Also refused: metadata.labels: bad label')
+    // The first cause is said plainly; only the one after it is "also".
+    expect(alert.textContent).toContain('metadata.labels: bad label')
+    expect(alert.textContent).not.toContain('Also refused: metadata.labels')
     expect(alert.textContent).toContain('Also refused: over quota')
     expect(document.querySelectorAll('[data-section-error]')).toHaveLength(0)
     expect(document.querySelectorAll('.ant-form-item-has-error')).toHaveLength(0)
@@ -268,7 +270,9 @@ describe('editing', () => {
     fireEvent.change(document.querySelector('input#image') as HTMLInputElement, { target: { value: 'nginx:2' } })
     await waitFor(() => { expect(within(alertEl() as HTMLElement).getByText('Save refused')).toBeTruthy() })
     expect(alertEl()?.querySelectorAll('a')).toHaveLength(0)
-    expect(alertEl()?.textContent).toContain('Also refused: metadata.labels: bad label')
+    // Nothing else is said, so it is the one reason, not an "also".
+    expect(alertEl()?.textContent).toContain('metadata.labels: bad label')
+    expect(alertEl()?.textContent).not.toContain('Also refused')
   })
 
   it('every field fixed and nothing unmatched: no Alert', async () => {
