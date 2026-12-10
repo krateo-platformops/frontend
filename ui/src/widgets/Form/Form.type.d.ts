@@ -1458,6 +1458,99 @@ export interface Form {
           [k: string]: string
         }
         /**
+         * the page's fragment extras this form cannot work without, e.g. a confirmation link's `s` and `t`. When any key of `keys` is absent or empty, the `result` is shown instead of the form: the form never renders, its `fieldChecks` never fire and no request is sent. When all are present the form renders as usual. Use it when `bodyExtras` carries what the endpoint needs, so a page opened without them shows why instead of a form that can only fail
+         */
+        requiresExtras?: {
+          /**
+           * the names of fragment extras (the keys the page root declares in `krateo.io/fragment-keys`) that must all be present and non-empty
+           *
+           * @minItems 1
+           */
+          keys: [string, ...string[]]
+          /**
+           * an antd Result shown INSTEAD of the form when a key of `keys` is missing (see `requiresExtras`). It has no response to interpolate, so `{body.<dotted>}`, `{value}` and `{retryAfter}` are left as written. A `button` action works as in `responses[].result`
+           */
+          result: {
+            /**
+             * antd Result `status`
+             */
+            status: 'success' | 'info' | 'warning' | 'error'
+            /**
+             * antd Result `title`
+             */
+            title: string
+            /**
+             * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+             */
+            titleParams?: {
+              [k: string]: number | string
+            }
+            /**
+             * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
+             */
+            titleKey?: string
+            /**
+             * antd Result `subTitle`
+             */
+            subtitle?: string
+            /**
+             * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+             */
+            subtitleParams?: {
+              [k: string]: number | string
+            }
+            /**
+             * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
+             */
+            subtitleKey?: string
+            /**
+             * an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
+             */
+            icon?: string
+            /**
+             * the Result's actions, in order
+             */
+            extra?: {
+              /**
+               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               */
+              kind: 'button' | 'link'
+              /**
+               * the button's or the link's text
+               */
+              label: string
+              /**
+               * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+               */
+              labelParams?: {
+                [k: string]: number | string
+              }
+              /**
+               * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+               */
+              labelKey?: string
+              /**
+               * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
+               */
+              href: string
+              /**
+               * plain text before a `link`, e.g. `Already have an account?`
+               */
+              text?: string
+              /**
+               * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+               */
+              textParams?: {
+                [k: string]: number | string
+              }
+              /**
+               * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+               */
+              textKey?: string
+            }[]
+          }
+        }
+        /**
          * the client timeout in milliseconds; 10000 when absent. A timeout is `otherwise`. Leave room for an endpoint that holds its answer
          */
         timeoutMs?: number
