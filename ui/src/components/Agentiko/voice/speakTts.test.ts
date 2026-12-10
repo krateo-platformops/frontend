@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentikoActionChip } from '../types'
 
 import { speakableForMessage } from './speak/speakable'
-import { createSpeakBackStore, REFUSAL_ANNOUNCEMENT } from './speak/speakBackStore'
+import { createSpeakBackStore, refusalAnnouncement } from './speak/speakBackStore'
 import type { Speaker, SpeechDeps, SpeechUtteranceLike, SpeechVoiceLike } from './speak/speechEngine'
 import type { TtsAudioHandlers, TtsDeps } from './speakTts'
 import { buildSynthesizeBody, createTtsSpeaker, DEFAULT_TTS_VOICE, TTS_REQUEST_TIMEOUT_MS, ttsLanguageCode } from './speakTts'
@@ -394,7 +394,7 @@ describe('the autoplay refusal (FR 78)', () => {
     audio.playFailed(notAllowed())
     await flush()
     expect(store.getSnapshot()).toMatchObject({
-      announcement: REFUSAL_ANNOUNCEMENT,
+      announcement: refusalAnnouncement(),
       refusedMessageId: 'a1',
       speaking: false,
     })

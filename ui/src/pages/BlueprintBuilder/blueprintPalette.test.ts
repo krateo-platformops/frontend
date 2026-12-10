@@ -9,11 +9,11 @@ import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
 
 import { PALETTE_STATUS } from './__fixtures__/s4a'
 import {
-  COMPOSITIONS_DENIED,
-  CUSTOM_DENIED,
-  PALETTE_NOT_CONFIGURED,
-  PALETTE_RA_DENIED,
-  PALETTE_RA_MISSING,
+  compositionsDenied,
+  customDenied,
+  paletteNotConfigured,
+  paletteRaDenied,
+  paletteRaMissing,
   readBlueprintPalette,
   shapePaletteStatus,
 } from './blueprintPalette'
@@ -44,7 +44,7 @@ describe('readBlueprintPalette — the request', () => {
   it('not configured: no fetch at all, and one sentence for the pane', async () => {
     respond(200)
     const reads = await Promise.all([readBlueprintPalette(undefined, 'krateo-system'), readBlueprintPalette('http://snowplow', undefined)])
-    expect(reads.map((read) => read.unavailable)).toEqual([PALETTE_NOT_CONFIGURED, PALETTE_NOT_CONFIGURED])
+    expect(reads.map((read) => read.unavailable)).toEqual([paletteNotConfigured(), paletteNotConfigured()])
     expect(fetch).not.toHaveBeenCalled()
   })
 })
@@ -53,14 +53,14 @@ describe('readBlueprintPalette — a failure of the RESTAction is one sentence f
   it('404: the portal chart predates the builder', async () => {
     respond(404)
     const read = await readBlueprintPalette('http://snowplow', 'krateo-system')
-    expect(read.unavailable).toBe(PALETTE_RA_MISSING)
-    expect(read.custom).toEqual({ sentence: PALETTE_RA_MISSING, state: 'error' })
-    expect(read.compositions).toEqual({ sentence: PALETTE_RA_MISSING, state: 'error' })
+    expect(read.unavailable).toBe(paletteRaMissing())
+    expect(read.custom).toEqual({ sentence: paletteRaMissing(), state: 'error' })
+    expect(read.compositions).toEqual({ sentence: paletteRaMissing(), state: 'error' })
   })
 
   it('403: the person may not run it', async () => {
     respond(403)
-    expect((await readBlueprintPalette('http://snowplow', 'krateo-system')).unavailable).toBe(PALETTE_RA_DENIED)
+    expect((await readBlueprintPalette('http://snowplow', 'krateo-system')).unavailable).toBe(paletteRaDenied())
   })
 
   it('5xx: says what snowplow answered', async () => {
@@ -113,13 +113,13 @@ describe('shapePaletteStatus — each class on its own', () => {
 
   it('crds 403: the custom sentence, while the compositions still list', () => {
     const read = shapePaletteStatus({ ...PALETTE_STATUS, custom: { error: { code: 403, message: 'forbidden', reason: 'Forbidden' } } })
-    expect(read.custom).toEqual({ sentence: CUSTOM_DENIED, state: 'denied' })
+    expect(read.custom).toEqual({ sentence: customDenied(), state: 'denied' })
     expect(read.compositions.state).toBe('ok')
   })
 
   it('compdefs 403 (the cyberjoker shape): the compositions sentence, while the custom kinds still list', () => {
     const read = shapePaletteStatus({ ...PALETTE_STATUS, compositions: { error: { code: 403, message: 'compositiondefinitions is forbidden', reason: 'Forbidden' } } })
-    expect(read.compositions).toEqual({ sentence: COMPOSITIONS_DENIED, state: 'denied' })
+    expect(read.compositions).toEqual({ sentence: compositionsDenied(), state: 'denied' })
     expect(read.custom.state).toBe('ok')
   })
 

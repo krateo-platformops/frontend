@@ -33,7 +33,7 @@ import { spacing } from '../../theme/tokens'
 
 import railStyles from './AgentikoRail.module.css'
 import type { ApprovalPause } from './approval'
-import { deriveSessionsBase, describeArgs, fetchDelegationEvidence, NO_DELEGATION_SESSION, serializeEvidence } from './evidence'
+import { deriveSessionsBase, describeArgs, fetchDelegationEvidence, noDelegationSession, serializeEvidence } from './evidence'
 import { CheckIcon, CopyIcon } from './icons'
 import { liveLastAt } from './liveDelegation'
 import type { RunStep, StepStatus } from './runSteps'
@@ -222,7 +222,7 @@ const DelegationLane = ({ entry, liveChildren, liveStopped, now, onRetry, state,
   } else if (status === 'unfinished') {
     body = <div className={styles.note}>{t('app.agentiko.run-timeline.lane.never-replied')}</div>
   } else if (!entry.sessionId) {
-    body = <div className={`${styles.note} ${styles.noteBad}`}>{t('app.agentiko.run-timeline.lane.load-failed', { reason: NO_DELEGATION_SESSION })}</div>
+    body = <div className={`${styles.note} ${styles.noteBad}`}>{t('app.agentiko.run-timeline.lane.load-failed', { reason: noDelegationSession() })}</div>
   } else if (state?.error) {
     body = (
       <div className={`${styles.note} ${styles.noteBad}`} role='alert'>

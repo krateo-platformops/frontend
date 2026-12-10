@@ -30,7 +30,7 @@ import { defaultReadiness, readyWhenPredicate } from './readyWhen'
 export const INITIAL_STATE_NAME = 'initial'
 
 /** Shown in place of a predicate when a node has no readyWhen and no class default (a custom resource). */
-export const MISSING_READINESS = t('app.blueprint.stepper.missing-readiness')
+export const missingReadiness = (): string => t('app.blueprint.stepper.missing-readiness')
 
 export interface LeaveCondition {
   /** The dependency whose readiness is awaited. */
@@ -76,7 +76,7 @@ const readiness = (node: ResourceNode): Pick<LeaveCondition, 'predicate' | 'sour
     return { predicate: readyWhenPredicate(node.readyWhen), source: 'readyWhen' }
   }
   const fallback = defaultReadiness(node)
-  return fallback ? { predicate: fallback, source: 'default' } : { predicate: MISSING_READINESS, source: 'missing' }
+  return fallback ? { predicate: fallback, source: 'default' } : { predicate: missingReadiness(), source: 'missing' }
 }
 
 const leaving = (arch: ChartArchitecture, levels: Record<string, number>, level: number): LeaveCondition[] => {

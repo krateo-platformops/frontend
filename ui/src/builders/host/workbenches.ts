@@ -11,24 +11,25 @@ import { usePageWorkbench } from '../../pages/PageBuilder/usePageWorkbench'
 
 import type { WorkbenchPlugin } from './hostTypes'
 
+// `summary` is a getter: read when a builder opens, so it follows the person's language, not the one at import.
 const WORKBENCHES = {
   blueprint: {
     allowAdopt: false,
     description: 'a chart: its resources as a graph, their dependency gates, the states it steps through',
-    summary: t('app.builder.workbench.summary-blueprint'),
+    get summary() { return t('app.builder.workbench.summary-blueprint') },
     useWorkbench: useBlueprintWorkbench,
   },
   controller: {
     allowAdopt: false,
     description: 'a controller: an OpenAPI document mapped to Kinds, one RestDefinition each, and the auth they use',
-    summary: t('app.builder.workbench.summary-controller'),
+    get summary() { return t('app.builder.workbench.summary-controller') },
     useWorkbench: useControllerWorkbench,
   },
   page: {
     // `?adopt=` takes over a legacy page set (Unowned drafts); charts have no legacy form.
     allowAdopt: true,
     description: 'a page set: widgets dragged into containers, the RESTActions behind them, the live render',
-    summary: t('app.builder.workbench.summary-page'),
+    get summary() { return t('app.builder.workbench.summary-page') },
     useWorkbench: usePageWorkbench,
   },
 } satisfies Partial<Record<DraftKind, WorkbenchPlugin>>

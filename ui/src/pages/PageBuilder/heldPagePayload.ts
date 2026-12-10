@@ -18,7 +18,7 @@ import type { AgentikoPreviewPayload } from '../../components/Agentiko/previewBu
 import { t } from '../../i18n'
 
 /** The English value, for callers that compare against it; the payload reads the catalog. */
-export const HELD_PAGE_CAPTION = t('app.page.logic.held-caption')
+export const heldPageCaption = (): string => t('app.page.logic.held-caption')
 
 export const heldPagePayload = (files: Record<string, string>): AgentikoPreviewPayload | null => {
   if (!Object.keys(files).length) {

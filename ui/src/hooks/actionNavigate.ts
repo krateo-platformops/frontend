@@ -39,12 +39,26 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
   }
 }
 
-export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext): void => {
-  ctx.setLoading(false)
-  ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: resourceRef.path })
+/**
+ * The request extras an `openDrawer` / `openModal` action hands the widget it opens: for each `extras`
+ * entry `{ <extras key>: <row field> }`, the value the row it was fired for holds in that field. Only the
+ * fields named are taken, never the whole row. Undefined when the action declares no `extras`, was fired
+ * from no row, or the row holds none of the named fields, so the widget opens exactly as it always did.
+ */
+export const rowExtras = (mapping: Readonly<Record<string, string>> | undefined, row: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
+  if (!mapping || !row) { return undefined }
+  const picked = Object.fromEntries(Object.entries(mapping).flatMap(([key, field]) => (row[field] === undefined ? [] : [[key, row[field]]])))
+  return Object.keys(picked).length > 0 ? picked : undefined
 }
 
-export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext): void => {
+export const runOpenDrawer = (action: WidgetAction & { type: 'openDrawer' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
   ctx.setLoading(false)
-  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path })
+  const extras = rowExtras(action.extras, runtime?.customPayload)
+  ctx.openDrawer({ size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+}
+
+export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resourceRef: ResourceRef, ctx: ActionContext, runtime?: ActionRuntime): void => {
+  ctx.setLoading(false)
+  const extras = rowExtras(action.extras, runtime?.customPayload)
+  ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }

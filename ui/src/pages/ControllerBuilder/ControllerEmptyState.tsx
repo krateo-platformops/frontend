@@ -18,7 +18,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { t, useTranslation } from '../../i18n'
 
 /** The English value, for callers that compare against it; the state reads the catalog. */
-export const CONTROLLER_EMPTY = t('app.controller.empty.none')
+export const controllerEmpty = (): string => t('app.controller.empty.none')
 
 export const ControllerEmptyState = ({ builder, held, onDiscard, onStart, parked }: {
   /** This page's Builder label. */

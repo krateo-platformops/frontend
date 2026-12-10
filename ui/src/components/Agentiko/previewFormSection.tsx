@@ -16,7 +16,7 @@ import { SchemaForm } from '../../widgets/Form/SchemaForm'
 import { buildFormPreviewModel } from './blueprintDraft'
 
 /** The default heading. Components read it through `t` so it follows the locale; this is the English value for callers that compare against it. */
-export const FORM_PREVIEW_TITLE = t('app.agentiko.form-preview.title')
+export const formPreviewTitle = (): string => t('app.agentiko.form-preview.title')
 
 /** The two honest fidelity deltas vs the production form (spec §3.2), stated up front. */
 

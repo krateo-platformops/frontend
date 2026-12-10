@@ -110,7 +110,7 @@ export const newCodeVerifier = (): string => randomBase64Url(32)
 export const hasWebCrypto = (): boolean => typeof crypto.subtle?.digest === 'function'
 
 /** Why an OIDC sign-in is unavailable without WebCrypto; shown beside the disabled button. */
-export const OIDC_NEEDS_SECURE_CONTEXT = t('app.auth.social-login.needs-secure-context')
+export const oidcNeedsSecureContext = (): string => t('app.auth.social-login.needs-secure-context')
 
 export const codeChallengeOf = async (verifier: string): Promise<string | null> => {
   if (!hasWebCrypto()) {

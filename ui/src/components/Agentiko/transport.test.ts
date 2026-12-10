@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createKagentTransport, RATE_LIMIT_NOTICE, rateLimitNotice, STREAM_LOST_NOTICE } from './transport'
+import { createKagentTransport, rateLimitMessage, rateLimitNotice, streamLostNotice } from './transport'
 import type { AgentikoFrame } from './types'
 
 const sseBody = (events: unknown[]): string =>
@@ -99,7 +99,7 @@ describe('graceful provider rate-limit (429) handling', () => {
   it('replaces a raw provider 429 JSON-RPC error with the friendly notice', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const frames = await collect([{ error: { code: -32000, message: RAW_429 } }])
-    expect(frames).toContainEqual({ kind: 'error', message: RATE_LIMIT_NOTICE })
+    expect(frames).toContainEqual({ kind: 'error', message: rateLimitMessage() })
     // The raw dump must never reach the chat bubble …
     expect(frames.some((frame) => frame.kind === 'error' && frame.message.includes('RESOURCE_EXHAUSTED'))).toBe(false)
     // … but it is preserved in the console for debugging.
@@ -121,7 +121,7 @@ describe('rateLimitNotice detection', () => {
     ['resource_exhausted: quota exceeded for the model'],
     ['The service returned 429 Too Many Requests'],
   ])('maps a rate-limit signal to the friendly notice: %s', (raw) => {
-    expect(rateLimitNotice(raw)).toBe(RATE_LIMIT_NOTICE)
+    expect(rateLimitNotice(raw)).toBe(rateLimitMessage())
   })
 
   it.each([
@@ -196,7 +196,7 @@ describe('a stream that dies before the answer', () => {
       { json: { result: { artifacts: [] } } },
     ])
     expect(frames.filter((frame) => frame.kind === 'error')).toEqual([
-      { kind: 'error', message: STREAM_LOST_NOTICE },
+      { kind: 'error', message: streamLostNotice() },
     ])
   })
 
@@ -204,7 +204,7 @@ describe('a stream that dies before the answer', () => {
     // No task id ever arrived, so there is nothing to resubscribe to or fetch.
     const frames = await collectSequence([{ sse: [] }])
     expect(frames).toEqual([
-      { kind: 'error', message: STREAM_LOST_NOTICE },
+      { kind: 'error', message: streamLostNotice() },
       { kind: 'done' },
     ])
   })

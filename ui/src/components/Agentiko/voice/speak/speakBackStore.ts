@@ -56,7 +56,7 @@ const UNAVAILABLE_COPY: Readonly<Record<SpeakBackUnavailableReason, string>> = O
 
 /** FR 31/78: what the live region says when the browser refuses to start audio — the only
  *  announcement speak-back produces on its own (the dictation strings arrive with capture). */
-export const REFUSAL_ANNOUNCEMENT = t('app.agentiko.voice.speak.refusal-announcement')
+export const refusalAnnouncement = (): string => t('app.agentiko.voice.speak.refusal-announcement')
 
 // FR 76 (the per-user preference) and FR 77 (the first-use line is offered once, then never
 // again). Both KEYS live in `storageKeys.ts` and are re-exported here, so existing importers
@@ -344,7 +344,7 @@ export const createSpeakBackStore = (initialDeps: SpeechDeps | null = browserSpe
         // with no announcement (deliberately — the transcript is in no live region), and the
         // recovery is a button that just appeared. Safe to announce here and nowhere else on
         // this path: speech is not playing, so the region cannot talk over it.
-        set({ announcement: REFUSAL_ANNOUNCEMENT, refusedMessageId: messageId, speaking: false })
+        set({ announcement: refusalAnnouncement(), refusedMessageId: messageId, speaking: false })
       },
     })
   }

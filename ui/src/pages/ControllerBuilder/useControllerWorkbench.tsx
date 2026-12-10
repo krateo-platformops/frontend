@@ -44,7 +44,7 @@ import {
   type ControllerPlan,
 } from './controllerChart'
 import ControllerEmptyState from './ControllerEmptyState'
-import { CONTROLLER_FILES_CAPTION, controllerOutcomeCopy, controllerPreviewPayload } from './controllerPreviewPayload'
+import { controllerFilesCaption, controllerOutcomeCopy, controllerPreviewPayload } from './controllerPreviewPayload'
 import { renderDiagnostic } from './diagnostic'
 import type { FieldList } from './KindInspector'
 import { classifyOperation, type RestAction } from './operationMapping'
@@ -201,7 +201,7 @@ export const useControllerWorkbench = (host: HostDraft) => {
       </>
     ),
     // What the tabs hold, and whether the render they show is old or failed (controllerPreviewPayload).
-    files: { caption: shown?.caption ?? CONTROLLER_FILES_CAPTION },
+    files: { caption: shown?.caption ?? controllerFilesCaption() },
     kind,
     notices: outcome ? (
       <Alert

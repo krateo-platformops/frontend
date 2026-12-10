@@ -13,7 +13,7 @@ import {
   isDraftRecordName,
   readDraftRecordByName,
   restoredBannerCopy,
-  RESUME_NOT_CONFIGURED,
+  resumeNotConfigured,
   resumeRecordNameFrom,
   savedWhen,
   wrongBuilderMessage,
@@ -83,7 +83,7 @@ describe('readDraftRecordByName', () => {
   it('never throws — no network and no sandbox are sentences too, and an invalid name is never fetched', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
     expect(await readDraftRecordByName('https://s', 'ns', 'draft-page-a-b')).toEqual({ message: expect.stringContaining('offline') as string, ok: false })
-    expect(await readDraftRecordByName(undefined, 'ns', 'draft-page-a-b')).toEqual({ message: RESUME_NOT_CONFIGURED, ok: false })
+    expect(await readDraftRecordByName(undefined, 'ns', 'draft-page-a-b')).toEqual({ message: resumeNotConfigured(), ok: false })
     const fetchMock = answer(200)
     vi.stubGlobal('fetch', fetchMock)
     expect((await readDraftRecordByName('https://s', 'ns', 'page-x')).ok).toBe(false)
