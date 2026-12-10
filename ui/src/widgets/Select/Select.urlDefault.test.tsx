@@ -100,10 +100,12 @@ describe('a URL-bound Select with a defaultValue', () => {
     // The sibling ends up carrying month=2026-12; the Select's own read never does (its default came
     // from that read; see Select.pageDefaultSelfLoop.test.tsx) …
     await waitFor(() => { expect(extrasOf('usage').at(-1)).toMatchObject({ month: '2026-12' }) })
+    expect(extrasOf('month').at(-1)).not.toMatchObject({ month: '2026-12' })
     // … after one read without it (the widgets read before the Select registered), and one with it: no loop.
     await new Promise((resolve) => { setTimeout(resolve, 300) })
     expect(extrasOf('usage').map((extras) => extras.month)).toEqual([undefined, '2026-12'])
     expect(extrasOf('month').map((extras) => extras.month)).toEqual([undefined])
+    expect(extrasOf('month').map((extras) => extras.month)).not.toContain('2026-12')
     expect(screen.getByTestId('search').textContent).toBe('')
   })
 
