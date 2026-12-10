@@ -68,14 +68,16 @@ const cellText = (cell: Cell | undefined): string | undefined => {
 /**
  * Whether a column is numeric, decided by its cells' kind: every cell is a jsonSchemaType integer,
  * number or decimal, or a string holding a plain number. Empty and placeholder cells ("-", "null")
- * do not count either way, and a column needs at least one number. Numeric columns right-align and
- * size to their content.
+ * do not count either way, and a column needs at least one number. A `tag` cell is a status or a note
+ * ("Measured, not billed") standing in for a number, so it counts like a blank: it neither proves nor
+ * disproves the column numeric (a column of only tags has no number, so it is not numeric). Every other
+ * kind still makes the column non-numeric. Numeric columns right-align and size to their content.
  */
 export const isNumericColumn = (rows: Row[], valueKey: string): boolean => {
   let sawNumber = false
   for (const row of rows) {
     const cell = cellOf(row, valueKey)
-    if (!cell) { continue }
+    if (!cell || cell.kind === 'tag') { continue }
     if (cell.kind !== 'jsonSchemaType') { return false }
     if (cell.type === 'integer' || cell.type === 'number' || cell.type === 'decimal') {
       sawNumber = sawNumber || cellText(cell) !== undefined
@@ -144,7 +146,8 @@ export const tagColumnWidth = (column: Column, rows: Row[], tokens: ColumnTokens
  */
 export const numericColumnWidth = (column: Column, rows: Row[], tokens: ColumnTokens): number | undefined => {
   if (typeof column.width === 'string' || !isNumericColumn(rows, column.valueKey)) { return undefined }
-  const chars = longestValue(rows, column.valueKey, () => true)
+  // The numbers only: a tag in the column is measured as a tag (tagColumnWidth), which columnLayout takes the wider of.
+  const chars = longestValue(rows, column.valueKey, (cell) => cell.kind !== 'tag')
   const fit = Math.ceil(chars * tokens.cellFontSize * NUM_GLYPH_EM + tokens.cellPadding)
   return Math.max(fit, headerWidth(column, tokens), pxWidth(column) ?? 0, column.minWidth ?? 0)
 }
@@ -219,7 +222,12 @@ export const columnLayout = (
   { containerWidth = 0, virtual = false }: { containerWidth?: number; virtual?: boolean } = {},
 ): ColumnLayout => {
   const numeric = columns.map((column) => isNumericColumn(rows, column.valueKey))
-  const sized = columns.map((column, index) => tagColumnWidth(column, rows, tokens) ?? (numeric[index] ? numericColumnWidth(column, rows, tokens) : undefined))
+  // A numeric column holding a tag row needs both: the widest number and the widest tag, so neither is cut.
+  const sized = columns.map((column, index) => {
+    const tagWidth = tagColumnWidth(column, rows, tokens)
+    const numberWidth = numeric[index] ? numericColumnWidth(column, rows, tokens) : undefined
+    return tagWidth !== undefined && numberWidth !== undefined ? Math.max(tagWidth, numberWidth) : tagWidth ?? numberWidth
+  })
   if (!virtual && sized.every((width) => width === undefined) && columns.every((column) => pxWidth(column) === undefined)) { return { numeric, widths: sized } }
 
   // The author's px width counts as fixed; every other unsized column is a text column.
