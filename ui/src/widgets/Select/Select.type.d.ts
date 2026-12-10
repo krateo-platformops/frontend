@@ -32,7 +32,7 @@ export interface Select {
        */
       required?: boolean
       /**
-       * antd Form.Item `initialValue`
+       * antd Form.Item `initialValue`. On a URL-bound Select (`queryParam`, single mode) it is the value the Select stands for while the address lacks `?<queryParam>=`: shown, and read by every widget on the page as `<queryParam>=<defaultValue>` in its extras, without being written to the address. Clearing then writes `<queryParam>=*` (all), so a cleared Select does not return to the default.
        */
       defaultValue?: string
       /**

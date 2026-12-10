@@ -14,15 +14,23 @@
  * The default is one frozen empty object, so a tree outside any drawer or modal, and a drawer opened by
  * an action with no `extras`, are keyed byte-for-byte as before. A drawer or modal does NOT inherit
  * another one's extras: each is mounted by the shell, not inside the other.
+ *
+ * The same boundary resets the page's DEFAULT extras (context/PageDefaultsContext): inside a drawer or modal
+ * the row's extras apply and the page's defaulted Selects neither feed nor are read, so a row's drawer never
+ * reads the page's `month=<default>`. One place, so the drawer and the modal cannot differ.
  */
 import { createContext, type ReactNode, useContext } from 'react'
+
+import { PageDefaultsReset } from './PageDefaultsContext'
 
 export const NO_SCOPE_EXTRAS: Readonly<Record<string, unknown>> = Object.freeze({})
 
 const WidgetExtrasContext = createContext<Readonly<Record<string, unknown>>>(NO_SCOPE_EXTRAS)
 
 export const WidgetExtrasProvider = ({ children, extras }: { children: ReactNode; extras: Readonly<Record<string, unknown>> | undefined }) => (
-  <WidgetExtrasContext.Provider value={extras ?? NO_SCOPE_EXTRAS}>{children}</WidgetExtrasContext.Provider>
+  <PageDefaultsReset>
+    <WidgetExtrasContext.Provider value={extras ?? NO_SCOPE_EXTRAS}>{children}</WidgetExtrasContext.Provider>
+  </PageDefaultsReset>
 )
 
 export const useScopeExtras = (): Readonly<Record<string, unknown>> => useContext(WidgetExtrasContext)
