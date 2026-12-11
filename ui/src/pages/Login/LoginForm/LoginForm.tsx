@@ -3,6 +3,7 @@ import { Alert, Button, Form, Input } from 'antd'
 import { useEffect, useRef } from 'react'
 
 import { useTranslation } from '../../../i18n'
+import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType, LoginFormAlert, LoginFormType } from '../Login.types'
 
 import styles from './LoginForm.module.css'
@@ -118,7 +119,7 @@ const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: Lo
                     : undefined
                 }
               >
-                {method.graphics?.displayName || t('app.auth.login-form.ldap-sign-in')}
+                {strategyLabel(method.graphics) || t('app.auth.login-form.ldap-sign-in')}
               </Button>
             )
           }

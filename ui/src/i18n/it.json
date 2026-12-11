@@ -788,6 +788,7 @@
   "app.auth.not-found.title": "404 Pagina non trovata",
   "app.auth.profile.groups": "Gruppi",
   "app.auth.profile.username": "Nome utente",
+  "app.auth.social-login.krateo-account": "Accedi con il tuo account Krateo",
   "app.auth.social-login.needs-secure-context": "L’accesso OIDC richiede che il portale sia in HTTPS o su localhost.",
   "app.blueprint-onboarding.approve.alert-title": "Approvazione",
   "app.blueprint-onboarding.approve.approved": "Approvato",

@@ -4,6 +4,7 @@ import { Button, Typography } from 'antd'
 
 import { useConfigContext } from '../../../context/ConfigContext'
 import { t, useTranslation } from '../../../i18n'
+import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType } from '../Login.types'
 
 import styles from './SocialLogin.module.css'
@@ -326,7 +327,7 @@ const SocialLogin = ({ method }: SocialLoginType) => {
             : undefined
         }
       >
-        {method.graphics?.displayName}
+        {strategyLabel(method.graphics)}
       </Button>
       {oidcUnavailable && <Typography.Text type='secondary'>{t('app.auth.social-login.needs-secure-context')}</Typography.Text>}
     </>

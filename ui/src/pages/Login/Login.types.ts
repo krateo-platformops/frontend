@@ -69,7 +69,10 @@ export type AuthModeType = {
   path: string
   graphics?: {
     icon: string
+    /** The literal label, and the fallback when `displayNameKey` has no catalog entry. */
     displayName: string
+    /** Optional catalog key authn passes through from the config (authn: only when set); resolved by strategyLabel. */
+    displayNameKey?: string
     textColor: string
     backgroundColor: string
   }
