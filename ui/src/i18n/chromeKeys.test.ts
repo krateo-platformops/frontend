@@ -72,6 +72,9 @@ const CHART_KEY_PREFIXES = [
   'app.observability.',
   // The portal chart reviews-page.
   'app.reviews.',
+  // The saas charts krateo-tag-governance and krateo-access-reviews (their pages, tables and forms).
+  'app.tag-governance.',
+  'app.access-reviews.',
   // The portal chart settings-page.
   'app.settings.',
   // The portal chart public-pages: the request-access form an anonymous visitor fills in.
@@ -86,6 +89,11 @@ const CHART_KEY_PREFIXES = [
   'app.clusters.',
   'app.marketplace.',
   'app.portal.',
+  // The saas chart krateo-capability-roles (the Capabilities & roles admin page and its two create pages).
+  'app.capabilities.',
+  // A sign-in strategy's label, named by an authn config (`graphics.displayNameKey` on the OIDCConfig of a
+  // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. One key, listed whole.
+  'app.auth.social-login.krateo-account',
 ] as const
 
 const isChartKey = (key: string): boolean => CHART_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))

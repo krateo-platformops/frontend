@@ -144,12 +144,22 @@ spec:
                     descriptionKey:
                       description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
                       type: string
+                    descriptionParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.'
+                      type: object
                     label:
                       description: optional primary readout rendered below the indicator, tinted in the strokeColor (e.g. a circle gauge's "Healthy · 100% converged" headline)
                       type: string
                     labelKey:
                       description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
                       type: string
+                    labelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                      type: object
                     percent:
                       description: the completion percentage (0-100)
                       type: integer

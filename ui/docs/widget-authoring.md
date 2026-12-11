@@ -167,6 +167,40 @@ the apiserver's validator accepts it. Before tightening anything, survey the liv
 `frontend-crds` 1.8.20 shipped 44 unsatisfiable widget CRDs and no widget carrying a
 `resourcesRefsTemplate` could be applied until 1.8.21.
 
+## Translatable text: `<field>Key` and `<field>Params`
+
+A text field marked `x-krateo-translatable` in its schema gets two generated siblings
+(`npm run sync-translation-keys`; CI runs it with `--check`):
+
+- `<field>Key`: a catalog key (`app.<area>.<name>`). When the catalog has it, the viewer reads
+  that text in their language; otherwise the literal `<field>` is shown.
+- `<field>Params`: an object of values for a message that has placeholders. Values are strings or
+  whole numbers. It is read only beside a `<field>Key` and is removed with it.
+
+The rule is generic and needs no schema at runtime: for any object at any depth, including the open
+items of a `Listy` `dataSource` a RESTAction computes, `<field>Key` (and `<field>Params`) beside a
+translatable `<field>` is resolved before the widget sees it.
+
+Catalog messages are ICU MessageFormat (`ui/src/i18n/en.json`, `it.json`), so a plural is written
+in the catalog and not in the chart:
+
+```
+en.json  "app.compositions.stats.kinds": "{count, plural, one {# kind} other {# kinds}}"
+it.json  "app.compositions.stats.kinds": "{count, plural, one {# tipo} other {# tipi}}"
+```
+
+```yaml
+dataSource:   # items a RESTAction emits
+  - detail: "46 kinds"                       # the English literal, written in full: the fallback
+    detailKey: app.compositions.stats.kinds
+    detailParams: { count: 46 }
+```
+
+A Table cell's static word is keyed the same way: `stringValueKey` and `stringValueParams` beside `stringValue` (`"User {name}"`). The Menu's sidebar heading is `groupKey` beside `group`.
+
+If the message needs a value `<field>Params` does not carry, the literal is shown (and the console
+names the key once), never the raw `{count}` template.
+
 ## Verifying
 
 ```

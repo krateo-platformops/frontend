@@ -31,6 +31,16 @@
               "type": "string",
               "description": "the label shown on the upload control"
             },
+            "labelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+            },
             "labelKey": {
               "type": "string",
               "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
@@ -70,6 +80,16 @@
               "type": "string",
               "description": "message displayed in a toast after a successful upload"
             },
+            "successMessageParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `successMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown."
+            },
             "successMessageKey": {
               "type": "string",
               "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
@@ -78,6 +98,16 @@
               "x-krateo-translatable": true,
               "type": "string",
               "description": "message displayed in a toast when an upload fails"
+            },
+            "errorMessageParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `errorMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `errorMessageKey`; if the message needs a value that is not here, `errorMessage` is shown."
             },
             "errorMessageKey": {
               "type": "string",

@@ -59,13 +59,20 @@ export type AuthModeType = {
     stepUpAcrValues?: string
     /** The request's `max_age`, in seconds, as a string. */
     stepUpMaxAge?: string
+    /** OIDC only: the provider's end-session endpoint (provisional name; see utils/logout.ts). */
+    endSessionURL?: string
+    /** OIDC only: the client_id the end-session request names. */
+    clientID?: string
   }
   name: string
   kind: string
   path: string
   graphics?: {
     icon: string
+    /** The literal label, and the fallback when `displayNameKey` has no catalog entry. */
     displayName: string
+    /** Optional catalog key authn passes through from the config (authn: only when set); resolved by strategyLabel. */
+    displayNameKey?: string
     textColor: string
     backgroundColor: string
   }

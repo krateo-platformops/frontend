@@ -133,10 +133,10 @@ describe('the Review step', () => {
     expect(container.textContent).toContain('Review · Database')
   })
 
-  it('shows the steps, the sections in the form order, and the rows under each', async () => {
+  it('draws no stepper of its own, the sections in the form order, and the rows under each', async () => {
     const { container } = open()
     await toReview()
-    expect(container.textContent).toContain('Configure')
+    expect(container.querySelector('[data-form-review] .ant-steps')).toBeNull()
     expect([...container.querySelectorAll('[data-review-group]')].map((each) => each.getAttribute('data-review-group'))).toEqual(['__location__', '__general__', 'storage'])
     expect(within(group(container, 'storage')).getByText('Resources · requests')).toBeTruthy()
     expect(within(group(container, 'storage')).getByText('Resources · limits')).toBeTruthy()
@@ -148,15 +148,19 @@ describe('the Review step', () => {
     const general = group(container, '__general__')
     const location = group(container, '__location__')
     expect(within(general).getAllByText('default')).toHaveLength(1)
+    // what is unset is one line, never a joined list of names; it opens to the grouped list
+    expect(within(general).queryByText('Image name')).toBeNull()
+    await userEvent.click(within(general).getByRole('button', { name: '1 field not set' }))
     expect(within(general).getByText('Image name').nextElementSibling?.textContent).toBe('Not set')
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Show defaults' }))
+    await userEvent.click(screen.getByText('Your values'))
+    expect(within(general).queryByRole('button', { name: /not set$/ })).toBeNull()
     expect(within(general).queryByText('Primary update strategy')).toBeNull()
     expect(within(location).getByText('Name')).toBeTruthy()
     // the limits group had only a default: its sub-heading goes with it
     expect(within(group(container, 'storage')).queryByText('Resources · limits')).toBeNull()
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Show defaults' }))
+    await userEvent.click(screen.getByText('All'))
     expect(within(general).getByText('Primary update strategy')).toBeTruthy()
   })
 
@@ -239,5 +243,47 @@ describe('while it is sent', () => {
     spies.loading = true
     const { container } = open({ reviewBeforeSubmit: false })
     expect(container.querySelector('.ant-spin')).not.toBeNull()
+  })
+})
+
+describe('the summary header and the switch', () => {
+  it('says how many values you set, defaults kept and fields left unset: the numbers the action bar counts', async () => {
+    const { container } = open()
+    await toReview()
+    const facts = container.querySelector('[data-form-review-facts]')?.textContent ?? ''
+    expect(facts).toContain('4 values you set')
+    expect(facts).toContain('2 defaults kept')
+    expect(facts).toContain('left unset')
+    expect(container.querySelector('[data-form-review-counts]')?.textContent).toBe('4 values you set · 2 defaults')
+  })
+
+  it('names the version after the blueprint when the schema carries one, and only then', async () => {
+    const withVersion = open({ schema: { ...REVIEW_SCHEMA, version: 'v0.2.112' } })
+    await toReview()
+    expect(withVersion.container.textContent).toContain('Review · postgres-cluster · v0.2.112')
+    cleanup()
+    const without = open()
+    await toReview()
+    expect(without.container.textContent).toContain('Review · postgres-cluster')
+    expect(without.container.textContent).not.toContain('Review · postgres-cluster ·')
+  })
+
+  it('switches between all the values and the person\'s own, All first, in a switch that replaces the checkbox', async () => {
+    const { container } = open()
+    await toReview()
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'All' }).checked).toBe(true)
+    expect(screen.queryByRole('checkbox', { name: 'Show defaults' })).toBeNull()
+    expect(container.querySelector('[data-form-review] .ant-steps')).toBeNull()
+    expect(container.textContent).not.toContain('Fields come from')
+    await userEvent.click(screen.getByText('Your values'))
+    expect(within(group(container, '__general__')).queryAllByText('default')).toHaveLength(0)
+  })
+
+  it('draws the sections map with a dot per section, and every section is in it', async () => {
+    const { container } = open()
+    await toReview()
+    const nav = within(screen.getByRole('navigation', { name: 'Sections' }))
+    expect(nav.getAllByRole('button').map((each) => each.getAttribute('data-review-nav-state'))).toEqual(['set', 'defaults', 'set'])
+    expect(container.querySelectorAll('[data-review-dot]').length).toBeGreaterThanOrEqual(3)
   })
 })

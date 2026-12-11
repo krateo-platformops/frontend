@@ -71,7 +71,7 @@ export type LoginFlow = 'password' | 'redirect'
  * authn's own guidance for it is "Ask for access". Folding it into `escalate` told that person the
  * platform could not check their credentials and to retry shortly — wrong on both counts.
  */
-export type LoginFailureAction = 'escalate' | 'request-access' | 'restart' | 'retype'
+export type LoginFailureAction = 'escalate' | 'policy-refused' | 'request-access' | 'restart' | 'retype'
 
 /**
  * The heading for each action, shared by the callback page's <Result> and both pages'
@@ -88,6 +88,7 @@ export type LoginFailureAction = 'escalate' | 'request-access' | 'restart' | 're
 export const LOGIN_FAILURE_TITLE: Record<LoginFailureAction, string> = {
   // Getters, so the text is read when it is shown, in the locale then in force, not once at import.
   get escalate() { return t('app.auth.login-failure.title.escalate') },
+  get 'policy-refused'() { return t('app.auth.login-failure.title.policy-refused') },
   get 'request-access'() { return t('app.auth.login-failure.title.request-access') },
   get restart() { return t('app.auth.login-failure.title.restart') },
   get retype() { return t('app.auth.login-failure.title.retype') },
@@ -406,9 +407,37 @@ const causeOf = (body: unknown): string | null => {
   if (typeof body !== 'object' || body === null) { return null }
   const causes = (body as LoginFailureBody).details?.causes
   if (!Array.isArray(causes) || causes.length === 0) { return null }
-  const [first] = causes
-  const { reason } = first
+  const [first] = causes as unknown[]
+  // A body whose first cause is not an object is not authn's shape: no cause, not a throw.
+  if (typeof first !== 'object' || first === null) { return null }
+  const { reason } = first as { reason?: unknown }
   return typeof reason === 'string' && reason !== '' ? reason : null
+}
+
+/*
+ * 403 CredentialRefused (authn#195) — a cluster policy refused the credential the sign-in was about to
+ * be issued. It comes from every login strategy (basic, ldap, oidc, oauth), `/oidc/stepup` and
+ * `/delegate`, so it is read HERE, in the one parser they share.
+ *
+ * The password was right and the identity proven, so neither "check them and try again" nor "start the
+ * sign-in again" is true: the same policy refuses every attempt. Hence its own action, with copy that
+ * never suggests a retry and a page that offers no retry control.
+ *
+ * `details.causes[0].policyCode` is an OPTIONAL code the policy declared (authn passes only a validated
+ * `[krateo:<code>]` taken from an admission denial). It SELECTS our own text; neither the code nor
+ * authn's `message` is ever shown. An unknown or absent code gets the generic text.
+ */
+const POLICY_REFUSED: AppMessageKey = 'app.auth.login-failure.policy-refused'
+const POLICY_REFUSED_BY_CODE: Record<string, AppMessageKey> = {
+  'trial-expired': 'app.auth.login-failure.policy-refused.trial-expired',
+}
+
+const policyCodeOf = (body: unknown): string | null => {
+  if (typeof body !== 'object' || body === null) { return null }
+  const causes = (body as { details?: { causes?: unknown } }).details?.causes
+  if (!Array.isArray(causes) || causes.length === 0) { return null }
+  const code = (causes[0] as { policyCode?: unknown } | null)?.policyCode
+  return typeof code === 'string' ? code : null
 }
 
 const REFUSED: AppMessageKey = 'app.auth.login-failure.refused'
@@ -470,6 +499,12 @@ export const loginFailureCauseOf = (
 ): LoginFailureCause => {
   const reason = causeOf(body)
 
+  // Before the status fall-through: on the password form a 403 reads as "retype".
+  if (status === 403 && reason === 'CredentialRefused') {
+    const code = policyCodeOf(body)
+    const key = code !== null && Object.hasOwn(POLICY_REFUSED_BY_CODE, code) ? POLICY_REFUSED_BY_CODE[code] : POLICY_REFUSED
+    return { action: 'policy-refused', reason, text: t(key) }
+  }
   if (reason !== null && RESTART_REASONS.has(reason)) {
     return { action: 'restart', reason, text: t(RESTART) }
   }

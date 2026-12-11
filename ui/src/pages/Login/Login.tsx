@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
+import { rememberIdpLogout } from '../../utils/idpLogout'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
   CREDENTIALS_REQUIRED,
@@ -135,6 +136,7 @@ const Login = () => {
         // Not a session: throwing makes it the no-answer case, as a body that is not JSON already is.
         if (!isLoginResponse(data)) { throw new Error('sign-in answered 2xx without an access token') }
         localStorage.setItem('K_user', JSON.stringify(data))
+        rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
         void navigate(nextPath)
       } else {

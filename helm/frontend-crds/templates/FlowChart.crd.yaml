@@ -151,6 +151,11 @@ spec:
                           detailKey:
                             description: the i18n message key for `detail`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detail` is shown, so keep writing it.
                             type: string
+                          detailParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `detailKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailKey`; if the message needs a value that is not here, `detail` is shown.'
+                            type: object
                           exception:
                             description: 'architecture variant: the one marker a node carries, and only when something needs attention'
                             properties:
@@ -202,6 +207,11 @@ spec:
                               messageKey:
                                 description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                 type: string
+                              messageParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                type: object
                               name:
                                 description: FontAwesome icon class name (e.g. 'fa-check')
                                 type: string
@@ -260,6 +270,11 @@ spec:
                                     messageKey:
                                       description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                       type: string
+                                    messageParams:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                      type: object
                                     name:
                                       description: FontAwesome icon class name
                                       type: string
@@ -315,6 +330,11 @@ spec:
                                     messageKey:
                                       description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                       type: string
+                                    messageParams:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                      type: object
                                     name:
                                       description: FontAwesome icon class name
                                       type: string
@@ -373,6 +393,11 @@ spec:
                               messageKey:
                                 description: the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it.
                                 type: string
+                              messageParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown.'
+                                type: object
                               name:
                                 description: FontAwesome icon class name representing status
                                 type: string

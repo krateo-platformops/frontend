@@ -24,6 +24,12 @@ export interface Dropdown {
        */
       ariaLabel: string
       /**
+       * the values for the placeholders of the message `ariaLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `ariaLabelKey`; if the message needs a value that is not here, `ariaLabel` is shown.
+       */
+      ariaLabelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `ariaLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `ariaLabel` is shown, so keep writing it.
        */
       ariaLabelKey?: string
@@ -31,6 +37,12 @@ export interface Dropdown {
        * Optional visible text beside the trigger's ellipsis icon. Leave unset for the compact icon-only trigger.
        */
       label?: string
+      /**
+       * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+       */
+      labelParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
        */

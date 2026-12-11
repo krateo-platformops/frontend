@@ -17,6 +17,8 @@
 // (`showSessionExpired`) offering Re-authenticate (preserving the current route via `?next=`)
 // or Log out — so an expired token mid-session doesn't silently discard unsaved context.
 
+import { idpLogoutUrl, readIdpLogout } from './idpLogout'
+
 /**
  * Clear every client-side session store: localStorage, sessionStorage, cookies, the Cache
  * Storage API and IndexedDB. Best-effort — each step is guarded so a logout always
@@ -49,6 +51,29 @@ export const clearClientSession = async (): Promise<void> => {
         }
       })
     } catch { /* ignore */ }
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Ending the identity provider's session (OIDC RP-initiated logout; see utils/idpLogout.ts)
+// ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * THE logout: clear every client store, then leave through the provider's end-session endpoint
+ * when this session came in by OIDC, otherwise straight to `redirectTo`. The user menu, the
+ * `/logout` route and the session-expired prompt all end here. `beforeLeave` runs after the wipe
+ * and its failure never stops the navigation.
+ */
+export const signOut = async (redirectTo = '/login', beforeLeave?: () => Promise<void>): Promise<void> => {
+  // Read BEFORE the wipe: the address lives in localStorage.
+  const target = idpLogoutUrl(readIdpLogout(), window.location.origin, redirectTo) ?? redirectTo
+  try {
+    await clearClientSession()
+    await beforeLeave?.()
+  } catch (error) {
+    console.error('Logout cleanup error', error)
+  } finally {
+    window.location.replace(target)
   }
 }
 
@@ -170,11 +195,7 @@ export const forceLogout = async (redirectTo = '/login', options: { force?: bool
 
   const isRecoveryRoute = typeof window !== 'undefined' && window.location.pathname === '/logout'
   if (options.force || isRecoveryRoute) {
-    try {
-      await clearClientSession()
-    } finally {
-      window.location.replace(redirectTo)
-    }
+    await signOut(redirectTo)
     return
   }
 
@@ -189,11 +210,7 @@ export const forceLogout = async (redirectTo = '/login', options: { force?: bool
     return
   }
 
-  try {
-    await clearClientSession()
-  } finally {
-    window.location.replace(redirectTo)
-  }
+  await signOut(redirectTo)
 }
 
 /** Test-only: reset the one-shot guards so each test starts clean. */

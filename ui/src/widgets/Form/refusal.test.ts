@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fieldPathOf, readableMessage } from './refusal'
+import { fieldPathOf, interpret, readableMessage } from './refusal'
 
 describe('fieldPathOf: the apiserver\'s dotted path as a form path', () => {
   it.each([
@@ -28,4 +28,31 @@ describe('readableMessage', () => {
     ['FieldValueDuplicate', 'Duplicate value: "x"', 'Duplicate value: "x"'],
     ['FieldValueInvalid', 'something the apiserver phrased differently', 'something the apiserver phrased differently'],
   ])('%s: %s', (reason, message, expected) => { expect(readableMessage({ message, reason })).toBe(expected) })
+})
+
+describe('interpret: the Status sentence and the causes no field carries', () => {
+  const STATUS = 'Event "e1" is invalid: involvedObject.namespace: Invalid value: "zz-s3-ns": does not match event.namespace'
+  const same = { field: 'involvedObject.namespace', message: 'Invalid value: "zz-s3-ns": does not match event.namespace', reason: 'FieldValueInvalid' }
+  const other = { field: 'metadata.labels', message: 'label too long', reason: 'FieldValueInvalid' }
+
+  it('one cause equal to what the sentence says: the sentence stands alone, the cause is not repeated', () => {
+    expect(interpret([same], undefined, undefined, {}, STATUS)).toEqual({ also: [], fields: [], message: STATUS })
+  })
+
+  it('several causes: the ones the sentence says are dropped, the additional ones stay', () => {
+    expect(interpret([same, other], undefined, undefined, {}, STATUS)).toEqual({ also: [{ field: 'metadata.labels', message: 'label too long' }], fields: [], message: STATUS })
+  })
+
+  it('no sentence: every cause stays, and there is no primary line', () => {
+    const found = interpret([same, other], undefined, undefined, {})
+    expect(found.also).toHaveLength(2)
+    expect(found.message).toBeUndefined()
+  })
+
+  it('a field of the form is marked: the sentence is not added, the fields say it', () => {
+    const schema = { properties: { replicas: { type: 'integer' } }, type: 'object' } as const
+    const found = interpret([{ field: 'spec.replicas', message: 'Required value', reason: 'FieldValueRequired' }], schema, undefined, {}, 'Foo is invalid: spec.replicas: Required value')
+    expect(found.fields).toHaveLength(1)
+    expect(found.message).toBeUndefined()
+  })
 })

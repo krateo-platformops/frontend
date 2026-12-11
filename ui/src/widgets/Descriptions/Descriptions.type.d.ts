@@ -46,6 +46,12 @@ export interface Descriptions {
          */
         label: string
         /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
          */
         labelKey?: string
@@ -85,6 +91,12 @@ export interface Descriptions {
          */
         section?: string
         /**
+         * the values for the placeholders of the message `sectionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `sectionKey`; if the message needs a value that is not here, `section` is shown.
+         */
+        sectionParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it.
          */
         sectionKey?: string
@@ -105,6 +117,12 @@ export interface Descriptions {
        * the title displayed above the description list
        */
       title?: string
+      /**
+       * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+       */
+      titleParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
        */

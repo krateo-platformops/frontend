@@ -4,9 +4,14 @@
 
 /* Content: scrollable, padded body (mockup .content { padding: 26px 30px }). */
 .content {
+  /* The bottom padding, named: a sticky bar pinned to the bottom of this scroll container stops at the
+     edge of its CONTENT box, so that much stays under it unless the bar's `bottom` gives it back
+     (the Form's action bar, Form.module.css .extra). */
+  --content-padding-bottom: var(--spacing-lg);
+
   box-sizing: border-box;
   overflow: auto;
-  padding: var(--spacing-lg) var(--spacing-xl);
+  padding: var(--spacing-lg) var(--spacing-xl) var(--content-padding-bottom);
 }
 
 /* Sider: black in both modes (T11, the Agentiko style) — --krateo-nav-gradient-* is emitted flat

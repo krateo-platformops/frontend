@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
+import enCatalog from './en.json'
+import itCatalog from './it.json'
 import { resetMissingKeyWarnings } from './resolve'
 
-import { i18n, resolveMessageKeys } from '.'
+import { i18n, resolveMessageKeys, setLocale } from '.'
 
 const BUNDLE = 'translation'
 
@@ -73,5 +75,129 @@ describe('resolveMessageKeys: the sibling `<field>Key` rule', () => {
     const out = resolveMessageKeys(input)
     expect(out.keep).toBe(untouched)
     expect(input).toHaveProperty('titleKey')
+  })
+})
+
+describe('resolveMessageKeys: the `<field>Params` sibling', () => {
+  const PLURAL_EN = '{count, plural, one {# kind} other {# kinds}}'
+  let warn: MockInstance<typeof console.warn>
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'p.greet': 'Hello {name}', 'p.kinds': PLURAL_EN, 'p.plain': 'No params here' })
+    i18n.addResources('it', BUNDLE, { 'p.greet': 'Ciao {name}', 'p.kinds': '{count, plural, one {# tipo} other {# tipi}}' })
+    resetMissingKeyWarnings()
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    warn.mockRestore()
+    await setLocale('en')
+  })
+
+  it('fills the message in English and consumes the params with the key', () => {
+    const out = resolveMessageKeys({ label: 'Hello', labelKey: 'p.greet', labelParams: { name: 'Ada' } })
+    expect(out).toEqual({ label: 'Hello Ada' })
+    expect(out).not.toHaveProperty('labelParams')
+  })
+
+  it('applies the catalog plural of the language in force', async () => {
+    const tree = (count: number) => ({ title: `${count} kinds`, titleKey: 'p.kinds', titleParams: { count } })
+    expect(resolveMessageKeys(tree(1))).toEqual({ title: '1 kind' })
+    expect(resolveMessageKeys(tree(46))).toEqual({ title: '46 kinds' })
+    await setLocale('it')
+    expect(resolveMessageKeys(tree(1))).toEqual({ title: '1 tipo' })
+    expect(resolveMessageKeys(tree(46))).toEqual({ title: '46 tipi' })
+  })
+
+  it('works inside an open array item, beside other keys', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ dataSource: [{ detail: 'x', detailKey: 'p.kinds', detailParams: { count: 3 }, id: 'a' }] })
+    expect(out).toEqual({ dataSource: [{ detail: '3 tipi', id: 'a' }] })
+  })
+
+  it('resolves a key that has no params as before', () => {
+    expect(resolveMessageKeys({ label: 'lit', labelKey: 'p.plain' })).toEqual({ label: 'No params here' })
+  })
+
+  it('falls back to the literal, not to a blank or a throw, when a param the message needs is missing', () => {
+    const out = resolveMessageKeys({ label: 'Hello there', labelKey: 'p.greet', labelParams: { other: 1 } })
+    expect(out).toEqual({ label: 'Hello there' })
+  })
+
+  it('leaves a `*Params` field alone when there is no key beside it', () => {
+    const tree = { label: 'x', labelParams: { name: 'Ada' } }
+    expect(resolveMessageKeys(tree)).toBe(tree)
+  })
+
+  it('drops a nested param value and keeps the scalars', () => {
+    const out = resolveMessageKeys({ label: 'x', labelKey: 'p.greet', labelParams: { name: 'Ada', nested: { a: 1 } } })
+    expect(out).toEqual({ label: 'Hello Ada' })
+  })
+})
+
+describe('resolveMessageKeys: a Table cell\'s `stringValueKey` and `stringValueParams`', () => {
+  const cell = { kind: 'jsonSchemaType', stringValue: 'User ada', stringValueKey: 'cell.subject', stringValueParams: { name: 'ada' }, type: 'string', valueKey: 'subject' }
+  const row = [cell, { kind: 'jsonSchemaType', stringValue: 'Ready', stringValueKey: 'cell.ready', type: 'string', valueKey: 'state' }, { kind: 'jsonSchemaType', stringValue: 'my-pod-7d', type: 'string', valueKey: 'name' }]
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'cell.ready': 'Ready', 'cell.subject': 'User {name}' })
+    i18n.addResources('it', BUNDLE, { 'cell.ready': 'Pronto', 'cell.subject': 'Utente {name}' })
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    await setLocale('en')
+  })
+
+  it('translates a keyed cell in a row, fills its params, and leaves a data cell alone', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ dataSource: [row] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0].map((entry) => entry.stringValue)).toEqual(['Utente ada', 'Pronto', 'my-pod-7d'])
+    expect(JSON.stringify(out)).not.toMatch(/stringValue(Key|Params)/)
+    expect(out[0][0].valueKey).toBe('subject')
+  })
+
+  it('reads the English entry in English', () => {
+    const out = resolveMessageKeys({ dataSource: [row] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0].map((entry) => entry.stringValue)).toEqual(['User ada', 'Ready', 'my-pod-7d'])
+  })
+
+  it('keeps a cell without a key exactly as it was', () => {
+    const plain = { dataSource: [[row[2]]] }
+    expect(resolveMessageKeys(plain)).toBe(plain)
+  })
+})
+
+describe('resolveMessageKeys: a Menu item\'s `groupKey`', () => {
+  const items = [
+    { group: 'Operations', groupKey: 'app.portal.nav-group.operations', label: 'Incidents', order: 1 },
+    { group: 'Operations', groupKey: 'app.portal.nav-group.operations', label: 'Alerts', order: 2 },
+    { group: 'Observability', groupKey: 'app.portal.nav-group.observability', label: 'Logs', order: 3 },
+    { group: 'Custom section', label: 'Own page', order: 4 },
+  ]
+
+  // The suites above empty the bundles; this one reads the real catalogs.
+  beforeEach(() => {
+    i18n.addResources('en', BUNDLE, enCatalog)
+    i18n.addResources('it', BUNDLE, itCatalog)
+  })
+
+  afterEach(async () => { await setLocale('en') })
+
+  it('names the heading in Italian from the catalog, the same text for every entry of a group', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ items }).items as Array<{ group: string }>
+    expect(out.map((item) => item.group)).toEqual(['Operazioni', 'Operazioni', 'Osservabilità', 'Custom section'])
+    expect(JSON.stringify(out)).not.toContain('groupKey')
+  })
+
+  it('keeps the English heading in English, and a group with no key as written', () => {
+    const out = resolveMessageKeys({ items }).items as Array<{ group: string }>
+    expect(out.map((item) => item.group)).toEqual(['Operations', 'Operations', 'Observability', 'Custom section'])
   })
 })

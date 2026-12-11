@@ -20,6 +20,12 @@ export interface PageHeader {
        */
       title: string
       /**
+       * the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.
+       */
+      titleParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it.
        */
       titleKey?: string
@@ -32,6 +38,12 @@ export interface PageHeader {
        */
       counterLabel?: string
       /**
+       * the values for the placeholders of the message `counterLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `counterLabelKey`; if the message needs a value that is not here, `counterLabel` is shown.
+       */
+      counterLabelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * the i18n message key for `counterLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `counterLabel` is shown, so keep writing it.
        */
       counterLabelKey?: string
@@ -39,6 +51,12 @@ export interface PageHeader {
        * one line of supporting context below the title. Must NOT restate the title — say it once per page. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), e.g. "Composition · ns · created {ago:2026-11-04T10:10:27Z}". Never an age computed in jq: snowplow caches the rendered text with `now` frozen.
        */
       subtitle?: string
+      /**
+       * the values for the placeholders of the message `subtitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subtitleKey`; if the message needs a value that is not here, `subtitle` is shown.
+       */
+      subtitleParams?: {
+        [k: string]: number | string
+      }
       /**
        * the i18n message key for `subtitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subtitle` is shown, so keep writing it.
        */
@@ -51,6 +69,12 @@ export interface PageHeader {
          * the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss
          */
         label: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
          */
@@ -89,6 +113,12 @@ export interface PageHeader {
          */
         text: string
         /**
+         * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+         */
+        textParams?: {
+          [k: string]: number | string
+        }
+        /**
          * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
          */
         textKey?: string
@@ -96,6 +126,12 @@ export interface PageHeader {
          * the longer explanation shown on hover and focus
          */
         tooltip?: string
+        /**
+         * the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.
+         */
+        tooltipParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
          */
@@ -109,6 +145,12 @@ export interface PageHeader {
          * what is happening, as the lead-in to the time, e.g. "Re-analysis since" or "Resolved at"
          */
         label: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
          */
@@ -125,6 +167,12 @@ export interface PageHeader {
          * one muted line under it while live, e.g. "Usually 2–3 min; longer when the model is rate-limited."
          */
         hint?: string
+        /**
+         * the values for the placeholders of the message `hintKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `hintKey`; if the message needs a value that is not here, `hint` is shown.
+         */
+        hintParams?: {
+          [k: string]: number | string
+        }
         /**
          * the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
          */

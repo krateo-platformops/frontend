@@ -173,7 +173,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
   // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors)
+  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost)
   // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
   const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
@@ -182,6 +182,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const stillRefused = {
     also: refused.refusal?.also ?? [],
     fields: (refused.refusal?.fields ?? []).filter(({ path }) => refused.standing.some((each) => each.join('.') === path.join('.'))),
+    message: refused.refusal?.message,
   }
 
   // Agentiko AgentDraft (Phase 3 gated form-fill): values Agentiko proposes for the create form;
@@ -613,7 +614,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {/* A draft that came back with the form, said with its time (formDrafts.ts), and the way to drop it. */}
       {drafts.restored && !reviewing ? <RestoredDraft draft={drafts.restored} onDiscard={drafts.discard} /> : null}
       {/* What a refused save came to (frames of the Form Field Errors mockup): above the fields. */}
-      {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0)
+      {refused.refusal && !reviewing && (stillRefused.fields.length > 0 || stillRefused.also.length > 0 || !!stillRefused.message)
         ? <RefusalAlert onJump={refused.jump} refusal={stillRefused} />
         : null}
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
@@ -692,6 +693,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
             schema={jsonSchema}
             title={reviewTitle(reviewVerb, reviewValues)}
             values={reviewValues}
+            version={typeof jsonSchema?.version === 'string' && jsonSchema.version.trim() ? jsonSchema.version : undefined}
           />
         )
         : null}

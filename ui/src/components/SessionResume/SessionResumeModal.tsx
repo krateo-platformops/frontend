@@ -35,7 +35,8 @@ import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '..
 import type { AuthFailureCause } from '../../utils/authFailureCause'
 import { authFailurePresentation } from '../../utils/authFailureCopy'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
-import { credentialUrlFailureOf } from '../../utils/loginFailureCause'
+import { rememberIdpLogout } from '../../utils/idpLogout'
+import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
@@ -158,6 +159,12 @@ const SessionResumeModal = () => {
         method: 'GET',
       })
       if (!res.ok) {
+        // A cluster policy's refusal is not a wrong password: say what it says, with no retry in it.
+        const refusal = res.status === 403 ? loginFailureCauseOf(403, await res.json().catch(() => null), 'password') : null
+        if (refusal?.action === 'policy-refused') {
+          setSubmitError(refusal.text)
+          return
+        }
         setSubmitError(res.status === 401 || res.status === 403
           ? t('app.shell.session-resume.wrong-credentials')
           : t('app.shell.session-resume.sign-in-failed', { detail: `${res.status}: ${res.statusText}` }))
@@ -166,6 +173,7 @@ const SessionResumeModal = () => {
       const data = await res.json() as AuthResponseType
       // Store the fresh session exactly where Login puts it…
       localStorage.setItem('K_user', JSON.stringify(data))
+      rememberIdpLogout(undefined)
       // …and drop the module-level token cache so the very next fetch uses the new token.
       invalidateAccessTokenCache()
       // In-place resume: no IdP round-trip, so the stashed route is not needed.
