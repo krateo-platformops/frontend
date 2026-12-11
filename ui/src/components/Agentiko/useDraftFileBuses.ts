@@ -442,7 +442,8 @@ export const useDraftFileBuses = (
       draftHistory.clear()
       return
     }
-    if (store.set(previous.files, kind).ok) {
+    // An undo is an edit of the same draft: it keeps its build, and with it its record.
+    if (store.set(previous.files, kind, store.get()?.build).ok) {
       rearm()
       scheduleReapply()
     }

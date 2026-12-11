@@ -148,7 +148,9 @@ export const publishedTo = (claim: PublishedClaim, deepLink: string | null | und
   ...(deepLink ? { prUrl: deepLink } : {}),
 })
 
-const keyOf = (held: Pick<BlueprintDraftHeld, 'files' | 'kind'>): string => `${held.kind}:${draftRecordDisplayName(held)}`
+/** One record per draft: its kind and name, and the agent build it is when it has one. */
+const keyOf = (held: Pick<BlueprintDraftHeld, 'build' | 'files' | 'kind'>): string =>
+  `${held.kind}:${draftRecordDisplayName(held)}${held.build ? `#${held.build}` : ''}`
 
 /** What a save carries besides updatedAt — an identical one is skipped. */
 const fingerprintOf = (files: Record<string, string>, meta: RecordMeta): string =>
@@ -234,9 +236,10 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
       ...(meta.renderedHash ? { renderedHash: meta.renderedHash } : {}),
       ...(meta.threadId ? { threadId: meta.threadId } : {}),
       ...(meta.publish ? { publish: meta.publish } : {}),
+      ...(held.build ? { build: held.build } : {}),
     }
     const configMap = draftRecordConfigMap(namespace, owner, body)
-    const name = draftRecordName(kind, owner, displayName)
+    const name = draftRecordName(kind, owner, displayName, held.build)
     report(held, { kind, phase: 'saving' })
     let result = await send(meta.created ? 'PUT' : 'POST', name, namespace, configMap, target)
     if (!meta.created && result.status === 409) {
@@ -291,7 +294,7 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
    * hash waits in this tab's memory for the store change that holds it (an agent's page proposal is
    * held only after its apply), whose save carries it.
    */
-  const markRenderedTree = (tree: Pick<BlueprintDraftHeld, 'files' | 'kind'>): Promise<void> => {
+  const markRenderedTree = (tree: Pick<BlueprintDraftHeld, 'build' | 'files' | 'kind'>): Promise<void> => {
     const key = keyOf(tree)
     const meta = metaOf(key)
     meta.renderedHash = treeHash(tree.files)

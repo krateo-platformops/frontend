@@ -55,6 +55,8 @@ export interface DraftRecordBody {
   renderedHash?: string
   /** The Agentiko thread that produced it, when one did. */
   threadId?: string
+  /** The agent build it is (BlueprintDraftHeld.build), when an agent built it: part of the record's name. */
+  build?: string
   state: DraftState
   /**
    * Where it was published — and, for a draft kind whose plugin has one, the snapshot of what that
@@ -83,9 +85,22 @@ export const draftOwner = (username: string | undefined): string => {
 
 const slugOf = (text: string): string => text.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'draft'
 
-/** `draft-<kind>-<owner>-<slug>`, cut to 63 characters and never ending in `-`. */
-export const draftRecordName = (kind: DraftKind, owner: string, name: string): string =>
-  `draft-${kind}-${owner}-${slugOf(name)}`.slice(0, 63).replace(/-+$/g, '')
+/** How much of a build id a record name carries: enough to tell one build from another. */
+export const BUILD_SUFFIX_LENGTH = 8
+
+/**
+ * `draft-<kind>-<owner>-<slug>`, cut to 63 characters and never ending in `-`. An agent's build adds
+ * `-<first 8 of its id>`, kept whole: the slug is what is cut to make room, so two builds of one chart
+ * never share a record.
+ */
+export const draftRecordName = (kind: DraftKind, owner: string, name: string, build?: string): string => {
+  const base = `draft-${kind}-${owner}-${slugOf(name)}`
+  const suffix = build ? slugOf(build).slice(0, BUILD_SUFFIX_LENGTH) : ''
+  if (!suffix) {
+    return base.slice(0, 63).replace(/-+$/g, '')
+  }
+  return `${base.slice(0, 63 - suffix.length - 1).replace(/-+$/g, '')}-${suffix}`
+}
 
 /** A stable hash of a tree — keys sorted, so two equal trees hash equal however they were built. */
 export const treeHash = (files: Readonly<Record<string, string>>): string => {
@@ -120,7 +135,7 @@ export const draftRecordConfigMap = (
       [LABEL_PURPOSE]: DRAFT_RECORD_PURPOSE,
       [LABEL_STATE]: body.state,
     },
-    name: draftRecordName(body.kind, owner, body.name),
+    name: draftRecordName(body.kind, owner, body.name, body.build),
     namespace,
   },
 })
@@ -148,6 +163,7 @@ export const readDraftRecord = (configMap: unknown): DraftRecordBody | null => {
   if (typeof body.name !== 'string' || !isRecord(body.files)) { return null }
   if (!Object.values(body.files).every((content) => typeof content === 'string')) { return null }
   if (body.state !== 'open' && body.state !== 'published') { return null }
+  if (body.build !== undefined && typeof body.build !== 'string') { return null }
   const uid = isRecord(configMap.metadata) && typeof configMap.metadata.uid === 'string' ? configMap.metadata.uid : undefined
   return { ...(body as unknown as DraftRecordBody), uid }
 }

@@ -78,6 +78,14 @@ export interface BlueprintDraftHeld {
   files: Record<string, string>
   bytes: number
   kind: DraftKind
+  /**
+   * Which BUILD of this draft it is, when an agent built it: the tree hash it was first held with
+   * (a specialist's gate checkId, or the hash of the tree Agentiko sent). Each build is filed as its
+   * own draft record (draftRecordName), so a second chart of the same name never overwrites the
+   * first. Every edit keeps it: an edit is the same draft, not a new build. Absent for a draft a
+   * person started.
+   */
+  build?: string
 }
 
 export type BlueprintDraftResult =
@@ -177,7 +185,8 @@ const measureTreeBytes = (files: Record<string, string>): number =>
 export type DraftChangeListener = (held: BlueprintDraftHeld | null) => void
 
 export interface BlueprintDraftStore {
-  set: (files: Record<string, string>, kind: DraftKind) => BlueprintDraftResult
+  /** Hold a new tree. `build` names an agent's build (BlueprintDraftHeld.build); omitted, it has none. */
+  set: (files: Record<string, string>, kind: DraftKind, build?: string) => BlueprintDraftResult
   get: () => BlueprintDraftHeld | null
   clear: () => void
   /**
@@ -319,7 +328,7 @@ export const createBlueprintDraftStore = (onChange?: DraftChangeListener): Bluep
         return { bytes: held.bytes, error: `adding this file brings the draft to ${kib} KiB — over the 512 KiB cap`, ok: false }
       }
       // `held.kind` carries forward: an add or an edit never changes WHO authored the draft.
-      held = { bytes, files: nextFiles, kind: held.kind }
+      held = { bytes, files: nextFiles, kind: held.kind, ...(held.build ? { build: held.build } : {}) }
       announce()
       return { bytes, ok: true }
     },
@@ -338,7 +347,7 @@ export const createBlueprintDraftStore = (onChange?: DraftChangeListener): Bluep
         // Same contract as every other write: over the cap, the held tree is left EXACTLY as it was.
         return { bytes: held.bytes, error: `the change brings the draft to ${kib} KiB — over the 512 KiB cap`, ok: false }
       }
-      held = { bytes, files: nextFiles, kind: held.kind }
+      held = { bytes, files: nextFiles, kind: held.kind, ...(held.build ? { build: held.build } : {}) }
       announce()
       return { bytes, ok: true }
     },
@@ -359,15 +368,17 @@ export const createBlueprintDraftStore = (onChange?: DraftChangeListener): Bluep
       const bytes = measureTreeBytes(nextFiles)
       // `held.kind` carries forward, as it does for every other edit: removing a file never changes
       // WHO authored the draft.
-      held = { bytes, files: nextFiles, kind: held.kind }
+      held = { bytes, files: nextFiles, kind: held.kind, ...(held.build ? { build: held.build } : {}) }
       announce()
       return { bytes, ok: true }
     },
-    set: (files: Record<string, string>, kind: DraftKind) => {
+    set: (files: Record<string, string>, kind: DraftKind, build?: string) => {
       const result = createBlueprintDraft(files, kind)
       if (result.ok) {
-        held = result.held
+        const next: BlueprintDraftHeld = build ? { ...result.held, build } : result.held
+        held = next
         announce()
+        return { held: next, ok: true as const }
       }
       return result
     },
@@ -389,7 +400,7 @@ export const createBlueprintDraftStore = (onChange?: DraftChangeListener): Bluep
         // Over-cap: the held tree is left EXACTLY as it was (the previously-held bytes stand).
         return { bytes: held.bytes, error: `the edit brings the draft to ${kib} KiB — over the 512 KiB cap; trim the file`, ok: false }
       }
-      held = { bytes, files: nextFiles, kind: held.kind }
+      held = { bytes, files: nextFiles, kind: held.kind, ...(held.build ? { build: held.build } : {}) }
       announce()
       return { bytes, content: nextFiles[path], ok: true }
     },
