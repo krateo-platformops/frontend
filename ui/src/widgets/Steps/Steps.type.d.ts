@@ -99,6 +99,29 @@ export interface Steps {
          * optional id of a widget to render inline below this step's description (e.g. an action button for the active step)
          */
         resourceRefId?: string
+        /**
+         * a link drawn under this step's description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable.
+         */
+        link?: {
+          /**
+           * the link's text
+           */
+          label: string
+          /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
+           * the portal path the link opens, e.g. /compositions/new
+           */
+          navigateTo: string
+        }
       }[]
       /**
        * the layout orientation of the steps (antd Steps `orientation`)
@@ -120,6 +143,10 @@ export interface Steps {
        * the visual type of the steps
        */
       type?: 'default' | 'navigation' | 'inline'
+      /**
+       * Krateo's own look, not an antd prop. `bars`: the steps as columns in one panel, each under a bar coloured by its state (done, current, still to come), with a `Step N` eyebrow (`eyebrow` when set) marked ✓ when done. The wizard header of Create composition. Unset, antd's Steps renders and `orientation`, `size`, `titlePlacement`, `type` and `icon` apply; with `bars` they do not.
+       */
+      variant?: 'bars'
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.
