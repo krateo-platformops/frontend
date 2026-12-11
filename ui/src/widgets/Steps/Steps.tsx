@@ -4,6 +4,7 @@ import { Steps as AntdSteps } from 'antd'
 import { Link } from 'react-router'
 
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
 import { useAnyFormReviewing } from '../Form/reviewPhase'
@@ -13,33 +14,81 @@ import type { Steps as WidgetType } from './Steps.type'
 
 export type StepsWidgetData = WidgetType['spec']['widgetData']
 
+type StepStatus = NonNullable<StepsWidgetData['items'][number]['status']>
+
 const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>) => {
-  const { current, items, orientation, reviewCurrent, size, status, titlePlacement, type } = widgetData
+  const { current, items, orientation, reviewCurrent, size, status, titlePlacement, type, variant } = widgetData
   // A wizard whose last step is a Form's Review: while that review shows, the header says so.
   const formReviewing = useAnyFormReviewing()
+  const active = formReviewing && reviewCurrent !== undefined ? reviewCurrent : (current ?? 0)
+
+  // What goes under a step's title: its description, its link (a finished wizard step's way back,
+  // "Change blueprint"), and an inline widget. The step itself stays unclickable, so only the
+  // words that say what happens navigate.
+  const body = (
+    { description, link, resourceRefId }: StepsWidgetData['items'][number],
+    index: number,
+  ) => {
+    const endpoint = resourceRefId ? getEndpointUrl(resourceRefId, resourcesRefs) : undefined
+    const linkNode = link
+      ? <Link className={styles.link} to={link.navigateTo}>{link.label}</Link>
+      : undefined
+    if (!endpoint && !linkNode) { return description }
+    return (
+      <span className={styles.descriptionStack}>
+        {description && <span>{description}</span>}
+        {linkNode}
+        {endpoint && <WidgetRenderer key={`${uid}-step-${index}`} widgetEndpoint={endpoint} />}
+      </span>
+    )
+  }
+
+  if (variant === 'bars') {
+    // The same rule antd follows: before `current` is done, `current` is the step in progress
+    // (or the widget's `status`), after it is still to come; an item's own `status` wins.
+    const stateOf = (index: number, own?: StepStatus): StepStatus => {
+      if (own) { return own }
+      if (index < active) { return 'finish' }
+      if (index === active) { return status ?? 'process' }
+      return 'wait'
+    }
+    return (
+      <ol aria-label={t('app.widgets.steps.aria-label')} className={styles.bars} key={uid}>
+        {items.map((item, index) => {
+          const state = stateOf(index, item.status)
+          return (
+            <li
+              aria-current={state === 'process' ? 'step' : undefined}
+              className={`${styles.bar} ${styles[`bar-${state}`]}`}
+              data-status={state}
+              key={`${uid}-bar-${index}`}
+            >
+              <span className={styles.barEyebrow}>
+                {item.eyebrow ?? t('app.widgets.steps.step-n', { n: index + 1 })}
+                {state === 'finish' && <span aria-label={t('app.widgets.steps.done')}> ✓</span>}
+              </span>
+              <span className={styles.barTitle}>
+                {item.title}
+                {item.subTitle && <span className={styles.barSubTitle}>{item.subTitle}</span>}
+              </span>
+              {(item.description || item.link || item.resourceRefId) && (
+                <span className={styles.barDescription}>{body(item, index)}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    )
+  }
 
   return (
     <AntdSteps
       className={styles.steps}
-      current={formReviewing && reviewCurrent !== undefined ? reviewCurrent : current}
-      items={items.map(({ description, eyebrow, icon, link, resourceRefId, status: itemStatus, subTitle, title }, index) => {
-        const endpoint = resourceRefId ? getEndpointUrl(resourceRefId, resourcesRefs) : undefined
-        // A finished wizard step's way back ("Change blueprint"): a plain SPA link under the
-        // description. The step itself stays unclickable, so only the words that say what happens
-        // navigate.
-        const linkNode = link
-          ? <Link className={styles.link} to={link.navigateTo}>{link.label}</Link>
-          : undefined
+      current={active}
+      items={items.map((item, index) => {
+        const { eyebrow, icon, status: itemStatus, subTitle, title } = item
         return {
-          description: endpoint || linkNode
-            ? (
-              <span className={styles.descriptionStack}>
-                {description && <span>{description}</span>}
-                {linkNode}
-                {endpoint && <WidgetRenderer key={`${uid}-step-${index}`} widgetEndpoint={endpoint} />}
-              </span>
-            )
-            : description,
+          description: body(item, index),
           icon: icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined,
           status: itemStatus,
           subTitle,

@@ -97,3 +97,80 @@
   color: var(--krateo-color-text-link-hover);
   text-decoration: underline;
 }
+
+/* variant: bars — the Create composition wizard header. The steps are columns in one panel, each
+   under a 3px bar: success when done, the primary colour for the current step, the subtle border
+   for the steps still to come. The eyebrow ("STEP 1 ✓") takes the bar's colour. */
+.bars {
+  background: var(--krateo-color-background-surface);
+  border: 1px solid var(--krateo-color-border-subtle);
+  border-radius: var(--radius-md, 10px);
+  display: grid;
+  gap: var(--spacing-md, 16px);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 14px var(--spacing-md, 16px);
+}
+
+.bar {
+  --bar-color: var(--krateo-color-border-subtle);
+  --bar-ink: var(--krateo-color-text-muted);
+
+  border-top: 3px solid var(--bar-color);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 10px;
+}
+
+.bar-finish {
+  --bar-color: var(--krateo-color-status-success);
+  --bar-ink: var(--krateo-color-status-success-text);
+}
+
+.bar-process {
+  --bar-color: var(--krateo-color-action-primary);
+  --bar-ink: var(--krateo-color-action-primary);
+}
+
+.bar-error {
+  --bar-color: var(--krateo-color-status-error);
+  --bar-ink: var(--krateo-color-status-error-text);
+}
+
+.barEyebrow {
+  color: var(--bar-ink);
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.barTitle {
+  color: var(--krateo-color-text-default);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bar-wait .barTitle {
+  color: var(--krateo-color-text-secondary);
+}
+
+.barSubTitle {
+  color: var(--krateo-color-text-secondary);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.barDescription {
+  color: var(--krateo-color-text-secondary);
+  font-size: 13px;
+}
+
+.bar-wait .barDescription {
+  color: var(--krateo-color-text-muted);
+}
