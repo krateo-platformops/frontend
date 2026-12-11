@@ -2284,11 +2284,17 @@ Steps displays a sequence of numbered steps that guide the user through a proces
 | items[].status | no | the status of this step | `wait` \| `process` \| `finish` \| `error` |
 | items[].icon | no | a font awesome icon name for the step (eg: `fa-user`) | string |
 | items[].resourceRefId | no | optional id of a widget to render inline below this step's description (e.g. an action button for the active step) | string |
+| items[].link | no | a link drawn under this step's description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable. | object |
+| items[].link.label | yes | the link's text | string |
+| items[].link.labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
+| items[].link.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| items[].link.navigateTo | yes | the portal path the link opens, e.g. /compositions/new | string |
 | orientation | no | the layout orientation of the steps (antd Steps `orientation`) | `horizontal` \| `vertical` |
 | size | no | the size of the steps | `default` \| `small` |
 | status | no | the status of the current step | `wait` \| `process` \| `finish` \| `error` |
 | titlePlacement | no | where the title is placed relative to the step icon (antd Steps `titlePlacement`) | `horizontal` \| `vertical` |
 | type | no | the visual type of the steps | `default` \| `navigation` \| `inline` |
+| variant | no | Krateo's own look, not an antd prop. `bars`: the steps as columns in one panel, each under a bar coloured by its state (done, current, still to come), with a `Step N` eyebrow (`eyebrow` when set) marked ✓ when done. The wizard header of Create composition. Unset, antd's Steps renders and `orientation`, `size`, `titlePlacement`, `type` and `icon` apply; with `bars` they do not. | `bars` |
 
 
 [Examples](../src/examples/widgets/Steps/Steps.example.yaml)
