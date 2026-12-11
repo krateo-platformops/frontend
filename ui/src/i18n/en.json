@@ -1713,6 +1713,7 @@
   "app.compositions.reconcile.title": "Reconcile",
   "app.compositions.relations.title": "Relations",
   "app.compositions.relations.tooltip": "This warning appears only for some resource kinds; when it's absent, that doesn't confirm the edit reached the provider.",
+  "app.compositions.resources.state-unread": "Not readable",
   "app.compositions.scope.chip-all": "Everything",
   "app.compositions.scope.chip-platform": "Platform",
   "app.compositions.scope.chip-workloads": "My workloads",
