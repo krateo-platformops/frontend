@@ -1713,6 +1713,7 @@
   "app.compositions.reconcile.title": "Riconciliazione",
   "app.compositions.relations.title": "Relazioni",
   "app.compositions.relations.tooltip": "Questo avviso compare solo per alcuni tipi di risorsa; quando non c’è, ciò non conferma che la modifica sia arrivata al provider.",
+  "app.compositions.resources.state-unread": "Non leggibile",
   "app.compositions.scope.chip-all": "Tutto",
   "app.compositions.scope.chip-platform": "Platform",
   "app.compositions.scope.chip-workloads": "I miei workload",
