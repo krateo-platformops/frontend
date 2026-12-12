@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearStepUpCredentials, holdCredential, stepUpClaimsOf } from '../../stepup/stepUpCredential'
 import { signIn, stepUpToken } from '../../stepup/testSupport'
 
-import type { AgentikoMessage } from './types'
+import { agentikoConversationStore } from './conversationStore'
+import { noteTurnCredential } from './railTurnCredential'
 import { useRailStepUp } from './useRailStepUp'
 
 const verifying = vi.hoisted(() => ({ run: vi.fn() }))
@@ -21,10 +22,8 @@ vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ confi
 const REFUSAL = 'tool failed: denied request: krateo:step-up-required acr=gold capability=composition.delete; Deleting a composition'
 
 const setup = () => {
-  let messages: AgentikoMessage[] = []
-  const setMessages = vi.fn((updater: (previous: AgentikoMessage[]) => AgentikoMessage[]) => { messages = updater(messages) })
-  const { result } = renderHook(() => useRailStepUp(setMessages, () => 'id-1'))
-  return { messages: () => messages, onResult: result.current, setMessages }
+  const { result } = renderHook(() => useRailStepUp())
+  return { messages: () => agentikoConversationStore.getSnapshot().messages, onResult: result.current }
 }
 
 const verifyAs = (username: string) => {
@@ -43,6 +42,8 @@ beforeEach(() => {
   localStorage.clear()
   signIn('admin@example.com')
   verifying.run.mockReset()
+  noteTurnCredential(undefined)
+  agentikoConversationStore.setMessages(() => [])
 })
 afterEach(() => { clearStepUpCredentials() })
 
@@ -61,7 +62,7 @@ describe('useRailStepUp', () => {
     rail.onResult(undefined)
     await settle()
     expect(verifying.run).not.toHaveBeenCalled()
-    expect(rail.setMessages).not.toHaveBeenCalled()
+    expect(rail.messages()).toEqual([])
   })
 
   it('on success: the Verified line and the one retry suggestion, as a message the person acts on', async () => {
@@ -76,9 +77,10 @@ describe('useRailStepUp', () => {
     const [message] = rail.messages()
     expect(message.role).toBe('assistant')
     expect(message.text).toMatch(/Verified as admin@example\.com/i)
-    expect(message.suggestions).toEqual(['Retry the step that needed verification'])
-    // Only a transcript entry: nothing here sends a turn. The suggestion is sent by the person's click on it.
-    expect(rail.setMessages).toHaveBeenCalledTimes(1)
+    // A DRAFT chip: its click fills the composer; it is not a `suggestions` entry, whose click sends.
+    expect(message.draftSuggestions).toEqual(['Retry the step that needed verification'])
+    expect(message.suggestions).toBeUndefined()
+    expect(rail.messages()).toHaveLength(1)
   })
 
   it('cancelled or failed: nothing changes', async () => {
@@ -86,7 +88,27 @@ describe('useRailStepUp', () => {
     const rail = setup()
     rail.onResult(REFUSAL)
     await settle()
-    expect(rail.setMessages).not.toHaveBeenCalled()
+    expect(rail.messages()).toEqual([])
+  })
+
+  it('refused despite a credential of that level was sent: no dialog, a line saying it did not take effect', async () => {
+    noteTurnCredential('gold')
+    const rail = setup()
+    rail.onResult(REFUSAL)
+    await settle()
+    expect(verifying.run).not.toHaveBeenCalled()
+    const [message] = rail.messages()
+    expect(message.text).toMatch(/did not take effect/i)
+    expect(message.text).toContain('Deleting a composition')
+    expect(message.draftSuggestions).toBeUndefined()
+  })
+
+  it('refused with a credential of a LOWER level sent: the dialog is right', async () => {
+    verifying.run.mockResolvedValue(false)
+    noteTurnCredential('silver')
+    setup().onResult(REFUSAL)
+    await settle()
+    expect(verifying.run).toHaveBeenCalledTimes(1)
   })
 
   it('a second refusal while the dialog is open is the same ask', async () => {

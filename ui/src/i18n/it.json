@@ -493,6 +493,7 @@
   "app.agentiko.step.validate-manifest": "Validato un manifest",
   "app.agentiko.step.wait": "Atteso {shape, select, named {{type}/{name}} other {{name}}}",
   "app.agentiko.stepup.done": "Fatto",
+  "app.agentiko.stepup.not-effective": "La verifica non ha avuto effetto: {action} è stato comunque rifiutato. Probabilmente è un’impostazione di questa installazione. Rivolgiti a un amministratore.",
   "app.agentiko.stepup.retry": "Riprova il passaggio che richiedeva la verifica",
   "app.agentiko.toggle.locked-aria": "Agentiko: bloccato, apre il pannello della licenza",
   "app.agentiko.transcript.read-only": "sola lettura",

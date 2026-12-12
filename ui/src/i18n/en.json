@@ -493,6 +493,7 @@
   "app.agentiko.step.validate-manifest": "Validated a manifest",
   "app.agentiko.step.wait": "Waited for {shape, select, named {{type}/{name}} other {{name}}}",
   "app.agentiko.stepup.done": "Done",
+  "app.agentiko.stepup.not-effective": "Verification did not take effect: {action} was still refused. This is likely a setting on this installation. Tell an administrator.",
   "app.agentiko.stepup.retry": "Retry the step that needed verification",
   "app.agentiko.toggle.locked-aria": "Agentiko — locked, opens the licence panel",
   "app.agentiko.transcript.read-only": "read-only",

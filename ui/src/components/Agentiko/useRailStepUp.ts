@@ -3,12 +3,18 @@
  *
  * A rail tool that the cluster gates answers a refusal as TEXT inside its tool-result frame, not as an HTTP
  * status: `krateo:step-up-required acr=<acr> capability=<id>; <label>` (found as a substring, see
- * findStepUpRequired). On that text this offers the portal's own verification dialog for the acr
- * (runVerifyingConfirm, the one a gated action uses). On success the transcript gets the Verified line and ONE
- * suggestion chip, "Retry the step that needed verification": a prompt the person sends with a click. Nothing is
- * ever re-sent for them. A failed or cancelled verification changes nothing.
+ * findStepUpRequired). Returns the handler the provider calls with each tool result's text.
  *
- * From then on the rail carries the step-up token (transport.ts railToken).
+ *   - The turn went out WITHOUT the credential the refusal asks for: the portal's own verification dialog is
+ *     offered for the acr (runVerifyingConfirm, the one a gated action uses). On success the transcript gets the
+ *     Verified line and ONE chip, "Retry the step that needed verification", which puts that prompt in the
+ *     composer. It never sends; the person does.
+ *   - The turn went out WITH a credential of that level and was refused anyway: a verification cannot fix that,
+ *     so there is no dialog, only a line saying it did not take effect (the likely cause is the identity path
+ *     being off on this cluster). A held credential of ANOTHER level is the first case: it is not enough.
+ *
+ * A failed or cancelled verification changes nothing. From then on the rail carries the step-up token
+ * (transport.ts railToken).
  */
 import useApp from 'antd/es/app/useApp'
 import { useCallback, useRef } from 'react'
@@ -17,35 +23,40 @@ import { useConfigContext } from '../../context/ConfigContext'
 import { getLocale, t } from '../../i18n'
 import { credentialStatus } from '../../stepup/stepUpCredential'
 import { findStepUpRequired, verifiedLineOf } from '../../stepup/stepUpGate'
+import { defaultActionLabel } from '../../stepup/stepUpPrompt'
 import { runVerifyingConfirm } from '../../stepup/verifyConfirm'
 import { getUserInfo } from '../../utils/getUserInfo'
+import { randomId } from '../../utils/utils'
 
+import { agentikoConversationStore } from './conversationStore'
+import { turnCredentialAcr } from './railTurnCredential'
 import type { AgentikoMessage } from './types'
 
 /** An unanswered dialog counts as Cancel after this long, as for a gated action. */
 const DIALOG_TIMEOUT_MS = 5 * 60 * 1000
 
-type SetMessages = (updater: (previous: AgentikoMessage[]) => AgentikoMessage[]) => void
+const append = (message: AgentikoMessage): void => {
+  agentikoConversationStore.setMessages((previous) => [...previous, message])
+}
 
-export const useRailStepUp = (setMessages: SetMessages, newId: () => string): ((output: unknown) => void) => {
+export const useRailStepUp = (): ((output: unknown) => void) => {
   const { modal } = useApp()
   const { config } = useConfigContext()
-  const authnBase = config?.api.AUTHN_API_BASE_URL ?? ''
+  const authnBase = config?.api?.AUTHN_API_BASE_URL ?? ''
   const inFlight = useRef(false)
 
   return useCallback((output: unknown) => {
     const refusal = findStepUpRequired(output)
     // One verification at a time: a second refusal while the dialog is up is the same ask.
     if (refusal === null || inFlight.current) { return }
-    inFlight.current = true
 
-    const verifiedMessage = (): AgentikoMessage | null => {
-      const status = credentialStatus(refusal.acr, getUserInfo().username)
-      if (status.state !== 'valid') { return null }
-      const { until, username } = verifiedLineOf(status.credential, getLocale())
-      return { createdAt: Date.now(), id: newId(), role: 'assistant', suggestions: [t('app.agentiko.stepup.retry')], text: t('app.stepup.verified-line.text', { until, username }) }
+    if (turnCredentialAcr() === refusal.acr) {
+      const action = refusal.label ?? defaultActionLabel()
+      append({ createdAt: Date.now(), id: randomId(), role: 'assistant', text: t('app.agentiko.stepup.not-effective', { action }) })
+      return
     }
 
+    inFlight.current = true
     void (async () => {
       try {
         const verified = await runVerifyingConfirm({
@@ -60,11 +71,14 @@ export const useRailStepUp = (setMessages: SetMessages, newId: () => string): ((
           returnTo: `${window.location.pathname}${window.location.search}`,
           timeoutMs: DIALOG_TIMEOUT_MS,
         })
-        const message = verified ? verifiedMessage() : null
-        if (message) { setMessages((previous) => [...previous, message]) }
+        const status = verified ? credentialStatus(refusal.acr, getUserInfo().username) : null
+        if (status?.state === 'valid') {
+          const { until, username } = verifiedLineOf(status.credential, getLocale())
+          append({ createdAt: Date.now(), draftSuggestions: [t('app.agentiko.stepup.retry')], id: randomId(), role: 'assistant', text: t('app.stepup.verified-line.text', { until, username }) })
+        }
       } finally {
         inFlight.current = false
       }
     })()
-  }, [authnBase, modal, newId, setMessages])
+  }, [authnBase, modal])
 }

@@ -30,6 +30,7 @@ import { a2aUrl } from './a2aEndpoint'
 import type { ApprovalDecision, ApprovalPause } from './approval'
 import { buildDecisionMessage, parseApprovalPause } from './approval'
 import { readToolPart } from './evidence'
+import { noteTurnCredential } from './railTurnCredential'
 import type { AgentikoSendRequest, AgentikoStreamHandlers, AgentikoTransport } from './types'
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -55,11 +56,13 @@ export const STEP_UP_TURN_MIN_MS = 3 * 60 * 1000
  * the session token goes (and so it does once the credential has ended or the session changed: the store drops it).
  * Never logged, never in a URL.
  */
-export const railToken = ({ now = Date.now(), startingTurn = false }: { startingTurn?: boolean; now?: number } = {}): string => {
+export const railCredential = ({ now = Date.now(), startingTurn = false }: { startingTurn?: boolean; now?: number } = {}): { token: string; acr?: string } => {
   const held = heldCredential(getUserInfo().username, now)
-  if (held && (!startingTurn || held.expiresAt - now >= STEP_UP_TURN_MIN_MS)) { return held.token }
-  return getAccessToken()
+  if (held && (!startingTurn || held.expiresAt - now >= STEP_UP_TURN_MIN_MS)) { return { acr: held.acr, token: held.token } }
+  return { token: getAccessToken() }
 }
+
+export const railToken = (options: { startingTurn?: boolean; now?: number } = {}): string => railCredential(options).token
 
 /** The portal Bearer, as a header pair (empty when no session is stored — dev/echo).
  * Mandatory in practice: the gateway validates it and applies per-user RBAC, and the
@@ -93,14 +96,27 @@ const rpcRequest = (method: string, params: Record<string, unknown>): RpcRequest
  * `krateo.agentiko.a2a` (otel/spanContract.ts) — records which call it measures. The body is never
  * read for that: it is the user's message.
  */
-const postRpc = (baseUrl: string, request: RpcRequest, accept: string, signal: AbortSignal): Promise<Response> =>
-  withA2aMethod(request.method, () => fetch(buildA2aUrl(baseUrl), {
+/** The level the next turn goes out with; none when no session is stored (dev/echo), as a2aAuthHeader tolerates. */
+const sentAcrOf = (): string | undefined => {
+  try {
+    return railCredential({ startingTurn: true }).acr
+  } catch {
+    return undefined
+  }
+}
+
+const postRpc = (baseUrl: string, request: RpcRequest, accept: string, signal: AbortSignal): Promise<Response> => {
+  const startingTurn = request.method === 'message/stream'
+  // Which level the turn went out with, so a refusal that follows can be told from one that asks for it.
+  if (startingTurn) { noteTurnCredential(sentAcrOf()) }
+  return withA2aMethod(request.method, () => fetch(buildA2aUrl(baseUrl), {
     body: request.body,
     // Header rebuilt per call so a resubscribe carries a refreshed token.
-    headers: { Accept: accept, 'Content-Type': 'application/json', ...a2aAuthHeader({ startingTurn: request.method === 'message/stream' }) },
+    headers: { Accept: accept, 'Content-Type': 'application/json', ...a2aAuthHeader({ startingTurn }) },
     method: 'POST',
     signal,
   }))
+}
 
 /**
  * JSON-RPC `message/stream` request. The redacted page-context fence rides ahead of
