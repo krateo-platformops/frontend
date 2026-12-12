@@ -45,11 +45,16 @@ plural `builders` in group `builders.templates.krateo.io`. Reading it as `templa
 resolves to a group that does not exist and answers nothing, which produced a confident "there are
 zero Builders" about three that are 28 days old.
 */ -}}
-{{- $group := "builders.templates.krateo.io/v1alpha1" }}
-{{- if .Capabilities.APIVersions.Has $group }}
+{{- /*
+The apiVersion is spelled out in BOTH places that need it, `Has` and `lookup`, on purpose: the release
+gate (verify-images) reads only a LITERAL argument of `Has` to know which API version CI must declare,
+and a variable there hides it, so the assert rendered as absent in CI and what sits behind it went
+unchecked. Change the two together.
+*/ -}}
+{{- if .Capabilities.APIVersions.Has "builders.templates.krateo.io/v1alpha1" }}
 {{- range $instance := .Values.instances }}
 {{- range $builder := $instance.builders }}
-{{- if not (lookup $group "Builder" $.Values.buildersNamespace $builder) }}
+{{- if not (lookup "builders.templates.krateo.io/v1alpha1" "Builder" $.Values.buildersNamespace $builder) }}
 {{- fail (printf "builder-gate: instance %q names Builder %q, which does not exist in namespace %q. The gate's RBAC would grant access to a Builder that is not there, and every validate_draft call for it would fail as if the caller were at fault. List the real ones with: kubectl get builders.builders.templates.krateo.io -n %s" ($instance.name | toString) ($builder | toString) $.Values.buildersNamespace $.Values.buildersNamespace) }}
 {{- end }}
 {{- end }}
