@@ -1687,7 +1687,7 @@
   "app.compositions.access-open.label": "Open",
   "app.compositions.access-plan.active": "plan: {plan}",
   "app.compositions.access-plan.ended": "{plan} ended",
-  "app.compositions.access-when.ended": "ended {when}",
+  "app.compositions.access-when.ended": "{when}",
   "app.compositions.access-when.ends": "ends {when}",
   "app.compositions.access.ended": "This has ended, so there’s nothing to open.",
   "app.compositions.access.title": "Access",
