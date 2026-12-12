@@ -11,6 +11,7 @@ import { isSupportedLocale, setLocale, useLocale, useTranslation } from '../../i
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
 import { usePersonalLocale } from '../../i18n/usePersonalLocale'
 import type { AuthResponseType } from '../../pages/Login/Login.types'
+import { displayGroups } from '../../utils/displayGroups'
 import { signOut } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
 
@@ -52,7 +53,7 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
 
   // The authenticated identity's real access groups (from the K_user login payload). There is
   // no separate "role" field, so surface the actual groups instead of a fabricated label.
-  const groups = (userData.groups ?? []).join(' · ')
+  const groups = displayGroups(userData.groups).join(' · ')
 
   // Shared with /logout and the session-expired prompt (src/utils/logout.ts signOut): wipes the
   // client session and ends the identity provider's session. config.json is refetched after the

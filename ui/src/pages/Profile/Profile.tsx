@@ -2,6 +2,7 @@ import { Avatar, Card, Col, Descriptions, Row, Space, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { useTranslation } from '../../i18n'
+import { displayGroups } from '../../utils/displayGroups'
 
 import styles from './Profile.module.css'
 
@@ -28,6 +29,8 @@ const Profile = () => {
     }
   }, [lsUserData])
 
+  const groups = displayGroups(userData?.groups)
+
   // Content-only: the shell chrome comes from the Shell layout route (Profile is
   // one of its child routes), so this renders just the profile card.
   return (
@@ -47,9 +50,11 @@ const Profile = () => {
               <Descriptions.Item label={t('app.auth.profile.username')}>
                 {userData?.user.username}
               </Descriptions.Item>
-              <Descriptions.Item label={t('app.auth.profile.groups')}>
-                {userData?.groups.join(', ')}
-              </Descriptions.Item>
+              {groups.length > 0 && (
+                <Descriptions.Item label={t('app.auth.profile.groups')}>
+                  {groups.join(', ')}
+                </Descriptions.Item>
+              )}
             </Descriptions>
           </Space>
         </Col>
