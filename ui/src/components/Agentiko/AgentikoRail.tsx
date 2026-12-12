@@ -344,6 +344,7 @@ const AgentikoRail = () => {
 
   const ctxStatus = context?.extras?.status
   const lastSuggestions = messages.length ? messages[messages.length - 1].suggestions : undefined
+  const lastDraftSuggestions = messages.length ? messages[messages.length - 1].draftSuggestions : undefined
 
   const dockedWidth = Math.min(railWidth + (historyOpen ? HISTORY_EXTRA_WIDTH : 0), maxDockableWidth(viewportWidth))
 
@@ -467,6 +468,16 @@ const AgentikoRail = () => {
                   />
                 ))
               )}
+
+              {lastDraftSuggestions?.length ? (
+                <div className={styles.apSuggest}>
+                  {lastDraftSuggestions.map((suggestion, index) => (
+                    <button className={styles.apSg} disabled={!reachable || creditHold} key={`dg-${index}`} onClick={() => agentikoComposerDraftStore.setTypedDraft(suggestion)} type='button'>
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
 
               {lastSuggestions?.length ? (
                 <div className={styles.apSuggest}>
