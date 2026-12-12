@@ -1692,6 +1692,8 @@
   "app.common.widget-states.timeout.title": "Still waiting on the server",
   "app.compositions.access-message.creating": "Setting up. The link appears here when it’s ready.",
   "app.compositions.access-message.degraded": "Some parts aren’t ready, so parts of it may not respond.",
+  "app.compositions.access-message.health": "Its platform reports it isn’t ready, so parts of it may not respond.",
+  "app.compositions.access-message.health-creating": "Still setting up. Some parts may not respond yet.",
   "app.compositions.access-message.not-https": "This address isn’t https, so it can’t be opened from here.",
   "app.compositions.access-message.not-ready": "{reason}. This address won’t work until it’s back.",
   "app.compositions.access-message.paused": "Reconciliation is paused, so this address can’t be confirmed.",
