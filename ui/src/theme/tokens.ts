@@ -320,7 +320,7 @@ export const agentikoAntdTheme = (mode: ThemeMode): ThemeConfig => {
   }
 }
 
-const KRATEO_SEMANTIC_DARK: Record<string, string> = {
+export const KRATEO_SEMANTIC_DARK: Record<string, string> = {
   'color-background-base': '#07050C',
   'color-background-surface': '#120E1A',
   'color-background-elevated': '#1C1626',
@@ -363,7 +363,7 @@ const KRATEO_SEMANTIC_DARK: Record<string, string> = {
   ...agentikoSemantic('dark'),
 }
 
-const KRATEO_SEMANTIC_LIGHT: Record<string, string> = {
+export const KRATEO_SEMANTIC_LIGHT: Record<string, string> = {
   'color-background-base': '#F7F6FB',
   'color-background-surface': '#FFFFFF',
   'color-background-elevated': '#FFFFFF',

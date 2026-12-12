@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { color, colorDark, getAntdTheme, navGradient, textPx } from '../src/theme/tokens'
+import { color, colorDark, getAntdTheme, KRATEO_SEMANTIC_DARK, KRATEO_SEMANTIC_LIGHT, layout, navGradient, textPx } from '../src/theme/tokens'
 
 import { buildTokens, OUTPUT, render } from './gen-design-tokens'
 
@@ -10,8 +10,10 @@ type Tokens = {
   antd: { dark: { algorithm: string[]; token: Record<string, unknown> }; light: { algorithm: string[]; token: Record<string, unknown> } }
   color: Record<string, string>
   colorDark: Record<string, string>
+  layout: { headerHeight: number; headerIconSize: number }
   navBand: { dark: unknown; light: unknown }
   schemaVersion: number
+  semantic: { dark: Record<string, string>; light: Record<string, string> }
   source: string
   text: Record<string, string>
 }
@@ -29,6 +31,16 @@ describe('design tokens file', () => {
     expect(Number.parseInt(tokens.text.h3, 10)).toBe(textPx('h3'))
     expect(tokens.antd.light.token.colorPrimary).toBe(getAntdTheme('light').token?.colorPrimary)
     expect(tokens.antd.dark.token.colorPrimary).toBe(getAntdTheme('dark').token?.colorPrimary)
+  })
+
+  it('carries the semantic colours of both modes, and the layout', () => {
+    const tokens = built()
+    expect(tokens.semantic.light['color-text-link-hover']).toBe('#7200B8')
+    expect(tokens.semantic.dark['color-text-link-hover']).toBe('#E2C4FF')
+    expect(tokens.semantic.light).toEqual(KRATEO_SEMANTIC_LIGHT)
+    expect(tokens.semantic.dark).toEqual(KRATEO_SEMANTIC_DARK)
+    expect(tokens.layout.headerHeight).toBe(layout.headerHeight)
+    expect(tokens.layout).toEqual({ headerHeight: 64, headerIconSize: 36 })
   })
 
   it('writes the antd algorithms by name, not as dropped functions', () => {

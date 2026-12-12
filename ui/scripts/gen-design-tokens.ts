@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { theme as antdAlgorithms } from 'antd'
 
 import {
-  color, colorDark, elevation, elevationDark, getAntdTheme, KRATEO_BASE, navGradient, radius, spacing, typography,
+  color, colorDark, elevation, elevationDark, getAntdTheme, KRATEO_BASE, KRATEO_SEMANTIC_DARK, KRATEO_SEMANTIC_LIGHT, layout, navGradient, radius, spacing, typography,
 } from '../src/theme/tokens'
 
 export const SCHEMA_VERSION = 1
@@ -54,9 +54,11 @@ export const buildTokens = (): unknown => plain({
   colorDark,
   elevation,
   elevationDark,
+  layout,
   navBand: { dark: navGradient('dark'), light: navGradient('light') },
   radius,
   schemaVersion: SCHEMA_VERSION,
+  semantic: { dark: KRATEO_SEMANTIC_DARK, light: KRATEO_SEMANTIC_LIGHT },
   source: SOURCE,
   spacing,
   text: Object.fromEntries(Object.entries(KRATEO_BASE).filter(([key]) => key.startsWith('text-')).map(([key, size]) => [key.slice('text-'.length), size])),
