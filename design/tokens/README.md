@@ -17,6 +17,8 @@ Pin a tag and verify a checksum when fetching.
 | `schemaVersion` | `1` |
 | `source` | `ui/src/theme/tokens.ts` |
 | `color`, `colorDark` | the palette, light and dark, same keys in both |
+| `semantic` | `{ light, dark }`: the `--krateo-color-*` semantic colours by name (e.g. `color-text-link-hover`) |
+| `layout` | `headerHeight`, `headerIconSize` (px numbers) |
 | `radius`, `spacing` | px numbers |
 | `elevation`, `elevationDark` | box-shadow strings |
 | `typography` | `family`, `display`, `mono` font stacks and `weight` (lighter .. bolder) |
