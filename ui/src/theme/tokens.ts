@@ -218,7 +218,7 @@ export const motion = { fast: '0.12s', mid: '0.24s', slow: '0.4s' } as const
  * `--krateo-*` is a deliberate follow-up per the issue §2 note). Mode-independent base tokens +
  * mode-aware semantic + chart sets. Names/values are verbatim from the issue spec.
  */
-const KRATEO_BASE: Record<string, string> = {
+export const KRATEO_BASE: Record<string, string> = {
   'space-1': '4px',
   'space-2': '8px',
   'space-3': '12px',
