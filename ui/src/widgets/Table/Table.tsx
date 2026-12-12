@@ -440,7 +440,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             return <span>{EMPTY_CELL}</span>
           }
 
-          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, stringValue, type, widthPercent } = cell
+          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
 
           // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
           // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
@@ -597,6 +597,17 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                     main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{text}</span>
                   }
                   if (!secondaryText) { return main }
+                  // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
+                  // and its namespace). Both ellipsize in a truncating table; the chip keeps its own full text on hover
+                  // unless the cell has a tooltip of its own.
+                  if (secondaryVariant === 'chip') {
+                    return (
+                      <div className={styles.nameChip}>
+                        <span className={styles.chipMain}>{main}</span>
+                        <span className={styles.chip} title={truncating && !explicitTooltip(cell) ? secondaryText : undefined}>{secondaryText}</span>
+                      </div>
+                    )
+                  }
                   // `secondaryText`: a second line, muted and small, under the value (the trace waterfall's
                   // service under each span's name). Each line wraps or ellipsizes as the cell's text does; in a
                   // truncating table rc-table cannot title two lines, so each carries its own full text on hover,
