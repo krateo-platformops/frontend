@@ -5,7 +5,14 @@
  * so the step-up hook can read it without importing the transport. Holds a level's name, never a token.
  */
 let sentAcr: string | undefined
+let serial = 0
 
-export const noteTurnCredential = (acr: string | undefined): void => { sentAcr = acr }
+export const noteTurnCredential = (acr: string | undefined): void => {
+  sentAcr = acr
+  serial += 1
+}
+
+/** Counts turn starts, so something can be done at most once per turn. */
+export const turnSerial = (): number => serial
 
 export const turnCredentialAcr = (): string | undefined => sentAcr

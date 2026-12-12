@@ -47,7 +47,45 @@ beforeEach(() => {
 })
 afterEach(() => { clearStepUpCredentials() })
 
+const MEASURED = `error: failed to create secret secrets "gated-1" is forbidden: ValidatingAdmissionPolicy 'step-up-gate' with binding 'step-up-gate' denied request: krateo:step-up-required acr=gold capability=test; test write`
+const EXPIRED = 'error: the server has asked for the client to provide credentials'
+
 describe('useRailStepUp', () => {
+  it('the refusal bytes measured on a kind cluster open the dialog, with the label to the end of the line', async () => {
+    verifying.run.mockResolvedValue(false)
+    setup().onResult(MEASURED)
+    await settle()
+    expect(verifying.run.mock.calls[0][0]).toMatchObject({ request: { acr: 'gold', label: 'test write' } })
+  })
+
+  it('the hop\'s Secret gone while a step-up credential was sent: "Verification expired", the dialog, once per turn', async () => {
+    verifying.run.mockResolvedValue(false)
+    noteTurnCredential('gold')
+    const rail = setup()
+    rail.onResult(EXPIRED)
+    await settle()
+    expect(rail.messages()[0].text).toBe('Verification expired, verify again')
+    expect(verifying.run).toHaveBeenCalledTimes(1)
+    expect(verifying.run.mock.calls[0][0]).toMatchObject({ request: { acr: 'gold' } })
+    rail.onResult(EXPIRED)
+    await settle()
+    expect(verifying.run).toHaveBeenCalledTimes(1)
+    expect(rail.messages()).toHaveLength(1)
+    // A new turn is a new chance to ask.
+    noteTurnCredential('gold')
+    rail.onResult(EXPIRED)
+    await settle()
+    expect(verifying.run).toHaveBeenCalledTimes(2)
+  })
+
+  it('the same text outside a step-up window is left alone', async () => {
+    const rail = setup()
+    rail.onResult(EXPIRED)
+    await settle()
+    expect(verifying.run).not.toHaveBeenCalled()
+    expect(rail.messages()).toEqual([])
+  })
+
   it('a refusal in a tool result opens the verification dialog for its acr and label', async () => {
     verifying.run.mockResolvedValue(false)
     setup().onResult(REFUSAL)
