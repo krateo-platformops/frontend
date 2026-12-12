@@ -133,6 +133,10 @@ export interface Table {
          */
         secondaryText?: string
         /**
+         * optional, with `secondaryText` on a `jsonSchemaType` string cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-acme`, `tenant-redi +2`). It wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         */
+        secondaryVariant?: 'line' | 'chip'
+        /**
          * value if type = number or integer
          */
         numberValue?: number

@@ -277,6 +277,36 @@
   font-size: var(--krateo-text-label-sm);
 }
 
+/* A string cell with `secondaryVariant: chip`: the value and, beside it on the same line, the second text as a small
+   mono chip. They wrap onto two lines only when the cell is too narrow for both. */
+.nameChip {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-sm);
+  min-width: 0;
+}
+
+.chipMain {
+  font-weight: var(--font-weight-bold);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip {
+  border: 1px solid var(--line-color);
+  border-radius: var(--radius-md);
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 var(--spacing-xsm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* `meter` cell — a quantity against its limit: the written reading above a plain thin progress bar. NOT the
    `.railBar` gauge: no hatched remainder, no target tick, no glow. The track is the quiet line colour, the fill the
    cell's colour (set inline, the neutral gray unless the author flags an exception). */

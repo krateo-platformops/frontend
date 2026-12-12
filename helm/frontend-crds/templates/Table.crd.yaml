@@ -744,6 +744,12 @@ spec:
                             secondaryText:
                               description: 'optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span''s name in a trace waterfall; the reason under a NotReady tag). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.'
                               type: string
+                            secondaryVariant:
+                              description: 'optional, with `secondaryText` on a `jsonSchemaType` string cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant''s name with its namespace: `tenant-acme`, `tenant-redi +2`). It wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.'
+                              enum:
+                                - line
+                                - chip
+                              type: string
                             stringValue:
                               description: 'value if type = string. A static word a RESTAction writes into a cell (a state, a kind of subject) is translated with `stringValueKey`, and `stringValueParams` fills a message that has a count or a name ("User {name}"). Leave both off for data: a name, a number, a percent.'
                               type: string
