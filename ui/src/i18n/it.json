@@ -1692,6 +1692,8 @@
   "app.common.widget-states.timeout.title": "Ancora in attesa del server",
   "app.compositions.access-message.creating": "Configurazione in corso. Il link compare qui quando è pronto.",
   "app.compositions.access-message.degraded": "Alcune parti non sono pronte, quindi parti del servizio potrebbero non rispondere.",
+  "app.compositions.access-message.health": "La sua piattaforma segnala di non essere pronta, quindi parti del servizio potrebbero non rispondere.",
+  "app.compositions.access-message.health-creating": "Configurazione ancora in corso. Alcune parti potrebbero non rispondere.",
   "app.compositions.access-message.not-https": "Questo indirizzo non è https, quindi non può essere aperto da qui.",
   "app.compositions.access-message.not-ready": "{reason}. Questo indirizzo non funzionerà finché non torna attivo.",
   "app.compositions.access-message.paused": "La riconciliazione è in pausa, quindi questo indirizzo non può essere confermato.",
