@@ -68,6 +68,20 @@ export const credentialStatus = (acr: string, sessionUsername: string | undefine
   return expiredAt === undefined ? { state: 'none' } : { expiredAt, state: 'expired' }
 }
 
+/**
+ * The valid credential that lasts longest, of any level, or none. For the one request path that is not a gated
+ * write and so has no acr to ask for (the Agentiko rail, which sends whichever verification the person holds).
+ * Applies credentialStatus to each, so an ended or another person's credential is dropped on the way.
+ */
+export const heldCredential = (sessionUsername: string | undefined, now: number = Date.now()): StepUpCredential | undefined => {
+  let best: StepUpCredential | undefined
+  for (const acr of [...held.keys()]) {
+    const status = credentialStatus(acr, sessionUsername, now)
+    if (status.state === 'valid' && (best === undefined || status.credential.expiresAt > best.expiresAt)) { best = status.credential }
+  }
+  return best
+}
+
 /** Drop a credential the server refused (an expired one that still looked valid to the clock). */
 export const dropCredential = (acr: string, now: number = Date.now()): void => {
   const credential = held.get(acr)

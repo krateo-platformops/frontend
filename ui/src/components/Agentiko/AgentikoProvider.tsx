@@ -57,6 +57,7 @@ import { createDraftAutosave, useSandboxDrafts } from './useDraftAutosave'
 import { createBroadcastingDraftStore, useDraftFileBuses } from './useDraftFileBuses'
 import { useDraftResumeBus } from './useDraftResumeBus'
 import { usePreviewDataLoop } from './usePreviewDataLoop'
+import { useRailStepUp } from './useRailStepUp'
 import { agentikoSpeakBackStore } from './voice/speak/speakBackStore'
 import { stopVoice } from './voiceWiring'
 
@@ -176,6 +177,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     agentikoConversationStore.getSnapshot,
   )
   const { setMessages } = agentikoConversationStore
+  const onRailToolResult = useRailStepUp(setMessages, randomId)
   const [streaming, setStreaming] = useState(false)
   const [tour, setTour] = useState<PortalTour | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
@@ -561,6 +563,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         break
       case 'tool_call':
       case 'tool_result':
+        if (frame.kind === 'tool_result') { onRailToolResult(frame.output) }
         if (isPortalTool(frame.name)) {
           portalCallsRef.current.set(assistantId, recordPortalFrame(portalCallsRef.current.get(assistantId) ?? [], frame))
         } else {
@@ -572,11 +575,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         assistantTextRef.current.delete(assistantId)
         portalCallsRef.current.delete(assistantId)
         evidenceRef.current.delete(assistantId)
-        setMessages((prev) => prev.map((message) => (
-          message.id === assistantId
-            ? { ...message, streaming: false, text: `${message.text}\n\n⚠ ${frame.message}`.trim() }
-            : message
-        )))
+        setMessages((prev) => prev.map((message) => (message.id === assistantId ? { ...message, streaming: false, text: `${message.text}\n\n⚠ ${frame.message}`.trim() } : message)))
         setStreaming(false)
         // Whatever the turn's error says, the rail does not read it for credit: it asks the credit's own source again.
         requestCreditRefresh()
@@ -608,7 +607,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       default:
         break
     }
-  }, [agent, finalize, markUnavailable, publishEvidence, setMessages])
+  }, [agent, finalize, markUnavailable, onRailToolResult, publishEvidence, setMessages])
 
   // Send a HITL decision over A2A (the `{decision_type}` DataPart on the paused task —
   // see approval.ts) and stream the agent's continuation into a NEW assistant bubble,

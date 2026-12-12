@@ -21,7 +21,9 @@
 
 import { t } from '../../i18n'
 import { withA2aMethod } from '../../otel/spanContract'
+import { heldCredential } from '../../stepup/stepUpCredential'
 import { getAccessToken } from '../../utils/getAccessToken'
+import { getUserInfo } from '../../utils/getUserInfo'
 import { randomId } from '../../utils/utils'
 
 import { a2aUrl } from './a2aEndpoint'
@@ -44,12 +46,27 @@ import type { AgentikoSendRequest, AgentikoStreamHandlers, AgentikoTransport } f
  */
 const buildA2aUrl = a2aUrl
 
+/** A turn is not STARTED with a step-up token that has less than this left: it could end before the turn does. */
+export const STEP_UP_TURN_MIN_MS = 3 * 60 * 1000
+
+/**
+ * The token a rail request carries. While a valid step-up credential is held it replaces the session token in the
+ * same header, on every request; a request that STARTS a turn needs it to have STEP_UP_TURN_MIN_MS left, otherwise
+ * the session token goes (and so it does once the credential has ended or the session changed: the store drops it).
+ * Never logged, never in a URL.
+ */
+export const railToken = ({ now = Date.now(), startingTurn = false }: { startingTurn?: boolean; now?: number } = {}): string => {
+  const held = heldCredential(getUserInfo().username, now)
+  if (held && (!startingTurn || held.expiresAt - now >= STEP_UP_TURN_MIN_MS)) { return held.token }
+  return getAccessToken()
+}
+
 /** The portal Bearer, as a header pair (empty when no session is stored — dev/echo).
  * Mandatory in practice: the gateway validates it and applies per-user RBAC, and the
  * kagent controller (`trusted-proxy`) 401s a request that carries no token. */
-export const a2aAuthHeader = (): Record<string, string> => {
+export const a2aAuthHeader = (options: { startingTurn?: boolean; now?: number } = {}): Record<string, string> => {
   try {
-    return { Authorization: `Bearer ${getAccessToken()}` }
+    return { Authorization: `Bearer ${railToken(options)}` }
   } catch {
     return {}
   }
@@ -80,7 +97,7 @@ const postRpc = (baseUrl: string, request: RpcRequest, accept: string, signal: A
   withA2aMethod(request.method, () => fetch(buildA2aUrl(baseUrl), {
     body: request.body,
     // Header rebuilt per call so a resubscribe carries a refreshed token.
-    headers: { Accept: accept, 'Content-Type': 'application/json', ...a2aAuthHeader() },
+    headers: { Accept: accept, 'Content-Type': 'application/json', ...a2aAuthHeader({ startingTurn: request.method === 'message/stream' }) },
     method: 'POST',
     signal,
   }))

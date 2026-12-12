@@ -492,6 +492,8 @@
   "app.agentiko.step.unknown-tool": "Eseguito {tool}",
   "app.agentiko.step.validate-manifest": "Validato un manifest",
   "app.agentiko.step.wait": "Atteso {shape, select, named {{type}/{name}} other {{name}}}",
+  "app.agentiko.stepup.done": "Fatto",
+  "app.agentiko.stepup.retry": "Riprova il passaggio che richiedeva la verifica",
   "app.agentiko.toggle.locked-aria": "Agentiko: bloccato, apre il pannello della licenza",
   "app.agentiko.transcript.read-only": "sola lettura",
   "app.agentiko.transport.http-401": "Agentiko ha rifiutato la richiesta (401): la tua sessione non è valida. Accedi di nuovo.",
