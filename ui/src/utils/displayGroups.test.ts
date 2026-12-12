@@ -18,6 +18,10 @@ describe('displayGroups', () => {
     expect(displayGroups(['krateo:admins', 'krateo:principal:human'])).toEqual(['krateo:admins'])
   })
 
+  it('platform roles an administrator grants stay visible', () => {
+    expect(displayGroups(['krateo:services', 'krateo:cdc:composition', 'krateo:principal:human'])).toEqual(['krateo:services', 'krateo:cdc:composition'])
+  })
+
   it('does not hide a group that merely contains or resembles a marker', () => {
     expect(displayGroups(['my-krateo:loa:x', 'systemic', 'krateo:principals'])).toEqual(['my-krateo:loa:x', 'systemic', 'krateo:principals'])
   })
