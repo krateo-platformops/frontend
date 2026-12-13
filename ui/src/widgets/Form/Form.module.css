@@ -187,7 +187,7 @@
 
 .message {
   align-items: center;
-  background-color: white;
+  background-color: var(--panelbg-color);
   border-radius: var(--spacing-md);
   box-shadow:
     0 1px 2px 0 rgb(0 0 0 / 3%),
@@ -730,6 +730,13 @@
   min-width: 0;
 }
 
+/* An inline form (`layout: inline`) is as wide as its fields. A size container takes no width from its
+   content, so in a content-sized parent this wrapper would collapse to 0 and take the label and the
+   control with it. The container only serves the width rules of a form that has a width of its own. */
+:global(.ant-form-inline) .secFields {
+  container-type: normal;
+}
+
 /* In a drawer a flat form sits on the drawer's content edge, like the Descriptions and other
    sibling widgets above it. Each field carries a 2px connector border and a 12px inset, so its
    text starts 14px right of that edge; the fields' wrapper steps left by exactly that inset (the
@@ -909,7 +916,10 @@
 .changedTag {
   background: color-mix(in srgb, var(--primary-color) 18%, transparent);
   border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
-  color: var(--primary-color);
+
+  /* The primary toward the text colour: the bare primary on its own 18% tint is 3.89:1 in light (AA asks
+     4.5). Toward the ink in light and toward the light ink in dark, so both clear it from one expression. */
+  color: color-mix(in srgb, var(--primary-color) 70%, var(--text-color));
   font-family: inherit;
   font-size: var(--krateo-text-label-xs);
   font-weight: var(--font-weight-medium);

@@ -218,7 +218,9 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     if (!isMulti) {
       return (
         <AntdSelect
+          // The combobox's accessible name: its label, else what its placeholder asks, else its field name.
           allowClear={allowClear}
+          aria-label={label ?? placeholder ?? name}
           disabled={disabled}
           key={uid}
           onChange={onChange}
