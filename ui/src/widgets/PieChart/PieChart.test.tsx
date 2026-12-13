@@ -102,6 +102,28 @@ describe('PieChart widget — legend text legible on the dark theme', () => {
   })
 })
 
+describe('PieChart widget — a category the colorMap does not name', () => {
+  type ColorScale = { color?: { domain?: string[]; range?: string[] } }
+
+  // G2 sizes the legend from the scale's domain and fills it from the data. A data category outside an
+  // explicit domain (the alerts "By signal" donut: data `logs`, colorMap `Logs`) left the legend a letter
+  // wide with a pager, and drew the slice in the first named colour. In the domain, it has its own entry.
+  it('puts it in the scale after the named ones, with a colour of its own', () => {
+    const scale = renderPie({ colorMap: { Logs: 'blue', Metric: 'cyan' }, data: [{ k: 'logs', v: 6 }, { k: 'Metric', v: 1 }] }).scale as ColorScale
+
+    expect(scale.color?.domain).toEqual(['Logs', 'Metric', 'logs'])
+    expect(scale.color?.range).toHaveLength(3)
+    expect(scale.color?.range?.slice(0, 2)).toEqual([getColorCode('blue'), getColorCode('cyan')])
+    expect(new Set(scale.color?.range).size, 'the unnamed category must not share a named one\'s colour').toBe(3)
+  })
+
+  it('leaves the domain as the operator wrote it when the data names nothing else', () => {
+    const scale = renderPie({ colorMap: { a: 'blue' }, data: [{ k: 'a', v: 1 }] }).scale as ColorScale
+
+    expect(scale.color?.domain).toEqual(['a'])
+  })
+})
+
 describe('PieChart widget — follows the theme toggle', () => {
   // G2 reads the legend ink and the palette when it draws, and does not draw again on a toggle:
   // a donut drawn in dark kept its white labels on the light card. Keyed on the mode, it is drawn anew.

@@ -31,8 +31,6 @@
 import { Alert, Button, Drawer, Input, Select, Space, type InputRef } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import SyntaxHighlighter from 'react-syntax-highlighter'
-import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-dark.js'
-import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
 import { VALUES_SCHEMA_PATH } from '../../components/Agentiko/blueprintDraft'
 import { emitFileEdit } from '../../components/Agentiko/previewFileEdit'
@@ -43,6 +41,7 @@ import StatusPill from '../../components/StatusPill'
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
+import { syntaxTheme } from '../../theme/syntaxTheme'
 
 import styles from './BlueprintBuilder.module.css'
 import { formPreviewGap } from './formPreview'
@@ -221,7 +220,7 @@ export const FormEditorDrawer = ({ addNonce, addType, onClose, open, schemaText 
                     ? { className: styles.problemLine, 'data-problem': 'true' } as React.HTMLProps<HTMLElement>
                     : {})}
                   showLineNumbers
-                  style={(mode === 'dark' ? atomOneDark : lightfair) as { [key: string]: React.CSSProperties }}
+                  style={syntaxTheme(mode)}
                   wrapLines
                 >
                   {text}
