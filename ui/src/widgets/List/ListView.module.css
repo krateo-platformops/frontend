@@ -146,7 +146,7 @@
 .metaTitle {
   color: var(--ant-color-text);
   font-size: var(--krateo-text-caption);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bolder);
   line-height: var(--ant-line-height);
   margin: 0 0 var(--spacing-xs);
 }
