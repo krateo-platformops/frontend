@@ -597,7 +597,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     frameHeader = <FormFrameHeader eyebrow={eyebrow} heading={heading} setSlot={setToolsSlot} subtitle={subtitle} />
   }
 
-  const formClass = [styles.form, inBrandFrame && styles.signInForm, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
+  const formClass = [styles.form, inBrandFrame && styles.signInForm, layout === 'inline' && styles.formInline, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
 
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {
