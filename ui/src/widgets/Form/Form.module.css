@@ -730,21 +730,6 @@
   min-width: 0;
 }
 
-/* An inline form (`layout: inline`) is as wide as its fields. A size container takes no width from its
-   content, so in a content-sized parent this wrapper would collapse to 0 and take the label and the
-   control with it. The container only serves the width rules of a form that has a width of its own. */
-:global(.ant-form-inline) .secFields {
-  container-type: normal;
-}
-
-/* In a drawer a flat form sits on the drawer's content edge, like the Descriptions and other
-   sibling widgets above it. Each field carries a 2px connector border and a 12px inset, so its
-   text starts 14px right of that edge; the fields' wrapper steps left by exactly that inset (the
-   connector then draws in the drawer's own padding). Pages and sectioned cards are untouched. */
-[data-inside-drawer='true'] :not(.secCard) > .secFields {
-  margin-left: calc(-1 * (2px + var(--spacing-smd)));
-}
-
 /* The phone's section select (FormOutline.tsx): drawn only at 575px and under. */
 .secPhone {
   display: none;
@@ -799,6 +784,35 @@
 .optionalFold :global(.ant-collapse-body),
 .optionalFold :global(.ant-collapse-content-box) {
   padding-top: var(--spacing-xs);
+}
+
+/* A flat form's fields sit on the content edge, the one its notice, its Advanced row and its button bar
+   sit on, and the Descriptions and other widgets above it in a drawer. Each field carries a 2px connector
+   border and a 12px inset, so its text starts 14px right of that edge: the fields' wrapper steps left by
+   exactly that inset, and the connector draws in the container's own padding. A sectioned card is
+   untouched. The folds in the wrapper (Advanced, the optional settings) are frames, not fields: they
+   step back by the same inset and stay on the edge. */
+:not(.secCard) > .secFields {
+  margin-left: calc(-1 * (2px + var(--spacing-smd)));
+}
+
+:not(.secCard) > .secFields > .advanced,
+:not(.secCard) > .secFields > .optionalFold {
+  margin-left: calc(2px + var(--spacing-smd));
+}
+
+/* An inline form (`layout: inline`) is as wide as its fields, and its fields stay where they are. A size
+   container takes no width from its content, so in a content-sized parent this wrapper would collapse to
+   0 and take the label and the control with it. The container only serves the width rules of a form that
+   has a width of its own. */
+:global(.ant-form-inline) .secFields {
+  container-type: normal;
+  margin-left: 0;
+}
+
+:global(.ant-form-inline) .secFields > .advanced,
+:global(.ant-form-inline) .secFields > .optionalFold {
+  margin-left: 0;
 }
 
 .foldSummary {

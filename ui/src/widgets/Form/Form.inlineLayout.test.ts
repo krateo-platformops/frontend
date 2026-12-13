@@ -33,3 +33,22 @@ describe('Form changed tag', () => {
     expect(rule('.changedTag')).toContain('color-mix(')
   })
 })
+
+describe('Form fields against the content edge', () => {
+  it('step left by the field\'s connector and inset, in a page as in a drawer', () => {
+    expect(rule(':not(.secCard) > .secFields')).toContain('margin-left: calc(-1 * (2px + var(--spacing-smd)))')
+    expect(css).not.toContain("[data-inside-drawer='true'] :not(.secCard) > .secFields")
+  })
+
+  it('the folds in the wrapper step back, so they stay on the edge', () => {
+    const folds = css.split('}').map((block) => block.split('{')).find(([head]) => head?.includes(':not(.secCard) > .secFields > .advanced'))
+    expect(folds?.[0]).toContain(':not(.secCard) > .secFields > .optionalFold')
+    expect(folds?.[1]).toContain('margin-left: calc(2px + var(--spacing-smd))')
+  })
+
+  it('an inline form keeps its fields where they are', () => {
+    expect(rule(':global(.ant-form-inline) .secFields')).toContain('margin-left: 0')
+    // after the general rule, which has the same specificity, so it wins
+    expect(css.indexOf(':global(.ant-form-inline) .secFields')).toBeGreaterThan(css.indexOf(':not(.secCard) > .secFields'))
+  })
+})
