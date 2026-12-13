@@ -1759,6 +1759,7 @@
   "app.compositions.edit.save": "Save changes",
   "app.compositions.edit.saved": "Composition updated",
   "app.compositions.events.title": "Events",
+  "app.compositions.failed-fields.line": "Could not compute: {fields}",
   "app.compositions.empty.title": "There are no compositions here yet.",
   "app.compositions.empty.subtitle": "Create composition, above, installs one from a blueprint. The scope chips show the platform components and everything else you can read.",
   "app.compositions.header.ask-agentiko": "Ask Agentiko →",
