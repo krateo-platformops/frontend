@@ -2923,6 +2923,7 @@
   "app.settings.language.confirm-title": "Salvare la lingua predefinita?",
   "app.settings.language.default": "Lingua predefinita",
   "app.settings.language.intro": "La lingua che tutti vedono su questa piattaforma finché non scelgono la propria. Ognuno può cambiare la sua dal menu dell’account. Le modifiche vengono registrate nell’audit trail.",
+  "app.settings.language.intro-shared": "La lingua che tutti vedono su questa piattaforma. La scelta personale della lingua non è abilitata su questa piattaforma, quindi questa è l’unica impostazione. Le modifiche vengono registrate nell’audit trail.",
   "app.settings.language.save": "Salva lingua",
   "app.settings.language.saved": "Lingua predefinita salvata",
   "app.settings.language.title": "Lingua",
