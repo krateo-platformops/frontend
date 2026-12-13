@@ -683,6 +683,12 @@ export interface Form {
            */
           textKey?: string
           /**
+           * the phrase per locale, for a link whose phrase an installation gives verbatim in each language (`{"en": "privacy policy", "it": "informativa sulla privacy"}`). The viewer's locale picks the entry, else `en`, else `text`. Not read beside a `textKey`.
+           */
+          textLocales?: {
+            [k: string]: string
+          }
+          /**
            * an http(s) or mailto URL, or a path on the portal (`/…`), with no whitespace or control characters; any other is not drawn as a link
            */
           href: string
