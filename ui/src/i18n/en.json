@@ -2990,6 +2990,7 @@
   "app.settings.language.confirm-title": "Save the default language?",
   "app.settings.language.default": "Default language",
   "app.settings.language.intro": "The language everyone on this Platform sees until they choose their own. People change theirs from the account menu. Changes are recorded in the audit trail.",
+  "app.settings.language.intro-shared": "The language everyone on this Platform sees. Personal language choice isn’t enabled on this Platform, so this is the only setting. Changes are recorded in the audit trail.",
   "app.settings.language.save": "Save language",
   "app.settings.language.saved": "Default language saved",
   "app.settings.language.title": "Language",
