@@ -20,3 +20,11 @@ export const INPUT_KEY = '__krateoInput'
 export const LAYOUT_KEY = '__krateoLayoutRow'
 
 export const INTERNAL_KEYS = [OPTIONS_KEY, VISIBLE_WHEN_KEY, ROW_TITLE_KEY, LIST_ROWS_KEY, SUGGESTIONS_KEY, CHECKBOX_KEY, CHECK_KEY, HELP_KEY, TEXTAREA_KEY, REQUIRED_MESSAGE_KEY, INPUT_KEY, LAYOUT_KEY]
+
+/**
+ * A key the portal adds to a form itself, named with double underscores on both sides
+ * (`__composition_name__`, `__composition_namespace__`, `__secret_name__`, `__agent_name__`, ...).
+ * It is not a key a chart author wrote or one `values.yaml` has, so no key is shown for it: not in a
+ * field's header (fieldPresentation) and not in the review (ReviewSummary).
+ */
+export const PORTAL_KEY = /^__.+__$/

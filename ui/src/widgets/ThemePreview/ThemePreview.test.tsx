@@ -79,6 +79,13 @@ describe('resolveTheme', () => {
 })
 
 describe('ThemePreview', () => {
+  it('is a picture of the portal: no landmark and no heading of its own inside the page', () => {
+    const { container } = render(<ThemeModeProvider>{preview()}</ThemeModeProvider>)
+    expect(container.querySelector('main')).toBeNull()
+    expect(container.querySelector('aside:not([role="presentation"])')).toBeNull()
+    expect(container.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull()
+  })
+
   it('draws the sample text it is given, and only that', () => {
     const { container } = render(<ThemeModeProvider>{preview()}</ThemeModeProvider>)
     for (const text of ['Acme', 'Dashboard', 'Settings', 'Compositions', 'Card content', 'Ready', 'Primary button']) {

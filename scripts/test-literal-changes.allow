@@ -142,3 +142,10 @@
 {"literal": "'top: 0'", "reason": "The pinned Card header action now spans the head's content box (top: var(--spacing-md)) instead of the padding box, so it sits on the title's line; audit #60."}
 {"literal": "'bottom: 0'", "reason": "The pinned Card header action now ends at the head's content box (bottom: var(--spacing-xs)), matching the header padding; audit #60."}
 {"literal": "'.panel:not(.hasExtraAction) :global(.ant-card-head-wrapper)'", "reason": "The phone wrap of a Card header now also covers a card whose extra is a pinned action, so the selector no longer excludes .hasExtraAction; audit #60."}
+{"literal": "'DELETE'", "reason": "the default write confirm leads with a sentence (\"Delete <name> in <namespace>\") instead of the raw HTTP verb tag; the verb token is no longer shown (agent-visible text changed on purpose, audit #91)"}
+{"literal": "'in a drawer the flat form steps left by the field inset (border + padding), nowhere else'", "reason": "the test's name is reworded: the step left by the field inset now applies to every flat form, not only in a drawer, so fields share the edge of the notice and button bar (audit, one left edge)"}
+{"literal": "\"[data-inside-drawer='true'] :not(.secCard) > .secFields\"", "reason": "the selector the test pins is generalised from the drawer-only rule to every flat form: `:not(.secCard) > .secFields` (audit, one left edge)"}
+{"literal": "'Review · postgres-cluster'", "reason": "the Review eyebrow names what is reviewed and no longer repeats the step the stepper and the title already say (audit #89)"}
+{"literal": "'Review · Database'", "reason": "the Review eyebrow names what is reviewed and no longer repeats the step the stepper and the title already say (audit #89)"}
+{"literal": "'Review · postgres-cluster · v0.2.112'", "reason": "the Review eyebrow names what is reviewed and no longer repeats the step the stepper and the title already say (audit #89)"}
+{"literal": "'Review · postgres-cluster ·'", "reason": "the Review eyebrow names what is reviewed and no longer repeats the step the stepper and the title already say (audit #89)"}
