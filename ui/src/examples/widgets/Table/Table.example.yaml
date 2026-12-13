@@ -475,7 +475,7 @@ spec:
       - - valueKey: name
           kind: jsonSchemaType
           type: string
-          stringValue: "orders-api"
+          stringValue: "web-api"
         - valueKey: ns
           kind: jsonSchemaType
           type: string
@@ -646,7 +646,7 @@ spec:
       - - valueKey: tenant
           kind: jsonSchemaType
           type: string
-          stringValue: "globex"
+          stringValue: "team-b"
         - valueKey: cpu
           kind: meter
           stringValue: "94"
@@ -675,11 +675,11 @@ spec:
       - - valueKey: tenant
           kind: jsonSchemaType
           type: string
-          stringValue: "globex"
+          stringValue: "team-b"
         - valueKey: route
           kind: jsonSchemaType
           type: string
-          stringValue: "/dashboard?projects=tenant-globex"
+          stringValue: "/dashboard?projects=tenant-b"
         - valueKey: selected
           kind: jsonSchemaType
           type: string
