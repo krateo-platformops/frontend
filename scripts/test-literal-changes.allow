@@ -149,3 +149,4 @@
 {"literal": "'Review · Database'", "reason": "the Review eyebrow names what is reviewed and no longer repeats the step the stepper and the title already say (audit #89)"}
 {"literal": "'Review · postgres-cluster · v0.2.112'", "reason": "the Review eyebrow names what is reviewed and no longer repeats the step the stepper and the title already say (audit #89)"}
 {"literal": "'Review · postgres-cluster ·'", "reason": "the Review eyebrow names what is reviewed and no longer repeats the step the stepper and the title already say (audit #89)"}
+{"literal": "'Account menu'", "reason": "The header's account button draws the initials, so its accessible name is now '<initials> Account menu' (WCAG 2.5.3); tests match the end of the name."}

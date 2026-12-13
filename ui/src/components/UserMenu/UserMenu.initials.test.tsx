@@ -67,7 +67,7 @@ describe('UserMenu — the initials take the avatar ink, with no Typography over
   it('a user whose avatarURL is empty gets the initials, not an empty image, in the header and the menu', async () => {
     localStorage.setItem('K_user', JSON.stringify({ user: { avatarURL: '', displayName: 'Ada Lovelace', username: 'ada' } }))
     renderMenu('dark')
-    const trigger = screen.getByRole('button', { name: 'Account menu' })
+    const trigger = screen.getByRole('button', { name: /Account menu$/ })
     expect(trigger.querySelector('img')).toBeNull()
     expect(initialsIn(trigger).disc.textContent).toBe('AL')
     fireEvent.click(trigger)
@@ -83,7 +83,7 @@ describe('UserMenu — the initials take the avatar ink, with no Typography over
 
     it(`${mode}: the header trigger's initials`, () => {
       renderMenu(mode)
-      const { disc, holder } = initialsIn(screen.getByRole('button', { name: 'Account menu' }))
+      const { disc, holder } = initialsIn(screen.getByRole('button', { name: /Account menu$/ }))
       expect(paintedInk(holder)).toBe(ink)
       expect(paintedFill(disc)).toBe(fill)
       expect(disc.querySelector('.ant-typography')).toBeNull()
@@ -91,7 +91,7 @@ describe('UserMenu — the initials take the avatar ink, with no Typography over
 
     it(`${mode}: the open menu's avatar initials`, async () => {
       renderMenu(mode)
-      fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+      fireEvent.click(screen.getByRole('button', { name: /Account menu$/ }))
       await screen.findByRole('menuitem', { name: 'Profile' })
       const panel = document.querySelector('.ant-popover')
       if (!panel) { throw new Error('the account menu did not open') }
