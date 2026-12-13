@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { MenuProps } from 'antd'
-import { App, Avatar, Badge, Menu, Popover, Typography } from 'antd'
+import { App, Badge, Menu, Popover, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -14,6 +14,7 @@ import type { AuthResponseType } from '../../pages/Login/Login.types'
 import { displayGroups } from '../../utils/displayGroups'
 import { signOut } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
+import UserAvatar from '../UserAvatar'
 
 import styles from './UserMenu.module.css'
 
@@ -44,12 +45,6 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
   // source, rendering an empty <img> instead of the initials.
 
   const fullName = (displayName !== '' ? displayName : username) || ''
-  const initials = fullName
-    .trim()
-    .split(' ')
-    .map(word => word[0]?.toUpperCase())
-    .slice(0, 2)
-    .join('')
 
   // The authenticated identity's real access groups (from the K_user login payload). There is
   // no separate "role" field, so surface the actual groups instead of a fabricated label.
@@ -144,16 +139,10 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
       content={
         <section className={styles.panel}>
           <div className={styles.userData}>
-            <Avatar
-              gap={2}
-              size={80}
-              src={avatarURL || undefined}
-            >
-              {/* A plain span: the initials take the avatar's own ink (`colorTextLightSolid`, which
-                  the theme sets for its fill). Typography.Text painted them `colorText`, 2.97:1 on
-                  the light fill and 2.99:1 on the dark one. */}
-              <span className={styles.initials}>{initials}</span>
-            </Avatar>
+            {/* UserAvatar draws the initials as a plain span: they take the avatar's own ink (`colorTextLightSolid`,
+                which the theme sets for its fill). Typography.Text painted them `colorText`, 2.97:1 on the light
+                fill and 2.99:1 on the dark one. */}
+            <UserAvatar name={fullName} size={80} src={avatarURL} />
 
             <div className={styles.details}>
               <Typography.Text className={styles.fullname}>{fullName}</Typography.Text>
@@ -191,13 +180,7 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
         className={styles.trigger}
         type='button'
       >
-        <Avatar
-          gap={2}
-          size='default'
-          src={avatarURL || undefined}
-        >
-          {initials}
-        </Avatar>
+        <UserAvatar name={fullName} src={avatarURL} />
       </button>
     </Popover>
   )

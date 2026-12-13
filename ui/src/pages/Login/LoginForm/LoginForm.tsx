@@ -1,6 +1,6 @@
 import type { InputRef } from 'antd'
 import { Alert, Button, Form, Input } from 'antd'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 import { useTranslation } from '../../../i18n'
 import { strategyLabel } from '../../../utils/strategyLabel'
@@ -21,6 +21,12 @@ type LoginType = {
    * requests would leave the cursor in whichever mounted last.
    */
   autoFocus?: boolean
+  /**
+   * What this form signs in with, drawn above it. Set only when more than one credential form is on
+   * the page: two identical Username / Password pairs, one under the other, leave the person to guess
+   * which account each is for.
+   */
+  heading?: { level: 2 | 3; text: string }
 }
 
 /*
@@ -39,8 +45,10 @@ const loginFormNameOf = ({ kind, name }: AuthModeType): string => (
   name ? `login_${kind}_${name}` : `login_${kind}`
 )
 
-const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: LoginType) => {
+const LoginForm = ({ alert, autoFocus = false, heading, isLoading, method, onSubmit }: LoginType) => {
   const { t } = useTranslation()
+  const headingId = useId()
+  const Heading = heading ? (`h${heading.level}` as const) : null
   const [form] = Form.useForm<LoginFormType>()
   const passwordRef = useRef<InputRef>(null)
   const handledAttempt = useRef<number | null>(null)
@@ -59,7 +67,8 @@ const LoginForm = ({ alert, autoFocus = false, isLoading, method, onSubmit }: Lo
   }, [alert, form, isLoading])
 
   return (
-    <section className={styles.form}>
+    <section aria-labelledby={heading ? headingId : undefined} className={styles.form}>
+      {Heading && heading && <Heading className={styles.heading} id={headingId}>{heading.text}</Heading>}
       <Form
         disabled={isLoading}
         form={form}

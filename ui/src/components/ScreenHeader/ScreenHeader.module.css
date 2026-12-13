@@ -46,16 +46,18 @@
   letter-spacing: 0;
 }
 
-/* P26: status first, then the actions, on the trailing edge, on ONE row: it neither wraps (no
-   stacked buttons) nor shrinks. */
+/* P26: status first, then the actions, on the trailing edge, on ONE row wherever they fit; the
+   row does not shrink. Only a row wider than the header itself wraps, to the header's width and
+   still on the right edge, as the PageHeader widget's does. */
 .trailing {
   align-items: center;
   display: flex;
   flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--spacing-sm);
   justify-content: flex-end;
   margin-inline-start: auto;
+  max-width: 100%;
 }
 
 .subtitle {

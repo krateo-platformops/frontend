@@ -36,6 +36,9 @@
   font-variant-numeric: lining-nums;
   margin: 0 !important;
   min-width: 0;
+
+  /* A long name (a resource, a blueprint) breaks where it must instead of running past the viewport. */
+  overflow-wrap: anywhere;
 }
 
 /* Beside the title and on its type step, in the muted ink — part of the title, not a second fact
@@ -46,11 +49,14 @@
   margin-left: var(--spacing-xs);
 }
 
-/* P26: the actions' one row. It never wraps (buttons are never stacked) and never shrinks; it keeps
-   to the right edge, centred on the text block. */
+/* P26: the actions' one row. It does not shrink and keeps to the right edge, centred on the text
+   block; the buttons stay on ONE row wherever they fit. Only a row wider than the header itself (three
+   buttons on a 390px phone) wraps, to the header's width and still on the right edge: the alternative
+   was a row past the viewport with its last button cut off (WCAG 1.4.10 reflow). */
 .actions {
   flex: 0 0 auto;
   margin-inline-start: auto;
+  max-width: 100%;
 }
 
 .subtitle {
