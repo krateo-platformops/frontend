@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ThemeModeProvider } from '../../context/ThemeModeContext'
-import type { BlastRadiusSet, BlastRadiusSetOp } from '../../hooks/blastRadius.types'
+import type { BlastRadius, BlastRadiusSet, BlastRadiusSetOp } from '../../hooks/blastRadius.types'
 
 import BlastRadiusConfirm from './BlastRadiusConfirm'
 
@@ -16,7 +16,7 @@ const op = (resource: string): BlastRadiusSetOp => ({
 
 const set = (ops: BlastRadiusSetOp[]): BlastRadiusSet => ({ count: ops.length, kind: 'set', ops })
 
-const renderConfirm = (radius: BlastRadiusSet) => render(
+const renderConfirm = (radius: BlastRadius | BlastRadiusSet) => render(
   <ThemeModeProvider>
     <BlastRadiusConfirm radius={radius} />
   </ThemeModeProvider>
@@ -44,5 +44,33 @@ describe('BlastRadiusConfirm count copy', () => {
   it('pluralises every git publish count above one', () => {
     renderConfirm(set([op('gitrefs'), op('gitrefs'), op('repocontents'), op('repocontents'), op('pullrequests'), op('pullrequests')]))
     expect(screen.getByText(/^2 branches · 2 files · 2 change requests · /)).toBeTruthy()
+  })
+})
+
+describe('BlastRadiusConfirm — a single write', () => {
+  afterEach(cleanup)
+
+  const patch: BlastRadius = {
+    cluster: 'local',
+    count: 1,
+    diff: { after: { spec: {} }, kind: 'update' },
+    gvr: { group: 'composition.krateo.io', resource: 'webapps', version: 'v1-4-2' },
+    name: 'billing-api',
+    namespace: 'team-beta',
+    verb: 'PATCH',
+  }
+
+  it('leads with what happens, in the person\'s words, not the HTTP verb or the resource', () => {
+    renderConfirm(patch)
+    expect(screen.getByText('Update billing-api in team-beta')).toBeTruthy()
+    expect(screen.queryByText('PATCH')).toBeNull()
+  })
+
+  it('folds the resource, cluster and object count under a closed "Technical details"', () => {
+    const { container } = renderConfirm(patch)
+    const details = container.querySelector('details')!
+    expect(details.hasAttribute('open')).toBe(false)
+    expect(details.textContent).toContain('webapps.composition.krateo.io/v1-4-2')
+    expect(screen.getByText('Technical details')).toBeTruthy()
   })
 })

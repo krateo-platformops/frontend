@@ -218,6 +218,8 @@ const SetView = ({ radius }: { radius: BlastRadiusSet }) => {
 }
 
 export interface BlastRadiusConfirmProps {
+  /** the technical details start open: for a caller that already folds this body under its own disclosure */
+  detailsOpen?: boolean
   radius: BlastRadius | BlastRadiusSet
 }
 
@@ -227,7 +229,7 @@ export interface BlastRadiusConfirmProps {
  * CHANGE (diff) before clicking Confirm. A W0-4 set radius renders the ordered op list
  * (SetView) instead of the scalar diff.
  */
-const BlastRadiusConfirm = ({ radius }: BlastRadiusConfirmProps) => {
+const BlastRadiusConfirm = ({ detailsOpen = false, radius }: BlastRadiusConfirmProps) => {
   const { t } = useTranslation()
   if (isSetRadius(radius)) {
     return <SetView radius={radius} />
@@ -238,29 +240,33 @@ const BlastRadiusConfirm = ({ radius }: BlastRadiusConfirmProps) => {
   return (
     <div className={styles.root} data-testid='blast-radius-confirm'>
       <div className={styles.headline}>
-        <span className={styles.verb} data-verb={verb}>{verb}</span>
-        <span className={styles.intent}>{VERB_INTENT[verb]}</span>
-        {name && <span className={styles.target}>{name}</span>}
+        <span className={styles.sentence} data-verb={verb}>
+          {t('app.common.blast-radius.headline', { hasName: name ? 'yes' : 'no', hasNamespace: namespace ? 'yes' : 'no', name: name ?? '', namespace: namespace ?? '', verb })}
+        </span>
       </div>
 
-      <dl className={styles.facts}>
-        <div className={styles.factRow}>
-          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.resource')}</dt>
-          <dd className={styles.factVal}>{formatGvr(gvr)}</dd>
-        </div>
-        <div className={styles.factRow}>
-          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.cluster')}</dt>
-          <dd className={styles.factVal}>{cluster}</dd>
-        </div>
-        <div className={styles.factRow}>
-          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.namespace')}</dt>
-          <dd className={styles.factVal}>{namespace || '—'}</dd>
-        </div>
-        <div className={styles.factRow}>
-          <dt className={styles.factKey}>{t('app.common.blast-radius.fact.objects')}</dt>
-          <dd className={styles.factVal} data-testid='blast-radius-count'>{count}</dd>
-        </div>
-      </dl>
+      {/* The target as the API names it: for the person who needs it, one click away, not the first thing read. */}
+      <details className={styles.details} open={detailsOpen}>
+        <summary className={styles.detailsSummary}>{t('app.common.blast-radius.details')}</summary>
+        <dl className={styles.facts}>
+          <div className={styles.factRow}>
+            <dt className={styles.factKey}>{t('app.common.blast-radius.fact.resource')}</dt>
+            <dd className={styles.factVal}>{formatGvr(gvr)}</dd>
+          </div>
+          <div className={styles.factRow}>
+            <dt className={styles.factKey}>{t('app.common.blast-radius.fact.cluster')}</dt>
+            <dd className={styles.factVal}>{cluster}</dd>
+          </div>
+          <div className={styles.factRow}>
+            <dt className={styles.factKey}>{t('app.common.blast-radius.fact.namespace')}</dt>
+            <dd className={styles.factVal}>{namespace || '—'}</dd>
+          </div>
+          <div className={styles.factRow}>
+            <dt className={styles.factKey}>{t('app.common.blast-radius.fact.objects')}</dt>
+            <dd className={styles.factVal} data-testid='blast-radius-count'>{count}</dd>
+          </div>
+        </dl>
+      </details>
 
       <DiffView diff={diff} />
     </div>

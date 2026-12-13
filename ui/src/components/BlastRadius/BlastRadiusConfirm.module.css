@@ -48,6 +48,27 @@
   color: var(--error-color);
 }
 
+/* The scalar confirm's lead line: what will happen, in a sentence. A delete reads in the error colour. */
+.sentence {
+  color: var(--text-color);
+  font-size: var(--krateo-text-body);
+  font-weight: 600;
+}
+
+.sentence[data-verb='DELETE'] {
+  color: var(--error-color);
+}
+
+.details {
+  font-size: var(--krateo-text-caption);
+}
+
+.detailsSummary {
+  color: color-mix(in srgb, var(--text-color) 65%, transparent);
+  cursor: pointer;
+  margin-bottom: var(--spacing-xs);
+}
+
 .intent {
   color: color-mix(in srgb, var(--text-color) 65%, transparent);
   font-size: var(--krateo-text-body-sm);

@@ -6,7 +6,7 @@ import { createContext, useContext, useMemo } from 'react'
 import { t, useTranslation } from '../../i18n'
 
 import type { FieldPath } from './fieldDependencies'
-import { HELP_KEY } from './fieldKeys'
+import { HELP_KEY, PORTAL_KEY } from './fieldKeys'
 import styles from './Form.module.css'
 import { FramedContext } from './frameContexts'
 import { HighlightContext, highlightText } from './highlight'
@@ -87,13 +87,6 @@ export const requiredMarkFor = (isRequired: boolean, marks: Marks | undefined): 
   }
   return isRequired ? <span className={styles.req}> *</span> : null
 }
-
-/**
- * A key the portal adds to a form itself, named with double underscores on both sides
- * (`__composition_name__`, `__composition_namespace__`, `__secret_name__`, `__agent_name__`, ...).
- * It is not a key a chart author wrote or one `values.yaml` has, so the header shows no key for it.
- */
-const PORTAL_KEY = /^__.+__$/
 
 /**
  * Whether a field's header shows its schema key, with "Show keys" on: when the label is said from the

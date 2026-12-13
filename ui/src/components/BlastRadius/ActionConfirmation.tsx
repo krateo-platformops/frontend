@@ -99,7 +99,7 @@ const ActionConfirmation = ({ confirmation, radius }: ActionConfirmationProps) =
       {radius ? (
         <Collapse
           ghost
-          items={[{ children: <BlastRadiusConfirm radius={radius} />, key: 'sent', label: t('app.common.action-confirmation.what-will-be-sent') }]}
+          items={[{ children: <BlastRadiusConfirm detailsOpen radius={radius} />, key: 'sent', label: t('app.common.action-confirmation.what-will-be-sent') }]}
           size='small'
         />
       ) : null}
