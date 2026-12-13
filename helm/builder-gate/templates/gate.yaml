@@ -34,11 +34,15 @@ The RBAC below narrows to the named Builders, so a typo produces a gate with per
 Builder that is not there: it starts, serves `validate_draft`, and fails every call for a reason
 that looks like the caller's fault. The lookup turns that into an install-time error.
 
-GUARDED ON CAPABILITIES, DELIBERATELY. `helm template` disables `lookup` (it returns empty) and
-carries only built-in API versions, so an unguarded assert would fail every render in CI and every
-`helm template` a human runs. Keying on `.Capabilities.APIVersions.Has` means the assert runs when
-we are talking to a cluster that serves the kind — where an empty lookup really does mean absent —
-and is skipped where emptiness carries no information.
+GUARDED ON TWO THINGS, BOTH NEEDED. `helm template` disables `lookup` (it returns empty), so there an
+empty lookup carries no information and an unguarded assert would fail every render.
+  1. `.Capabilities.APIVersions.Has` says the kind is SERVED. It does not say a cluster is connected: a
+     renderer can DECLARE the version (`--api-versions`, which the release gate does, reading this literal
+     to know which one to declare) with no cluster behind it, and then every lookup is empty.
+  2. A lookup that can actually see a cluster: kube-system exists on every one. It is empty under
+     `helm template` and answers under `helm install` / `upgrade` and `--dry-run=server`.
+Only with both is an empty Builder lookup an absent Builder. A deployer that cannot read namespaces gets the
+assert skipped (the lookup is empty), never a false failure.
 
 The group is doubled and that is not a typo: the CRD is `builders.builders.templates.krateo.io`,
 plural `builders` in group `builders.templates.krateo.io`. Reading it as `templates.krateo.io`
@@ -51,7 +55,7 @@ gate (verify-images) reads only a LITERAL argument of `Has` to know which API ve
 and a variable there hides it, so the assert rendered as absent in CI and what sits behind it went
 unchecked. Change the two together.
 */ -}}
-{{- if .Capabilities.APIVersions.Has "builders.templates.krateo.io/v1alpha1" }}
+{{- if and (.Capabilities.APIVersions.Has "builders.templates.krateo.io/v1alpha1") (lookup "v1" "Namespace" "" "kube-system") }}
 {{- range $instance := .Values.instances }}
 {{- range $builder := $instance.builders }}
 {{- if not (lookup "builders.templates.krateo.io/v1alpha1" "Builder" $.Values.buildersNamespace $builder) }}
