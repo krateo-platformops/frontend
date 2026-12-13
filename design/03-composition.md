@@ -169,7 +169,7 @@ not govern it — rhythm *between* sections is the page's business, *within* one
 
 ### P25 — Every page the nav declares opens on a `PageHeader`.
 
-**Status:** gap → **fixed** — **residual:** `/profile` is not a nav-declared page but opens bare
+**Status:** gap → **fixed** — `/profile`, which is not a nav-declared page, opens on a `ScreenHeader` h1 (2026-12)
 
 > **2026-09-15 reconciliation.** The transition above is real but over-claimed: a live counterexample remains. `ui/src/pages/Profile/Profile.tsx:30-31` — a bare `<Card>`, no `PageHeader`, and the page names itself nowhere. Verified by an adversarial pass whose brief was to refute the closure, not to confirm it — 15 of 18 markers examined failed that way, which is the direction that matters, since a rule marked fixed is a rule nobody re-checks.
 
@@ -236,9 +236,12 @@ edge.
 - **With a subtitle**, the action row is centred vertically on the **whole** text block — between
   the title and the subtitle, not pinned to either line.
 - **With no subtitle**, the text block is the title, so the row is level with the title.
-- **Never stacked.** The actions are one row that neither wraps nor shrinks. When the header is
+- **Never stacked while they fit.** The actions are one row that does not shrink. When the header is
   tight the text block gives way first, wrapping inside its own box; only when the row cannot sit
-  beside it at all does the row drop under it — still one row, still on the right edge.
+  beside it at all does the row drop under it — still one row, still on the right edge. Only a row
+  wider than the header itself (three buttons on a 390px phone, 418px of them) wraps, inside the
+  header and still on its right edge: a row past the viewport with its last button cut off is the
+  worse failure (WCAG 1.4.10), and `layout.spec.ts` measures both.
 
 This holds for every action, including the Agentiko entry point
 ([A4](05-agent-parity.md), [A5](05-agent-parity.md)): it is one of the actions, and sits where they do.

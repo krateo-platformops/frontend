@@ -337,3 +337,14 @@
 .selectedRow:global(.ant-table-row):hover > :global(.ant-table-cell) {
   background: var(--krateo-color-background-selected);
 }
+
+/* The pager's range ("1–8 of 48") is one piece: it stays whole and the pager wraps around it, instead
+   of the range breaking mid-phrase on a phone. */
+.pager {
+  flex-wrap: wrap;
+  row-gap: var(--krateo-space-xs, 4px);
+}
+
+.pager :global(.ant-pagination-total-text) {
+  white-space: nowrap;
+}

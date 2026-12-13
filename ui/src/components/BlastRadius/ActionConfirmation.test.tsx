@@ -92,7 +92,7 @@ describe('buildConfirmModalProps — with the action\'s confirmation', () => {
 
     fireEvent.click(disclosure)
     const facts = screen.getByTestId('blast-radius-confirm')
-    expect(within(facts).getByText('DELETE')).toBeTruthy()
+    expect(within(facts).getByText('Delete my-blueprint in krateo-system')).toBeTruthy()
     expect(within(facts).getByText('compositiondefinitions.core.krateo.io/v1alpha1')).toBeTruthy()
   })
 

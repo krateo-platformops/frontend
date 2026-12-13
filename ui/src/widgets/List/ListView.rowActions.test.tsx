@@ -71,6 +71,8 @@ const renderList = (rowActionsDisplay?: 'menu' | 'buttons') => render(
 )
 
 const rowOf = (container: HTMLElement) => container.querySelector('.ant-list-item') as HTMLElement
+/** The row's way in: the link its title is. */
+const rowLinkOf = (container: HTMLElement) => rowOf(container).querySelector('a') as HTMLAnchorElement
 const actionButtons = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLButtonElement>('.ant-list-item-action button')]
 
@@ -120,7 +122,7 @@ describe('ListView — rowActionsDisplay', () => {
 
   it('the row click is unchanged: it still navigates and runs no action', () => {
     const { container } = renderList('buttons')
-    fireEvent.click(rowOf(container))
+    fireEvent.click(rowLinkOf(container))
 
     expect(navigateSpy).toHaveBeenCalledWith('/row/draft-a')
     expect(handleActionSpy).not.toHaveBeenCalled()
@@ -137,20 +139,20 @@ describe('ListView — rowActionsDisplay', () => {
     expect(event).toBe(true)
   })
 
-  it('focus order: the row, then each button in declared order', () => {
+  it('focus order: the row\'s link, then each button in declared order', () => {
     const { container } = renderList('buttons')
-    const focusables = [...container.querySelectorAll<HTMLElement>('[tabindex="0"], button')]
+    const focusables = [...container.querySelectorAll<HTMLElement>('a[href], button')]
       .filter((element) => !element.hasAttribute('disabled') && element.tabIndex >= 0)
 
-    expect(focusables).toEqual([rowOf(container), ...actionButtons(container)])
+    expect(focusables).toEqual([rowLinkOf(container), ...actionButtons(container)])
   })
 })
 
 /**
- * The row's own Enter/Space handler used to take a key from ANY control inside the row: it
- * navigated and preventDefault-ed the control's activation away, so Enter on the "⋮" trigger opened
- * the row instead of the menu, and Enter on a clickable card's action button navigated instead of
- * running the action. The row now handles only keys aimed at itself.
+ * The row used to handle Enter/Space itself and took a key from ANY control inside it: it navigated
+ * and preventDefault-ed the control's activation away, so Enter on the "⋮" trigger opened the row
+ * instead of the menu, and Enter on a clickable card's action button navigated instead of running
+ * the action. The row has no key handler now: its way in is a link, and a control keeps its own key.
  */
 describe('ListView — a key on a control inside a row belongs to the control', () => {
   afterEach(() => {
@@ -169,16 +171,6 @@ describe('ListView — a key on a control inside a row belongs to the control', 
     expect(event).toBe(true)
   })
 
-  it.each(['Enter', ' '])('%j on the row itself still navigates', (key) => {
-    const { container } = renderList('menu')
-    const row = rowOf(container)
-    row.focus()
-    const event = fireEvent.keyDown(row, { key })
-
-    expect(navigateSpy).toHaveBeenCalledWith('/row/draft-a')
-    expect(event).toBe(false)
-  })
-
   it('Enter on a clickable card\'s action button is not taken by the card', () => {
     const { container } = render(
       <MemoryRouter>
@@ -192,8 +184,9 @@ describe('ListView — a key on a control inside a row belongs to the control', 
         </App>
       </MemoryRouter>,
     )
-    expect(container.querySelector('[role="button"][tabindex="0"]')).not.toBeNull()
-    // The real <button>: the clickable card is role="button" too, and its name includes "Resume".
+    // The card is not a control around its buttons (axe nested-interactive): its title is the link.
+    expect(container.querySelector('[role="button"]')).toBeNull()
+    expect(container.querySelector('a[href="/row/draft-a"]')).not.toBeNull()
     const resume = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Resume') as HTMLButtonElement
     resume.focus()
     const event = fireEvent.keyDown(resume, { key: 'Enter' })

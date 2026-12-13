@@ -174,12 +174,14 @@ describe('Listy rowVariant: statistic', () => {
     expect(container.querySelector('.ant-list')?.classList.contains(styles.statList)).toBe(true)
   })
 
-  it('with `navigateTo`, a tile is a keyboard-reachable link', () => {
+  it('with `navigateTo`, a tile\'s title is a keyboard-reachable link', () => {
     renderStrip({ ...template, navigateTo: '/incidents?status=Open' })
     const card = tile('Open incidents')
-    expect(card.getAttribute('role')).toBe('button')
-    expect(card.tabIndex).toBe(0)
-    card.click()
+    // The tile is not a control around its title: the title is the link (axe nested-interactive, aria-allowed-role).
+    expect(card.getAttribute('role')).toBeNull()
+    const link = screen.getByRole('link', { name: 'Open incidents' })
+    expect(card.contains(link)).toBe(true)
+    link.click()
     expect(navigate).toHaveBeenCalledWith('/incidents?status=Open')
   })
 })
@@ -189,6 +191,15 @@ describe('Listy rowVariant: statistic, the title', () => {
     renderStrip()
     expect(tile('Open incidents').classList.contains(styles.statCard)).toBe(true)
     expect(screen.getByText('Open incidents').closest('.ant-statistic-title')).not.toBeNull()
+  })
+
+  it('two tiles a row on a phone, an odd last tile across the row', () => {
+    // At 390px the strip is a hair under 2 x 156 + gap, so auto-fit made ONE column: five tall cards
+    // pushed the first record of /audit ~700px down. jsdom lays out nothing, so the stylesheet is read.
+    const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const phone = sheet.slice(sheet.indexOf('@media (width <= 480px)'))
+    expect(phone).toMatch(/\.statList :global\(\.ant-list-items\)\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/s)
+    expect(phone).toMatch(/\.statList :global\(\.ant-list-item\):last-child:nth-child\(odd\)\s*\{[^}]*grid-column:\s*1 \/ -1;/s)
   })
 
   it('reads at a glance: body size, bold, the text colour (not antd\'s 13px muted label)', () => {

@@ -125,7 +125,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect((await page.locator('#name').boundingBox())!.width).toBeGreaterThanOrEqual(198)
     })
 
-    test('in a drawer a flat form aligns on the content edge; on a page it does not move', async ({ page }) => {
+    test('a flat form aligns on the content edge, on a page as in a drawer', async ({ page }) => {
       await open(page, 600, flatSchema)
       const edge = async () => {
         const form = (await page.locator('[data-inside-drawer]').first().boundingBox())!
@@ -136,8 +136,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.locator('[data-inside-drawer]').first().evaluate((node) => node.setAttribute('data-inside-drawer', 'true'))
       const inDrawer = await edge()
       await shot(page, `drawer-edge-${scheme}`)
-      // the 2px connector border and the 12px inset step left: the input's text starts at the content edge
-      expect(onPage - inDrawer).toBe(14)
+      // the 2px connector border and the 12px inset step left on a page as in a drawer, so being in a drawer
+      // moves nothing further, and the input is no longer 14px in from the form's own edge (it was: 8 + 14 = 22)
+      expect(inDrawer).toBe(onPage)
+      expect(onPage).toBeLessThan(14)
     })
 
     test('a sectioned form in the sign-in card (brand frame) collapses its rail in a narrow container too', async ({ page }) => {

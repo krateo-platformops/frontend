@@ -201,3 +201,54 @@ describe('resolveMessageKeys: a Menu item\'s `groupKey`', () => {
     expect(out.map((item) => item.group)).toEqual(['Operations', 'Operations', 'Observability', 'Custom section'])
   })
 })
+
+describe('resolveMessageKeys: the sibling `<field>Locales` rule', () => {
+  afterEach(async () => { await setLocale('en') })
+
+  const tree = { title: 'English text', titleLocales: { en: 'English text', it: 'Testo italiano' }, variant: 'x' }
+
+  it('takes the viewer\'s locale entry, and does not pass the map on', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys(tree)
+    expect(out).toEqual({ title: 'Testo italiano', variant: 'x' })
+    expect(out).not.toHaveProperty('titleLocales')
+  })
+
+  it('falls back to English when the viewer\'s locale has no entry', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ title: 'lit', titleLocales: { en: 'Only English' } })).toEqual({ title: 'Only English' })
+  })
+
+  it('falls back to the literal when the map holds neither', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ title: 'the literal', titleLocales: { fr: 'Texte' } })).toEqual({ title: 'the literal' })
+  })
+
+  it('works at any depth, as a JSON string schema is walked', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ properties: { agree: { title: 'en', titleLocales: { it: 'it' } } } })).toEqual({ properties: { agree: { title: 'it' } } })
+  })
+
+  it('leaves a field that is not translatable alone', () => {
+    const tree2 = { valueLocales: { en: 'x' } }
+    expect(resolveMessageKeys(tree2)).toBe(tree2)
+  })
+
+  it('lets a catalog key beat a map on one field', () => {
+    i18n.addResources('en', BUNDLE, { 'a.k': 'From the catalog' })
+    expect(resolveMessageKeys({ title: 'lit', titleKey: 'a.k', titleLocales: { en: 'map' } })).toEqual({ title: 'From the catalog', titleLocales: { en: 'map' } })
+    i18n.removeResourceBundle('en', BUNDLE)
+  })
+
+  it('picks the phrase of a Form checkbox link per locale, so it is found inside that locale\'s label', async () => {
+    const form = {
+      checkboxes: [{ link: { href: 'https://example.test/p', text: 'privacy policy', textLocales: { en: 'privacy policy', it: 'informativa sulla privacy' } }, name: 'agree' }],
+    }
+    await setLocale('it')
+    expect(resolveMessageKeys(form).checkboxes[0].link).toEqual({ href: 'https://example.test/p', text: 'informativa sulla privacy' })
+    await setLocale('en')
+    expect(resolveMessageKeys(form).checkboxes[0].link.text).toBe('privacy policy')
+    // a locale with no entry reads English
+    expect(resolveMessageKeys({ link: { text: 'lit', textLocales: { en: 'privacy policy' } } }, undefined).link.text).toBe('privacy policy')
+  })
+})

@@ -21,7 +21,7 @@ import { sidebarNav } from './sidebarNav'
  * Krateo logo stays, drawn in lilac. Before that the brand was "Krateo Brand Identity v2" (blue,
  * issue #49) — the key NAMES below are from that era and unchanged, so widget CRs and
  * getColorCode() keep working. Status is a Tier-2-locked semantic set: green #00D690, amber
- * #FFAA00, red #F84C4C, info blue. Signal Yellow #E8FF00 is RESERVED for the
+ * #FFAA00, red #FF7A7A (dark), info blue. Signal Yellow #E8FF00 is RESERVED for the
  * "Agentiko/AI agent is EXECUTING" state ONLY (never a CTA/decoration/link). The sidebar is black
  * (`menubgstart`/`menubgend`); deriving it from colorPrimary (issue #52, navGradientFrom()) is an
  * opt-in tenant override. The focus ring is the primary — #9E00FF light / #C27AFF dark
@@ -119,7 +119,10 @@ export const colorDark: Record<keyof typeof color, string> = {
   border: '#3A3148',
   dark: '#FFFFFF',
   darkBlue: '#9C8FFF',
-  error: '#F84C4C',
+  // Danger INK in dark (a Tag's label, antd's colorError seed): the stock #F84C4C is 4.35:1 on a
+  // Tag's 14% tint over the elevated surface, and antd paints #D64444 from it (4.32:1 on the panel).
+  // #FF7A7A is 5.6:1 or better on every dark ground and tint. Pinned by tokens.controls.contrast.test.ts.
+  error: '#FF7A7A',
   errorSoft: '#401010',
   faint: '#8C86A0',
   gray: '#A39DB5',
@@ -141,7 +144,7 @@ export const colorDark: Record<keyof typeof color, string> = {
   orange: '#FFAA00',
   panelbg: '#120E1A',
   primary: '#C27AFF',
-  red: '#F84C4C',
+  red: '#FF7A7A',
   success: '#00D690',
   successSoft: '#003323',
   text: '#FFFFFF',
@@ -328,6 +331,9 @@ export const KRATEO_SEMANTIC_DARK: Record<string, string> = {
   'color-background-hover': 'rgba(255, 255, 255, 0.06)',
   'color-border-subtle': '#2A2238',
   'color-border-strong': '#3A3148',
+  // A form control's own edge (a Checkbox, a Radio): 3:1 on the panel, the page and the elevated
+  // surface (WCAG 1.4.11). `border-*` above stay the hairlines of cards and dividers.
+  'color-border-control': '#6E6785',
   'color-border-focus': '#C27AFF',
   'color-text-default': '#FFFFFF',
   'color-text-secondary': '#A39DB5',
@@ -371,6 +377,9 @@ export const KRATEO_SEMANTIC_LIGHT: Record<string, string> = {
   'color-background-hover': 'rgba(34, 19, 207, 0.05)',
   'color-border-subtle': '#E5E2F0',
   'color-border-strong': '#CBC6DD',
+  // A form control's own edge (a Checkbox, a Radio): 3:1 on the panel and the page (WCAG 1.4.11).
+  // `border-*` above stay the hairlines of cards and dividers.
+  'color-border-control': '#857F99',
   'color-border-focus': '#9E00FF',
   'color-text-default': '#141414',
   'color-text-secondary': '#5E5873',
@@ -473,6 +482,8 @@ export const tokens = { color, elevation, motion, radius, spacing, typography } 
  */
 export const textPx = (role: string): number => Number.parseInt(KRATEO_BASE[`text-${role}`], 10)
 
+const controlBorder = (mode: ThemeMode): string => (mode === 'dark' ? KRATEO_SEMANTIC_DARK : KRATEO_SEMANTIC_LIGHT)['color-border-control']
+
 /** Per-component overrides. Tight density (32px controls), v2 radii, near-flat cards. */
 const buildComponents = (palette: Record<keyof typeof color, string>, mode: ThemeMode): ThemeConfig['components'] => ({
   // T2 feedback group. Alert and Badge restate what compactAlgorithm already derives.
@@ -496,7 +507,9 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   // controlHeightSM 21 from our 32; Input/Select/DatePicker/Button restore 32 explicitly, and the
   // controls below did not, so they sat 4px short of their neighbours or landed on fractional px.
   // Checkbox and Switch restate what they already render, so the values are ours to move.
-  Checkbox: { borderRadiusSM: radius.md, controlInteractiveSize: 14 },
+  // An unticked box is drawn by its border alone, so the border is the control-edge token (3:1),
+  // not the card hairline `colorBorder` (1.28:1 on white, WCAG 1.4.11).
+  Checkbox: { borderRadiusSM: radius.md, colorBorder: controlBorder(mode), controlInteractiveSize: 14 },
   // The ColorPicker's trigger sits in a form row beside Input (32 px, radius md), so it takes the same.
   ColorPicker: { borderRadius: radius.md, controlHeight: 32 },
   DatePicker: { borderRadius: radius.md, controlHeight: 32 },
@@ -544,7 +557,7 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   Modal: { borderRadiusLG: radius.xl },
   Progress: { defaultColor: palette.green },
   // Was 28 — `optionType: button` radios sat 4px short of a Button in the same row.
-  Radio: { controlHeight: 32, radioSize: 14 },
+  Radio: { colorBorder: controlBorder(mode), controlHeight: 32, radioSize: 14 },
   // Result's title was 20px, a size the one type scale does not have (T3). Nearest role: h3 (22).
   // Reaches every Result: Page404, Auth, the widget error states, empty builders.
   Result: { extraMargin: `${spacing.md}px 0 0 0`, subtitleFontSize: textPx('caption'), titleFontSize: textPx('h3') },
@@ -567,7 +580,8 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   // primary. In dark antd paints the primary #A86BDC (its dark algorithm moves the #C27AFF seed),
   // where white is 3.62:1 and dark ink 5.26:1. Done and upcoming steps keep their own tinted
   // styling. A current step whose status is `error` sits on the dark `colorError` (#D64444), which
-  // fails under either ink (white 4.40:1, dark ink 4.32:1); that pair is not this rule's to fix.
+  // fails under either ink (white 4.40:1, dark ink 4.32:1) with the stock seed; the dark theme's error
+  // seed (colorDark.error, #FF7A7A) now derives a lighter red and that pair is measured in tokens.contrast.test.ts.
   Steps: { iconSize: 28, ...(mode === 'dark' ? { colorTextLightSolid: palette.panelbg } : {}) },
   Switch: { handleSize: 16, trackHeight: 20 },
   // #72 §0.5 + #76 table cell padding: the reporters found the rows too TIGHT (Incidents + Alerts,
@@ -669,6 +683,9 @@ export const darkTheme: ThemeConfig = {
     colorBgLayout: colorDark.background,
     colorBorder: colorDark.border,
     colorBorderSecondary: colorDark.line,
+    // The SEED: antd's dark algorithm paints colorError from it, and from the stock #F84C4C it painted
+    // #D64444, 4.32:1 on the panel and 3.88:1 on a danger Tag's tint, under AA for a danger button's
+    // label. From #FF7A7A it paints #DC6B6B: 5.76:1 and 4.97:1.
     colorError: colorDark.error,
     colorInfo: colorDark.info,
     colorLink: '#CF94FF',

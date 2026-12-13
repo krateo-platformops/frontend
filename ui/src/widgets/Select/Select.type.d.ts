@@ -82,7 +82,7 @@ export interface Select {
          */
         groupKey?: string
         /**
-         * what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: "acme", "tenant-acme")
+         * what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: "team-a", "tenant-a")
          */
         hint?: string
         /**

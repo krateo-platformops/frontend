@@ -5,11 +5,10 @@ import { dump } from 'js-yaml'
 import { useMemo, useState } from 'react'
 import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 import SyntaxHighlighter from 'react-syntax-highlighter'
-import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-dark.js'
-import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
+import { syntaxTheme } from '../../theme/syntaxTheme'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './YamlViewer.module.css'
@@ -78,7 +77,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
           language='yaml'
           lineProps={{ style: { display: 'block' } }}
           showLineNumbers
-          style={(mode === 'dark' ? atomOneDark : lightfair) as { [key: string]: React.CSSProperties }}
+          style={syntaxTheme(mode)}
           wrapLines
           wrapLongLines
         >

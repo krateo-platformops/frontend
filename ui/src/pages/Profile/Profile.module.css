@@ -18,3 +18,8 @@
   display: block;
   font-size: var(--krateo-text-body);
 }
+
+/* The card sits under the header at the page rhythm the PageHeader widget gives its pages. */
+.card {
+  margin-top: var(--spacing-lg);
+}
