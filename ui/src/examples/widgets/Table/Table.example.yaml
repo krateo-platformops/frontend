@@ -637,7 +637,7 @@ spec:
       - - valueKey: tenant
           kind: jsonSchemaType
           type: string
-          stringValue: "acme"
+          stringValue: "team-a"
         - valueKey: cpu
           kind: meter
           stringValue: "50"
@@ -687,11 +687,11 @@ spec:
       - - valueKey: tenant
           kind: jsonSchemaType
           type: string
-          stringValue: "acme"
+          stringValue: "team-a"
         - valueKey: route
           kind: jsonSchemaType
           type: string
-          stringValue: "/dashboard?projects=tenant-acme"
+          stringValue: "/dashboard?projects=tenant-a"
         - valueKey: selected
           kind: jsonSchemaType
           type: string
