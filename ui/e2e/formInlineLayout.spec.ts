@@ -79,6 +79,28 @@ for (const scheme of ['light', 'dark'] as const) {
         const box = (await form.boundingBox())!
         expect(wrapper.x + wrapper.width).toBeLessThanOrEqual(box.x + box.width + 1)
       })
+
+      test('its buttons sit with the fields: on the form\'s left edge, in the flow, on the page background', async ({ page }) => {
+        await open(page)
+        const form = page.locator('form.ant-form-inline')
+        const formBox = (await form.boundingBox())!
+        const apply = page.getByRole('button', { name: 'Apply' })
+        await expect(apply).toBeVisible()
+        const bar = apply.locator('xpath=ancestor::*[contains(@class,"extra")][1]')
+        const styles = await bar.evaluate((node) => { const css = getComputedStyle(node); return { background: css.backgroundColor, border: css.borderTopWidth, position: css.position, shadow: css.boxShadow } })
+        expect(styles.position).toBe('static')
+        expect(styles.background).toBe('rgba(0, 0, 0, 0)')
+        expect(styles.border).toBe('0px')
+        expect(styles.shadow).toBe('none')
+        // the bar starts where the form (and so its fields) starts, and the label is on that edge too
+        const barBox = (await bar.boundingBox())!
+        expect(Math.abs(barBox.x - formBox.x)).toBeLessThanOrEqual(1)
+        const applyBox = (await apply.boundingBox())!
+        const reset = (await page.getByRole('button', { name: 'Reset' }).boundingBox())!
+        expect(Math.abs(Math.min(applyBox.x, reset.x) - formBox.x)).toBeLessThanOrEqual(1)
+        const label = (await form.getByText('Count', { exact: false }).first().boundingBox())!
+        expect(Math.abs(label.x - formBox.x)).toBeLessThanOrEqual(1)
+      })
     })
   }
 }
