@@ -188,3 +188,40 @@ describe('Listy bar rows stack when the bar\'s label does not fit beside the nam
     expect(container.querySelector('li')?.className).not.toMatch(/barRow/)
   })
 })
+
+describe('Listy bar lists are laid out per list, not per row', () => {
+  const template: ItemTemplate = { bar: { color: { value: 'green' }, label: '{label}', percent: '{percent}' }, primaryText: '{name}' }
+  const rows = [
+    { label: '5 · 2 need attention', name: 'WebApp', percent: 50 },
+    { label: '2', name: 'StaticSite', percent: 20 },
+  ]
+  const listClass = (container: HTMLElement) => container.querySelector('.ant-list')?.className ?? ''
+
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('puts every bar row of a plain bar list on one grid: shared columns, the label column as wide as the longest label', () => {
+    const { container } = renderList(template, rows)
+    expect(listClass(container)).toMatch(/barGrid/)
+    expect(listClass(container)).not.toMatch(/barStacked/)
+    const grid = rule('.barGrid :global(.ant-list-items)')
+    expect(grid).toMatch(/display:\s*grid;/)
+    expect(grid).toMatch(/grid-template-columns:\s*fit-content\(45%\) minmax\(64px, 1fr\) max-content;/)
+    expect(rule('.barGrid :global(.ant-list-item)')).toMatch(/grid-template-columns:\s*subgrid;/)
+    expect(rule('.barGrid .bar')).toMatch(/display:\s*contents;/)
+  })
+
+  it('stacks the WHOLE list when the grid overflows, every row, never some', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(500)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+    const { container } = renderList(template, rows)
+    expect(listClass(container)).toMatch(/barStacked/)
+    expect(listClass(container)).not.toMatch(/barGrid/)
+    expect(rule('.barStacked .bar :global(.ant-progress)')).toMatch(/flex:\s*1 1 100%;/)
+  })
+
+  it('a list whose rows carry actions or right-hand text keeps the per-row wrapping', () => {
+    const { container } = renderList({ ...template, secondaryText: '{label}' }, rows)
+    expect(listClass(container)).not.toMatch(/barGrid|barStacked/)
+    expect(container.querySelector('li')?.className).toMatch(/barRow/)
+  })
+})

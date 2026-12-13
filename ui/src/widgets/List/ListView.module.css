@@ -178,8 +178,8 @@
 }
 
 /* Reconciliation-rail row: a per-item Progress line (flex) + a mono % label. The
-   List.Item flexes the Meta (composition name/ns) and this bar side by side. */
-/* A row with a bar: the name and the bar share the row while the bar's label (the track plus the label
+   List.Item flexes the Meta (composition name/ns) and this bar side by side.
+   A row with a bar: the name and the bar share the row while the bar's label (the track plus the label
    at its own width) fits beside the name; when it does not, the bar takes a full-width line under the
    name, left-aligned, instead of the label wrapping into a ragged block in a narrow side column. The
    fit is the row's own width and the label's own length, so it holds in a narrow card on a wide screen
@@ -208,6 +208,55 @@
   flex: 1 1 96px;
   margin: 0;
   min-width: 96px;
+}
+
+/* A list of plain bar rows, on one grid (ListView: isBarGrid): name | track | label. The name takes up
+   to 45% of the list, the label is as wide as the longest label in the list, the track gets the rest
+   and never less than 64px (a grid that does not fit overflows, which stacks the list). The rows are
+   subgrids of the list, so every track starts at the same x. The bar's box steps aside
+   (display: contents) so its Progress and label are tracks of the row's own. */
+.barGrid :global(.ant-list-items) {
+  column-gap: var(--spacing-smd);
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(64px, 1fr) max-content;
+}
+
+.barGrid :global(.ant-list-item) {
+  align-items: center;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding-inline: 0;
+}
+
+.barGrid .bar {
+  display: contents;
+}
+
+.barGrid .bar :global(.ant-progress) {
+  min-width: 0;
+}
+
+.barGrid .barLabel {
+  max-width: none;
+  overflow: visible;
+  text-align: right;
+}
+
+/* The same list, stacked (the grid did not fit): the name on its own line, the bar under it, the label
+   under the bar, left-aligned. Every row of the list, never some. */
+.barStacked .meta,
+.barStacked .bar,
+.barStacked .bar :global(.ant-progress) {
+  flex: 1 1 100%;
+}
+
+.barStacked .bar {
+  min-width: 0;
+}
+
+.barStacked .bar :global(.ant-progress) {
+  min-width: 0;
 }
 
 .barLabel {

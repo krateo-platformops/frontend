@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Avatar, Card, List as AntdList, Button, Progress, Statistic, Tag, Tooltip, Typography } from 'antd'
 import type { ListGridType } from 'antd/es/list'
 import type { CSSProperties, ReactNode } from 'react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { RowActionControls, rowActionButtonType, useFireRowAction, visibleRowActions } from '../../components/RowActions'
@@ -208,6 +208,11 @@ export const ListView = ({
   useTranslation()
   const navigate = useNavigate()
   const { ref: measureRef, width: listWidth } = useMeasuredWidth<HTMLDivElement>()
+  const listRoot = useRef<HTMLDivElement | null>(null)
+  const listRef = useCallback((node: HTMLDivElement | null) => {
+    listRoot.current = node
+    measureRef(node)
+  }, [measureRef])
   const [searchParams] = useSearchParams()
   // `?spotlight=<name>` highlights the matching card tile — used by a global-search hit for a
   // not-yet-installed blueprint, which routes to /marketplace?q=<name>&spotlight=<name>.
@@ -238,6 +243,35 @@ export const ListView = ({
   // A stats strip without an antd `grid` lays its tiles out as a wrapping CSS grid that fills the
   // row and reflows to fewer columns as the box narrows, rather than antd's one-per-row list.
   const isStatStrip = itemTemplate?.rowVariant === 'statistic' && !grid
+  // A list of plain bar rows (name, track, label: no actions, no right-hand text, no antd `grid`) lays
+  // them on ONE grid, so every track starts at the same x and the label column is as wide as the
+  // longest label in the list. When the grid does not fit the list (the track would fall under
+  // BAR_TRACK_MIN) the WHOLE list stacks: each bar on its own line under its name, label under the
+  // track. Rows never mix the two inside one list. Rows that carry actions or right-hand text keep the
+  // per-row wrapping of `.barRow`.
+  const isBarGrid = Boolean(itemTemplate?.bar) && !grid && !itemTemplate?.rowVariant && !itemTemplate?.rowActions?.length
+    && !itemTemplate?.secondaryText && !itemTemplate?.subSecondaryText
+  const [barsStacked, setBarsStacked] = useState(false)
+  const stackedAtWidth = useRef(0)
+  // New rows may be longer: try the grid again, and let the measurement below decide.
+  useLayoutEffect(() => {
+    stackedAtWidth.current = 0
+    setBarsStacked(false)
+  }, [items, isBarGrid])
+  useLayoutEffect(() => {
+    const track = isBarGrid ? listRoot.current?.querySelector<HTMLElement>('ul.ant-list-items') : null
+    if (!track) { return }
+    if (!barsStacked) {
+      // The grid's tracks cannot shrink below their minimum: one that does not fit overflows the list.
+      if (track.scrollWidth > track.clientWidth + 1) {
+        stackedAtWidth.current = track.clientWidth
+        setBarsStacked(true)
+      }
+    } else if (track.clientWidth > stackedAtWidth.current + 1) {
+      // The list grew since it stacked: the grid may fit now (and stacks again if it does not).
+      setBarsStacked(false)
+    }
+  }, [barsStacked, isBarGrid, items, listWidth])
   let listClassName: string | undefined
   if (isChips) {
     listClassName = styles.chipList
@@ -248,6 +282,8 @@ export const ListView = ({
     // padding is for rows, and inside a grid column it narrowed every card by 32px and left the
     // tiles touching the header line (UX review round 3). borderedGrid spaces them evenly.
     listClassName = styles.borderedGrid
+  } else if (isBarGrid) {
+    listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
 
   // M2 (approved motion set): in a chip row with exactly ONE active chip, the active background is
@@ -307,7 +343,7 @@ export const ListView = ({
       // A narrow pager (a phone) keeps its range in one piece and shows fewer page buttons: the range
       // text must not wrap ("1–8 of" / "48") nor the buttons squeeze beside it, as in Table's pager.
       pagination={pagination ? { className: styles.pager, hideOnSinglePage: true, pageSize: pagination.pageSize, position: pagination.position, showLessItems: listWidth > 0 && listWidth < NARROW_PAGER_WIDTH, showTotal: pagerRange } : undefined}
-      ref={measureRef}
+      ref={listRef}
       renderItem={(item, index) => {
         const child = renderChild?.(item, index)
         if (child) {
