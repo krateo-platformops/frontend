@@ -210,15 +210,27 @@
   min-width: 96px;
 }
 
+.barLabel {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+  max-width: 100%;
+  min-width: 38px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A list of plain bar rows, on one grid (ListView: isBarGrid): name | track | label. The name takes up
-   to 45% of the list and never less than 96px, the label is as wide as the longest label in the list,
-   and the track gets the rest, never less than 64px (ListView stacks the list before it would). The rows are
+   to 45% of the list, the label is as wide as the longest label in the list, and the track gets the
+   rest, never less than 64px (ListView stacks the list before it would). The rows are
    subgrids of the list, so every track starts at the same x. The bar's box steps aside
    (display: contents) so its Progress and label are tracks of the row's own. */
 .barGrid :global(.ant-list-items) {
   column-gap: var(--spacing-smd);
   display: grid;
-  grid-template-columns: minmax(96px, fit-content(45%)) minmax(64px, 1fr) max-content;
+  grid-template-columns: fit-content(45%) minmax(64px, 1fr) max-content;
 }
 
 .barGrid :global(.ant-list-item) {
@@ -261,18 +273,6 @@
 
 .barStacked .bar :global(.ant-progress) {
   min-width: 0;
-}
-
-.barLabel {
-  font-family: var(--font-mono);
-  font-size: var(--krateo-text-caption);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-medium);
-  max-width: 100%;
-  min-width: 38px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Petrol `rail` variant: tight-radius fill (instrument gauge). antd 6 renamed the

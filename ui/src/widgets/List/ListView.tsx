@@ -24,7 +24,8 @@ import styles from './ListView.module.css'
 /**
  * The room a plain bar list needs, px, before it stacks: the name column's floor, the track's floor and
  * the two gaps between its three columns, plus the longest label. Mirrors ListView.module.css
- * `.barGrid` (`minmax(96px, …) minmax(64px, 1fr) max-content`, `column-gap: var(--spacing-smd)` = 12).
+ * `.barGrid` (`fit-content(45%) minmax(64px, 1fr) max-content`, `column-gap: var(--spacing-smd)` = 12; 96 is the
+ * least a name column is given in the fit).
  */
 const BAR_NAME_MIN = 96
 const BAR_TRACK_MIN = 64

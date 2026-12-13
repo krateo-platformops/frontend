@@ -33,7 +33,7 @@ import type { ItemTemplate } from './itemTemplate'
 import { ListView } from './ListView'
 
 const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-const rule = (selector: string) => sheet.match(new RegExp(`${selector.replace(/[.\\[\]()]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+const rule = (selector: string) => sheet.match(new RegExp(`(?:^|\\n)${selector.replace(/[.\\[\]()]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
 
 const renderList = (itemTemplate: ItemTemplate, items: unknown[]) => render(
   <MemoryRouter><App><ListView itemTemplate={itemTemplate} items={items} rowKey='audit' /></App></MemoryRouter>,
@@ -199,7 +199,11 @@ describe('Listy bar lists are laid out per list, not per row', () => {
   ]
   const listClass = (container: HTMLElement) => container.querySelector('.ant-list')?.className ?? ''
 
-  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.stubGlobal('matchMedia', matchMediaStub) })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    vi.stubGlobal('matchMedia', matchMediaStub)
+  })
 
   it('puts every bar row of a plain bar list on one grid: shared columns, the label column as wide as the longest label', () => {
     const { container } = renderList(template, rows)
@@ -217,7 +221,9 @@ describe('Listy bar lists are laid out per list, not per row', () => {
   let width = 1000
   const resizeTo = (next: number) => {
     width = next
-    act(() => { observers.forEach((callback) => { callback([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver) }) })
+    act(() => {
+      observers.forEach((callback) => { callback([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver) })
+    })
   }
   const stubLayout = (labelWidth: number) => {
     observers.clear()
@@ -248,10 +254,10 @@ describe('Listy bar lists are laid out per list, not per row', () => {
 
   it('a resize back and forth across the threshold gives one layout per width, one render each way', () => {
     stubLayout(144)
-    const commits: string[] = []
+    let commits = 0
     const { container } = render(
       <MemoryRouter><App>
-        <Profiler id='bars' onRender={() => { commits.push(listClass(container)) }}>
+        <Profiler id='bars' onRender={() => { commits += 1 }}>
           <ListView itemTemplate={template} items={rows} rowKey='audit' />
         </Profiler>
       </App></MemoryRouter>,
@@ -259,10 +265,10 @@ describe('Listy bar lists are laid out per list, not per row', () => {
     const layout = () => (/barStacked/.test(listClass(container)) ? 'stacked' : 'grid')
     const seen: string[] = []
     for (const next of [1000, 300, 1000, 300, 1000, 300]) {
-      commits.length = 0
+      commits = 0
       resizeTo(next)
       seen.push(layout())
-      expect(commits.length).toBeLessThanOrEqual(1)
+      expect(commits).toBeLessThanOrEqual(1)
     }
     expect(seen).toEqual(['grid', 'stacked', 'grid', 'stacked', 'grid', 'stacked'])
   })
