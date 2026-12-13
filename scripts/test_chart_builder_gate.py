@@ -58,11 +58,11 @@ class BuilderGate(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp)
 
-    def helm(self, chart, instances, extra=None):
+    def helm(self, chart, instances, extra=None, flags=()):
         vf = self.tmp / "values.yaml"
         vf.write_text(yaml.safe_dump({"instances": instances, **(extra or {})}))
         return subprocess.run(
-            ["helm", "template", "smoke", str(chart), "--namespace", "krateo-system", "-f", str(vf)],
+            ["helm", "template", "smoke", str(chart), "--namespace", "krateo-system", "-f", str(vf), *flags],
             capture_output=True, text=True)
 
     def render(self, instances):
@@ -79,6 +79,19 @@ class BuilderGate(unittest.TestCase):
         base = self.helm(self.base, instances)
         self.assertEqual(base.returncode, 0, f"base render failed: {base.stderr}")
         self.assertEqual(self.render(instances), base.stdout)
+
+    def test_declared_api_version_without_a_cluster_renders(self):
+        # What the release gate does: declare the Builder API version the chart's literal `Has` names. There is no
+        # cluster behind `helm template`, so every lookup is empty and the existence assert must stay off.
+        instances = [{"name": "portal-builder", "builders": ["portal-builder"]}]
+        done = self.helm(self.chart, instances, flags=["--api-versions", "builders.templates.krateo.io/v1alpha1"])
+        self.assertEqual(done.returncode, 0, f"a declared API version with no cluster must render: {done.stderr}")
+        self.assertIn("kind: Deployment", done.stdout)
+
+    def test_declared_api_version_render_matches_the_undeclared_one(self):
+        instances = [{"name": "a", "builders": ["b1"]}]
+        declared = self.helm(self.chart, instances, flags=["--api-versions", "builders.templates.krateo.io/v1alpha1"])
+        self.assertEqual(declared.stdout, self.render(instances))
 
     def test_override_and_sibling_default(self):
         out = self.render([

@@ -1,9 +1,9 @@
-import { useRef, type KeyboardEvent, type PointerEvent, type SyntheticEvent, type ThHTMLAttributes } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type SyntheticEvent, type ThHTMLAttributes } from 'react'
 
 import { t, useTranslation } from '../../i18n'
 
 import styles from './Table.module.css'
-import { clampColumnWidth, KEYBOARD_STEP, KEYBOARD_STEP_LARGE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from './tableColumnResize'
+import { clampColumnWidth, DEFAULT_COLUMN_WIDTH, KEYBOARD_STEP, KEYBOARD_STEP_LARGE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from './tableColumnResize'
 
 /** What Table hands a header cell (through `onHeaderCell`) so it can be resized. */
 export type ColumnResize = {
@@ -13,7 +13,7 @@ export type ColumnResize = {
   label: string
   /** The column's own `minWidth`, a floor a resize keeps to along with MIN_COLUMN_WIDTH. */
   minWidth?: number
-  /** The column's width now, px, when known. Only feeds the handle's aria-valuenow. */
+  /** The column's width now, px, when the layout or a resize set one. Only feeds the handle's aria-valuenow, which falls back to the width the th has on screen. */
   width?: number
   /**
    * A resize is starting: Table pins every column to the width it has on screen (so the table does
@@ -50,6 +50,20 @@ const stop = (event: SyntheticEvent) => { event.stopPropagation() }
 const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
   useTranslation()
   const drag = useRef<Drag | null>(null)
+  const cell = useRef<HTMLTableCellElement>(null)
+  // The th's width on screen, for a column nobody gave a width (an auto-layout table): a separator
+  // must carry aria-valuenow, and the width the reader sees is the honest value. Kept current as the
+  // table's container moves; 0 where nothing is laid out (jsdom).
+  const [measured, setMeasured] = useState(0)
+  useLayoutEffect(() => {
+    const element = cell.current
+    if (!element) { return }
+    const measure = () => { setMeasured(Math.round(element.offsetWidth)) }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => { observer.disconnect() }
+  }, [])
 
   if (!resize) { return <th {...props}>{children}</th> }
 
@@ -93,8 +107,13 @@ const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
     change(clampColumnWidth(startWidth + step, startWidth, minWidth), true)
   }
 
+  const valueMin = Math.max(MIN_COLUMN_WIDTH, minWidth ?? 0)
+  // Inside [min, max] the separator announces: a column the layout left narrower than the floor
+  // (an icon column) is reported at the floor, which is where a step would start from.
+  const valueNow = Math.min(MAX_COLUMN_WIDTH, Math.max(valueMin, width ?? (measured || DEFAULT_COLUMN_WIDTH)))
+
   return (
-    <th {...props} data-column-key={columnKey}>
+    <th {...props} data-column-key={columnKey} ref={cell}>
       {children}
       {/* A focusable separator is an interactive widget in ARIA 1.2 (the window splitter), with a value
           it moves; jsx-a11y still files `separator` under the non-interactive roles. */}
@@ -103,8 +122,8 @@ const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
         aria-label={t('app.widgets.table.resize', { label })}
         aria-orientation='vertical'
         aria-valuemax={MAX_COLUMN_WIDTH}
-        aria-valuemin={Math.max(MIN_COLUMN_WIDTH, minWidth ?? 0)}
-        aria-valuenow={width}
+        aria-valuemin={valueMin}
+        aria-valuenow={valueNow}
         className={styles.resizeHandle}
         onClick={stop}
         onDoubleClick={(event) => {

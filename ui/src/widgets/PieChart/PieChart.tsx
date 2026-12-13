@@ -62,19 +62,29 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
     return <WidgetEmpty description={t('app.widgets.chart.none')} />
   }
 
+  // The categories the data has, and the operator's: the legend lists both.
+  const { colorMap } = widgetData
+  const present = widgetData.data.map((row) => String((row as Record<string, unknown>)[widgetData.colorField]))
+  const mapped = Object.keys(colorMap ?? {})
   // Optional semantic slice colors: map each colorField category to a palette color. Without an
   // operator colorMap, auto-assigned slices use the v2 categorical chart palette (mode-aware),
   // not G2's default palette.
-  const { colorMap } = widgetData
+  //
+  // A category the colorMap does not name is IN the scale, after the named ones, with a palette colour
+  // of its own. Left out of an explicit domain it was a slice drawn in the first named colour (read as
+  // that category) and the legend, which G2 sizes from the domain but fills from the data, lost its
+  // width: every label cut to a letter and a pager.
+  const unmapped = [...new Set(present)].filter((category) => !mapped.includes(category))
+  const named = mapped.map((key) => getColorCode(colorMap?.[key] ?? ''))
+  // Palette colours the named categories do not already use first, so an unnamed slice is not read as one of them.
+  const palette = getChartCatPalette()
+  const spare = palette.filter((colour) => !named.includes(colour))
+  const unnamedColours = unmapped.map((_category, index) => (spare.length ? spare : palette)[index % (spare.length || palette.length)])
   const scale = colorMap
-    ? { color: { domain: Object.keys(colorMap), range: Object.keys(colorMap).map((key) => getColorCode(colorMap[key])) } }
-    : { color: { range: getChartCatPalette() } }
+    ? { color: { domain: [...mapped, ...unmapped], range: [...named, ...unnamedColours] } }
+    : { color: { range: palette } }
 
-  // The legend lists the operator's categories and the data's.
-  const entries = new Set([
-    ...Object.keys(colorMap ?? {}),
-    ...widgetData.data.map((row) => String((row as Record<string, unknown>)[widgetData.colorField])),
-  ]).size
+  const entries = new Set([...mapped, ...present]).size
   const position = widgetData.legendPosition ?? 'bottom'
   const beside = widgetData.legend !== false && isBeside(position)
   // As tall as the operator says, or as the one column beside the donut needs.

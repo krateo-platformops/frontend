@@ -282,6 +282,12 @@
   line-height: 1.5;
 }
 
+/* The consent's link sits inside a sentence: underlined, because colour alone does not mark it as a
+   link (WCAG 1.4.1). */
+.checkbox a {
+  text-decoration: underline;
+}
+
 .fieldDesc {
   color: var(--gray-color);
   font-size: var(--krateo-text-caption);

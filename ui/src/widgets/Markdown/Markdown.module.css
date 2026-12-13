@@ -27,10 +27,10 @@
   font-size: var(--krateo-text-body-sm);
 }
 
-/* …and are underlined (mockup v3's "Sign in"): in small muted text, colour alone is a weak cue that
-   a phrase is a link (WCAG 1.4.1). Only here: every other Markdown keeps the portal's link style
-   (Markdown.linkDecorationUnchanged). */
-.markdown.secondary a {
+/* A link in running text is underlined: colour alone is not a cue a person who cannot tell the link
+   colour from the text can use (WCAG 1.4.1, axe link-in-text-block). In every Markdown, not only the
+   muted `tone: secondary` line (Markdown.linkDecoration). */
+.markdown a {
   text-decoration: underline;
 }
 
