@@ -42,9 +42,21 @@ describe('the card header action', () => {
     // alert-detail card still reads as intended, aligned with its title rather than its body.
     const rules = extraRules()
     const extra = rules.slice(rules.indexOf('.ant-card-extra'))
-    for (const declaration of ['position: absolute', 'top: 0', 'bottom: 0', 'align-items: center']) {
+    // The head's CONTENT box (its own padding, Card.module.css `.header`): `top: 0; bottom: 0` centred the
+    // action on the padding box, a few px off the title's line.
+    for (const declaration of ['position: absolute', 'top: var(--spacing-md)', 'bottom: var(--spacing-xs)', 'align-items: center']) {
       expect(extra, declaration).toContain(declaration)
     }
+  })
+
+  it('pins the action only above the phone breakpoint; a phone stacks it under the title', () => {
+    // Pinned (out of the head's flow) it printed over the title at 390px: "ZENDESK REQUESTS FOR THIS
+    // INCIDENT" cut to "ZENDESK REQUESTS" behind "Raise a Zendesk request".
+    const source = css()
+    expect(source, 'the pinned rules must sit inside a wide-screen query').toMatch(/@media \(width > 575px\)\s*\{\s*&\.hasExtraAction/)
+    const phone = source.slice(source.indexOf('@media (width <= 575px)'))
+    expect(phone, 'the phone wrap must reach a card whose extra is a widget').toMatch(/\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
+    expect(phone, 'the title keeps its own row, not shrunk beside the action').toMatch(/\.panel\.hasExtraAction :global\(\.ant-card-head-title\)\s*\{[^}]*flex-basis:\s*100%/s)
   })
 
   it('does not reintroduce panel-height centring', () => {
