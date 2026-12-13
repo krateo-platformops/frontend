@@ -227,7 +227,8 @@ describe('columnLayout — a text-only fitContent table with fixed px columns', 
 
     expect(result.scrollX).toBe(floors)
     expect(result.scrollX).toBeGreaterThan(339)
-    expect(result.widths).toEqual(plain.map(() => undefined))
+    // Each column gets its own floor: antd would otherwise share scroll.x equally and cut a long label.
+    expect(result.widths).toEqual(plain.map((column) => header(column.title)))
   })
 })
 

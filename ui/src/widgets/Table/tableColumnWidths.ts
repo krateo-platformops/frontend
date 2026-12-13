@@ -253,6 +253,12 @@ export const columnLayout = (
   // narrow: nine columns in a phone's 296px were 33px each, every header cut to two letters (UX audit
   // #1). Once the headers' floors do not fit, the table keeps them and scrolls, as a sized table does.
   if (unsized && (containerWidth <= 0 || !scrolls)) { return { numeric, widths: sized } }
+  if (unsized && scrolls) {
+    // antd's auto layout gives every unsized column an equal share of scroll.x (its cells, if any, decide
+    // the rest): an empty table's nine headers each got 70px, and "Username" (88 with its sorter) was cut.
+    // Each text column is given its own floor, so a header always fits its label and sort icon.
+    return { numeric, scrollX, widths: columns.map((_, index) => floors.get(index)) }
+  }
   if (containerWidth <= 0 || !text.length || (scrolls && !virtual)) {
     // A virtual table not measured yet, or with nothing to share, takes each text column at its floor.
     return virtual ? virtualLayout([]) : { numeric, scrollX, widths: sized }
