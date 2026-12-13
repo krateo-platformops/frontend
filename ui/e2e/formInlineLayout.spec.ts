@@ -87,7 +87,10 @@ for (const scheme of ['light', 'dark'] as const) {
         const apply = page.getByRole('button', { name: 'Apply' })
         await expect(apply).toBeVisible()
         const bar = apply.locator('xpath=ancestor::*[contains(@class,"extra")][1]')
-        const styles = await bar.evaluate((node) => { const css = getComputedStyle(node); return { background: css.backgroundColor, border: css.borderTopWidth, position: css.position, shadow: css.boxShadow } })
+        const styles = await bar.evaluate((node) => {
+          const css = getComputedStyle(node)
+          return { background: css.backgroundColor, border: css.borderTopWidth, position: css.position, shadow: css.boxShadow }
+        })
         expect(styles.position).toBe('static')
         expect(styles.background).toBe('rgba(0, 0, 0, 0)')
         expect(styles.border).toBe('0px')
