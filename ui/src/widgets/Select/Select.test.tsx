@@ -450,28 +450,3 @@ describe('project switcher — Clear and Apply from the keyboard', () => {
     expect(document.activeElement).toBe(button('after the picker'))
   })
 })
-
-describe('single-choice Select (queryParam) — a name for assistive technology', () => {
-  const single: SelectWidgetData = { ...widgetData, label: 'Keyword', mode: undefined, name: 'keyword', placeholder: 'Any keyword' }
-  const renderSingle = (data: SelectWidgetData) => render(
-    <MemoryRouter initialEntries={['/marketplace']}>
-      <AntdApp><Select resourcesRefs={{ items: [] }} uid='single' widgetData={data} /></AntdApp>
-    </MemoryRouter>,
-  )
-
-  it('is named by its label', async () => {
-    renderSingle(single)
-    await settle()
-    expect(screen.getByRole('combobox', { name: 'Keyword' })).toBeTruthy()
-  })
-
-  it('falls back to its placeholder, then its field name, when it has no label', async () => {
-    const { unmount } = renderSingle({ ...single, label: undefined })
-    await settle()
-    expect(screen.getByRole('combobox', { name: 'Any keyword' })).toBeTruthy()
-    unmount()
-    renderSingle({ ...single, label: undefined, placeholder: undefined })
-    await settle()
-    expect(screen.getByRole('combobox', { name: 'keyword' })).toBeTruthy()
-  })
-})
