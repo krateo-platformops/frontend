@@ -10,9 +10,9 @@
 # supplies the smallest configuration that IS valid, which makes the render test ask the question it
 # was always trying to ask: does this chart produce its objects when told what to produce.
 #
-# The Builder-existence assert is keyed on `.Capabilities.APIVersions.Has`, so it stays skipped in
-# CI, where there is no cluster and an empty lookup would mean nothing. That is deliberate: see the
-# comment in templates/gate.yaml.
+# The Builder-existence assert needs the Builder API to be served AND a cluster to look in, so it stays
+# skipped in CI, where there is no cluster and an empty lookup would mean nothing, even when the release
+# gate declares the API version. That is deliberate: see the comment in templates/gate.yaml.
 instances:
   - name: portal-builder
     builders:
