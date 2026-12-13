@@ -92,10 +92,6 @@
     min-width: inherit;
     padding: var(--spacing-md);
 
-    .initials {
-      font-size: var(--krateo-text-h3);
-    }
-
     .details {
       align-items: center;
       display: flex;

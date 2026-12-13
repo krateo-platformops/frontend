@@ -187,7 +187,7 @@
 
 .message {
   align-items: center;
-  background-color: white;
+  background-color: var(--panelbg-color);
   border-radius: var(--spacing-md);
   box-shadow:
     0 1px 2px 0 rgb(0 0 0 / 3%),
@@ -280,6 +280,12 @@
 .checkbox {
   font-size: var(--krateo-text-body-sm);
   line-height: 1.5;
+}
+
+/* The consent's link sits inside a sentence: underlined, because colour alone does not mark it as a
+   link (WCAG 1.4.1). */
+.checkbox a {
+  text-decoration: underline;
 }
 
 .fieldDesc {
@@ -730,14 +736,6 @@
   min-width: 0;
 }
 
-/* In a drawer a flat form sits on the drawer's content edge, like the Descriptions and other
-   sibling widgets above it. Each field carries a 2px connector border and a 12px inset, so its
-   text starts 14px right of that edge; the fields' wrapper steps left by exactly that inset (the
-   connector then draws in the drawer's own padding). Pages and sectioned cards are untouched. */
-[data-inside-drawer='true'] :not(.secCard) > .secFields {
-  margin-left: calc(-1 * (2px + var(--spacing-smd)));
-}
-
 /* The phone's section select (FormOutline.tsx): drawn only at 575px and under. */
 .secPhone {
   display: none;
@@ -748,6 +746,21 @@
   column-gap: var(--spacing-md);
   display: grid;
   grid-template-columns: repeat(var(--row-cols, 2), minmax(0, 1fr));
+  grid-template-rows: auto auto;
+}
+
+/* The fields of a row share its two tracks, labels in the first and controls in the second, so a label
+   that carries a description (or help) lifts nobody's control out of line: both Selects sit on one top.
+   The item and its antd row are subgrids; a field with no label still places its control in the second. */
+.pairRow > .field,
+.pairRow > .field > :global(.ant-form-item-row) {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+
+.pairRow > .field > :global(.ant-form-item-row) > :global(.ant-form-item-control) {
+  grid-row: 2;
 }
 
 @container (width < 480px) {
@@ -777,6 +790,35 @@
 .optionalFold :global(.ant-collapse-body),
 .optionalFold :global(.ant-collapse-content-box) {
   padding-top: var(--spacing-xs);
+}
+
+/* A flat form's fields sit on the content edge, the one its notice, its Advanced row and its button bar
+   sit on, and the Descriptions and other widgets above it in a drawer. Each field carries a 2px connector
+   border and a 12px inset, so its text starts 14px right of that edge: the fields' wrapper steps left by
+   exactly that inset, and the connector draws in the container's own padding. A sectioned card is
+   untouched. The folds in the wrapper (Advanced, the optional settings) are frames, not fields: they
+   step back by the same inset and stay on the edge. */
+:not(.secCard) > .secFields {
+  margin-left: calc(-1 * (2px + var(--spacing-smd)));
+}
+
+:not(.secCard) > .secFields > .advanced,
+:not(.secCard) > .secFields > .optionalFold {
+  margin-left: calc(2px + var(--spacing-smd));
+}
+
+/* An inline form (`layout: inline`) is as wide as its fields, and its fields stay where they are. A size
+   container takes no width from its content, so in a content-sized parent this wrapper would collapse to
+   0 and take the label and the control with it. The container only serves the width rules of a form that
+   has a width of its own. */
+:global(.ant-form-inline) .secFields {
+  container-type: normal;
+  margin-left: 0;
+}
+
+:global(.ant-form-inline) .secFields > .advanced,
+:global(.ant-form-inline) .secFields > .optionalFold {
+  margin-left: 0;
 }
 
 .foldSummary {
@@ -894,7 +936,10 @@
 .changedTag {
   background: color-mix(in srgb, var(--primary-color) 18%, transparent);
   border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
-  color: var(--primary-color);
+
+  /* The primary toward the text colour: the bare primary on its own 18% tint is 3.89:1 in light (AA asks
+     4.5). Toward the ink in light and toward the light ink in dark, so both clear it from one expression. */
+  color: color-mix(in srgb, var(--primary-color) 70%, var(--text-color));
   font-family: inherit;
   font-size: var(--krateo-text-label-xs);
   font-weight: var(--font-weight-medium);
@@ -1537,10 +1582,13 @@
   overflow: hidden;
 }
 
+/* The counts and the Edit link wrap under the title when the row is narrow: a title is never broken mid-word to make room. */
 .reviewGroupHead {
   align-items: center;
   border-bottom: 1px solid var(--border-color);
+  column-gap: var(--spacing-md);
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: var(--spacing-xs) var(--spacing-md);
 }
@@ -1548,6 +1596,7 @@
 .reviewGroup .reviewGroupTitle {
   font-size: var(--krateo-text-body-sm);
   margin: 0;
+  min-width: max-content;
 }
 
 .reviewRows {

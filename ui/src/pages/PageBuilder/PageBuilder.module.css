@@ -9,9 +9,10 @@
  * viewport breakpoint would lay the page out for space it does not have. It also keeps T6 honest —
  * the lint stops a sixth `@media` width appearing, and this adds none.
  */
+
+/* No padding of its own: the shell pads every page's content, so a builder that added 16px more put its
+   title 16px right of every other page's (P25) and under a breadcrumb that did not line up with it. */
 .page {
-  /* border-box or the 16px of padding is ADDED to the 100% and the page overflows by exactly that,
-     which reads as a stray 32px scrollbar rather than as a box-model mistake. */
   box-sizing: border-box;
   container-name: builder;
   container-type: inline-size;
@@ -21,7 +22,6 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: var(--spacing-md);
 }
 
 .head {
@@ -289,8 +289,8 @@
 /*
  * WIDE ENOUGH FOR ALL THREE: stop wrapping, stretch the columns to full height and give each its
  * own scrollbar, so nothing the builder needs can sit below the fold. The width is the sum of what
- * the columns actually ask for (200 + 420 + 300 bases, two 16px gaps, 16px of page padding either
- * side) rather than a round number chosen to look like a breakpoint.
+ * the columns actually ask for (200 + 420 + 300 bases, two 16px gaps) rather than a round number chosen to look like a
+ * breakpoint.
  */
 @container builder (min-width: 1000px) {
   .build {

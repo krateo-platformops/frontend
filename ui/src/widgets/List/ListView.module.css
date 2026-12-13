@@ -585,6 +585,20 @@
   padding: 0;
 }
 
+/* Phone: two tiles a row, not one. The tracks above ask for 156px each, and a phone's strip is a
+   hair under the 2 x 156 + gap they need, so five tiles stood in one column and pushed the first row
+   of the page ~700px down (G9/G10: the first screenful is the data). Two fixed tracks, with an odd
+   last tile taking the whole row so it does not stand alone in half of one. */
+@media (width <= 480px) {
+  .statList :global(.ant-list-items) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statList :global(.ant-list-item):last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
 .statItem {
   min-width: 0;
 }

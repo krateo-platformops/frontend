@@ -67,11 +67,12 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(scheme, () => {
     test.use({ colorScheme: scheme, viewport: { height: 900, width: 1280 } })
 
-    test('the real Drawer: the Descriptions and the first field start at the same x; on the page the field keeps its inset', async ({ page }) => {
+    test('the real Drawer: the Descriptions and the first field start at the same x, and so does the field on the page', async ({ page }) => {
       await openPage(page)
       const pageField = await left(page.locator('.ant-form-item-control-input'))
       const pageForm = await left(page.locator('[data-inside-drawer]'))
-      expect(pageField - pageForm).toBeGreaterThanOrEqual(14)
+      // the field steps left by its connector and inset, on a page as in a drawer: its control starts on the content edge
+      expect(Math.abs(pageField - pageForm)).toBeLessThanOrEqual(1)
       await page.getByRole('button', { name: 'Fix tag' }).click()
       const drawer = page.locator('.ant-drawer-body')
       await expect(drawer.locator('#key')).toBeVisible()

@@ -21,18 +21,25 @@
 
      This is a visible change to the alert-detail card: its action moves from panel-centred to
      aligned with the title. That is the trade, taken deliberately. */
-  &.hasExtraAction :global(.ant-card-head) {
-    position: relative;
-  }
 
-  &.hasExtraAction :global(.ant-card-extra) {
-    align-items: center;
-    bottom: 0;
-    display: flex;
-    margin: 0;
-    position: absolute;
-    right: var(--spacing-md);
-    top: 0;
+  /* Wide screens only (the phone breakpoint below stacks it): pinned, the action is out of the head's
+     flow, so on a phone it printed over the title. It spans the head's CONTENT box (the header's own
+     padding, below), so it centres on the title's line and not on the padding box, which sat the
+     button off the title's baseline. */
+  @media (width > 575px) {
+    &.hasExtraAction :global(.ant-card-head) {
+      position: relative;
+    }
+
+    &.hasExtraAction :global(.ant-card-extra) {
+      align-items: center;
+      bottom: var(--spacing-xs);
+      display: flex;
+      margin: 0;
+      position: absolute;
+      right: var(--spacing-md);
+      top: var(--spacing-md);
+    }
   }
 
   &.clickable {
@@ -356,17 +363,23 @@
 }
 
 
-/* Phone (575px and under): a header whose title and `extra` text do not fit on one line wraps the
-   extra under the title instead of printing it over the title. antd's head wrapper is a no-wrap
-   flex row; the extra is a plain string with no width of its own. A card whose extra is a pinned
-   action (`hasExtraAction`) keeps its own absolute placement. */
+/* Phone (575px and under): a header whose title and `extra` do not fit on one line wraps the extra
+   under the title instead of printing it over the title. antd's head wrapper is a no-wrap flex row;
+   the extra has no width of its own. That holds for a pinned action (`hasExtraAction`) too: above
+   this width it is placed beside the title, here it is a row of its own (the block above). */
 @media (width <= 575px) {
-  .panel:not(.hasExtraAction) :global(.ant-card-head-wrapper) {
+  .panel :global(.ant-card-head-wrapper) {
     flex-wrap: wrap;
     row-gap: var(--spacing-xs);
   }
 
-  .panel:not(.hasExtraAction) :global(.ant-card-extra) {
+  /* A widget in the extra (a Button) does not shrink, and the title does: left alone, the title was
+     cut to "ZENDESK REQUES…" to keep both on one line. Its own row, the title is read in full. */
+  .panel.hasExtraAction :global(.ant-card-head-title) {
+    flex-basis: 100%;
+  }
+
+  .panel :global(.ant-card-extra) {
     margin-inline-start: 0;
     min-width: 0;
     overflow-wrap: anywhere;

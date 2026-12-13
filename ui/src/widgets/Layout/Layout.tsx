@@ -7,6 +7,7 @@ import FailedPart from '../../components/RefChild/FailedPart'
 import { HeaderContextEndpointProvider, ShellSlotsProvider, useShellSlots } from '../../components/Shell/ShellSlots'
 import type { ShellSlots } from '../../components/Shell/ShellSlots'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { ChromeSlotProvider } from '../../context/ChromeSlotContext'
 import { t as translate, useTranslation } from '../../i18n'
 import type { RefFailure, ResourcesRefs, WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
@@ -38,10 +39,20 @@ const ANTD_SIDER_WIDTH = 200
 // (see render), so a nested Layout inherits none of the app-shell chrome.
 const EMPTY_SHELL_SLOTS: ShellSlots = {}
 
-const slot = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs, failedRefs?: Record<string, RefFailure>, failureNotice?: 'navigation') => {
+/**
+ * `chrome`: the region is a small strip (a header, a footer, the sider's brand header). A widget that
+ * fails in it, or anywhere below it, shows one line inside the strip rather than the full failure card,
+ * which does not fit and was painted over the sidebar and the page (ChromeSlotContext). The content
+ * region and the navigation are not chrome in this sense: the page body keeps the full card, and the
+ * navigation has its own notice.
+ */
+const slot = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs, failedRefs?: Record<string, RefFailure>, failureNotice?: 'navigation', chrome = false) => {
   if (!resourceRefId) { return null }
   const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-  if (endpoint) { return <WidgetRenderer failureNotice={failureNotice} widgetEndpoint={endpoint} /> }
+  if (endpoint) {
+    const renderer = <WidgetRenderer failureNotice={failureNotice} widgetEndpoint={endpoint} />
+    return chrome ? <ChromeSlotProvider>{renderer}</ChromeSlotProvider> : renderer
+  }
   // snowplow reported the region's widget as failed (>= 1.12.75): say so where it would be, instead
   // of an empty region. The sider reads as the navigation (approved mockup, section 2).
   const failure = failedRefs?.[resourceRefId]
@@ -63,7 +74,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   // resets these to empty for its subtree (see the wrapped return), so a NESTED Layout
   // reads none of them and renders purely from its own resourceRefIds.
   const shell = useShellSlots()
-  const headerContent = header ? slot(header, resourcesRefs, failedRefs) : shell.header
+  const headerContent = header ? slot(header, resourcesRefs, failedRefs, undefined, true) : shell.header
   const contentBody = content ? slot(content, resourcesRefs, failedRefs) : shell.content
 
   // The widget of the header's context slot, by endpoint: the shell's header chrome renders it
@@ -107,7 +118,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
     <>
       {headerContent ? <Header className={styles.header}>{menuButton}{headerContent}</Header> : null}
       <Content className={styles.content}>{contentBody}</Content>
-      {footer ? <Footer>{slot(footer, resourcesRefs, failedRefs)}</Footer> : null}
+      {footer ? <Footer>{slot(footer, resourcesRefs, failedRefs, undefined, true)}</Footer> : null}
     </>
   )
 
@@ -120,7 +131,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
     const headerRef = collapsed ? (sider.collapsedHeader ?? sider.header) : sider.header
     return (
       <div className={styles.sider}>
-        {headerRef ? <div className={collapsed ? `${styles.siderHeader} ${styles.siderHeaderCollapsed}` : styles.siderHeader} key={headerRef}>{slot(headerRef, resourcesRefs, failedRefs)}</div> : null}
+        {headerRef ? <div className={collapsed ? `${styles.siderHeader} ${styles.siderHeaderCollapsed}` : styles.siderHeader} key={headerRef}>{slot(headerRef, resourcesRefs, failedRefs, undefined, true)}</div> : null}
         {shell.siderHeader}
         {/* The navigation: a failed read is one line here, and the page area says why (WidgetPage). */}
         <div className={styles.siderBody}>{slot(sider.resourceRefId, resourcesRefs, failedRefs, 'navigation')}</div>

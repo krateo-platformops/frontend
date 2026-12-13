@@ -2360,6 +2360,9 @@ Table displays structured data with customizable columns and pagination
 | bordered | no | antd Table bordered | boolean |
 | fitContent | no | Fit columns to the container instead of horizontal-scrolling: a wide cell ellipsis-truncates (full text on hover) rather than pushing a scrollbar. Ignored for virtualized (very large) tables. | boolean |
 | resizableColumns | no | Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false. | boolean |
+| emptyText | no | the sentence the table shows when it has no rows: why it is empty and what to do next, e.g. "Nothing here yet. Items appear once one is added.". Plain text. When omitted the table says "No rows". | string |
+| emptyTextKey | no | the i18n message key for `emptyText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `emptyText` is shown, so keep writing it. | string |
+| emptyTextParams | no | the values for the placeholders of the message `emptyTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `emptyTextKey`; if the message needs a value that is not here, `emptyText` is shown. | object |
 | exportable | no | Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it. | boolean |
 | size | no | antd Table size. Defaults to 'middle' when omitted (matching Button), so an unset value has a documented, Brand-consistent density rather than antd's raw default | `large` \| `middle` \| `small` |
 | prefix | no | it's the filters prefix to get right values | string |

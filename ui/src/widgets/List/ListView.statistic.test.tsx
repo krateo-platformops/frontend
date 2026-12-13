@@ -193,6 +193,15 @@ describe('Listy rowVariant: statistic, the title', () => {
     expect(screen.getByText('Open incidents').closest('.ant-statistic-title')).not.toBeNull()
   })
 
+  it('two tiles a row on a phone, an odd last tile across the row', () => {
+    // At 390px the strip is a hair under 2 x 156 + gap, so auto-fit made ONE column: five tall cards
+    // pushed the first record of /audit ~700px down. jsdom lays out nothing, so the stylesheet is read.
+    const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const phone = sheet.slice(sheet.indexOf('@media (width <= 480px)'))
+    expect(phone).toMatch(/\.statList :global\(\.ant-list-items\)\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/s)
+    expect(phone).toMatch(/\.statList :global\(\.ant-list-item\):last-child:nth-child\(odd\)\s*\{[^}]*grid-column:\s*1 \/ -1;/s)
+  })
+
   it('reads at a glance: body size, bold, the text colour (not antd\'s 13px muted label)', () => {
     const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rule = sheet.match(/\.statCard :global\(\.ant-statistic \.ant-statistic-title\)\s*\{([^}]*)\}/)?.[1] ?? ''

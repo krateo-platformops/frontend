@@ -328,7 +328,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
             actions sit together on the trailing edge, one row, centred on title + subtitle (P26); no crumb above (P27). */}
         <ScreenHeader
           actions={shown ? (
-            <Space>
+            <Space wrap>
               {previewButton}
               {undoButton}
               {verbRefusal ? (
@@ -411,7 +411,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
       {workbench.before}
       <ScreenHeader
         actions={(
-          <Space>
+          <Space wrap>
             {previewButton}
             {undoButton}
             {/* The Tooltip holds a SPAN, not the button: it writes its own aria-describedby onto

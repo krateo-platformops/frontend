@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo } from 'react'
 
+import { useInChromeSlot } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
 import { EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, pickFragment } from '../../context/pageFragment'
 import { FragmentExtrasProvider, PageRootReset, usePageRoot } from '../../context/PageRootContext'
@@ -21,7 +22,8 @@ import { ScrollPagination } from '../Pagination/ScrollPagination'
 import { partitionRefs } from '../RefChild/partitionRefs'
 import { NavigationNotice } from '../WidgetPage/NavigationNotice'
 import { classifyRouteSourceFailure } from '../WidgetPage/routeSource'
-import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, WidgetLoading, WidgetNotFound, WidgetTimeout } from '../WidgetStates'
+import { WidgetDependencyMissing, WidgetError, WidgetErrorBoundary, WidgetForbidden, WidgetLoading, WidgetNotFound, WidgetSlotNotice, WidgetTimeout } from '../WidgetStates'
+import type { SlotFailureKind } from '../WidgetStates'
 
 import styles from './WidgetRenderer.module.css'
 
@@ -118,6 +120,13 @@ const parseWidget = (
   return element
 }
 
+const slotFailureKind = (status: number | undefined, timedOut: boolean): SlotFailureKind => {
+  if (timedOut) { return 'timeout' }
+  if (status === 403) { return 'forbidden' }
+  if (status === 404) { return 'not-found' }
+  return status === 424 ? 'dependency' : 'error'
+}
+
 const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
   // X6: widgets render widgets, and nothing bounded that. A CR whose resourcesRefs points back at
   // an ancestor — directly or through a cycle — recursed until the browser's stack gave out. The
@@ -131,6 +140,8 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
   const { showError } = useErrorNotice()
   const { config } = useConfigContext()
   const transport = useWidgetTransport()
+  // In a small chrome slot a failure is one line inside the slot, not the full card (ChromeSlotContext).
+  const inChromeSlot = useInChromeSlot()
 
   if (!widgetEndpoint?.includes('widgets.templates.krateo.io')) {
     console.warn(`WidgetRenderer received widgetEndpoint=${widgetEndpoint}, which is probably invalid. An url is expected.`)
@@ -257,8 +268,14 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     // CALM, distinct timeout state — not the hard-error red cross — with a working Retry.
     // `timedOut` is the Freshness layer's classification of THIS error (useWidgetQuery),
     // reused here instead of re-classifying at the render.
+    const status = (error as { status?: number } | null)?.status
+    const detail = (error as { detail?: string } | null)?.detail
+    if (inChromeSlot) {
+      return <WidgetSlotNotice detail={detail} kind={slotFailureKind(status, timedOut)} />
+    }
     if (timedOut) {
-      return <WidgetTimeout onRetry={() => { void refetch() }} />
+      // X3: the backend's own words, when it sent any, in place of the generic "taking longer".
+      return <WidgetTimeout onRetry={() => { void refetch() }} subtitle={detail} />
     }
 
     // The server ANSWERED, and the answer was a legitimate outcome rather than a malfunction.
@@ -266,8 +283,6 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     // 500 rendered the identical red cross — distinguishable only by an HTTP status buried in a
     // free-text sentence. On a platform that scopes reads per user by design, "you may not see
     // this" is an expected state and must not be dressed as a failure. Neither is retryable.
-    const status = (error as { status?: number } | null)?.status
-    const detail = (error as { detail?: string } | null)?.detail
     if (status === 403) {
       return <WidgetForbidden subtitle={detail} />
     }

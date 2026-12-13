@@ -8,6 +8,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppRoute } from '../../context/RoutesContext'
 
 const matchesRef: { current: { pathname: string }[] } = { current: [] }
+const builderRoutes: string[] = []
+vi.mock('../../builders/builderRegistry', () => ({
+  builderRegistry: { get: ({ route }: { route: string }) => (builderRoutes.includes(route) ? {} : undefined) },
+  subscribeBuilders: () => () => undefined,
+}))
 const menuRoutesRef: { current: AppRoute[] } = { current: [] }
 
 vi.mock('react-router', () => ({
@@ -118,5 +123,39 @@ describe('Breadcrumb — names as they are, cut in the middle, none on a first-l
     expect(splitLeaf('event-feedback-form')).toBeUndefined()
     expect(splitLeaf('4bf92f3577b34da6a3ce929d0e0e4736')).toEqual(['4bf92f3577b34da6a3', 'ce929d0e0e4736'])
     expect(splitLeaf('acmefeedbacks-v0-1-0-controller-manager')).toEqual(['acmefeedbacks-v0-1-0-controller', '-manager'])
+  })
+})
+
+// UX audit P25 / C1 (portal design-system audit, 2026-12): the builders' last crumb read the raw route word.
+describe('Breadcrumb — a builder route ends on "Compose"', () => {
+  it('writes Compose, not the lower-case route word, for a builder\'s /compose route', () => {
+    builderRoutes.push('/portal-builder/compose')
+    renderAt('/portal-builder/compose', [route('/portal-builder', 'Portal Builder')])
+    expect(screen.getByTitle('Compose')).toBeTruthy()
+    expect(screen.queryByTitle('compose')).toBeNull()
+  })
+
+  afterEach(() => { builderRoutes.length = 0 })
+
+  it('leaves a resource that is merely NAMED compose alone: names are case-sensitive', () => {
+    renderAt('/compositions/demo/compose', [route('/compositions', 'Compositions')])
+    expect(screen.getByTitle('compose')).toBeTruthy()
+  })
+})
+
+// WCAG 1.4.10, C1: at 390px a six-segment resource path was 438px wide. The geometry is measured in a
+// browser (the portal audit's harness); this holds the rules that make it possible.
+describe('Breadcrumb — the crumbs between the section and the leaf may shorten', () => {
+  const css = readFileSync(join(__dirname, 'Breadcrumb.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('only the section crumb and the separators are pinned; middle crumbs and the leaf can shrink', () => {
+    const pinned = [...css.matchAll(/([^{}]+)\{[^{}]*flex-shrink:\s*0/g)].map((match) => match[1].trim())
+    expect(pinned).toEqual([':global(.ant-breadcrumb > ol > li:first-child),\n:global(.ant-breadcrumb-separator)'])
+  })
+
+  it('every crumb ellipsizes instead of overflowing its box', () => {
+    const item = css.match(/\.breadcrumbItem \{([\s\S]*?)\n\}/)?.[1] ?? ''
+    expect(item).toMatch(/overflow:\s*hidden/)
+    expect(item).toMatch(/text-overflow:\s*ellipsis/)
   })
 })

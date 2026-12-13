@@ -59,6 +59,7 @@
   align-items: center;
   border-bottom: 1px solid var(--line-color);
   box-sizing: border-box;
+  color: var(--menuitem-color);
   display: flex;
   flex: none;
   height: var(--header-h, 64px);

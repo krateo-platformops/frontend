@@ -10,7 +10,7 @@ import type { ThemePreview as WidgetType } from './ThemePreview.type'
 
 export type ThemePreviewWidgetData = WidgetType['spec']['widgetData']
 
-const { Content, Sider } = Layout
+const { Sider } = Layout
 
 /**
  * The sample's sidebar, in px. It sits in a column that can be as narrow as a quarter of a page with the
@@ -19,7 +19,14 @@ const { Content, Sider } = Layout
  */
 const SIDER_WIDTH = 96
 
-/** The sample, drawn in the values it is given: antd components under a ConfigProvider, nothing of its own. */
+/**
+ * The sample, drawn in the values it is given: antd components under a ConfigProvider, nothing of its own.
+ *
+ * It is a picture of the portal, not a page: antd's Content renders a `<main>`, so the content column is a
+ * plain div (the page would hold a second `<main>` landmark inside its own), and its Sider an `<aside>`
+ * given `role='presentation'`. The sample's heading is plain text for the same reason: a heading here would
+ * sit in the page's outline out of order.
+ */
 const Sample = ({ values, widgetData }: { values: Record<string, unknown> | undefined; widgetData: ThemePreviewWidgetData }) => {
   const { body, brand, buttonLabel, heading, menuItems, selectedIndex, tag } = widgetData
   const { mode, theme } = resolveTheme(values, useThemeModeOrLight())
@@ -54,18 +61,18 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
     >
       <Layout data-testid='theme-preview'>
         {/* The one inline style: the sidebar's own gradient, a value the Theme sets. */}
-        <Sider style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={SIDER_WIDTH}>
+        <Sider role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={SIDER_WIDTH}>
           {brand ? <Typography.Text strong style={{ color: theme.itemSelectedColor, display: 'block', padding: `${spacing.smd}px ${spacing.sm}px` }}>{brand}</Typography.Text> : null}
           <Menu items={items} mode='inline' selectedKeys={typeof selectedIndex === 'number' ? [String(selectedIndex)] : []} theme='dark' />
         </Sider>
-        <Content style={{ padding: spacing.smd }}>
-          {heading ? <Typography.Title level={5}>{heading}</Typography.Title> : null}
+        <div style={{ flex: 'auto', minWidth: 0, padding: spacing.smd }}>
+          {heading ? <Typography.Text strong style={{ display: 'block', marginBottom: spacing.sm }}>{heading}</Typography.Text> : null}
           <Card size='small'>
             {body ? <Typography.Paragraph>{body}</Typography.Paragraph> : null}
             {tag ? <Tag color={theme.colorPrimary}>{tag}</Tag> : null}
             {buttonLabel ? <div><Button type='primary'>{buttonLabel}</Button></div> : null}
           </Card>
-        </Content>
+        </div>
       </Layout>
     </ConfigProvider>
   )
