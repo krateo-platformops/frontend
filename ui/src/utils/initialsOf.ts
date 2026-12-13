@@ -1,6 +1,6 @@
 /**
  * The initials an avatar shows for a person without a photo: the first letter of up to the first two
- * words of the name, upper-cased ("Ada Admin" is "AA", "tess" is "T"). One rule for the header's
+ * words of the name, upper-cased ("Jane Doe" is "JD", "jane" is "J"). One rule for the header's
  * account menu and the profile page, so the same person is the same two letters in both.
  */
 export const initialsOf = (name: string): string => name
