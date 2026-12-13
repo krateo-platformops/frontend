@@ -201,3 +201,42 @@ describe('resolveMessageKeys: a Menu item\'s `groupKey`', () => {
     expect(out.map((item) => item.group)).toEqual(['Operations', 'Operations', 'Observability', 'Custom section'])
   })
 })
+
+describe('resolveMessageKeys: the sibling `<field>Locales` rule', () => {
+  afterEach(async () => { await setLocale('en') })
+
+  const tree = { title: 'English text', titleLocales: { en: 'English text', it: 'Testo italiano' }, variant: 'x' }
+
+  it('takes the viewer\'s locale entry, and does not pass the map on', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys(tree)
+    expect(out).toEqual({ title: 'Testo italiano', variant: 'x' })
+    expect(out).not.toHaveProperty('titleLocales')
+  })
+
+  it('falls back to English when the viewer\'s locale has no entry', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ title: 'lit', titleLocales: { en: 'Only English' } })).toEqual({ title: 'Only English' })
+  })
+
+  it('falls back to the literal when the map holds neither', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ title: 'the literal', titleLocales: { fr: 'Texte' } })).toEqual({ title: 'the literal' })
+  })
+
+  it('works at any depth, as a JSON string schema is walked', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ properties: { agree: { title: 'en', titleLocales: { it: 'it' } } } })).toEqual({ properties: { agree: { title: 'it' } } })
+  })
+
+  it('leaves a field that is not translatable alone', () => {
+    const tree2 = { valueLocales: { en: 'x' } }
+    expect(resolveMessageKeys(tree2)).toBe(tree2)
+  })
+
+  it('lets a catalog key beat a map on one field', () => {
+    i18n.addResources('en', BUNDLE, { 'a.k': 'From the catalog' })
+    expect(resolveMessageKeys({ title: 'lit', titleKey: 'a.k', titleLocales: { en: 'map' } })).toEqual({ title: 'From the catalog', titleLocales: { en: 'map' } })
+    i18n.removeResourceBundle('en', BUNDLE)
+  })
+})
