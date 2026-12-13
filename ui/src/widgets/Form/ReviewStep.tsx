@@ -47,7 +47,8 @@ export const ReviewStep = ({ eyebrow, title, version, ...summary }: Omit<ReviewS
     target?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   }
 
-  let eyebrowText = t('app.widgets.form.review-step')
+  // What is being reviewed, never the step: the stepper and the title already say "Review". With no name there is no eyebrow.
+  let eyebrowText: string | undefined
   if (eyebrow) { eyebrowText = version ? t('app.widgets.form.review-eyebrow-version', { label: eyebrow, version }) : t('app.widgets.form.review-eyebrow', { label: eyebrow }) }
   const mapped = model.groups.length > 1
 
@@ -55,7 +56,7 @@ export const ReviewStep = ({ eyebrow, title, version, ...summary }: Omit<ReviewS
     <section aria-labelledby={titleId} className={styles.reviewStep} data-form-review ref={section}>
       <div className={styles.reviewHead}>
         <div className={styles.reviewHeadText}>
-          <Typography.Text className={styles.reviewEyebrow} type='secondary'>{eyebrowText}</Typography.Text>
+          {eyebrowText ? <Typography.Text className={styles.reviewEyebrow} type='secondary'>{eyebrowText}</Typography.Text> : null}
           <Typography.Title className={styles.reviewTitle} id={titleId} level={3} ref={heading} tabIndex={-1}>{title}</Typography.Title>
           <Typography.Paragraph className={styles.reviewSubtitle} type='secondary'>{t('app.widgets.form.review-subtitle')}</Typography.Paragraph>
           <ul aria-label={t('app.widgets.form.review-facts')} className={styles.reviewFacts} data-form-review-facts>
