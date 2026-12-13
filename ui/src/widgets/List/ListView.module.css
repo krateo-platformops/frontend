@@ -123,8 +123,8 @@
   z-index: 1;
 }
 
-/* A row's title and description, laid out as antd's Item.Meta does, in its own tokens (the theme's font
-   size, line height, text colours and the 4px under the title): the avatar, then the text taking the
+/* A row's title and description, laid out as antd's Item.Meta does, in the type and spacing tokens (13px
+   text, 4px under the title) and antd's own line height and text colours: the avatar, then the text taking the
    rest of the row. */
 .meta {
   align-items: flex-start;
@@ -145,15 +145,15 @@
 
 .metaTitle {
   color: var(--ant-color-text);
-  font-size: var(--ant-font-size);
+  font-size: var(--krateo-text-body-sm);
   font-weight: var(--font-weight-bold);
   line-height: var(--ant-line-height);
-  margin: 0 0 var(--ant-margin-xxs);
+  margin: 0 0 var(--spacing-xs);
 }
 
 .metaDescription {
   color: var(--ant-color-text-description);
-  font-size: var(--ant-font-size);
+  font-size: var(--krateo-text-body-sm);
   line-height: var(--ant-line-height);
 }
 
