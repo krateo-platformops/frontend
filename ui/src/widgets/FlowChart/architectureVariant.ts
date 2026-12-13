@@ -23,6 +23,8 @@ import {
   type GraphEdge,
   type GraphNode,
   type GraphSpacing,
+  wrappedColumns,
+  wrappedSize,
 } from '../../components/DependencyGraph'
 import { textPx } from '../../theme/tokens'
 
@@ -372,6 +374,39 @@ export const architectureFit = (
   const toFit = Math.floor(Math.min(roomWidth / width, tb ? roomHeight / height : Infinity) * 100) / 100
   const floor = architectureMinScale(last, roleSize)
   return toFit >= floor ? fitOf(last, minGap, toFit, 'scale') : fitOf(last, minGap, floor, 'overflow')
+}
+
+/** A set of unconnected nodes drawn in rows (`wrappedFit`). */
+export interface ArchitectureWrap {
+  columns: number
+  density: ArchitectureDensity
+  /** The drawn [width, height], px, at the card's true size. */
+  size: [number, number]
+  /** Undefined for regular: C19's gaps, as a graph that sets none is handed. */
+  spacing?: GraphSpacing
+}
+
+/**
+ * A graph with NO edges, and more nodes than one row of the box holds, is WRAPPED: as many columns as
+ * the box has room for, then the next row. The layered layout gives a graph without dependencies one
+ * rank, so one row, however many cards: six services of a trace with no cross-service call were 1,190px
+ * wide in a ~390px card, cut at the right edge, the rest a scroll away. Such a graph has no order a row
+ * would carry, so wrapping loses nothing; a graph with any edge keeps its layout, whose rows ARE its ranks.
+ *
+ * Which card: the CR's `density` when it sets one; otherwise regular, stepping down to compact when
+ * regular cannot hold two across (one card per row is a list, and compact's 180px is the card the
+ * trace page already draws in its column). The box grows with the rows, as LR's does with its own
+ * (the caller sets its height from `size`), so there is no fixed height to fit.
+ */
+export const wrappedFit = (count: number, boxWidth: number, density?: ArchitectureDensity, cardHeight?: number): ArchitectureWrap => {
+  const candidates: ArchitectureDensity[] = density ? [density] : ['regular', 'compact']
+  const room = boxWidth - 2 * NATURAL_PADDING
+  const plans = candidates.map((chosen): ArchitectureWrap => {
+    const { nodeSize, spacing } = densityGeometry(chosen, cardHeight)
+    const columns = wrappedColumns(room, nodeSize[0], spacing.nodesep)
+    return { columns, density: chosen, size: wrappedSize(count, columns, { nodeSize, spacing }), spacing: ARCHITECTURE_DENSITY[chosen].spacing }
+  })
+  return plans.find(({ columns }) => columns >= Math.min(count, 2)) ?? plans[plans.length - 1]
 }
 
 const STATES: readonly ArchitectureState[] = ['done', 'waiting', 'withheld', 'unreadable', 'unavailable', 'unknown']

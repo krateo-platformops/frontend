@@ -24,3 +24,4 @@ export {
   baselineStructure,
   type BaselineShape,
 } from './baselineLayout'
+export { wrappedColumns, wrappedRows, wrappedSize } from './wrappedLayout'
