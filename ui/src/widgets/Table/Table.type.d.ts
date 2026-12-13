@@ -219,7 +219,7 @@ export interface Table {
        */
       resizableColumns?: boolean
       /**
-       * the sentence the table shows when it has no rows: why it is empty and what to do next, e.g. "No requests are waiting. New ones appear here.". Plain text. When omitted the table says "No rows".
+       * the sentence the table shows when it has no rows: why it is empty and what to do next, e.g. "Nothing here yet. Items appear once one is added.". Plain text. When omitted the table says "No rows".
        */
       emptyText?: string
       /**

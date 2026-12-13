@@ -34,9 +34,9 @@ afterEach(cleanup)
 
 describe('Table emptyText', () => {
   it('shows the author\'s sentence in the shared empty state', () => {
-    const { container } = renderEmpty({ emptyText: 'No requests are waiting. New ones appear here.' })
+    const { container } = renderEmpty({ emptyText: 'Nothing here yet. Items appear once one is added.' })
 
-    expect(container.querySelector('.ant-empty-description')?.textContent).toBe('No requests are waiting. New ones appear here.')
+    expect(container.querySelector('.ant-empty-description')?.textContent).toBe('Nothing here yet. Items appear once one is added.')
   })
 
   it('without one, or with an empty one, the table says "No rows" as before', () => {
