@@ -82,6 +82,10 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
    * arrow keys already move through, and scroll into view, every tab, so it is taken out of the accessibility
    * tree and the Tab order. A pointer still opens it. `id` is the one hook rc-tabs gives: it names the button
    * `<id>-more`.
+   *
+   * UPSTREAM LIMITATION: antd 6.6 / @rc-component/tabs 1.12 render the button inside the tablist and expose no prop
+   * for its attributes. Replace this effect when they do (tracked in the frontend repo). Tabs.overflowButton.test.tsx
+   * fails if an upgrade stops rendering a button under that id, so the patch cannot be silently undone.
    */
   const tabsId = useId()
   useEffect(() => {
