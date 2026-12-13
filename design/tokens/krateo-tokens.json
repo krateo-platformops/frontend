@@ -40,6 +40,7 @@
         },
         "Checkbox": {
           "borderRadiusSM": 4,
+          "colorBorder": "#6E6785",
           "controlInteractiveSize": 14
         },
         "ColorPicker": {
@@ -118,6 +119,7 @@
           "defaultColor": "#00D690"
         },
         "Radio": {
+          "colorBorder": "#6E6785",
           "controlHeight": 32,
           "radioSize": 14
         },
@@ -203,7 +205,7 @@
         "colorBgLayout": "#07050C",
         "colorBorder": "#3A3148",
         "colorBorderSecondary": "#2A2238",
-        "colorError": "#F84C4C",
+        "colorError": "#FF7A7A",
         "colorInfo": "#8496AD",
         "colorLink": "#CF94FF",
         "colorPrimary": "#C27AFF",
@@ -260,6 +262,7 @@
         },
         "Checkbox": {
           "borderRadiusSM": 4,
+          "colorBorder": "#857F99",
           "controlInteractiveSize": 14
         },
         "ColorPicker": {
@@ -338,6 +341,7 @@
           "defaultColor": "#00744E"
         },
         "Radio": {
+          "colorBorder": "#857F99",
           "controlHeight": 32,
           "radioSize": 14
         },
@@ -495,7 +499,7 @@
     "cyan": "#2CC5B9",
     "dark": "#FFFFFF",
     "darkBlue": "#9C8FFF",
-    "error": "#F84C4C",
+    "error": "#FF7A7A",
     "errorSoft": "#401010",
     "faint": "#8C86A0",
     "gold": "#FFAA00",
@@ -515,7 +519,7 @@
     "orange": "#FFAA00",
     "panelbg": "#120E1A",
     "primary": "#C27AFF",
-    "red": "#F84C4C",
+    "red": "#FF7A7A",
     "slate": "#8496AD",
     "success": "#00D690",
     "successSoft": "#003323",
@@ -581,6 +585,7 @@
       "color-background-hover": "rgba(255, 255, 255, 0.06)",
       "color-background-selected": "rgba(158, 0, 255, 0.18)",
       "color-background-surface": "#120E1A",
+      "color-border-control": "#6E6785",
       "color-border-focus": "#C27AFF",
       "color-border-strong": "#3A3148",
       "color-border-subtle": "#2A2238",
@@ -632,6 +637,7 @@
       "color-background-hover": "rgba(34, 19, 207, 0.05)",
       "color-background-selected": "#F4EEFF",
       "color-background-surface": "#FFFFFF",
+      "color-border-control": "#857F99",
       "color-border-focus": "#9E00FF",
       "color-border-strong": "#CBC6DD",
       "color-border-subtle": "#E5E2F0",
