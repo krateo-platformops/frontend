@@ -12,6 +12,7 @@ import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
 import { usePersonalLocale } from '../../i18n/usePersonalLocale'
 import type { AuthResponseType } from '../../pages/Login/Login.types'
 import { displayGroups } from '../../utils/displayGroups'
+import { initialsOf } from '../../utils/initialsOf'
 import { signOut } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
 import UserAvatar from '../UserAvatar'
@@ -45,6 +46,11 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
   // source, rendering an empty <img> instead of the initials.
 
   const fullName = (displayName !== '' ? displayName : username) || ''
+
+  // WCAG 2.5.3: the button draws the person's initials, so its accessible name starts with them and then says
+  // what the button is, instead of a name that contains none of the visible text (axe label-content-name-mismatch).
+  // A person with a photo draws no text, and the name is just what the button is.
+  const triggerName = [avatarURL ? '' : initialsOf(fullName), t('app.shell.user-menu.account-menu')].filter(Boolean).join(' ')
 
   // The authenticated identity's real access groups (from the K_user login payload). There is
   // no separate "role" field, so surface the actual groups instead of a fabricated label.
@@ -176,7 +182,7 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
       <button
         aria-expanded={open}
         aria-haspopup='menu'
-        aria-label={t('app.shell.user-menu.account-menu')}
+        aria-label={triggerName}
         className={styles.trigger}
         type='button'
       >

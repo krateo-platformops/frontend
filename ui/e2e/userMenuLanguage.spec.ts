@@ -47,7 +47,7 @@ const open = async (page: Page, theme: 'dark' | 'light', available: boolean) => 
     return route.fulfill({ body: JSON.stringify(body ?? { message: 'not found' }), contentType: 'application/json', status: body ? 200 : 404 })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('button', { name: /Account menu$/ }).click()
   const popover = page.locator('.ant-popover:not(.ant-popover-hidden)').last()
   await expect(popover.getByRole('menuitem', { name: /Language/ })).toBeVisible()
   // The popover is positioned after it mounts and then scales in, and its rows lay out with it: a read

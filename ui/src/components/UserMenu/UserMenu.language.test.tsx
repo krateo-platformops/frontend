@@ -48,7 +48,7 @@ const renderMenu = (props: { withPageUtilities?: boolean } = {}) => render(
 )
 
 const openAccountMenu = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+  fireEvent.click(screen.getByRole('button', { name: /Account menu$/ }))
   await screen.findByRole('menuitem', { name: 'Profile' })
 }
 

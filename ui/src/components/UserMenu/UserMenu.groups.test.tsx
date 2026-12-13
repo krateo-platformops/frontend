@@ -25,7 +25,7 @@ library.add(fas)
 const open = async (groups: string[]) => {
   localStorage.setItem('K_user', JSON.stringify({ groups, user: { displayName: 'Test User', username: 'test-user' } }))
   render(<MemoryRouter><ConfigProvider><App><UserMenu /></App></ConfigProvider></MemoryRouter>)
-  fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+  fireEvent.click(screen.getByRole('button', { name: /Account menu$/ }))
   await screen.findByRole('menuitem', { name: 'Profile' })
 }
 

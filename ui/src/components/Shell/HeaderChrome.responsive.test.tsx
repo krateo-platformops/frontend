@@ -61,8 +61,8 @@ describe('R1 — the header at phone widths', () => {
   for (const width of [1440, 768, 576]) {
     it(`${width} px: all five controls sit in the header`, () => {
       renderAt(width)
-      for (const name of ['Search', 'Notifications', 'Toggle color theme', 'Agentiko', 'Account menu']) {
-        expect(header().queryByRole('button', { name }), name).not.toBeNull()
+      for (const name of ['Search', 'Notifications', 'Toggle color theme', 'Agentiko', /Account menu$/]) {
+        expect(header().queryByRole('button', { name }), String(name)).not.toBeNull()
       }
     })
   }
@@ -70,8 +70,8 @@ describe('R1 — the header at phone widths', () => {
   for (const width of [575, 390, 320]) {
     it(`${width} px: search, Agentiko and the account menu stay; the theme toggle and the bell leave the header`, () => {
       renderAt(width)
-      for (const name of ['Search', 'Agentiko', 'Account menu']) {
-        expect(header().queryByRole('button', { name }), name).not.toBeNull()
+      for (const name of ['Search', 'Agentiko', /Account menu$/]) {
+        expect(header().queryByRole('button', { name }), String(name)).not.toBeNull()
       }
       expect(header().queryByRole('button', { name: 'Notifications' })).toBeNull()
       expect(header().queryByRole('button', { name: 'Toggle color theme' })).toBeNull()
@@ -97,7 +97,7 @@ describe('R1 — the header at phone widths', () => {
 
   it('390 px: the account menu carries them, and they do what the header buttons do', async () => {
     renderAt(390)
-    fireEvent.click(header().getByRole('button', { name: 'Account menu' }))
+    fireEvent.click(header().getByRole('button', { name: /Account menu$/ }))
 
     const notifications = await screen.findByRole('menuitem', { name: /Notifications/ })
     const theme = screen.getByRole('menuitem', { name: 'Switch to dark mode' })
@@ -110,7 +110,7 @@ describe('R1 — the header at phone widths', () => {
 
   it('1440 px: the account menu does not repeat them', async () => {
     renderAt(1440)
-    fireEvent.click(header().getByRole('button', { name: 'Account menu' }))
+    fireEvent.click(header().getByRole('button', { name: /Account menu$/ }))
     await screen.findByRole('menuitem', { name: 'Profile' })
     expect(screen.queryByRole('menuitem', { name: /Notifications/ })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Switch to dark mode' })).toBeNull()

@@ -54,7 +54,7 @@ it('Logout is the shared sign-out, landing on /login, with the config refetch as
       </ConfigProvider>
     </MemoryRouter>,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+  fireEvent.click(screen.getByRole('button', { name: /Account menu$/ }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Logout' }))
 
   await waitFor(() => { expect(signOut).toHaveBeenCalledTimes(1) })
