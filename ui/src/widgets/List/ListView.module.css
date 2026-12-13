@@ -145,7 +145,7 @@
 
 .metaTitle {
   color: var(--ant-color-text);
-  font-size: var(--krateo-text-body-sm);
+  font-size: var(--krateo-text-caption);
   font-weight: var(--font-weight-bold);
   line-height: var(--ant-line-height);
   margin: 0 0 var(--spacing-xs);
@@ -153,7 +153,7 @@
 
 .metaDescription {
   color: var(--ant-color-text-description);
-  font-size: var(--krateo-text-body-sm);
+  font-size: var(--krateo-text-caption);
   line-height: var(--ant-line-height);
 }
 
