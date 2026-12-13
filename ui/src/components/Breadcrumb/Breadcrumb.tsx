@@ -1,9 +1,11 @@
 import { Breadcrumb as AntdBreadcrumb, Typography } from 'antd'
 import type { BreadcrumbItemType } from 'antd/es/breadcrumb/Breadcrumb'
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode, useMemo, useSyncExternalStore } from 'react'
 import { Link, useMatches } from 'react-router'
 
+import { builderRegistry, subscribeBuilders } from '../../builders/builderRegistry'
 import { useRoutesContext } from '../../context/RoutesContext'
+import { useTranslation } from '../../i18n'
 
 import styles from './Breadcrumb.module.css'
 
@@ -39,9 +41,14 @@ export const splitLeaf = (name: string): [head: string, tail: string] | undefine
  *     crumb's title. The text in the page is the whole name either way, so it copies whole.
  */
 const Breadcrumb = ({ className }: { className?: string }) => {
+  const { t } = useTranslation()
   const matches = useMatches()
   const { menuRoutes } = useRoutesContext()
   const path = matches.filter(({ pathname }) => pathname !== '/')[0]?.pathname?.replace('/', '')
+  // A Builder's `/<builder>/compose` is a place, not an object name: its last crumb reads "Compose", in the
+  // language of the page, instead of the raw lower-case route word. (The shell serves its routes from a nested
+  // router, so the Builder is found by its route in the registry, not by a match id.)
+  const isBuilderRoute = useSyncExternalStore(subscribeBuilders, () => path !== undefined && builderRegistry.get({ route: `/${path}` }) !== undefined)
 
   const items = useMemo((): Partial<BreadcrumbItemType>[] => {
     const splitPath = (path ?? '').split('/').filter(Boolean)
@@ -60,7 +67,7 @@ const Breadcrumb = ({ className }: { className?: string }) => {
       // namespace, a resource name) stays verbatim on purpose: those are Kubernetes names, case-sensitive.
       const routePath = `/${splitPath.slice(0, index + 1).join('/')}`
       const sectionLabel = menuRoutes.find((route) => route.path === routePath)?.title || undefined
-      const crumbText = sectionLabel ?? pathElement
+      const crumbText = sectionLabel ?? (isLast && isBuilderRoute && pathElement === 'compose' ? t('app.shell.breadcrumb.compose') : pathElement)
       // The first crumb (the section) links to its list route, ONLY if that list route exists: the
       // nav declares only the six-segment detail route for `/resources`, so an unconditional link
       // 404'd. `menuRoutes` is the nav's own route list. On a composition detail route
@@ -85,7 +92,7 @@ const Breadcrumb = ({ className }: { className?: string }) => {
       // only past the cap, and `title` is the tooltip with the whole name.
       return { title: <Typography.Text className={className} title={crumbText}>{text}</Typography.Text> }
     })
-  }, [path, menuRoutes])
+  }, [path, menuRoutes, isBuilderRoute, t])
 
   if (items.length === 0) { return null }
   return <div className={className}><AntdBreadcrumb items={items}/></div>

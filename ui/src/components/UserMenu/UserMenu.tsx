@@ -12,6 +12,7 @@ import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
 import { usePersonalLocale } from '../../i18n/usePersonalLocale'
 import type { AuthResponseType } from '../../pages/Login/Login.types'
 import { displayGroups } from '../../utils/displayGroups'
+import { initialsOf } from '../../utils/initialsOf'
 import { signOut } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
 
@@ -44,12 +45,7 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
   // source, rendering an empty <img> instead of the initials.
 
   const fullName = (displayName !== '' ? displayName : username) || ''
-  const initials = fullName
-    .trim()
-    .split(' ')
-    .map(word => word[0]?.toUpperCase())
-    .slice(0, 2)
-    .join('')
+  const initials = initialsOf(fullName)
 
   // The authenticated identity's real access groups (from the K_user login payload). There is
   // no separate "role" field, so surface the actual groups instead of a fabricated label.

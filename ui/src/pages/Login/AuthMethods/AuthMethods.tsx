@@ -1,6 +1,7 @@
 import { Divider } from 'antd'
 
 import { useTranslation } from '../../../i18n'
+import { strategyLabel } from '../../../utils/strategyLabel'
 import type { AuthModeType, FormType, LoginFormAlert, LoginFormType } from '../Login.types'
 import LoginForm from '../LoginForm'
 import SocialLogin from '../SocialLogin'
@@ -11,6 +12,12 @@ type AuthMethodsProps = {
   onCredentialSubmit: (values: LoginFormType, kind: FormType, method: AuthModeType) => void
   /** A failed sign-in, shown inline by the form of the strategy it came from (the Login page's). */
   alert?: LoginFormAlert
+  /**
+   * The heading level of each credential form's title, when there are several. The Login page's own
+   * title is the h1, so its forms are h2; the session-expired dialog titles itself with an h2, so its
+   * forms sit one level under that.
+   */
+  headingLevel?: 2 | 3
 }
 
 /**
@@ -34,26 +41,35 @@ const isSameStrategy = (one: AuthModeType, other: AuthModeType): boolean => one.
 
 const isCredentialKind = (kind: string): kind is FormType => kind === 'basic' || kind === 'ldap'
 
-const AuthMethods = ({ alert, isLoading, methods, onCredentialSubmit }: AuthMethodsProps) => {
+/** What a credential form is for, in the person's words: the strategy's own label, or the kind's plain name. */
+const credentialHeading = (method: AuthModeType, t: ReturnType<typeof useTranslation>['t']): string => (
+  method.kind === 'basic'
+    ? t('app.auth.login-form.basic-heading')
+    : strategyLabel(method.graphics) || t('app.auth.login-form.ldap-sign-in')
+)
+
+const AuthMethods = ({ alert, headingLevel = 2, isLoading, methods, onCredentialSubmit }: AuthMethodsProps) => {
   const { t } = useTranslation()
   // The first credential form takes the cursor (#652); a social method before it has no field to fill.
   const firstCredentialIndex = methods.findIndex(({ kind }) => isCredentialKind(kind))
+  // With several credential forms (basic and an LDAP directory, or two directories) each one is titled
+  // and an "or" sits between them; with one, the card's own title already says what it is.
+  const stacked = methods.filter(({ kind }) => isCredentialKind(kind)).length > 1
   return (
     <>
       {methods.map((method, index) => {
         const { kind } = method
 
         if (isCredentialKind(kind)) {
-          // A single "or" divider sits between the credential block and the
-          // social/OIDC methods that follow — i.e. only when the NEXT method is a social one,
-          // never between two stacked credential forms (basic + ldap).
-          const next = methods[index + 1]
-          const showDivider = !!next && !isCredentialKind(next.kind)
+          // An "or" divider sits after a credential form whenever another method follows it: the
+          // next credential form (each is titled) or a social/OIDC method.
+          const showDivider = index < methods.length - 1
           return (
             <div key={`login_${index}`}>
               <LoginForm
                 alert={alert && isSameStrategy(alert.method, method) ? alert : undefined}
                 autoFocus={index === firstCredentialIndex}
+                heading={stacked ? { level: headingLevel, text: credentialHeading(method, t) } : undefined}
                 isLoading={isLoading}
                 method={method}
                 onSubmit={(values) => { onCredentialSubmit(values, kind, method) }}

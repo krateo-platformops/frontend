@@ -183,3 +183,13 @@
   font-size: var(--krateo-text-caption);
   padding: var(--spacing-xxs) var(--spacing-xsm);
 }
+
+/* The palette's dialog title: read by assistive technology, not drawn. */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

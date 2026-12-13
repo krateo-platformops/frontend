@@ -9,22 +9,29 @@
   min-width: 0;
 }
 
-/* Truncation bias (#69 §0.1): every crumb keeps its full width EXCEPT the last one — the
-   section + namespace crumbs (the clickable navigation) never shrink, so a long trailing
-   resource name is the only thing that can be squeezed. */
+/* Truncation bias (#69 §0.1): the SECTION crumb (the first, and the separators) never shrinks, and the
+   leaf (the long K8s resource name) gives way first and most. The crumbs between them (a namespace, an
+   API group, a plural) give way only when the row would otherwise run past its box — C1 / WCAG 1.4.10:
+   at 390px a six-segment resource path was 438px wide and ran off the screen. A shortened crumb keeps
+   its whole text as its `title` tooltip. With room, nothing is shortened. */
 :global(.ant-breadcrumb > ol > li) {
+  min-width: 0;
   white-space: nowrap;
 }
 
-:global(.ant-breadcrumb > ol > li:not(:last-child)) {
+:global(.ant-breadcrumb > ol > li:first-child),
+:global(.ant-breadcrumb-separator) {
   flex-shrink: 0;
 }
 
-/* The leaf crumb (the long K8s resource name) is the single shrink target; it ellipsizes
-   with the native `title` tooltip when the row runs out of room. */
-:global(.ant-breadcrumb > ol > li:last-child) {
+:global(.ant-breadcrumb > ol > li:not(:first-child, :last-child, .ant-breadcrumb-separator)) {
   flex-shrink: 1;
-  min-width: 0;
+}
+
+/* The leaf crumb is the main shrink target; it ellipsizes with the native `title` tooltip when the row
+   runs out of room. */
+:global(.ant-breadcrumb > ol > li:last-child) {
+  flex-shrink: 4;
 }
 
 .breadcrumbItem {
@@ -37,6 +44,9 @@
   font-size: var(--krateo-text-label-sm);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.08em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   vertical-align: bottom;
   white-space: nowrap;
 
@@ -44,7 +54,7 @@
     text-transform: uppercase;
   }
 
-  /* Only the leaf crumb shortens — it fills the remaining row width, with a sane upper bound so an
+  /* The leaf crumb fills the remaining row width, with a sane upper bound so an
      extremely long name can't monopolize the row. A long name is drawn as a head and a tail
      (Breadcrumb.tsx): the head ellipsizes and the tail never shrinks, so the cut falls in the
      middle and the end of the name, the part that tells two names apart, stays visible. */
