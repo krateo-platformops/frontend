@@ -38,13 +38,27 @@
   white-space: nowrap;
 }
 
-/* Right-aligned category pill (soft-tint, borderless). */
+/* Right-aligned category pill. Its colours are getTagStyle's (the AA-pinned ink on a 7% tint, with the
+   38% border), the same pill as Table's and StatusPill's, not a tint of its own. It may shrink to its
+   box; the text inside ends in an ellipsis (`.clipped`). */
 .tag {
-  border: 0;
   border-radius: var(--radius-sm);
   font-weight: var(--font-weight-bold);
   margin: 0;
-  padding: var(--spacing-xxs) var(--spacing-smd);
+  max-width: 100%;
+  min-width: 0;
+
+  /* 1px of the old 2px block padding went to the border the pill now draws, so it is the 22px it was. */
+  padding: calc(var(--spacing-xxs) - 1px) var(--spacing-smd);
+}
+
+/* A tag's or badge's text, on one line: it ends in an ellipsis when the box is narrower (the whole of it
+   is the element's title). The box itself shrinks to its row (`min-width: 0`). */
+.clipped {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* itemTemplate.subPrimaryTextMono — render the sub-line (e.g. an event's involvedObject
@@ -59,10 +73,88 @@
   padding: 0 var(--spacing-xsm);
 }
 
-/* Clickable row (itemTemplate.navigateTo resolved): pointer + subtle hover highlight. */
+/* A row, card or tile that navigates (itemTemplate.navigateTo resolved): pointer + subtle hover
+   highlight. Its title is the link (`.rowLink`); the row is the link's click target. */
 .clickable {
   cursor: pointer;
+  position: relative;
   transition: background-color 0.15s ease;
+}
+
+/* The row's link (the stretched-link pattern): the title reads as the title, and its ::after covers
+   the row, so the whole row is the click target while the keyboard and a screen reader meet one
+   ordinary link. The row (`.clickable`, or antd's own Card) is the containing block. Keyboard focus
+   rings the whole row. */
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink::after {
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+/* A row with no title to link: the link is the cover itself. */
+.rowCover {
+  inset: 0;
+  position: absolute;
+}
+
+.rowLink:focus-visible::after,
+.rowCover:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+/* What a row holds that is a control of its own (the kebab, a card's buttons, a bar label that
+   discloses its reason) sits above the link's cover, so it takes its own click and key. */
+.clickable :global(.ant-list-item-action),
+.cardFootActions,
+.barLabelControl,
+.clickable :is(button, input, select, textarea, [tabindex]):not(.rowLink),
+.clickable a:not(.rowLink) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A row's title and description, laid out as antd's Item.Meta does, in the type and spacing tokens (13px
+   text, 4px under the title) and antd's own line height and text colours: the avatar, then the text taking the
+   rest of the row. */
+.meta {
+  align-items: flex-start;
+  display: flex;
+  flex: 1;
+  max-width: 100%;
+}
+
+.metaAvatar {
+  margin-inline-end: var(--spacing-sm);
+}
+
+.metaContent {
+  flex: 1 0;
+  min-width: 0;
+  width: 0;
+}
+
+.metaTitle {
+  color: var(--ant-color-text);
+  font-size: var(--krateo-text-caption);
+  font-weight: var(--font-weight-bolder);
+  line-height: var(--ant-line-height);
+  margin: 0 0 var(--spacing-xs);
+}
+
+.metaDescription {
+  color: var(--ant-color-text-description);
+  font-size: var(--krateo-text-caption);
+  line-height: var(--ant-line-height);
 }
 
 .clickable:hover {
@@ -91,18 +183,36 @@
 }
 
 /* Reconciliation-rail row: a per-item Progress line (flex) + a mono % label. The
-   List.Item flexes the Meta (composition name/ns) and this bar side by side. */
+   List.Item flexes the Meta (composition name/ns) and this bar side by side.
+   A row with a bar: the name and the bar share the row while the bar's label (the track plus the label
+   at its own width) fits beside the name; when it does not, the bar takes a full-width line under the
+   name, left-aligned, instead of the label wrapping into a ragged block in a narrow side column. The
+   fit is the row's own width and the label's own length, so it holds in a narrow card on a wide screen
+   as on a phone. */
+.barRow {
+  flex-wrap: wrap;
+}
+
+.barRow .meta {
+  flex: 1 1 96px;
+}
+
 .bar {
   align-items: center;
   display: flex;
-  flex: 1;
-  gap: var(--spacing-smd);
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-smd);
   min-width: 140px;
 }
 
 .bar :global(.ant-progress) {
-  flex: 1;
+  /* The track keeps a width of its own (96px): a long label gave up ITS room, not the bar's, and the
+     bar of a row whose label was wide was a 2px tick. A label that does not fit beside the track wraps
+     under it (`.bar` wraps), whole; only one wider than the row ends in an ellipsis. */
+  flex: 1 1 96px;
   margin: 0;
+  min-width: 96px;
 }
 
 .barLabel {
@@ -110,8 +220,69 @@
   font-size: var(--krateo-text-caption);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-medium);
+  max-width: 100%;
   min-width: 38px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A list of plain bar rows, on one grid (ListView: isBarGrid): name | track | label. The name takes up
+   to 45% of the list, the label is as wide as the longest label in the list, and the track gets the
+   rest, never less than 64px (ListView stacks the list before it would). The rows are
+   subgrids of the list, so every track starts at the same x. The bar's box steps aside
+   (display: contents) so its Progress and label are tracks of the row's own. */
+.barGrid :global(.ant-list-items) {
+  column-gap: var(--spacing-smd);
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(64px, 1fr) max-content;
+}
+
+.barGrid :global(.ant-list-item) {
+  align-items: center;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding-inline: 0;
+}
+
+.barGrid .bar {
+  display: contents;
+}
+
+.barGrid .metaContent {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+.barGrid .metaTitle {
+  overflow-wrap: anywhere;
+}
+
+.barGrid .bar :global(.ant-progress) {
+  min-width: 0;
+}
+
+.barGrid .barLabel {
+  max-width: none;
+  overflow: visible;
   text-align: right;
+}
+
+/* The same list, stacked (the grid did not fit): the name on its own line, the bar under it, the label
+   under the bar, left-aligned. Every row of the list, never some. */
+.barStacked .meta,
+.barStacked .bar,
+.barStacked .bar :global(.ant-progress) {
+  flex: 1 1 100%;
+}
+
+.barStacked .bar {
+  min-width: 0;
+}
+
+.barStacked .bar :global(.ant-progress) {
+  min-width: 0;
 }
 
 /* Petrol `rail` variant: tight-radius fill (instrument gauge). antd 6 renamed the
@@ -154,11 +325,16 @@
    No branch connector: each row is a direct child of the page's composition. */
 .treeRow {
   align-items: center;
+  border-block-end: 1px solid var(--border-color, rgb(230 237 243 / 10%));
   display: flex;
   font-family: var(--font-mono);
   font-size: var(--krateo-text-caption);
   gap: var(--spacing-sm);
-  padding: var(--spacing-xsm) var(--spacing-xxs) !important;
+  padding: var(--spacing-xsm) var(--spacing-xxs);
+}
+
+.treeRow:last-child {
+  border-block-end: 0;
 }
 
 .treeDot {
@@ -292,9 +468,9 @@
 
 /* Version badge — bordered mono pill (mockup `.ver-badge`). It stays one line, and a value longer
    than the card (the dashboard's "Blueprint install failures, ClickHouse disk below 20% free, …")
-   scrolls inside the pill instead of running past the card and the panel: it may shrink to the
-   meta line (min-width: 0, max-width: 100%), and what does not fit scrolls sideways. A short value
-   (a version) hugs its text as before. */
+   ends in an ellipsis, the whole of it in a tooltip, instead of running past the card and the panel:
+   it may shrink to the meta line (min-width: 0, max-width: 100%). A short value (a version) hugs its
+   text as before. */
 .verBadge {
   border: 1px solid var(--border-color, rgb(230 237 243 / 16%));
   border-radius: var(--radius-sm);
@@ -304,10 +480,8 @@
   font-size: var(--krateo-text-label-sm);
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
+  overflow: hidden;
   padding: 0 var(--spacing-xsm);
-  scrollbar-width: thin;
   white-space: nowrap;
 }
 
@@ -379,7 +553,8 @@
 
 /* Chip mode (Marketplace facet chips): a wrapping row of compact navigable pills instead of a
    vertical split list. The active chip is the antd primary (amber) Button; inactive chips are
-   outlined. `chipCount` is a muted tabular count suffix (e.g. "ec2 23"). */
+   outlined. `chipCount` is a tabular count suffix (e.g. "ec2 23"), set apart by its smaller size, not
+   by fading: at 60% opacity it fell below 4.5:1 on the chip, active and not (axe color-contrast). */
 .chipList :global(.ant-list-items) {
   display: flex;
   flex-wrap: wrap;
@@ -397,7 +572,6 @@
   font-size: var(--krateo-text-label-xs);
   font-variant-numeric: tabular-nums;
   margin-inline-start: var(--spacing-xsm);
-  opacity: 0.6;
 }
 
 /* itemTemplate.ellipsis: the one-line text must be allowed to shrink inside the row's flex track,
@@ -565,4 +739,15 @@
 .borderedGrid:global(.ant-list-bordered) :global(.ant-list-item) {
   margin-block-end: var(--spacing-md);
   padding-inline: 0;
+}
+
+/* The pager (antd List pagination): the range ("1–8 of 48") is one piece, and the pager wraps AROUND it
+   when the box is narrow, not through it: at 390px the range broke across two lines. */
+.pager {
+  flex-wrap: wrap;
+  row-gap: var(--spacing-xs);
+}
+
+.pager :global(.ant-pagination-total-text) {
+  white-space: nowrap;
 }

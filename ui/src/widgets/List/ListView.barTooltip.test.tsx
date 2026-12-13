@@ -128,13 +128,14 @@ describe('ListView — bar.tooltip on a default row', () => {
     expect(shown()).toBe(false)
   })
 
-  it('Enter on the focused label does not navigate the row; Enter on the row still does', () => {
+  it('Enter on the focused label does not navigate the row; the row\'s link still does', () => {
     renderList(railTemplate('{rail.reason}'))
     fireEvent.keyDown(screen.getByText('No signal'), { key: 'Enter' })
     expect(navigateSpy).not.toHaveBeenCalled()
 
-    const row = document.querySelector('.ant-list-item') as HTMLElement
-    fireEvent.keyDown(row, { key: 'Enter' })
+    // The row's own way in is its title link (the label is not inside it: the label is a control of its own).
+    const link = document.querySelector('.ant-list-item a') as HTMLElement
+    fireEvent.click(link)
     expect(navigateSpy).toHaveBeenCalledWith('/compositions/krateo-system/event-health')
   })
 
