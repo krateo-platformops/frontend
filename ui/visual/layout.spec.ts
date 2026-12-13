@@ -117,3 +117,30 @@ test('PageHeader without a subtitle: the actions level with the title, right edg
   await openPageHeader(page, 'page-header-no-subtitle', 1440)
   expectP26(await pageHeaderBox(page), [await box(page.locator('h1'))], await pageButtons(page))
 })
+
+/**
+ * WCAG 1.4.10, measured: below the width the whole action row needs, the row wraps INSIDE the header
+ * and stays on its right edge, instead of running past the viewport with its last button cut off
+ * (three buttons on a 390px phone ended at 418px). Buttons stay on one row wherever they fit: the
+ * widths above are unchanged.
+ */
+test('PageHeader at 300px: the actions wrap inside the header, none past its edges', async ({ page }) => {
+  await openPageHeader(page, 'page-header', 300)
+  const header = await pageHeaderBox(page)
+  const buttons = await pageButtons(page)
+  for (const button of buttons) {
+    expect(button.right, 'no button past the header’s right edge').toBeLessThanOrEqual(header.right + 1)
+    expect(button.left, 'no button past the header’s left edge').toBeGreaterThanOrEqual(header.left - 1)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page does not scroll sideways').toBe(true)
+})
+
+test('ScreenHeader at 300px: the status and actions wrap inside the header, none past its edges', async ({ page }) => {
+  await openScreenHeader(page, 'screen-header', 300)
+  const header = await box(page.locator('header'))
+  for (const button of await screenButtons(page)) {
+    expect(button.right, 'no button past the header’s right edge').toBeLessThanOrEqual(header.right + 1)
+    expect(button.left, 'no button past the header’s left edge').toBeGreaterThanOrEqual(header.left - 1)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+})

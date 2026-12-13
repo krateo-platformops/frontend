@@ -22,7 +22,7 @@ const Page404 = () => {
     <div className={styles.result}>
       <Result
         extra={<Link onClick={() => { window.location.href = '/' }} to=''>{home ? t('app.auth.not-found.go-to', { page: home }) : t('app.auth.not-found.go-to-first')}</Link>}
-        icon={<img alt={DEFAULT_LOGO_ALT} src={logo} width={400} />}
+        icon={<img alt={DEFAULT_LOGO_ALT} className={styles.logo} src={logo} />}
         subTitle={t('app.auth.not-found.subtitle')}
         title={t('app.auth.not-found.title')}
       />

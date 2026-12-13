@@ -5,6 +5,20 @@
     width: 100%;
   }
 
+  /* Names the account a form is for, when several credential forms share the page. */
+  .heading {
+    color: var(--text-color);
+    font-size: var(--krateo-text-body);
+    font-weight: var(--font-weight-bold);
+    margin: 0 0 var(--spacing-sm);
+  }
+
+  /* T4: a validation message is the field's, not the next label's. antd gives it a line of the
+     field's own margin and nothing after, so "Insert a username" sat 4px above "Password". */
+  :global(.ant-form-item-explain) {
+    padding-bottom: var(--spacing-sm);
+  }
+
   .alert {
     margin-bottom: var(--spacing-md);
   }

@@ -138,6 +138,7 @@
 {"literal": "'shows the steps, the sections in the form order, and the rows under each'", "reason": "the Review step no longer draws a stepper of its own: the page's stepper already says it is the last step (approved in the Review redesign mockup)"}
 {"literal": "'Configure'", "reason": "the Review step no longer draws a stepper of its own: the page's stepper already says it is the last step (approved in the Review redesign mockup)"}
 {"literal": "'Also refused: metadata.labels: bad label'", "reason": "the lone unmatched cause is no longer prefixed 'Also refused:'; 'Also' now labels only additional causes; frontend #1021"}
+{"literal": "'shows a single \"or\" divider between stacked credential forms and social'", "reason": "Stacked credential forms are now each titled and separated by an \"or\" too, so the test describes two dividers (basic/ldap, ldap/social); portal audit #21."}
 {"literal": "'top: 0'", "reason": "The pinned Card header action now spans the head's content box (top: var(--spacing-md)) instead of the padding box, so it sits on the title's line; audit #60."}
 {"literal": "'bottom: 0'", "reason": "The pinned Card header action now ends at the head's content box (bottom: var(--spacing-xs)), matching the header padding; audit #60."}
 {"literal": "'.panel:not(.hasExtraAction) :global(.ant-card-head-wrapper)'", "reason": "The phone wrap of a Card header now also covers a card whose extra is a pinned action, so the selector no longer excludes .hasExtraAction; audit #60."}

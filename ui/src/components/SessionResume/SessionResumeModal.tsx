@@ -41,7 +41,7 @@ import { forceLogout } from '../../utils/logout'
 import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { credentialLoginUrlOf } from '../../utils/strategies'
-import { DEFAULT_LOGO_ALT } from '../BrandFrame'
+import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
 
 const SessionResumeModal = () => {
   const { t } = useTranslation()
@@ -227,47 +227,53 @@ const SessionResumeModal = () => {
           borderRadius: token.borderRadiusLG,
           boxShadow: token.boxShadowSecondary,
           maxWidth: 400,
-          padding: 'var(--spacing-xl)',
+          overflow: 'hidden',
           width: '100%',
         }}
       >
-        <img alt={logoAlt} src={logoSrc} style={{ display: 'block', height: 40, marginBottom: 'var(--spacing-lg)' }} />
-        <h2 id={headingId} ref={headingRef} style={{ color: token.colorText, marginBottom: 'var(--spacing-sm)', marginTop: 0 }} tabIndex={-1}>
-          {presentation.title}
-        </h2>
-        <p style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-lg)', marginTop: 0 }}>
-          {presentation.description}
-        </p>
-        {!presentation.showAuthForm && cause.reason !== null && (
-          // The raw reason, so the person can quote it to whoever administers the cluster.
-          // Without it, "ask an administrator" sends them to ask about nothing in particular.
-          <Alert
-            message={t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
-            showIcon
-            style={{ marginBottom: 'var(--spacing-md)' }}
-            type='warning'
-          />
-        )}
-        {presentation.showAuthForm && strategiesError && (
-          <Alert
-            message={t('app.shell.session-resume.unreachable-log-out')}
-            showIcon
-            style={{ marginBottom: 'var(--spacing-md)' }}
-            type='error'
-          />
-        )}
-        {submitError && (
-          <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
-        )}
-        {presentation.showAuthForm && methods && (
-          <AuthMethods
-            isLoading={submitting}
-            methods={methods}
-            onCredentialSubmit={(values, kind, method) => { void onCredentialSubmit(values, kind, method) }}
-          />
-        )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
-          <Button onClick={onLogout} type='text'>{t('app.shell.session-resume.log-out')}</Button>
+        {/* The sign-in card's own band: the logo is a LIGHT mark (the bundled one, and a tenant's
+            `login.logoUrl` is documented as one), so it sits on the brand gradient, whose stops are
+            the same in both themes. Bare on the card it was white on white in light mode. */}
+        <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
+        <div style={{ padding: 'var(--spacing-xl)' }}>
+          <h2 id={headingId} ref={headingRef} style={{ color: token.colorText, marginBottom: 'var(--spacing-sm)', marginTop: 0 }} tabIndex={-1}>
+            {presentation.title}
+          </h2>
+          <p style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-lg)', marginTop: 0 }}>
+            {presentation.description}
+          </p>
+          {!presentation.showAuthForm && cause.reason !== null && (
+            // The raw reason, so the person can quote it to whoever administers the cluster.
+            // Without it, "ask an administrator" sends them to ask about nothing in particular.
+            <Alert
+              message={t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
+              showIcon
+              style={{ marginBottom: 'var(--spacing-md)' }}
+              type='warning'
+            />
+          )}
+          {presentation.showAuthForm && strategiesError && (
+            <Alert
+              message={t('app.shell.session-resume.unreachable-log-out')}
+              showIcon
+              style={{ marginBottom: 'var(--spacing-md)' }}
+              type='error'
+            />
+          )}
+          {submitError && (
+            <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
+          )}
+          {presentation.showAuthForm && methods && (
+            <AuthMethods
+              headingLevel={3}
+              isLoading={submitting}
+              methods={methods}
+              onCredentialSubmit={(values, kind, method) => { void onCredentialSubmit(values, kind, method) }}
+            />
+          )}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
+            <Button onClick={onLogout} type='text'>{t('app.shell.session-resume.log-out')}</Button>
+          </div>
         </div>
       </div>
     </div>

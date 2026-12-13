@@ -114,7 +114,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
         </div>
 
         {actions.length > 0 && (
-          <Flex align='center' className={styles.actions} data-page-header='actions' gap='small'>
+          <Flex align='center' className={styles.actions} data-page-header='actions' gap='small' justify='flex-end' wrap>
             {actions}
           </Flex>
         )}
