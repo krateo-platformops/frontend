@@ -219,6 +219,20 @@ export interface Table {
        */
       resizableColumns?: boolean
       /**
+       * the sentence the table shows when it has no rows: why it is empty and what to do next, e.g. "No requests are waiting. New ones appear here.". Plain text. When omitted the table says "No rows".
+       */
+      emptyText?: string
+      /**
+       * the i18n message key for `emptyText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `emptyText` is shown, so keep writing it.
+       */
+      emptyTextKey?: string
+      /**
+       * the values for the placeholders of the message `emptyTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `emptyTextKey`; if the message needs a value that is not here, `emptyText` is shown.
+       */
+      emptyTextParams?: {
+        [k: string]: number | string
+      }
+      /**
        * Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it.
        */
       exportable?: boolean
