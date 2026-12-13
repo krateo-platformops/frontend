@@ -21,6 +21,15 @@ import { pagerRange } from '../../utils/pagerRange'
 import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
 
+/**
+ * The room a plain bar list needs, px, before it stacks: the name column's floor, the track's floor and
+ * the two gaps between its three columns, plus the longest label. Mirrors ListView.module.css
+ * `.barGrid` (`minmax(96px, …) minmax(64px, 1fr) max-content`, `column-gap: var(--spacing-smd)` = 12).
+ */
+const BAR_NAME_MIN = 96
+const BAR_TRACK_MIN = 64
+const BAR_GRID_GAP = 12
+
 /** Below this list width (px) the pager shows fewer page buttons: the range, prev, next and a page or two. Table's pager uses the same width. */
 const NARROW_PAGER_WIDTH = 480
 
@@ -245,33 +254,21 @@ export const ListView = ({
   const isStatStrip = itemTemplate?.rowVariant === 'statistic' && !grid
   // A list of plain bar rows (name, track, label: no actions, no right-hand text, no antd `grid`) lays
   // them on ONE grid, so every track starts at the same x and the label column is as wide as the
-  // longest label in the list. When the grid does not fit the list (the track would fall under
-  // BAR_TRACK_MIN) the WHOLE list stacks: each bar on its own line under its name, label under the
-  // track. Rows never mix the two inside one list. Rows that carry actions or right-hand text keep the
-  // per-row wrapping of `.barRow`.
+  // longest label in the list. When that grid cannot fit the list's width the WHOLE list stacks: each
+  // bar on its own line under its name, label under the track. Rows never mix the two in one list.
+  // Rows that carry actions or right-hand text keep the per-row wrapping of `.barRow`.
+  //
+  // The choice is a function of two numbers that do not depend on the layout chosen: the list's width
+  // and the longest label's natural width (a label is one line whatever box holds it, so its
+  // scrollWidth is the same in the grid and stacked). So it cannot oscillate: a width gives one layout.
   const isBarGrid = Boolean(itemTemplate?.bar) && !grid && !itemTemplate?.rowVariant && !itemTemplate?.rowActions?.length
     && !itemTemplate?.secondaryText && !itemTemplate?.subSecondaryText
-  const [barsStacked, setBarsStacked] = useState(false)
-  const stackedAtWidth = useRef(0)
-  // New rows may be longer: try the grid again, and let the measurement below decide.
+  const [longestBarLabel, setLongestBarLabel] = useState(0)
   useLayoutEffect(() => {
-    stackedAtWidth.current = 0
-    setBarsStacked(false)
+    const labels = isBarGrid ? listRoot.current?.querySelectorAll<HTMLElement>(`.${styles.barLabel}`) : undefined
+    setLongestBarLabel(labels ? Math.max(0, ...[...labels].map((label) => label.scrollWidth)) : 0)
   }, [items, isBarGrid])
-  useLayoutEffect(() => {
-    const track = isBarGrid ? listRoot.current?.querySelector<HTMLElement>('ul.ant-list-items') : null
-    if (!track) { return }
-    if (!barsStacked) {
-      // The grid's tracks cannot shrink below their minimum: one that does not fit overflows the list.
-      if (track.scrollWidth > track.clientWidth + 1) {
-        stackedAtWidth.current = track.clientWidth
-        setBarsStacked(true)
-      }
-    } else if (track.clientWidth > stackedAtWidth.current + 1) {
-      // The list grew since it stacked: the grid may fit now (and stacks again if it does not).
-      setBarsStacked(false)
-    }
-  }, [barsStacked, isBarGrid, items, listWidth])
+  const barsStacked = isBarGrid && listWidth > 0 && BAR_NAME_MIN + BAR_TRACK_MIN + longestBarLabel + 2 * BAR_GRID_GAP > listWidth
   let listClassName: string | undefined
   if (isChips) {
     listClassName = styles.chipList

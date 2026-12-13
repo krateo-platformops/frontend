@@ -15,14 +15,16 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { App } from 'antd'
+import { Profiler } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.stubGlobal('matchMedia', (query: string) => ({
+const matchMediaStub = (query: string) => ({
   addEventListener: vi.fn(), addListener: vi.fn(), dispatchEvent: vi.fn(() => false), matches: false, media: query, onchange: null, removeEventListener: vi.fn(), removeListener: vi.fn(),
-}))
+})
+vi.stubGlobal('matchMedia', matchMediaStub)
 vi.mock('../../hooks/useHandleActions', () => ({ useHandleAction: () => ({ handleAction: vi.fn(), isActionLoading: false }) }))
 
 import { TAG_TINT_SHARE } from '../../theme/palette'
@@ -197,7 +199,7 @@ describe('Listy bar lists are laid out per list, not per row', () => {
   ]
   const listClass = (container: HTMLElement) => container.querySelector('.ant-list')?.className ?? ''
 
-  afterEach(() => { vi.restoreAllMocks() })
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.stubGlobal('matchMedia', matchMediaStub) })
 
   it('puts every bar row of a plain bar list on one grid: shared columns, the label column as wide as the longest label', () => {
     const { container } = renderList(template, rows)
@@ -210,13 +212,59 @@ describe('Listy bar lists are laid out per list, not per row', () => {
     expect(rule('.barGrid .bar')).toMatch(/display:\s*contents;/)
   })
 
-  it('stacks the WHOLE list when the grid overflows, every row, never some', () => {
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(500)
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
+  /** A ResizeObserver whose reported width the test moves, as a resize does; each move notifies the observers. */
+  const observers = new Set<ResizeObserverCallback>()
+  let width = 1000
+  const resizeTo = (next: number) => {
+    width = next
+    act(() => { observers.forEach((callback) => { callback([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver) }) })
+  }
+  const stubLayout = (labelWidth: number) => {
+    observers.clear()
+    width = 1000
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: ResizeObserverCallback) { observers.add(callback) }
+      disconnect() { /* nothing to release */ }
+      observe() { observers.forEach((callback) => { callback([{ contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver) }) }
+      unobserve() { /* nothing to release */ }
+    })
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function scrollWidth(this: HTMLElement) {
+      return /barLabel/.test(this.className) ? labelWidth : 0
+    })
+  }
+
+  it('stacks the WHOLE list when 96 + 64 + the longest label + the gaps exceed the list, every row, never some', () => {
+    stubLayout(144)
+    resizeTo(1000)
     const { container } = renderList(template, rows)
+    // 96 + 64 + 144 + 24 = 328
+    resizeTo(330)
+    expect(listClass(container)).toMatch(/barGrid/)
+    resizeTo(327)
     expect(listClass(container)).toMatch(/barStacked/)
     expect(listClass(container)).not.toMatch(/barGrid/)
     expect(rule('.barStacked .bar :global(.ant-progress)')).toMatch(/flex:\s*1 1 100%;/)
+  })
+
+  it('a resize back and forth across the threshold gives one layout per width, one render each way', () => {
+    stubLayout(144)
+    const commits: string[] = []
+    const { container } = render(
+      <MemoryRouter><App>
+        <Profiler id='bars' onRender={() => { commits.push(listClass(container)) }}>
+          <ListView itemTemplate={template} items={rows} rowKey='audit' />
+        </Profiler>
+      </App></MemoryRouter>,
+    )
+    const layout = () => (/barStacked/.test(listClass(container)) ? 'stacked' : 'grid')
+    const seen: string[] = []
+    for (const next of [1000, 300, 1000, 300, 1000, 300]) {
+      commits.length = 0
+      resizeTo(next)
+      seen.push(layout())
+      expect(commits.length).toBeLessThanOrEqual(1)
+    }
+    expect(seen).toEqual(['grid', 'stacked', 'grid', 'stacked', 'grid', 'stacked'])
   })
 
   it('a list whose rows carry actions or right-hand text keeps the per-row wrapping', () => {
