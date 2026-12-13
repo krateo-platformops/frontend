@@ -1,7 +1,7 @@
 import { Button, Empty, Result, Skeleton, Typography } from 'antd'
 import type { ReactNode } from 'react'
 
-import { useTranslation } from '../../i18n'
+import { type AppMessageKey, useTranslation } from '../../i18n'
 
 import styles from './WidgetStates.module.css'
 
@@ -237,5 +237,37 @@ export const isTimeoutError = (error: unknown): boolean => {
     || message.includes('aborted')
     || message.includes('503')
     || message.includes('504')
+  )
+}
+
+export type SlotFailureKind = 'dependency' | 'error' | 'forbidden' | 'not-found' | 'timeout'
+
+const SLOT_SENTENCE: Record<SlotFailureKind, AppMessageKey> = {
+  dependency: 'app.common.widget-states.slot.dependency',
+  error: 'app.common.widget-states.slot.error',
+  forbidden: 'app.common.widget-states.slot.forbidden',
+  'not-found': 'app.common.widget-states.slot.not-found',
+  timeout: 'app.common.widget-states.slot.timeout',
+}
+
+/**
+ * A widget's failure in a SMALL CHROME SLOT (context/ChromeSlotContext): one line, clipped to the
+ * slot's own box, saying what could not load. The backend's own words win when it sent any (X3), cut
+ * to one line with the full text on hover; without them the line names the kind of failure.
+ *
+ * No Retry here. The slots are ambient chrome, so a button in each of them put three Retry buttons
+ * on a page whose body already has the one that matters. The slot reads again with the page.
+ */
+export const WidgetSlotNotice = ({ detail, kind }: { detail?: string; kind: SlotFailureKind }) => {
+  const { t } = useTranslation()
+  const sentence = detail ?? t(SLOT_SENTENCE[kind])
+  return (
+    <div className={styles.slot} data-slot-failure={kind} data-testid='widget-slot-notice' role='status' title={sentence}>
+      <svg aria-hidden='true' className={kind === 'error' ? `${styles.slotIcon} ${styles.slotIconError}` : styles.slotIcon} fill='none' height='16' strokeLinecap='round' strokeWidth='2' viewBox='0 0 24 24' width='16'>
+        <circle cx='12' cy='12' r='9' />
+        <path d={kind === 'error' ? 'M9 9l6 6M15 9l-6 6' : 'M12 8v5M12 16.5v.5'} />
+      </svg>
+      <span className={styles.slotText}>{sentence}</span>
+    </div>
   )
 }

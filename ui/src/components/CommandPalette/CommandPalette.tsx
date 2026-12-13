@@ -101,7 +101,9 @@ const CommandPalette = () => {
 
   return (
     <>
-      <button aria-label={t('app.shell.search.trigger-aria', { shortcut: shortcutHint })} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
+      {/* WCAG 2.5.3: the accessible name STARTS with the text the button shows (the placeholder), then names
+          the shortcut, so a voice user saying what they see reaches it. */}
+      <button aria-label={t('app.shell.search.trigger-aria', { label: t('app.shell.search.placeholder'), shortcut: shortcutHint })} className={styles.trigger} onClick={() => setOpen(true)} type='button'>
         <FontAwesomeIcon className={styles.triggerIcon} icon={['fas', 'magnifying-glass'] as IconProp}/>
         <span className={styles.triggerLabel}>{t('app.shell.search.placeholder')}</span>
         <kbd className={styles.kbd}>{shortcutHint}</kbd>
@@ -109,11 +111,15 @@ const CommandPalette = () => {
 
       <Modal
         afterOpenChange={(isOpen) => { if (isOpen) { inputRef.current?.focus() } }}
+        // The palette draws no title bar, but a dialog needs a name (axe aria-dialog-name): the
+        // title is the dialog's `aria-labelledby` target, kept for assistive technology only.
         className={styles.modal}
+        classNames={{ header: styles.srOnly }}
         closable={false}
         footer={null}
         onCancel={close}
         open={open}
+        title={t('app.shell.search.dialog-aria')}
         width={560}
       >
         <Input

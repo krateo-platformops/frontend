@@ -130,7 +130,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bordered, columns, dataSource, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns, dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   const navigate = useNavigate()
@@ -679,9 +679,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // widget that never routed through the shared state. Now a zero-row table reads the same as
       // an empty List or chart.
       //
-      // `hideWhenEmpty` (which List has) is deliberately NOT added here: it is a new schema field,
-      // so it needs the CRD and chart to move with it. This is the rendering contract only.
-      locale={{ emptyText: <WidgetEmpty description={t('app.widgets.table.no-rows')} /> }}
+      // `emptyText` (UX audit #19) is the author's sentence for why the table is empty and what to do;
+      // without one the table says "No rows". Its `emptyTextKey` is resolved to text before this renders.
+      // `hideWhenEmpty` (which List has) is deliberately NOT added here.
+      locale={{ emptyText: <WidgetEmpty description={emptyText || t('app.widgets.table.no-rows')} /> }}
       onRow={rowNavigateTo || rowSelectedKey
         ? (row) => {
           // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and

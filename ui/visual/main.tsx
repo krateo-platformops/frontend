@@ -133,7 +133,7 @@ const pageHeader = (subtitle?: string) => (
 const screenHeader = (subtitle?: string) => (
   <ScreenHeader
     actions={(
-      <Space>
+      <Space wrap>
         <Button>Preview</Button>
         <Button>Undo</Button>
         <Button type='primary'>Publish</Button>
