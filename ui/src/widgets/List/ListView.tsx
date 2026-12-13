@@ -22,12 +22,14 @@ import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemp
 import styles from './ListView.module.css'
 
 /**
- * The room a plain bar list needs, px, before it stacks: the name column's floor, the track's floor and
- * the two gaps between its three columns, plus the longest label. Mirrors ListView.module.css
- * `.barGrid` (`fit-content(45%) minmax(64px, 1fr) max-content`, `column-gap: var(--spacing-smd)` = 12; 96 is the
- * least a name column is given in the fit).
+ * What a plain bar list's grid guarantees, mirrored from ListView.module.css `.barGrid`
+ * (`grid-template-columns: fit-content(45%) minmax(64px, 1fr) max-content`, `column-gap` 12): the name
+ * column is never wider than NAME_SHARE of the list, the track is never narrower than TRACK_MIN, the
+ * label column is the longest label, and there are two gaps. The list stacks when, with the name column
+ * at its widest, the track would fall under its floor: `(1 - NAME_SHARE) * width - gaps - label < TRACK_MIN`.
+ * Names that are shorter only leave the track more room, so the grid never overflows where this says fit.
  */
-const BAR_NAME_MIN = 96
+const BAR_NAME_SHARE = 0.45
 const BAR_TRACK_MIN = 64
 const BAR_GRID_GAP = 12
 
@@ -269,7 +271,7 @@ export const ListView = ({
     const labels = isBarGrid ? listRoot.current?.querySelectorAll<HTMLElement>(`.${styles.barLabel}`) : undefined
     setLongestBarLabel(labels ? Math.max(0, ...[...labels].map((label) => label.scrollWidth)) : 0)
   }, [items, isBarGrid])
-  const barsStacked = isBarGrid && listWidth > 0 && BAR_NAME_MIN + BAR_TRACK_MIN + longestBarLabel + 2 * BAR_GRID_GAP > listWidth
+  const barsStacked = isBarGrid && listWidth > 0 && (1 - BAR_NAME_SHARE) * listWidth - 2 * BAR_GRID_GAP - longestBarLabel < BAR_TRACK_MIN
   let listClassName: string | undefined
   if (isChips) {
     listClassName = styles.chipList

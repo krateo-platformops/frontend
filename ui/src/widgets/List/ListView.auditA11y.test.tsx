@@ -239,14 +239,14 @@ describe('Listy bar lists are laid out per list, not per row', () => {
     })
   }
 
-  it('stacks the WHOLE list when 96 + 64 + the longest label + the gaps exceed the list, every row, never some', () => {
+  it('stacks the WHOLE list when the track would fall under 64px with the name column at its 45% cap, every row, never some', () => {
     stubLayout(144)
     resizeTo(1000)
     const { container } = renderList(template, rows)
-    // 96 + 64 + 144 + 24 = 328
-    resizeTo(330)
+    // The name column is at most 45% of the list: 0.55 * width - 24 - 144 >= 64 from width 421.8.
+    resizeTo(423)
     expect(listClass(container)).toMatch(/barGrid/)
-    resizeTo(327)
+    resizeTo(421)
     expect(listClass(container)).toMatch(/barStacked/)
     expect(listClass(container)).not.toMatch(/barGrid/)
     expect(rule('.barStacked .bar :global(.ant-progress)')).toMatch(/flex:\s*1 1 100%;/)
