@@ -16,6 +16,8 @@
   display: flex;
   height: 100%;
   justify-content: center;
+  max-width: 100%;
+  overflow: hidden;
   width: 100%;
 }
 
@@ -37,5 +39,40 @@
   display: flex;
   height: 100%;
   justify-content: center;
+  max-width: 100%;
+  overflow: hidden;
   width: 100%;
+}
+
+/* A failure in a small chrome slot: one line, clipped to the slot's own box. The ink is inherited so it
+   reads on the sider's dark ground and the header's light one; with no room for text (the collapsed
+   rail) the icon remains and the whole sentence is its title. */
+.slot {
+  align-items: center;
+  box-sizing: border-box;
+  color: inherit;
+  display: flex;
+  font-size: var(--krateo-text-caption);
+  gap: var(--krateo-space-2);
+  line-height: 1.45;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.slotIcon {
+  flex-shrink: 0;
+  stroke: currentcolor;
+}
+
+.slotIconError {
+  stroke: var(--krateo-color-status-error);
+}
+
+.slotText {
+  min-width: 0;
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
