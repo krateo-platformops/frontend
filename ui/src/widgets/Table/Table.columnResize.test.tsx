@@ -251,3 +251,25 @@ describe('readColumnWidths', () => {
     spy.mockRestore()
   })
 })
+
+describe('the handle always announces a width (UX audit #10, #42, #83: axe aria-required-attr)', () => {
+  it('a column nobody gave a width falls back to the th\'s width on screen, inside min and max', () => {
+    const offsetWidth = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(217)
+    try {
+      const { container } = renderTable()
+
+      const [first] = handles(container)
+      expect(first.getAttribute('aria-valuenow')).toBe('217')
+      expect(Number(first.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(Number(first.getAttribute('aria-valuemin')))
+    } finally { offsetWidth.mockRestore() }
+  })
+
+  it('every handle carries aria-valuenow even where nothing is laid out', () => {
+    const { container } = renderTable()
+
+    for (const handle of handles(container)) {
+      expect(handle.getAttribute('aria-valuenow')).not.toBeNull()
+      expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(MIN_COLUMN_WIDTH)
+    }
+  })
+})
