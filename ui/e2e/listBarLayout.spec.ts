@@ -95,10 +95,10 @@ test.describe('a plain bar list', () => {
   test('resizing back and forth across the threshold settles on one layout per width', async ({ page }) => {
     await page.setViewportSize({ height: 900, width: 1440 })
     await open(page)
-    for (const width of [390, 1440, 390, 1440]) {
+    // Never mixed: at each width either every row shares a track x (grid) or every row is stacked.
+    const settleAt = async (width: number) => {
       await page.setViewportSize({ height: 900, width })
       await expect.poll(async () => (await measure(page)).grid).toBe(width === 1440)
-      // Never mixed: either every row shares a track x (grid) or every row is stacked.
       const layout = await measure(page)
       if (layout.grid) {
         expect(new Set(layout.trackLefts).size).toBe(1)
@@ -106,5 +106,9 @@ test.describe('a plain bar list', () => {
         expect(layout.nameAboveTracks.every(Boolean)).toBe(true)
       }
     }
+    await settleAt(390)
+    await settleAt(1440)
+    await settleAt(390)
+    await settleAt(1440)
   })
 })

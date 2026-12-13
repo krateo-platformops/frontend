@@ -47,7 +47,9 @@
   margin: 0;
   max-width: 100%;
   min-width: 0;
-  padding: var(--spacing-xxs) var(--spacing-smd);
+
+  /* 1px of the old 2px block padding went to the border the pill now draws, so it is the 22px it was. */
+  padding: calc(var(--spacing-xxs) - 1px) var(--spacing-smd);
 }
 
 /* A tag's or badge's text, on one line: it ends in an ellipsis when the box is narrower (the whole of it
@@ -131,7 +133,7 @@
 }
 
 .metaAvatar {
-  margin-inline-end: var(--spacing-md);
+  margin-inline-end: var(--spacing-sm);
 }
 
 .metaContent {
@@ -143,13 +145,13 @@
 .metaTitle {
   color: var(--text-color);
   font-weight: var(--font-weight-bold);
-  line-height: 22px;
-  margin: 0 0 var(--spacing-xs);
+  line-height: 1.5;
+  margin: 0 0 var(--spacing-xxs);
 }
 
 .metaDescription {
   color: var(--gray-color);
-  line-height: 22px;
+  line-height: 1.5;
 }
 
 .clickable:hover {
@@ -243,6 +245,11 @@
 
 .barGrid .bar {
   display: contents;
+}
+
+.barGrid .metaContent {
+  flex: 0 1 auto;
+  width: auto;
 }
 
 .barGrid .metaTitle {
