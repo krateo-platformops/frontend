@@ -2741,6 +2741,8 @@
   "app.public.request-access-confirm.username-required": "Scegli un nome utente.",
   "app.public.request-access-confirm.username-taken": "Questo nome utente è già in uso. Provane un altro.",
   "app.public.request-access-fields.company-title": "Azienda",
+  "app.public.request-access-fields.consent-newsletter-title": "Inviami di tanto in tanto novità da {operator}. Posso annullare l’iscrizione in qualsiasi momento.",
+  "app.public.request-access-fields.consent-processing-title": "Acconsento che {operator} tratti i dati di questo modulo per valutare la mia richiesta di accesso a {service}, creare il mio account se approvata e contattarmi in merito. Consulta l’informativa sulla privacy.",
   "app.public.request-access-fields.country-title": "Paese",
   "app.public.request-access-fields.email-title": "Email",
   "app.public.request-access-fields.first-name-title": "Nome",
