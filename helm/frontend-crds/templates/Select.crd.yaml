@@ -189,7 +189,7 @@ spec:
                             description: 'the values for the placeholders of the message `groupKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `groupKey`; if the message needs a value that is not here, `group` is shown.'
                             type: object
                           hint:
-                            description: 'what the value is called elsewhere, drawn muted at the row''s end and read with the label (a tenant''s namespace: "acme", "tenant-acme")'
+                            description: 'what the value is called elsewhere, drawn muted at the row''s end and read with the label (a tenant''s namespace: "team-a", "tenant-a")'
                             type: string
                           hintKey:
                             description: the i18n message key for `hint`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `hint` is shown, so keep writing it.
