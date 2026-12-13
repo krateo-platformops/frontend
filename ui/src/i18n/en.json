@@ -2741,8 +2741,6 @@
   "app.public.request-access-confirm.username-required": "Choose a username.",
   "app.public.request-access-confirm.username-taken": "That username is taken. Try another.",
   "app.public.request-access-fields.company-title": "Company",
-  "app.public.request-access-fields.consent-newsletter-title": "Send me occasional news about Krateo and Agentiko. I can unsubscribe at any time.",
-  "app.public.request-access-fields.consent-processing-title": "I agree that Krateo S.r.l. processes the details in this form to review my request for access to the Krateo demo control plane, to create my account if it’s approved, and to contact me about it. See the privacy policy.",
   "app.public.request-access-fields.country-title": "Country",
   "app.public.request-access-fields.email-title": "Email",
   "app.public.request-access-fields.first-name-title": "First name",
