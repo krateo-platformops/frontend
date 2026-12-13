@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE } from './i18n'
+import { getLocale } from './locale'
 import { resolveMessage, type MessageParams } from './resolve'
 import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
 
@@ -18,6 +20,12 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
  * beside a literal alone it is left as it is, since it may be a real field. The literal `foo` is the
  * English fallback, written out in full: it is shown as written when the catalog has no entry.
  *
+ * A TEXT THAT IS NOT IN THE CATALOG takes a third sibling, `fooLocales`: an object of locale to text
+ * (`{ "en": "...", "it": "..." }`), for words an installation must give verbatim in each language (its own
+ * legal copy) and so cannot be a catalog entry. `foo` becomes the viewer's locale's entry, else English's,
+ * else the literal `foo` beside it, and `fooLocales` is removed. Like `fooKey` it applies only where `foo` is
+ * translatable. A `fooKey` and a `fooLocales` on one field is a mistake; the key wins.
+ *
  * It is generic on purpose. 148 fields across 37 widget kinds are translatable, and a per-widget
  * resolver would be 37 places that can each forget one. The rule needs no schema at runtime: the
  * schemas (and so the CRDs) declare each `fooKey` beside the field it names, generated from one
@@ -37,6 +45,7 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
  */
 const SUFFIX = 'Key'
 const PARAMS_SUFFIX = 'Params'
+const LOCALES_SUFFIX = 'Locales'
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -49,6 +58,15 @@ const paramsOf = (value: unknown): MessageParams | undefined => {
     if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean' || entry === null) { out[name] = entry }
   }
   return out
+}
+
+/** The entry for a locale, else English; `undefined` when the map has neither as a non-empty string. */
+const localizedOf = (map: Record<string, unknown>): string | undefined => {
+  for (const locale of [getLocale(), DEFAULT_LOCALE]) {
+    const text = map[locale]
+    if (typeof text === 'string' && text !== '') { return text }
+  }
+  return undefined
 }
 
 const DEFAULT_NAMES: ReadonlySet<string> = new Set(TRANSLATABLE_FIELD_NAMES)
@@ -72,6 +90,14 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     return isMessageKeyField(`${stem}${SUFFIX}`, key, owner)
   }
 
+  // `fooLocales` beside a translatable `foo`: a per-locale literal an installation gave verbatim.
+  const isLocalesOf = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
+    if (!name.endsWith(LOCALES_SUFFIX) || name.length === LOCALES_SUFFIX.length || !isPlainObject(value)) { return false }
+    const stem = name.slice(0, -LOCALES_SUFFIX.length)
+    if (!translatable.has(stem) || isMessageKeyField(`${stem}${SUFFIX}`, owner[`${stem}${SUFFIX}`], owner)) { return false }
+    return owner[stem] === undefined || typeof owner[stem] === 'string'
+  }
+
   const walk = (node: unknown): unknown => {
     if (Array.isArray(node)) {
       let changed = false
@@ -91,10 +117,19 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
       if (isMessageKeyField(name, value, node)) { keyed.set(name.slice(0, -SUFFIX.length), value as string) }
     }
 
-    let changed = keyed.size > 0
+    const localized = new Map<string, Record<string, unknown>>()
+    for (const [name, value] of Object.entries(node)) {
+      if (isLocalesOf(name, value, node)) { localized.set(name.slice(0, -LOCALES_SUFFIX.length), value as Record<string, unknown>) }
+    }
+
+    let changed = keyed.size > 0 || localized.size > 0
     const next: Record<string, unknown> = {}
     for (const [name, value] of Object.entries(node)) {
-      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node)) { continue }
+      if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isLocalesOf(name, value, node)) { continue }
+      if (localized.has(name)) {
+        next[name] = localizedOf(localized.get(name)!) ?? value
+        continue
+      }
       if (keyed.has(name)) {
         next[name] = resolveMessage(keyed.get(name)!, { literal: value, params: paramsOf(node[`${name}${PARAMS_SUFFIX}`]), source })
         continue
@@ -104,6 +139,10 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
       next[name] = resolved
     }
     // `fooKey` with no literal `foo` at all: the resolved text still has to land somewhere.
+    for (const [field, map] of localized) {
+      const text = localizedOf(map)
+      if (!(field in next) && text !== undefined) { next[field] = text }
+    }
     for (const [field, key] of keyed) {
       if (!(field in next)) { next[field] = resolveMessage(key, { literal: undefined, params: paramsOf(node[`${field}${PARAMS_SUFFIX}`]), source }) }
     }

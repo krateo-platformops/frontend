@@ -1122,6 +1122,7 @@ name of the k8s Custom Resource
 | checkboxes[].link.text | yes | the phrase of the label that is the link | string |
 | checkboxes[].link.textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
 | checkboxes[].link.textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
+| checkboxes[].link.textLocales | no | the phrase per locale, for a link whose phrase an installation gives verbatim in each language (`{"en": "privacy policy", "it": "informativa sulla privacy"}`). The viewer's locale picks the entry, else `en`, else `text`. Not read beside a `textKey`. | object |
 | checkboxes[].link.href | yes | an http(s) or mailto URL, or a path on the portal (`/…`), with no whitespace or control characters; any other is not drawn as a link | string |
 | checkboxes[].requiredMessage | no | the message under a required checkbox left unticked | string |
 | checkboxes[].requiredMessageParams | no | the values for the placeholders of the message `requiredMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `requiredMessageKey`; if the message needs a value that is not here, `requiredMessage` is shown. | object |
