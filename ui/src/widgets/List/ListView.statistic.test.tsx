@@ -174,12 +174,14 @@ describe('Listy rowVariant: statistic', () => {
     expect(container.querySelector('.ant-list')?.classList.contains(styles.statList)).toBe(true)
   })
 
-  it('with `navigateTo`, a tile is a keyboard-reachable link', () => {
+  it('with `navigateTo`, a tile\'s title is a keyboard-reachable link', () => {
     renderStrip({ ...template, navigateTo: '/incidents?status=Open' })
     const card = tile('Open incidents')
-    expect(card.getAttribute('role')).toBe('button')
-    expect(card.tabIndex).toBe(0)
-    card.click()
+    // The tile is not a control around its title: the title is the link (axe nested-interactive, aria-allowed-role).
+    expect(card.getAttribute('role')).toBeNull()
+    const link = screen.getByRole('link', { name: 'Open incidents' })
+    expect(card.contains(link)).toBe(true)
+    link.click()
     expect(navigate).toHaveBeenCalledWith('/incidents?status=Open')
   })
 })

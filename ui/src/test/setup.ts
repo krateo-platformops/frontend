@@ -87,3 +87,18 @@ if (typeof globalThis.window !== 'undefined') {
     }
   }, timeout)) as unknown as typeof globalThis.setTimeout
 }
+
+/**
+ * A ResizeObserver that never fires, where the environment has none (jsdom does not).
+ *
+ * jsdom does no layout, so there is nothing to observe, and a component that measures its box
+ * (`useMeasuredWidth`: charts, tables, the List pager) reads 0 and takes its default branch. A test that
+ * wants a measured width installs its own observer over this one (`vi.stubGlobal`).
+ */
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    disconnect() { /* nothing is observed */ }
+    observe() { /* nothing is observed */ }
+    unobserve() { /* nothing is observed */ }
+  }
+}

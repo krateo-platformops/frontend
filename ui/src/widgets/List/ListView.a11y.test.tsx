@@ -60,41 +60,56 @@ describe('ListView — clickable rows are keyboard-operable', () => {
     navigateSpy.mockClear()
   })
 
-  it('a navigating row is focusable and announced as a control', () => {
+  it('a navigating row is a plain list item whose title is a link', () => {
     const { container } = renderList('/compositions/ns/name')
     const row = firstRow(container)
+    const link = row?.querySelector('a')
 
-    expect(row?.getAttribute('role')).toBe('button')
-    expect(row?.getAttribute('tabindex')).toBe('0')
+    expect(row?.tagName).toBe('LI')
+    expect(row?.getAttribute('role')).toBeNull()
+    expect(row?.getAttribute('tabindex')).toBeNull()
+    expect(link?.getAttribute('href')).toBe('/compositions/ns/name')
+    expect(link?.textContent).toBe('Row one')
   })
 
-  it('Enter activates the row', () => {
+  it('the list is a list of list items, with no heading inside a row', () => {
     const { container } = renderList('/compositions/ns/name')
-    fireEvent.keyDown(firstRow(container)!, { key: 'Enter' })
+
+    expect([...container.querySelectorAll('ul.ant-list-items > *')].every((child) => child.tagName === 'LI' && child.getAttribute('role') === null)).toBe(true)
+    expect(container.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull()
+  })
+
+  it('a click on the link navigates through the router', () => {
+    const { container } = renderList('/compositions/ns/name')
+    fireEvent.click(container.querySelector('a')!)
 
     expect(navigateSpy).toHaveBeenCalledWith('/compositions/ns/name')
   })
 
-  it('Space activates the row', () => {
+  it('a modified click is left to the browser (open in a new tab)', () => {
     const { container } = renderList('/compositions/ns/name')
-    fireEvent.keyDown(firstRow(container)!, { key: ' ' })
-
-    expect(navigateSpy).toHaveBeenCalledWith('/compositions/ns/name')
-  })
-
-  it('an unrelated key does not activate it', () => {
-    const { container } = renderList('/compositions/ns/name')
-    fireEvent.keyDown(firstRow(container)!, { key: 'a' })
+    fireEvent.click(container.querySelector('a')!, { ctrlKey: true })
 
     expect(navigateSpy).not.toHaveBeenCalled()
   })
 
-  it('a row with NO destination stays inert — no role, no tab stop', () => {
+  it('an external destination opens in a new tab, as a link', () => {
+    const { container } = renderList('https://example.com/x')
+    const link = container.querySelector('a')!
+    fireEvent.click(link)
+
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(navigateSpy).not.toHaveBeenCalled()
+  })
+
+  it('a row with NO destination stays inert — no link, no role, no tab stop', () => {
     // Without this, every non-navigating row becomes a focus target that does nothing, which is
     // its own accessibility defect rather than a fix.
     const { container } = renderList()
     const row = firstRow(container)
 
+    expect(row?.querySelector('a')).toBeNull()
     expect(row?.getAttribute('role')).toBeNull()
     expect(row?.getAttribute('tabindex')).toBeNull()
   })

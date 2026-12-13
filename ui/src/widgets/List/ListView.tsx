@@ -3,7 +3,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Avatar, Card, List as AntdList, Button, Progress, Statistic, Tag, Tooltip, Typography } from 'antd'
 import type { ListGridType } from 'antd/es/list'
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -11,57 +11,61 @@ import { RowActionControls, rowActionButtonType, useFireRowAction, visibleRowAct
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { t, useTranslation } from '../../i18n'
-import { getColorCode, inkOnFill } from '../../theme/palette'
+import { getColorCode, getTagStyle, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
-import { navigateOrExternal } from '../../utils/navigation'
+import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
 import { pagerRange } from '../../utils/pagerRange'
 
+import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
+import styles from './ListView.module.css'
+
+/** Below this list width (px) the pager shows fewer page buttons: the range, prev, next and a page or two. Table's pager uses the same width. */
+const NARROW_PAGER_WIDTH = 480
+
 /**
- * The full interactive contract for a row that navigates somewhere — or nothing at all when it
- * does not.
+ * The way into a row that navigates: a real link.
  *
- * `onClick` alone makes a row clickable with a mouse and unreachable without one: a <div> or an
- * antd List.Item is not focusable, is announced as nothing, and ignores Enter and Space. `Table`
- * fixed exactly this and documented the standard (WCAG 2.1.1, pinned by Table.a11y.test.tsx);
- * ListView reproduced the original shape across four navigable variants — the default row, the
- * tree row, the card tile that backs the Marketplace grid, and the rich row.
+ * A row used to be the control: `role="button"` and a tab stop on the `<li>` itself. A list item
+ * may not take a role (axe `aria-allowed-role`), and once it does it is no longer a `listitem`, so
+ * its `<ul>` holds a non-`<li>` child (axe `list`); a card tile that carries action buttons was a
+ * button around buttons (axe `nested-interactive`). The row stays a plain `<li>` / card, and its
+ * title is a link whose `::after` covers the whole row (the stretched-link pattern, ListView.module.css
+ * `.rowLink`): the whole row is still the click target, and the keyboard, a screen reader and
+ * "open in new tab" meet an ordinary link. Controls inside the row (the kebab, a card's buttons) sit
+ * above the cover and keep their own click and key.
  *
- * Returning an EMPTY object for a row with no destination matters: a non-navigating row must not
- * become focusable, or keyboard users get a tab stop that does nothing.
- *
- * (The filter chip is deliberately not a caller — it is already an antd Button, which carries all
- * of this natively. Adding a role to it would give the element two.)
+ * A plain left click goes through the router (or opens an external URL in a new tab, as everywhere
+ * else); a modified click or middle click is left to the browser, which is what an `href` is for.
+ * A row with NO destination renders no link, so it is not a tab stop that does nothing. A row with a
+ * destination but no title of its own gets a link with no visible text that covers the row (`.rowCover`),
+ * named by the next text the row has (see `coverLabel`).
  */
+const RowLink = ({ children, className, go, label, to }: { children?: ReactNode; className?: string; go: (path: string) => void; label?: string; to: string }) => {
+  const external = isExternalUrl(to)
+  return (
+    <a
+      aria-label={label}
+      className={className ? `${styles.rowLink} ${className}` : styles.rowLink}
+      href={to}
+      onClick={(event) => {
+        if (external || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return }
+        event.preventDefault()
+        go(to)
+      }}
+      {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
+    >
+      {children}
+    </a>
+  )
+}
+
 /** A field of a List item's data (what a row action's `visibleWhenKey` reads); an item that is not an object has none. */
 const rowField = (item: unknown, key: string): unknown => {
   if (!item || typeof item !== 'object') { return undefined }
   return (item as Record<string, unknown>)[key]
 }
-
-const rowNavProps = (to: string | undefined, go: (path: string) => void) => {
-  if (!to) { return {} }
-  const activate = () => { go(to) }
-  return {
-    onClick: activate,
-    onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
-      // Only a key aimed at the ROW activates it. A control inside the row — the row-actions
-      // kebab, a card's action button — bubbles its own Enter/Space here, and handling it would
-      // navigate AND preventDefault the control's click away: Enter on "⋮" opened the row instead
-      // of the menu. The control keeps its key; the row keeps its own.
-      if (event.target !== event.currentTarget) { return }
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault()
-        activate()
-      }
-    },
-    role: 'button',
-    tabIndex: 0,
-  }
-}
-
-import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
-import styles from './ListView.module.css'
 
 interface ListViewProps {
   items: unknown[]
@@ -148,7 +152,7 @@ const BarLabelTooltip = ({ color, label, title }: { color: string; label: string
           reason it discloses; antd links the open tooltip to it through aria-describedby. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <span
-        className={styles.barLabel}
+        className={`${styles.barLabel} ${styles.barLabelControl}`}
         onBlur={() => { setByFocus(false) }}
         onFocus={(event) => { setByFocus(event.currentTarget.matches(':focus-visible')) }}
         onKeyDown={(event) => {
@@ -168,6 +172,31 @@ const BarLabelTooltip = ({ color, label, title }: { color: string; label: string
 }
 
 /**
+ * A row's avatar, title and description. antd's `List.Item.Meta` writes the title as an `<h4>`, which
+ * on a page whose headings stop at the title is a skipped level (axe `heading-order`), on every row of
+ * every list; a row's name is a label, not a section of the page. Same layout, plain blocks.
+ */
+const RowMeta = ({ avatar, description, title }: { avatar?: ReactNode; description?: ReactNode; title?: ReactNode }) => (
+  <div className={styles.meta}>
+    {avatar && <div className={styles.metaAvatar}>{avatar}</div>}
+    <div className={styles.metaContent}>
+      {title && <div className={styles.metaTitle}>{title}</div>}
+      {description && <div className={styles.metaDescription}>{description}</div>}
+    </div>
+  </div>
+)
+
+/**
+ * A slot's text in a tag, a badge or a bar label, on one line, the whole of it in the element's title
+ * (P19, as Table's tag cells do): a value longer than its box ends in an ellipsis, it is not cut at the
+ * edge or hidden behind a scroll. A time carries its own tooltip, so it takes no title.
+ */
+const clipped = (row: ResolvedRow, slot: RowSlot) => {
+  const node = slotNode(row, slot)
+  return node ? <span className={styles.clipped} title={row.times[slot] ? undefined : row[slot]}>{node}</span> : node
+}
+
+/**
  * Domain-agnostic list presentation mirroring the antd `List` API. Each element
  * is rendered as a child widget (when `renderChild` returns a node for it) or as
  * an `List.Item.Meta` row via `itemTemplate`. Shared by the `List` widget and
@@ -178,6 +207,7 @@ export const ListView = ({
 }: ListViewProps) => {
   useTranslation()
   const navigate = useNavigate()
+  const { ref: measureRef, width: listWidth } = useMeasuredWidth<HTMLDivElement>()
   const [searchParams] = useSearchParams()
   // `?spotlight=<name>` highlights the matching card tile — used by a global-search hit for a
   // not-yet-installed blueprint, which routes to /marketplace?q=<name>&spotlight=<name>.
@@ -187,6 +217,20 @@ export const ListView = ({
   // `loading` is the widget's own "still resolving" flag; until it clears, the items are not the answer yet.
   const liveRows = { loaded: !loading, rows: () => items as Record<string, unknown>[], version: items }
   const fireRowAction = useFireRowAction({ actions, deniedRefIds, liveRows, noun: 'list', resourcesRefs, widget })
+  const go = (path: string) => { navigateOrExternal(navigate, path) }
+  // A row's text as its link when the row navigates; the text as it is when it does not (or has none:
+  // a link with no words has no name, so a row with nothing to say is not made a link).
+  const linked = (to: string | undefined, content: ReactNode, className?: string) => (
+    to && content ? <RowLink className={className} go={go} to={to}>{content}</RowLink> : content
+  )
+  // The link of a row that has a destination but no title to make the link of: an unseen link that
+  // covers the row, named by the next text the row has, else by the item's own name, else its address.
+  const cover = (to: string | undefined, row: ResolvedRow, item: unknown) => {
+    if (!to || row.primaryText) { return null }
+    const name = rowField(item, 'name') ?? rowField(item, 'title')
+    const label = row.subPrimaryText || row.secondaryText || row.subSecondaryText || row.description || (typeof name === 'string' ? name : '') || to
+    return <RowLink className={styles.rowCover} go={go} label={label} to={to} />
+  }
 
   // Chip mode (Marketplace facet chips) lays its items out as a wrapping pill row, not a
   // vertical split list.
@@ -260,7 +304,10 @@ export const ListView = ({
       // "1" pager is pure noise — chrome is exception-only. showTotal: the pager says how much there
       // is, "1–8 of 79" (PAG-1). undefined keeps the antd default (no pagination), so existing lists
       // are untouched.
-      pagination={pagination ? { hideOnSinglePage: true, pageSize: pagination.pageSize, position: pagination.position, showTotal: pagerRange } : undefined}
+      // A narrow pager (a phone) keeps its range in one piece and shows fewer page buttons: the range
+      // text must not wrap ("1–8 of" / "48") nor the buttons squeeze beside it, as in Table's pager.
+      pagination={pagination ? { className: styles.pager, hideOnSinglePage: true, pageSize: pagination.pageSize, position: pagination.position, showLessItems: listWidth > 0 && listWidth < NARROW_PAGER_WIDTH, showTotal: pagerRange } : undefined}
+      ref={measureRef}
       renderItem={(item, index) => {
         const child = renderChild?.(item, index)
         if (child) {
@@ -269,11 +316,21 @@ export const ListView = ({
           const childNav = item && typeof item === 'object' ? (item as { navigateTo?: unknown }).navigateTo : undefined
           const navPath = typeof childNav === 'string' && childNav ? childNav : undefined
           return (
+            // A child widget is another widget's own content, with no title of ours to link: the item is
+            // a plain <li> with an unseen link over it, named by the item's own name (else its address).
+            // The child's own controls stay above the link.
             <AntdList.Item
               className={navPath ? styles.clickable : undefined}
               key={`${rowKey}-${index}`}
-              {...rowNavProps(navPath, (path) => navigateOrExternal(navigate, path))}
             >
+              {navPath && (
+                <RowLink
+                  className={styles.rowCover}
+                  go={go}
+                  label={[rowField(item, 'name'), rowField(item, 'title')].find((name): name is string => typeof name === 'string' && name !== '') ?? navPath}
+                  to={navPath}
+                />
+              )}
               {child}
             </AntdList.Item>
           )
@@ -282,6 +339,8 @@ export const ListView = ({
         if (!itemTemplate) { return null }
 
         const row = resolveRow(itemTemplate, item)
+        const navigates = Boolean(row.navigateTo)
+        const coverLink = cover(row.navigateTo, row, item)
         const colorCode = getColorCode(row.color)
         const soft = `color-mix(in srgb, ${colorCode} 14%, var(--light-color))`
 
@@ -359,20 +418,20 @@ export const ListView = ({
           }
           // The icon is the title's, in the tile's own colour: decoration beside a word that says the same.
           const title = row.icon
-            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{row.primaryText}</span>
-            : row.primaryText
+            ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}</span>
+            : linked(row.navigateTo, row.primaryText)
           const borderless = itemTemplate.tileVariant === 'borderless'
           const framed = !borderless && resolveHighlight(itemTemplate, item)
           return (
             <AntdList.Item className={styles.statItem} key={`${rowKey}-${index}`}>
               <Card
-                className={`${styles.statCard} ${row.navigateTo ? styles.clickable : ''}`}
-                hoverable={Boolean(row.navigateTo)}
-                {...rowNavProps(row.navigateTo, (path) => navigateOrExternal(navigate, path))}
+                className={`${styles.statCard} ${navigates ? styles.clickable : ''}`}
+                hoverable={navigates}
                 size='small'
                 style={framed ? { borderColor: `color-mix(in srgb, ${accentCode ?? 'var(--text-color)'} 45%, var(--border-color))` } : undefined}
                 {...(borderless ? { variant: 'borderless' as const } : {})}
               >
+                {coverLink}
                 <Statistic
                   styles={{ content: valueStyle }}
                   title={title}
@@ -391,16 +450,19 @@ export const ListView = ({
         // as a broken tree (UX review round 3; the choice was removing it over adding a root row).
         if (itemTemplate.rowVariant === 'tree') {
           return (
-            <AntdList.Item
-              className={`${styles.treeRow} ${row.navigateTo ? styles.clickable : ''}`}
+            // Its own <li>, not an AntdList.Item: antd's Item picks block or flex layout by counting its
+            // children (`ant-list-item-no-flex`), so a row with no state text, one child fewer, lost its
+            // flex, its dot and its gaps. The row's layout is the row's own.
+            <li
+              className={`${styles.treeRow} ${navigates ? styles.clickable : ''}`}
               key={`${rowKey}-${index}`}
-              {...rowNavProps(row.navigateTo, (path) => navigateOrExternal(navigate, path))}
             >
+              {coverLink}
               <span className={styles.treeDot} style={{ backgroundColor: colorCode, boxShadow: `0 0 5px 1px ${colorCode}` }} />
-              <span className={styles.treeKind}>{slotNode(row, 'primaryText')}</span>
+              <span className={styles.treeKind}>{linked(row.navigateTo, slotNode(row, 'primaryText'))}</span>
               {row.subPrimaryText && <span className={styles.treeName}>{slotNode(row, 'subPrimaryText')}</span>}
               {row.secondaryText && <span className={styles.treeState} style={{ color: colorCode }}>{slotNode(row, 'secondaryText')}</span>}
-            </AntdList.Item>
+            </li>
           )
         }
 
@@ -435,29 +497,31 @@ export const ListView = ({
             )]
           })
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
-          const ctaCue = row.cardCta && row.navigateTo
+          const ctaCue = row.cardCta && navigates
             ? <span className={styles.cardCta}>{row.cardCta}<span className={styles.cardCtaArrow}>→</span></span>
             : null
           const provider = row.subSecondaryText ? <span className={styles.cardProvider}>{slotNode(row, 'subSecondaryText')}</span> : null
           return (
             <AntdList.Item key={`${rowKey}-${index}`}>
               <Card
-                className={`${styles.tileCard} ${row.navigateTo ? styles.clickable : ''} ${isSpotlit ? styles.spotlight : ''}`}
-                hoverable={Boolean(row.navigateTo)}
-                {...rowNavProps(row.navigateTo, (path) => navigateOrExternal(navigate, path))}
+                className={`${styles.tileCard} ${navigates ? styles.clickable : ''} ${isSpotlit ? styles.spotlight : ''}`}
+                hoverable={navigates}
                 size='small'
               >
+                {coverLink}
                 <div className={tileSpansTitles ? `${styles.cardTop} ${styles.cardTopTwoLine}` : styles.cardTop}>
                   {avatar}
                   <div className={styles.cardTitles}>
                     {/* Name alone on the first line; version badge + category tag share the meta line below it. */}
-                    <span className={styles.cardName}>{slotNode(row, 'primaryText')}</span>
+                    {row.navigateTo && row.primaryText
+                      ? <RowLink className={styles.cardName} go={go} to={row.navigateTo}>{slotNode(row, 'primaryText')}</RowLink>
+                      : <span className={styles.cardName}>{slotNode(row, 'primaryText')}</span>}
                     {(row.secondaryText || row.subPrimaryText) && (
                       <div className={styles.cardMeta}>
                         {row.secondaryText && (
-                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={{ backgroundColor: soft, color: colorCode }}>{slotNode(row, 'secondaryText')}</Tag>
+                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
                         )}
-                        {row.subPrimaryText && <span className={styles.verBadge}>{slotNode(row, 'subPrimaryText')}</span>}
+                        {row.subPrimaryText && <span className={styles.verBadge}>{clipped(row, 'subPrimaryText')}</span>}
                       </div>
                     )}
                   </div>
@@ -519,6 +583,8 @@ export const ListView = ({
               style={isRail ? ({ '--rail-rem': barStateColor } as CSSProperties) : undefined}
             >
               <Progress
+                // A bar is announced as its row: "Deployments: 3 of 4", not an unnamed progressbar.
+                aria-label={[row.primaryText, row.bar.label].filter(Boolean).join(': ') || `${row.bar.percent}%`}
                 percent={row.bar.percent}
                 showInfo={false}
                 size='small'
@@ -526,7 +592,7 @@ export const ListView = ({
               />
               {row.bar.label && (row.bar.tooltip
                 ? <BarLabelTooltip color={barStateColor} label={row.bar.label} title={row.bar.tooltip} />
-                : <span className={styles.barLabel} style={{ color: barStateColor }}>{row.bar.label}</span>)}
+                : <span className={styles.barLabel} style={{ color: barStateColor }} title={row.bar.label}>{row.bar.label}</span>)}
             </div>
           )
           : null
@@ -534,7 +600,7 @@ export const ListView = ({
         return (
           <AntdList.Item
             actions={rowActionControl ? [rowActionControl] : undefined}
-            className={[row.navigateTo ? styles.clickable : '', rowButtons ? styles.actionsLast : ''].filter(Boolean).join(' ') || undefined}
+            className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : ''].filter(Boolean).join(' ') || undefined}
             extra={
               (row.secondaryText || row.subSecondaryText)
                 ? (
@@ -542,7 +608,7 @@ export const ListView = ({
                     {row.subSecondaryText && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
                     {row.secondaryText && (
                       itemTemplate.secondaryTextAsTag
-                        ? <Tag className={styles.tag} style={{ backgroundColor: soft, color: colorCode }}>{slotNode(row, 'secondaryText')}</Tag>
+                        ? <Tag className={styles.tag} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
                         : <span className={styles.stateText} style={{ color: colorCode }}>{slotNode(row, 'secondaryText')}</span>
                     )}
                   </div>
@@ -550,17 +616,17 @@ export const ListView = ({
                 : undefined
             }
             key={`${rowKey}-${index}`}
-            {...rowNavProps(row.navigateTo, (path) => navigateOrExternal(navigate, path))}
           >
+            {coverLink}
             {/* Reconciliation-rail aggregate band: no avatar/label → let the bar span full width
                 (a List.Item.Meta with empty title still claims ~half the row otherwise). */}
             {(avatar || row.primaryText || row.subPrimaryText) && (
-              <AntdList.Item.Meta
+              <RowMeta
                 avatar={avatar}
                 description={row.subPrimaryText && itemTemplate.subPrimaryTextMono
                   ? <span className={styles.refPill}>{row.subPrimaryText}</span>
                   : slotLine(row, 'subPrimaryText', itemTemplate.ellipsis, 'secondary')}
-                title={slotLine(row, 'primaryText', itemTemplate.ellipsis)}
+                title={linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis))}
               />
             )}
             {barEl}
