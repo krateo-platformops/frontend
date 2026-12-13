@@ -175,3 +175,49 @@ describe('LR: the box is as tall as the drawing', () => {
     expect(height()).toBe('')
   })
 })
+
+describe('a graph with no edges wraps into rows', () => {
+  const height = () => box().style.getPropertyValue('--architecture-height')
+  /** The services of a trace in which no span calls into another service: six nodes, no edges. */
+  const services = Array.from({ length: 6 }, (_, index) => ({ detail: '10 spans', kind: 'Service', name: `service-${index}`, parentRefs: [], state: 'done' as const, uid: `svc:${index}` }))
+  const drawSet = (extra: Record<string, unknown> = {}) =>
+    render(<FlowChart resourcesRefs={REFS} uid='fc' widgetData={{ data: services, direction: 'TB', variant: 'architecture', ...extra }} />)
+  type Wrapped = { layout: { positions: Record<string, [number, number]> } }
+
+  it('the trace page\'s ~390px column: one row of six was 1,190px and cut; now rows, and nothing past the box', () => {
+    sizeTheBox(388)
+    drawSet({ density: 'compact' })
+    const { positions } = (graphDouble.last() as unknown as Wrapped).layout
+    const xs = new Set(Object.values(positions).map(([x]) => x))
+    expect(xs.size, 'the cards are in a column the box holds, not in a row of six').toBe(1)
+    expect(new Set(Object.values(positions).map(([, y]) => y)).size).toBe(6)
+    expect(box().dataset.overflows, 'wrapped, nothing runs past the box: no scroll').toBeUndefined()
+  })
+
+  it('the box is as tall as the rows: 6 × 56 + 5 × 16 + 2 × 16', () => {
+    sizeTheBox(388)
+    drawSet({ density: 'compact' })
+    expect(height()).toBe('448px')
+  })
+
+  it('a wider box holds more across: three compact cards, then the next row', () => {
+    sizeTheBox(620)
+    drawSet({ density: 'compact' })
+    const { positions } = (graphDouble.last() as unknown as Wrapped).layout
+    expect(new Set(Object.values(positions).map(([x]) => x)).size).toBe(3)
+    expect(height()).toBe('160px')
+  })
+
+  it('CONTROL: a row that fits the box is not wrapped (the layered layout, as before)', () => {
+    sizeTheBox(1400)
+    drawSet({ density: 'compact' })
+    expect((graphDouble.last() as unknown as Wrapped).layout.positions).toBeUndefined()
+    expect(height()).toBe('')
+  })
+
+  it('CONTROL: a graph with an edge keeps its layout however narrow the box', () => {
+    sizeTheBox(388)
+    render(<FlowChart resourcesRefs={REFS} uid='fc' widgetData={{ data: [services[0], { ...services[1], parentRefs: [{ uid: 'svc:0' }] }, services[2]], density: 'compact', direction: 'TB', variant: 'architecture' }} />)
+    expect((graphDouble.last() as unknown as Wrapped).layout.positions).toBeUndefined()
+  })
+})

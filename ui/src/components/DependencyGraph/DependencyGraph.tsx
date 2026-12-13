@@ -214,6 +214,8 @@ export interface DependencyGraphProps<N, E> {
    * `direction="TB"` the graph is `layered`. The rank gap is `spacing.ranksep`, the row gap `nodesep`.
    */
   arrangement?: GraphArrangement
+  /** `arrangement="wrapped"`: the cards across a row. A new value re-lays the graph out. */
+  columns?: number
   /**
    * `natural` only: the zoom the graph is placed at, at most 1 (default 1). G6's camera, so pointer
    * hit-testing stays right; a change re-places the graph and is no re-layout. For a caller that
@@ -260,6 +262,7 @@ const placeNatural = (graph: G6.Graph, zoom: number, onExtent?: (size: [number, 
 
 const DependencyGraph = <N, E = Record<string, unknown>>({
   arrangement,
+  columns,
   direction,
   edgeAppearance,
   edgeDraw,
@@ -415,8 +418,8 @@ const DependencyGraph = <N, E = Record<string, unknown>>({
   // options, because Graphin answers new options with a full re-layout. New data still picks up
   // the mode active then. The flip itself repaints the live graph, below.
   const options = useMemo(
-    () => buildGraphOptions({ arrangement, direction, edgeAppearance, edgeDraw: drawBehavior, edgeStates, edges, fit, nodeSize, nodes, palette: themed ? graphPalette(activeThemeMode()) : null, renderNode, spacing }),
-    [arrangement, direction, drawBehavior, edgeAppearance, edgeStates, edges, fit, nodeSize, nodes, renderNode, spacing, themed],
+    () => buildGraphOptions({ arrangement, columns, direction, edgeAppearance, edgeDraw: drawBehavior, edgeStates, edges, fit, nodeSize, nodes, palette: themed ? graphPalette(activeThemeMode()) : null, renderNode, spacing }),
+    [arrangement, columns, direction, drawBehavior, edgeAppearance, edgeStates, edges, fit, nodeSize, nodes, renderNode, spacing, themed],
   )
 
   // NATURAL: the zoom every placement uses, read through a ref so `onReady` stays one function (a new

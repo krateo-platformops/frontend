@@ -12,6 +12,7 @@ import {
   architectureNodeSize,
   architectureShape,
   toArchitectureGraphData,
+  wrappedFit,
   type ArchitectureDensity,
 } from './architectureVariant'
 import styles from './FlowChart.module.css'
@@ -131,23 +132,40 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
     () => architectureFit(shape, { box: boxSize ?? [0, 0], cardHeight, density, direction }),
     [boxSize, cardHeight, density, direction, shape],
   )
+  // NO EDGES, AND MORE THAN A ROW OF THE BOX HOLDS: wrapped into rows (`wrappedFit`), at a card the box
+  // holds two of across. Otherwise the fit above: one row (a graph without dependencies has one rank)
+  // that scrolls. Needs the measured box, like the fit.
+  const wrap = useMemo(
+    () => (graphData.edges.length === 0 && graphData.nodes.length > 1 && boxSize && fit.overflows && fit.step !== 'unmeasured'
+      ? wrappedFit(graphData.nodes.length, boxSize[0], density, cardHeight)
+      : null),
+    [boxSize, cardHeight, density, fit.overflows, fit.step, graphData],
+  )
+  const drawing = wrap ?? fit
+  const drawnDensity = drawing.density
+  const drawnSpacing = drawing.spacing
+  const drawnScale = wrap ? 1 : fit.scale
   // A new renderer is a re-layout: it changes only with the height, which is a re-layout anyway.
   const renderRegularNode = useCallback(
     ({ data: node }: GraphNode<FlowChartNodeData>) => <ArchitectureStateNode data={node} height={cardHeight} />,
     [cardHeight],
   )
-  // LR: the box's height is the drawing's, at the fit's card, gaps and scale, with the placement's
-  // margin above and below — so `placeAtNaturalSize` centres it, and no fixed height leaves it floating.
-  const height = direction === 'TB' ? undefined : { '--architecture-height': `${Math.ceil(fit.size[1] + 2 * NATURAL_PADDING)}px` } as CSSProperties
+  // The box's height is the drawing's, at the fit's card, gaps and scale, with the placement's margin
+  // above and below — so `placeAtNaturalSize` centres it, and no fixed height leaves it floating. In LR
+  // and when wrapped; TB's layered graph is fitted to a fixed 360px.
+  const heightOf = wrap ? wrap.size[1] : fit.size[1]
+  const height = direction === 'TB' && !wrap ? undefined : { '--architecture-height': `${Math.ceil(heightOf + 2 * NATURAL_PADDING)}px` } as CSSProperties
 
   // A drawing wider than its box scrolls inside it (the design system's rule), at true size: the
   // canvas is made as wide as the drawing and the box scrolls to it, so no card is cut. Only once
   // the box is measured: an unmeasured box decides nothing.
-  const overflowing = fit.overflows || (drawn !== null && drawn[0] + 2 * NATURAL_PADDING > (boxSize?.[0] ?? 0))
+  const overflowing = wrap
+    ? wrap.size[0] + 2 * NATURAL_PADDING > (boxSize?.[0] ?? 0)
+    : fit.overflows || (drawn !== null && drawn[0] + 2 * NATURAL_PADDING > (boxSize?.[0] ?? 0))
   const scrolls = overflowing && fit.step !== 'unmeasured'
   // The canvas is as wide as the drawing the LAYOUT made (`drawn`, reported after each placement),
   // not architectureFit's arithmetic, which is under by a lane where an edge skips a rank.
-  const scrollWidth = Math.ceil((drawn ? drawn[0] : fit.size[0]) + 2 * NATURAL_PADDING)
+  const scrollWidth = Math.ceil((drawn ? drawn[0] : (wrap ?? fit).size[0]) + 2 * NATURAL_PADDING)
   const scrollProps = scrolls ? { 'aria-label': 'Diagram, scrolls horizontally', role: 'region', tabIndex: 0 } : {}
 
   if (empty) {
@@ -160,7 +178,7 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
       // `data-overflows` turns the box's horizontal scroll on (FlowChart.module.css). The bottom
       // fade (`data-overflows-below`) is decorative: TB's rows past the box are dragged or Tabbed into view.
       data-overflows={overflowing ? 'true' : undefined}
-      data-overflows-below={fit.overflowsBelow ? 'true' : undefined}
+      data-overflows-below={!wrap && fit.overflowsBelow ? 'true' : undefined}
       data-testid='architecture-graph-box'
       key={uid}
       {...scrollProps}
@@ -172,18 +190,19 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
       {boxSize && measured
         ? (
           <DependencyGraph
-            arrangement='baseline'
+            arrangement={wrap ? 'wrapped' : 'baseline'}
+            columns={wrap?.columns}
             direction={direction}
             edgeAppearance={architectureEdgeAppearance}
             edges={graphData.edges}
             fit='natural'
             minWidth={scrolls ? scrollWidth : undefined}
-            nodeSize={architectureNodeSize(fit.density, cardHeight)}
+            nodeSize={architectureNodeSize(drawnDensity, cardHeight)}
             nodes={graphData.nodes}
             onExtent={setDrawn}
-            renderNode={fit.density === 'compact' ? renderCompactNode : renderRegularNode}
-            spacing={fit.spacing}
-            zoom={fit.scale}
+            renderNode={drawnDensity === 'compact' ? renderCompactNode : renderRegularNode}
+            spacing={drawnSpacing}
+            zoom={drawnScale}
           />
         )
         : null}

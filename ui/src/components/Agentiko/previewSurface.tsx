@@ -22,13 +22,12 @@
 import { Alert, Button, Collapse, Drawer, Empty, Input, Space, Tabs, Tag, Typography } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import SyntaxHighlighter from 'react-syntax-highlighter'
-import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-dark.js'
-import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
 import { useThemeMode } from '../../context/ThemeModeContext'
 import { useTranslation } from '../../i18n'
 import { renderDiagnostic } from '../../pages/ControllerBuilder/diagnostic'
 import { LAYER } from '../../theme/layers'
+import { syntaxTheme } from '../../theme/syntaxTheme'
 import DismissButton from '../DismissButton'
 import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
 import WidgetRenderer from '../WidgetRenderer'
@@ -414,7 +413,7 @@ export const PreviewContent = ({ caption, editVerdicts, focusNonce, focusPath, h
   // The editable RestDefinition source (single object). Only RestDefinition previews mark editRestDef.
   const editableYaml = payload.editRestDef ? payload.objects?.[0]?.yaml : undefined
 
-  const highlighterStyle = (mode === 'dark' ? atomOneDark : lightfair) as { [key: string]: React.CSSProperties }
+  const highlighterStyle = syntaxTheme(mode)
   const items = (payload.objects ?? []).map((entry, index) => ({
     children: (
       <div className={styles.yaml}>
