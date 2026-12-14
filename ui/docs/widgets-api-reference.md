@@ -2603,6 +2603,7 @@ ThemePreview draws a small sample of the portal (a sidebar with menu items, a ca
 | brand | no | the name shown at the top of the sample sidebar | string |
 | brandParams | no | the values for the placeholders of the message `brandKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `brandKey`; if the message needs a value that is not here, `brand` is shown. | object |
 | brandKey | no | the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it. | string |
+| contrastCheck | no | when true, a line under the sample says how readable the Form's text colour is on its card and page background colours (WCAG contrast ratio, AA asks for 4.5 : 1), and warns when either falls below it, so an unreadable theme is seen before it is saved. A colour that is not a hex or rgb value is left out of the check. Absent or false: the sample is drawn alone. | boolean |
 | menuItems | no | the labels of the sample sidebar's menu items, in order | array |
 | selectedIndex | no | which menu item (0-based) is drawn selected | integer |
 | heading | no | the sample page's heading | string |
