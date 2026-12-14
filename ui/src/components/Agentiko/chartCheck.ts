@@ -1,35 +1,37 @@
 /**
- * A CHECKED CHART, BY REFERENCE.
+ * A CHECKED DRAFT, BY REFERENCE.
  *
- * core-provider-agent's chart gate answers a passing `validate_chart` with a `checkId`: the treeHash of
- * the files it judged. Agentiko hands that id to previewBlueprint (`{check}`) instead of retyping the
- * chart, so the chart is written once, by the specialist. This module finds the call the id names in
- * the specialist's own stored session, read with the person's login, and returns the files that call
- * sent: the exact tree the gate passed, not a copy of it.
+ * A specialist's gate answers a passing check with a `checkId`: the hash of the draft it judged
+ * (core-provider-agent's `validate_chart` for a chart, the builder gate's `validate_draft` for a page).
+ * Agentiko hands that id to the preview (`previewBlueprint {check}`, `previewPage {check}`) instead of
+ * retyping the draft, so the draft is written once, by the specialist. This module finds the call the id
+ * names in the specialist's own stored session, read with the person's login, and returns what that call
+ * sent: the exact draft the gate passed, not a copy of it.
  *
- * Nothing is taken on its word: the verdict must say ok, and the files must hash to the id.
+ * Nothing is taken on its word: the verdict must say ok, and the draft must hash to the id.
  */
 import type { PortalActionProposal } from './actionBridge'
 import { readPartMetadata } from './approval'
 import { draftDisplayName } from './blueprintDraft'
 import type { BlueprintDraftHeld } from './blueprintDraftStore'
+import { draftCheckId, treeHash } from './checkId'
 import { recordChartOutcome } from './composeRequest'
-import { treeHash } from './draftRecord'
 import { deriveSessionsBase } from './evidence'
+import { pageDisplayName, pageDraftFiles } from './pageDraft'
 import { parseProposedChart } from './proposedChart'
 import { a2aAuthHeader } from './transport'
 import type { AgentikoActionChip, AgentikoMessage, EvidenceEntry } from './types'
-
-/** The gate tool whose calls carry the files. */
-export const CHECK_TOOL = 'validate_chart'
 
 /** Sessions read per lookup, newest first: enough for every hand-off of a long chat, few enough to stay quick. */
 export const MAX_CHECK_SESSIONS = 8
 
 export const CHECK_ID = /^[0-9a-f]{16}$/
 
-export type ChartCheckResult =
-  | { files: Record<string, string>; ok: true }
+/** What a resolved check previews: the proposal fields that carry the checked draft. */
+export type CheckedDraft = Pick<PortalActionProposal, 'rawTemplates' | 'widgets'>
+
+export type CheckResult =
+  | { draft: CheckedDraft; ok: true }
   | { ok: false; reason: string }
 
 const asRecord = (value: unknown): Record<string, unknown> | undefined =>
@@ -93,7 +95,42 @@ const filesOf = (args: Record<string, unknown> | undefined): Record<string, stri
   return files
 }
 
-/** The files of the passing check `check` among a session's stored tasks, or undefined. */
+/** The objects a validate_draft call sent, in order. */
+const objectsOf = (args: Record<string, unknown> | undefined): Record<string, unknown>[] | undefined => {
+  const list = args?.files
+  return Array.isArray(list) && list.length && list.every((entry) => asRecord(entry)) ? list as Record<string, unknown>[] : undefined
+}
+
+/** A preview verb that takes a `check`: the gate tool whose call holds the draft, and how that call's args
+ *  become the preview's payload (with the id they hash to). */
+interface CheckedVerb {
+  noun: string
+  payload: keyof CheckedDraft
+  read: (args: Record<string, unknown> | undefined) => { draft: CheckedDraft; id: string } | undefined
+  tool: string
+}
+
+export const CHECKED_VERBS: Readonly<Record<string, CheckedVerb>> = {
+  previewBlueprint: {
+    noun: 'chart',
+    payload: 'rawTemplates',
+    read: (args) => {
+      const files = filesOf(args)
+      return files && { draft: { rawTemplates: files }, id: treeHash(files) }
+    },
+    tool: 'validate_chart',
+  },
+  previewPage: {
+    noun: 'page',
+    payload: 'widgets',
+    read: (args) => {
+      const objects = objectsOf(args)
+      return objects && { draft: { widgets: objects }, id: draftCheckId(objects) }
+    },
+    tool: 'validate_draft',
+  },
+}
+
 const partsOf = (tasks: readonly unknown[]): unknown[] => {
   const messages = tasks.flatMap((task) => {
     const history = asRecord(task)?.history
@@ -105,13 +142,14 @@ const partsOf = (tasks: readonly unknown[]): unknown[] => {
   })
 }
 
-export const findCheckedChart = (tasks: readonly unknown[], check: string): Record<string, string> | undefined => {
+/** The draft of the passing check `check` among a session's stored tasks, or undefined. */
+export const findCheckedDraft = (tasks: readonly unknown[], check: string, verb: CheckedVerb): CheckedDraft | undefined => {
   const calls = new Map<string, Record<string, unknown> | undefined>()
   const passed: string[] = []
   for (const part of partsOf(tasks)) {
     const record = asRecord(part)
     const data = asRecord(record?.data)
-    if (data?.name !== CHECK_TOOL || typeof data.id !== 'string') {
+    if (data?.name !== verb.tool || typeof data.id !== 'string') {
       continue
     }
     const type = readPartMetadata(asRecord(record?.metadata), 'type')
@@ -125,9 +163,9 @@ export const findCheckedChart = (tasks: readonly unknown[], check: string): Reco
     }
   }
   for (const id of passed) {
-    const files = filesOf(calls.get(id))
-    if (files && treeHash(files) === check) {
-      return files
+    const read = verb.read(calls.get(id))
+    if (read?.id === check) {
+      return read.draft
     }
   }
   return undefined
@@ -167,17 +205,18 @@ const readTasks = async (url: string, headers: Record<string, string>): Promise<
 }
 
 /** Read each session's stored tasks until one holds the passing check `check`. */
-export const resolveChartCheck = async (
+export const resolveCheck = async (
   check: string,
+  verb: CheckedVerb,
   sessionIds: readonly string[],
   sessionsBase: string,
   headers: Record<string, string>,
-): Promise<ChartCheckResult> => {
+): Promise<CheckResult> => {
   if (!CHECK_ID.test(check)) {
-    return { ok: false, reason: `"${check}" is not a checkId: copy the 16 characters from the passing validate_chart result` }
+    return { ok: false, reason: `"${check}" is not a checkId: copy the 16 characters from the passing ${verb.tool} result` }
   }
   if (!sessionIds.length) {
-    return { ok: false, reason: `no specialist hand-off in this chat holds the check ${check}: send the chart as rawTemplates` }
+    return { ok: false, reason: `no specialist hand-off in this chat holds the check ${check}: send the ${verb.noun} as ${verb.payload}` }
   }
   let unreadable = 0
   for (const id of sessionIds) {
@@ -187,13 +226,13 @@ export const resolveChartCheck = async (
       unreadable += 1
       continue
     }
-    const files = findCheckedChart(tasks, check)
-    if (files) {
-      return { files, ok: true }
+    const draft = findCheckedDraft(tasks, check, verb)
+    if (draft) {
+      return { draft, ok: true }
     }
   }
   const skipped = unreadable ? ` (${unreadable} of ${sessionIds.length} sessions could not be read)` : ''
-  return { ok: false, reason: `no passing validate_chart with checkId ${check} in this chat's specialist sessions${skipped}: copy the id exactly, or send the chart as rawTemplates` }
+  return { ok: false, reason: `no passing ${verb.tool} with checkId ${check} in this chat's specialist sessions${skipped}: copy the id exactly, or send the ${verb.noun} as ${verb.payload}` }
 }
 
 /** What a check is looked up with: the turn's hand-offs, the transcript before it, and the A2A endpoint the
@@ -205,13 +244,17 @@ export interface CheckLookup {
   turn: readonly EvidenceEntry[]
 }
 
-/** A previewBlueprint that names a specialist's check instead of carrying the chart. */
-export const namesCheck = (proposal: PortalActionProposal): boolean => proposal.verb === 'previewBlueprint' && proposal.check !== undefined
+/** A preview that names a specialist's check instead of carrying the draft. */
+export const namesCheck = (proposal: PortalActionProposal): boolean => Object.hasOwn(CHECKED_VERBS, proposal.verb) && proposal.check !== undefined
+
+/** The page drafts a preview took from a check, so its fix turn hands the specialist those CRs back (usePreviewDataLoop). */
+const checkedPages = new WeakSet<object>()
+export const isCheckedPage = (widgets: object): boolean => checkedPages.has(widgets)
 
 /**
- * The proposals to run, each previewBlueprint `check` resolved to the files that check judged (set as
- * `rawTemplates`, the check kept as its build). One that does not resolve is dropped: the person gets a
- * chip, and the model the reason, on the channel every refused chart verb uses.
+ * The proposals to run, each `check` resolved to the draft that check judged (set as `rawTemplates` or
+ * `widgets`, the check kept as its build). One that does not resolve is dropped: the person gets a chip, and
+ * the model the reason, on the channel every refused draft verb uses.
  */
 export const resolveCheckedPreviews = async (proposals: readonly PortalActionProposal[], lookup: CheckLookup): Promise<PortalActionProposal[]> => {
   const run: PortalActionProposal[] = []
@@ -220,16 +263,20 @@ export const resolveCheckedPreviews = async (proposals: readonly PortalActionPro
       run.push(proposal)
       continue
     }
+    const verb = CHECKED_VERBS[proposal.verb]
     const check = String(proposal.check)
     const result = lookup.endpoint && lookup.endpoint !== 'echo'
       // eslint-disable-next-line no-await-in-loop -- a reply carries one preview; order is kept.
-      ? await resolveChartCheck(check, checkSessions(lookup.turn, lookup.earlier), deriveSessionsBase(lookup.endpoint), a2aAuthHeader())
-      : { ok: false as const, reason: 'no session store is configured to read the check from: send the chart as rawTemplates' }
+      ? await resolveCheck(check, verb, checkSessions(lookup.turn, lookup.earlier), deriveSessionsBase(lookup.endpoint), a2aAuthHeader())
+      : { ok: false as const, reason: `no session store is configured to read the check from: send the ${verb.noun} as ${verb.payload}` }
     if (result.ok) {
-      run.push({ ...proposal, check, rawTemplates: result.files })
+      if (result.draft.widgets) {
+        checkedPages.add(result.draft.widgets)
+      }
+      run.push({ ...proposal, check, ...result.draft })
     } else {
-      lookup.chips.push({ label: 'preview blocked — the checked chart could not be found', readOnly: true, verb: 'previewBlueprint' })
-      recordChartOutcome(`previewBlueprint check ${check}`, result.reason)
+      lookup.chips.push({ label: `preview blocked — the checked ${verb.noun} could not be found`, readOnly: true, verb: proposal.verb })
+      recordChartOutcome(`${proposal.verb} check ${check}`, result.reason)
     }
   }
   return run
@@ -238,22 +285,33 @@ export const resolveCheckedPreviews = async (proposals: readonly PortalActionPro
 /** The chat each agent build began in, by build. */
 const buildThreads = new Map<string, string>()
 
+/** The draft a preview proposes, as the store will hold it: its files, kind and display name. */
+const proposedDraft = (proposal: PortalActionProposal): { files: Record<string, string>; kind: 'blueprint' | 'page'; name: string } | undefined => {
+  if (proposal.verb === 'previewPage') {
+    const files = pageDraftFiles(proposal.widgets ?? [])
+    return files ? { files, kind: 'page', name: pageDisplayName(files) } : undefined
+  }
+  const tree = parseProposedChart(proposal.rawTemplates)
+  return tree ? { files: tree, kind: 'blueprint', name: draftDisplayName(tree) } : undefined
+}
+
 /**
- * The build a chart Agentiko previews is held under, which names its own draft record. A revision of the
- * held chart, built earlier in the same chat, keeps that chart's build and so saves into its record. Anything
- * else is a new build: the gate's checkId, or the tree's own hash. So two requests for the same chart, in two
- * chats, are two records, and neither replaces the other.
+ * The build a chart or page Agentiko previews is held under, which names its own draft record. A revision of
+ * the held draft, built earlier in the same chat, keeps that draft's build and so saves into its record.
+ * Anything else is a new build: the gate's checkId, or the draft's own hash. So two requests for the same
+ * chart or page, in two chats, are two records, and neither replaces the other.
  */
 export const agentBuild = (proposal: PortalActionProposal, held: BlueprintDraftHeld | null, thread: string): string | undefined => {
-  const tree = parseProposedChart(proposal.rawTemplates)
-  if (!tree) {
+  const proposed = proposedDraft(proposal)
+  if (!proposed) {
     return undefined
   }
-  const sameChart = held?.kind === 'blueprint' && draftDisplayName(held.files) === draftDisplayName(tree)
-  if (sameChart && held.build && buildThreads.get(held.build) === thread) {
+  const heldName = held && (held.kind === 'page' ? pageDisplayName(held.files) : draftDisplayName(held.files))
+  const sameDraft = held?.kind === proposed.kind && heldName === proposed.name
+  if (sameDraft && held.build && buildThreads.get(held.build) === thread) {
     return held.build
   }
-  const build = typeof proposal.check === 'string' && CHECK_ID.test(proposal.check) ? proposal.check : treeHash(tree)
+  const build = typeof proposal.check === 'string' && CHECK_ID.test(proposal.check) ? proposal.check : treeHash(proposed.files)
   buildThreads.set(build, thread)
   return build
 }

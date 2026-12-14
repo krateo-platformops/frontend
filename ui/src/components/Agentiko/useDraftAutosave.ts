@@ -148,6 +148,9 @@ export const publishedTo = (claim: PublishedClaim, deepLink: string | null | und
   ...(deepLink ? { prUrl: deepLink } : {}),
 })
 
+/** Render marks kept for trees not yet held: an agent's proposal is held right after its apply. */
+const MAX_APPLIED_AHEAD = 8
+
 /** One record per draft: its kind and name, and the agent build it is when it has one. */
 const keyOf = (held: Pick<BlueprintDraftHeld, 'build' | 'files' | 'kind'>): string =>
   `${held.kind}:${draftRecordDisplayName(held)}${held.build ? `#${held.build}` : ''}`
@@ -177,6 +180,12 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
    * land out of order, leaving the older tree stored. Chaining makes the last save the last write.
    */
   let chain: Promise<void> = Promise.resolve()
+
+  /**
+   * Trees a live preview applied before they were held, by hash: an agent's page is applied, then held under
+   * its build, whose record is keyed apart from the tree's. The store change that holds one takes its mark.
+   */
+  const appliedAhead = new Set<string>()
 
   const metaOf = (key: string): RecordMeta => {
     let meta = metas.get(key)
@@ -292,12 +301,13 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
   /**
    * Record a rendered tree's hash on its record. Saved NOW when it is the held draft; otherwise the
    * hash waits in this tab's memory for the store change that holds it (an agent's page proposal is
-   * held only after its apply), whose save carries it.
+   * held only after its apply, under its build: appliedAhead), whose save carries it.
    */
   const markRenderedTree = (tree: Pick<BlueprintDraftHeld, 'build' | 'files' | 'kind'>): Promise<void> => {
     const key = keyOf(tree)
     const meta = metaOf(key)
-    meta.renderedHash = treeHash(tree.files)
+    const rendered = treeHash(tree.files)
+    meta.renderedHash = rendered
     // A published draft's lock left incomplete (the held tree had changed since it rendered) is
     // completed from the tree that has now rendered — what the person set the version to.
     const lock = publishedLocks.get()
@@ -308,7 +318,14 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
       publishedLocks.set({ ...lock, locked: completed })
       if (meta.publish) { meta.publish = { ...meta.publish, locked: completed } }
     }
-    if (!writer || !latest || keyOf(latest) !== key) {
+    if (!latest || keyOf(latest) !== key) {
+      appliedAhead.add(rendered)
+      if (appliedAhead.size > MAX_APPLIED_AHEAD) {
+        appliedAhead.delete(appliedAhead.values().next().value as string)
+      }
+      return chain
+    }
+    if (!writer) {
       return chain
     }
     if (pending && keyOf(pending) === key) {
@@ -321,6 +338,10 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
   const onHeldChange: DraftChangeListener = (held) => {
     const previous = latest
     latest = held
+    const heldHash = held && appliedAhead.size ? treeHash(held.files) : undefined
+    if (held && heldHash && appliedAhead.delete(heldHash)) {
+      metaOf(keyOf(held)).renderedHash = heldHash
+    }
     if (!writer) {
       return
     }
@@ -354,7 +375,11 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
       const kind = sandboxAppliedKind()
       if (!kind) { return chain }
       const sameWidgets = latest?.kind === kind && JSON.stringify(pageDraftWidgets(latest.files)) === JSON.stringify(widgets)
-      const files = sameWidgets && latest ? latest.files : pageDraftFiles(widgets)
+      // The held page re-applied keeps its build, and with it its record.
+      if (sameWidgets && latest) {
+        return markRenderedTree(latest)
+      }
+      const files = pageDraftFiles(widgets)
       return files ? markRenderedTree({ files, kind }) : chain
     },
     markPublished: (held, claim, deepLink) => {
@@ -375,7 +400,7 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
     onHeldChange,
     seedFromRecord: (body) => {
       if (body.kind === 'page' && body.uid) {
-        recordStored(body.name, { name: draftRecordName('page', draftOwner(username()), body.name), uid: body.uid })
+        recordStored(body.name, { name: draftRecordName('page', draftOwner(username()), body.name, body.build), uid: body.uid })
       }
       const meta = metaOf(keyOf(body))
       meta.created = true

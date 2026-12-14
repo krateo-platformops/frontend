@@ -43,6 +43,12 @@ export interface Envelope {
   steps: StepResult[]
   /** Null when the live dry-run did not run (an earlier step failed). */
   coverage: Coverage | null
+  /**
+   * The draft this verdict judged, by id: the portal's `draftCheckId` of `files`. A passing draft is handed on
+   * by this id, and the portal takes it from the call itself. Absent when the Builder step refused the draft
+   * before any check ran.
+   */
+  checkId?: string
 }
 
 export const step = (name: string, problems: string[] = [], notes: string[] = []): StepResult =>

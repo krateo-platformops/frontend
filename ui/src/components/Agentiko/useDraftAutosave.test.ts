@@ -24,6 +24,7 @@ import type { SandboxWriter } from './blueprintRenderSandbox'
 import { DRAFT_RECORD_VERSION, type DraftRecordBody, LABEL_PREVIEWED, LABEL_STATE, readDraftRecord, treeHash } from './draftRecord'
 import { draftSaveStatus } from './draftSaveStatus'
 import { pageDraftFiles, pageDraftWidgets } from './pageDraft'
+import { recordOf, resetRecordOwners } from './previewOwner'
 import { createDraftAutosave, DRAFT_AUTOSAVE_DEBOUNCE_MS } from './useDraftAutosave'
 import { createBroadcastingDraftStore } from './useDraftFileBuses'
 
@@ -329,6 +330,35 @@ describe('page live preview — markPageApplied', () => {
     store.set(pageDraftFiles(pageWidgets())!, 'page')
     await elapse()
     expect(labelsOf(calls[0])[LABEL_PREVIEWED]).toBe('true')
+  })
+
+  it('an agent\'s page applied BEFORE it is held under its build: the record named for the build starts previewed', async () => {
+    const { autosave, calls, store } = setup()
+    await autosave.markPageApplied(pageWidgets())
+    store.set(pageDraftFiles(pageWidgets())!, 'page', '7c0309f3359ca502')
+    await elapse()
+    expect((calls[0].payload?.metadata as { name: string }).name).toBe('draft-page-jordan-lee-orders-7c0309f3')
+    expect(labelsOf(calls[0])[LABEL_PREVIEWED]).toBe('true')
+  })
+
+  it('the held page of a build, applied again: saved now, into its own record', async () => {
+    const { autosave, calls, store } = setup()
+    store.set(pageDraftFiles(pageWidgets())!, 'page', '7c0309f3359ca502')
+    await elapse()
+    store.updateFile(Object.keys(store.get()!.files).find((path) => path.includes('page-orders'))!, `${Object.values(store.get()!.files).find((content) => content.includes('page-orders'))!}# edited\n`)
+    await autosave.markPageApplied(pageDraftWidgets(store.get()!.files))
+    expect(calls.at(-1)!.path).toContain('-7c0309f3')
+    expect(labelsOf(calls.at(-1)!)[LABEL_PREVIEWED]).toBe('true')
+  })
+})
+
+describe('resume of a page build', () => {
+  it('names the record with its build, which the preview objects are owned by', () => {
+    resetRecordOwners()
+    const { autosave } = setup()
+    const files = pageDraftFiles([{ apiVersion: 'widgets.templates.krateo.io/v1beta1', kind: 'Flex', metadata: { name: 'page-orders' }, spec: {} }])!
+    autosave.seedFromRecord({ build: '7c0309f3359ca502', files, kind: 'page', name: 'orders', state: 'open', uid: 'u-1', updatedAt: '2026-09-28T09:00:00Z', version: DRAFT_RECORD_VERSION })
+    expect(recordOf('orders')).toEqual({ name: 'draft-page-jordan-lee-orders-7c0309f3', uid: 'u-1' })
   })
 })
 

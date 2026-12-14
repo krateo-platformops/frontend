@@ -27,7 +27,8 @@ const log = (fields: Record<string, unknown>): void => {
 const DESCRIPTION = [
   'Validate a builder draft before you hand it back: the portal\'s own lint (with its secrets rule), references, jq compiled by snowplow\'s engine,',
   'then, through snowplow as you: a dry-run of every object (dryRun=All, fieldValidation=Strict) and each draft RESTAction resolved without being stored.',
-  'Returns {ok, failedStep, steps:[{name, ok, problems[], notes[]}], coverage}. Steps stop at the first failure: a later step\'s silence means it has not run.',
+  'Returns {ok, failedStep, steps:[{name, ok, problems[], notes[]}], coverage, checkId}. Steps stop at the first failure: a later step\'s silence means it has not run.',
+  '`checkId` names exactly the draft this call judged: when ok is true, the draft can be handed on by that id instead of being written out again.',
   'notChecked is a failure. Fix exactly what failedStep names and call again with the whole draft; hand back exactly the draft that returned ok:true.',
   '"live verdict missing" is a failure too, but not the draft\'s: snowplow cannot yet judge it — report it, do not rewrite the draft for it.',
   'For a page (portal-builder), files is the ordered array of CR objects previewPage receives.',

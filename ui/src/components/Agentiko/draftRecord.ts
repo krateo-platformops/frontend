@@ -23,6 +23,7 @@
 import { isDraftKind } from '../../builders/draftKinds'
 
 import type { DraftKind } from './blueprintDraftStore'
+import { treeHash } from './checkId'
 
 export const DRAFT_RECORD_PURPOSE = 'draft-record'
 export const DRAFT_RECORD_KEY = 'draft.json'
@@ -102,20 +103,7 @@ export const draftRecordName = (kind: DraftKind, owner: string, name: string, bu
   return `${base.slice(0, 63 - suffix.length - 1).replace(/-+$/g, '')}-${suffix}`
 }
 
-/** A stable hash of a tree — keys sorted, so two equal trees hash equal however they were built. */
-export const treeHash = (files: Readonly<Record<string, string>>): string => {
-  const canonical = JSON.stringify(Object.keys(files).sort().map((path) => [path, files[path]]))
-  // FNV-1a, two 32-bit lanes (different offset bases) → 16 hex characters. Not a security hash: it
-  // only has to tell "the tree Preview rendered" from "an edited tree".
-  let laneA = 0x811c9dc5
-  let laneB = 0x01000193 ^ 0x5bd1e995
-  for (let index = 0; index < canonical.length; index += 1) {
-    const code = canonical.charCodeAt(index)
-    laneA = Math.imul(laneA ^ code, 0x01000193) >>> 0
-    laneB = Math.imul(laneB ^ code, 0x01000193 ^ 0x2545) >>> 0
-  }
-  return `${laneA.toString(16).padStart(8, '0')}${laneB.toString(16).padStart(8, '0')}`
-}
+export { treeHash }
 
 /** The ConfigMap a record is stored as. */
 export const draftRecordConfigMap = (
