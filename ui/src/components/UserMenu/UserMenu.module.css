@@ -89,6 +89,14 @@
     margin-bottom: var(--spacing-xs);
   }
 
+  .build {
+    color: var(--faint-color);
+    font-family: var(--font-mono);
+    font-size: var(--krateo-text-label-sm);
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
   .userData {
     align-items: center;
     background-color: var(--background-color);
@@ -144,4 +152,38 @@
   cursor: pointer;
   display: inline-flex;
   padding: 0;
+}
+
+/* The sidebar's user block as one button: avatar and name, the whole row clickable. */
+.siderTrigger {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--krateo-radius-md);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-xs);
+  text-align: left;
+  width: 100%;
+}
+
+.siderTrigger:hover {
+  background: color-mix(in srgb, var(--text-color) 8%, transparent);
+}
+
+.siderName {
+  color: var(--text-color);
+  font-size: var(--krateo-text-caption);
+  font-weight: var(--font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The collapsed icon rail has room for the avatar only. */
+:global(.ant-layout-sider-collapsed) .siderName {
+  display: none;
 }

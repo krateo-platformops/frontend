@@ -1,6 +1,6 @@
-import { Avatar, Grid } from 'antd'
+import { Grid } from 'antd'
 import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 
 import { isBuilderPath } from '../../builders/builderRegistry'
 import { noteBuilderVisit } from '../../builders/builderVisit'
@@ -16,6 +16,7 @@ import { LocaleBoot } from '../../i18n/LocaleBoot'
 import { useDocumentLoadSpan } from '../../otel/useDocumentLoadSpan'
 import StepUpNoticeHost from '../../stepup/StepUpNoticeHost'
 import { SignedInTransportProvider } from '../../transport/signedInTransport'
+import { carryScopeParams } from '../../utils/navigation'
 import Drawer from '../../widgets/Drawer'
 import Modal from '../../widgets/Modal'
 import { AgentikoProvider, AgentikoShell, AgentikoToggle } from '../Agentiko'
@@ -78,27 +79,14 @@ export const HeaderChrome = () => {
   )
 }
 
-/** Bottom-of-Sider block: the user (avatar + name from the token) above a subtle
- * build/version marker. The version is `package.json`'s `version` and the build is the
- * git short-SHA, both inlined at build time (vite.config.ts `define`) — nothing hardcoded. */
-export const SiderFooter = () => {
-  const { t } = useTranslation()
-  const { user } = JSON.parse(localStorage.getItem('K_user') || '{}') as { user?: { avatarURL?: string; displayName?: string; username?: string } }
-  const name = user?.displayName || user?.username || ''
-  const build = t('app.shell.sider-footer.build', { build: __APP_BUILD__, version: __APP_VERSION__ })
-  // An empty avatarURL (a user without a photo) is no image: antd would render an empty <img> for it.
-  return (
-    <div className={styles.siderFooter}>
-      <div className={styles.siderUser}>
-        <Avatar size={30} src={user?.avatarURL || undefined}>{name.slice(0, 1).toUpperCase()}</Avatar>
-        <span className={styles.siderFooterName}>{name}</span>
-      </div>
-      <div className={styles.siderBuild} title={build}>
-        {build}
-      </div>
-    </div>
-  )
-}
+/** Bottom-of-Sider block: the user (avatar + name from the token) as one button that opens the account menu,
+ * which also carries the build marker (version and git short-SHA, inlined at build time by vite.config.ts
+ * `define`; nothing hardcoded). A block that looked like a control and did nothing is gone. */
+export const SiderFooter = () => (
+  <div className={styles.siderFooter}>
+    <UserMenu variant='sider' />
+  </div>
+)
 
 /**
  * The persistent app shell, as a React Router layout route. The visible chrome is
@@ -111,7 +99,10 @@ export const SiderFooter = () => {
  */
 export const ShellRoute = () => {
   const { config } = useConfigContext()
+  const { t } = useTranslation()
   const { menuRoutes, routes } = useRoutesContext()
+  // `/` opens the navigation's first page, so the brand mark names that page by its sidebar label.
+  const home = menuRoutes[0]?.title?.trim()
   const { pathname } = useLocation()
   // The browser-tab title of every page the shell serves (hooks/useDocumentTitle).
   useDocumentTitle(documentTitleOf(pathname, menuRoutes))
@@ -159,6 +150,10 @@ export const ShellRoute = () => {
           content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
           header: <HeaderChrome />,
           routeKey: pathname,
+          // The brand mark in the sidebar links home, in-app (no reload), named like the 404 page's button.
+          siderBrand: (brand) => (
+            <Link aria-label={home ? t('app.auth.not-found.go-to', { page: home }) : t('app.auth.not-found.go-to-first')} className={styles.brandLink} to={carryScopeParams('/')}>{brand}</Link>
+          ),
           siderFooter: <SiderFooter />,
           // R1: below `md` the Sider is the navigation drawer, and the header-context moves to its top.
           siderHeader: narrow ? <div className={styles.siderScope}><HeaderContext /></div> : undefined,

@@ -1,6 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { Layout as AntdLayout, Drawer, Grid } from 'antd'
 import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import HeaderIconButton from '../../components/HeaderIconButton'
 import FailedPart from '../../components/RefChild/FailedPart'
@@ -35,6 +36,23 @@ const DEFAULT_SIDER_BREAKPOINT = 'lg'
 /** The width the Sider has when nothing sets one: antd's own default. */
 const ANTD_SIDER_WIDTH = 200
 
+/** The collapsed state a person left the Sider in, or undefined when they never chose. Storage can be
+ * missing or throw (a private window): then nothing is remembered, and the CR's default applies. */
+const readCollapsed = (key: string): boolean | undefined => {
+  try {
+    const value = localStorage.getItem(key)
+    return value === null ? undefined : value === 'true'
+  } catch {
+    return undefined
+  }
+}
+
+const writeCollapsed = (key: string, collapsed: boolean): void => {
+  try {
+    localStorage.setItem(key, String(collapsed))
+  } catch { /* storage denied: not remembered */ }
+}
+
 // Stable empty slots — a Layout resets the shell-slot context for its descendants
 // (see render), so a nested Layout inherits none of the app-shell chrome.
 const EMPTY_SHELL_SLOTS: ShellSlots = {}
@@ -65,7 +83,7 @@ const slot = (resourceRefId: string | undefined, resourcesRefs: ResourcesRefs, f
  * present it sits full-height on the left with Header/Content/Footer stacked
  * beside it (antd's canonical sidebar layout).
  */
-const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWidgetData>) => {
+const Layout = ({ failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<LayoutWidgetData>) => {
   const { t } = useTranslation()
   const { content, effects, footer, hasSider, header, headerContext, sider } = widgetData
   // The app shell (loaded via INIT) is the one Layout that reads real slots: regions
@@ -74,6 +92,8 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   // resets these to empty for its subtree (see the wrapped return), so a NESTED Layout
   // reads none of them and renders purely from its own resourceRefIds.
   const shell = useShellSlots()
+  // The brand mark links home where the shell supplies a link; any other Layout draws it as it is.
+  const brand = (node: ReactNode) => (shell.siderBrand && node ? shell.siderBrand(node) : node)
   const headerContent = header ? slot(header, resourcesRefs, failedRefs, undefined, true) : shell.header
   const contentBody = content ? slot(content, resourcesRefs, failedRefs) : shell.content
 
@@ -107,7 +127,12 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
   // `defaultCollapsed`, as antd's own would. The Sider is controlled by it rather than mirrored:
   // a Sider remounted on leaving the phone drawer starts again from its initial state, and antd
   // reports a breakpoint answer only when it differs from that, so a mirror could keep a stale value.
-  const [siderCollapsed, setSiderCollapsed] = useState(sider?.defaultCollapsed ?? false)
+  //
+  // WHAT A PERSON CHOSE IS KEPT. Pressing the Sider's trigger is a choice, remembered in this browser
+  // (per Layout, by its uid) so the next visit opens the way they left it; it wins over the CR's
+  // `defaultCollapsed`. antd's own breakpoint answers are not choices and are never stored.
+  const storageKey = `krateo.sider.collapsed.${uid}`
+  const [siderCollapsed, setSiderCollapsed] = useState(() => readCollapsed(storageKey) ?? sider?.defaultCollapsed ?? false)
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const menuButton = offCanvas ? (
@@ -131,7 +156,7 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
     const headerRef = collapsed ? (sider.collapsedHeader ?? sider.header) : sider.header
     return (
       <div className={styles.sider}>
-        {headerRef ? <div className={collapsed ? `${styles.siderHeader} ${styles.siderHeaderCollapsed}` : styles.siderHeader} key={headerRef}>{slot(headerRef, resourcesRefs, failedRefs, undefined, true)}</div> : null}
+        {headerRef ? <div className={collapsed ? `${styles.siderHeader} ${styles.siderHeaderCollapsed}` : styles.siderHeader} key={headerRef}>{brand(slot(headerRef, resourcesRefs, failedRefs, undefined, true))}</div> : null}
         {shell.siderHeader}
         {/* The navigation: a failed read is one line here, and the page area says why (WidgetPage). */}
         <div className={styles.siderBody}>{slot(sider.resourceRefId, resourcesRefs, failedRefs, 'navigation')}</div>
@@ -153,7 +178,16 @@ const Layout = ({ failedRefs, resourcesRefs, widgetData }: WidgetProps<LayoutWid
           collapsed={siderCollapsed}
           collapsedWidth={sider.collapsedWidth}
           collapsible={sider.collapsible}
-          onCollapse={(collapsed) => setSiderCollapsed(collapsed)}
+          onCollapse={(collapsed, type) => {
+            if (type === 'clickTrigger') {
+              writeCollapsed(storageKey, collapsed)
+              setSiderCollapsed(collapsed)
+              return
+            }
+            // A width answer: below the breakpoint the rail is always collapsed, as antd reports it. At and
+            // above it, antd reports "expanded" on every mount, which must not undo what the person chose.
+            setSiderCollapsed(collapsed || (readCollapsed(storageKey) ?? false))
+          }}
           reverseArrow={sider.reverseArrow}
           theme={sider.theme}
           width={sider.width}
