@@ -103,11 +103,11 @@ describe('the sign-in card by default', () => {
     expect(paragraphs(container)).toEqual(['to Krateo PlatformOps', 'Acme platform. Ask the platform team. Fast · Safe'])
   })
 
-  it('offers "Request an account" only when login.requestAccountUrl is set', async () => {
+  it('offers "Request access" only when login.requestAccountUrl is set', async () => {
     branding.login = { requestAccountUrl: 'https://example.com/access' }
     await renderLogin()
 
-    expect(screen.getByRole('link', { name: 'Request an account' }).getAttribute('href')).toBe('https://example.com/access')
+    expect(screen.getByRole('link', { name: 'Request access' }).getAttribute('href')).toBe('https://example.com/access')
   })
 })
 

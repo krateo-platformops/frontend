@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render tests for the `login` block of helm/frontend: values -> config.json, and the schema's limits.
 
-WHY: the login screen's branding (installation name, "Request an account" link, logo, copy) is read
+WHY: the login screen's branding (installation name, "Request access" link, logo, copy) is read
 from config.json's "login" object (ui/src/context/ConfigContext.tsx), and the chart is the only way an
 install writes that file. These render the real chart with `helm template` and parse the ConfigMap's
 config.json, so they test what a cluster receives rather than the template text:
