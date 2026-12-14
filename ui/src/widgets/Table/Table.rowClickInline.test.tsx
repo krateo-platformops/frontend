@@ -143,7 +143,7 @@ describe('Table rowActions[].inline', () => {
   })
 
   it('a disabled inline link says why, and fires nothing', () => {
-    const { container } = renderTable({ rowActions: [{ actionId: 'go', disabledReason: 'Needs admin', disabledReasonValueKey: 'ns', inline: true, label: 'Manage access' }] })
+    const { container } = renderTable({ rowActions: [{ actionId: 'go', disabledReason: 'Needs admin', disabledReasonKeyField: 'ns', inline: true, label: 'Manage access' }] })
     const [link] = buttonsIn(rows(container)[0])
     expect(link.disabled).toBe(true)
     fireEvent.click(link)
