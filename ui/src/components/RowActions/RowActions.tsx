@@ -72,7 +72,11 @@ export interface RowAction {
 const paramsOf = (value: unknown): MessageParams | undefined => {
   let parsed = value
   if (typeof value === 'string') {
-    try { parsed = JSON.parse(value) } catch { return undefined }
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
   }
   return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
 }
