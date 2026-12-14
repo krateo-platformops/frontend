@@ -193,3 +193,23 @@
   white-space: nowrap;
   width: 1px;
 }
+
+/* A section heading in the list: Pages, Recent, Resources, Actions. */
+.sectionLabel {
+  color: var(--faint-color);
+  font-size: var(--krateo-text-caption);
+  padding: var(--spacing-sm) var(--spacing-xs) var(--spacing-xs);
+}
+
+/* The row's icon, a fixed column so titles line up. */
+.rowIcon {
+  color: var(--gray-color);
+  flex-shrink: 0;
+  width: 16px;
+}
+
+/* A hit the person may see but not open. */
+.resultDisabled {
+  cursor: default;
+  opacity: 0.6;
+}
