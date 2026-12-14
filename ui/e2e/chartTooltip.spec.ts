@@ -9,7 +9,7 @@
  *
  * snowplow and the config are mocked with `page.route`; nothing leaves the machine.
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Locator, test, type Page } from '@playwright/test'
 
 const INIT = '/call?resource=layouts&apiVersion=widgets.templates.krateo.io/v1beta1&name=app-shell&namespace=krateo-system'
 
@@ -47,6 +47,22 @@ for (const [name, kind, resource, data] of [['line', 'LineChart', 'linecharts', 
   fixtures[`card-${name}`] = widget('Card', `card-${name}`, { allowedResources: [resource], items: [{ resourceRefId: `chart-${name}` }], title: `API ${name}`, variant: 'outlined' }, [ref(`chart-${name}`, resource, `chart-${name}`)])
   fixtures[`chart-${name}`] = widget(kind, `chart-${name}`, data)
 }
+
+/**
+ * Resolves when the element has come to rest: every animation and transition on it has finished and its box is the
+ * same on two frames in a row. G2 slides its tooltip to its place, so a read before then sees it on its way.
+ */
+const settled = (element: Locator) => element.evaluate(async (node) => {
+  await Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)))
+  let last = ''
+  for (;;) {
+    const now = JSON.stringify(node.getBoundingClientRect())
+    if (now === last) { return }
+    last = now
+    // eslint-disable-next-line no-await-in-loop -- one frame per look
+    await new Promise((resolve) => { requestAnimationFrame(resolve) })
+  }
+})
 
 const open = async (page: Page) => {
   const snowplow = 'http://localhost:4174/sp'
@@ -97,8 +113,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         }
         const tooltip = page.locator('.g2-tooltip').first()
         // G2 slides the tooltip to its place (a CSS transition): measure it where it comes to rest.
-        await page.waitForTimeout(800)
         await expect(tooltip).toBeVisible()
+        await settled(tooltip)
         await page.screenshot({ path: info.outputPath(`${name}-${colorScheme}.png`) })
         // What clips the tooltip: every ancestor that clips its overflow, whose box leaves a part of the
         // tooltip outside. (elementFromPoint cannot ask this: G2's tooltip has pointer-events: none.)
@@ -143,9 +159,9 @@ const hoverRightMost = async (page: Page, name: string) => {
   const box = (await canvas.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, Math.max(2, box.y - 40))
   await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2, { steps: 8 })
-  await page.waitForTimeout(800)
   const tooltip = page.locator('.g2-tooltip').first()
   await expect(tooltip).toBeVisible()
+  await settled(tooltip)
   return tooltip.evaluate((element) => {
     const rect = element.getBoundingClientRect()
     return { inside: rect.left >= 0 && rect.top >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight, rect: JSON.stringify(rect.toJSON()) }
@@ -175,7 +191,7 @@ test.describe('after the page scrolls and the window resizes', () => {
     await page.setViewportSize({ height: 900, width: 400 })
     await expect.poll(async () => (await page.locator('canvas').first().boundingBox())?.width ?? 0).toBeLessThan(380)
     // The chart redraws at its new width (G2 re-fits on the window's resize): let it finish before the pointer comes in.
-    await page.waitForTimeout(1500)
+    await settled(page.locator('canvas').first())
     const again = await hoverRightMost(page, 'line')
     expect(again.inside, `the tooltip after a scroll and a resize is inside the viewport: ${again.rect}`).toBe(true)
   })
