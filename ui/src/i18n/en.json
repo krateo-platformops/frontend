@@ -2223,7 +2223,6 @@
   "app.dashboard.customize.saved": "Dashboard saved to your account.",
   "app.dashboard.customize.scope-help": "Shown when you open the dashboard, only if the address does not already name a Namespace.",
   "app.dashboard.filter-bar.aria": "Filter the inbox",
-<<<<<<< HEAD
   "app.dashboard.first-composition.address-title": "Address",
   "app.dashboard.first-composition.ask-creating": "Ask Agentiko what it is doing",
   "app.dashboard.first-composition.ask-failed": "Ask Agentiko to explain",
@@ -2232,7 +2231,6 @@
   "app.dashboard.first-composition.open": "Open composition",
   "app.dashboard.first-composition.open-address": "Open",
   "app.dashboard.first-composition.said-title": "What the platform said",
-=======
   "app.dashboard.first-visit.blueprint-create": "Create",
   "app.dashboard.first-visit.blueprints-header": "Blueprints you can use",
   "app.dashboard.first-visit.failed-text": "Try again in a moment. If it keeps happening, ask your platform team.",
@@ -2275,7 +2273,6 @@
   "app.dashboard.guide-default.title-first": "Create your first composition",
   "app.dashboard.guide-default.title-ready": "You’re set up",
   "app.dashboard.guide.hide": "Hide this guide",
->>>>>>> origin/main
   "app.dashboard.guide.title": "Get started",
   "app.dashboard.header.subtitle": "Here's what's happening across your platform",
   "app.dashboard.health.detail-critical": "failed",
