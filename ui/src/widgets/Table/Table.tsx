@@ -488,11 +488,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             {
               const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
               if (!secondaryText) { return tag }
-              const titled = truncating && !explicitTooltip(cell)
               return (
                 <div className={styles.twoLines}>
                   <span className={styles.lineMain}>{tag}</span>
-                  <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={titled ? secondaryText : undefined}>{secondaryText}</span>
+                  <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
                 </div>
               )
             }
@@ -642,7 +641,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   return (
                     <div className={styles.twoLines}>
                       <span className={styles.lineMain} title={titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined}>{main}</span>
-                      <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={titled ? secondaryText : undefined}>{secondaryText}</span>
+                      <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
                     </div>
                   )
                 }
