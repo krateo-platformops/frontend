@@ -2684,6 +2684,7 @@
   "app.marketplace.detail.installed-none": "Non installato su questa piattaforma. L'installazione registra il blueprint per la creazione; non crea alcuna risorsa cloud.",
   "app.marketplace.detail.installed-title": "Installato qui",
   "app.marketplace.detail.installed-unknown": "Non è stato possibile leggere se questo blueprint è installato qui.",
+  "app.marketplace.detail.prereq-crds": "{count, plural, one {# CRD richiesto è verificato} other {# CRD richiesti sono verificati}} qui, come te. Un CRD conta solo se esiste ed è Established.",
   "app.marketplace.detail.prereq-declared": "{count, plural, one {# prerequisito è dichiarato} other {# prerequisiti sono dichiarati}} da questo blueprint. Da qui non vengono verificati.",
   "app.marketplace.detail.prereq-none": "Questo blueprint non dichiara prerequisiti.",
   "app.marketplace.detail.prereq-title": "Prima di installare: prerequisiti",

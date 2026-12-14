@@ -2684,6 +2684,7 @@
   "app.marketplace.detail.installed-none": "Not installed on this platform. Installing registers the blueprint for creation; it does not create any cloud resource.",
   "app.marketplace.detail.installed-title": "Installed here",
   "app.marketplace.detail.installed-unknown": "Whether this blueprint is installed here could not be read.",
+  "app.marketplace.detail.prereq-crds": "{count, plural, one {# required CRD is} other {# required CRDs are}} checked here, as you. A CRD counts only when it exists and is Established.",
   "app.marketplace.detail.prereq-declared": "{count, plural, one {# prerequisite is} other {# prerequisites are}} declared by this blueprint. They are not checked from here.",
   "app.marketplace.detail.prereq-none": "This blueprint declares no prerequisites.",
   "app.marketplace.detail.prereq-title": "Before you install: prerequisites",
