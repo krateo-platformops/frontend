@@ -1260,7 +1260,7 @@
   "app.blueprint.readiness.crd-denied": "You may not read the CustomResourceDefinition {crd}, so its status fields cannot be listed. Ask a platform admin for read access, or turn off Wait for readiness.",
   "app.blueprint.readiness.crd-failed": "Could not read {crd} — {error}.",
   "app.blueprint.readiness.custom-note": "A custom resource has no default. These are the fields the CRD declares under status; nothing is guessed.",
-  "app.blueprint.readiness.earned": "Krateo certified and Approved here are earned later, after Publish, by testing and approval. The publish dialog says what you get.",
+  "app.blueprint.readiness.earned": "Approved here is earned later, after Publish, by onboarding the blueprint. The publish dialog says what you get.",
   "app.blueprint.readiness.hint-declared": "declared",
   "app.blueprint.readiness.hint-default": "default",
   "app.blueprint.readiness.hint-set": "is set",
