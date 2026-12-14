@@ -2,6 +2,7 @@
 /** Input `generate` and `confirm`: a generated password, and a second field that must match it. */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Form } from 'antd'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import type { WidgetProps } from '../../types/Widget'
@@ -20,10 +21,12 @@ afterEach(() => { cleanup() })
 const field = (widgetData: Partial<InputWidgetData>) => <Input {...({ uid: 'u', widgetData: { label: 'Password', name: 'password', type: 'password', ...widgetData } } as unknown as WidgetProps<InputWidgetData>)} />
 
 const inForm = (widgetData: Partial<InputWidgetData>, onFinish: (values: unknown) => void = () => undefined) => (
-  <Form onFinish={onFinish}>
-    {field(widgetData)}
-    <button type='submit'>Send</button>
-  </Form>
+  <MemoryRouter>
+    <Form onFinish={onFinish}>
+      {field(widgetData)}
+      <button type='submit'>Send</button>
+    </Form>
+  </MemoryRouter>
 )
 
 describe('Input password: generate', () => {
