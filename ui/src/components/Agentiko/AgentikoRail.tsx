@@ -526,7 +526,7 @@ const AgentikoRail = () => {
               {oasError ? <div className={styles.apOasError}>{oasError}</div> : null}
               <SpeakBackStatus />
               <VoiceStatus />
-              <div className={styles.apInput}>
+              <div className={reachable ? styles.apInput : `${styles.apInput} ${styles.apInputOff}`}>
                 <textarea
                   className={styles.apTextarea}
                   disabled={!reachable}
