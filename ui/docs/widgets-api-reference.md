@@ -180,7 +180,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].ops[].payload | no | static payload sent with this op's request | object |
 | actions.rest[].ops[].payloadToOverride | no | list of this op's payload fields to override dynamically (values interpolate against the same submitted values as every other op) | array |
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
@@ -206,7 +206,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].payload | no | static payload sent with the request | object |
 | actions.rest[].payloadToOverride | no | list of payload fields to override dynamically | array |
 | actions.rest[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
@@ -398,7 +398,7 @@ Card is a container to display information
 | widgetActions.rest[].ops[].payload | no | static payload sent with this op's request | object |
 | widgetActions.rest[].ops[].payloadToOverride | no | list of this op's payload fields to override dynamically (values interpolate against the same submitted values as every other op) | array |
 | widgetActions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
-| widgetActions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| widgetActions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | widgetActions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | widgetActions.rest[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | widgetActions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
@@ -424,7 +424,7 @@ Card is a container to display information
 | widgetActions.rest[].payload | no | static payload sent with the request | object |
 | widgetActions.rest[].payloadToOverride | no | list of payload fields to override dynamically | array |
 | widgetActions.rest[].payloadToOverride[].name | yes | name of the field to override | string |
-| widgetActions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| widgetActions.rest[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | widgetActions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | widgetActions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | widgetActions.navigate | no | client-side navigation actions | array |
@@ -656,7 +656,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].ops[].payload | no | static payload sent with this op's request | object |
 | actions.rest[].ops[].payloadToOverride | no | list of this op's payload fields to override dynamically (values interpolate against the same submitted values as every other op) | array |
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
@@ -682,7 +682,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].payload | no | static payload sent with the request | object |
 | actions.rest[].payloadToOverride | no | list of payload fields to override dynamically | array |
 | actions.rest[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
@@ -1025,7 +1025,7 @@ name of the k8s Custom Resource
 | actions.rest[].ops[].payload | no | static payload sent with this op's request | object |
 | actions.rest[].ops[].payloadToOverride | no | list of this op's payload fields to override dynamically (values interpolate against the same submitted values as every other op) | array |
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
@@ -1051,7 +1051,7 @@ name of the k8s Custom Resource
 | actions.rest[].payload | no | static payload sent with the request | object |
 | actions.rest[].payloadToOverride | no | list of payload fields to override dynamically | array |
 | actions.rest[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
@@ -1733,7 +1733,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].ops[].payload | no | static payload sent with this op's request | object |
 | actions.rest[].ops[].payloadToOverride | no | list of this op's payload fields to override dynamically (values interpolate against the same submitted values as every other op) | array |
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
@@ -1759,7 +1759,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].payload | no | static payload sent with the request | object |
 | actions.rest[].payloadToOverride | no | list of payload fields to override dynamically | array |
 | actions.rest[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
@@ -2432,7 +2432,7 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].ops[].payload | no | static payload sent with this op's request | object |
 | actions.rest[].ops[].payloadToOverride | no | list of this op's payload fields to override dynamically (values interpolate against the same submitted values as every other op) | array |
 | actions.rest[].ops[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].ops[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].successMessage | no | a message that will be displayed inside a toast in case of success | string |
 | actions.rest[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.rest[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
@@ -2458,7 +2458,7 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].payload | no | static payload sent with the request | object |
 | actions.rest[].payloadToOverride | no | list of payload fields to override dynamically | array |
 | actions.rest[].payloadToOverride[].name | yes | name of the field to override | string |
-| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
+| actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form. | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate | no | client-side navigation actions | array |
