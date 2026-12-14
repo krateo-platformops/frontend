@@ -346,9 +346,10 @@ const runRest = async (
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
 
-    let description = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
+    const waited = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
+    let note: string | undefined
     if (errorMessage) {
-      description = errorMessage.startsWith('${')
+      note = errorMessage.startsWith('${')
         ? jqText(await ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
         : errorMessage
     }
@@ -357,7 +358,12 @@ const runRest = async (
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+        // A Form still on screen says it inline, beside its values (ActionRuntime.onFailed); a toast
+        // is for every other caller, and for a Form that has gone (it could not show it).
+        const failure: ActionFailure = { kind: 'event', message: waited, ...(note ? { note } : {}), reason: onEventNavigateTo.eventReason, seconds: eventTimeoutSeconds }
+        if (detached || !runtime.onFailed?.(failure)) {
+          ctx.notification.error({ description: note ?? waited, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+        }
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
         // reads "ERROR with no code" as the failure anyway.

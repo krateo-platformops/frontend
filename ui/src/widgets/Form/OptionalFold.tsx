@@ -12,6 +12,7 @@ import { HighlightContext } from './highlight'
 import { SchemaRootContext } from './schemaRoot'
 import { fieldLabel } from './schemaRules'
 import { revealFailedField } from './scrollFailedField'
+import { hasConditionalRequired } from './sections'
 import { SEARCH_THRESHOLD, type SettingChip, settingChip, settingMatches } from './settingsSummary'
 import { FormRefsContext } from './useFieldOptions'
 import { getDefaultsFromSchema } from './utils'
@@ -61,12 +62,15 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
   const { more, shown } = shownChips(chips)
   const searchable = entries.length > SEARCH_THRESHOLD
   const [query, setQuery] = useState('')
-  const [only, setOnly] = useState<'all' | 'changed'>('all')
+  const [only, setOnly] = useState<'all' | 'changed' | 'required'>('all')
   const changedKeys = new Set(chips.filter((chip) => chip.changed).map((chip) => chip.key))
+  // The settings that can be owed: an optional group whose own required fields bind once it is used.
+  const requiredKeys = new Set(entries.filter(([, node]) => hasConditionalRequired(node)).map(([key]) => key))
   const filtering = searchable && (query.trim() !== '' || only !== 'all')
   const matches = ([key, node]: [string, JSONSchema4]): boolean => {
     if (!filtering) { return true }
     if (only === 'changed' && !changedKeys.has(key)) { return false }
+    if (only === 'required' && !requiredKeys.has(key)) { return false }
     return settingMatches(key, node, query)
   }
   const shownEntries = entries.filter(matches)
@@ -95,6 +99,8 @@ export const OptionalFold = ({ entries, onChange, open, rows, scope }: {
   const options = [
     { label: t('app.widgets.form.optional-filter-all'), value: 'all' },
     { label: t('app.widgets.form.optional-filter-changed', { count: changedKeys.size }), value: 'changed' },
+    // Only where a setting can be owed: a fold of plain optional fields has nothing to show under it.
+    ...(requiredKeys.size > 0 ? [{ label: t('app.widgets.form.optional-filter-required', { count: requiredKeys.size }), value: 'required' }] : []),
   ]
   // The hidden settings stay mounted, so they keep their value, validate and submit as a shown one does.
   const body = (

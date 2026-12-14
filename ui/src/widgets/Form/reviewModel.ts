@@ -7,7 +7,7 @@ import { maskSecretPaths, type SecretPath, secretFieldPaths } from '../../utils/
 import { getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { labelledOptionsOf, optionLabelFor } from './labelledOptions'
 import { fieldLabel } from './schemaRules'
-import { formSections, GENERAL_SECTION, isGroup, LOCATION_SECTION, locationKeys } from './sections'
+import { formSections, GENERAL_SECTION, isGroup, LOCATION_SECTION, locationKeys, NAME_KEYS, NAMESPACE_KEYS, nameIn } from './sections'
 import { getDefaultsFromSchema } from './utils'
 import { hiddenPaths } from './visibleWhen'
 
@@ -142,8 +142,8 @@ export const text = (value: unknown): string => {
 
 /** Sort key of a top-level field NOT in the schema: identity (name, namespace) first. */
 const identityFirst = (key: string): number => {
-  const at = ['name', 'namespace'].indexOf(key)
-  return at < 0 ? 2 : at
+  if ((NAME_KEYS as readonly string[]).includes(key)) { return 0 }
+  return (NAMESPACE_KEYS as readonly string[]).includes(key) ? 1 : 2
 }
 
 const orderedKeys = (node: JSONSchema4 | undefined, value: Record<string, unknown>): string[] => {
@@ -323,13 +323,14 @@ const stringAt = (values: Record<string, unknown>, ...path: string[]): string | 
 /**
  * What the Review says will happen to what: "Create orders-db in team-payments". Every piece comes
  * from what the form has: the verb of the action it will run, and the name and namespace the person
- * entered (a `name` / `namespace` field, or `metadata.name` / `metadata.namespace`). A piece the form
+ * entered (a `name` / `namespace` field or the portal's `__composition_name__` /
+ * `__composition_namespace__`, or `metadata.name` / `metadata.namespace`). A piece the form
  * does not have is left out, and the title that remains says only what is true: with no name, the
  * verb alone; with no verb either, what the page is.
  */
 export const reviewTitle = (verb: ReviewVerb, values: Record<string, unknown>): string => {
-  const name = stringAt(values, 'name') ?? stringAt(values, 'metadata', 'name')
-  const namespace = stringAt(values, 'namespace') ?? stringAt(values, 'metadata', 'namespace')
+  const name = nameIn(values)
+  const namespace = [...NAMESPACE_KEYS.map((key) => stringAt(values, key)), stringAt(values, 'metadata', 'namespace')].find(Boolean)
   if (!verb) { return t('app.widgets.form.review-title') }
   if (!name) { return t(verb === 'create' ? 'app.widgets.form.review-title-create' : 'app.widgets.form.review-title-update') }
   if (!namespace) { return t(verb === 'create' ? 'app.widgets.form.review-title-create-name' : 'app.widgets.form.review-title-update-name', { name }) }

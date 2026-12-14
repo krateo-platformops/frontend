@@ -2,6 +2,8 @@ import dayjs from 'dayjs'
 
 import { getLocale, t } from '../../i18n'
 
+import { nameIn } from './sections'
+
 /**
  * Returns a shallow copy of a flat object where Dayjs values are converted to ISO
  * strings (form-control values like DatePicker are Dayjs; they must be serialized).
@@ -86,17 +88,16 @@ const same = (left: unknown, right: unknown): boolean => {
 /**
  * How many of the form's values differ from the snapshot it is measured against (what it opened with,
  * or what was last kept or sent). Counted by top-level field; empty is empty whatever it is spelled
- * (nothing, null, ""); a key starting `__` is the form's own plumbing, not a value.
+ * (nothing, null, ""); a key starting `__` is the form's own plumbing (`__owner`), not a value, unless
+ * it is fenced on both sides: `__composition_name__` is a field the portal adds, and typing in it is a change.
  */
+const PLUMBING = /^__(?!.*__$)/
+
 export const changedValues = (current: Record<string, unknown>, baseline: Record<string, unknown> | null): number => {
   if (!baseline) { return 0 }
-  const keys = new Set([...Object.keys(current), ...Object.keys(baseline)].filter((key) => !key.startsWith('__')))
+  const keys = new Set([...Object.keys(current), ...Object.keys(baseline)].filter((key) => !PLUMBING.test(key)))
   return [...keys].filter((key) => !same(current[key], baseline[key])).length
 }
 
 /** What the form creates or saves, said by its own name field. */
-export const nameOf = (values: Record<string, unknown>): string | undefined => {
-  const meta = values.metadata as { name?: unknown } | undefined
-  const found = [values.name, meta?.name].find((candidate) => typeof candidate === 'string' && candidate.trim() !== '')
-  return typeof found === 'string' ? found.trim() : undefined
-}
+export const nameOf = nameIn

@@ -49,9 +49,9 @@ describe('the sections rail is a container query', () => {
     // the narrowest input the form already accepts: each of two paired fields at the pairing threshold
     const pairing = px(/@container \(width < (\d+)px\)/, css)
     const narrowestInput = (pairing - spacing.md) / 2 - fieldInset
-    expect(narrowestInput).toBe(198)
+    expect(narrowestInput).toBe(238)
     expect(rail + spacing.xl + border + cardPadding + fieldInset + narrowestInput).toBe(threshold)
-    expect(threshold).toBe(540)
+    expect(threshold).toBe(580)
   })
 
   it('the rail rules moved under it from the phone media query: stack, select for rail, full-width cards', () => {

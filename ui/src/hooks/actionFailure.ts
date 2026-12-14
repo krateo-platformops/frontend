@@ -6,6 +6,8 @@ import { refusalWords } from './refusalTitle'
  *
  * `http`: the server answered with a refusal (any status that is not a 2xx). `network`: no answer came,
  * because the connection failed or the request timed out (`timeout`); `reason` is the error's name.
+ * `event`: the write was accepted, but the event the action waits for (`onEventNavigateTo`, its
+ * `reason`) did not come within `seconds`.
  */
 export type ActionFailure =
   | {
@@ -18,6 +20,15 @@ export type ActionFailure =
     status: number
   }
   | { kind: 'network'; message: string; reason: string; timeout: boolean }
+  | {
+    kind: 'event'
+    /** what the wait came to, in the dispatcher's words */
+    message: string
+    /** what the action itself says in its place (`errorMessage`), when the author wrote one */
+    note?: string
+    reason: string
+    seconds: number
+  }
 
 /** Errors thrown by the request itself (no response), as opposed to anything thrown after it. */
 const transportErrors = new WeakSet<object>()

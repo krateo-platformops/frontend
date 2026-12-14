@@ -1,6 +1,4 @@
-import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Button, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
+import { Alert, Button, Form as AntdForm, Result, Space, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -9,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import type { ActionFailure } from '../../hooks/actionFailure'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -380,6 +379,12 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     },
   })
 
+  // A failed submit, the awaited event that did not come among them, is said inline; the wait is over.
+  const onFailed = (failure: ActionFailure) => {
+    setAwaitingEvent(false)
+    return submitFailure.show(failure)
+  }
+
   const onSubmit = async (formValues: Record<string, unknown>) => {
     if (blockedByTyping) { return }
     refused.clear()
@@ -427,7 +432,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // the form opened with: only the Form knows both.
     // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
     const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
-    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, submitFailure.show, undefined, drafts.succeeded)
+    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, onFailed, undefined, drafts.succeeded)
     setTyped('')
   }
 
@@ -533,16 +538,6 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     )
     : null
 
-  // The Review stays on screen while it is sent: only its primary button goes busy.
-  if (isActionLoading && !reviewing) {
-    return (
-      <div className={styles.loading}>
-        <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} spinning />
-        {drawerFooter}
-      </div>
-    )
-  }
-
   // If the form is inside a Drawer, buttons are already rendered in the Drawer
   const shouldRenderButtonsInsideForm = !insideDrawer
 
@@ -577,9 +572,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}</>}
       buttonConfig={buttonConfig}
       danger={submitDanger}
-      disabled={posting || undefined}
+      disabled={busy || undefined}
       form={formId}
-      loading={isActionLoading || posting}
+      loading={busy}
       onDraft={drafts.save}
       submitDisabled={submitBlocked}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || 'Review →') : undefined}
@@ -620,8 +615,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
       <div ref={fieldsRoot} style={reviewing ? { display: 'none' } : undefined}>
         <AntdForm
-          // While a `submitPost` is in flight the fields keep their values and cannot change.
-          disabled={posting || disabled}
+          // While the submit is in flight the form stays on screen, its fields holding what is being sent.
+          disabled={busy || disabled}
           form={form}
           id={formId}
           initialValues={effectiveInitialValues}

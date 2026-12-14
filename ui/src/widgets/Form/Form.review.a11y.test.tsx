@@ -74,7 +74,7 @@ describe('the Review step, accessibly', () => {
     const review = container.querySelector('[data-form-review]') as HTMLElement
     const run = () => axe.run(review, { rules: { 'color-contrast': { enabled: false } } })
     expect((await run()).violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' | ')}`)).toEqual([])
-    await userEvent.click(screen.getByText('Your values'))
+    await userEvent.click(screen.getByText('Hide defaults'))
     expect((await run()).violations.map(({ id }) => id)).toEqual([])
   }, 60_000)
 
@@ -89,7 +89,7 @@ describe('the Review step, accessibly', () => {
     expect(screen.getByRole('button', { name: 'Edit Storage' })).toBeTruthy()
   })
 
-  it('reaches the Your values / All switch, the sections map and every Edit with Tab, and works the Edit with the keyboard', async () => {
+  it('reaches the Hide defaults / Show defaults switch, the sections map and every Edit with Tab, and works the Edit with the keyboard', async () => {
     const user = userEvent.setup()
     await reviewing()
     await user.tab()

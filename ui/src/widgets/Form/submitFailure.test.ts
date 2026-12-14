@@ -48,4 +48,13 @@ describe('failureText', () => {
     expect(failureText({ kind: 'network', message: 'Failed to fetch', reason: 'TypeError', timeout: false }).title).toBe('Couldn\'t reach the server')
     expect(failureText({ kind: 'network', message: 'timed out', reason: 'TimeoutError', timeout: true }).title).toBe('The request took too long')
   })
+  it('an awaited event that did not come: sent but not confirmed, check before sending again, the wait in the details', () => {
+    const text = failureText({ kind: 'event', message: 'Timeout waiting for event Ready', reason: 'Ready', seconds: 30 })
+    expect(text.title).toBe('Sent, but not confirmed yet')
+    expect(text.advice).toContain('no confirmation came within 30 seconds')
+    expect(text.retry).toBe(false)
+    expect(text.raw).toBe('Timeout waiting for event Ready')
+    expect(text.detailsLabel).toBe('Details · Ready')
+    expect(failureText({ kind: 'event', message: 'x', note: 'Ask the platform team.', reason: 'Ready', seconds: 30 }).advice).toBe('Ask the platform team.')
+  })
 })

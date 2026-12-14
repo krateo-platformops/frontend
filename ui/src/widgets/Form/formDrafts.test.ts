@@ -56,6 +56,11 @@ describe('how many values changed', () => {
     expect(changedValues({ __owner: 'a' }, { __owner: 'b' })).toBe(0)
     expect(changedValues({ a: 1 }, null)).toBe(0)
   })
+
+  it('counts a field the portal adds, fenced on both sides: typing the composition\'s name is a change', () => {
+    expect(changedValues({ __composition_name__: 'orders-db' }, {})).toBe(1)
+    expect(changedValues({ __composition_namespace__: 'a' }, { __composition_namespace__: 'b' })).toBe(1)
+  })
 })
 
 describe('the name a form is creating', () => {
@@ -64,5 +69,9 @@ describe('the name a form is creating', () => {
     expect(nameOf({ metadata: { name: 'x' } })).toBe('x')
     expect(nameOf({ name: '' })).toBeUndefined()
     expect(nameOf({ name: 3 })).toBeUndefined()
+  })
+
+  it('is the portal composition form\'s name field too', () => {
+    expect(nameOf({ __composition_name__: 'orders-db' })).toBe('orders-db')
   })
 })

@@ -1,9 +1,9 @@
 /**
  * The sections rail follows the FORM's width, not the screen's: a form with sections in a narrow page
  * column (a span-10 Col at 1280 is about 480px) drops the rail for the sections select, as a phone does,
- * and keeps it where the rail and a usable field column both fit. The threshold is 540px
+ * and keeps it where the rail and a usable field column both fit. The threshold is 580px
  * (Form.module.css, `@container rail`): rail 210 + gap 32 + card border 2 + padding 64 + the field's inset 34
- * + the narrowest input the form accepts, 198.
+ * + the narrowest input the form accepts, 238.
  *
  * The screen stays 1280 wide; the form's container is narrowed with a style on the form itself.
  * snowplow and the config are mocked with `page.route`; nothing leaves the machine. The form is the
@@ -159,19 +159,19 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.locator('[data-outline-progress]')).toBeVisible()
     })
 
-    test('the threshold is 540px: a container of 539 drops the rail, one of 540 keeps it', async ({ page }) => {
-      await open(page, 539)
+    test('the threshold is 580px: a container of 579 drops the rail, one of 580 keeps it', async ({ page }) => {
+      await open(page, 579)
       await expect(page.getByRole('navigation', { name: 'Sections' })).toBeHidden()
-      await page.addStyleTag({ content: '[class*="formFramed"] { max-width: 540px !important; }' })
-      await expect.poll(async () => (await page.locator('[class*="formFramed"]').boundingBox())?.width).toBe(540)
+      await page.addStyleTag({ content: '[class*="formFramed"] { max-width: 580px !important; }' })
+      await expect.poll(async () => (await page.locator('[class*="formFramed"]').boundingBox())?.width).toBe(580)
       await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible()
     })
 
-    test('at 540 the field column is as wide as the threshold assumes', async ({ page }) => {
-      await open(page, 540)
+    test('at 580 the field column is as wide as the threshold assumes', async ({ page }) => {
+      await open(page, 580)
       const name = await page.locator('#name').boundingBox()
-      // 540 - rail 210 - gap 32 - card border 2 - padding 64 - field inset 34 = 198: the narrowest input the form accepts.
-      expect(Math.round(name?.width ?? 0)).toBe(198)
+      // 580 - rail 210 - gap 32 - card border 2 - padding 64 - field inset 34 = 238: the narrowest input the form accepts.
+      expect(Math.round(name?.width ?? 0)).toBe(238)
     })
   })
 }

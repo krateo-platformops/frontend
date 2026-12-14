@@ -192,6 +192,16 @@ describe('leaving a form that holds changes', () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? '{}')).toMatchObject({ name: 'orders-db' })
   })
 
+  it('asks on Cancel when the portal composition form\'s own name field was typed in, naming it', async () => {
+    const schema = { properties: { __composition_name__: { title: 'Name', type: 'string' }, replicas: { type: 'string' } }, type: 'object' }
+    const { container, router } = mount(widgetData({ reviewBeforeSubmit: true, schema }))
+    type(container, '__composition_name__', 'orders-db')
+    fireEvent.click(screen.getByText('Cancel'))
+    await waitFor(() => { expect(dialog()).not.toBeNull() })
+    expect(screen.getByText('Leave without creating orders-db?')).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/new')
+  })
+
   it('asks on any in-app navigation, not only Cancel', async () => {
     const { container, router } = mount(widgetData())
     type(container, 'name', 'orders-db')

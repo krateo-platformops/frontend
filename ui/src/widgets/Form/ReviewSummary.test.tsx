@@ -223,7 +223,7 @@ describe('ReviewSummary — a partly filled section with duplicate leaf names (t
     expect(groups.reduce((total, each) => total + each.querySelectorAll('[class*="reviewUnsetLeaf"] code').length, 0)).toBe(7)
   })
 
-  it('drops the unset line under Your values', () => {
+  it('drops the unset line under Hide defaults', () => {
     const { container } = render(<ReviewSummary schema={schema} showDefaults={false} values={values} />)
     expect(screen.queryByRole('button', { name: /not set$/ })).toBeNull()
     expect(child(container).textContent).toContain('childKrateo.authn.name')
