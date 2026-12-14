@@ -3297,6 +3297,7 @@
   "app.reviews.view.full-list": "Elenco completo",
   "app.reviews.view.summary": "Riepilogo",
   "app.search.header.title": "Risultati della ricerca",
+  "app.search.row.installed-version": "Installato · {version}",
   "app.service-desk.cards.by-priority": "Attive per priorità",
   "app.service-desk.cards.by-status": "Per stato",
   "app.service-desk.cards.list": "Richieste",

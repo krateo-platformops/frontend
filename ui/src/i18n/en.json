@@ -3297,6 +3297,7 @@
   "app.reviews.view.full-list": "Full list",
   "app.reviews.view.summary": "Summary",
   "app.search.header.title": "Search results",
+  "app.search.row.installed-version": "Installed · {version}",
   "app.service-desk.cards.by-priority": "Active by priority",
   "app.service-desk.cards.by-status": "By status",
   "app.service-desk.cards.list": "Requests",
