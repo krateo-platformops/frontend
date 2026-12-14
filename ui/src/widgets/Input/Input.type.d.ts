@@ -38,6 +38,14 @@ export interface Input {
        */
       required?: boolean
       /**
+       * with `type: password`: a Generate button beside the field fills it with a random 20-character password (no characters that are easily misread) and shows it, so it can be read out before it is hidden again. The password is a secret of the Form as any password field is. Ignored for other types and for a search box (`queryParam`). Absent or false: the field is the plain masked input.
+       */
+      generate?: boolean
+      /**
+       * with `type: password`: a second field, "Confirm password", under the first. The two must match before the Form submits; what is typed in the second is never a value of the Form, so it is not submitted, drafted or shown in a review. A generated password fills both. Ignored for other types and for a search box (`queryParam`). Absent or false: no second field.
+       */
+      confirm?: boolean
+      /**
        * antd Form.Item `initialValue`
        */
       defaultValue?: string

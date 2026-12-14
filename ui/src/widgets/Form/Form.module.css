@@ -2086,6 +2086,14 @@
   font-size: var(--krateo-text-caption);
 }
 
+/* What choosing the card puts at risk: in the warning colour, a line of its own under what the card means. */
+.choiceCardWarning {
+  color: var(--warning-color);
+  font-size: var(--krateo-text-caption);
+  font-weight: var(--font-weight-medium);
+  margin-top: var(--spacing-xxs);
+}
+
 /* The typed confirmation of a destructive submit (mockup "Choices that carry meaning"): its own input above the action bar. */
 .typedConfirmation {
   display: flex;
