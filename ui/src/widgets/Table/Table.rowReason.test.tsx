@@ -7,7 +7,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { i18n } from '../../i18n'
 
 vi.stubGlobal('ResizeObserver', class {
   disconnect = vi.fn()
@@ -31,8 +33,8 @@ import type { TableWidgetData } from './Table'
 const cell = (valueKey: string, stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey })
 const dataSource = [
   [cell('name', 'ready'), cell('why', '')],
-  [cell('name', 'needs-crd'), cell('why', 'Needs the Postgres CRD')],
-  [cell('name', 'needs-ns'), cell('why', 'Needs the namespace to exist')],
+  [cell('name', 'needs-crd'), cell('why', 'test.reason.crd'), cell('whyParams', '{"crd":"Postgres"}')],
+  [cell('name', 'needs-ns'), cell('why', 'test.reason.ns')],
   [cell('name', 'no-field')],
 ]
 
@@ -47,7 +49,7 @@ const renderTable = (extra: Partial<TableWidgetData> = {}) => render(
           allowedResources: [],
           columns: [{ title: 'Name', valueKey: 'name' }],
           dataSource,
-          rowActions: [{ actionId: 'install', disabledReason: 'Not available', disabledReasonValueKey: 'why', label: 'Install' }],
+          rowActions: [{ actionId: 'install', disabledReason: 'Not available', disabledReasonKeyField: 'why', disabledReasonParamsField: 'whyParams', label: 'Install' }],
           rowActionsDisplay: 'buttons',
           ...extra,
         } as unknown as TableWidgetData}
@@ -58,12 +60,13 @@ const renderTable = (extra: Partial<TableWidgetData> = {}) => render(
 const rows = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('tbody tr.ant-table-row')]
 const install = (tableRow: HTMLElement) => tableRow.querySelector<HTMLButtonElement>('button')!
 
+beforeEach(() => { i18n.addResources('en', 'translation', { 'test.reason.crd': 'Needs the {crd} CRD', 'test.reason.ns': 'Needs the namespace' }) })
 afterEach(() => {
   cleanup()
   handleActionSpy.mockClear()
 })
 
-describe('Table rowActions disabledReasonValueKey', () => {
+describe('Table rowActions disabledReasonKeyField', () => {
   it('disables the action only on rows whose field holds a reason; an empty or missing field leaves it enabled', () => {
     const { container } = renderTable()
     expect(rows(container).map((tableRow) => install(tableRow).disabled)).toEqual([false, true, true, false])
@@ -76,7 +79,7 @@ describe('Table rowActions disabledReasonValueKey', () => {
     expect((await screen.findAllByText('Needs the Postgres CRD')).length).toBeGreaterThan(0)
     act(() => { fireEvent.mouseLeave(install(needsCrd).parentElement!) })
     act(() => { fireEvent.mouseEnter(install(needsNs).parentElement!) })
-    expect((await screen.findAllByText('Needs the namespace to exist')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Needs the namespace')).length).toBeGreaterThan(0)
     expect(screen.queryByText('Not available')).toBeNull()
   })
 

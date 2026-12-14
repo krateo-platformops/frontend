@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { App, Button, Dropdown, Space, Typography } from 'antd'
 
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { useTranslation } from '../../i18n'
+import { resolveMessage, useTranslation, type MessageParams } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 
@@ -56,12 +56,14 @@ export interface RowAction {
   /** Why the action is disabled on a row, one plain sentence; shown beside the control while it is. */
   disabledReason?: string
   /**
-   * The key of a field of the row that holds the reason itself, in words the server chose for that row.
-   * On a row where the field is a non-empty string the action is drawn disabled and shows that text as its
-   * reason (instead of `disabledReason`), so each row can say its own why. An empty or missing field
-   * leaves this out. Unset: the reason is `disabledReason` for every row.
+   * The name of a field of the row that holds a catalog message KEY for this row's reason, so each row says
+   * its own why in the viewer's language. On a row where the field is a non-empty string the action is drawn
+   * disabled and shows that message (with `disabledReasonParamsField`'s values), in place of `disabledReason`,
+   * which stays the fallback text where the catalog has no entry. An empty or missing field leaves this out.
    */
-  disabledReasonValueKey?: string
+  disabledReasonKeyField?: string
+  /** The name of a field of the row holding the message's ICU values: an object, or JSON text of one (a Table cell's `stringValue`). */
+  disabledReasonParamsField?: string
   /**
    * Draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb
    * people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the
@@ -71,6 +73,19 @@ export interface RowAction {
   inline?: boolean
   /** Set by visibleRowActions for the row being drawn: this action is disabled on it. */
   disabled?: boolean
+}
+
+/** The ICU values a row hands a message: an object, or the JSON text of one; anything else is none. */
+const paramsOf = (value: unknown): MessageParams | undefined => {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
 }
 
 /**
@@ -84,9 +99,11 @@ export const visibleRowActions = (rowActions: RowAction[], read: (key: string) =
     .filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
     // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
     .map((rowAction) => {
-      const rowReason = rowAction.disabledReasonValueKey === undefined ? undefined : read(rowAction.disabledReasonValueKey)
-      const hasRowReason = typeof rowReason === 'string' && rowReason.trim() !== ''
-      if (hasRowReason) { return { ...rowAction, disabled: true, disabledReason: rowReason } }
+      const rowKey = rowAction.disabledReasonKeyField === undefined ? undefined : read(rowAction.disabledReasonKeyField)
+      if (typeof rowKey === 'string' && rowKey.trim() !== '') {
+        const params = paramsOf(rowAction.disabledReasonParamsField === undefined ? undefined : read(rowAction.disabledReasonParamsField))
+        return { ...rowAction, disabled: true, disabledReason: resolveMessage(rowKey.trim(), { literal: rowAction.disabledReason, params }) }
+      }
       return rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction
     })
 
