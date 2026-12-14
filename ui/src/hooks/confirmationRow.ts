@@ -15,6 +15,22 @@ import type { RestActionConfirmation, WidgetAction } from '../types/Widget'
 
 const PLACEHOLDER = /\$\{([^}]+)\}/g
 
+const isScalar = (value: unknown): value is string | number | boolean => typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+
+/** How many items of a list the words name before counting the rest: a long list buries the Confirm. */
+export const MAX_NAMED_ITEMS = 3
+
+/** A list field the way a person says it: "a, b and c", "a, b, c and 4 more", "none" for an empty list. */
+const listForPeople = (items: string[]): string => {
+  if (items.length === 0) { return t('app.common.action-confirmation.no-value') }
+  if (items.length === 1) { return items[0] }
+  if (items.length <= MAX_NAMED_ITEMS) {
+    return t('app.common.action-confirmation.list-and', { head: items.slice(0, -1).join(', '), last: items[items.length - 1] })
+  }
+
+  return t('app.common.action-confirmation.list-more', { count: items.length - MAX_NAMED_ITEMS, head: items.slice(0, MAX_NAMED_ITEMS).join(', ') })
+}
+
 const readPath = (row: unknown, path: string): string | undefined => {
   let value: unknown = row
   for (const part of path.split('.')) {
@@ -25,7 +41,9 @@ const readPath = (row: unknown, path: string): string | undefined => {
     }
   }
 
-  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : undefined
+  if (Array.isArray(value) && value.every(isScalar)) { return listForPeople(value.map(String)) }
+
+  return isScalar(value) ? String(value) : undefined
 }
 
 /** Fill the `${path}` placeholders of `text` from `row`; `missing` is set when one had no value. */

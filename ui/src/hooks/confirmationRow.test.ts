@@ -68,4 +68,23 @@ describe('row-aware confirmation: placeholders filled from the clicked row', () 
     expect(withRowConfirmation(rest, {})).toBeNull()
     expect((withRowConfirmation(rest, { meta: { ns: 'a' }, name: 'api' }) as { confirmation: RestActionConfirmation }).confirmation.typeToConfirm?.value).toBe('api')
   })
+
+  it('says a list field the way a person would, never as JSON', () => {
+    const say = (tenants: unknown) => fillRowText('${tenants}', { tenants }).text
+    expect(say(['a'])).toBe('a')
+    expect(say(['a', 'b'])).toBe('a and b')
+    expect(say(['a', 'b', 'c'])).toBe('a, b and c')
+    expect(say(['a', 'b', 'c', 'd', 'e'])).toBe('a, b, c and 2 more')
+    expect(say([])).toBe('none')
+    expect(fillRowText('${tenants}', { tenants: [{ x: 1 }] }).missing).toBe(true)
+  })
+
+  it('uses the Italian conjunction in Italian', async () => {
+    const { setLocale } = await import('../i18n')
+    await setLocale('it')
+    try {
+      expect(fillRowText('${t}', { t: ['a', 'b'] }).text).toBe('a e b')
+      expect(fillRowText('${t}', { t: ['a', 'b', 'c', 'd'] }).text).toBe('a, b, c e altri 1')
+    } finally { await setLocale('en') }
+  })
 })

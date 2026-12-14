@@ -1553,6 +1553,8 @@
   "app.clusters.view.full-list": "Elenco completo",
   "app.clusters.view.summary": "Riepilogo",
   "app.common.action-confirmation.and-more": "e altri {count}",
+  "app.common.action-confirmation.list-and": "{head} e {last}",
+  "app.common.action-confirmation.list-more": "{head} e altri {count}",
   "app.common.action-confirmation.no-value": "nessuno",
   "app.common.action-confirmation.type-to-confirm.hint": "Il pulsante si attiva quando il nome corrisponde.",
   "app.common.action-confirmation.type-to-confirm.label": "Scrivi {name} per confermare",
