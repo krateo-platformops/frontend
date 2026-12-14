@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * ⇧⌘O / Ctrl+Shift+O starts a new thread while the rail is open, and leaves the cursor in the
- * composer so the next question can be typed without the mouse (frontend#973).
+ * chat composer so the next question can be typed without the mouse (frontend#973).
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -60,7 +60,7 @@ const mount = (overrides: Partial<typeof baseValue> = {}) => {
   return newThread
 }
 
-const composer = () => document.querySelector('aside textarea')
+const chatInput = () => document.querySelector('aside textarea')
 
 beforeAll(() => {
   const noop = () => undefined
@@ -75,7 +75,7 @@ afterEach(() => {
 })
 
 describe('new-thread shortcut', () => {
-  it('⇧⌘O from the page starts a new thread and focuses the composer', async () => {
+  it('⇧⌘O from the page starts a new thread and focuses the chat composer', async () => {
     const user = userEvent.setup()
     const newThread = mount()
     await user.click(screen.getByRole('button', { name: 'Page action' }))
@@ -83,7 +83,7 @@ describe('new-thread shortcut', () => {
     await user.keyboard('{Meta>}{Shift>}o{/Shift}{/Meta}')
 
     expect(newThread).toHaveBeenCalledTimes(1)
-    expect(document.activeElement).toBe(composer())
+    expect(document.activeElement).toBe(chatInput())
   })
 
   it('Ctrl+Shift+O does the same, and stops the browser binding', () => {
