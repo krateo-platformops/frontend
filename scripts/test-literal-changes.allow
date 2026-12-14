@@ -233,3 +233,4 @@
 {"literal": "'failures above are real'", "reason": "the 30 s give-up and its 'stopped watching' note were removed (no time-based caps), so the tests of that note and its strings are deleted with the behaviour"}
 {"literal": "'1 file(s) still pending'", "reason": "the 30 s give-up and its 'stopped watching' note were removed (no time-based caps), so the tests of that note and its strings are deleted with the behaviour"}
 {"literal": "'1440 px: the account menu does not repeat them'", "reason": "Theme now lives in the account menu at every width (approved design, FE-D3); the test still asserts the bell is not repeated and now asserts Theme is there"}
+{"literal": "'A'", "reason": "the sidebar footer's avatar now comes from the shared UserAvatar (FE-D6), which draws the person's initials (two letters, 'AL') instead of one initial; the dark-ink and empty-avatarURL tests assert the same colours and no image on the new text"}
