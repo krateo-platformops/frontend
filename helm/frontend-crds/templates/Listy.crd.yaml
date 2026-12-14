@@ -544,6 +544,9 @@ spec:
                                     - value
                                   type: object
                                 type: array
+                              plainRefusal:
+                                description: 'when true, a refused write shows ONE plain sentence instead of the platform''s own text: the action''s `errorMessage` if it has one, else "You do not have permission to do this" for a 401 or 403 and "That did not go through" for anything else. The HTTP status and the server''s message are kept behind a "Details" disclosure in the same toast, never as the main message. Unset, the toast is the status and the server''s message, as before.'
+                                type: boolean
                               requireConfirmation:
                                 description: whether user confirmation is required before triggering the action
                                 type: boolean
@@ -826,6 +829,20 @@ spec:
                               danger:
                                 description: render the menu item in a destructive (red) style
                                 type: boolean
+                              disabledReason:
+                                description: why the action is disabled on a row where `disabledWhenKey` is "true", one plain sentence ("You need edit access to scale this"). Read as the control's description. Without it the control is disabled with no reason, so always set it.
+                                type: string
+                              disabledReasonKey:
+                                description: the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+                                type: string
+                              disabledReasonParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.'
+                                type: object
+                              disabledWhenKey:
+                                description: 'optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string "true" the control stays visible but cannot be used, and shows `disabledReason` (on hover and focus for buttons, under the label in the menu). Any other value, or a missing field, leaves it enabled, and the server still decides. Build the field from an access review so a person who may not act sees why. Unset, the action is never disabled.'
+                                type: string
                               icon:
                                 description: optional Font Awesome icon name for the menu item; on a card row, {path} placeholders resolve against the row's data like the label's
                                 type: string

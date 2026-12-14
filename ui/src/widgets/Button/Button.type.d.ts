@@ -187,6 +187,10 @@ export interface Button {
            */
           errorMessageKey?: string
           /**
+           * when true, a refused write shows ONE plain sentence instead of the platform's own text: the action's `errorMessage` if it has one, else "You do not have permission to do this" for a 401 or 403 and "That did not go through" for anything else. The HTTP status and the server's message are kept behind a "Details" disclosure in the same toast, never as the main message. Unset, the toast is the status and the server's message, as before.
+           */
+          plainRefusal?: boolean
+          /**
            * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
            */
           fanOutPath?: string
@@ -535,6 +539,20 @@ export interface Button {
        * antd Button disabled
        */
       disabled?: boolean
+      /**
+       * why the button cannot be used, one plain sentence ("You need edit access to scale this"). Shown only while `disabled` is true: it is drawn on hover and focus beside the button, read as the button's description (a disabled button is a tab stop for that), and takes the place of `tooltip` meanwhile. Build `disabled` and this from data (widgetDataTemplate) so a person who may not act sees the control and the reason instead of a refusal after the click.
+       */
+      disabledReason?: string
+      /**
+       * the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+       */
+      disabledReasonKey?: string
+      /**
+       * the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.
+       */
+      disabledReasonParams?: {
+        [k: string]: number | string
+      }
       /**
        * antd Button block (full width)
        */

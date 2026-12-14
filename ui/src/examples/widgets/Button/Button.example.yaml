@@ -1194,3 +1194,36 @@ spec:
         name: payments-api
         namespace: krateo-system
         verb: DELETE
+---
+# disabled with a reason (`disabled` + `disabledReason`)
+# Target: a person who may not use the control sees it, disabled, and why, instead of a refusal after the click.
+# Expected behavior: the button is disabled; hovering or tabbing to it shows the reason, which a screen
+# reader reads as its description. Build `disabled` and `disabledReason` from data (widgetDataTemplate).
+kind: Button
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-button-disabled-reason
+  namespace: krateo-system
+spec:
+  widgetData:
+    label: Scale
+    type: primary
+    disabled: true
+    disabledReason: You need edit access to scale this
+    clickActionId: scale
+    actions:
+      rest:
+        - id: scale
+          type: rest
+          resourceRefId: scale-deployment
+          headers: []
+          # One plain sentence on a refusal; the status and the server's text sit behind "Details".
+          plainRefusal: true
+  resourcesRefs:
+    items:
+      - id: scale-deployment
+        apiVersion: apps/v1
+        resource: deployments
+        name: payments-api
+        namespace: krateo-system
+        verb: PATCH

@@ -170,6 +170,10 @@ export interface WidgetActions {
      */
     errorMessageKey?: string
     /**
+     * when true, a refused write shows ONE plain sentence instead of the platform's own text: the action's `errorMessage` if it has one, else "You do not have permission to do this" for a 401 or 403 and "That did not go through" for anything else. The HTTP status and the server's message are kept behind a "Details" disclosure in the same toast, never as the main message. Unset, the toast is the status and the server's message, as before.
+     */
+    plainRefusal?: boolean
+    /**
      * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
      */
     fanOutPath?: string

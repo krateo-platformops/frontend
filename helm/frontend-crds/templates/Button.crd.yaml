@@ -544,6 +544,9 @@ spec:
                                     - value
                                   type: object
                                 type: array
+                              plainRefusal:
+                                description: 'when true, a refused write shows ONE plain sentence instead of the platform''s own text: the action''s `errorMessage` if it has one, else "You do not have permission to do this" for a 401 or 403 and "That did not go through" for anything else. The HTTP status and the server''s message are kept behind a "Details" disclosure in the same toast, never as the main message. Unset, the toast is the status and the server''s message, as before.'
+                                type: boolean
                               requireConfirmation:
                                 description: whether user confirmation is required before triggering the action
                                 type: boolean
@@ -649,6 +652,17 @@ spec:
                     disabled:
                       description: antd Button disabled
                       type: boolean
+                    disabledReason:
+                      description: 'why the button cannot be used, one plain sentence ("You need edit access to scale this"). Shown only while `disabled` is true: it is drawn on hover and focus beside the button, read as the button''s description (a disabled button is a tab stop for that), and takes the place of `tooltip` meanwhile. Build `disabled` and this from data (widgetDataTemplate) so a person who may not act sees the control and the reason instead of a refusal after the click.'
+                      type: string
+                    disabledReasonKey:
+                      description: the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+                      type: string
+                    disabledReasonParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.'
+                      type: object
                     ghost:
                       description: antd Button ghost
                       type: boolean
