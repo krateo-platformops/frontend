@@ -18,8 +18,7 @@ import type { WriteOrigin } from '../../hooks/provenance'
 import { randomId } from '../../utils/utils'
 
 import { agentOfA2aBase } from './a2aEndpoint'
-import type { PortalTour } from './actionBridge'
-import { isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
+import { isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, type PortalTour, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
 import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
@@ -29,6 +28,7 @@ import type { BlueprintDraftHeld } from './blueprintDraftStore'
 import { createBlueprintGate } from './blueprintGate'
 import { trackPublishStatus } from './builderClaimPublish'
 import { useBuilderTargets } from './builderTargets'
+import { agentBuild, namesCheck, resolveCheckedPreviews } from './chartCheck'
 import { recordChartOutcome } from './composeRequest'
 import { agentikoConversationStore } from './conversationStore'
 import { requestCreditRefresh } from './creditRefresh'
@@ -341,7 +341,9 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     const runStartedAt = Date.now()
     const userTurn = beginRun(evidence)
     /* eslint-disable no-await-in-loop -- sequential is the point; see selectProposalsToRun. */
-    for (const proposal of toRun) {
+    // A previewBlueprint naming a specialist's check runs with that check's files (chartCheck.ts); a refused one leaves a
+    // chip. Awaited only then: any other reply reaches its first `apply` with no extra tick (speakBackTurn.test).
+    for (const proposal of toRun.some(namesCheck) ? await resolveCheckedPreviews(toRun, { chips, earlier: agentikoConversationStore.getSnapshot().messages, endpoint, turn: evidence }) : toRun) {
       if (proposal.verb === 'previewRestDef' && refusedEdit !== null) {
         chips.push(previewSkippedChip(refusedEdit))
         continue
@@ -442,7 +444,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
             // lives in `recordBlueprintPreview` beside its page twin, so a preview a person starts
             // from the builder arms the same gate this proposal does.
             // A chart held because it rendered: its record carries the hash of the tree that did.
-            if (recordBlueprintPreview(proposal.rawTemplates, !blueprintChipRendered(chip), blueprintStore, blueprintGate)) {
+            // Held under its build, which names its own draft record (agentBuild).
+            if (recordBlueprintPreview(proposal.rawTemplates, !blueprintChipRendered(chip), blueprintStore, blueprintGate, agentBuild(proposal, blueprintStore.get(), sessionId))) {
               void draftAutosave.markRendered(blueprintStore.get())
             }
           } else if (proposal.verb === 'previewPage') {
@@ -540,7 +543,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     // otherwise never learn the answer proposes changing something (FR 71). The store decides
     // whether anything is actually said: a typed turn is always silent.
     agentikoSpeakBackStore.speakAnswer({ actions: chips, id: assistantId, modality, text: cleanedText })
-  }, [apply, beginRun, blueprintGate, blueprintStore, builderTargets, checkLivePreview, config, draftAutosave, flagClaims, holdsPublish, oasStore, sessionId, setMessages, trackTurn])
+  }, [apply, beginRun, blueprintGate, blueprintStore, builderTargets, checkLivePreview, config, draftAutosave, endpoint, flagClaims, holdsPublish, oasStore, sessionId, setMessages, trackTurn])
 
   const applyFrame = useCallback((assistantId: string, frame: AgentikoFrame, modality: TurnModality) => {
     switch (frame.kind) {

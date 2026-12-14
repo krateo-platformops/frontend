@@ -110,6 +110,30 @@ describe('debounce', () => {
   })
 })
 
+describe('agent builds', () => {
+  it('a build saves into its OWN record, and its edits keep saving there', async () => {
+    const { calls, store } = setup()
+    store.set(chart(), 'blueprint', 'eab8712bac8f4092')
+    await elapse()
+    store.updateFile('values.yaml', 'enabled: false\n')
+    await elapse()
+    expect(calls.map((call) => call.verb)).toEqual(['POST', 'PUT'])
+    expect((calls[0].payload?.metadata as { name: string }).name).toBe('draft-blueprint-jordan-lee-demo-chart-eab8712b')
+    expect(calls[1].path).toContain('name=draft-blueprint-jordan-lee-demo-chart-eab8712b&')
+    expect(bodyOf(calls[1])).toMatchObject({ build: 'eab8712bac8f4092', name: 'demo-chart' })
+  })
+
+  it('a second build of the same chart is a second record, not a replacement', async () => {
+    const { calls, store } = setup()
+    store.set(chart(), 'blueprint', 'eab8712bac8f4092')
+    await elapse()
+    store.set(chart('demo-chart', 'replicas: 2\n'), 'blueprint', '47042cba17a4a8a2')
+    await elapse()
+    expect(calls.map((call) => call.verb)).toEqual(['POST', 'POST'])
+    expect((calls[1].payload?.metadata as { name: string }).name).toBe('draft-blueprint-jordan-lee-demo-chart-47042cba')
+  })
+})
+
 describe('create or replace', () => {
   it('a POST answering 409 (the record exists) falls back to PUT', async () => {
     const { calls, store } = setup([409])
