@@ -2213,7 +2213,7 @@
   "app.dashboard.first-visit.blueprints-header": "Blueprints you can use",
   "app.dashboard.first-visit.failed-text": "Try again in a moment. If it keeps happening, ask your platform team.",
   "app.dashboard.first-visit.failed-title": "The blueprints could not be read",
-  "app.dashboard.first-visit.help-diff": "What is the difference between a blueprint and a composition?",
+  "app.dashboard.first-visit.help-diff": "What is a composition?",
   "app.dashboard.first-visit.help-first": "Help me fill in my first composition",
   "app.dashboard.first-visit.help-text": "Ask Agentiko. It sees the blueprints shared with you and can fill in the values with you.",
   "app.dashboard.first-visit.help-title": "Not sure where to start?",
