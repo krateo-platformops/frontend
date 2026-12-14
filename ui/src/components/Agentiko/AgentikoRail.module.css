@@ -275,7 +275,7 @@
    Without the speak-back control (no speech synthesis in the browser) the row needs 34 px less,
    and the word goes a little before it has to. visual/agentikoRailHeader.spec.ts measures both
    sides. */
-@container agentiko-head (width < 380px) {
+@container agentiko-head (width < 440px) {
   .apLive:not(.idle) .apLiveWord {
     border: 0;
     clip-path: inset(50%);
@@ -289,7 +289,7 @@
   }
 }
 
-@container agentiko-head (width < 348px) {
+@container agentiko-head (width < 440px) {
   .apLive.idle .apLiveWord {
     border: 0;
     clip-path: inset(50%);
