@@ -3896,5 +3896,6 @@
   "app.builders.first-use.onboard-description": "Installalo, poi convalidalo, testalo e approvalo prima che lo vedano i tenant.",
   "app.builders.first-use.guide": "Leggi la guida al Builder",
   "app.builders.drafts.discard-confirm-title-named": "Eliminare {name}?",
-  "app.blueprint-onboarding.expose.stage-2-confirm-message-named": "{tenants} lo vedranno nel loro Marketplace, e i tenant già in elenco restano. Il portale non può ancora ritirarlo."
+  "app.blueprint-onboarding.expose.stage-2-confirm-message-named": "{tenants} lo vedranno nel loro Marketplace, e i tenant già in elenco restano. Il portale non può ancora ritirarlo.",
+  "app.resources.state.open-owner": "Apri la composizione che lo possiede"
 }

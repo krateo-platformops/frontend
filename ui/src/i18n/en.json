@@ -3896,5 +3896,6 @@
   "app.builders.first-use.onboard-description": "Install it, then validate, test and approve it before tenants see it.",
   "app.builders.first-use.guide": "Read the builder guide",
   "app.builders.drafts.discard-confirm-title-named": "Discard {name}?",
-  "app.blueprint-onboarding.expose.stage-2-confirm-message-named": "{tenants} will see it in their Marketplace, and tenants already on the list stay on it. The portal cannot withdraw it yet."
+  "app.blueprint-onboarding.expose.stage-2-confirm-message-named": "{tenants} will see it in their Marketplace, and tenants already on the list stay on it. The portal cannot withdraw it yet.",
+  "app.resources.state.open-owner": "Open the owning composition"
 }
