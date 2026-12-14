@@ -667,6 +667,7 @@
   "app.agents.journey.registered": "Registrato sul gateway",
   "app.agents.journey.registered-waiting": "In attesa. Un amministratore della piattaforma aggiunge la route dell'agente e una regola Allow nella policy del gateway. Fino ad allora ogni chiamata all'agente viene rifiutata.",
   "app.agents.journey.title": "Preparazione di questo agente",
+  "app.agents.journey.created-detail-by": "Nel namespace {namespace}, da {user}.",
   "app.agents.nav.label": "Agenti",
   "app.agents.overview.agents-title": "Agenti",
   "app.agents.overview.health-title": "Salute",
