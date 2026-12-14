@@ -2658,6 +2658,7 @@
   "app.incidents.table.column-category": "Categoria",
   "app.incidents.table.column-incident": "Incidente",
   "app.incidents.table.column-root-cause": "Causa radice",
+  "app.incidents.table.column-severity": "Gravità",
   "app.incidents.table.column-state": "Stato",
   "app.incidents.table.column-target": "Target",
   "app.incidents.tickets.proposal-dismiss": "Chiudi",

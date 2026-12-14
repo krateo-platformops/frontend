@@ -2658,6 +2658,7 @@
   "app.incidents.table.column-category": "Category",
   "app.incidents.table.column-incident": "Incident",
   "app.incidents.table.column-root-cause": "Root cause",
+  "app.incidents.table.column-severity": "Severity",
   "app.incidents.table.column-state": "State",
   "app.incidents.table.column-target": "Target",
   "app.incidents.tickets.proposal-dismiss": "Dismiss",
