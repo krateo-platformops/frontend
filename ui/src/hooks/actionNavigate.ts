@@ -77,11 +77,12 @@ export const refuseMissingRef = (action: WidgetAction, runtime: ActionRuntime, c
   // same reason a denied child renders as absence rather than as an announcement. It does name the
   // ACTION (the widget's own action id, which the viewer's page already carries), so "which button"
   // is answerable without saying which ref or namespace was withheld.
-  const denied = !!action.resourceRefId && !!runtime.deniedRefIds?.includes(action.resourceRefId)
+  const refId = 'resourceRefId' in action ? action.resourceRefId : undefined
+  const denied = !!refId && !!runtime.deniedRefIds?.includes(refId)
   ctx.notification[denied ? 'warning' : 'error']({
     description: denied
       ? t('app.common.actions.denied.description', { action: action.id })
-      : t('app.common.actions.missing-ref', { id: action.resourceRefId ?? '' }),
+      : t('app.common.actions.missing-ref', { id: refId ?? '' }),
     message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
     placement: 'bottomLeft',
   })

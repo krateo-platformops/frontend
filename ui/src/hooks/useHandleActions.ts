@@ -268,11 +268,13 @@ const runRest = async (
   const personalChoice = action.confirmAgentOnly === true && runtime.origin?.actor !== 'agent'
   // The URL the request will go to, built BEFORE the dialog: the step-up gate matches on exactly this URL, and
   // decides here so a person who has already verified sees it on the dialog they confirm (actionStepUp.ts).
-  const updatedUrl = resolveWriteTarget(url, verb, payload, !!customPayload)
+  // A target built from the row is already the object's own path: the body's name and namespace do not rewrite it.
+  const writeTarget = (path: string) => (action.target ? path : resolveWriteTarget(path, verb, payload, !!customPayload))
+  const updatedUrl = writeTarget(url)
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, path: resolveWriteTarget(resourceRef.path, verb, payload, !!customPayload), payload, verb })
+    radius = buildBlastRadius({ maskTargets: secretTargets, path: writeTarget(resourceRef.path), payload, verb })
     if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
       ctx.setLoading(false)
 
