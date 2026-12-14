@@ -868,6 +868,9 @@ spec:
                                   x-kubernetes-int-or-string: true
                                 description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.'
                                 type: object
+                              disabledReasonValueKey:
+                                description: 'optional: the key of a field of the row that holds the reason itself, in words the server chose for that row ("Needs the Postgres CRD"). On a row where the field is a non-empty string the action is drawn disabled and shows that text as its reason, in place of `disabledReason`; an empty or missing field leaves it enabled (or disabled by `disabledWhenKey`, with `disabledReason`). The text is shown as delivered, so the RESTAction writes it in the viewer''s language or sends a key through `disabledReasonKey`. Unset, every row uses `disabledReason`.'
+                                type: string
                               disabledWhenKey:
                                 description: 'optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string "true" the control stays visible but cannot be used, and shows `disabledReason` (on hover and focus for buttons, under the label in the menu). Any other value, or a missing field, leaves it enabled, and the server still decides. Build the field from an access review so a person who may not act sees why. Unset, the action is never disabled.'
                                 type: string

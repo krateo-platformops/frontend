@@ -55,6 +55,13 @@ export interface RowAction {
   disabledWhenKey?: string
   /** Why the action is disabled on a row, one plain sentence; shown beside the control while it is. */
   disabledReason?: string
+  /**
+   * The key of a field of the row that holds the reason itself, in words the server chose for that row.
+   * On a row where the field is a non-empty string the action is drawn disabled and shows that text as its
+   * reason (instead of `disabledReason`), so each row can say its own why. An empty or missing field
+   * leaves this out. Unset: the reason is `disabledReason` for every row.
+   */
+  disabledReasonValueKey?: string
   /** Set by visibleRowActions for the row being drawn: this action is disabled on it. */
   disabled?: boolean
 }
@@ -69,7 +76,12 @@ export const visibleRowActions = (rowActions: RowAction[], read: (key: string) =
   rowActions
     .filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
     // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
-    .map((rowAction) => (rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction))
+    .map((rowAction) => {
+      const rowReason = rowAction.disabledReasonValueKey === undefined ? undefined : read(rowAction.disabledReasonValueKey)
+      const hasRowReason = typeof rowReason === 'string' && rowReason.trim() !== ''
+      if (hasRowReason) { return { ...rowAction, disabled: true, disabledReason: rowReason } }
+      return rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction
+    })
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */
 export const rowActionButtonType = (rowAction: RowAction, actionIndex: number): 'primary' | 'default' =>

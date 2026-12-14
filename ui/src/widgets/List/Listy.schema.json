@@ -493,6 +493,10 @@
                           ]
                         },
                         "description": "the values for the placeholders of the message `disabledReasonKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown."
+                      },
+                      "disabledReasonValueKey": {
+                        "type": "string",
+                        "description": "optional: the key of a field of the row that holds the reason itself, in words the server chose for that row (\"Needs the Postgres CRD\"). On a row where the field is a non-empty string the action is drawn disabled and shows that text as its reason, in place of `disabledReason`; an empty or missing field leaves it enabled (or disabled by `disabledWhenKey`, with `disabledReason`). The text is shown as delivered, so the RESTAction writes it in the viewer's language or sends a key through `disabledReasonKey`. Unset, every row uses `disabledReason`."
                       }
                     }
                   }

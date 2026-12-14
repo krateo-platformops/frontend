@@ -343,6 +343,10 @@ export interface Collapse {
           disabledReasonParams?: {
             [k: string]: number | string
           }
+          /**
+           * optional: the key of a field of the row that holds the reason itself, in words the server chose for that row ("Needs the Postgres CRD"). On a row where the field is a non-empty string the action is drawn disabled and shows that text as its reason, in place of `disabledReason`; an empty or missing field leaves it enabled (or disabled by `disabledWhenKey`, with `disabledReason`). The text is shown as delivered, so the RESTAction writes it in the viewer's language or sends a key through `disabledReasonKey`. Unset, every row uses `disabledReason`.
+           */
+          disabledReasonValueKey?: string
         }[]
         /**
          * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons.
