@@ -1,6 +1,6 @@
 /**
- * THE FIVE localStorage KEYS THIS DIRECTORY OWNS, and the one-time migration that carries a
- * user's data across the `autopilot` → `agentiko` rename.
+ * THE localStorage KEYS THIS DIRECTORY OWNS, and the one-time migration that carries a user's
+ * data across the `autopilot` → `agentiko` rename (five keys; later keys have no legacy spelling).
  *
  * WHY THE KEYS LIVE HERE instead of beside the stores that read them.
  *
@@ -53,6 +53,9 @@ export const SPEAK_BACK_NOTICE_KEY = 'krateo.agentiko.speakback.notice.v1'
  *  (`krateo-autopilot-rail-width`) while the other four were dotted; the migration below
  *  normalises it onto the dotted form the rest of them use. */
 export const RAIL_WIDTH_STORAGE_KEY = 'krateo.agentiko.rail-width'
+/** Whether Agentiko sees the page (`on`/`off`, see screenShareStore.ts). Newer than the rename,
+ *  so it has no legacy key. */
+export const SCREEN_SHARE_KEY = 'krateo.agentiko.screen-share.v1'
 
 /**
  * The pre-rename key for each of the five, OLDEST FIRST in the pair.

@@ -31,7 +31,8 @@ import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
 import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
-import { buildConfirmModalProps, confirmWithTimeout, type VerifiedAs } from './confirmModalProps'
+import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
+import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
 import { refusalNotice } from './refusalTitle'
@@ -40,6 +41,7 @@ import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
 import { snowplowReadsCallProvenance } from './snowplowCapabilities'
 import type { SseSubscriber } from './sseClient'
+import { typedNameOf } from './typedName'
 import { restoredPayload, undoToastOptions } from './undoToast'
 import { carriesBody, contentTypeOf, declaresContentType } from './writeContentType'
 
@@ -638,7 +640,10 @@ const runRest = async (
  * per-type handler (the registry). Side effects come in through `ctx`, so this is
  * unit-testable without React — the hook below is a thin wrapper that builds `ctx`.
  */
-export const dispatchAction = async (action: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+export const dispatchAction = async (declared: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  // A confirmation written once for every row names the row that was clicked (confirmationRow.ts).
+  const action = withRowConfirmation(declared, runtime.customPayload)
+  if (!action) { return refuseUnbuildableGate(ctx.notification) }
   // X5: the interaction span, once `runRest` is past the gate and has started one. Held in a box
   // rather than returned so the catch below — the dispatcher's existing catch-all for every
   // unhandled throw — is also the span's, whatever path threw. First end wins, so a throw on the
@@ -790,16 +795,21 @@ export const useHandleAction = () => {
 
         return
       }
+      // The typed-name gate (`typeToConfirm`), kept here so it survives the dialog being rebuilt.
+      const typed = typedNameOf(confirmation)
+      // Never open the dialog without the gate it was asked to carry.
+      if (typed?.expected === '') { return resolve(false) }
       confirmOpenRef.current = true
       // A gated write with no credential: this same dialog is where the person verifies (stepup/verifyConfirm.ts).
       if (verify) {
         void runVerifyingConfirm({
           authnBase: config?.api.AUTHN_API_BASE_URL ?? '',
-          base: (line) => buildConfirmModalProps(radius, () => undefined, () => undefined, confirmation, triggerDanger, line),
+          base: (line) => buildConfirmModalProps(radius, () => undefined, () => undefined, confirmation, triggerDanger, line, typed),
           host: modal,
           request: verify,
           returnTo: `${window.location.pathname}${window.location.search}`,
           timeoutMs: CONFIRM_TIMEOUT_MS,
+          typed,
         }).then(resolve).finally(() => { confirmOpenRef.current = false })
         return
       }
@@ -809,7 +819,7 @@ export const useHandleAction = () => {
       // subsequent action into a silent no-op. confirmWithTimeout denies after the window,
       // destroys the dialog, and clears the flag through the same settle path as a click.
       void confirmWithTimeout(
-        (onOk, onCancel) => modal.confirm(buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified)),
+        (onOk, onCancel) => openConfirmModal(modal, () => buildConfirmModalProps(radius, onOk, onCancel, confirmation, triggerDanger, verified, typed), typed),
         CONFIRM_TIMEOUT_MS,
         () => { confirmOpenRef.current = false },
       ).then(resolve)

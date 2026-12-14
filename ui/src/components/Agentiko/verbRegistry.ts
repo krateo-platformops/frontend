@@ -27,10 +27,12 @@
  */
 import { matchPath } from 'react-router'
 
+import { buildersStatus, isBuilderPath, subscribeBuilders } from '../../builders/builderRegistry'
 import type { ResourcesRefs, WidgetAction } from '../../types/Widget'
 
 import type { PortalActionProposal } from './actionBridge'
 import type { SandboxWriter } from './blueprintRenderSandbox'
+import { navigateRefusedChip, noteNavigateRan, settleRoute } from './navigateOutcome'
 import type { AgentikoActionChip } from './types'
 
 /** navigate needs no page refs; openDrawer/openModal will pass resolved refs. */
@@ -49,6 +51,8 @@ export interface VerbDeps {
   handleAction: (action: WidgetAction, resourcesRefs: ResourcesRefs) => Promise<void>
   /** The registered route patterns (see collectRoutePatterns). Empty = table not ready yet. */
   routePatterns: string[]
+  /** The route table as it is NOW — navigate re-reads it after waiting for the Builders (navigateOutcome.ts). Absent: `routePatterns`. */
+  currentRoutePatterns?: () => string[]
   /** PREFERRED previewBlueprint transport: snowplow base URL (config api.SNOWPLOW_API_BASE_URL,
    * always present) → previewBlueprint fetches the `blueprint-render` RESTAction via `/call`
    * (server-side render, so the ClusterIP-only render service is never browser-exposed). Paired
@@ -116,11 +120,25 @@ export const buildExtrasPath = (extras: Record<string, string> | undefined): str
 /** navigate: a validated client-side route change through the real dispatcher. */
 const navigateSpec: VerbSpec = {
   apply: async (proposal, deps) => {
-    if (!proposal.route || !isKnownRoute(proposal.route, deps.routePatterns)) {
+    const { route } = proposal
+    if (!route) {
       return null
     }
-    await deps.handleAction({ id: 'agentiko-navigate', path: proposal.route, type: 'navigate' }, EMPTY_REFS)
-    return { label: proposal.label ?? `open ${proposal.route}`, readOnly: true, verb: 'navigate' }
+    // A hallucinated route is refused WITH a sentence; a builder route whose Builders are still being read
+    // waits for that read, then runs or is refused on the settled table (navigateOutcome.ts).
+    const verdict = await settleRoute(route, {
+      isBuilderPath,
+      patterns: deps.currentRoutePatterns ?? (() => deps.routePatterns),
+      status: buildersStatus,
+      subscribe: subscribeBuilders,
+      yieldToRender: () => new Promise<void>((resolve) => { setTimeout(resolve, 0) }),
+    })
+    if (verdict !== 'known') {
+      return navigateRefusedChip(route, verdict)
+    }
+    await deps.handleAction({ id: 'agentiko-navigate', path: route, type: 'navigate' }, EMPTY_REFS)
+    noteNavigateRan(route)
+    return { label: proposal.label ?? `open ${route}`, readOnly: true, verb: 'navigate' }
   },
   argSchema: (proposal) => typeof proposal.route === 'string' && proposal.route.length > 0,
   name: 'navigate',

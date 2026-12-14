@@ -45,6 +45,26 @@ const renderButton = (data: Partial<ButtonWidgetData>, licensed: boolean | null 
   return container.querySelector('button')!
 }
 
+describe('Button widget — intent: agentiko with type: default is the secondary prompt', () => {
+  it('is outlined and neutral, with the Agentiko mark, beside a primary', () => {
+    const btn = renderButton({ intent: 'agentiko', type: 'default' }, true)
+    expect(btn.className).toMatch(/ant-btn-variant-outlined/)
+    expect(btn.className).not.toMatch(/ant-btn-color-primary|ant-btn-variant-solid/)
+    expect(btn.querySelector(`svg[viewBox="${AGENTIKO_VIEWBOX}"]`)).not.toBeNull()
+  })
+
+  it('is locked exactly as the filled one is, and stays live', () => {
+    const btn = renderButton({ intent: 'agentiko', type: 'default' }, false)
+    expect(btn.querySelector(`svg[viewBox="${AGENTIKO_VIEWBOX}"]`)).toBeNull()
+    expect(btn.querySelector('svg')).not.toBeNull()
+    expect(btn.disabled).toBe(false)
+  })
+
+  it('any other type is still ignored: filled', () => {
+    expect(renderButton({ intent: 'agentiko', type: 'text' }).className).toMatch(/ant-btn-variant-solid/)
+  })
+})
+
 describe('Button widget — intent: agentiko (A4)', () => {
   it('is filled and carries the Agentiko mark', () => {
     const btn = renderButton({ intent: 'agentiko' })

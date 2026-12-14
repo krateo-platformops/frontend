@@ -80,6 +80,15 @@ export const EyeIcon = ({ className, size = 12 }: IconProps) => stroke(size, cla
   </>
 ))
 
+// The context strip's off state: the same eye struck through, so the two read as one switch.
+export const EyeOffIcon = ({ className, size = 12 }: IconProps) => stroke(size, className, (
+  <>
+    <path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z' />
+    <circle cx='12' cy='12' r='3' />
+    <path d='M3 3l18 18' />
+  </>
+))
+
 export const SendIcon = ({ className, size = 14 }: IconProps) => stroke(size, className, <path d='M22 2L11 13M22 2l-7 20-4-9-9-4z' />)
 
 export const StopIcon = ({ className, size = 12 }: IconProps) => stroke(size, className, <rect height='12' rx='2' width='12' x='6' y='6' />)
