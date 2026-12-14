@@ -17,7 +17,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type RouteObject } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
@@ -41,6 +41,7 @@ import type { ComposeResult } from './composeRequest'
 // The controller verbs register themselves into DRAFT_VERB_REGISTRY on load (controllerVerbs.ts).
 import { isControllerVerb } from './controllerVerbs'
 import { chipReason } from './legacyChips'
+import { setNavigateMenuRoutes } from './navigateOutcome'
 import { applyPatchField, type PatchFieldProposal } from './patchField'
 // Import the preview handlers module for its side effect: it registers previewBlueprint /
 // previewPage into READONLY_VERB_REGISTRY on load, so they are present before any apply().
@@ -443,6 +444,7 @@ export const sanitizeChatText = (text: string): string => {
  * guards against serialising INDEPENDENT work; this work is not independent.
  */
 /** The verbs that edit the HELD DRAFT rather than the page. */
+export { droppedNavigateChips } from './navigateOutcome'
 export const COMPOSE_VERBS = new Set(['composeMove', 'composeAdd', 'composeBind'])
 
 // A chart verb and a controller verb edit the held draft too (chartVerbs.ts, controllerVerbs.ts), so
@@ -653,8 +655,15 @@ export const useAgentikoActionBridge = (
 ) => {
   const { handleAction, handleActionSet } = useHandleAction()
   const queryClient = useQueryClient()
-  const { routes } = useRoutesContext()
+  const { menuRoutes, routes } = useRoutesContext()
+  useEffect(() => {
+    setNavigateMenuRoutes(menuRoutes)
+  }, [menuRoutes])
   const routePatterns = useMemo(() => collectRoutePatterns(routes), [routes])
+  // The table as it is NOW: navigate waits for the Builders to load, and the closure's `routePatterns` predates that.
+  const routePatternsRef = useRef(routePatterns)
+  routePatternsRef.current = routePatterns
+  const currentRoutePatterns = useCallback(() => routePatternsRef.current, [])
   // previewBlueprint render transport. PREFERRED: the server-side `blueprint-render`
   // RESTAction fetched via snowplow `/call` (snowplowBaseUrl + frontendNamespace) — the
   // ClusterIP-only render service is never browser-exposed. FALLBACK: the legacy direct
@@ -917,9 +926,9 @@ export const useAgentikoActionBridge = (
     const sandboxWriter = sandboxNamespace
       ? { handleActionSet: (ops: Parameters<typeof handleActionSet>[0], options?: SetDispatchOptions) => handleActionSet(ops, origin, options), sandboxNamespace }
       : undefined
-    return (await spec.apply(proposal, { blueprintsNamespace, frontendNamespace, handleAction, renderBaseUrl, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
+    return (await spec.apply(proposal, { blueprintsNamespace, currentRoutePatterns, frontendNamespace, handleAction, renderBaseUrl, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
       ?? refused(proposal.verb)
-  }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, sandboxNamespace, snowplowBaseUrl])
+  }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, currentRoutePatterns, sandboxNamespace, snowplowBaseUrl])
 
   // A page's record stored after its preview was applied (an agent's page): the preview belongs to it then.
   useEffect(() => (sandboxNamespace
