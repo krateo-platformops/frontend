@@ -3889,7 +3889,7 @@
   "app.settings.users.delete-success": "User deleted",
   "app.settings.users.delete-error": "The user could not be deleted. It may already be gone; the list refreshes on its own.",
   "app.settings.user-group.title": "Change group for {user}",
-  "app.settings.user-group.subtitle": "Sets the one group this account belongs to. It takes effect the next time they sign in.",
+  "app.settings.user-group.subtitle": "Sets the account's Krateo group: none, devs or admins. Any other group it belongs to is kept. It takes effect the next time they sign in.",
   "app.settings.user-group.submit": "Change group",
   "app.settings.user-group.confirm-title": "Change this person's group?",
   "app.settings.user-group.confirm-message": "The new group applies the next time they sign in. What they can do changes with it.",

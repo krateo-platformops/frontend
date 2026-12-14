@@ -3889,7 +3889,7 @@
   "app.settings.users.delete-success": "Utente eliminato",
   "app.settings.users.delete-error": "Non è stato possibile eliminare l’utente. Forse non esiste più; l’elenco si aggiorna da solo.",
   "app.settings.user-group.title": "Cambia gruppo di {user}",
-  "app.settings.user-group.subtitle": "Imposta l’unico gruppo a cui appartiene questo account. Ha effetto al prossimo accesso.",
+  "app.settings.user-group.subtitle": "Imposta il gruppo Krateo dell’account: none, devs o admins. Gli altri gruppi a cui appartiene restano. Ha effetto al prossimo accesso.",
   "app.settings.user-group.submit": "Cambia gruppo",
   "app.settings.user-group.confirm-title": "Cambiare il gruppo di questa persona?",
   "app.settings.user-group.confirm-message": "Il nuovo gruppo si applica al prossimo accesso. Cambia ciò che la persona può fare.",
