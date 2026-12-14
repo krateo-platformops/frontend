@@ -2525,6 +2525,7 @@
   "app.dashboard.returning.compositions-title": "Your compositions",
   "app.dashboard.returning.create-title": "Create from a blueprint",
   "app.dashboard.returning.open": "Open",
+  "app.dashboard.returning.recent-no-access": "You don’t have access to the activity history of your namespaces. Ask your platform team to grant it.",
   "app.dashboard.returning.recent-title": "Your recent changes",
   "app.dashboard.returning.recent-title-ns": "Recent changes in {namespace}",
   "app.dashboard.returning.recent-title-nss": "Recent changes in your namespaces",
