@@ -609,6 +609,10 @@ export interface Button {
        * the id of the action to be executed when the button is clicked
        */
       clickActionId: string
+      /**
+       * the id of an action that runs once, when the button first appears on the page, without a click (recording a visit, for example). It runs only if it would ask nothing: a read (GET) without `requireConfirmation`, or a write that sets `confirmAgentOnly` (a write to the person's own preferences). Any other action is not run and is logged, because nobody confirmed it. A button with this field and no `label` and no `icon` draws nothing. `clickActionId` is still required: give it the same id
+       */
+      mountActionId?: string
     }
     /**
      * The resources this widget references by id. Each entry is resolved server-side and its endpoint handed to the widget; entries the caller may not read are removed before the widget renders, so a denied reference reads as absence rather than as an error.

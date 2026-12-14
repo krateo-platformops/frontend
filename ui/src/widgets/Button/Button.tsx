@@ -2,6 +2,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button as AntdButton, Tooltip } from 'antd'
 import useApp from 'antd/es/app/useApp'
+import { useEffect, useRef } from 'react'
 
 import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
@@ -15,11 +16,12 @@ import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Button.module.css'
 import type { Button as WidgetType } from './Button.type'
+import { mayRunOnMount } from './mountAction'
 
 export type ButtonWidgetData = WidgetType['spec']['widgetData']
 
 const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ButtonWidgetData>) => {
-  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
+  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, ghost, icon, iconColor, intent, label, mountActionId, shape, size, tooltip, type, variant } = widgetData
 
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
@@ -29,6 +31,26 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const action = Object.values(actions)
     .flat()
     .find(({ id }) => id === clickActionId)
+
+  // `mountActionId`: an action that runs ONCE, when this widget mounts, without a click. It runs only when it
+  // would not ask anything (mountAction.ts); otherwise it is skipped and logged. Once per mount, however many
+  // times the widget re-renders, and not again for a StrictMode double effect.
+  const mountAction = mountActionId ? Object.values(actions).flat().find(({ id }) => id === mountActionId) : undefined
+  const mountRun = useRef({ handleAction, mountAction, resourcesRefs, widget })
+  mountRun.current = { handleAction, mountAction, resourcesRefs, widget }
+  const mounted = useRef(false)
+  useEffect(() => {
+    if (!mountActionId || mounted.current) { return }
+    mounted.current = true
+    const { handleAction: run, mountAction: toRun, resourcesRefs: refs, widget: owner } = mountRun.current
+    if (!toRun || !mayRunOnMount(toRun, refs)) {
+      console.error(`Button: the mount action "${mountActionId}" was not run: it is missing, has no resolvable ref, or would ask for a confirmation.`)
+      return
+    }
+    run(toRun, refs, undefined, owner, undefined, deniedRefIds).catch((error: unknown) => {
+      console.error('Error in the button mount action:', error)
+    })
+  }, [])
 
   const drawsDangerOf = () => Boolean(danger) && intent !== 'dismiss' && intent !== 'agentiko'
 
@@ -92,6 +114,9 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
     if (!icon) { return undefined }
     return <FontAwesomeIcon icon={icon as IconProp} style={iconColor ? { color: getColorCode(iconColor) } : undefined} />
   }
+
+  // A button that has no label and no icon but a mount action draws nothing: it exists to run the action.
+  if (mountActionId && !label && !icon) { return null }
 
   const button = (
     <AntdButton
