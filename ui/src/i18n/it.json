@@ -2041,6 +2041,7 @@
   "app.compositions.toolbar.cluster-label": "Cluster",
   "app.compositions.toolbar.scope-label": "Mostra",
   "app.compositions.toolbar.search-placeholder": "Cerca per nome o kind · premi Invio",
+  "app.compositions.toolbar.search-placeholder-live": "Cerca per nome o tipo",
   "app.compositions.topology.collapse": "Nascondi il grafo",
   "app.compositions.topology.empty": "Il chart di questa composition non dichiara alcuna risorsa per i valori attuali.",
   "app.compositions.topology.expand": "Mostra il grafo completo",

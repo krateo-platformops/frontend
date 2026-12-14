@@ -2041,6 +2041,7 @@
   "app.compositions.toolbar.cluster-label": "Cluster",
   "app.compositions.toolbar.scope-label": "Show",
   "app.compositions.toolbar.search-placeholder": "Search by name or kind · press Enter",
+  "app.compositions.toolbar.search-placeholder-live": "Search by name or kind",
   "app.compositions.topology.collapse": "Hide graph",
   "app.compositions.topology.empty": "This composition's chart declares no resources for its current values.",
   "app.compositions.topology.expand": "Show full graph",
