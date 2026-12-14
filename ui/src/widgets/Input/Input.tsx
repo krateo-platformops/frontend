@@ -41,7 +41,12 @@ const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, pla
   const [text, setText] = useState(committed)
   const last = useRef(committed.trim())
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const stop = () => { if (timer.current) { clearTimeout(timer.current); timer.current = undefined } }
+  const stop = () => {
+    if (timer.current) {
+      clearTimeout(timer.current)
+      timer.current = undefined
+    }
+  }
 
   // The URL moved on its own: show it.
   useEffect(() => {
@@ -70,7 +75,11 @@ const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, pla
         const next = event.target.value
         setText(next)
         stop()
-        if (!next) { send('', false) } else { timer.current = setTimeout(() => { send(next, true) }, LIVE_COMMIT_PAUSE_MS) }
+        if (next) {
+          timer.current = setTimeout(() => { send(next, true) }, LIVE_COMMIT_PAUSE_MS)
+        } else {
+          send('', false)
+        }
       }}
       onSearch={(next) => { send(next, false) }}
       placeholder={placeholder}

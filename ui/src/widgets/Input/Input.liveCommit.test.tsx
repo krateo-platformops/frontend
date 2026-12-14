@@ -16,7 +16,10 @@ beforeAll(() => {
   })
 })
 beforeEach(() => { vi.useFakeTimers() })
-afterEach(() => { cleanup(); vi.useRealTimers() })
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const Search = () => <div data-testid='url'>{useLocation().search}</div>
 const page = (widgetData: Partial<InputWidgetData>, start = '/') => (
@@ -28,12 +31,18 @@ const page = (widgetData: Partial<InputWidgetData>, start = '/') => (
 const url = () => screen.getByTestId('url').textContent
 const box = () => screen.getByPlaceholderText<HTMLInputElement>('Search')
 const type = (value: string) => { fireEvent.change(box(), { target: { value } }) }
-const wait = (ms: number) => { act(() => { vi.advanceTimersByTime(ms) }) }
+const wait = (ms: number) => {
+  act(() => { vi.advanceTimersByTime(ms) })
+}
 
 describe('Input commitWhileTyping', () => {
   it('typing commits once, after the pause, not per keystroke', () => {
     render(page({ commitWhileTyping: true }))
-    type('a'); wait(100); type('ab'); wait(100); type('abc')
+    type('a')
+    wait(100)
+    type('ab')
+    wait(100)
+    type('abc')
     expect(url()).toBe('')
     wait(LIVE_COMMIT_PAUSE_MS - 1)
     expect(url()).toBe('')
