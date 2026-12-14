@@ -19,6 +19,7 @@ import { themeColors } from '../../theme/palette'
 import type { ThemeMode } from '../../theme/tokens'
 
 import { BASELINE_EDGE, BASELINE_LAYOUT, baselineLayout, baselineRoute, type BaselinePathCommand, type BaselinePlacement } from './baselineLayout'
+import { wrappedPositions } from './wrappedLayout'
 
 /** A node as the graph draws it: its id and whatever the node card renders from. */
 export interface GraphNode<N = Record<string, unknown>> {
@@ -125,7 +126,7 @@ export interface GraphSpacing {
  * above" (`baselineLayout.ts`): the main chain on one row, skip edges arced over it, branches below —
  * left to right only, so with `direction: 'TB'` it is `layered`.
  */
-export type GraphArrangement = 'baseline' | 'layered'
+export type GraphArrangement = 'baseline' | 'layered' | 'wrapped'
 
 /** The layout's direction and gaps. Each is optional, and absent each is exactly C19's. */
 export interface GraphFlow {
@@ -315,8 +316,13 @@ export interface GraphOptionsInput<N, E> {
   direction?: GraphDirection
   /** The rank and node gaps. Absent, C19's. */
   spacing?: GraphSpacing
-  /** Where the nodes go. Default `layered` (dagre); `baseline` applies left to right only. */
+  /**
+   * Where the nodes go. Default `layered` (dagre); `baseline` applies left to right only; `wrapped` is
+   * for a graph with NO edges: its nodes in rows of `columns`, in either direction.
+   */
   arrangement?: GraphArrangement
+  /** `wrapped`: the cards across a row. */
+  columns?: number
 }
 
 /** Whether a graph is drawn by the baseline layout: asked for, and left to right. */
@@ -325,15 +331,24 @@ export const usesBaseline = (arrangement: GraphArrangement | undefined, directio
 
 /** Everything FlowGraph is given, from one place. */
 export const buildGraphOptions = <N, E>(input: GraphOptionsInput<N, E>): FlowGraphOptions => {
-  const { arrangement, direction = 'LR', edgeAppearance, edgeDraw, edgeStates, edges, fit = 'view', nodeSize, nodes, palette, renderNode, spacing } = input
+  const { arrangement, columns, direction = 'LR', edgeAppearance, edgeDraw, edgeStates, edges, fit = 'view', nodeSize, nodes, palette, renderNode, spacing } = input
   const behaviors = fit === 'natural' ? NATURAL_BEHAVIORS : GRAPH_BEHAVIORS
   const baseline = usesBaseline(arrangement, direction) ? baselineGraph(nodes, edges, nodeSize, spacing) : null
+  const layoutOf = (): FlowGraphOptions['layout'] => {
+    if (baseline) { return baselineLayoutOptions(baseline, spacing) }
+    if (arrangement === 'wrapped') {
+      const gaps = spacing ?? { nodesep: GRAPH_LAYOUT.nodesep, ranksep: GRAPH_LAYOUT.ranksep }
+      const positions = wrappedPositions(nodes.map(({ id }) => id), columns ?? nodes.length, { nodeSize, spacing: gaps })
+      return { nodesep: gaps.nodesep, positions, ranksep: gaps.ranksep, type: BASELINE_LAYOUT }
+    }
+    return graphLayout(edges, { direction, spacing })
+  }
   return {
     autoFit: fit === 'natural' ? NATURAL_AUTO_FIT : 'view',
     behaviors: edgeDraw ? [...behaviors, edgeDraw] : behaviors,
     data: { edges: edges as G6.EdgeData[], nodes: nodes as unknown as G6.NodeData[] },
     edge: graphEdgeOptions(palette, edgeAppearance, edgeStates, direction, baseline?.paths),
-    layout: baseline ? baselineLayoutOptions(baseline, spacing) : graphLayout(edges, { direction, spacing }),
+    layout: layoutOf(),
     node: {
       style: {
         // Each node is its OWN React root (g6-extension-react), so no context reaches the card —

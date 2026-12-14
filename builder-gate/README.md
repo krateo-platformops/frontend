@@ -23,9 +23,14 @@ carries `X.Y.Z`'s page lint and widget schemas, so there is no pin that can drif
 | `builder` | A Builder CR name (`builders.builders.templates.krateo.io` in `BUILDERS_NAMESPACE`), e.g. `portal-builder`. The gate reads the CR and runs the plan its `draftKind` names. Each instance accepts only the Builders it was deployed for. |
 | `files` | The whole draft, in the builder's own shape. For a page: the ordered array of CR objects `previewPage` receives. |
 
-It returns `{ok, failedStep, steps: [{name, ok, problems[], notes[]}], coverage}`, the same
-envelope as core-provider-agent's `validate_chart`. Steps run in order and stop at the first
+It returns `{ok, failedStep, steps: [{name, ok, problems[], notes[]}], coverage, checkId}`, the
+same envelope as core-provider-agent's `validate_chart`. Steps run in order and stop at the first
 failure, so a later step's silence means it has not run.
+
+`checkId` is 16 hex characters naming exactly the draft the call judged: the portal's
+`draftCheckId` (`ui/src/components/Agentiko/checkId.ts`, imported, so the two cannot drift). An
+agent hands a passing page on by that id, and the portal takes the draft from the call itself
+(`previewPage {check}`). A refusal at the `builder` step carries none.
 
 ## Steps (pages)
 

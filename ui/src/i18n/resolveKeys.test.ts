@@ -173,6 +173,35 @@ describe('resolveMessageKeys: a Table cell\'s `stringValueKey` and `stringValueP
   })
 })
 
+describe('resolveMessageKeys: a Table meter cell\'s `labelKey` and `labelParams`', () => {
+  const meter = { kind: 'meter', label: 'Installed, 2 of 3 resources ready', labelKey: 'cell.meter', labelParams: { ready: 2, total: 3 }, stringValue: '66', valueKey: 'status' }
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'cell.meter': 'Installed, {ready} of {total} resources ready' })
+    i18n.addResources('it', BUNDLE, { 'cell.meter': 'Installata, {ready} risorse su {total} pronte' })
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    await setLocale('en')
+  })
+
+  it('writes the reading in the person\'s language, with its counts, and leaves the percent alone', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ dataSource: [[meter]] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0][0].label).toBe('Installata, 2 risorse su 3 pronte')
+    expect(out[0][0].stringValue).toBe('66')
+    expect(JSON.stringify(out)).not.toMatch(/labelKey|labelParams/)
+  })
+
+  it('falls back to the literal when the catalog has no entry for the key', () => {
+    const out = resolveMessageKeys({ dataSource: [[{ ...meter, labelKey: 'cell.not-there' }]] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0][0].label).toBe('Installed, 2 of 3 resources ready')
+  })
+})
+
 describe('resolveMessageKeys: a Menu item\'s `groupKey`', () => {
   const items = [
     { group: 'Operations', groupKey: 'app.portal.nav-group.operations', label: 'Incidents', order: 1 },
@@ -199,5 +228,74 @@ describe('resolveMessageKeys: a Menu item\'s `groupKey`', () => {
   it('keeps the English heading in English, and a group with no key as written', () => {
     const out = resolveMessageKeys({ items }).items as Array<{ group: string }>
     expect(out.map((item) => item.group)).toEqual(['Operations', 'Operations', 'Observability', 'Custom section'])
+  })
+})
+
+describe('resolveMessageKeys: the sibling `<field>Locales` rule', () => {
+  afterEach(async () => { await setLocale('en') })
+
+  const tree = { title: 'English text', titleLocales: { en: 'English text', it: 'Testo italiano' }, variant: 'x' }
+
+  it('takes the viewer\'s locale entry, and does not pass the map on', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys(tree)
+    expect(out).toEqual({ title: 'Testo italiano', variant: 'x' })
+    expect(out).not.toHaveProperty('titleLocales')
+  })
+
+  it('falls back to English when the viewer\'s locale has no entry', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ title: 'lit', titleLocales: { en: 'Only English' } })).toEqual({ title: 'Only English' })
+  })
+
+  it('falls back to the literal when the map holds neither', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ title: 'the literal', titleLocales: { fr: 'Texte' } })).toEqual({ title: 'the literal' })
+  })
+
+  it('works at any depth, as a JSON string schema is walked', async () => {
+    await setLocale('it')
+    expect(resolveMessageKeys({ properties: { agree: { title: 'en', titleLocales: { it: 'it' } } } })).toEqual({ properties: { agree: { title: 'it' } } })
+  })
+
+  it('leaves a field that is not translatable alone', () => {
+    const tree2 = { valueLocales: { en: 'x' } }
+    expect(resolveMessageKeys(tree2)).toBe(tree2)
+  })
+
+  it('lets a catalog key beat a map on one field', () => {
+    i18n.addResources('en', BUNDLE, { 'a.k': 'From the catalog' })
+    expect(resolveMessageKeys({ title: 'lit', titleKey: 'a.k', titleLocales: { en: 'map' } })).toEqual({ title: 'From the catalog', titleLocales: { en: 'map' } })
+    i18n.removeResourceBundle('en', BUNDLE)
+  })
+
+  it('picks the phrase of a Form checkbox link per locale, so it is found inside that locale\'s label', async () => {
+    const form = {
+      checkboxes: [{ link: { href: 'https://example.test/p', text: 'privacy policy', textLocales: { en: 'privacy policy', it: 'informativa sulla privacy' } }, name: 'agree' }],
+    }
+    await setLocale('it')
+    expect(resolveMessageKeys(form).checkboxes[0].link).toEqual({ href: 'https://example.test/p', text: 'informativa sulla privacy' })
+    await setLocale('en')
+    expect(resolveMessageKeys(form).checkboxes[0].link.text).toBe('privacy policy')
+    // a locale with no entry reads English
+    expect(resolveMessageKeys({ link: { text: 'lit', textLocales: { en: 'privacy policy' } } }, undefined).link.text).toBe('privacy policy')
+  })
+})
+
+describe('resolveMessageKeys: a keyed sentence that needs params the CR did not send', () => {
+  beforeEach(() => {
+    i18n.addResources('en', BUNDLE, { 'consent.title': 'I agree that {operator} may process my data.' })
+    resetMissingKeyWarnings()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the CR\'s literal beside the key when `titleParams` is absent, and fills the sentence when it is sent', () => {
+    expect(resolveMessageKeys({ title: 'I agree to the terms.', titleKey: 'consent.title' })).toEqual({ title: 'I agree to the terms.' })
+    expect(resolveMessageKeys({ title: 'I agree to the terms.', titleKey: 'consent.title', titleParams: { operator: 'Acme' } })).toEqual({ title: 'I agree that Acme may process my data.' })
   })
 })

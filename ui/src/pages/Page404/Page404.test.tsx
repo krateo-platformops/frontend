@@ -42,4 +42,12 @@ describe('Page404', () => {
     renderAt('light', [{ path: '/dashboard', resourceRefId: '' }])
     expect(screen.getByRole('link').textContent).toBe('Go to the first page')
   })
+
+  // WCAG 1.4.10: the mark had a fixed width attribute of 400, so on a 390px phone it ran past both edges.
+  it('draws the mark without a fixed width attribute, sized by the page\'s own style', () => {
+    renderAt('light')
+    const mark = screen.getByRole('img')
+    expect(mark.getAttribute('width')).toBeNull()
+    expect(mark.className).toMatch(/logo/)
+  })
 })

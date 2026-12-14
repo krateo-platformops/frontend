@@ -122,7 +122,8 @@ for (const scheme of ['light', 'dark'] as const) {
         const title = page.getByRole('heading', { level: 3, name: 'Create orders-db in team-payments' })
         await expect(title).toBeVisible()
         await expect(title).toBeFocused()
-        await expect(page.getByText('Review · postgres-cluster')).toBeVisible()
+        // the eyebrow names what is reviewed; the step is already said by the stepper and the title
+        await expect(page.locator('[class*="reviewEyebrow"]')).toHaveText('postgres-cluster')
         await expect(page.getByText('This is what will be sent. Values marked default were left as they were.')).toBeVisible()
         const storage = page.getByRole('region', { name: 'Storage and resources' })
         await expect(storage.getByText('Resources · requests')).toBeVisible()

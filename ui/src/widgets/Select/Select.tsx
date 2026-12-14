@@ -391,6 +391,10 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
     >
       <AntdSelect
         allowClear={allowClear}
+        // The combobox's accessible name. Inside a Form, Form.Item ties its label to the control; a Select
+        // standing alone on a page (the namespace picker of an access page) has no Form around it, so the
+        // visible label was not its name (axe: label, critical).
+        aria-label={label ?? placeholder ?? name}
         disabled={disabled}
         mode={mode}
         optionRender={countedOptionRender}

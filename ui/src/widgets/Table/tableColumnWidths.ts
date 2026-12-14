@@ -67,7 +67,7 @@ const cellText = (cell: Cell | undefined): string | undefined => {
 
 /**
  * Whether a column is numeric, decided by its cells' kind: every cell is a jsonSchemaType integer,
- * number or decimal, or a string holding a plain number. Empty and placeholder cells ("-", "null")
+ * number or decimal (with a value or without), or a string holding a plain number. Empty and placeholder cells ("-", "null")
  * do not count either way, and a column needs at least one number. A `tag` cell is a status or a note
  * ("Measured, not billed") standing in for a number, so it counts like a blank: it neither proves nor
  * disproves the column numeric (a column of only tags has no number, so it is not numeric). Every other
@@ -80,7 +80,9 @@ export const isNumericColumn = (rows: Row[], valueKey: string): boolean => {
     if (!cell || cell.kind === 'tag') { continue }
     if (cell.kind !== 'jsonSchemaType') { return false }
     if (cell.type === 'integer' || cell.type === 'number' || cell.type === 'decimal') {
-      sawNumber = sawNumber || cellText(cell) !== undefined
+      // A cell TYPED as a number is a number's place even with no value yet: a column of them, all
+      // missing, still right-aligns its dashes (UX audit #48), as it does when one has a value.
+      sawNumber = true
       continue
     }
     if (cell.type !== 'string') { return false }
@@ -228,7 +230,8 @@ export const columnLayout = (
     const numberWidth = numeric[index] ? numericColumnWidth(column, rows, tokens) : undefined
     return tagWidth !== undefined && numberWidth !== undefined ? Math.max(tagWidth, numberWidth) : tagWidth ?? numberWidth
   })
-  if (!virtual && sized.every((width) => width === undefined) && columns.every((column) => pxWidth(column) === undefined)) { return { numeric, widths: sized } }
+  // A table with no sized column at all (no tag, numeric or px-width column) is antd's own until it must scroll.
+  const unsized = !virtual && sized.every((width) => width === undefined) && columns.every((column) => pxWidth(column) === undefined)
 
   // The author's px width counts as fixed; every other unsized column is a text column.
   const fixed = sized.map((width, index) => width ?? pxWidth(columns[index]))
@@ -246,6 +249,16 @@ export const columnLayout = (
 
   const room = containerWidth - fixedSum
   const scrolls = room < floorSum && floorSum - room > squeezeSlack(floorSum)
+  // Left to antd, a fitContent table of nothing but text columns shares its container equally, however
+  // narrow: nine columns in a phone's 296px were 33px each, every header cut to two letters (UX audit
+  // #1). Once the headers' floors do not fit, the table keeps them and scrolls, as a sized table does.
+  if (unsized && (containerWidth <= 0 || !scrolls)) { return { numeric, widths: sized } }
+  if (unsized && scrolls) {
+    // antd's auto layout gives every unsized column an equal share of scroll.x (its cells, if any, decide
+    // the rest): an empty table's nine headers each got 70px, and "Username" (88 with its sorter) was cut.
+    // Each text column is given its own floor, so a header always fits its label and sort icon.
+    return { numeric, scrollX, widths: columns.map((_, index) => floors.get(index)) }
+  }
   if (containerWidth <= 0 || !text.length || (scrolls && !virtual)) {
     // A virtual table not measured yet, or with nothing to share, takes each text column at its floor.
     return virtual ? virtualLayout([]) : { numeric, scrollX, widths: sized }

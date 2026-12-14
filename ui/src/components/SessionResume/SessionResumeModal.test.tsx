@@ -216,14 +216,15 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     expect(screen.getByRole('button', { name: /Sign in with GitHub/ })).toBeTruthy()
   })
 
-  it('shows a single "or" divider between stacked credential forms and social', async () => {
+  it('puts an "or" between stacked credential forms, and one more before the social method', async () => {
     installFetchMock({ strategies: [BASIC_STRATEGY, LDAP_STRATEGY, GITHUB_OIDC] })
     renderModal()
 
     await raiseAndOpen()
     await waitFor(() => { expect(screen.getByRole('button', { name: /Sign in with GitHub/ })).toBeTruthy() })
-    // Exactly one divider — between the ldap form and the github button, NOT between basic and ldap.
-    expect(screen.getAllByText('or', { exact: true })).toHaveLength(1)
+    // Two dividers: between basic and ldap (each form is titled, so the two are told apart), and between
+    // the ldap form and the github button.
+    expect(screen.getAllByText('or', { exact: true })).toHaveLength(2)
   })
 
   it('wrong credentials keep the modal open with an inline error (still pending)', async () => {

@@ -34,6 +34,15 @@ describe('recordBlueprintPreview', () => {
     expect(gate.evaluate(publishSet, 'nginx-demo').allowed).toBe(true)
   })
 
+  it('holds the tree under the build it is given, and under none when given none', () => {
+    const store = createBlueprintDraftStore()
+    const gate = createBlueprintGate()
+    expect(recordBlueprintPreview(CLEAN, false, store, gate, 'eab8712bac8f4092')).toBe(true)
+    expect(store.get()?.build).toBe('eab8712bac8f4092')
+    expect(recordBlueprintPreview(CLEAN, false, store, gate)).toBe(true)
+    expect(store.get()?.build).toBeUndefined()
+  })
+
   it('arms NOTHING when the render failed — lint-clean is not enough (a chart that fails helm template lints clean)', () => {
     const store = createBlueprintDraftStore()
     const gate = createBlueprintGate()

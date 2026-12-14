@@ -6,6 +6,7 @@ import { useId, useState } from 'react'
 import { t, useTranslation } from '../../i18n'
 import type { SecretPath } from '../../utils/secretFields'
 
+import { PORTAL_KEY } from './fieldKeys'
 import type { OptionRegistry } from './fieldOptions'
 import styles from './Form.module.css'
 import { buildReview, type ReviewGroup, type ReviewModel, type ReviewRow, type UnsetField } from './reviewModel'
@@ -44,6 +45,9 @@ export interface ReviewSummaryProps {
   values: Record<string, unknown>
 }
 
+/** A field's key path under its label: not for a key the portal added itself (`__composition_name__`), which no values.yaml has. */
+const KeyPath = ({ path }: { path: string }) => (PORTAL_KEY.test(path.split('.').at(-1) ?? '') ? null : <code className={styles.reviewPath}>{path}</code>)
+
 /** A group's rows with the defaults left out, and a heading left out when nothing stands under it. */
 const visibleRows = (rows: readonly ReviewRow[], showDefaults: boolean): ReviewRow[] => {
   const kept = rows.filter((row) => showDefaults || row.kind === 'heading' || !row.isDefault)
@@ -74,13 +78,13 @@ const UnsetList = ({ fallback, fields }: { fallback: string; fields: readonly Un
       <div className={styles.reviewUnsetGroup} data-review-unset-group={group.path} key={group.path}>
         <div className={styles.reviewUnsetGroupHead}>
           <span>{group.parents.length ? group.parents.join(' › ') : fallback}</span>
-          {group.path ? <code className={styles.reviewPath}>{group.path}</code> : null}
+          {group.path ? <KeyPath path={group.path} /> : null}
         </div>
         {group.fields.map((field) => (
           <div className={styles.reviewUnsetLeaf} key={field.path}>
             <span>{field.label}</span>
             <span className={styles.reviewNotSet}>{t('app.widgets.form.review-not-set')}</span>
-            <code className={styles.reviewPath}>{field.path}</code>
+            <KeyPath path={field.path} />
           </div>
         ))}
       </div>
@@ -143,7 +147,7 @@ const GroupView = ({ busy, group, onEdit, showDefaults }: { busy: boolean; group
               <dt className={row.indent ? styles.reviewIndented : undefined}>
                 <span>{row.label}</span>
                 {row.agent ? <AgentTag /> : null}
-                <code className={styles.reviewPath}>{row.path}</code>
+                <KeyPath path={row.path} />
               </dt>
               <dd>
                 <span className={row.isDefault ? styles.reviewDefaultValue : undefined}>{row.value}</span>

@@ -133,6 +133,10 @@ export interface Table {
          */
         secondaryText?: string
         /**
+         * optional, with `secondaryText` on a `jsonSchemaType` string cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`). It wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         */
+        secondaryVariant?: 'line' | 'chip'
+        /**
          * value if type = number or integer
          */
         numberValue?: number
@@ -168,6 +172,16 @@ export interface Table {
          * used if kind = meter: the written reading shown above the bar ("13 of 16 GiB"), and the accessible name the bar announces with its percent. Omitted, the bar has no written reading and is named by its column's title.
          */
         label?: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
       }[][]
       /**
        * antd Table pagination config (subproperties mirror antd).
@@ -214,6 +228,20 @@ export interface Table {
        * Whether the reader can resize the columns by dragging the right edge of a header (or with the arrow keys on its handle). On when omitted; set false to keep the columns at the widths the table lays out. Widths a reader set are remembered per viewer in the browser, and ignored while this is false.
        */
       resizableColumns?: boolean
+      /**
+       * the sentence the table shows when it has no rows: why it is empty and what to do next, e.g. "Nothing here yet. Items appear once one is added.". Plain text. When omitted the table says "No rows".
+       */
+      emptyText?: string
+      /**
+       * the i18n message key for `emptyText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `emptyText` is shown, so keep writing it.
+       */
+      emptyTextKey?: string
+      /**
+       * the values for the placeholders of the message `emptyTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `emptyTextKey`; if the message needs a value that is not here, `emptyText` is shown.
+       */
+      emptyTextParams?: {
+        [k: string]: number | string
+      }
       /**
        * Whether the table offers its download (Export) control. On when omitted; set false to hide the control. Use false on a table that shows personal data, so the page offers no one-click copy of it.
        */

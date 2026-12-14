@@ -115,9 +115,23 @@ describe('the Review step', () => {
     const { container } = open()
     await toReview()
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Create orders-db in team-payments')
-    expect(container.textContent).toContain('Review · postgres-cluster')
+    expect(container.textContent).toContain('postgres-cluster')
     expect(container.textContent).toContain('This is what will be sent. Values marked default were left as they were.')
     expect(screen.getByRole('heading', { level: 3 })).toBe(document.activeElement)
+  })
+
+  it('names what is reviewed above the title and does not repeat the step the stepper and the title already say', async () => {
+    const { container } = open()
+    await toReview()
+    const eyebrow = container.querySelector('[class*="reviewEyebrow"]')
+    expect(eyebrow?.textContent).toBe('postgres-cluster')
+    expect(eyebrow?.textContent).not.toMatch(/review/i)
+  })
+
+  it('has no eyebrow when there is no name to put in it', async () => {
+    const { container } = open({ schema: { ...REVIEW_SCHEMA, title: undefined } }, refs('POST', { kind: '' }))
+    await toReview()
+    expect(container.querySelector('[class*="reviewEyebrow"]')).toBeNull()
   })
 
   it('says Update for a PUT or a PATCH', async () => {
@@ -130,7 +144,7 @@ describe('the Review step', () => {
     const { container } = open({ initialValues: { storage: { size: '1Gi' } }, schema: { ...REVIEW_SCHEMA, properties: { storage: REVIEW_SCHEMA.properties.storage }, required: ['storage'], title: undefined } }, refs('POST', { kind: 'Database' }))
     await toReview()
     expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Review before creating')
-    expect(container.textContent).toContain('Review · Database')
+    expect(container.textContent).toContain('Database')
   })
 
   it('draws no stepper of its own, the sections in the form order, and the rows under each', async () => {
@@ -264,12 +278,12 @@ describe('the summary header and the switch', () => {
   it('names the version after the blueprint when the schema carries one, and only then', async () => {
     const withVersion = open({ schema: { ...REVIEW_SCHEMA, version: 'v0.2.112' } })
     await toReview()
-    expect(withVersion.container.textContent).toContain('Review · postgres-cluster · v0.2.112')
+    expect(withVersion.container.textContent).toContain('postgres-cluster · v0.2.112')
     cleanup()
     const without = open()
     await toReview()
-    expect(without.container.textContent).toContain('Review · postgres-cluster')
-    expect(without.container.textContent).not.toContain('Review · postgres-cluster ·')
+    expect(without.container.textContent).toContain('postgres-cluster')
+    expect(without.container.textContent).not.toContain('postgres-cluster ·')
   })
 
   it('switches between all the values and the person\'s own, Show defaults first, in a switch that replaces the checkbox', async () => {

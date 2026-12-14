@@ -126,11 +126,32 @@ export const parseGatedActions = (raw: unknown, onDrop?: (reason: string, index:
   return kept
 }
 
-/** The first entry that gates this write, if any. */
-export const matchGatedAction = (list: readonly GatedAction[], target: WriteTarget): GatedAction | undefined =>
-  list.find(({ match }) =>
+/**
+ * `match.resource: "*"` gates every resource of the group, and nothing else is a pattern: no prefix or glob,
+ * `group` stays exact ("" is core), and `verbs` has no wildcard.
+ *
+ * SUBRESOURCES follow Kubernetes' own rule for the `resources` field of a ValidatingAdmissionPolicy rule
+ * (and of an RBAC rule): "star means all resources, but not subresources; star-slash-star means all
+ * resources and their subresources; `pods/` plus star all subresources of pods"
+ * (https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/, `resources`; the
+ * same text is on admissionregistration.k8s.io/v1 Rule). A target spells a subresource as `resource/sub`
+ * (`pods/exec`), so `"*"` does NOT match it: gating one takes its own entry.
+ */
+const resourceMatches = (entryResource: string, targetResource: string): boolean =>
+  entryResource === targetResource || (entryResource === '*' && !targetResource.includes('/'))
+
+/**
+ * The entry that gates this write, if any. An entry naming the resource exactly wins over a `"*"` one, wherever
+ * each sits in the list: the specific entry carries the label and acr written for it, and a wildcard listed
+ * earlier must not replace them. Among entries of the same kind the first wins, as before.
+ */
+export const matchGatedAction = (list: readonly GatedAction[], target: WriteTarget): GatedAction | undefined => {
+  const gates = ({ match }: GatedAction): boolean =>
     match.group === target.group
-    && match.resource === target.resource
+    && resourceMatches(match.resource, target.resource)
     && match.verbs.includes(target.verb.toLowerCase())
     && (match.apiVersions.includes('*') || match.apiVersions.includes(target.version))
-    && (match.namespaces === undefined || (target.namespace !== undefined && match.namespaces.includes(target.namespace))))
+    && (match.namespaces === undefined || (target.namespace !== undefined && match.namespaces.includes(target.namespace)))
+  const candidates = list.filter(gates)
+  return candidates.find(({ match }) => match.resource !== '*') ?? candidates[0]
+}

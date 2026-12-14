@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { MenuProps } from 'antd'
-import { App, Avatar, Badge, Menu, Popover, Typography } from 'antd'
+import { App, Badge, Menu, Popover, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -11,8 +11,11 @@ import { isSupportedLocale, setLocale, useLocale, useTranslation } from '../../i
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
 import { usePersonalLocale } from '../../i18n/usePersonalLocale'
 import type { AuthResponseType } from '../../pages/Login/Login.types'
+import { displayGroups } from '../../utils/displayGroups'
+import { initialsOf } from '../../utils/initialsOf'
 import { signOut } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
+import UserAvatar from '../UserAvatar'
 
 import styles from './UserMenu.module.css'
 
@@ -43,16 +46,15 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
   // source, rendering an empty <img> instead of the initials.
 
   const fullName = (displayName !== '' ? displayName : username) || ''
-  const initials = fullName
-    .trim()
-    .split(' ')
-    .map(word => word[0]?.toUpperCase())
-    .slice(0, 2)
-    .join('')
+
+  // WCAG 2.5.3: the button draws the person's initials, so its accessible name starts with them and then says
+  // what the button is, instead of a name that contains none of the visible text (axe label-content-name-mismatch).
+  // A person with a photo draws no text, and the name is just what the button is.
+  const triggerName = [avatarURL ? '' : initialsOf(fullName), t('app.shell.user-menu.account-menu')].filter(Boolean).join(' ')
 
   // The authenticated identity's real access groups (from the K_user login payload). There is
   // no separate "role" field, so surface the actual groups instead of a fabricated label.
-  const groups = (userData.groups ?? []).join(' · ')
+  const groups = displayGroups(userData.groups).join(' · ')
 
   // Shared with /logout and the session-expired prompt (src/utils/logout.ts signOut): wipes the
   // client session and ends the identity provider's session. config.json is refetched after the
@@ -143,16 +145,10 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
       content={
         <section className={styles.panel}>
           <div className={styles.userData}>
-            <Avatar
-              gap={2}
-              size={80}
-              src={avatarURL || undefined}
-            >
-              {/* A plain span: the initials take the avatar's own ink (`colorTextLightSolid`, which
-                  the theme sets for its fill). Typography.Text painted them `colorText`, 2.97:1 on
-                  the light fill and 2.99:1 on the dark one. */}
-              <span className={styles.initials}>{initials}</span>
-            </Avatar>
+            {/* UserAvatar draws the initials as a plain span: they take the avatar's own ink (`colorTextLightSolid`,
+                which the theme sets for its fill). Typography.Text painted them `colorText`, 2.97:1 on the light
+                fill and 2.99:1 on the dark one. */}
+            <UserAvatar name={fullName} size={80} src={avatarURL} />
 
             <div className={styles.details}>
               <Typography.Text className={styles.fullname}>{fullName}</Typography.Text>
@@ -186,17 +182,11 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
       <button
         aria-expanded={open}
         aria-haspopup='menu'
-        aria-label={t('app.shell.user-menu.account-menu')}
+        aria-label={triggerName}
         className={styles.trigger}
         type='button'
       >
-        <Avatar
-          gap={2}
-          size='default'
-          src={avatarURL || undefined}
-        >
-          {initials}
-        </Avatar>
+        <UserAvatar name={fullName} src={avatarURL} />
       </button>
     </Popover>
   )

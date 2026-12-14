@@ -66,7 +66,7 @@ const renderPalette = () => {
 /** Render + open the palette via its header trigger and return the autofocus input. */
 const openPalette = () => {
   renderPalette()
-  fireEvent.click(screen.getByRole('button', { name: /Search \(/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Search resources, blueprints… / }))
   return screen.getByPlaceholderText('Search resources, blueprints…')
 }
 
@@ -153,5 +153,20 @@ describe('CommandPalette — inline typeahead results', () => {
 
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigateMock).toHaveBeenCalledWith('/search?q=pay')
+  })
+})
+
+describe('CommandPalette — accessible names (WCAG 2.5.3, 4.1.2)', () => {
+  it('the header trigger is named by the text it shows, then the shortcut', () => {
+    renderPalette()
+    const trigger = screen.getByRole('button', { name: /Search resources, blueprints…/ })
+    // What the button shows is "Search resources, blueprints…" and the shortcut chip; the name holds both, in
+    // that order, with nothing between them axe's label-content-name-mismatch would not match.
+    expect(trigger.getAttribute('aria-label')).toBe(`${trigger.querySelector('span')?.textContent} ${trigger.querySelector('kbd')?.textContent}`)
+  })
+
+  it('the open palette is a dialog with a name', async () => {
+    openPalette()
+    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy()
   })
 })

@@ -97,6 +97,16 @@ const measureHeaderWidths = (table: HTMLElement | null): ColumnWidths => {
 }
 
 /**
+ * The room a table with row actions keeps for its data, px, before the actions fold into a menu: about
+ * one identifying column (a username, a name) at its readable width. Narrower than that beside the
+ * pinned buttons and a reader sees buttons for a row they cannot name.
+ */
+const MIN_DATA_WIDTH = 160
+
+/** Below this container width (px) a pager shows fewer page buttons: the range, prev, next and a page or two. */
+const NARROW_PAGER_WIDTH = 480
+
+/**
  * The `valueKey` of the stand-in column `rowActions` adds to the layout (columnLayout), so the text
  * columns share the container less the actions. No cell carries it, so it is never numeric or a tag.
  */
@@ -120,7 +130,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bordered, columns, dataSource, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns, dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   const navigate = useNavigate()
@@ -249,17 +259,33 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // `rowActions` (#700) — only when the widget has a way to fire them (the Table wrapper below), so
   // a Table without them lays out, and renders, exactly as it did.
   const actionControls = fireRowAction && rowActions?.length ? rowActions : undefined
-  const actionsWidth = actionControls
-    ? rowActionsColumnWidth(actionControls, rowActionsDisplay, {
-      // A small antd Button: its paddingInlineSM is a fixed `8 - lineWidth` per side, plus the border.
-      buttonChrome: 2 * 8,
-      buttonFontSize: token.fontSize,
-      cellPadding,
-      iconWidth: token.fontSize + token.marginXS,
-      kebabWidth: token.controlHeightSM,
-      spaceGap: token.paddingXS,
-    })
-    : undefined
+  const actionTokens = {
+    // A small antd Button: its paddingInlineSM is a fixed `8 - lineWidth` per side, plus the border.
+    buttonChrome: 2 * 8,
+    buttonFontSize: token.fontSize,
+    cellPadding,
+    iconWidth: token.fontSize + token.marginXS,
+    kebabWidth: token.controlHeightSM,
+    spaceGap: token.paddingXS,
+  }
+  // The column is as wide as the row whose buttons take the most room, not the sum of every action:
+  // a table whose actions come and go by row (`visibleWhenKey`) needs the widest ROW. Counting all of
+  // them made a pinned column of 338px where no row had more than two buttons.
+  // Only rows that differ in which actions they show need measuring one by one.
+  const rowActionSets = actionControls && actionControls.some((action) => action.visibleWhenKey !== undefined) && dataTable?.length
+    ? dataTable.map((row) => visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue))
+    : [actionControls ?? []]
+  const buttonsWidth = Math.max(0, ...rowActionSets.filter((set) => set.length).map((set) => rowActionsColumnWidth(set, 'buttons', actionTokens)))
+  // C20 / G3: the identifying column is what lets a reader act on the right row. A pinned column of
+  // buttons wider than the container less MIN_DATA_WIDTH covers it (a phone showed only Approve and
+  // Reject, no one to approve), so there the verbs fold into the row's menu, which stays pinned at
+  // the kebab's width. The author's `rowActionsDisplay` is the default, not a promise to overflow.
+  const actionsDisplay = rowActionsDisplay === 'buttons' && containerWidth > 0 && buttonsWidth + MIN_DATA_WIDTH > containerWidth ? 'menu' : rowActionsDisplay
+  const buttonsColumnWidth = buttonsWidth || (actionControls ? rowActionsColumnWidth(actionControls, 'buttons', actionTokens) : 0)
+  let actionsWidth: number | undefined
+  if (actionControls) {
+    actionsWidth = actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(actionControls, actionsDisplay, actionTokens)
+  }
   // The actions column counts as a fixed-width column, so the text columns share what is left.
   const layoutColumns = actionsWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: actionsWidth }] : columns
   const layout = columnLayout(layoutColumns, dataTable ?? [], {
@@ -361,7 +387,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       onCell: () => ({ className: styles.actionsCell, onClick: markFromRowActions, onKeyDown: markFromRowActions }),
       render: (_: unknown, row: TableRow) => (
         <RowActionControls
-          display={rowActionsDisplay}
+          display={actionsDisplay}
           onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
           rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
@@ -440,7 +466,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             return <span>{EMPTY_CELL}</span>
           }
 
-          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, stringValue, type, widthPercent } = cell
+          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
 
           // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
           // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
@@ -462,11 +488,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             {
               const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
               if (!secondaryText) { return tag }
-              const titled = truncating && !explicitTooltip(cell)
               return (
                 <div className={styles.twoLines}>
                   <span className={styles.lineMain}>{tag}</span>
-                  <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={titled ? secondaryText : undefined}>{secondaryText}</span>
+                  <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
                 </div>
               )
             }
@@ -597,6 +622,17 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                     main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{text}</span>
                   }
                   if (!secondaryText) { return main }
+                  // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
+                  // and its namespace). Both ellipsize in a truncating table; the chip keeps its own full text on hover
+                  // unless the cell has a tooltip of its own.
+                  if (secondaryVariant === 'chip') {
+                    return (
+                      <div className={styles.nameChip}>
+                        <span className={styles.chipMain}>{main}</span>
+                        <span className={styles.chip} title={truncating && !explicitTooltip(cell) ? secondaryText : undefined}>{secondaryText}</span>
+                      </div>
+                    )
+                  }
                   // `secondaryText`: a second line, muted and small, under the value (the trace waterfall's
                   // service under each span's name). Each line wraps or ellipsizes as the cell's text does; in a
                   // truncating table rc-table cannot title two lines, so each carries its own full text on hover,
@@ -605,7 +641,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   return (
                     <div className={styles.twoLines}>
                       <span className={styles.lineMain} title={titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined}>{main}</span>
-                      <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={titled ? secondaryText : undefined}>{secondaryText}</span>
+                      <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
                     </div>
                   )
                 }
@@ -642,9 +678,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // widget that never routed through the shared state. Now a zero-row table reads the same as
       // an empty List or chart.
       //
-      // `hideWhenEmpty` (which List has) is deliberately NOT added here: it is a new schema field,
-      // so it needs the CRD and chart to move with it. This is the rendering contract only.
-      locale={{ emptyText: <WidgetEmpty description={t('app.widgets.table.no-rows')} /> }}
+      // `emptyText` (UX audit #19) is the author's sentence for why the table is empty and what to do;
+      // without one the table says "No rows". Its `emptyTextKey` is resolved to text before this renders.
+      // `hideWhenEmpty` (which List has) is deliberately NOT added here.
+      locale={{ emptyText: <WidgetEmpty description={emptyText || t('app.widgets.table.no-rows')} /> }}
       onRow={rowNavigateTo || rowSelectedKey
         ? (row) => {
           // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and
@@ -682,7 +719,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           }
         }
         : undefined}
-      pagination={paginationProp}
+      // A narrow pager (a phone) keeps its range in one piece and shows fewer page buttons: the range
+      // text wrapped ("1–8 of" / "48") and the buttons squeezed beside it (UX audit #63).
+      pagination={paginationProp && { ...paginationProp, className: styles.pager, showLessItems: containerWidth > 0 && containerWidth < NARROW_PAGER_WIDTH }}
       ref={tableRef}
       scroll={scroll}
       size={size ?? 'middle'}

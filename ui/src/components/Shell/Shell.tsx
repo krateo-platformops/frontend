@@ -5,6 +5,7 @@ import { Outlet, useLocation } from 'react-router'
 import { isBuilderPath } from '../../builders/builderRegistry'
 import { noteBuilderVisit } from '../../builders/builderVisit'
 import { ensureBuildersLoaded } from '../../builders/clusterBuilders'
+import { ChromeSlotProvider } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
@@ -45,7 +46,9 @@ const HeaderContext = () => {
     // envelope at all, instead of being sent and then declined (74 declines in 7 days, 33% of all
     // logged /call declines).
     <WidgetScopeProvider scope='chrome'>
-      <WidgetRenderer key='header-context' widgetEndpoint={headerContext} />
+      <ChromeSlotProvider>
+        <WidgetRenderer key='header-context' widgetEndpoint={headerContext} />
+      </ChromeSlotProvider>
     </WidgetScopeProvider>
   )
 }

@@ -229,3 +229,19 @@ describe('ReviewSummary — a partly filled section with duplicate leaf names (t
     expect(child(container).textContent).toContain('childKrateo.authn.name')
   })
 })
+
+describe('ReviewSummary — keys the portal added itself', () => {
+  it('shows a portal key\'s value and label but not the key, and still shows an author\'s key', () => {
+    const schema: JSONSchema4 = {
+      properties: {
+        __composition_name__: { title: 'Name', type: 'string' },
+        replicas: { title: 'Replicas', type: 'integer' },
+      },
+      type: 'object',
+    }
+    const { container } = render(<ReviewSummary schema={schema} values={{ __composition_name__: 'billing', replicas: 3 }} />)
+    expect(screen.getByText('billing')).toBeTruthy()
+    expect(container.textContent).not.toContain('__composition_name__')
+    expect(container.textContent).toContain('replicas')
+  })
+})

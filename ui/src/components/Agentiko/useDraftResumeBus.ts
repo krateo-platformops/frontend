@@ -150,7 +150,8 @@ export const useDraftResumeBus = (
       gate.forget(heldDraftIdentity(open))
     }
     autosave?.seedFromRecord(record)
-    const set = store.set(record.files, record.kind)
+    // The record's build comes back with it, so its edits keep saving into the same record.
+    const set = store.set(record.files, record.kind, record.build)
     if (!set.ok) {
       // store.set leaves what was held untouched on a refusal, so the open draft is still open.
       emitDraftResumeResult({ id, message: `${record.name} could not be restored: ${set.error}`, outcome: 'refused' })

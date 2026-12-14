@@ -3,6 +3,12 @@
   white-space: pre-line;
 }
 
+/* A link in the text (Linkify makes one of every URL) is underlined: colour alone does not mark it
+   as a link inside a sentence (WCAG 1.4.1). */
+.paragraph a {
+  text-decoration: underline;
+}
+
 /* Page-header SUBTITLE (#72 §0.1) — every page's one-line subtitle is a `type: secondary`
    Paragraph (no `strong`/`level`). The body size (--krateo-text-body) reads oversized under
    the display H1; the mockup's muted subtitle is a notch down. Scope to the secondary variant

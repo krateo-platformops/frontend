@@ -57,6 +57,6 @@ describe('phone layout', () => {
 
   it('wraps a Card header\'s extra under the title', () => {
     const card = phoneRules('../Card/Card.module.css')
-    expect(card('.panel:not(.hasExtraAction) :global(.ant-card-head-wrapper)')).toMatch(/flex-wrap:\s*wrap;/)
+    expect(card('.panel :global(.ant-card-head-wrapper)')).toMatch(/flex-wrap:\s*wrap;/)
   })
 })

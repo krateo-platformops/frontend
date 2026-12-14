@@ -117,7 +117,7 @@
                   "hint": {
                     "x-krateo-translatable": true,
                     "type": "string",
-                    "description": "what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: \"acme\", \"tenant-acme\")"
+                    "description": "what the value is called elsewhere, drawn muted at the row's end and read with the label (a tenant's namespace: \"team-a\", \"tenant-a\")"
                   },
                   "hintParams": {
                     "type": "object",

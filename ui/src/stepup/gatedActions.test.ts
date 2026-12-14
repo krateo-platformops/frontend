@@ -103,6 +103,58 @@ describe('matchGatedAction', () => {
     expect(matchGatedAction(core, target({ group: '', resource: 'secrets', verb: 'delete', version: 'v1' }))).toBeDefined()
   })
 
+  describe('resource "*"', () => {
+    const wildcard = (over: Record<string, unknown> = {}) => entry({
+      capability: 'composition.delete',
+      label: 'Deleting a composition',
+      match: { group: 'composition.krateo.io', resource: '*', verbs: ['delete', 'deletecollection'], ...over },
+    })
+    const composition = (over: Partial<WriteTarget> = {}) => target({ group: 'composition.krateo.io', resource: 'fireworksapps', verb: 'delete', ...over })
+
+    it('matches every resource of its group, for its verbs', () => {
+      const list = parseGatedActions([wildcard()])
+      expect(matchGatedAction(list, composition())?.capability).toBe('composition.delete')
+      expect(matchGatedAction(list, composition({ resource: 'anything-else' }))?.capability).toBe('composition.delete')
+      expect(matchGatedAction(list, composition({ verb: 'deletecollection' }))).toBeDefined()
+      expect(matchGatedAction(list, composition({ verb: 'patch' }))).toBeUndefined()
+    })
+
+    it('does not match another group, and the group stays exact', () => {
+      const list = parseGatedActions([wildcard()])
+      expect(matchGatedAction(list, composition({ group: 'other.krateo.io' }))).toBeUndefined()
+      expect(matchGatedAction(list, composition({ group: '' }))).toBeUndefined()
+    })
+
+    it('a wildcard in the core group gates core resources and nothing else', () => {
+      const list = parseGatedActions([wildcard({ group: '' })])
+      expect(matchGatedAction(list, composition({ group: '', resource: 'secrets', version: 'v1' }))).toBeDefined()
+      expect(matchGatedAction(list, composition())).toBeUndefined()
+    })
+
+    it('does not match a subresource: Kubernetes\' "*" is all resources but not subresources', () => {
+      const list = parseGatedActions([wildcard({ verbs: ['create'] })])
+      expect(matchGatedAction(list, composition({ resource: 'pods/exec', verb: 'create' }))).toBeUndefined()
+      expect(matchGatedAction(list, composition({ resource: 'pods', verb: 'create' }))).toBeDefined()
+    })
+
+    it('is not a pattern: no prefix or glob', () => {
+      const list = parseGatedActions([wildcard({ resource: 'fire*' }), wildcard({ resource: '*apps' })])
+      expect(matchGatedAction(list, composition())).toBeUndefined()
+    })
+
+    it('an exact entry is unchanged, and a wildcard listed before it does not hide its label or acr', () => {
+      const specific = entry({ acr: 'platinum', capability: 'fireworks.delete', label: 'Deleting a fireworks app', match: { group: 'composition.krateo.io', resource: 'fireworksapps', verbs: ['delete'] } })
+      const list = parseGatedActions([wildcard(), specific])
+      expect(matchGatedAction(list, composition())).toMatchObject({ acr: 'platinum', capability: 'fireworks.delete' })
+      expect(matchGatedAction(list, composition({ resource: 'other' }))?.capability).toBe('composition.delete')
+    })
+
+    it('among wildcards the first wins, as it always did', () => {
+      const list = parseGatedActions([wildcard(), { ...wildcard(), capability: 'second' }])
+      expect(matchGatedAction(list, composition())?.capability).toBe('composition.delete')
+    })
+  })
+
   it('logs nothing and returns undefined on an empty list', () => {
     const spy = vi.spyOn(console, 'warn')
     expect(matchGatedAction([], target())).toBeUndefined()

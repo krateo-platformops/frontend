@@ -1,9 +1,8 @@
 import { dump } from 'js-yaml'
 import SyntaxHighlighter from 'react-syntax-highlighter'
-import atomOneDark from 'react-syntax-highlighter/dist/esm/styles/hljs/atom-one-dark.js'
-import lightfair from 'react-syntax-highlighter/dist/esm/styles/hljs/lightfair.js'
 
 import { useDocumentThemeMode } from '../../theme/palette'
+import { syntaxTheme } from '../../theme/syntaxTheme'
 
 import styles from './YamlBlock.module.css'
 
@@ -35,10 +34,9 @@ const YamlBlock = ({ className, value }: { className?: string; value: unknown })
   // render (the review step is rendered and tested on its own), and palette.ts is the one reading
   // of the mode everything that paints outside CSS already goes through.
   const mode = useDocumentThemeMode()
-  const style = (mode === 'dark' ? atomOneDark : lightfair) as { [key: string]: React.CSSProperties }
   return (
     <div className={[styles.block, className].filter(Boolean).join(' ')}>
-      <SyntaxHighlighter language='yaml' style={style} wrapLines wrapLongLines>{toYaml(value)}</SyntaxHighlighter>
+      <SyntaxHighlighter language='yaml' style={syntaxTheme(mode)} wrapLines wrapLongLines>{toYaml(value)}</SyntaxHighlighter>
     </div>
   )
 }

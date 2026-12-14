@@ -104,6 +104,11 @@ describe('isNumericColumn — decided by the cells\' kind', () => {
     expect(isNumericColumn(rows, 'v')).toBe(true)
   })
 
+  it('a column of cells TYPED as numbers is numeric even when every value is missing (UX audit #48)', () => {
+    expect(isNumericColumn(cell({ type: 'number' }), 'v')).toBe(true)
+    expect(isNumericColumn(cell({ type: 'decimal' }), 'v')).toBe(true)
+  })
+
   it('names, tags and a column of placeholders only are not numeric', () => {
     expect(isNumericColumn(cell({ stringValue: 'krateo-system', type: 'string' }), 'v')).toBe(false)
     expect(isNumericColumn([[{ kind: 'tag', stringValue: '5', valueKey: 'v' }]] as unknown as Rows, 'v')).toBe(false)
@@ -207,10 +212,23 @@ describe('columnLayout — a text-only fitContent table with fixed px columns', 
 
   it('a table with no tag, no numeric and no px column is still left exactly as it was', () => {
     const plain: Columns = textColumns.filter((column) => column.width === undefined)
+    for (const containerWidth of [0, 1440]) {
+      const result = columnLayout(plain, textRows, tokens, { containerWidth })
+
+      expect(result.scrollX).toBeUndefined()
+      expect(result.widths).toEqual(plain.map(() => undefined))
+    }
+  })
+
+  it('...and keeps every header at its floor and scrolls once they cannot fit (UX audit #1)', () => {
+    // Left to antd these shared a phone's container equally: nine columns at 33px, each header cut to two letters.
+    const plain: Columns = textColumns.filter((column) => column.width === undefined)
     const result = columnLayout(plain, textRows, tokens, { containerWidth: 339 })
 
-    expect(result.scrollX).toBeUndefined()
-    expect(result.widths).toEqual(plain.map(() => undefined))
+    expect(result.scrollX).toBe(floors)
+    expect(result.scrollX).toBeGreaterThan(339)
+    // Each column gets its own floor: antd would otherwise share scroll.x equally and cut a long label.
+    expect(result.widths).toEqual(plain.map((column) => header(column.title)))
   })
 })
 
