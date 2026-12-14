@@ -13,8 +13,9 @@ import { createContext, useContext } from 'react'
  */
 export interface AgentikoConfigValues {
   /** Base URL of the Krateo Agentiko (kagent) A2A endpoint. Optional: when
-   * absent the Agentiko rail + header toggle do not render (graceful absence
-   * for installs without agentiko deployed). */
+   * absent Agentiko is not licensed here, and the header toggle and every `intent: agentiko`
+   * button render LOCKED (a lock, opening the rail on the licence panel) so the capability
+   * stays discoverable. They do not disappear. */
   API_BASE_URL?: string
   /** Installer availability flag for Agentiko. When set to the string "false" (the installer
    * sets it when agents are not deployed/licensed, features.coreAgents=false) the header toggle

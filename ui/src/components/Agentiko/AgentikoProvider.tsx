@@ -35,7 +35,7 @@ import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
 import { recordToolFrame } from './evidence'
 import { useAgentikoShortcut } from './keyboardShortcut'
-import { AgentikoLicenceContext, licensedByConfig } from './licence'
+import { AgentikoAccess, licensedByConfig } from './licence'
 import { createOasAttachmentStore, type OasAttachmentResult } from './oasAttachment'
 import { isPortalTool, type PortalToolCall, portalToolTurn, recordPortalFrame } from './portalTools'
 import { PREVIEW_SELF_CORRECTION_NUDGE, setPreviewRender } from './previewBus'
@@ -920,7 +920,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
 
   return (
     <AgentikoReactContext.Provider value={value}>
-      <AgentikoLicenceContext.Provider value={licensed}>
+      <AgentikoAccess checking={checking} licensed={licensed} reachable={reachable}>
         <AgentDraftProvider value={{ draft: agentDraft, nonce: draftNonce }}>
           {children}
           {/* Wave-4 preview surface: the read-only preview verbs (previewBlueprint /
@@ -929,7 +929,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
           {/* The publish-destination form (user-owned owner/repo/base, asked at every publish). */}
           <PublishTargetFormHost />
         </AgentDraftProvider>
-      </AgentikoLicenceContext.Provider>
+      </AgentikoAccess>
     </AgentikoReactContext.Provider>
   )
 }
