@@ -1388,3 +1388,155 @@
   place-items: center;
   width: 16px;
 }
+
+/* The status panel while the agent cannot be used (AgentikoStatusPanel): amber for "not answering", red for
+   "refused for your user", quiet for "still connecting". */
+.apStatus {
+  --status-color: var(--warning-color);
+
+  background: var(--panelbg-color);
+  border: 1px solid var(--krateo-color-border-default, var(--border-color));
+  border-left: 3px solid var(--status-color);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--krateo-text-label-sm);
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+  padding: var(--spacing-md);
+}
+
+.apStatus:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+.apStatusRed {
+  --status-color: var(--red-color);
+}
+
+.apStatusQuiet {
+  --status-color: var(--cyan-color);
+}
+
+.apStatusTitle {
+  font-size: var(--krateo-text-body-sm);
+}
+
+.apStatusBody,
+.apStatusMeta {
+  margin: 0;
+}
+
+.apStatusMeta {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+}
+
+.apStatusActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.apStatusBtn {
+  background: transparent;
+  border: 1px solid var(--krateo-color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-color);
+  cursor: pointer;
+  font: inherit;
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.apStatusBtn:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+.apStatusBtn:disabled {
+  cursor: progress;
+}
+
+.apStatusBtn:hover:not(:disabled) {
+  background: var(--krateo-color-background-hover);
+}
+
+.apStatusFree {
+  background: var(--panelbg-color);
+  border: 1px solid var(--krateo-color-border-default, var(--border-color));
+  border-radius: var(--radius-sm);
+  font-size: var(--krateo-text-label-sm);
+  margin-bottom: var(--spacing-sm);
+  padding: var(--spacing-md);
+}
+
+.apStatusBack {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin: 0 0 var(--spacing-sm);
+}
+
+/* "Why?" under a composer that is off: jumps to the status panel. */
+.apNoteLink {
+  background: none;
+  border: 0;
+  color: var(--krateo-color-text-link, var(--cyan-color));
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--krateo-text-label-xs);
+  margin-top: var(--spacing-xs);
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.apNoteLink:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+/* "Ask your administrator" beside "Activate licence", and the note it opens (AgentikoLockedRail). */
+.apLockedAsk {
+  background: transparent;
+  border: 1px solid var(--krateo-color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-color);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  height: 34px;
+  padding: 0 var(--spacing-md);
+}
+
+.apLockedAsk:hover {
+  background: var(--krateo-color-background-hover);
+}
+
+.apLockedAsk:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+.apLockedAskCard {
+  background: var(--panelbg-color);
+  border: 1px solid var(--krateo-color-border-default, var(--border-color));
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  max-width: 34ch;
+  padding: var(--spacing-md);
+  text-align: left;
+}
+
+.apLockedAskHead {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  text-transform: uppercase;
+}
+
+.apLockedAskText {
+  margin: 0;
+}

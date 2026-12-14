@@ -4,9 +4,16 @@
  * deep-link — reads as the agent's own surface, switched off. It says what Agentiko does and
  * links to where the licence is bought; nothing else is live (no chat composer, no history).
  *
+ * Most people in a tenant cannot buy a licence, so "Ask your administrator" sits beside "Activate licence" and
+ * offers a note to copy and send. Which of the two is first for whom would need an admin signal in the user's
+ * identity (not there yet), so today both show to everyone.
+ *
  * Neutral on purpose: no brand gradient, the gecko in grey. The one coloured control is
  * "Activate licence", in the brand gradient under white — it IS the way to switch the agent on.
  */
+
+import { useState } from 'react'
+import { CopyToClipboard } from 'react-copy-to-clipboard-ts'
 
 import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
 import { type AppMessageKey, useTranslation } from '../../i18n'
@@ -26,6 +33,9 @@ const CAPABILITIES: AppMessageKey[] = [
 // page on a tablet, closed by a ✕ (railLayout.ts, AgentikoRail.tsx).
 const AgentikoLockedRail = ({ onClose, open, sheet, width }: { onClose: () => void; open: boolean; sheet: boolean; width: number | string }) => {
   const { t } = useTranslation()
+  const [asking, setAsking] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const note = t('app.agentiko.locked-rail.ask-admin.note', { url: AGENTIKO_LICENCE_URL })
   return (
     <aside
       aria-label={t('app.agentiko.brand.name')}
@@ -55,6 +65,18 @@ const AgentikoLockedRail = ({ onClose, open, sheet, width }: { onClose: () => vo
           <a className={styles.apLockedCta} href={AGENTIKO_LICENCE_URL} rel='noopener noreferrer' target='_blank'>
             {t('app.agentiko.locked-rail.activate')}
           </a>
+          <button aria-expanded={asking} className={styles.apLockedAsk} onClick={() => { setAsking(!asking) }} type='button'>
+            {t('app.agentiko.locked-rail.ask-admin.button')}
+          </button>
+          {asking ? (
+            <div className={styles.apLockedAskCard} data-testid='agentiko-ask-admin'>
+              <div className={styles.apLockedAskHead}>{t('app.agentiko.locked-rail.ask-admin.heading')}</div>
+              <p className={styles.apLockedAskText}>{note}</p>
+              <CopyToClipboard onCopy={() => { setCopied(true) }} text={note}>
+                <button className={styles.apLockedAsk} type='button'>{copied ? t('app.agentiko.locked-rail.ask-admin.copied') : t('app.agentiko.locked-rail.ask-admin.copy')}</button>
+              </CopyToClipboard>
+            </div>
+          ) : null}
           <p className={styles.apLockedNote}>{t('app.agentiko.locked-rail.note')}</p>
         </div>
       </div>

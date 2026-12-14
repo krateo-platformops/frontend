@@ -69,14 +69,18 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(reason).toBeVisible()
         await stop.evaluate((node) => { (node as HTMLElement).blur() })
         await expect(reason).toBeHidden()
-        // the header toggle is aria-disabled and focusable, and says why on focus
+        // the header toggle is aria-disabled and focusable, and its reason is text on it that its description names
         const toggle = page.locator('button[aria-pressed]').filter({ hasText: 'Agentiko' }).first()
         await expect(toggle).toHaveAttribute('aria-disabled', 'true')
         await toggle.focus()
         await expect(toggle).toBeFocused()
-        await expect(reason).toBeVisible()
-        await toggle.click({ force: true })
+        await expect(toggle).toHaveAccessibleDescription(/Not reachable/)
+        // a click opens the rail on the status panel, which names the cause and offers Check again
+        await toggle.click()
         await expect(page).not.toHaveURL(/ask=/)
+        const panel = page.getByTestId('agentiko-unavailable')
+        await expect(panel).toContainText('not reachable right now')
+        await expect(panel.getByRole('button', { name: 'Check again' })).toBeVisible()
       })
 
       test('reachable: both are live', async ({ page }) => {

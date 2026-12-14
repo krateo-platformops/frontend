@@ -237,7 +237,7 @@ describe('AgentikoRail — unusable agent', () => {
   afterEach(cleanup)
 
   it('disables every control and SAYS WHY when the agent is not reachable', () => {
-    mockedUseAgentiko.mockReturnValue({ ...baseValue, reachable: false })
+    mockedUseAgentiko.mockReturnValue({ ...baseValue, availability: { cause: 'not-permitted', checkedAt: new Date(), recheck: vi.fn(), rechecking: false, status: 403 }, reachable: false })
     const { getByLabelText, getByTestId, getByText } = render(<AgentikoRail />)
 
     // the starter prompts a zero-knowledge user reaches for first
@@ -262,7 +262,7 @@ describe('AgentikoRail — unusable agent', () => {
     mockedUseAgentiko.mockReturnValue({ ...baseValue, checking: true, reachable: false })
     const { getByTestId, getByText } = render(<AgentikoRail />)
 
-    expect(getByTestId('agentiko-unavailable').textContent).toBe('Connecting to Agentiko…')
+    expect(getByTestId('agentiko-unavailable').textContent).toContain('Connecting to Agentiko…')
     expect((getByText('Show me around') as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -270,7 +270,7 @@ describe('AgentikoRail — unusable agent', () => {
     mockedUseAgentiko.mockReturnValue({ ...baseValue, checking: false, reachable: false })
     const { getByTestId } = render(<AgentikoRail />)
 
-    expect(getByTestId('agentiko-unavailable').textContent).toMatch(/^Agentiko is unavailable/)
+    expect(getByTestId('agentiko-unavailable').textContent).toContain('Agentiko is not reachable right now')
   })
 
   it('sends nothing when a starter prompt is clicked while unreachable', () => {
