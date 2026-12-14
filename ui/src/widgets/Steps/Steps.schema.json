@@ -54,7 +54,7 @@
                   "title": {
                     "x-krateo-translatable": true,
                     "type": "string",
-                    "description": "the title of the step"
+                    "description": "the title of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` (\"4 days\"), `{moment:…}` or `{date:…}` (\"4 Nov\"). Never a time formatted in jq."
                   },
                   "titleParams": {
                     "type": "object",
@@ -92,7 +92,7 @@
                   "description": {
                     "x-krateo-translatable": true,
                     "type": "string",
-                    "description": "the description of the step"
+                    "description": "the description of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` (\"4 days\"), `{moment:…}` or `{date:…}` (\"4 Nov\"). Never a time formatted in jq."
                   },
                   "descriptionParams": {
                     "type": "object",

@@ -36,7 +36,7 @@ export interface Steps {
        */
       items: {
         /**
-         * the title of the step
+         * the title of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq.
          */
         title: string
         /**
@@ -64,7 +64,7 @@ export interface Steps {
          */
         eyebrowKey?: string
         /**
-         * the description of the step
+         * the description of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq.
          */
         description?: string
         /**

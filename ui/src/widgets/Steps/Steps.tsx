@@ -4,6 +4,7 @@ import { Steps as AntdSteps } from 'antd'
 import { Link } from 'react-router'
 
 import TimeText from '../../components/TimeText/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -36,8 +37,8 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
   ) => {
     // The description, then the time after it: "Last heard 3 minutes ago".
     const text = time
-      ? <span>{description}{description && ' '}<TimeText form={time.format ?? 'ago'} value={time.value} /></span>
-      : description
+      ? <span>{withTimeTokens(description)}{description && ' '}<TimeText form={time.format ?? 'ago'} value={time.value} /></span>
+      : withTimeTokens(description)
     const endpoint = resourceRefId ? getEndpointUrl(resourceRefId, resourcesRefs) : undefined
     const linkNode = link
       ? <Link className={styles.link} to={link.navigateTo}>{link.label}</Link>
@@ -77,7 +78,7 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
                 {state === 'finish' && <span aria-label={t('app.widgets.steps.done')}> ✓</span>}
               </span>
               <span className={styles.barTitle}>
-                {item.title}
+                {withTimeTokens(item.title)}
                 {item.subTitle && <span className={styles.barSubTitle}>{item.subTitle}</span>}
               </span>
               {(item.description || item.time || item.link || item.resourceRefId) && (
@@ -107,10 +108,10 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
             ? (
               <span className={styles.titleStack}>
                 <span className={styles.eyebrow}>{eyebrow}</span>
-                <span>{title}</span>
+                <span>{withTimeTokens(title)}</span>
               </span>
             )
-            : title,
+            : withTimeTokens(title),
         }
       })}
       key={uid}

@@ -40,6 +40,7 @@ import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { labelledOptionsProblem } from './labelledOptions'
 import { RefusalAlert } from './RefusalAlert'
+import { setFormResultShown } from './resultPhase'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { setFormReviewing } from './reviewPhase'
 import { ReviewStep } from './ReviewStep'
@@ -346,6 +347,12 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     setFormReviewing(formId, reviewing)
     return () => { setFormReviewing(formId, false) }
   }, [formId, reviewing])
+
+  // Tell the page when a Result replaces the form, so a wizard Steps can follow it (resultPhase.ts).
+  useEffect(() => {
+    setFormResultShown(formId, !!formResult)
+    return () => { setFormResultShown(formId, false) }
+  }, [formId, formResult])
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)

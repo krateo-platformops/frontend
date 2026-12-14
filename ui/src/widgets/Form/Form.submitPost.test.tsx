@@ -17,6 +17,7 @@ import { type WidgetTransport, WidgetTransportProvider } from '../../transport/w
 
 import { CONFIRM_FORM, INTAKE, REQUEST_FORM } from './checkPostFixtures'
 import Form, { type FormWidgetData } from './Form'
+import { useAnyFormResult } from './resultPhase'
 
 const spies = vi.hoisted(() => ({
   handleAction: { calls: 0 },
@@ -294,6 +295,17 @@ describe('submitPost: the request page', () => {
     expect(await screen.findByText('Check your inbox')).toBeTruthy()
     expect(container.querySelector('.ant-result-info .ant-result-icon svg')).not.toBeNull()
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toMatchObject({ consentProcessing: true, country: 'IT', email: 'jane@example.com' })
+  })
+
+  it('tells the page while its Result shows, so a wizard Steps can follow (resultCurrent)', async () => {
+    const Probe = () => <i data-testid='probe'>{String(useAnyFormResult())}</i>
+    reply(202, { status: 'received' })
+    renderForm(REQUEST)
+    render(<Probe />)
+    expect(screen.getByTestId('probe').textContent).toBe('false')
+    submit('Request access')
+    await screen.findByText('Check your inbox')
+    await waitFor(() => { expect(screen.getByTestId('probe').textContent).toBe('true') })
   })
 
   it('400: each named field gets its own message; an unknown name is ignored', async () => {

@@ -75,3 +75,29 @@ describe('Steps item time', () => {
     expect(screen.getByText(/Last heard/).textContent).toBe('Last heard not a date')
   })
 })
+
+describe('Steps time tokens in title and description', () => {
+  const when = '2026-03-04T10:00:00Z'
+
+  it('writes {date:…} in the viewer language, EN and IT', async () => {
+    const { setLocale } = await import('../../i18n')
+    const { container } = render(<Steps resourcesRefs={{ items: [] }} uid='s' widgetData={{ items: [{ description: `Approved {date:${when}}`, title: `Stage {date:${when}}` }] }} />)
+    expect(container.textContent).toMatch(/Stage 4 Mar/)
+    expect(container.textContent).toMatch(/Approved 4 Mar/)
+    cleanup()
+    await setLocale('it')
+    const it = render(<Steps resourcesRefs={{ items: [] }} uid='s' widgetData={{ items: [{ description: `Approved {date:${when}}`, title: `Stage {date:${when}}` }] }} />)
+    expect(it.container.textContent).toMatch(/Stage 4 mar/)
+    expect(it.container.textContent).not.toContain('{date')
+    await setLocale('en')
+  })
+
+  it('writes {age:…} as a localized span, also in the bars variant', async () => {
+    const { setLocale } = await import('../../i18n')
+    const old = new Date(Date.now() - 4 * 86_400_000).toISOString()
+    await setLocale('it')
+    const { container } = render(<Steps resourcesRefs={{ items: [] }} uid='s' widgetData={{ items: [{ description: `da {age:${old}}`, title: 'Fase' }], variant: 'bars' }} />)
+    expect(container.textContent).toMatch(/da 4 giorni/)
+    await setLocale('en')
+  })
+})
