@@ -6,7 +6,7 @@
  * A row the builder cannot check yet says so ("Not checked here") with a neutral mark. It is never
  * drawn as met or as failed: a pass or a failure the builder cannot back would be a false claim.
  */
-import { CheckOutlined, CloseOutlined, MinusOutlined } from '@ant-design/icons'
+import { CheckOutlined, CloseOutlined, MinusOutlined, QuestionOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 
 import { type AppMessageKey, t } from '../../i18n'
@@ -24,12 +24,19 @@ const TITLES: Record<ReadinessCriterion, AppMessageKey> = {
 }
 
 const SENTENCES: Record<string, AppMessageKey> = {
-  'contract:unchecked': 'app.blueprint.readiness.contract.unchecked',
   'outcome:met': 'app.blueprint.readiness.outcome.met',
   'outcome:no-architecture': 'app.blueprint.readiness.outcome.no-architecture',
   'outcome:single': 'app.blueprint.readiness.outcome.single',
   'outcome:unwired': 'app.blueprint.readiness.outcome.unwired',
-  'prerequisites:unchecked': 'app.blueprint.readiness.prerequisites.unchecked',
+  'contract:absent': 'app.blueprint.readiness.contract.absent',
+  'contract:legacy': 'app.blueprint.readiness.contract.legacy',
+  'contract:met': 'app.blueprint.readiness.contract.met',
+  'contract:missing': 'app.blueprint.readiness.contract.missing',
+  'contract:version': 'app.blueprint.readiness.contract.version',
+  'prerequisites:met': 'app.blueprint.readiness.prerequisites.met',
+  'prerequisites:missing': 'app.blueprint.readiness.prerequisites.missing',
+  'prerequisites:no-architecture': 'app.blueprint.readiness.prerequisites.no-architecture',
+  'prerequisites:none-needed': 'app.blueprint.readiness.prerequisites.none-needed',
   'readiness:many': 'app.blueprint.readiness.readiness.many',
   'readiness:met': 'app.blueprint.readiness.readiness.met',
   'readiness:no-architecture': 'app.blueprint.readiness.readiness.no-architecture',
@@ -43,17 +50,19 @@ const SENTENCES: Record<string, AppMessageKey> = {
 
 const STATE_WORDS: Record<ReadinessState, AppMessageKey> = {
   met: 'app.blueprint.readiness.state-met',
+  partial: 'app.blueprint.readiness.state-partial',
   unchecked: 'app.blueprint.readiness.state-unchecked',
   unmet: 'app.blueprint.readiness.state-unmet',
 }
 
 const MARKS: Record<ReadinessState, { className: string; icon: React.ReactNode }> = {
   met: { className: styles.readinessMet, icon: <CheckOutlined aria-hidden /> },
+  partial: { className: styles.readinessPartial, icon: <QuestionOutlined aria-hidden /> },
   unchecked: { className: styles.readinessUnchecked, icon: <MinusOutlined aria-hidden /> },
   unmet: { className: styles.readinessUnmet, icon: <CloseOutlined aria-hidden /> },
 }
 
-const Row = ({ onFixForm, onFixNode, row }: { onFixForm: () => void; onFixNode: (id: string) => void; row: ReadinessRow }) => {
+const Row = ({ onFixFile, onFixForm, onFixNode, row }: { onFixFile: (path: string) => void; onFixForm: () => void; onFixNode: (id: string) => void; row: ReadinessRow }) => {
   const sentence = SENTENCES[`${row.criterion}:${row.variant}`]
   const mark = MARKS[row.state]
   return (
@@ -76,6 +85,11 @@ const Row = ({ onFixForm, onFixNode, row }: { onFixForm: () => void; onFixNode: 
             {t('app.blueprint.readiness.readiness.fix')}
           </Button>
         ) : null}
+        {row.fix?.kind === 'file' ? (
+          <Button className={styles.readinessFix} onClick={() => onFixFile((row.fix as { path: string }).path)} size='small' type='link'>
+            {t('app.blueprint.readiness.prerequisites.fix', { path: row.fix.path })}
+          </Button>
+        ) : null}
         {row.fix?.kind === 'form' ? (
           <Button className={styles.readinessFix} onClick={onFixForm} size='small' type='link'>
             {t('app.blueprint.readiness.schema.fix')}
@@ -86,7 +100,8 @@ const Row = ({ onFixForm, onFixNode, row }: { onFixForm: () => void; onFixNode: 
   )
 }
 
-export const ReadinessPanel = ({ onFixForm, onFixNode, optional, required }: {
+export const ReadinessPanel = ({ onFixFile, onFixForm, onFixNode, optional, required }: {
+  onFixFile: (path: string) => void
   onFixForm: () => void
   onFixNode: (id: string) => void
   optional: ReadinessRow[]
@@ -99,12 +114,12 @@ export const ReadinessPanel = ({ onFixForm, onFixNode, optional, required }: {
     <div className={styles.section}>
       <p className={styles.fieldText}>{t('app.blueprint.readiness.intro')}</p>
       <ul className={styles.plainList}>
-        {required.map((row) => <Row key={row.criterion} onFixForm={onFixForm} onFixNode={onFixNode} row={row} />)}
+        {required.map((row) => <Row key={row.criterion} onFixFile={onFixFile} onFixForm={onFixForm} onFixNode={onFixNode} row={row} />)}
       </ul>
       <div className={styles.field}>
         <span className={styles.eyebrow}>{t('app.blueprint.readiness.optional')}</span>
         <ul className={styles.plainList}>
-          {optional.map((row) => <Row key={row.criterion} onFixForm={onFixForm} onFixNode={onFixNode} row={row} />)}
+          {optional.map((row) => <Row key={row.criterion} onFixFile={onFixFile} onFixForm={onFixForm} onFixNode={onFixNode} row={row} />)}
         </ul>
       </div>
       <p className={styles.fieldText}>{t('app.blueprint.readiness.earned')}</p>

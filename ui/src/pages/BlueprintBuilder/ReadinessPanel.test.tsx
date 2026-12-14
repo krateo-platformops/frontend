@@ -17,15 +17,19 @@ const node = (id: string, extra: Partial<ResourceNode> = {}): ResourceNode => ({
   ...extra,
 })
 
-const draw = (onFixNode = vi.fn(), onFixForm = vi.fn()) => {
+const draw = (onFixNode = vi.fn(), onFixForm = vi.fn(), onFixFile = vi.fn()) => {
   const readiness = chartReadiness({
     apiVersion: 'architecture.krateo.io/v1alpha1',
     chart: 'gcp-virtual-machine',
     kind: 'ChartArchitecture',
     resources: [node('network', { readyWhen: '.status.ready' }), node('instance', { dependsOn: [{ ref: 'network' }] })],
-  }, { 'values.schema.json': JSON.stringify({ properties: { name: {} }, required: ['name'] }) })
-  render(<ReadinessPanel {...readiness} onFixForm={onFixForm} onFixNode={onFixNode} />)
-  return { onFixForm, onFixNode }
+  }, {
+    'Chart.yaml': 'name: demo\nversion: 0.1.0\n',
+    'values.schema.json': JSON.stringify({ properties: { name: {} }, required: ['name'] }),
+    'values.yaml': 'blueprintContract:\n  version: v2\n  blueprint: {}\n  identity: {}\n',
+  })
+  render(<ReadinessPanel {...readiness} onFixFile={onFixFile} onFixForm={onFixForm} onFixNode={onFixNode} />)
+  return { onFixFile, onFixForm, onFixNode }
 }
 
 describe('ReadinessPanel', () => {
@@ -44,12 +48,23 @@ describe('ReadinessPanel', () => {
     expect(text).toContain('1 input, 1 required.')
   })
 
-  it('shows the state of each row to assistive tech, and not-checked rows as neither met nor failed', () => {
+  it('checks prerequisites and contract v2 from the draft, not "not checked"', () => {
     draw()
-    const unchecked = screen.getByTestId('readiness-panel').querySelector('[data-criterion="prerequisites"]')!
-    expect(unchecked.getAttribute('data-state')).toBe('unchecked')
-    expect(unchecked.textContent).toContain('Not checked here')
-    expect(unchecked.textContent).not.toContain('Not met')
+    const panel = screen.getByTestId('readiness-panel')
+    const prerequisites = panel.querySelector('[data-criterion="prerequisites"]')!
+    expect(prerequisites.getAttribute('data-state')).toBe('unmet')
+    expect(prerequisites.textContent).toContain('compute.cnrm.cloud.google.com')
+    expect(prerequisites.textContent).toContain('krateo.io/requires-*')
+    const contract = panel.querySelector('[data-criterion="contract"]')!
+    expect(contract.getAttribute('data-state')).toBe('partial')
+    expect(contract.textContent).toContain('2 of 9 sections present')
+    expect(panel.textContent).not.toContain('Not checked here')
+  })
+
+  it('opens Chart.yaml from the prerequisites row', () => {
+    const { onFixFile } = draw()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Chart.yaml' }))
+    expect(onFixFile).toHaveBeenCalledWith('Chart.yaml')
   })
 
   it('selects the resource with no readyWhen from Fix it', () => {
