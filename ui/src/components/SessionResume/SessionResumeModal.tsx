@@ -146,7 +146,7 @@ const SessionResumeModal = () => {
     const target = credentialLoginUrlOf(authBaseUrl, method)
     if (!target.ok) {
       const cause = credentialUrlFailureOf(target.reason)
-      setSubmitError(t('app.auth.login-failure.with-reason', { reason: cause.reason, text: cause.text }))
+      setSubmitError(cause.text)
       return
     }
     setSubmitting(true)
@@ -167,7 +167,7 @@ const SessionResumeModal = () => {
         }
         setSubmitError(res.status === 401 || res.status === 403
           ? t('app.shell.session-resume.wrong-credentials')
-          : t('app.shell.session-resume.sign-in-failed', { detail: `${res.status}: ${res.statusText}` }))
+          : t('app.shell.session-resume.sign-in-failed.plain'))
         return
       }
       const data = await res.json() as AuthResponseType
