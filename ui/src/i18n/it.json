@@ -2986,6 +2986,7 @@
   "app.resources.manifest.title": "Manifest",
   "app.reviews.ask-agentiko.label": "Chiedi ad Agentiko →",
   "app.reviews.by-kind.title": "Aperte per kind",
+  "app.reviews.by-kind.title-waiting": "In attesa, per tipo",
   "app.reviews.by-state.title": "Per stato",
   "app.reviews.card.body": "{hasSubject, select, yes {{subject} · } other {}}proposta {ago} · {count, plural, one {# fonte di prove} other {# fonti di prove}}{hasCheck, select, yes { · {check}} other {}}{hasReplaces, select, yes { · sostituisce {replaces} precedenti} other {}}",
   "app.reviews.card.cta": "Apri la proposta",
