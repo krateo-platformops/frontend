@@ -24,7 +24,7 @@ import { compileClaimPublish, type GateVerdict, type PublishCompileResult } from
 
 // Post-apply LocalResource status tracking is a sibling concern of the claim publish — re-exported
 // here so AgentikoProvider imports it off the same module it already gets buildClaimPublish from.
-export { trackPublishStatus } from './builderPublishStatus'
+export { resumePublishTracking, trackPublishStatus } from './builderPublishStatus'
 
 export interface ClaimPublishResult {
   compiled: PublishCompileResult
@@ -90,7 +90,7 @@ export const buildClaimPublish = async (args: {
   if (compiled.denial === null) {
     // Post-apply, the composition renders one LocalResource per held file (publish-<slug>-NNN) — carry
     // the coordinates so the provider can poll + surface each file's Synced status.
-    compiled.claim = { namespace: args.namespace, paths: args.files.map((file) => file.path), publishName: claim.spec.name, target: { branch: claim.spec.branch, owner: target.namespace, repo: target.repo } }
+    compiled.claim = { apiVersion: gvr.apiVersion, namespace: args.namespace, paths: args.files.map((file) => file.path), publishName: claim.spec.name, resource: gvr.gvr.resource, target: { branch: claim.spec.branch, owner: target.namespace, repo: target.repo } }
   }
   return {
     branch: claim.spec.branch,

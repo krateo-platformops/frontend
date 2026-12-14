@@ -26,7 +26,7 @@ import { useAskDeepLink } from './askDeepLink'
 import { askAccessOf, useAgentikoAvailability } from './availability'
 import type { BlueprintDraftHeld } from './blueprintDraftStore'
 import { createBlueprintGate } from './blueprintGate'
-import { trackPublishStatus } from './builderClaimPublish'
+import { resumePublishTracking, trackPublishStatus } from './builderClaimPublish'
 import { useBuilderTargets } from './builderTargets'
 import { agentBuild, namesCheck, resolveCheckedPreviews } from './chartCheck'
 import { recordChartOutcome } from './composeRequest'
@@ -374,7 +374,11 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
           }
           // Claim publish: surface each rendered LocalResource's status (a publish to a missing repo
           // fails every file — git-provider clones, it never creates the repo).
-          if (compiled.claim) { trackPublishStatus(config, compiled.claim, setMessages, randomId) }
+          // Only a claim that LANDED is watched: a refused or declined write has no claim to read, and its chip
+          // already carries the failure — tracking it would only end in a wrong "not created yet".
+          if (compiled.claim && chip && !chip.failure) {
+            trackPublishStatus(config, compiled.claim, setMessages, randomId, held ? { onCommitted: () => { void draftAutosave.markPublishCommitted(held) } } : {})
+          }
         }
       }
       const route = routeProposal(proposal.verb)
@@ -875,15 +879,20 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
           blueprintStore,
           builderTargets,
           config,
+          markPublishCommitted: draftAutosave.markPublishCommitted,
           markPublished: draftAutosave.markPublished,
           origin: { prompt: null, sessionId: null },
-          track: (claim) => trackPublishStatus(config, claim, setMessages, randomId),
+          track: (claim, onCommitted) => trackPublishStatus(config, claim, setMessages, randomId, onCommitted ? { onCommitted } : {}),
         },
         verb,
       )
       emitPublishResult({ ...answer, id })
     })()
   }), [apply, blueprintGate, blueprintStore, builderTargets, config, draftAutosave, setMessages])
+
+  // RESUME: a reload dropped the status poll's closure, not the publish — re-start every publish this tab
+  // still had in flight, so the rail keeps telling the truth about it.
+  useEffect(() => { resumePublishTracking(config, setMessages, randomId) }, [config, setMessages])
 
   const toggle = useCallback(() => setOpen((prev) => !prev), [])
   const closeTour = useCallback(() => setTourOpen(false), [])

@@ -361,10 +361,11 @@ export interface PersonPublishDeps extends PublishDraftDeps {
    * publish-confirmed bus (AgentikoProvider), which is where `krateo.page.publish` starts.
    */
   apply: (ops: ApplyResourceSetOp[]) => Promise<AgentikoActionChip | null>
-  /** Watch the claim's LocalResources in the rail. */
-  track: (claim: PublishStatusClaim) => void
+  /** Watch the claim in the rail; `onCommitted` fires once every file is committed. */
+  track: (claim: PublishStatusClaim, onCommitted?: () => void) => void
   /** Mark the published draft's record published (useDraftAutosave). Optional: absent, no record is kept. */
   markPublished?: DraftAutosave['markPublished']
+  markPublishCommitted?: DraftAutosave['markPublishCommitted']
 }
 
 /**
@@ -403,8 +404,9 @@ export const runPersonPublish = async (
     return { deepLink: null, denial: t('app.agentiko.publish-draft.claim-refused', { reason: applied.failure }) }
   }
   if (compiled.claim) {
-    deps.track(compiled.claim)
-    // LANDED, so the draft's record says so — "published, awaiting merge", with where it went.
+    deps.track(compiled.claim, held && deps.markPublishCommitted ? () => { void deps.markPublishCommitted?.(held) } : undefined)
+    // LANDED, so the draft's record says so — "publishing" until the claim is Ready and every file is
+    // committed (markPublishCommitted), and only then "awaiting merge", with where it went.
     if (held) { void deps.markPublished?.(held, compiled.claim, deepLink) }
   }
   return { deepLink, denial: null }

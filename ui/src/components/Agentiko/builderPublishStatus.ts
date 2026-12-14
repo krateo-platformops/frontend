@@ -1,30 +1,54 @@
 /**
- * FE — post-publish LocalResource status for the SCM-agnostic path.
+ * FE — post-publish status for the SCM-agnostic path, read in the order the platform does the work.
  *
- * A claim publish (buildClaimPublish) POSTs ONE BuilderPublish claim; the builder-publish composition
- * expands it into N git-provider `LocalResource`s named `<publishName>-000..NNN` (one per held file,
- * a deterministic zero-padded index — see helm/builder-publish/templates/localresources.yaml). Each
- * LocalResource CLONES the target repo and commits its file to the builder branch. git-provider does
- * NOT create the repo: a publish to a repository that does not exist fails EVERY LocalResource with a
- * clone/auth error, and until now the rail said nothing after "Open change request" — a publish could
- * sit failed for hours with no signal (observed live: a blueprint publish stuck 12h, 0/6 committed).
+ * A claim publish POSTs ONE BuilderPublish claim. The builder-publish composition then (1) renders,
+ * (2) creates the destination Repository (github-provider-kog) and only once that Repository has a
+ * `status.default_branch` does it (3) render one git-provider `LocalResource` per held file
+ * (`<publishName>-000..NNN`, see helm/builder-publish/templates/localresources.yaml). Each
+ * LocalResource clones the target repo and commits its file to the builder branch.
  *
- * This module reads each LocalResource's `Synced` condition over the SAME snowplow `/call` transport
- * builderPublishGvr uses (per-user, RBAC-bounded — no new grant), so the rail can show per-file
- * progress and the exact error instead of a silent hang. Read-only: it never writes.
+ * Watching only step 3 made every earlier stage read as "not created yet": a render failure (Ready=False
+ * with a message), a Repository still being created, a 403 and a 404 were one string, and the poll gave up
+ * after 30 s. So the status is derived from the objects, in order, and every state names its own cause:
+ *
+ *   claim      404 → registering · 403 → can't see · Ready=False → the condition message · Ready → next
+ *   repository (only while no file exists yet) creating · its error · ready/absent → next
+ *   files      404 not rendered yet · 403 · no Synced yet · Synced=False (message) · Synced=True committed
+ *
+ * There is NO time-based cap. Watching ends when every file is terminal (committed or failed), the claim
+ * is gone, or the tab goes away; a reload resumes it (builderPublishTracking). The poll cadence backs off
+ * while nothing changes — cadence is not a cap.
+ *
+ * Reads use the SAME snowplow `/call` transport builderPublishGvr uses (per-user, RBAC-bounded). Read-only.
  */
 
 import type { Config } from '../../context/ConfigContext'
 import { t } from '../../i18n'
 import { getAccessToken } from '../../utils/getAccessToken'
 
+import { clearTracking, loadTracking, saveTracking, type TrackedPublish } from './builderPublishTracking'
 import type { AgentikoMessage } from './types'
 
 /** git-provider LocalResource GVR — STABLE (not composition-version-derived like the BuilderPublish claim). */
 const LOCALRESOURCE_API_VERSION = 'git.krateo.io/v1alpha1'
 const LOCALRESOURCE_RESOURCE = 'localresources'
+/** The destination Repository the chart creates (repository.yaml): oasgen serves the dated GitHub API version. */
+const REPOSITORY_API_VERSION = 'github.krateo.io/v2022-11-28'
+const REPOSITORY_RESOURCE = 'repositories'
+/** Fallbacks for a claim tracked without its GVR (e.g. an entry stored before the GVR was kept). */
+const CLAIM_RESOURCE = 'builderpublishes'
 
-/** One held file's publish state. `ok`: true = committed, false = failed, null = still reconciling / not created yet. */
+/** One object's read, with the HTTP outcome kept — a 404, a 403 and a 5xx are NOT the same fact. */
+export type ReadResult =
+  | { kind: 'ok'; object: unknown }
+  | { kind: 'not-found' }
+  | { kind: 'forbidden' }
+  | { kind: 'error'; status: number | null }
+
+/** Per-file state. `ok`: true = committed, false = failed, null = not terminal yet. */
+export type FileState = 'committed' | 'failed' | 'missing' | 'forbidden' | 'error' | 'unreconciled'
+
+/** One held file's publish state. */
 export interface LocalResourceStatus {
   /** The held file path this LocalResource carries — the human-facing label (the CR name is index-based). */
   path: string
@@ -32,48 +56,48 @@ export interface LocalResourceStatus {
   name: string
   ok: boolean | null
   message: string
+  /** Why it is in this state. Optional so a caller building a bare status keeps working; derived from `ok` then. */
+  state?: FileState
 }
 
-/** The destination a publish targets — named in the status header + the repo-must-exist hint. */
+/** The destination a publish targets — named in the status header. */
 export interface PublishStatusTarget {
   owner: string
   repo: string
   branch: string
 }
 
-/** Deterministic LocalResource name for the i-th held file — mirrors the composition's
- *  `printf "%s-%03d" name i`. Exported for the caller + the test. */
-export const localResourceName = (publishName: string, index: number): string =>
-  `${publishName}-${String(index).padStart(3, '0')}`
+/** Deterministic LocalResource / Repository name part — mirrors `printf ... | trunc 63 | trimSuffix "-"`. */
+const chartName = (raw: string): string => raw.slice(0, 63).replace(/-$/, '')
 
-/** Read a LocalResource's `Synced` condition. Pure (unit-tested). A missing/!object → still pending. */
-export const readLocalResourceCondition = (obj: unknown): { ok: boolean | null; message: string } => {
-  if (!obj || typeof obj !== 'object') {
-    return { message: t('app.agentiko.publish-status.not-created'), ok: null }
-  }
-  const conditions = (obj as { status?: { conditions?: unknown } }).status?.conditions
-  const list = Array.isArray(conditions) ? conditions : []
-  const synced = list.find((entry) => (entry as { type?: unknown })?.type === 'Synced') as
-    { status?: unknown; message?: unknown; reason?: unknown } | undefined
-  if (!synced) {
-    return { message: t('app.agentiko.publish-status.not-reconciled'), ok: null }
-  }
-  const message = (typeof synced.message === 'string' && synced.message)
-    || (typeof synced.reason === 'string' ? synced.reason : '')
-  if (synced.status === 'True') {
-    return { message: message || t('app.agentiko.publish-status.committed'), ok: true }
-  }
-  return { message: message || t('app.agentiko.publish-status.failed'), ok: false }
+/** Deterministic LocalResource name for the i-th held file — mirrors `printf "%s-%03d" name i | trunc 63 | trimSuffix "-"`. */
+export const localResourceName = (publishName: string, index: number): string =>
+  chartName(`${publishName}-${String(index).padStart(3, '0')}`)
+
+/** The Repository the chart creates for a publish: `printf "%s-repo" name | trunc 63 | trimSuffix "-"`. */
+export const repositoryName = (publishName: string): string => chartName(`${publishName}-repo`)
+
+interface Condition { type?: unknown; status?: unknown; message?: unknown; reason?: unknown }
+
+const conditionsOf = (obj: unknown): Condition[] => {
+  const list = (obj as { status?: { conditions?: unknown } } | null)?.status?.conditions
+  return Array.isArray(list) ? list as Condition[] : []
 }
 
-/** GET one LocalResource by name over snowplow `/call`. null on any non-OK (404 = not created yet). */
-const fetchLocalResource = async (base: string, namespace: string, name: string): Promise<unknown> => {
+const textOf = (condition: Condition | undefined): string =>
+  (typeof condition?.message === 'string' && condition.message) || (typeof condition?.reason === 'string' ? condition.reason : '')
+
+/** GET one object by name over snowplow `/call`, keeping the HTTP outcome. */
+export const fetchObject = async (
+  base: string,
+  ref: { apiVersion: string; name: string; namespace: string; resource: string },
+): Promise<ReadResult> => {
   try {
     const url = new URL(`${base.replace(/\/+$/, '')}/call`)
-    url.searchParams.set('resource', LOCALRESOURCE_RESOURCE)
-    url.searchParams.set('apiVersion', LOCALRESOURCE_API_VERSION)
-    url.searchParams.set('name', name)
-    url.searchParams.set('namespace', namespace)
+    url.searchParams.set('resource', ref.resource)
+    url.searchParams.set('apiVersion', ref.apiVersion)
+    url.searchParams.set('name', ref.name)
+    url.searchParams.set('namespace', ref.namespace)
     const headers: Record<string, string> = {}
     try {
       headers.Authorization = `Bearer ${getAccessToken()}`
@@ -81,55 +105,155 @@ const fetchLocalResource = async (base: string, namespace: string, name: string)
       /* no token (e.g. tests) — send unauthenticated, the server decides */
     }
     const response = await fetch(url.toString(), { headers })
-    if (!response.ok) {
-      return null
-    }
-    return await response.json().catch(() => null)
+    if (response.status === 404) { return { kind: 'not-found' } }
+    if (response.status === 401 || response.status === 403) { return { kind: 'forbidden' } }
+    if (!response.ok) { return { kind: 'error', status: response.status } }
+    const object = await response.json().catch(() => null)
+    return object && typeof object === 'object' ? { kind: 'ok', object } : { kind: 'error', status: response.status }
   } catch {
-    return null
+    return { kind: 'error', status: null }
   }
 }
 
-/** Fetch the `Synced` status of every LocalResource a publish rendered (one per held file, in order). */
+/** Read a LocalResource's result into a per-file state. Pure (unit-tested). */
+export const readLocalResource = (result: ReadResult): Pick<LocalResourceStatus, 'message' | 'ok' | 'state'> => {
+  if (result.kind === 'not-found') { return { message: t('app.agentiko.publish-status.file.missing'), ok: null, state: 'missing' } }
+  if (result.kind === 'forbidden') { return { message: t('app.agentiko.publish-status.file.forbidden'), ok: null, state: 'forbidden' } }
+  if (result.kind === 'error') {
+    return { message: t('app.agentiko.publish-status.file.error', { status: result.status ?? '—' }), ok: null, state: 'error' }
+  }
+  const synced = conditionsOf(result.object).find((entry) => entry.type === 'Synced')
+  if (!synced) { return { message: t('app.agentiko.publish-status.not-reconciled'), ok: null, state: 'unreconciled' } }
+  const message = textOf(synced)
+  if (synced.status === 'True') { return { message: message || t('app.agentiko.publish-status.committed'), ok: true, state: 'committed' } }
+  return { message: message || t('app.agentiko.publish-status.failed'), ok: false, state: 'failed' }
+}
+
+/** Read a LocalResource object (or nothing) as a condition — kept for callers holding a bare object. */
+export const readLocalResourceCondition = (obj: unknown): { ok: boolean | null; message: string } => {
+  const { message, ok } = readLocalResource(obj && typeof obj === 'object' ? { kind: 'ok', object: obj } : { kind: 'not-found' })
+  return { message, ok }
+}
+
+/** The claim's state, from its read. */
+export type ClaimState =
+  | { kind: 'registering' }
+  | { kind: 'gone' }
+  | { kind: 'forbidden' }
+  | { kind: 'unreadable'; status: number | null }
+  | { kind: 'preparing' }
+  | { kind: 'blocked'; message: string }
+  | { kind: 'ready' }
+
+/**
+ * Read the BuilderPublish claim. `seen`: the claim was read at least once before — a 404 then means it was
+ * removed, where a 404 right after the POST only means it is not visible yet. Pure (unit-tested).
+ *
+ * Ready=False/Creating is core-provider converging, not broken; any other Ready=False names a failure and its
+ * message is carried verbatim. Ready Unknown (ZeroEvidence…) is still preparing. Only Ready or Synced True
+ * moves on.
+ */
+export const readClaim = (result: ReadResult, seen: boolean): ClaimState => {
+  if (result.kind === 'not-found') { return seen ? { kind: 'gone' } : { kind: 'registering' } }
+  if (result.kind === 'forbidden') { return { kind: 'forbidden' } }
+  if (result.kind === 'error') { return { kind: 'unreadable', status: result.status } }
+  const conditions = conditionsOf(result.object)
+  const ready = conditions.find((entry) => entry.type === 'Ready')
+  const synced = conditions.find((entry) => entry.type === 'Synced')
+  if (ready?.status === 'True' || synced?.status === 'True') { return { kind: 'ready' } }
+  if (ready?.status === 'False' && ready.reason !== 'Creating') { return { kind: 'blocked', message: textOf(ready) } }
+  if (synced?.status === 'False' && !ready) { return { kind: 'blocked', message: textOf(synced) } }
+  return { kind: 'preparing' }
+}
+
+/** The destination Repository's state. */
+export type RepositoryState =
+  | { kind: 'absent' }
+  | { kind: 'forbidden' }
+  | { kind: 'unreadable' }
+  | { kind: 'creating' }
+  | { kind: 'failed'; message: string }
+  | { kind: 'ready' }
+
+/**
+ * Read the Repository the chart gates the files on: the gate opens on `status.default_branch`, so that is
+ * what "ready" means here too. A False Ready/Synced condition with a message is the git host's own error.
+ */
+export const readRepository = (result: ReadResult): RepositoryState => {
+  if (result.kind === 'not-found') { return { kind: 'absent' } }
+  if (result.kind === 'forbidden') { return { kind: 'forbidden' } }
+  if (result.kind === 'error') { return { kind: 'unreadable' } }
+  const branch = (result.object as { status?: { default_branch?: unknown } }).status?.default_branch
+  if (typeof branch === 'string' && branch) { return { kind: 'ready' } }
+  const failing = conditionsOf(result.object).find((entry) => (entry.type === 'Ready' || entry.type === 'Synced') && entry.status === 'False' && textOf(entry))
+  return failing ? { kind: 'failed', message: textOf(failing) } : { kind: 'creating' }
+}
+
+/** Everything one poll round learned. */
+export interface PublishProgress {
+  claim: ClaimState
+  /** Read only while no file exists yet — the one case the Repository gate explains. */
+  repository: RepositoryState | null
+  files: LocalResourceStatus[]
+}
+
+const endpointOf = (config: Config | undefined): string | undefined => config?.api.SNOWPLOW_API_BASE_URL
+
+/** Fetch the state of every LocalResource a publish rendered (one per held file, in order). */
 export const fetchLocalResourceStatuses = async (
   config: Config | undefined,
   namespace: string,
   publishName: string,
   paths: string[],
 ): Promise<LocalResourceStatus[]> => {
-  const base = config?.api.SNOWPLOW_API_BASE_URL
+  const base = endpointOf(config)
   if (!base) {
-    return paths.map((path, index) => ({ message: t('app.agentiko.publish-status.no-endpoint'), name: localResourceName(publishName, index), ok: null, path }))
+    return paths.map((path, index) => ({ message: t('app.agentiko.publish-status.no-endpoint'), name: localResourceName(publishName, index), ok: null, path, state: 'error' as const }))
   }
   return Promise.all(paths.map(async (path, index) => {
     const name = localResourceName(publishName, index)
-    const { message, ok } = readLocalResourceCondition(await fetchLocalResource(base, namespace, name))
-    return { message, name, ok, path }
+    return { ...readLocalResource(await fetchObject(base, { apiVersion: LOCALRESOURCE_API_VERSION, name, namespace, resource: LOCALRESOURCE_RESOURCE })), name, path }
   }))
 }
 
-/** True once every LocalResource has resolved (committed or failed) — the poll's stop condition. */
+/** True once every LocalResource has resolved (committed or failed). */
 export const allResolved = (statuses: LocalResourceStatus[]): boolean =>
   statuses.length > 0 && statuses.every((status) => status.ok !== null)
 
-/** All-pending seed statuses for a publish — the rail's first render, before the first poll round. */
+/** All-missing seed statuses for a publish — the rail's first render, before the first poll round. */
 export const pendingStatuses = (publishName: string, paths: string[]): LocalResourceStatus[] =>
-  paths.map((path, index) => ({ message: t('app.agentiko.publish-status.not-created'), name: localResourceName(publishName, index), ok: null, path }))
+  paths.map((path, index) => ({ message: t('app.agentiko.publish-status.file.missing'), name: localResourceName(publishName, index), ok: null, path, state: 'missing' as const }))
 
-/** One row's status glyph — committed / failed / still reconciling. */
+/** One poll round: the claim first, the Repository only while no file exists yet, the files in parallel. */
+export const readPublishProgress = async (config: Config | undefined, tracked: TrackedPublish): Promise<PublishProgress> => {
+  const base = endpointOf(config)
+  if (!base) {
+    return { claim: { kind: 'unreadable', status: null }, files: await fetchLocalResourceStatuses(config, tracked.namespace, tracked.publishName, tracked.paths), repository: null }
+  }
+  const [claimRead, files] = await Promise.all([
+    tracked.apiVersion
+      ? fetchObject(base, { apiVersion: tracked.apiVersion, name: tracked.publishName, namespace: tracked.namespace, resource: tracked.resource || CLAIM_RESOURCE })
+      : Promise.resolve<ReadResult>({ kind: 'error', status: null }),
+    fetchLocalResourceStatuses(config, tracked.namespace, tracked.publishName, tracked.paths),
+  ])
+  const claim = tracked.apiVersion ? readClaim(claimRead, tracked.claimSeen === true) : { kind: 'preparing' as const }
+  const noneExists = files.every((file) => file.state === 'missing')
+  const repository = noneExists
+    ? readRepository(await fetchObject(base, { apiVersion: REPOSITORY_API_VERSION, name: repositoryName(tracked.publishName), namespace: tracked.namespace, resource: REPOSITORY_RESOURCE }))
+    : null
+  return { claim, files, repository }
+}
+
+/** One row's status glyph — committed / failed / still waiting. */
 const statusIcon = (ok: boolean | null): string => {
   if (ok === true) { return '✓' }
   if (ok === false) { return '✗' }
   return '…'
 }
 
-/** A failed clone/auth almost always means the destination repo does not exist (git-provider clones, it
- *  never creates). Detected so the rail can spell out the fix rather than surfacing the raw git error. */
-const looksLikeMissingRepo = (statuses: LocalResourceStatus[]): boolean =>
-  statuses.some((status) => status.ok === false && /clone|authentication|not found|no such|credentials/i.test(status.message))
+const quote = (message: string): string => (message ? `\n\n${message.split('\n').map((line) => `> ${line}`).join('\n')}` : '')
 
-/** Render the statuses as a rail markdown block. Pure (unit-tested): the destination header, the
- *  repo-must-exist precondition when a clone failed, then one line per held file. */
+/** The per-file block: counts header + one line per held file. */
 export const summarizePublishStatus = (statuses: LocalResourceStatus[], target: PublishStatusTarget): string => {
   const committed = statuses.filter((status) => status.ok === true).length
   const failed = statuses.filter((status) => status.ok === false).length
@@ -139,76 +263,140 @@ export const summarizePublishStatus = (statuses: LocalResourceStatus[], target: 
     .join(t('app.common.list.separator'))
   const head = t('app.agentiko.publish-status.head', { branch: target.branch, counts, repo: `${target.owner}/${target.repo}` })
   const lines = statuses.map((status) => `- ${statusIcon(status.ok)} \`${status.path}\` — ${status.message}`)
-  const hint = looksLikeMissingRepo(statuses)
-    ? `\n\n${t('app.agentiko.publish-status.missing-repo', { repo: `${target.owner}/${target.repo}` })}`
-    : ''
-  return `${head}\n\n${lines.join('\n')}${hint}`
+  return `${head}\n\n${lines.join('\n')}`
 }
 
 /**
- * The bound's closing sentence. A publish that is still pending after the poll window is NOT a
- * failure — it is a publish we stopped watching, and saying otherwise would trade one wrong answer
- * for another. Names how long we watched, so "slow" and "stuck" stop looking identical, and points
- * at where the truth lives.
+ * The rail text for one round, derived from the objects: the FIRST blocking stage names itself, and
+ * the per-file list follows once files exist. Pure (unit-tested).
  */
-export const stoppedWatchingNote = (statuses: LocalResourceStatus[], watchedMs: number): string => {
-  const pending = statuses.filter((status) => status.ok === null).length
-  if (pending === 0) { return '' }
-  const failed = statuses.filter((status) => status.ok === false).length
-  const seconds = Math.round(watchedMs / 1000)
-  return failed > 0
-    ? `\n\n${t('app.agentiko.publish-status.stopped-failed', { pending, seconds })}`
-    : `\n\n${t('app.agentiko.publish-status.stopped-pending', { name: statuses[0]?.name.replace(/-\d+$/, '') ?? '', pending, seconds })}`
+export const describePublish = (progress: PublishProgress, target: PublishStatusTarget): string => {
+  const repo = `${target.owner}/${target.repo}`
+  const { claim, files, repository } = progress
+  const anyFile = files.some((file) => file.state !== 'missing' && file.state !== 'forbidden' && file.state !== 'error')
+  const list = summarizePublishStatus(files, target)
+  if (allResolved(files)) {
+    return files.every((file) => file.ok === true)
+      ? `${list}\n\n${t('app.agentiko.publish-status.done', { branch: target.branch, repo })}`
+      : list
+  }
+  if (claim.kind === 'gone') { return t('app.agentiko.publish-status.claim.gone', { repo }) }
+  if (!anyFile) {
+    if (claim.kind === 'registering') { return t('app.agentiko.publish-status.claim.registering', { repo }) }
+    if (claim.kind === 'forbidden') { return t('app.agentiko.publish-status.claim.forbidden', { repo }) }
+    if (claim.kind === 'blocked') { return `${t('app.agentiko.publish-status.claim.blocked', { repo })}${quote(claim.message)}` }
+    if (claim.kind === 'unreadable') { return t('app.agentiko.publish-status.claim.unreadable', { repo, status: claim.status ?? '—' }) }
+    if (claim.kind === 'preparing') { return t('app.agentiko.publish-status.claim.preparing', { repo }) }
+    if (repository?.kind === 'failed') { return `${t('app.agentiko.publish-status.repository.failed', { repo })}${quote(repository.message)}` }
+    if (repository?.kind === 'creating') { return t('app.agentiko.publish-status.repository.creating', { repo }) }
+    if (repository?.kind === 'forbidden') { return t('app.agentiko.publish-status.repository.forbidden', { repo }) }
+  }
+  // Files exist (or nothing earlier explains their absence): the list carries each file's own state, and a
+  // claim problem that persists alongside them is said above it.
+  const lead = claim.kind === 'blocked' ? `${t('app.agentiko.publish-status.claim.blocked', { repo })}${quote(claim.message)}\n\n` : ''
+  return `${lead}${list}`
 }
 
-/** A publish's per-file destination — everything the poll driver needs to address the LocalResources. */
+/** True when no further poll can change the picture. */
+export const isTerminal = (progress: PublishProgress): boolean => allResolved(progress.files) || progress.claim.kind === 'gone'
+
+/** A publish's per-file destination — everything the poll driver needs to address the objects. */
 export interface PublishStatusClaim {
   namespace: string
   paths: string[]
   publishName: string
   target: PublishStatusTarget
+  /** `group/version` of the BuilderPublish claim — what the claim read needs. */
+  apiVersion?: string
+  /** The claim's plural resource name. */
+  resource?: string
+  /** Set on a resumed publish: the claim was already read once. */
+  claimSeen?: boolean
 }
 
 /** The conversation-store setter (same value-or-updater contract as React setState). */
 type SetMessages = (updater: (prev: AgentikoMessage[]) => AgentikoMessage[]) => void
 
+export interface TrackOptions {
+  /** First poll interval. Backs off ×1.5 up to `maxDelayMs` while nothing changes; resets on a change. */
+  delayMs?: number
+  maxDelayMs?: number
+  /** Stable message id (a resumed tracker reuses the id of its earlier message). */
+  statusId?: string
+  /** Every held file committed — the draft record's "awaiting merge". */
+  onCommitted?: () => void
+  /** Tracking already persisted (a resume) — do not write it again. */
+  resumed?: boolean
+}
+
+const active = new Map<string, () => void>()
+
 /**
- * Seed a rail status message and then poll the publish's LocalResources until every file resolves
- * (committed or failed) or the bound is hit, updating that message each round. Detached + bounded
- * (~30s) + read-only. `makeId` produces the message id; `delayMs`/`rounds` are injectable so the test
- * drives it without real timers. Call it fire-and-forget — it never throws.
+ * Seed a rail status message and keep it current until the publish is terminal (every file committed or
+ * failed, or the claim gone) or the returned `stop` is called. NO round limit and NO wall-clock limit.
+ * Detached + read-only; never throws. Persisted to sessionStorage so a reload resumes it.
  */
 export const trackPublishStatus = (
   config: Config | undefined,
   claim: PublishStatusClaim,
   setMessages: SetMessages,
   makeId: () => string,
-  delayMs = 2500,
-  rounds = 12,
-): void => {
-  const statusId = makeId()
+  options: TrackOptions = {},
+): (() => void) => {
+  const { delayMs = 2500, maxDelayMs = 30_000 } = options
+  const statusId = options.statusId ?? makeId()
+  const existing = active.get(statusId)
+  if (existing) { return existing }
+  const tracked: TrackedPublish = { ...claim, claimSeen: claim.claimSeen === true, statusId }
+  if (!options.resumed) { saveTracking(tracked) }
+  let stopped = false
+  const stop = (): void => {
+    stopped = true
+    active.delete(statusId)
+  }
+  active.set(statusId, stop)
   const render = (text: string, streaming: boolean): void => {
     setMessages((prev) => (prev.some((message) => message.id === statusId)
       ? prev.map((message) => (message.id === statusId ? { ...message, streaming, text } : message))
       : [...prev, { createdAt: Date.now(), id: statusId, role: 'assistant', streaming, text }]))
   }
-  render(summarizePublishStatus(pendingStatuses(claim.publishName, claim.paths), claim.target), true)
+  render(describePublish({ claim: { kind: 'registering' }, files: pendingStatuses(claim.publishName, claim.paths), repository: null }, claim.target), true)
   void (async () => {
-    let last = pendingStatuses(claim.publishName, claim.paths)
-    for (let round = 0; round < rounds; round += 1) {
+    let delay = delayMs
+    let lastText = ''
+    while (!stopped) {
       // eslint-disable-next-line no-await-in-loop -- poll loop: rounds are sequential by nature
-      await new Promise((resolve) => { setTimeout(resolve, delayMs) })
+      const progress = await readPublishProgress(config, tracked)
+      if (stopped) { return }
+      if (!tracked.claimSeen && (progress.claim.kind === 'preparing' || progress.claim.kind === 'blocked' || progress.claim.kind === 'ready')) {
+        tracked.claimSeen = true
+        saveTracking(tracked)
+      }
+      const terminal = isTerminal(progress)
+      const text = describePublish(progress, claim.target)
+      const blocked = progress.claim.kind === 'blocked' || progress.repository?.kind === 'failed'
+      render(text, !terminal && !blocked)
+      if (terminal) {
+        clearTracking(statusId)
+        active.delete(statusId)
+        if (allResolved(progress.files) && progress.files.every((file) => file.ok === true)) { options.onCommitted?.() }
+        return
+      }
+      delay = text === lastText ? Math.min(Math.round(delay * 1.5), maxDelayMs) : delayMs
+      lastText = text
       // eslint-disable-next-line no-await-in-loop -- poll loop
-      const statuses = await fetchLocalResourceStatuses(config, claim.namespace, claim.publishName, claim.paths)
-      last = statuses
-      const resolved = allResolved(statuses)
-      render(summarizePublishStatus(statuses, claim.target), !resolved)
-      if (resolved) { return }
+      await new Promise((resolve) => { setTimeout(resolve, delay) })
     }
-    // The bound expired with files still pending. Returning here would leave the last render
-    // `streaming: true` forever — a message that LOOKS like it is still watching when nothing is.
-    // That is the same silence this feature exists to remove, just 30 seconds later, so say plainly
-    // that we stopped looking and that a still-pending publish is not a failed one.
-    render(`${summarizePublishStatus(last, claim.target)}${stoppedWatchingNote(last, delayMs * rounds)}`, false)
   })()
+  return stop
+}
+
+/**
+ * RESUME on provider mount: re-start every publish the tab still had in flight (a reload dropped the closure,
+ * not the publish). Idempotent — a tracker already running for an id is left alone.
+ */
+export const resumePublishTracking = (config: Config | undefined, setMessages: SetMessages, makeId: () => string, options: TrackOptions = {}): void => {
+  loadTracking().forEach((entry) => {
+    trackPublishStatus(config, entry, setMessages, makeId, { ...options, resumed: true, statusId: entry.statusId })
+  })
 }
