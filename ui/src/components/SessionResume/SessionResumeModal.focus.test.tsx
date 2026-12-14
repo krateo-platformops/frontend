@@ -143,6 +143,19 @@ describe('SessionResumeModal — keyboard focus (X4 K1)', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Elevated access is not configured' }))
   })
 
+  it('keeps the server-reported reason behind a collapsed Details disclosure, under the plain sentence', async () => {
+    installFetchMock().release()
+    renderShell()
+
+    await raise({ action: 'configuration-fault', reason: 'StepUpNotConfigured' })
+    const details = screen.getByText('Details').closest('details')
+    expect(details).not.toBeNull()
+    expect(details?.open).toBe(false)
+    expect(details?.textContent).toContain('StepUpNotConfigured')
+    // Outside the disclosure the reason is not on screen.
+    expect(screen.getByRole('dialog').textContent?.replace(details?.textContent ?? '', '')).not.toContain('StepUpNotConfigured')
+  })
+
   it('is named by its heading, which follows the cause', async () => {
     installFetchMock().release()
     renderShell()
