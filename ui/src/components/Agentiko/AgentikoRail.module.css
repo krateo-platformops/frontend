@@ -237,6 +237,7 @@
   letter-spacing: 0.06em;
   padding: var(--spacing-xxs) var(--spacing-xsm);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .apLiveDot {

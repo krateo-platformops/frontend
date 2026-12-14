@@ -81,6 +81,7 @@ const AgentikoRail = () => {
     unreachable: t('app.agentiko.rail.chat-input.placeholder.unreachable'),
   }[causeOf ?? 'unreachable']
   const creditHold = creditHoldsSend(creditPhase)
+  const statusShown = !reachable
   const approvalOwner = pendingApproval ? approvalOwnerId(messages) : undefined
   // The install's optional rail label (AGENTIKO_RAIL_BADGE). Blank counts as unset, so the header
   // keeps its live pill unless there is a label to show instead.
@@ -461,7 +462,9 @@ const AgentikoRail = () => {
               ) : null}
               {context ? <ContextStrip context={context} /> : null}
 
-              {messages.length === 0 ? (
+              {/* While the status panel is up it IS the content of an empty rail: the greeting and its starter
+                  prompts would be dead and would overlap it on a short window. */}
+              {messages.length === 0 && !statusShown ? (
                 <div className={styles.apEmpty}>
                   {/* Agentiko's mascot, the gecko (the agent's surfaces, see AgentikoBrandScope).
                       Decorative: the title below already says what this state is. */}
@@ -490,7 +493,7 @@ const AgentikoRail = () => {
                 ))
               )}
 
-              {lastSuggestions?.length ? (
+              {lastSuggestions?.length && reachable ? (
                 <div className={styles.apSuggest}>
                   {lastSuggestions.map((suggestion, index) => (
                     <button className={styles.apSg} disabled={!reachable || creditHold} key={`sg-${index}`} onClick={() => send(suggestion)} type='button'>
