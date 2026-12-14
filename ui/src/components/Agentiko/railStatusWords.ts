@@ -19,8 +19,9 @@ export const useRailStatusWords = ({ availability, checking, creditHold, reachab
   }[causeOf]
 
   // Why the starter prompts are off, said beside them (and as their description), or undefined while they are live.
-  const creditOff = creditHold ? t('app.agentiko.rail.starters-off.credit') : undefined
-  const starterOff = unavailableWords === undefined ? creditOff : t('app.agentiko.rail.starters-off.unavailable', { reason: unavailableWords })
+  // While the agent is not usable the rail shows its status panel INSTEAD of the greeting and its prompts, so this is
+  // only the out-of-credit case.
+  const starterOff = creditHold ? t('app.agentiko.rail.starters-off.credit') : undefined
 
   // The pill is for exceptions only: streaming, offline, out of credit; the first that applies.
   const pillWord = [

@@ -22,6 +22,7 @@ import styles from './AgentikoRail.module.css'
 import { CheckIcon, CloseIcon, CollapseIcon, LockIcon } from './icons'
 import { AGENTIKO_LICENCE_URL } from './licence'
 import { railRef } from './railFocus'
+import { useCanActivateLicence } from './useLicenceAccess'
 
 const CAPABILITIES: AppMessageKey[] = [
   'app.agentiko.locked-rail.capability.explains',
@@ -33,6 +34,7 @@ const CAPABILITIES: AppMessageKey[] = [
 // page on a tablet, closed by a ✕ (railLayout.ts, AgentikoRail.tsx).
 const AgentikoLockedRail = ({ onClose, open, sheet, width }: { onClose: () => void; open: boolean; sheet: boolean; width: number | string }) => {
   const { t } = useTranslation()
+  const canActivate = useCanActivateLicence(open)
   const [asking, setAsking] = useState(false)
   const [copied, setCopied] = useState(false)
   const note = t('app.agentiko.locked-rail.ask-admin.note', { url: AGENTIKO_LICENCE_URL })
@@ -62,13 +64,18 @@ const AgentikoLockedRail = ({ onClose, open, sheet, width }: { onClose: () => vo
               <li key={capability}><CheckIcon className={styles.apLockedCheck} size={14} />{t(capability)}</li>
             ))}
           </ul>
-          <a className={styles.apLockedCta} href={AGENTIKO_LICENCE_URL} rel='noopener noreferrer' target='_blank'>
-            {t('app.agentiko.locked-rail.activate')}
-          </a>
-          <button aria-expanded={asking} className={styles.apLockedAsk} onClick={() => { setAsking(!asking) }} type='button'>
-            {t('app.agentiko.locked-rail.ask-admin.button')}
-          </button>
-          {asking ? (
+          {/* Shown unless the portal says, definitely, that this person may not switch the licence on (licenceAccess.ts). */}
+          {canActivate ? (
+            <a className={styles.apLockedCta} href={AGENTIKO_LICENCE_URL} rel='noopener noreferrer' target='_blank'>
+              {t('app.agentiko.locked-rail.activate')}
+            </a>
+          ) : <p className={styles.apLockedNote} data-testid='agentiko-admin-only'>{t('app.agentiko.locked-rail.admin-only')}</p>}
+          {canActivate ? (
+            <button aria-expanded={asking} className={styles.apLockedAsk} onClick={() => { setAsking(!asking) }} type='button'>
+              {t('app.agentiko.locked-rail.ask-admin.button')}
+            </button>
+          ) : null}
+          {asking || !canActivate ? (
             <div className={styles.apLockedAskCard} data-testid='agentiko-ask-admin'>
               <div className={styles.apLockedAskHead}>{t('app.agentiko.locked-rail.ask-admin.heading')}</div>
               <p className={styles.apLockedAskText}>{note}</p>

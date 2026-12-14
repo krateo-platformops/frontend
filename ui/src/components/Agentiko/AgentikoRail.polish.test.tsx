@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { useAgentiko } from './AgentikoProvider'
 import AgentikoRail from './AgentikoRail'
+import type { AvailabilityStatus } from './availability'
 import type { AgentikoMessage } from './types'
 
 vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: {} } }) }))
@@ -17,6 +18,7 @@ vi.mock('./AgentikoProvider', () => ({ useAgentiko: vi.fn() }))
 const base = {
   approvePending: vi.fn(),
   attachOasDocument: vi.fn(),
+  availability: undefined as AvailabilityStatus | undefined,
   checking: false,
   clearOasAttachment: vi.fn(),
   closeTour: vi.fn(),
@@ -98,14 +100,11 @@ describe('the composer', () => {
     expect(getByText('Enter to send · Shift+Enter for a new line')).toBeTruthy()
   })
 
-  it('starter prompts that are off say why, beside them and as their description', () => {
+  it('while the agent is not usable the status panel replaces the greeting and its prompts: no dead chips', () => {
     setValue({ availability: { cause: 'not-permitted', checkedAt: new Date(), recheck: vi.fn(), rechecking: false, status: 403 }, reachable: false })
-    const { getByText } = render(<AgentikoRail />)
-    const chip = getByText('Show me around') as HTMLButtonElement
-    expect(chip.disabled).toBe(true)
-    expect(chip.title).toContain('not permitted for your user')
-    const why = document.getElementById(chip.getAttribute('aria-describedby') ?? '')
-    expect(why?.textContent).toContain('These are off')
+    const { queryByText } = render(<AgentikoRail />)
+    expect(queryByText('Show me around')).toBeNull()
+    expect(queryByText('Ask Agentiko')).toBeNull()
   })
 
   it('live starter prompts carry no reason', () => {
