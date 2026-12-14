@@ -3567,6 +3567,8 @@
   "app.widgets.table.no-columns": "It is necessary to configure columns data in order to display Table data.",
   "app.widgets.table.no-rows": "No rows",
   "app.widgets.table.resize": "Resize column {label}",
+  "app.widgets.table.sorted-ascending": "Sorted by {column}, ascending",
+  "app.widgets.table.sorted-descending": "Sorted by {column}, descending",
   "app.widgets.tabs.none": "No tabs to show",
   "app.widgets.upload.complete": "Upload complete",
   "app.widgets.upload.failed": "Upload failed",

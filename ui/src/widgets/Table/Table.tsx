@@ -1,10 +1,10 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Table as AntdTable, Progress, Result, Tag, theme, Typography } from 'antd'
-import type { TablePaginationConfig } from 'antd'
+import type { TablePaginationConfig, TableProps } from 'antd'
 import type { TableRef } from 'antd/es/table'
 import { useCallback, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import RefChild, { refChildState } from '../../components/RefChild'
@@ -30,6 +30,7 @@ import { groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
+import { type PageSort, readServerSort, type ServerSort, sortOrderOf, withServerSort } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
 
 export type TableWidgetData = WidgetType['spec']['widgetData']
@@ -133,6 +134,16 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const { bordered, columns, dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
+  // SERVER SORT (column `sortKey`): the order lives in the URL (`sort`, `order`), which useWidgetQuery sends
+  // as `extras`, so the data source orders the rows. A page sort (a column without `sortKey`) is local state.
+  // The Table owns both because antd treats any column with a `sortOrder` as controlled and ignores the
+  // others, so a mixed table would otherwise lose its page sorts.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [pageSort, setPageSort] = useState<PageSort>(null)
+  const urlSort = readServerSort(searchParams)
+  // An order the URL names for a key no column here has (a link from elsewhere) is not this Table's.
+  const serverSort: ServerSort = urlSort && columns.some((column) => column.sortKey === urlSort.sortKey) ? urlSort : null
+  const hasServerSort = columns.some((column) => column.sortKey)
   const navigate = useNavigate()
   const { token } = theme.useToken()
   // The table's own width, which the text columns of a truncating table share (columnLayout).
@@ -368,6 +379,34 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // client pager.
   const paginationProp: TablePaginationConfig | false = computeTablePagination({ crPagination: pagination, rowCount, serverPagination })
 
+  // A header click on a table with a server-sorted column (`sortKey`). antd reports it with the pager's own
+  // changes, told apart by `extra.action`. A server-sorted column writes the order into the URL and sends the
+  // pager back to page 1 (page 4 of a new order is not where the reader was); a page-sorted column keeps its
+  // order here. Either one drops the other, so exactly one order is ever in force.
+  const onSortChange: NonNullable<TableProps<TableRow>['onChange']> = (_pagination, _filters, sorter, extra) => {
+    if (extra.action !== 'sort') { return }
+    const { field, order } = Array.isArray(sorter) ? (sorter[0] ?? {}) : sorter
+    const column = columns.find((candidate) => candidate.valueKey === field)
+    if (!column) { return }
+    const next = order ?? null
+    if (column.sortKey) {
+      setPageSort(null)
+      setSearchParams((prev) => withServerSort(prev, next ? { order: next, sortKey: column.sortKey! } : null))
+      serverPagination?.setPage(1)
+    } else {
+      setPageSort(next ? { order: next, valueKey: column.valueKey } : null)
+      if (serverSort) {
+        setSearchParams((prev) => withServerSort(prev, null))
+        serverPagination?.setPage(1)
+      }
+    }
+  }
+  // What a screen reader hears when the order changes: the rows are re-fetched, so nothing else says so.
+  const sortedColumn = serverSort ? columns.find((column) => column.sortKey === serverSort.sortKey) : undefined
+  const sortAnnouncement = sortedColumn && serverSort
+    ? t(serverSort.order === 'descend' ? 'app.widgets.table.sorted-descending' : 'app.widgets.table.sorted-ascending', { column: sortedColumn.title })
+    : ''
+
   // `rowActions` (#700): List's own controls, in a trailing column, fired with THIS row's values.
   // The controls stop their click and their Enter/Space from reaching the row (RowActionControls),
   // and the row's onKeyDown takes only keys aimed at the row itself, so `rowNavigateTo` keeps
@@ -409,7 +448,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, title, valueKey, width }, index) => ({
+      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, sortKey, title, valueKey, width }, index) => ({
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
         // the RAW dataSource values (numeric / kubectl-age / ISO-date / string,
         // sniffed per column) + `align: 'right'` for numeric/age columns. No
@@ -417,7 +456,16 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         //
         // A column with a ruler (`rulerStart`/`rulerEnd`, a waterfall) has no sorter: its rows are in the trace's
         // own order, and the sorter's icon would sit at the ruler's end, off the end of the bars' track.
-        ...(rulerStart === undefined && rulerEnd === undefined ? getColumnSortProps(dataTable, valueKey) : {}),
+        //
+        // A column with a `sortKey` sorts on the SERVER instead: `sorter: true` makes antd draw the control and
+        // report the click, and the rows stay in the order the data source sent. In a table that has any such
+        // column every sortable column is controlled (`sortOrder`), because antd ignores the others otherwise.
+        ...(rulerStart === undefined && rulerEnd === undefined
+          ? {
+            ...(sortKey ? { sorter: true } : getColumnSortProps(dataTable, valueKey)),
+            ...(hasServerSort ? { sortOrder: sortOrderOf({ sortKey, valueKey }, serverSort, pageSort) } : {}),
+          }
+          : {}),
         // Numbers right-align and text left-aligns, decided by the cells' kind (isNumericColumn), so
         // one placeholder cell cannot flip a column of numbers to the left.
         ...(layout.numeric[index] ? { align: 'right' as const } : {}),
@@ -682,6 +730,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // without one the table says "No rows". Its `emptyTextKey` is resolved to text before this renders.
       // `hideWhenEmpty` (which List has) is deliberately NOT added here.
       locale={{ emptyText: <WidgetEmpty description={emptyText || t('app.widgets.table.no-rows')} /> }}
+      onChange={hasServerSort ? onSortChange : undefined}
       onRow={rowNavigateTo || rowSelectedKey
         ? (row) => {
           // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and
@@ -737,18 +786,26 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // `exportable: false` switches the control off for a table that shows personal data: no button,
   // no menu, no wrapper (this control is the only way into an export). Absent or true keeps the
   // behaviour above.
-  if (exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null) {
-    return table
-  }
-
-  return (
-    <div className={styles.withExport}>
-      <div className={styles.exportBar}>
-        <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+  const body = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
+    ? table
+    : (
+      <div className={styles.withExport}>
+        <div className={styles.exportBar}>
+          <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+        </div>
+        {table}
       </div>
-      {table}
-    </div>
-  )
+    )
+
+  // Only a table with a server-sorted column carries the status line: every other table renders the tree it always has.
+  return hasServerSort
+    ? (
+      <>
+        {body}
+        <span aria-live='polite' className={styles.srOnly} role='status'>{sortAnnouncement}</span>
+      </>
+    )
+    : body
 }
 
 /**

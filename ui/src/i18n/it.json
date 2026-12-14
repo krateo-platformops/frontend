@@ -3567,6 +3567,8 @@
   "app.widgets.table.no-columns": "È necessario configurare i dati delle colonne per mostrare i dati della Table.",
   "app.widgets.table.no-rows": "Nessuna riga",
   "app.widgets.table.resize": "Ridimensiona la colonna {label}",
+  "app.widgets.table.sorted-ascending": "Ordinato per {column}, crescente",
+  "app.widgets.table.sorted-descending": "Ordinato per {column}, decrescente",
   "app.widgets.tabs.none": "Nessuna scheda da mostrare",
   "app.widgets.upload.complete": "Caricamento completato",
   "app.widgets.upload.failed": "Caricamento non riuscito",
