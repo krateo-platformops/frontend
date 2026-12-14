@@ -86,7 +86,7 @@ const NodeInspectorColumn = (props: SlotProps) => {
           templateText={selectedNode && inspector.hasFile(selectedNode.template) ? files[selectedNode.template] : undefined}
         />
       )}
-      <ReadinessPanel {...chartReadiness(architecture, files)} onFixForm={inspector.onOpenFormEditor} onFixNode={inspector.onSelect} />
+      <ReadinessPanel {...chartReadiness(architecture, files)} onFixFile={inspector.onOpenFile} onFixForm={inspector.onOpenFormEditor} onFixNode={inspector.onSelect} />
     </>
   )
 }

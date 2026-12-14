@@ -764,6 +764,10 @@
   color: var(--error-color);
 }
 
+.readinessPartial {
+  color: var(--warning-color);
+}
+
 .readinessUnchecked {
   color: var(--faint-color);
 }

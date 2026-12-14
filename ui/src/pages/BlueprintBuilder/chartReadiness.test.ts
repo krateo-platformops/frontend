@@ -30,12 +30,6 @@ describe('chartReadiness', () => {
     expect(result.optional.map((entry) => entry.criterion)).toEqual(['contract'])
   })
 
-  it('never claims what it cannot read: prerequisites and contract v2 are unchecked, not failed', () => {
-    const result = chartReadiness(chart([node('a'), node('b', { dependsOn: [{ ref: 'a' }] })]), { 'values.schema.json': schema })
-    expect(row('prerequisites', result).state).toBe('unchecked')
-    expect(row('contract', result).state).toBe('unchecked')
-  })
-
   describe('outcome', () => {
     it('is met by two or more resources with a dependency between them', () => {
       const result = chartReadiness(chart([node('a'), node('b', { dependsOn: [{ ref: 'a' }] })]), {})
@@ -99,6 +93,60 @@ describe('chartReadiness', () => {
 
     it('offers the form editor when it is not met', () => {
       expect(row('schema', chartReadiness(null, {})).fix).toEqual({ kind: 'form' })
+    })
+  })
+
+  describe('prerequisites declared', () => {
+    const chartYaml = (annotations: string) => `apiVersion: v2\nname: demo\nversion: 0.1.0\n${annotations}`
+
+    it('is met when Chart.yaml declares krateo.io/requires-*, naming the components (a -reason is a note, not a need)', () => {
+      const files = { 'Chart.yaml': chartYaml('annotations:\n  krateo.io/requires-core-provider: ">=0.30"\n  krateo.io/requires-core-provider-reason: "kinds"\n  krateo.io/requires-snowplow: ">=1"\n') }
+      expect(row('prerequisites', chartReadiness(chart([node('a')]), files))).toMatchObject({ state: 'met', values: { components: 'core-provider, snowplow' }, variant: 'met' })
+    })
+
+    it('is not met when the chart places custom kinds and declares nothing, naming their groups and opening Chart.yaml', () => {
+      const result = row('prerequisites', chartReadiness(chart([node('a'), node('b', { apiVersion: 'sql.cnrm.cloud.google.com/v1beta1' })]), { 'Chart.yaml': chartYaml('') }))
+      expect(result).toMatchObject({ fix: { kind: 'file', path: 'Chart.yaml' }, state: 'unmet', variant: 'missing' })
+      expect(result.values.groups).toBe('compute.cnrm.cloud.google.com, sql.cnrm.cloud.google.com')
+    })
+
+    it('is met, needing nothing, for a chart of native kinds only', () => {
+      const result = chartReadiness(chart([node('d', { apiVersion: 'apps/v1', class: 'native', kind: 'Deployment' })]), { 'Chart.yaml': chartYaml('') })
+      expect(row('prerequisites', result)).toMatchObject({ state: 'met', variant: 'none-needed' })
+    })
+
+    it('is unchecked without an architecture file and without a declaration', () => {
+      expect(row('prerequisites', chartReadiness(null, {})).state).toBe('unchecked')
+    })
+  })
+
+  describe('platform contract v2 (optional)', () => {
+    const sections = ['blueprint', 'identity', 'roleMapping', 'capabilities', 'sso', 'usage', 'health', 'tagging', 'ticketing']
+    const stanza = (names: string[], version = 'v2') => `blueprintContract:\n  version: ${version}\n${names.map((name) => `  ${name}: {}`).join('\n')}\n`
+
+    it('is met with every section and version v2', () => {
+      expect(row('contract', chartReadiness(null, { 'values.yaml': stanza(sections) }))).toMatchObject({ state: 'met', values: { total: 9 } })
+    })
+
+    it('counts the sections present and names the missing ones', () => {
+      expect(row('contract', chartReadiness(null, { 'values.yaml': stanza(['blueprint', 'identity', 'sso']) }))).toMatchObject({
+        state: 'partial',
+        values: { missing: 'roleMapping, capabilities, usage, health, tagging, ticketing', present: 3, total: 9 },
+        variant: 'missing',
+      })
+    })
+
+    it('says so when every section is there but the version is not v2', () => {
+      expect(row('contract', chartReadiness(null, { 'values.yaml': stanza(sections, 'v1') }))).toMatchObject({ state: 'partial', variant: 'version' })
+    })
+
+    it('says it is not adopted, or that it is the deprecated v1 key', () => {
+      expect(row('contract', chartReadiness(null, { 'values.yaml': 'name: vm\n' }))).toMatchObject({ state: 'partial', variant: 'absent' })
+      expect(row('contract', chartReadiness(null, { 'values.yaml': 'serviceContract:\n  version: v1\n' }))).toMatchObject({ variant: 'legacy' })
+    })
+
+    it('is never a failure: it is optional and not part of a badge', () => {
+      expect(chartReadiness(null, {}).required.map((entry) => entry.criterion)).not.toContain('contract')
     })
   })
 })
