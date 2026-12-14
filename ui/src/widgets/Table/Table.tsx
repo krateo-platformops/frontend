@@ -386,15 +386,24 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const onSortChange: NonNullable<TableProps<TableRow>['onChange']> = (_pagination, _filters, sorter, extra) => {
     if (extra.action !== 'sort') { return }
     const { field, order } = Array.isArray(sorter) ? (sorter[0] ?? {}) : sorter
+    const next = order ?? null
+    // A third click turns the order off, and antd then names no column: the order in force is the one cleared.
+    if (!next) {
+      setPageSort(null)
+      if (serverSort) {
+        setSearchParams((prev) => withServerSort(prev, null))
+        serverPagination?.setPage(1)
+      }
+      return
+    }
     const column = columns.find((candidate) => candidate.valueKey === field)
     if (!column) { return }
-    const next = order ?? null
     if (column.sortKey) {
       setPageSort(null)
-      setSearchParams((prev) => withServerSort(prev, next ? { order: next, sortKey: column.sortKey! } : null))
+      setSearchParams((prev) => withServerSort(prev, { order: next, sortKey: column.sortKey! }))
       serverPagination?.setPage(1)
     } else {
-      setPageSort(next ? { order: next, valueKey: column.valueKey } : null)
+      setPageSort({ order: next, valueKey: column.valueKey })
       if (serverSort) {
         setSearchParams((prev) => withServerSort(prev, null))
         serverPagination?.setPage(1)
