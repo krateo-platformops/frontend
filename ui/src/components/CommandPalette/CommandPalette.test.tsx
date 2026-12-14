@@ -153,7 +153,7 @@ describe('CommandPalette — before typing', () => {
     expect(screen.getByRole('option', { name: /Sign out/ })).toBeTruthy()
   })
 
-  it('leaves out a hit the person cannot open, and does not count it', async () => {
+  it('leaves out a hit the person cannot open, but still counts it as the search page does', async () => {
     menuRoutesRef.current = [SEARCH_ROUTE]
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: { dataSource: [
       { link: '', subtitle: 'ops', title: 'vault', type: 'composition' }, HIT_ROW,
@@ -164,7 +164,7 @@ describe('CommandPalette — before typing', () => {
 
     expect(screen.queryByText('vault')).toBeNull()
     const rows = screen.getAllByRole('option').map((row) => row.textContent)
-    expect(rows[rows.length - 1]).toBe('See all 1 result for “p”')
+    expect(rows[rows.length - 1]).toBe('See all 2 results for “p”')
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigateMock).toHaveBeenCalledWith('/compositions/team-a/payments')
