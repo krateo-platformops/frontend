@@ -270,6 +270,7 @@ export const PublishTargetFormHost = () => {
           <Alert
             data-testid='publish-summary'
             showIcon={false}
+            style={{ marginBottom: 16 }}
             title={(
               <>
                 <strong>{t('app.agentiko.publish.summary.lead')}</strong>
