@@ -20,6 +20,7 @@ import { AttentionStatus } from './AttentionStatus'
 import { ChangeReview } from './ChangeReview'
 import { withoutListedChanges, withResolvedChanges } from './confirmationChanges'
 import { DraftStatus, RestoredDraft } from './DraftStatus'
+import { buildChanges } from './changeModel'
 import { DrawerFooter } from './DrawerFooter'
 import { EditRequestContext, type EditRequest } from './editRequest'
 import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
@@ -55,6 +56,7 @@ import { useDrawerEdit } from './useDrawerEdit'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
+import { UnsavedBar } from './UnsavedBar'
 import { useFormLeaveGuard } from './useFormLeaveGuard'
 import { useRefusal } from './useRefusal'
 import { useSubmitFailure } from './useSubmitFailure'
@@ -109,7 +111,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -337,6 +339,13 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const liveValues = useMemo(() => watchedValues && convertDayjsToISOString(watchedValues), [watchedValues])
   const drawerEdit = useDrawerEdit({ hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
+  // `unsavedChangesBar`: what differs from what the form opened with, for the bar that replaces the action bar.
+  const barChanges = useMemo(
+    () => (unsavedChangesBar && !insideDrawer
+      ? buildChanges({ hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: { ...effectiveInitialValues, ...liveValues } })
+      : null),
+    [unsavedChangesBar, insideDrawer, propertiesToHide, effectiveInitialValues, optionRegistry, jsonSchema, widgetSecretPaths, liveValues],
+  )
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -599,9 +608,12 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   const formClass = [styles.form, inBrandFrame && styles.signInForm, layout === 'inline' && styles.formInline, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
 
+  const bar = barChanges && barChanges.changed > 0
+    ? <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields(); refused.clear() }} submitDisabled={submitBlocked} />
+    : null
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {
-    footer = reviewing ? reviewButtons : editButtons
+    footer = reviewing ? reviewButtons : (barChanges ? bar : editButtons)
   }
 
   return (

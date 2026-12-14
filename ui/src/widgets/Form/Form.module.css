@@ -2207,3 +2207,13 @@
 .jumpMetaErr {
   color: var(--error-color);
 }
+
+/* The fields a bar of unsaved changes names, after how many: one line, cut with an ellipsis (the whole list is its title). */
+.unsavedNames {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -2131,6 +2131,9 @@ spec:
                         - prompt
                         - text
                       type: object
+                    unsavedChangesBar:
+                      description: 'when true, the form''s action bar is a bar that appears, pinned to the bottom of the window, once a value differs from what the form opened with: it says how many values changed and which, with Discard (puts every value back) and Save (the primary button, labelled by buttonConfig.primary.label; buttonConfig.secondary.label labels Discard). With no change it is not shown. Not used inside a drawer, whose footer already counts changes. Absent or false: the action bar behaves as before.'
+                      type: boolean
                     validationMessages:
                       description: the messages a field's validation shows, in place of the generated ones. A checkbox has its own, in `checkboxes`
                       items:
