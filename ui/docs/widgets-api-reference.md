@@ -1489,6 +1489,7 @@ Input is a form-control widget wrapping Ant Design Input. It renders inside a Fo
 | disabled | no | antd Input `disabled` | boolean |
 | allowClear | no | antd Input `allowClear` | boolean |
 | maxLength | no | antd Input `maxLength` | integer |
+| commitWhileTyping | no | with `queryParam`: commit the search while the person types, 300 ms after the last key, as well as on Enter and the search button (at once) and when the box is emptied (at once), to the same URL parameter, so a list filters live. A pause commits by replacing the history entry, so typing does not fill the Back button. Absent or false: the value is committed only on Enter or the search button, as before. | boolean |
 | queryParam | no | when set, the Input is a STANDALONE URL-query-bound SEARCH box (antd Input.Search), NOT a Form control: submitting (Enter / search button) writes ?<queryParam>= into the URL → extras, so a data source can filter server-side in its RESTAction jq (e.g. `.q`). Clearing removes the param. | string |
 
 
