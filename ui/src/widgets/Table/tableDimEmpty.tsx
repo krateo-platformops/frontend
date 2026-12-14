@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
 import styles from './Table.module.css'
+import type { Table as WidgetType } from './Table.type'
 import { cellValue } from './tableRowValues'
 import { isBlank } from './tableSorting'
-import type { Table as WidgetType } from './Table.type'
 
 type Row = NonNullable<WidgetType['spec']['widgetData']['dataSource']>[number]
 type Cell = Row[number]
