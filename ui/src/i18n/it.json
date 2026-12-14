@@ -3165,6 +3165,7 @@
   "app.public.request-access-confirm.username-invalid": "Controlla questo nome utente.",
   "app.public.request-access-confirm.username-required": "Scegli un nome utente.",
   "app.public.request-access-confirm.username-taken": "Questo nome utente è già in uso. Provane un altro.",
+  "app.public.request-access-confirm.notice-tries": "Scegli il nome utente con cui accederai. Quando confermi, la tua richiesta va a un amministratore. Dopo {tries, plural, one {# nome già in uso} other {# nomi già in uso}}, questo link non accetta più nomi nuovi.",
   "app.public.request-access-fields.company-title": "Azienda",
   "app.public.request-access-fields.consent-newsletter-title": "Inviami di tanto in tanto novità da {operator}. Posso annullare l’iscrizione in qualsiasi momento.",
   "app.public.request-access-fields.consent-processing-title": "Acconsento che {operator} tratti i dati di questo modulo per valutare la mia richiesta di accesso a {service}, creare il mio account se approvata e contattarmi in merito. Consulta l’informativa sulla privacy.",

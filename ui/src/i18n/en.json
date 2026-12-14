@@ -3165,6 +3165,7 @@
   "app.public.request-access-confirm.username-invalid": "Check this username.",
   "app.public.request-access-confirm.username-required": "Choose a username.",
   "app.public.request-access-confirm.username-taken": "That username is taken. Try another.",
+  "app.public.request-access-confirm.notice-tries": "Choose the username you’ll sign in with. When you confirm, your request goes to an administrator. After {tries, plural, one {# name that is} other {# names that are}} already taken, this link stops accepting new ones.",
   "app.public.request-access-fields.company-title": "Company",
   "app.public.request-access-fields.consent-newsletter-title": "Send me occasional news from {operator}. I can unsubscribe at any time.",
   "app.public.request-access-fields.consent-processing-title": "I agree that {operator} processes the details in this form to review my request for access to {service}, to create my account if it’s approved, and to contact me about it. See the privacy policy.",
