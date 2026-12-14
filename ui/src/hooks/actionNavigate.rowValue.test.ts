@@ -1,3 +1,4 @@
+/* eslint-disable no-template-curly-in-string -- a navigate path is a `${field}` template */
 /**
  * `navigate.pathValueKey`: the destination is the whole value of one field of the row the action was fired from
  * (an external change-request URL). Only an http(s) URL or an in-app route is followed.
