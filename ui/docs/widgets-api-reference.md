@@ -39,6 +39,8 @@ Alert displays an inline contextual message
 | details | no | the full message, folded inside the alert under a collapsed "Details" disclosure; plain text, line breaks kept. Omit it for no disclosure. | string |
 | detailsParams | no | the values for the placeholders of the message `detailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsKey`; if the message needs a value that is not here, `details` is shown. | object |
 | detailsKey | no | the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it. | string |
+| actions | no | buttons drawn inside the alert, at its end: each entry names a widget (a Button) in spec.resourcesRefs, so its action, its confirmation and its denied state are the Button's own. An entry the caller may not use draws nothing. Omit it for no buttons. | array |
+| actions[].resourceRefId | yes | Handle of the Button to render here, matching an `id` in spec.resourcesRefs. | string |
 | rows | no | short lines drawn inside the alert's box under the description, as a compact list, one per entry; plain text. The widget has no length limit of its own, the page decides how many to send. Omit it for no list. | array |
 | rowsMonospace | no | draw the rows in the monospace font, for paths, keys and other identifiers. Default false. | boolean |
 | rowsFold | no | fold the rows under a disclosure button with this label instead of drawing them straight away. Omit it and the rows are always shown, with no disclosure. The page decides when to fold; the widget has no threshold. | object |
