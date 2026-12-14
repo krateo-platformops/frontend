@@ -29,6 +29,7 @@ vi.mock('./publishTargetForm', async (importOriginal) => {
 
 import { startChart } from '../../pages/BlueprintBuilder/startChart'
 
+import { buildClaimPublish } from './builderClaimPublish'
 import { createBlueprintDraftStore } from './blueprintDraftStore'
 import { runDraftPublish, runPersonPublish, type PersonPublishDeps } from './publishDraft'
 import { askPublishDestination } from './publishTargetForm'
@@ -139,5 +140,17 @@ describe('the destination form is told who asked for the publish', () => {
     const { deps: publishDeps } = deps(LANDED)
     await runDraftPublish(publishDeps, { label: 'Publish it', verb: 'publishBlueprint' })
     expect(initiatorOf()).toBe('autopilot')
+  })
+})
+
+describe('the destination form is told what the publish will push', () => {
+  it('names the branch and counts exactly the files the claim then carries — the registration file included', async () => {
+    const { deps: publishDeps } = deps(LANDED)
+    await runPersonPublish(publishDeps, 'publishBlueprint')
+    const summary = vi.mocked(askPublishDestination).mock.calls.at(-1)?.[6]
+    const claimed = vi.mocked(buildClaimPublish).mock.calls.at(-1)?.[0].files
+    expect(summary).toEqual({ branch: 'builder/builder-publish', fileCount: claimed?.length })
+    // Guard the guard: more than the draft's own files, or the count would not be testing the addition.
+    expect(summary?.fileCount).toBeGreaterThan(Object.keys(seeded()).length)
   })
 })

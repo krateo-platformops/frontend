@@ -11,7 +11,7 @@
  * non-UI callers) the request resolves to its prefills, keeping those flows
  * non-interactive and byte-identical to the pre-form behavior.
  */
-import { Form, Input, Modal, Radio, Typography } from 'antd'
+import { Alert, Form, Input, Modal, Radio, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { draftKindPlugin } from '../../builders/draftKinds'
@@ -57,6 +57,13 @@ export interface PublishTargetRequest extends PublishTarget {
    * Krateo reconciles into the branch and the change request. Absent reads as a person.
    */
   initiator?: PublishInitiator
+  /**
+   * WHAT THIS PUBLISH PUSHES, said before asking where: how many files go to which branch. Both are
+   * the publisher's to know (the held draft's files and the claim's branch), so the form is handed
+   * them rather than guessing. Absent (a caller with no draft to count): the form keeps the
+   * per-kind blurb it always had.
+   */
+  summary?: { branch: string; fileCount: number }
 }
 
 export type PublishInitiator = 'autopilot' | 'person'
@@ -139,6 +146,7 @@ export const askPublishDestination = (
   defaultOwner = 'krateo-blueprints',
   artifact?: PublishArtifact,
   initiator: PublishInitiator = 'autopilot',
+  summary?: PublishTargetRequest['summary'],
 ): Promise<PublishTarget | null> => requestPublishTarget({
   base: typeof proposal.base === 'string' && proposal.base ? proposal.base : 'main',
   initiator,
@@ -146,6 +154,7 @@ export const askPublishDestination = (
   owner: typeof proposal.owner === 'string' && proposal.owner ? proposal.owner : defaultOwner,
   repo: artifact?.slug || (typeof proposal.repo === 'string' && proposal.repo ? proposal.repo : defaultRepo),
   ...(artifact?.slug && artifact.seeded ? { requiredRepo: artifact.slug } : {}),
+  ...(summary ? { summary } : {}),
   // NO visibility here, deliberately. Headless (no mounted host) this resolves straight to the
   // prefills, and a visibility set here would ride into the claim and OVERRIDE the operator's
   // install-level `repository.private`. A non-UI publish should honour that choice, not silently
@@ -174,6 +183,8 @@ export const PublishTargetFormHost = () => {
   const { t, tRich } = useTranslation()
   const [form] = Form.useForm<PublishTarget>()
   const [pending, setPending] = useState<{ req: PublishTargetRequest; resolve: PendingResolve } | null>(null)
+  // The summary names the base branch the person is typing, so it follows the field.
+  const base = Form.useWatch('base', form)
 
   useEffect(() => {
     activeHandler = (req) => new Promise((resolve) => {
@@ -252,23 +263,34 @@ export const PublishTargetFormHost = () => {
         {pending && initiatorLine(pending.req) ? (
           <Typography.Paragraph data-testid='publish-initiator' type='secondary'>{initiatorLine(pending.req)}</Typography.Paragraph>
         ) : null}
-        <Typography.Paragraph type='secondary'>
-          {/* Name the artifact at the write gate: what a publish of THIS kind actually commits. */}
-          {t(pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page)}
-        </Typography.Paragraph>
-        <Typography.Paragraph data-testid='publish-repo-precondition' type='secondary'>
-          {/* THIS TEXT WAS WRONG AND SENT PEOPLE TO DO WORK THE PLATFORM ALREADY DOES. It used to say
-              the repository "must already exist ... it does not create the repository", dating from
-              when the publish only cloned a destination. builder-publish now renders a github
-              `Repository` (values.yaml `repository.create: true`, `autoInit: true`) and creates it,
-              which is why a brand-new page set no longer needs a repo made by hand first. Verified on
-              krateo-057: a publish to krateo-blueprints/demo-destination rendered
-              `publish-team-health-repo` with `auto_init: true`.
+        {pending?.req.summary ? (
+          // WHAT HAPPENS, BEFORE ASKING WHERE: the files, the branch, the change request, and that
+          // nothing merges unreviewed. It replaces the per-kind blurb and the repository sentence
+          // below, which said the same things in two places; they stay for a caller with no draft to count.
+          <Alert
+            data-testid='publish-summary'
+            showIcon={false}
+            title={(
+              <>
+          <Typography.Paragraph type='secondary'>
+            {/* Name the artifact at the write gate: what a publish of THIS kind actually commits. */}
+            {t(pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page)}
+          </Typography.Paragraph>
+          <Typography.Paragraph data-testid='publish-repo-precondition' type='secondary'>
+            {/* THIS TEXT WAS WRONG AND SENT PEOPLE TO DO WORK THE PLATFORM ALREADY DOES. It used to say
+                the repository "must already exist ... it does not create the repository", dating from
+                when the publish only cloned a destination. builder-publish now renders a github
+                `Repository` (values.yaml `repository.create: true`, `autoInit: true`) and creates it,
+                which is why a brand-new page set no longer needs a repo made by hand first. Verified on
+                krateo-057: a publish to krateo-blueprints/demo-destination rendered
+                `publish-team-health-repo` with `auto_init: true`.
 
-              ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change
-              request, "nothing merges without your review" — so the form said each of those twice. */}
-          {tRich('app.agentiko.publish.repo-precondition', { emphasis: <strong>{t('app.agentiko.publish.created-if-missing')}</strong> })}
-        </Typography.Paragraph>
+                ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change
+                request, "nothing merges without your review" — so the form said each of those twice. */}
+            {tRich('app.agentiko.publish.repo-precondition', { emphasis: <strong>{t('app.agentiko.publish.created-if-missing')}</strong> })}
+          </Typography.Paragraph>
+          </>
+        )}
         <Form form={form} layout='vertical'>
           <Form.Item label={t('app.agentiko.publish.owner.label')} name='owner' rules={[{ message: t('app.agentiko.publish.owner.required'), required: true }]}>
             <Input placeholder={t('app.agentiko.publish.owner.placeholder')} />

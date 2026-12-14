@@ -7,10 +7,12 @@ import type { CanvasPlugin, SlotPlugin, SlotProps } from '../../builders/host/ho
 
 import ArchitectureCanvas from './ArchitectureCanvas'
 import ArchitecturePalette from './ArchitecturePalette'
+import { chartReadiness } from './chartReadiness'
 import { ConditionsStrip } from './ConditionsStrip'
 import { edgeHead, PendingEdgeInspector, RefusedMoment, WhatJustHappened } from './EdgeInspector'
 import NodeInspector from './NodeInspector'
 import { readinessOptions } from './readinessOptions'
+import ReadinessPanel from './ReadinessPanel'
 import StatePanel from './StatePanel'
 import type { BlueprintSlots } from './useBlueprintWorkbench'
 
@@ -84,6 +86,7 @@ const NodeInspectorColumn = (props: SlotProps) => {
           templateText={selectedNode && inspector.hasFile(selectedNode.template) ? files[selectedNode.template] : undefined}
         />
       )}
+      <ReadinessPanel {...chartReadiness(architecture, files)} onFixForm={inspector.onOpenFormEditor} onFixNode={inspector.onSelect} />
     </>
   )
 }
