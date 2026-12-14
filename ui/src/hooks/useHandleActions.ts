@@ -35,7 +35,7 @@ import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
 import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
-import { refusalNotice } from './refusalTitle'
+import { refusalNotice, refusalToast } from './refusalToast'
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
@@ -519,7 +519,7 @@ const runRest = async (
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
     if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, errorMessage ? refusal.description : undefined))) { return held.span?.failed('the write was refused') }
-    ctx.notification.error({ ...refusal, placement: 'bottomLeft' })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, errorMessage, refusal), placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying

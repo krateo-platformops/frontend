@@ -536,6 +536,20 @@ export interface Button {
        */
       disabled?: boolean
       /**
+       * why the button cannot be used, one plain sentence ("You need edit access to scale this"). Shown only while `disabled` is true: it is drawn on hover and focus beside the button, read as the button's description (a disabled button is a tab stop for that), and takes the place of `tooltip` meanwhile. Build `disabled` and this from data (widgetDataTemplate) so a person who may not act sees the control and the reason instead of a refusal after the click.
+       */
+      disabledReason?: string
+      /**
+       * the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+       */
+      disabledReasonKey?: string
+      /**
+       * the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.
+       */
+      disabledReasonParams?: {
+        [k: string]: number | string
+      }
+      /**
        * antd Button block (full width)
        */
       block?: boolean
