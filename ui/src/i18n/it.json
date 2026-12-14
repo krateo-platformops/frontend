@@ -1982,7 +1982,7 @@
   "app.compositions.relations.title": "Relazioni",
   "app.compositions.relations.tooltip": "Questo avviso compare solo per alcuni tipi di risorsa; quando non c’è, ciò non conferma che la modifica sia arrivata al provider.",
   "app.compositions.resources-graph.declared": "Disegnato dalla topologia dichiarata dal blueprint.",
-  "app.compositions.resources-graph.invalid": "Questo blueprint dichiara una topologia che questa pagina non ha potuto usare (non è valida, o nomina qualcosa che non esiste), quindi non viene disegnato alcun grafo.",
+  "app.compositions.resources-graph.invalid": "Questo blueprint dichiara una topologia che questa pagina non ha potuto usare (topology.json manca, non è JSON, o nomina qualcosa che non esiste), quindi non viene disegnato alcun grafo.",
   "app.compositions.resources-graph.note": "Il chart di questa composizione non dichiara un'architettura, quindi questa vista è costruita dalle risorse che gestisce, raggruppate per API group. L'ordine delle dipendenze non è registrato, quindi non ci sono frecce.",
   "app.compositions.resources-graph.references": "Disegnato dai riferimenti che queste risorse si fanno tra loro. Un riferimento ricavato dal nome di un campo, e non dichiarato, è dedotto.",
   "app.compositions.resources-graph.title": "Risorse",

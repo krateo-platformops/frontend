@@ -1982,7 +1982,7 @@
   "app.compositions.relations.title": "Relations",
   "app.compositions.relations.tooltip": "This warning appears only for some resource kinds; when it's absent, that doesn't confirm the edit reached the provider.",
   "app.compositions.resources-graph.declared": "Drawn from the topology the blueprint declares.",
-  "app.compositions.resources-graph.invalid": "This blueprint declares a topology that this page could not use (it is not valid, or it names something that does not exist), so no graph is drawn.",
+  "app.compositions.resources-graph.invalid": "This blueprint declares a topology that this page could not use (the topology.json is missing, is not JSON, or names something that does not exist), so no graph is drawn.",
   "app.compositions.resources-graph.note": "This composition's chart declares no architecture, so this view is built from the resources it manages, grouped by API group. Dependency order is not recorded there, so there are no arrows.",
   "app.compositions.resources-graph.references": "Drawn from the references these resources make to each other. A reference taken from a field's name, rather than stated, is inferred.",
   "app.compositions.resources-graph.title": "Resources",
