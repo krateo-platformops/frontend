@@ -40,6 +40,11 @@ export interface AgentikoMessage {
   actions?: AgentikoActionChip[]
   /** Context-derived quick-prompts surfaced under an assistant turn (Phase 2). */
   suggestions?: string[]
+  /**
+   * Prompts offered as chips whose click PUTS THE TEXT IN THE COMPOSER and sends nothing: the person reads it,
+   * may change it, and presses Send. (`suggestions` send on click.)
+   */
+  draftSuggestions?: string[]
   /** The turn's source trace. Empty array = the turn used no tools. */
   evidence?: EvidenceEntry[]
   /**

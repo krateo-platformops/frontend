@@ -92,6 +92,20 @@ export const parseStepUpRequired = (message: unknown): { acr: string; capability
   return { acr: match[1], capability: match[2], ...(label === '' ? {} : { label }) }
 }
 
+/**
+ * The same demand, found as a SUBSTRING of a tool result's text (the Agentiko rail's tools answer a refusal as
+ * text, not as an HTTP status). Looser than parseStepUpRequired on purpose, and only for that path: the token
+ * may sit anywhere in the text, with no whitespace before it, e.g. inside a quoted error. The grammar after it
+ * is the same machine-written one (`acr=… capability=…;`), and the label is what follows the `;` on its line.
+ */
+export const findStepUpRequired = (text: unknown): { acr: string; capability: string; label?: string } | null => {
+  if (typeof text !== 'string') { return null }
+  const match = /krateo:step-up-required acr=(\S+) capability=([^\s;]+)\s*;/.exec(text)
+  if (!match) { return null }
+  const label = (text.slice(match.index + match[0].length).split(/[\r\n"]/, 1)[0] ?? '').trim().slice(0, 160)
+  return { acr: match[1], capability: match[2], ...(label === '' ? {} : { label }) }
+}
+
 /** What a refused write asks of the step-up flow. */
 export type StepUpRefusal =
   /** Verify, then reopen the action. `expiredAt` when the credential the request carried had run out. */
