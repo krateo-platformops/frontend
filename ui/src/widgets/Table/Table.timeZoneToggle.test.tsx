@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+/**
+ * Column `timeZoneToggle`: the header carries a small button that switches the column's times between the
+ * viewer's zone and UTC. Unset, no button and the cells are as they were.
+ */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { App } from 'antd'
+import type * as ReactRouter from 'react-router'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.stubGlobal('ResizeObserver', class { disconnect = vi.fn(); observe = vi.fn(); unobserve = vi.fn() })
+vi.stubGlobal('matchMedia', (query: string) => ({
+  addEventListener: vi.fn(), addListener: vi.fn(), dispatchEvent: vi.fn(() => false), matches: false, media: query, onchange: null, removeEventListener: vi.fn(), removeListener: vi.fn(),
+}))
+vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal<typeof ReactRouter>()), useNavigate: () => vi.fn() }))
+vi.mock('../../components/FiltesProvider/FiltersProvider', () => ({ useFilter: () => ({ getFilteredData: (data: unknown) => data }) }))
+
+import { formatMoment } from '../../utils/dateFormat'
+
+import Table from './Table'
+import type { TableWidgetData } from './Table'
+
+const WHEN = '2026-10-06T23:35:04Z'
+const NOW = Date.parse('2026-11-25T15:00:00Z')
+const cell = (valueKey: string, extra: Record<string, unknown>) => ({ kind: 'jsonSchemaType', type: 'string', valueKey, ...extra })
+
+beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }) })
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+const renderTable = (column: Record<string, unknown>) => render(
+  <MemoryRouter>
+    <App>
+      <Table
+        resourcesRefs={{ items: [] }}
+        uid='zone'
+        widget={{} as never}
+        widgetData={{
+          columns: [{ title: 'Name', valueKey: 'name' }, { title: 'When', valueKey: 'when', ...column }],
+          dataSource: [[cell('name', { stringValue: 'a' }), cell('when', { format: 'moment', stringValue: WHEN })]],
+          resizableColumns: false,
+        } as unknown as TableWidgetData}
+      />
+    </App>
+  </MemoryRouter>,
+)
+
+describe('Table column timeZoneToggle', () => {
+  it('starts in the viewer\'s zone, with a button that offers UTC', () => {
+    renderTable({ timeZoneToggle: true })
+    expect(screen.getByText(formatMoment(WHEN))).toBeTruthy()
+    const button = screen.getByRole('button', { name: 'Show times in UTC' })
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('pressing it writes the column in UTC, and pressing again returns to the viewer\'s zone', () => {
+    renderTable({ timeZoneToggle: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Show times in UTC' }))
+    expect(screen.getByText(formatMoment(WHEN, { timeZone: 'UTC' }))).toBeTruthy()
+    const back = screen.getByRole('button', { name: 'Show times in your time zone' })
+    expect(back.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(back)
+    expect(screen.getByText(formatMoment(WHEN))).toBeTruthy()
+  })
+
+  it('the button does not sort the column', () => {
+    const { container } = renderTable({ timeZoneToggle: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Show times in UTC' }))
+    expect(container.querySelector('th.ant-table-column-sort')).toBeNull()
+  })
+
+  it('unset, there is no button', () => {
+    renderTable({})
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})

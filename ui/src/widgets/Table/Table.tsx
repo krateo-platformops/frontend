@@ -31,6 +31,7 @@ import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './ta
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
+import TimeZoneToggle from './TimeZoneToggle'
 
 export type TableWidgetData = WidgetType['spec']['widgetData']
 type TableRow = NonNullable<TableWidgetData['dataSource']>[number]
@@ -78,6 +79,13 @@ const columnHeader = ({ rulerEnd, rulerStart, title }: { rulerEnd?: string; rule
       </Typography.Text>
     </div>
   )
+}
+
+/** The set with `key` in it when it was not, out of it when it was. */
+const toggled = (set: ReadonlySet<string>, key: string): ReadonlySet<string> => {
+  const next = new Set(set)
+  if (!next.delete(key)) { next.add(key) }
+  return next
 }
 
 /** --krateo-text-label-sm, px: the header's font size. */
@@ -147,6 +155,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // pin and change widths several times before React re-renders.
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>(() => readColumnWidths(uid))
   const columnWidthsRef = useRef(columnWidths)
+  // The columns with `timeZoneToggle` the reader turned to UTC; the others are in the viewer's zone.
+  const [utcColumns, setUtcColumns] = useState<ReadonlySet<string>>(() => new Set())
 
   // Optional row → route navigation. `rowNavigateTo` is a path with `{valueKey}`
   // placeholders filled from that row's cells (e.g. "/compositions/{ns}/{name}").
@@ -409,7 +419,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, title, valueKey, width }, index) => ({
+      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, timeZoneToggle, title, valueKey, width }, index) => ({
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
         // the RAW dataSource values (numeric / kubectl-age / ISO-date / string,
         // sniffed per column) + `align: 'right'` for numeric/age columns. No
@@ -616,9 +626,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   if (!stringValue) {
                     main = <span style={textStyle}>{EMPTY_CELL}</span>
                   } else if (timeForm && !explicitTooltip(cell)) {
-                    main = <TimeText form={timeForm} style={textStyle} value={stringValue} />
+                    main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
                   } else {
-                    const text = timeForm ? formatTime(stringValue, timeForm) : stringValue
+                    const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
                     main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{text}</span>
                   }
                   if (!secondaryText) { return main }
@@ -666,8 +676,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               return <span>{EMPTY_CELL}</span>
           }
         }),
-        // The ruler, or the title (columnHeader).
-        title: columnHeader({ rulerEnd, rulerStart, title }, truncating),
+        // The ruler, or the title (columnHeader); with `timeZoneToggle`, the title and the switch of the column's zone.
+        title: timeZoneToggle
+          ? <TimeZoneToggle onToggle={() => { setUtcColumns(toggled(utcColumns, valueKey)) }} utc={utcColumns.has(valueKey)}>{columnHeader({ rulerEnd, rulerStart, title }, truncating)}</TimeZoneToggle>
+          : columnHeader({ rulerEnd, rulerStart, title }, truncating),
         width: resized ? resizedWidth(index) : widths[index] ?? width,
       })), ...actionsColumn]}
       components={TABLE_COMPONENTS}

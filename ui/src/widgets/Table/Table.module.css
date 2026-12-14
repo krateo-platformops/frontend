@@ -358,3 +358,23 @@
 .pager :global(.ant-pagination-total-text) {
   white-space: nowrap;
 }
+
+/* `timeZoneToggle`: the header's title and, after it, the small button that switches the column's zone. */
+.zoneHeader {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.zoneTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.zoneButton {
+  flex: none;
+  font-size: var(--krateo-text-label-sm);
+  height: auto;
+  padding: 0 var(--spacing-xs);
+}
