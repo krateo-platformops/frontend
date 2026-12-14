@@ -1679,13 +1679,13 @@
   justify-content: center;
 }
 
-/* A CR's `icon` in a Result takes the size antd gives its own status icons (the Result's `iconFontSize`
-   token, 3 x the h3 size), in the colour of the status it sits in (`.ant-result-<status> .ant-result-icon`
+/* A CR's `icon` in a Result takes the size antd gives its own status icons (the Result's `iconFontSize`,
+   which antd derives as 3 x the heading size, and the theme sets that to the h3 role), in the colour of the status it sits in (`.ant-result-<status> .ant-result-icon`
    sets `color`, the svg is `currentColor`). antd sizes only an `.anticon` child, and a FontAwesome svg is not
    one, so without this it drew at 1em: a 15px glyph where a 72px icon belongs. */
 .resultIcon {
   display: inline-flex;
-  font-size: var(--ant-result-icon-font-size);
+  font-size: calc(var(--krateo-text-h3) * 3);
   line-height: 1;
 }
 
