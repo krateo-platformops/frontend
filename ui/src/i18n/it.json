@@ -1849,6 +1849,7 @@
   "app.clusters.overview.health-label": "Salute",
   "app.clusters.overview.list-title": "Cluster",
   "app.clusters.overview.open-cluster": "Apri cluster",
+  "app.clusters.prereq.open-blueprint": "Apri il blueprint",
   "app.clusters.register-fields.name-description": "Lettere minuscole, cifre e trattini. “hub” è riservato: indica questa piattaforma quando si distribuisce su più cluster.",
   "app.clusters.register-fields.name-title": "Nome del cluster",
   "app.clusters.register-fields.namespace-title": "Namespace",

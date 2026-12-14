@@ -1849,6 +1849,7 @@
   "app.clusters.overview.health-label": "Health",
   "app.clusters.overview.list-title": "Clusters",
   "app.clusters.overview.open-cluster": "Open cluster",
+  "app.clusters.prereq.open-blueprint": "Open the blueprint",
   "app.clusters.register-fields.name-description": "Lowercase letters, digits and dashes. “hub” is reserved: it stands for this platform when deploying to several clusters.",
   "app.clusters.register-fields.name-title": "Cluster name",
   "app.clusters.register-fields.namespace-title": "Namespace",
