@@ -141,7 +141,7 @@ describe('Auth callback failures', () => {
     const [{ description, message, status }] = catchError.mock.calls[0] as [{ description: string; message: string; status: number }]
     expect(message).toBe('Access not granted')
     expect(description).toBe('Your identity provider signed you in, but your account is not allowed into '
-      + 'this control plane. Ask its owner to give you access. (GroupNotAllowed)')
+      + 'this control plane. Ask its owner to give you access.')
     expect(status).toBe(403)
   })
 
@@ -194,7 +194,7 @@ describe('Auth callback failures', () => {
     const [{ description, message }] = catchError.mock.calls[0] as [{ description: string; message: string }]
     expect(message).toBe('Sign-in unavailable')
     expect(description).toMatch(/^Your sign-in worked/)
-    expect(description.endsWith(`(${reason})`)).toBe(true)
+    expect(description).not.toContain(reason)
   })
 
   it('an UNKNOWN 4xx cause does not become "check your password" — this is what proves the redirect flow is passed', async () => {
@@ -238,7 +238,7 @@ describe('Auth callback failures', () => {
     expect(catchError).toHaveBeenCalledTimes(1)
     const [{ description, message }] = catchError.mock.calls[0] as [{ description: string; message: string }]
     expect(message).toBe('Sign-in unavailable')
-    expect(description).toMatch(/\(TokenExchangeFailed\)$/)
+    expect(description).not.toMatch(/TokenExchangeFailed/)
     expect(`${message} ${description}`).not.toMatch(/Login error/)
   })
 
@@ -447,7 +447,7 @@ describe('Auth callback failures', () => {
     expect(catchError).toHaveBeenCalledTimes(1)
     const [{ description, message }] = catchError.mock.calls[0] as [{ description: string; message: string }]
     expect(message).toBe('Sign-in unavailable')
-    expect(description).toMatch(/\(NoMatchingStrategy\)$/)
+    expect(description).not.toMatch(/NoMatchingStrategy/)
     expect(fetchMock.mock.calls.some(([input]) => /\/(oidc|oauth)\//.test(toUrl(input)))).toBe(false)
   })
 
@@ -499,6 +499,6 @@ describe('Auth callback failures', () => {
     expect(localStorage.getItem('KrateoSL')).toBeNull()
     expect(catchError).toHaveBeenCalledTimes(1)
     const [{ description }] = catchError.mock.calls[0] as [{ description: string }]
-    expect(description.endsWith(`(${reason})`)).toBe(true)
+    expect(description).not.toContain(reason)
   })
 })
