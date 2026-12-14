@@ -1836,6 +1836,8 @@
   "app.compositions.state.unknown": "Unknown",
   "app.compositions.stats.detail-degraded": "workload or chart unhealthy",
   "app.compositions.stats.detail-unread": "could not be read",
+  "app.compositions.status.evidence": "{evaluated} of {total, plural, one {# resource reports} other {# resources report}} their health, and {healthy} {healthy, plural, one {is} other {are}} healthy.",
+  "app.compositions.status.no-signal": "{count, plural, one {# resource has no health signal, so it is counted as present rather than healthy.} other {# resources have no health signal, so they are counted as present rather than healthy.}}",
   "app.compositions.status.title": "Status",
   "app.compositions.table.column-cluster": "Cluster",
   "app.compositions.table.column-coverage": "Coverage",
