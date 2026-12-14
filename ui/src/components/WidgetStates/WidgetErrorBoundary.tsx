@@ -72,7 +72,7 @@ class WidgetErrorBoundary extends Component<Props, State> {
     if (error) {
       return (
         <WidgetError
-          subtitle={t('app.common.widget-states.render-error', { reason: error.message || t('app.common.widget-states.render-error.unknown') })}
+          subtitle={t('app.common.widget-states.render-error.plain')}
         />
       )
     }

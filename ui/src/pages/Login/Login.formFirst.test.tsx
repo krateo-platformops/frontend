@@ -133,9 +133,9 @@ describe('a refused password', () => {
     signIn('not-it')
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe('Wrong username or password.Check both and try again. InvalidCredentials')
-    // authn's cause, as its own small element.
-    expect(alert.querySelector('code')?.textContent).toBe('InvalidCredentials')
+    expect(alert.textContent).toBe('Wrong username or password.Check both and try again.')
+    // authn's cause is not shown: it is its vocabulary, not the person's.
+    expect(alert.querySelector('code')).toBeNull()
     // Above the button, inside the form that was submitted.
     const button = screen.getByRole('button', { name: 'Sign in' })
     expect(alert.closest('form')).toBe(button.closest('form'))
