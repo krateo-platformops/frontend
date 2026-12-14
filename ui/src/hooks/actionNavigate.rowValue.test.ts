@@ -12,7 +12,7 @@ import type { ActionContext, ActionRuntime } from './useHandleActions'
 
 const ctxOf = (confirm = true) => {
   const ctx = {
-    confirm: vi.fn(async () => confirm),
+    confirm: vi.fn(() => Promise.resolve(confirm)),
     message: { destroy: vi.fn() },
     navigate: vi.fn(),
     notification: { error: vi.fn() },
@@ -36,9 +36,10 @@ describe('navigate pathValueKey', () => {
     const { ctx, typed } = ctxOf()
     await runNavigate(action(), runtimeOf({ changeUrl: 'https://x.example/1' }), typed)
     await runNavigate(action(), runtimeOf({ changeUrl: '/compositions/a/b' }), typed)
-    expect(ctx.navigate.mock.calls.map((call) => call[0])).toEqual(['https://x.example/1', '/compositions/a/b'])
+    expect(ctx.navigate.mock.calls.map((call) => call[0] as string)).toEqual(['https://x.example/1', '/compositions/a/b'])
   })
 
+  // eslint-disable-next-line no-script-url -- the value under test: the data must not be able to send a person to a script
   it.each(['javascript:alert(1)', 'data:text/html,<b>x</b>', '//evil.example/x', 'ftp://x/y', 'vbscript:x', 'mailto:a@b.c'])('%s is refused with one sentence and goes nowhere', async (value) => {
     const { ctx, typed } = ctxOf()
     await runNavigate(action(), runtimeOf({ changeUrl: value }), typed)
@@ -67,7 +68,7 @@ describe('navigate pathValueKey', () => {
 
   it('without it, `path` works as it did', async () => {
     const { ctx, typed } = ctxOf()
-    await runNavigate(action({ pathValueKey: undefined, path: '/compositions/${ns}' }), runtimeOf({ ns: 'a' }), typed)
+    await runNavigate(action({ path: '/compositions/${ns}', pathValueKey: undefined }), runtimeOf({ ns: 'a' }), typed)
     expect(ctx.navigate).toHaveBeenCalledExactlyOnceWith('/compositions/a')
   })
 })
