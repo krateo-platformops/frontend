@@ -1544,3 +1544,27 @@
 .apLockedAskText {
   margin: 0;
 }
+
+/* A thin rule between the header's control groups. */
+.apDivider {
+  align-self: center;
+  background: var(--border-color);
+  flex: none;
+  height: 16px;
+  width: 1px;
+}
+
+/* The one-line send hint above the note. */
+.apHint {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  margin-top: var(--spacing-xs);
+}
+
+/* Why the starter prompts are off, under them. */
+.apStartersOff {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin: var(--spacing-sm) 0 0;
+}
