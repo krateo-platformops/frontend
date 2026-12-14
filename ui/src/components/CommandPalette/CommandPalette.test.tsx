@@ -153,17 +153,18 @@ describe('CommandPalette — before typing', () => {
     expect(screen.getByRole('option', { name: /Sign out/ })).toBeTruthy()
   })
 
-  it('shows a hit the person cannot open, but never selects or opens it', async () => {
+  it('leaves out a hit the person cannot open, and does not count it', async () => {
     menuRoutesRef.current = [SEARCH_ROUTE]
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: { dataSource: [
       { link: '', subtitle: 'ops', title: 'vault', type: 'composition' }, HIT_ROW,
     ] } } }), { status: 200 }))))
     const input = openPalette()
     fireEvent.change(input, { target: { value: 'p' } })
-    const locked = await screen.findByText('vault')
+    await screen.findByRole('option', { name: /payments/ })
 
-    fireEvent.click(locked)
-    expect(navigateMock).not.toHaveBeenCalled()
+    expect(screen.queryByText('vault')).toBeNull()
+    const rows = screen.getAllByRole('option').map((row) => row.textContent)
+    expect(rows[rows.length - 1]).toBe('See all 1 result for “p”')
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigateMock).toHaveBeenCalledWith('/compositions/team-a/payments')

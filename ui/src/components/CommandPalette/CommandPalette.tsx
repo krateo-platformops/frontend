@@ -74,21 +74,23 @@ const CommandPalette = () => {
       ? [...matching(pages, query), ...resourceRowsOf(hits), ...matching(actions, query)]
       : [...pages, ...recentRows(), ...actions]
     if (!query) { return body }
+    // Only openable hits are listed, so only they are counted; "exact" is about the search's cap, which
+    // applies before the unopenable ones are left out.
+    const openable = resourceRowsOf(hits).length
     const exact = hits.length < TYPEAHEAD_MAX_RESULTS
     const seeAll: PaletteRow = {
       id: 'see-all',
       kind: 'seeAll',
       target: { link: `/search?q=${encodeURIComponent(query)}` },
-      title: hits.length > 0 && exact
-        ? t('app.shell.palette.see-all-count', { count: hits.length, term: query })
+      title: openable > 0 && exact
+        ? t('app.shell.palette.see-all-count', { count: openable, term: query })
         : t('app.shell.palette.see-all', { term: query }),
     }
     return [...body, seeAll]
   }, [open, menuRoutes, query, hits, t])
   // Kinds are drawn in section order; the keyboard walks them in the order they are drawn.
   const ordered = useMemo(
-    () => [...SECTION_ORDER.flatMap((kind) => rows.filter((row) => row.kind === kind)), ...rows.filter((row) => row.kind === 'seeAll')]
-      .filter((row) => !row.disabled),
+    () => [...SECTION_ORDER.flatMap((kind) => rows.filter((row) => row.kind === kind)), ...rows.filter((row) => row.kind === 'seeAll')],
     [rows],
   )
 
@@ -168,19 +170,6 @@ const CommandPalette = () => {
     const detail = row.kind === 'recent' && row.openedAt !== undefined
       ? [row.subtitle, t('app.shell.palette.opened', { ago: formatAgo(row.openedAt) })].filter(Boolean).join(' · ')
       : row.subtitle
-    if (row.disabled) {
-      // Not the caller's to open: named so a result is not silently missing, but no Enter, no click.
-      return (
-        <div aria-disabled className={`${styles.resultRow} ${styles.resultDisabled}`} key={row.id} role='option'>
-          <FontAwesomeIcon aria-hidden className={styles.rowIcon} icon={['fas', iconOf(row)] as IconProp}/>
-          <span className={styles.resultText}>
-            <span className={styles.resultTitle} title={row.title}>{row.title}</span>
-            {detail && <span className={styles.resultSubtitle}>{detail}</span>}
-          </span>
-          {word && <span className={styles.resultType}>{word}</span>}
-        </div>
-      )
-    }
     return (
       <button
         aria-selected={index === selectedIndex}

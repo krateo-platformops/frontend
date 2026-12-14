@@ -207,9 +207,3 @@
   flex-shrink: 0;
   width: 16px;
 }
-
-/* A hit the person may see but not open. */
-.resultDisabled {
-  cursor: default;
-  opacity: 0.6;
-}

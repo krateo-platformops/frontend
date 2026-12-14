@@ -22,8 +22,6 @@ export type PaletteTarget =
   | { link: string }
 
 export interface PaletteRow {
-  /** A hit the person cannot open (the search sends it with an empty link): shown, never selectable. */
-  disabled?: boolean
   id: string
   kind: PaletteKind
   /** The resource type the search returned ("composition"), for the row's word and icon. */
@@ -83,15 +81,13 @@ export const matching = (rows: readonly PaletteRow[], term: string): PaletteRow[
   return needle ? rows.filter((row) => row.title.toLowerCase().includes(needle)) : [...rows]
 }
 
-export const resourceRowsOf = (hits: readonly SearchHit[]): PaletteRow[] => hits.map((hit, index) => ({
-  disabled: !hit.link,
-  id: `resource:${hit.link ?? hit.title}:${index}`,
-  kind: 'resource',
-  resourceType: hit.type,
-  subtitle: hit.subtitle,
-  target: hit.link ? { link: hit.link } : { link: '' },
-  title: hit.title,
-}))
+/** Only hits the person can open. The search sends one it may not open with an empty link; listing it
+ * would be a row that does nothing, so it is left out (and not counted). */
+export const resourceRowsOf = (hits: readonly SearchHit[]): PaletteRow[] => hits.flatMap((hit, index) => (
+  hit.link
+    ? [{ id: `resource:${hit.link}:${index}`, kind: 'resource' as const, resourceType: hit.type, subtitle: hit.subtitle, target: { link: hit.link }, title: hit.title }]
+    : []
+))
 
 // ── Recent: this browser only ──────────────────────────────────────────────────────────────────
 
