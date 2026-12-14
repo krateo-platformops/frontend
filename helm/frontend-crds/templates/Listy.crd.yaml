@@ -593,6 +593,26 @@ spec:
                                   x-kubernetes-int-or-string: true
                                 description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.'
                                 type: object
+                              target:
+                                description: 'builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row''s own values). The `resourceRefId` still names a ref: its verb and payload are used as they are, and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller''s own permissions.'
+                                properties:
+                                  apiVersion:
+                                    description: the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)
+                                    type: string
+                                  name:
+                                    description: the object's name, e.g. `${name}`
+                                    type: string
+                                  namespace:
+                                    description: the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
+                                    type: string
+                                  resource:
+                                    description: the object's plural resource name, e.g. `${resource}`
+                                    type: string
+                                required:
+                                  - apiVersion
+                                  - name
+                                  - resource
+                                type: object
                               type:
                                 description: type of action to execute
                                 enum:
