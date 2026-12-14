@@ -252,6 +252,62 @@
                   "type": "boolean",
                   "description": "render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text"
                 },
+                "extraTag": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "description": "{dot.path} template for the pill's words, resolved against the item (data, shown as delivered)."
+                    },
+                    "color": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "the pill's colour, resolved per item like the row's own `color`.",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "{dot.path} to the value the colour is chosen from."
+                        },
+                        "map": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "Maps a resolved value to a colour token, for example `Ready` to green."
+                        },
+                        "default": {
+                          "type": "string",
+                          "description": "Colour used when the resolved value is absent from the map."
+                        }
+                      }
+                    }
+                  }
+                },
+                "linkText": {
+                  "x-krateo-translatable": true,
+                  "type": "string",
+                  "description": "the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` (\"Open in Marketplace →\", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty."
+                },
+                "linkTextParams": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `linkTextKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `linkTextKey`; if the message needs a value that is not here, `linkText` is shown."
+                },
+                "linkTextKey": {
+                  "type": "string",
+                  "description": "the i18n message key for `linkText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `linkText` is shown, so keep writing it."
+                },
+                "linkTo": {
+                  "type": "string",
+                  "description": "{dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text."
+                },
                 "subPrimaryTextMono": {
                   "type": "boolean",
                   "description": "render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text"

@@ -751,3 +751,19 @@
 .pager :global(.ant-pagination-total-text) {
   white-space: nowrap;
 }
+
+/* `itemTemplate.extraTag`: the second pill beside the first. They wrap rather than overflow a narrow row. */
+.tagRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  justify-content: flex-end;
+}
+
+/* `itemTemplate.linkText`: the row's own link at its right-hand end. */
+.sideLink {
+  font-size: var(--krateo-text-label-sm);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
