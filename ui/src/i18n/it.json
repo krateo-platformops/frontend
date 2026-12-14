@@ -1577,7 +1577,6 @@
   "app.common.actions.both-navigate": "L’azione definisce entrambe le proprietà \"onSuccessNavigateTo\" e \"onEventNavigateTo\"",
   "app.common.actions.denied.description": "Non hai il permesso di eseguire l’azione \"{action}\".",
   "app.common.actions.denied.title": "Azione non consentita",
-  "app.common.actions.disabled.no-access": "Non hai accesso per farlo.",
   "app.common.actions.error-title": "Errore durante l’esecuzione dell’azione",
   "app.common.actions.event-timeout": "Timeout in attesa dell’evento {reason}",
   "app.common.actions.fan-out.empty-field": "Il campo di fan-out \"{field}\" deve essere un array non vuoto nei valori inviati.",
