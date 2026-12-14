@@ -3141,6 +3141,7 @@
   "app.portal.nav-group.observability": "Observability",
   "app.portal.nav-group.operations": "Operations",
   "app.portal.nav-group.platform": "Platform",
+  "app.portal.nav-group.support": "Support",
   "app.public.request-access-confirm-fields.username-title": "Username",
   "app.public.request-access-confirm.button": "Confirm and send request",
   "app.public.request-access-confirm.check-failed": "We couldn’t check that name right now.",
