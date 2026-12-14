@@ -227,6 +227,25 @@ describe('write-ahead and lifecycle', () => {
     expect(labelsOf(calls[0])[LABEL_STATE]).toBe('published')
   })
 
+  it('the record says "publishing" until every file is committed, then "awaiting-merge"; the claim coordinates ride along', async () => {
+    const { autosave, calls, store } = setup()
+    store.set(chart(), 'blueprint')
+    const held = store.get()!
+    const target = { branch: 'builder/demo-chart', owner: 'acme', repo: 'demo-chart' }
+    await autosave.markPublished(held, { apiVersion: 'composition.krateo.io/v1-9-1', namespace: 'krateo-system', paths: ['Chart.yaml'], publishName: 'publish-demo-chart', resource: 'builderpublishes', target }, null)
+    expect(bodyOf(calls[0])?.publish).toMatchObject({ claim: { namespace: 'krateo-system', paths: ['Chart.yaml'], publishName: 'publish-demo-chart', target }, status: 'publishing' })
+    await autosave.markPublishCommitted(held)
+    expect(bodyOf(calls[1])?.publish).toMatchObject({ status: 'awaiting-merge' })
+    expect(bodyOf(calls[1])?.state).toBe('published')
+  })
+
+  it('markPublishCommitted on a draft that was never published changes nothing', async () => {
+    const { autosave, calls, store } = setup()
+    store.set(chart(), 'blueprint')
+    await autosave.markPublishCommitted(store.get()!)
+    expect(calls).toHaveLength(0)
+  })
+
   it('the Agentiko thread that first changed the draft is kept', async () => {
     const { autosave, calls, store } = setup()
     autosave.setThreadId('thread-a')

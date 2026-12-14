@@ -1,50 +1,386 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Config } from '../../context/ConfigContext'
 
 import {
   allResolved,
+  describePublish,
   fetchLocalResourceStatuses,
   localResourceName,
   pendingStatuses,
+  readClaim,
+  readLocalResource,
   readLocalResourceCondition,
+  readRepository,
+  repositoryName,
+  resumePublishTracking,
   summarizePublishStatus,
   trackPublishStatus,
-  type LocalResourceStatus, stoppedWatchingNote } from './builderPublishStatus'
+  type LocalResourceStatus,
+  type PublishProgress,
+  type ReadResult,
+} from './builderPublishStatus'
+import { loadTracking } from './builderPublishTracking'
 import type { AgentikoMessage } from './types'
 
-describe('localResourceName', () => {
-  it('mirrors the composition %03d index (zero-padded)', () => {
+const ok = (object: unknown): ReadResult => ({ kind: 'ok', object })
+const cond = (type: string, status: string, extra: Record<string, string> = {}) => ({ status: { conditions: [{ status, type, ...extra }] } })
+const target = { branch: 'builder/claude-api', owner: 'krateo-blueprints', repo: 'claude-api' }
+
+describe('names mirror the chart', () => {
+  it('LocalResource name is <name>-%03d, trunc 63, trimSuffix "-"', () => {
     expect(localResourceName('publish-sock-shop', 0)).toBe('publish-sock-shop-000')
-    expect(localResourceName('publish-sock-shop', 5)).toBe('publish-sock-shop-005')
     expect(localResourceName('publish-sock-shop', 42)).toBe('publish-sock-shop-042')
+    // 8 + 54 chars, then "-007" would be 66: cut at 63 leaves a trailing "-", which the chart trims.
+    expect(localResourceName(`publish-${'a'.repeat(54)}`, 7)).toBe(`publish-${'a'.repeat(54)}`)
+    // a name whose cut lands mid-suffix keeps the first 63 characters
+    expect(localResourceName('a'.repeat(62), 5)).toBe('a'.repeat(62))
+    expect(localResourceName('a'.repeat(60), 5)).toBe(`${'a'.repeat(60)}-00`)
+  })
+
+  it('Repository name is <name>-repo, trunc 63, trimSuffix "-"', () => {
+    expect(repositoryName('publish-claude-api')).toBe('publish-claude-api-repo')
+    expect(repositoryName('a'.repeat(60))).toBe(`${'a'.repeat(60)}-re`)
+    expect(repositoryName('a'.repeat(62))).toBe('a'.repeat(62))
   })
 })
 
-describe('readLocalResourceCondition', () => {
-  it('reads a Synced=True condition as committed', () => {
-    expect(readLocalResourceCondition({ status: { conditions: [{ message: 'done', status: 'True', type: 'Synced' }] } }))
-      .toEqual({ message: 'done', ok: true })
+describe('readClaim', () => {
+  it('404 right after the POST is "registering"; 404 once it was seen is "gone"', () => {
+    expect(readClaim({ kind: 'not-found' }, false)).toEqual({ kind: 'registering' })
+    expect(readClaim({ kind: 'not-found' }, true)).toEqual({ kind: 'gone' })
   })
-
-  it('reads a Synced=False condition as failed and keeps the message (the git error)', () => {
-    const obj = { status: { conditions: [{ message: 'observe failed: failed to clone repository: authentication required: invalid credentials', status: 'False', type: 'Synced' }] } }
-    expect(readLocalResourceCondition(obj)).toEqual({ message: 'observe failed: failed to clone repository: authentication required: invalid credentials', ok: false })
+  it('403 is "forbidden" and a 5xx is "unreadable" — neither is pending', () => {
+    expect(readClaim({ kind: 'forbidden' }, false)).toEqual({ kind: 'forbidden' })
+    expect(readClaim({ kind: 'error', status: 503 }, false)).toEqual({ kind: 'unreadable', status: 503 })
   })
+  it('Ready=False carries the condition message verbatim', () => {
+    expect(readClaim(ok(cond('Ready', 'False', { message: 'RepositoryConfiguration krateo-system/github-blueprints-config does not exist', reason: 'Unavailable' })), true))
+      .toEqual({ kind: 'blocked', message: 'RepositoryConfiguration krateo-system/github-blueprints-config does not exist' })
+  })
+  it('Ready=False/Creating is converging, not blocked; Unknown is still preparing; no conditions is preparing', () => {
+    expect(readClaim(ok(cond('Ready', 'False', { reason: 'Creating' })), true).kind).toBe('preparing')
+    expect(readClaim(ok(cond('Ready', 'Unknown', { reason: 'ZeroEvidence' })), true).kind).toBe('preparing')
+    expect(readClaim(ok({}), true).kind).toBe('preparing')
+  })
+  it('Ready or Synced True moves on', () => {
+    expect(readClaim(ok(cond('Ready', 'True', { reason: 'Available' })), true).kind).toBe('ready')
+    expect(readClaim(ok(cond('Synced', 'True')), true).kind).toBe('ready')
+  })
+})
 
-  it('treats a missing object / missing Synced condition as still pending (null)', () => {
-    expect(readLocalResourceCondition(null)).toEqual({ message: 'pending — not created yet', ok: null })
-    expect(readLocalResourceCondition({ status: {} })).toEqual({ message: 'pending — not reconciled yet', ok: null })
-    expect(readLocalResourceCondition({ status: { conditions: [{ status: 'True', type: 'Ready' }] } })).toEqual({ message: 'pending — not reconciled yet', ok: null })
+describe('readRepository', () => {
+  it('default_branch is the chart gate: its presence is ready', () => {
+    expect(readRepository(ok({ status: { default_branch: 'main' } })).kind).toBe('ready')
+  })
+  it('a Repository without default_branch is creating; with a False condition it carries the git host error', () => {
+    expect(readRepository(ok({})).kind).toBe('creating')
+    expect(readRepository(ok(cond('Synced', 'False', { message: 'POST /orgs/x/repos: 422 name already exists' }))))
+      .toEqual({ kind: 'failed', message: 'POST /orgs/x/repos: 422 name already exists' })
+  })
+  it('404, 403 and a 5xx are told apart', () => {
+    expect(readRepository({ kind: 'not-found' }).kind).toBe('absent')
+    expect(readRepository({ kind: 'forbidden' }).kind).toBe('forbidden')
+    expect(readRepository({ kind: 'error', status: 500 }).kind).toBe('unreadable')
+  })
+})
+
+describe('readLocalResource', () => {
+  it('Synced=True is committed; Synced=False is failed with the git error', () => {
+    expect(readLocalResource(ok(cond('Synced', 'True', { message: 'done' })))).toMatchObject({ message: 'done', ok: true, state: 'committed' })
+    expect(readLocalResource(ok(cond('Synced', 'False', { message: 'failed to clone: authentication required' })))).toMatchObject({ message: 'failed to clone: authentication required', ok: false, state: 'failed' })
+  })
+  it('404 / 403 / 5xx / no Synced yet are four different non-terminal states', () => {
+    expect(readLocalResource({ kind: 'not-found' })).toMatchObject({ message: 'waiting — not rendered yet', ok: null, state: 'missing' })
+    expect(readLocalResource({ kind: 'forbidden' })).toMatchObject({ ok: null, state: 'forbidden' })
+    expect(readLocalResource({ kind: 'error', status: 502 })).toMatchObject({ message: 'status could not be read (HTTP 502)', ok: null, state: 'error' })
+    expect(readLocalResource(ok({ status: {} }))).toMatchObject({ message: 'pending — not reconciled yet', ok: null, state: 'unreconciled' })
+  })
+  it('readLocalResourceCondition keeps the bare-object contract', () => {
+    expect(readLocalResourceCondition(null).ok).toBeNull()
+    expect(readLocalResourceCondition(cond('Synced', 'True')).ok).toBe(true)
   })
 })
 
 describe('allResolved', () => {
-  const mk = (ok: boolean | null): LocalResourceStatus => ({ message: '', name: 'n', ok, path: 'p' })
+  const mk = (value: boolean | null): LocalResourceStatus => ({ message: '', name: 'n', ok: value, path: 'p' })
   it('is true only once every status has committed or failed', () => {
     expect(allResolved([mk(true), mk(false)])).toBe(true)
     expect(allResolved([mk(true), mk(null)])).toBe(false)
     expect(allResolved([])).toBe(false)
+  })
+})
+
+describe('describePublish — each state names its own cause', () => {
+  const files = (...states: ReturnType<typeof readLocalResource>[]): LocalResourceStatus[] =>
+    states.map((state, index) => ({ ...state, name: `publish-claude-api-00${index}`, path: `f${index}.yaml` }))
+  const missing = readLocalResource({ kind: 'not-found' })
+  const committed = readLocalResource(ok(cond('Synced', 'True')))
+  const failed = readLocalResource(ok(cond('Synced', 'False', { message: 'push rejected' })))
+  const base = (over: Partial<PublishProgress>): PublishProgress => ({ claim: { kind: 'ready' }, files: files(missing, missing), repository: null, ...over })
+
+  it('registering', () => {
+    const text = describePublish(base({ claim: { kind: 'registering' } }), target)
+    expect(text).toContain('Registering the publish to `krateo-blueprints/claude-api`')
+    expect(text).not.toMatch(/not created yet|publish again|LocalResource/)
+  })
+  it('can\'t see the status (403) — does not claim pending', () => {
+    const text = describePublish(base({ claim: { kind: 'forbidden' } }), target)
+    expect(text).toContain('do not have permission to see this publish')
+    expect(text).not.toContain('pending')
+  })
+  it('render failure — the condition message verbatim under a plain sentence', () => {
+    const text = describePublish(base({ claim: { kind: 'blocked', message: 'RepositoryConfiguration does not exist' } }), target)
+    expect(text).toContain('is blocked')
+    expect(text).toContain('> RepositoryConfiguration does not exist')
+  })
+  it('repository gate: creating, then its error', () => {
+    expect(describePublish(base({ repository: { kind: 'creating' } }), target)).toContain('Creating the repository `krateo-blueprints/claude-api`')
+    const err = describePublish(base({ repository: { kind: 'failed', message: '403 Resource not accessible' } }), target)
+    expect(err).toContain('is not ready')
+    expect(err).toContain('> 403 Resource not accessible')
+  })
+  it('files in progress: the counted list with each file\'s own reason', () => {
+    const text = describePublish(base({ files: files(committed, readLocalResource({ kind: 'forbidden' })) }), target)
+    expect(text).toContain('1/2 committed')
+    expect(text).toContain('✓ `f0.yaml`')
+    expect(text).toContain('don\'t have'.replace('don\'t', 'do not'))
+  })
+  it('mixed terminal files: list with the failed file\'s message, no "done" line', () => {
+    const text = describePublish(base({ files: files(committed, failed) }), target)
+    expect(text).toContain('1/2 committed')
+    expect(text).toContain('✗ `f1.yaml` — push rejected')
+    expect(text).not.toContain('Every file is committed')
+  })
+  it('all committed', () => {
+    const text = describePublish(base({ files: files(committed, committed) }), target)
+    expect(text).toContain('2/2 committed')
+    expect(text).toContain('Every file is committed to branch `builder/claude-api`')
+  })
+  it('never tells the person to publish again or to look at cluster objects, in any state', () => {
+    const all = [
+      base({ claim: { kind: 'registering' } }), base({ claim: { kind: 'gone' } }), base({ claim: { kind: 'unreadable', status: 500 } }),
+      base({ claim: { kind: 'preparing' } }), base({ repository: { kind: 'forbidden' } }), base({}),
+    ]
+    all.forEach((progress) => expect(describePublish(progress, target)).not.toMatch(/publish again|Stopped watching|in the cluster/))
+  })
+})
+
+describe('summarizePublishStatus', () => {
+  it('renders the destination header, per-file lines, and counts', () => {
+    const md = summarizePublishStatus([
+      { message: 'committed', name: 'p-000', ok: true, path: 'Chart.yaml' },
+      { message: 'waiting', name: 'p-001', ok: null, path: 'values.yaml' },
+    ], target)
+    expect(md).toContain('`krateo-blueprints/claude-api`')
+    expect(md).toContain('1/2 committed')
+    expect(md).toContain('… `values.yaml`')
+  })
+})
+
+describe('pendingStatuses', () => {
+  it('seeds one waiting status per held file, index-named, in the held order', () => {
+    expect(pendingStatuses('publish-x', ['Chart.yaml', 'values.yaml']).map((status) => [status.name, status.path, status.ok]))
+      .toEqual([['publish-x-000', 'Chart.yaml', null], ['publish-x-001', 'values.yaml', null]])
+  })
+})
+
+/** A cluster the test drives: each object is a ReadResult the poll will see. */
+const makeCluster = () => {
+  const state: { claim: ReadResult; repository: ReadResult; files: ReadResult[]; calls: string[] } = {
+    calls: [], claim: { kind: 'not-found' }, files: [{ kind: 'not-found' }, { kind: 'not-found' }], repository: { kind: 'not-found' },
+  }
+  const respond = (result: ReadResult) => {
+    if (result.kind === 'ok') { return Promise.resolve({ json: () => Promise.resolve(result.object), ok: true, status: 200 }) }
+    const statuses = { error: result.kind === 'error' ? result.status ?? 500 : 500, forbidden: 403, 'not-found': 404 }
+    const status = statuses[result.kind]
+    return Promise.resolve({ json: () => Promise.resolve(null), ok: false, status })
+  }
+  const fetchMock = vi.fn((input: string) => {
+    const url = new URL(input)
+    const resource = url.searchParams.get('resource') ?? ''
+    const name = url.searchParams.get('name') ?? ''
+    state.calls.push(`${resource}/${name}`)
+    if (resource === 'builderpublishes') { return respond(state.claim) }
+    if (resource === 'repositories') { return respond(state.repository) }
+    return respond(state.files[Number(name.slice(-3))] ?? { kind: 'not-found' })
+  })
+  return { fetchMock, state }
+}
+
+describe('trackPublishStatus', () => {
+  const cfg = { api: { SNOWPLOW_API_BASE_URL: 'http://snowplow/' }, params: {} } as Config
+  const claimCoords = { apiVersion: 'composition.krateo.io/v1-9-1', namespace: 'krateo-system', paths: ['Chart.yaml', 'values.yaml'], publishName: 'publish-claude-api', resource: 'builderpublishes', target }
+  let store: AgentikoMessage[] = []
+  const setMessages = (updater: (prev: AgentikoMessage[]) => AgentikoMessage[]) => { store = updater(store) }
+  const text = () => store[0]?.text ?? ''
+  const stops: (() => void)[] = []
+  const track = (options = {}) => {
+    const stop = trackPublishStatus(cfg, claimCoords, setMessages, () => 'status-1', { delayMs: 10, maxDelayMs: 100, ...options })
+    stops.push(stop)
+    return stop
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    store = []
+    sessionStorage.clear()
+  })
+  afterEach(() => {
+    stops.splice(0).forEach((stop) => stop())
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('claim 404 → registering, then claim ready + repository creating, then files commit', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    const onCommitted = vi.fn()
+    track({ onCommitted })
+    expect(text()).toContain('Registering')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(text()).toContain('Registering the publish')
+
+    state.claim = ok(cond('Ready', 'True', { reason: 'Available' }))
+    state.repository = ok({})
+    await vi.advanceTimersByTimeAsync(200)
+    expect(text()).toContain('Creating the repository `krateo-blueprints/claude-api`')
+    expect(store[0].streaming).toBe(true)
+
+    state.repository = ok({ status: { default_branch: 'main' } })
+    state.files = [ok(cond('Synced', 'True')), ok({ status: {} })]
+    await vi.advanceTimersByTimeAsync(200)
+    expect(text()).toContain('1/2 committed')
+    expect(onCommitted).not.toHaveBeenCalled()
+
+    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    await vi.advanceTimersByTimeAsync(200)
+    expect(text()).toContain('Every file is committed')
+    expect(store[0].streaming).toBe(false)
+    expect(onCommitted).toHaveBeenCalledTimes(1)
+    expect(loadTracking()).toEqual([])
+  })
+
+  it('reads the claim at the resolved GVR, the Repository by its chart name, the files by index', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    track()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(state.calls).toEqual(expect.arrayContaining(['builderpublishes/publish-claude-api', 'repositories/publish-claude-api-repo', 'localresources/publish-claude-api-000', 'localresources/publish-claude-api-001']))
+    const claimUrl = new URL(fetchMock.mock.calls.find(([url]) => new URL(url).searchParams.get('resource') === 'builderpublishes')![0])
+    expect(claimUrl.searchParams.get('apiVersion')).toBe('composition.krateo.io/v1-9-1')
+  })
+
+  it('Ready=False shows the condition message and keeps watching; recovery proceeds', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    state.claim = ok(cond('Ready', 'False', { message: 'RepositoryConfiguration krateo-system/github-blueprints-config does not exist', reason: 'Unavailable' }))
+    track()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(text()).toContain('> RepositoryConfiguration krateo-system/github-blueprints-config does not exist')
+    expect(store[0].streaming).toBe(false)
+    state.claim = ok(cond('Ready', 'True'))
+    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    await vi.advanceTimersByTimeAsync(200)
+    expect(text()).toContain('Every file is committed')
+  })
+
+  it('403 on the claim does not claim pending; a 403 on a file is said on that file', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    state.claim = { kind: 'forbidden' }
+    state.repository = { kind: 'forbidden' }
+    state.files = [{ kind: 'forbidden' }, { kind: 'forbidden' }]
+    track()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(text()).toContain('do not have permission to see this publish')
+    expect(text()).not.toMatch(/pending|not created/)
+  })
+
+  it('mixed terminal files end the watch, with the failed file\'s message', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    state.claim = ok(cond('Ready', 'True'))
+    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'False', { message: 'push rejected: protected branch' }))]
+    const onCommitted = vi.fn()
+    track({ onCommitted })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(text()).toContain('✗ `values.yaml` — push rejected: protected branch')
+    expect(store[0].streaming).toBe(false)
+    const calls = fetchMock.mock.calls.length
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fetchMock.mock.calls.length).toBe(calls)
+    expect(onCommitted).not.toHaveBeenCalled()
+  })
+
+  it('a claim that was seen and then disappears is "removed", and the watch ends', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    state.claim = ok(cond('Ready', 'True'))
+    track()
+    await vi.advanceTimersByTimeAsync(1)
+    state.claim = { kind: 'not-found' }
+    await vi.advanceTimersByTimeAsync(200)
+    expect(text()).toContain('was removed')
+    expect(loadTracking()).toEqual([])
+  })
+
+  it('NO GIVE-UP: still polling after a day with nothing changing, and it completes when the platform does', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    state.claim = ok(cond('Ready', 'True'))
+    state.repository = ok({})
+    track({ maxDelayMs: 30_000 })
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+    const calls = fetchMock.mock.calls.length
+    expect(text()).toContain('Creating the repository')
+    expect(text()).not.toMatch(/Stopped watching|publish again/)
+    expect(store[0].streaming).toBe(true)
+    // back-off is cadence: about 4 reads per 30 s round: far fewer than a fixed 10 ms poll, and never zero
+    expect(calls).toBeGreaterThan(100)
+    expect(calls).toBeLessThan(20_000)
+    state.repository = ok({ status: { default_branch: 'main' } })
+    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(text()).toContain('Every file is committed')
+  })
+
+  it('persists the tracked publish and resumes it after a reload, updating the same message', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    state.claim = ok(cond('Ready', 'True'))
+    state.repository = ok({})
+    track()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(loadTracking()).toEqual([expect.objectContaining({ apiVersion: 'composition.krateo.io/v1-9-1', claimSeen: true, namespace: 'krateo-system', paths: claimCoords.paths, publishName: 'publish-claude-api', statusId: 'status-1', target })])
+
+    // "reload": the closure is gone, the message list is restored with the earlier message, storage survives
+    stops.splice(0).forEach((stop) => stop())
+    const restored = store
+    store = restored
+    // the claim was seen before the reload, so a 404 now is "removed", not "registering"
+    state.claim = { kind: 'not-found' }
+    resumePublishTracking(cfg, setMessages, () => 'other-id', { delayMs: 10 })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(store).toHaveLength(1)
+    expect(store[0].id).toBe('status-1')
+    expect(text()).toContain('was removed')
+  })
+
+  it('a resume of a still-running publish keeps going to completion and is idempotent', async () => {
+    const { fetchMock, state } = makeCluster()
+    vi.stubGlobal('fetch', fetchMock)
+    state.claim = ok(cond('Ready', 'True'))
+    track()
+    stops.splice(0).forEach((stop) => stop())
+    resumePublishTracking(cfg, setMessages, () => 'x', { delayMs: 10 })
+    resumePublishTracking(cfg, setMessages, () => 'x', { delayMs: 10 })
+    state.files = [ok(cond('Synced', 'True')), ok(cond('Synced', 'True'))]
+    await vi.advanceTimersByTimeAsync(50)
+    expect(store).toHaveLength(1)
+    expect(text()).toContain('Every file is committed')
+    expect(loadTracking()).toEqual([])
   })
 })
 
@@ -53,122 +389,20 @@ describe('fetchLocalResourceStatuses', () => {
   afterEach(() => { vi.unstubAllGlobals() })
 
   it('GETs each LocalResource by its deterministic name over snowplow /call', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ status: { conditions: [{ status: 'True', type: 'Synced' }] } }),
-      ok: true,
-    })
+    const fetchMock = vi.fn().mockResolvedValue({ json: () => Promise.resolve(cond('Synced', 'True')), ok: true, status: 200 })
     vi.stubGlobal('fetch', fetchMock)
     const statuses = await fetchLocalResourceStatuses(cfg, 'krateo-system', 'publish-sock-shop', ['Chart.yaml', 'values.yaml'])
     expect(statuses.map((status) => status.ok)).toEqual([true, true])
-    expect(statuses.map((status) => status.path)).toEqual(['Chart.yaml', 'values.yaml'])
     const url = new URL(fetchMock.mock.calls[0][0] as string)
     expect(url.pathname).toBe('/call')
     expect(url.searchParams.get('resource')).toBe('localresources')
     expect(url.searchParams.get('apiVersion')).toBe('git.krateo.io/v1alpha1')
     expect(url.searchParams.get('name')).toBe('publish-sock-shop-000')
-    expect(url.searchParams.get('namespace')).toBe('krateo-system')
-  })
-
-  it('maps a 404 (not created yet) to a pending status rather than throwing', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }))
-    const statuses = await fetchLocalResourceStatuses(cfg, 'krateo-system', 'publish-x', ['a'])
-    expect(statuses[0].ok).toBeNull()
   })
 
   it('returns unavailable statuses (no throw) when no snowplow endpoint is configured', async () => {
     const statuses = await fetchLocalResourceStatuses({ api: {}, params: {} } as Config, 'krateo-system', 'publish-x', ['a', 'b'])
     expect(statuses).toHaveLength(2)
     expect(statuses.every((status) => status.ok === null)).toBe(true)
-  })
-})
-
-describe('summarizePublishStatus', () => {
-  const target = { branch: 'builder/sock-shop', owner: 'krateo-blueprints', repo: 'sock-shop' }
-
-  it('renders the destination header, per-file lines, and counts', () => {
-    const md = summarizePublishStatus([
-      { message: 'committed', name: 'publish-sock-shop-000', ok: true, path: 'Chart.yaml' },
-      { message: 'pending — not created yet', name: 'publish-sock-shop-001', ok: null, path: 'values.yaml' },
-    ], target)
-    expect(md).toContain('`krateo-blueprints/sock-shop`')
-    expect(md).toContain('builder/sock-shop')
-    expect(md).toContain('1/2 committed')
-    expect(md).toContain('✓ `Chart.yaml`')
-    expect(md).toContain('… `values.yaml`')
-  })
-
-  it('adds the repo-must-exist hint when a clone/auth error is present', () => {
-    const md = summarizePublishStatus([
-      { message: 'observe failed: failed to clone repository: authentication required: invalid credentials', name: 'publish-sock-shop-000', ok: false, path: 'Chart.yaml' },
-    ], target)
-    expect(md).toContain('✗ `Chart.yaml`')
-    expect(md).toContain('does not exist yet')
-    expect(md).toContain('it does not create it')
-  })
-
-  it('omits the hint when every file committed', () => {
-    const md = summarizePublishStatus([
-      { message: 'committed', name: 'publish-sock-shop-000', ok: true, path: 'Chart.yaml' },
-    ], target)
-    expect(md).not.toContain('does not exist yet')
-  })
-})
-
-describe('pendingStatuses', () => {
-  it('seeds one all-pending status per held file, index-named', () => {
-    const seed = pendingStatuses('publish-x', ['Chart.yaml', 'values.yaml'])
-    expect(seed).toEqual([
-      { message: 'pending — not created yet', name: 'publish-x-000', ok: null, path: 'Chart.yaml' },
-      { message: 'pending — not created yet', name: 'publish-x-001', ok: null, path: 'values.yaml' },
-    ])
-  })
-})
-
-describe('trackPublishStatus', () => {
-  const cfg = { api: { SNOWPLOW_API_BASE_URL: 'http://snowplow/' }, params: {} } as Config
-  const claim = { namespace: 'krateo-system', paths: ['Chart.yaml'], publishName: 'publish-sock-shop', target: { branch: 'builder/sock-shop', owner: 'krateo-blueprints', repo: 'sock-shop' } }
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.useRealTimers()
-  })
-
-  it('seeds a pending rail message, then updates it with the failure + repo-must-exist hint', async () => {
-    vi.useFakeTimers()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ status: { conditions: [{ message: 'failed to clone repository: authentication required: invalid credentials', status: 'False', type: 'Synced' }] } }),
-      ok: true,
-    }))
-    let store: AgentikoMessage[] = []
-    const setMessages = (updater: (prev: AgentikoMessage[]) => AgentikoMessage[]) => { store = updater(store) }
-    trackPublishStatus(cfg, claim, setMessages, () => 'status-1', 10, 3)
-    expect(store).toHaveLength(1)
-    expect(store[0].text).toContain('0/1 committed')
-    expect(store[0].streaming).toBe(true)
-    await vi.advanceTimersByTimeAsync(15)
-    expect(store).toHaveLength(1)
-    expect(store[0].text).toContain('✗ `Chart.yaml`')
-    expect(store[0].text).toContain('does not exist yet')
-    expect(store[0].streaming).toBe(false)
-  })
-})
-
-describe('stoppedWatchingNote — the bound must not read as a verdict', () => {
-  const st = (name: string, ok: boolean | null, message = '') => ({ message, name, ok, path: name })
-
-  it('says nothing when everything resolved', () => {
-    expect(stoppedWatchingNote([st('p-000', true), st('p-001', false)], 30_000)).toBe('')
-  })
-
-  it('with pending and NO failures, says stopped watching — never "failed"', () => {
-    const note = stoppedWatchingNote([st('p-000', true), st('p-001', null)], 30_000)
-    expect(note).toContain('Stopped watching after 30s')
-    expect(note).toContain('nothing has failed')
-    expect(note.toLowerCase()).not.toContain('publish failed')
-  })
-
-  it('with pending AND failures, keeps the failures real', () => {
-    const note = stoppedWatchingNote([st('p-000', false), st('p-001', null)], 30_000)
-    expect(note).toContain('failures above are real')
-    expect(note).toContain('1 file(s) still pending')
   })
 })
