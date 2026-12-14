@@ -2208,6 +2208,11 @@
   color: var(--error-color);
 }
 
+/* A pinned strip with nothing in it (the bar of unsaved changes, before there are any) is not drawn. */
+.extra:empty {
+  display: none;
+}
+
 /* The fields a bar of unsaved changes names, after how many: one line, cut with an ellipsis (the whole list is its title). */
 .unsavedNames {
   color: var(--gray-color);

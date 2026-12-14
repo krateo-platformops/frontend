@@ -24,13 +24,14 @@ interface UnsavedBarProps {
 
 /**
  * The action bar of a form with `unsavedChangesBar`, drawn once a value differs from what the form opened
- * with (the Form draws nothing before): how many and which, with Discard (every value back) and Save (the form's
+ * with (nothing before, so the Form's pinned strip is empty and hidden, `.extra:empty`): how many and which, with Discard (every value back) and Save (the form's
  * primary button, so its label, icon and submit are the CR's own). It sits where the action bar does,
  * pinned to the bottom of the window (`.extra`). Whatever is counted is a value the person can see: a
  * secret is counted, never named (changeModel.ts).
  */
 export const UnsavedBar = ({ buttonConfig, changes, danger, disabled, form, loading, onDiscard, submitDisabled }: UnsavedBarProps): React.ReactNode => {
   useTranslation()
+  if (changes.changed === 0) { return null }
   const names = changes.rows.filter((row) => row.changed).map((row) => row.field).join(', ')
   const primary = buttonConfig?.primary
   return (
