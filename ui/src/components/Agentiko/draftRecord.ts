@@ -63,7 +63,15 @@ export interface DraftRecordBody {
    * Where it was published — and, for a draft kind whose plugin has one, the snapshot of what that
    * publish locked (publishedLocks.ts): opaque here, read back only by that kind's code.
    */
-  publish?: { repo: string; prUrl?: string; locked?: Record<string, Record<string, unknown>> }
+  publish?: {
+    repo: string
+    prUrl?: string
+    /** `publishing` until the claim is Ready and every file is committed; `awaiting-merge` once they are. Absent on older records. */
+    status?: 'publishing' | 'awaiting-merge'
+    /** Which claim this publish wrote — what a reload needs to read its status again. */
+    claim?: { apiVersion?: string; namespace: string; paths: string[]; publishName: string; resource?: string; target: { branch: string; owner: string; repo: string } }
+    locked?: Record<string, Record<string, unknown>>
+  }
   /** The record's own uid, on a record READ from the cluster. Never stored in it. */
   uid?: string
 }
