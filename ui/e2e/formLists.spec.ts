@@ -164,8 +164,8 @@ for (const scheme of ['light', 'dark'] as const) {
         // Create finds what is wrong: the bad cell and the bad chip, counted and named.
         await page.getByRole('button', { name: 'Create' }).click()
         await expect(status).toContainText('2 fields need attention')
-        await expect(hosts.getByText('Row 3, Host: Host must match ^[a-z0-9.-]+$')).toBeVisible()
-        await expect(isolation.getByText('10.12.0.0: Pod CIDRs must match ^[0-9.]+/[0-9]+$')).toBeVisible()
+        await expect(hosts.getByText('Row 3, Host: Use the format this field expects.')).toBeVisible()
+        await expect(isolation.getByText('10.12.0.0: Use the format this field expects.')).toBeVisible()
         await page.waitForTimeout(400)
         // The error sentence leaves the field gap before the next label (antd lays it over the field's margin).
         const gap = await page.evaluate(() => {
