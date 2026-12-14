@@ -1393,8 +1393,8 @@
 /* The status panel while the agent cannot be used (AgentikoStatusPanel): amber for "not answering", red for
    "refused for your user", quiet for "still connecting". */
 .apStatusHost {
-  flex: none;
-  max-height: 38%;
+  flex: 0 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -1544,4 +1544,11 @@
 
 .apLockedAskText {
   margin: 0;
+}
+
+/* While the agent cannot be used the composer is off and its reason is the placeholder, so it is one line: a tall
+   empty box repeating the title took the room the status panel's buttons need. The auto-grow sets an inline height, hence !important. */
+.apInputOff .apTextarea {
+  height: 1.5em !important;
+  max-height: 1.5em;
 }
