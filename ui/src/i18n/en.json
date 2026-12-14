@@ -3760,7 +3760,7 @@
   "app.settings.user-group.confirm-title": "Change this person's group?",
   "app.settings.user-group.error": "The group could not be changed. Check that the account still exists, then try again.",
   "app.settings.user-group.submit": "Change group",
-  "app.settings.user-group.subtitle": "Sets the one group this account belongs to. It takes effect the next time they sign in.",
+  "app.settings.user-group.subtitle": "Sets the account's Krateo group: none, devs or admins. Any other group it belongs to is kept. It takes effect the next time they sign in.",
   "app.settings.user-group.success": "Group changed. It applies the next time they sign in.",
   "app.settings.user-group.title": "Change group for {user}",
   "app.settings.user-password.confirm-message": "The old password stops working now. The person is not told, so give them the new one yourself.",
