@@ -2630,6 +2630,8 @@
   "app.incidents.reanalyze-fields.feedback-title": "Cosa non va nell’analisi (facoltativo)",
   "app.incidents.remediation.applied": "L’ho applicato",
   "app.incidents.remediation.apply": "Applica",
+  "app.incidents.remediation.copied": "Correzione copiata",
+  "app.incidents.remediation.copy-fix": "Copia la correzione",
   "app.incidents.remediation.recorded": "Registrato: il controller ora esegue lo script di verifica",
   "app.incidents.remediation.run-apply": "Esegui l’apply",
   "app.incidents.state.all": "Tutti",

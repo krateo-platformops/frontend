@@ -2630,6 +2630,8 @@
   "app.incidents.reanalyze-fields.feedback-title": "What is wrong with the analysis (optional)",
   "app.incidents.remediation.applied": "I applied it",
   "app.incidents.remediation.apply": "Apply",
+  "app.incidents.remediation.copied": "Fix copied",
+  "app.incidents.remediation.copy-fix": "Copy fix",
   "app.incidents.remediation.recorded": "Recorded — the controller now runs the verify script",
   "app.incidents.remediation.run-apply": "Run apply",
   "app.incidents.state.all": "All",
