@@ -2278,6 +2278,7 @@ Steps displays a sequence of numbered steps that guide the user through a proces
 |----------|----------|-------------|------|
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | current | no | the index of the current step (0-based) | integer |
+| resultCurrent | no | the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit: `submitPost.results`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the outcome ("Check your inbox" is step 2). A Result wins over a Review. Unset, `current` never changes. | integer |
 | reviewCurrent | no | the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes. | integer |
 | items | yes | the steps to display | array |
 | items[].title | yes | the title of the step | string |
@@ -2293,6 +2294,9 @@ Steps displays a sequence of numbered steps that guide the user through a proces
 | items[].subTitleParams | no | the values for the placeholders of the message `subTitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subTitleKey`; if the message needs a value that is not here, `subTitle` is shown. | object |
 | items[].subTitleKey | no | the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it. | string |
 | items[].status | no | the status of this step | `wait` \| `process` \| `finish` \| `error` |
+| items[].time | no | a time written after the step's description, in the viewer's time zone, with the full date on hover and focus: `Last heard` + `3 minutes ago`. The browser writes it, so it stays true while the page is open; never a time formatted in jq (it is in UTC, and snowplow caches the rendered text with `now` frozen). With no description it stands alone. | object |
+| items[].time.value | yes | the instant, an ISO 8601 timestamp (`2026-11-04T10:10:27Z`). One that does not parse is written as it is. | string |
+| items[].time.format | no | how it reads: `ago` ("3 weeks ago", the default), `age` ("3 weeks"), `moment` ("4 Nov, 11:10") or `date` ("4 Nov"). | `ago` \| `age` \| `moment` \| `date` |
 | items[].icon | no | a font awesome icon name for the step (eg: `fa-user`) | string |
 | items[].resourceRefId | no | optional id of a widget to render inline below this step's description (e.g. an action button for the active step) | string |
 | items[].link | no | a link drawn under this step's description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable. | object |

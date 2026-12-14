@@ -24,6 +24,10 @@ export interface Steps {
        */
       current?: number
       /**
+       * the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit: `submitPost.results`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the outcome ("Check your inbox" is step 2). A Result wins over a Review. Unset, `current` never changes.
+       */
+      resultCurrent?: number
+      /**
        * the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes.
        */
       reviewCurrent?: number
@@ -91,6 +95,19 @@ export interface Steps {
          * the status of this step
          */
         status?: 'wait' | 'process' | 'finish' | 'error'
+        /**
+         * a time written after the step's description, in the viewer's time zone, with the full date on hover and focus: `Last heard` + `3 minutes ago`. The browser writes it, so it stays true while the page is open; never a time formatted in jq (it is in UTC, and snowplow caches the rendered text with `now` frozen). With no description it stands alone.
+         */
+        time?: {
+          /**
+           * the instant, an ISO 8601 timestamp (`2026-11-04T10:10:27Z`). One that does not parse is written as it is.
+           */
+          value: string
+          /**
+           * how it reads: `ago` ("3 weeks ago", the default), `age` ("3 weeks"), `moment` ("4 Nov, 11:10") or `date` ("4 Nov").
+           */
+          format?: 'ago' | 'age' | 'moment' | 'date'
+        }
         /**
          * a font awesome icon name for the step (eg: `fa-user`)
          */
