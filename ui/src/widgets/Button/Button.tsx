@@ -8,19 +8,24 @@ import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
 import { useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { t } from '../../i18n'
+import { t, useLocale } from '../../i18n'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { previewSentence } from '../Form/previewSentence'
 
 import styles from './Button.module.css'
 import type { Button as WidgetType } from './Button.type'
+import { useDraftCount } from './draftCount'
 
 export type ButtonWidgetData = WidgetType['spec']['widgetData']
 
 const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ButtonWidgetData>) => {
-  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
+  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, drafts, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
 
+  // `drafts`: the label says how many drafts the named form keeps in this browser, and the button is not there at 0.
+  const draftCount = useDraftCount(drafts?.owner)
+  const locale = useLocale()
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
@@ -93,6 +98,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
     return <FontAwesomeIcon icon={icon as IconProp} style={iconColor ? { color: getColorCode(iconColor) } : undefined} />
   }
 
+  if (drafts && draftCount === 0) { return null }
+
   const button = (
     <AntdButton
       aria-label={computedAriaLabel}
@@ -107,7 +114,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       shape={shape || 'default'}
       size={size || 'middle'}
     >
-      {label}
+      {drafts ? previewSentence({ catalogKey: drafts.catalogKey, locale, sentence: drafts.label, values: { count: draftCount } }) ?? label : label}
     </AntdButton>
   )
 
