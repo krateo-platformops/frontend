@@ -5,7 +5,6 @@
  * is not showing. "Seen" is kept in this browser only.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { App } from 'antd'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppRoute } from '../../context/RoutesContext'
@@ -51,7 +50,7 @@ const event = (over: Partial<SSEK8sEvent> & { name: string }): SSEK8sEvent => ({
 
 const route = (path: string): AppRoute => ({ path, resourceRefId: path })
 
-const renderDrawer = () => render(<App><NotificationsDrawer /></App>)
+const renderDrawer = () => render(<NotificationsDrawer />)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -129,13 +128,15 @@ describe('NotificationsDrawer — grouping and footer', () => {
 })
 
 describe('NotificationsDrawer — a page that cannot be opened', () => {
-  it('says so under the row and does not navigate', async () => {
+  it('says so on the row from the start, and the row is not a link', async () => {
     harness.notifications = [event({ name: 'a' })]
     harness.routes = [route('/dashboard')]
     renderDrawer()
 
-    fireEvent.click(screen.getByRole('button', { name: /Reasona/ }))
-    await waitFor(() => { expect(screen.getAllByText("Can't open this page: it is not available to you.").length).toBeGreaterThan(0) })
+    await waitFor(() => { expect(screen.getByText('Not available to you')).toBeTruthy() })
+    // Not a button, not a tab stop: nothing to click and nothing that does nothing.
+    expect(screen.queryByRole('button', { name: /Reasona/ })).toBeNull()
+    expect(screen.getByText('message a').closest('[tabindex]')).toBeNull()
     expect(navigateMock).not.toHaveBeenCalled()
   })
 
@@ -144,8 +145,11 @@ describe('NotificationsDrawer — a page that cannot be opened', () => {
     harness.routes = [route('/resources/{namespace}/{group}/{version}/{plural}/{name}')]
     renderDrawer()
 
-    fireEvent.click(screen.getByRole('button', { name: /Reasona/ }))
+    const row = await screen.findByRole('button', { name: /Reasona/ })
+    await waitFor(() => { expect(vi.mocked(fetch)).toHaveBeenCalled() })
+    fireEvent.click(row)
     await waitFor(() => { expect(navigateMock).toHaveBeenCalled() })
+    expect(screen.queryByText('Not available to you')).toBeNull()
     expect(harness.setOpen).toHaveBeenCalledWith(false)
   })
 })

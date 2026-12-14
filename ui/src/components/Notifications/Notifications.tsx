@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { App, Badge, Button, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { Badge, Button, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -124,20 +124,16 @@ function toResourceUrl(event: SSEK8sEvent, plural: string): string | null {
 const rowKeyOf = (event: SSEK8sEvent): string => `${event.involvedObject.kind ?? ''}/${event.involvedObject.name ?? ''}/${event.reason ?? ''}`
 
 interface EventItemProps {
-  /** The page this event leads to is not one the person can open (found when they tried). */
-  blocked: boolean
   deduped: DedupedEvent
   /** Happened after the person last looked at the drawer. */
   isNew: boolean
-  onBlocked: (key: string) => void
   onNavigate: (url: string) => void
   /** Whether the address is a page the person's navigation can open. */
   canOpen: (url: string) => boolean
 }
 
-const EventItem = memo(function EventItem({ blocked, canOpen, deduped, isNew, onBlocked, onNavigate }: EventItemProps) {
+const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate }: EventItemProps) {
   const { t } = useTranslation()
-  const { message } = App.useApp()
   const { count, event } = deduped
   const ts = event.lastTimestamp ?? event.firstTimestamp ?? event.eventTime
   const isWarning = event.type === 'Warning'
@@ -147,22 +143,26 @@ const EventItem = memo(function EventItem({ blocked, canOpen, deduped, isNew, on
   // Whether the row has a DESTINATION is decidable synchronously (kind + name); only the exact
   // plural needs the apiserver. Keeping the two apart matters for a11y: the row's focusability and
   // role must not wait on a fetch, or a keyboard user gets a tab stop that is briefly inert.
-  const hasDestination = Boolean(obj.kind && obj.name)
+  const kindAndName = Boolean(obj.kind && obj.name)
+  const baseUrl = config?.api?.SNOWPLOW_API_BASE_URL ?? ''
+  // WHERE the row leads is settled up front, not on click: the plural is the one thing that needs the
+  // apiserver (cached per kind, so a busy cluster asks a handful of times), and a row that cannot lead
+  // anywhere must look like it from the start. `null` is "still asking": the row stays a button.
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (!obj.kind || !obj.name) { return undefined }
+    let cancelled = false
+    void resolvePlural(baseUrl, obj.apiVersion ?? 'v1', obj.kind).then((plural) => {
+      if (!cancelled) { setUrl(toResourceUrl(event, plural)) }
+    })
+    return () => { cancelled = true }
+  }, [baseUrl, event, obj.apiVersion, obj.kind, obj.name])
+  const unavailable = kindAndName && url !== undefined && (url === null || !canOpen(url))
+  const hasDestination = kindAndName && !unavailable
 
-  const go = useCallback(async () => {
-    if (!obj.kind || !obj.name) { return }
-    const base = config?.api?.SNOWPLOW_API_BASE_URL ?? ''
-    const plural = await resolvePlural(base, obj.apiVersion ?? 'v1', obj.kind)
-    const url = toResourceUrl(event, plural)
-    if (!url) { return }
-    if (!canOpen(url)) {
-      // Doing nothing looks like a broken click. Say so, in the row and once as a toast.
-      onBlocked(rowKeyOf(event))
-      void message.warning(t('app.shell.notifications.cannot-open'))
-      return
-    }
-    onNavigate(url)
-  }, [canOpen, config?.api?.SNOWPLOW_API_BASE_URL, event, message, obj.apiVersion, obj.kind, obj.name, onBlocked, onNavigate, t])
+  const go = useCallback(() => {
+    if (url) { onNavigate(url) }
+  }, [onNavigate, url])
 
   return (
     <List.Item
@@ -170,12 +170,12 @@ const EventItem = memo(function EventItem({ blocked, canOpen, deduped, isNew, on
       // a List.Item is not focusable, is announced as nothing, and ignores Enter and Space. Same
       // standard Table documents (WCAG 2.1.1) and ListView now shares. A row with no destination
       // stays inert, so a keyboard user never lands on a tab stop that does nothing.
-      onClick={hasDestination ? () => { void go() } : undefined}
+      onClick={hasDestination ? go : undefined}
       onKeyDown={hasDestination
         ? (keyEvent) => {
           if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
             keyEvent.preventDefault()
-            void go()
+            go()
           }
         }
         : undefined}
@@ -206,7 +206,7 @@ const EventItem = memo(function EventItem({ blocked, canOpen, deduped, isNew, on
             <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>
               {event.message ?? ''}
             </Text>
-            {blocked && <Text className={styles.cannotOpen} role='status'>{t('app.shell.notifications.cannot-open')}</Text>}
+            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.not-available')}</Text>}
           </>
         }
         title={
@@ -291,18 +291,15 @@ export const NotificationsDrawer = () => {
   // When the person last looked, as of THIS opening: the rows newer than it carry a dot for as long as the
   // drawer stays open. Closing the drawer (or "Mark all as seen") moves the mark to now.
   const [seenAt, setSeenAt] = useState<number | null>(null)
-  const [blocked, setBlocked] = useState<ReadonlySet<string>>(() => new Set())
   useEffect(() => {
     if (!open) { return undefined }
     setSeenAt(readSeenAt())
-    setBlocked(new Set())
     return () => { writeSeenAt(nowMs()) }
   }, [open])
   const markAllSeen = useCallback(() => {
     writeSeenAt(nowMs())
     setSeenAt(nowMs())
   }, [])
-  const markBlocked = useCallback((key: string) => { setBlocked((prev) => new Set(prev).add(key)) }, [])
   const canOpen = useCallback((url: string) => canOpenPath(menuRoutes, url), [menuRoutes])
   const incidentsOpenable = menuRoutes.some((route) => route.path === INCIDENTS_PATH)
 
@@ -349,12 +346,10 @@ export const NotificationsDrawer = () => {
           dataSource={rows}
           renderItem={item => (
             <EventItem
-              blocked={blocked.has(rowKeyOf(item.event))}
               canOpen={canOpen}
               deduped={item}
               isNew={isNewSince(item.event, seenAt)}
               key={rowKeyOf(item.event)}
-              onBlocked={markBlocked}
               onNavigate={handleNavigate}
             />
           )}
