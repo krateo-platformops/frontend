@@ -102,13 +102,17 @@ describe('Form — submitDisabled', () => {
  */
 describe('Form — submitDisabled with reviewBeforeSubmit', () => {
   it('opens the Review, and disables only its send button', async () => {
-    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ buttonConfig: { primary: { label: 'Add registry' }, secondary: { label: 'Cancel' } }, reviewBeforeSubmit: true, submitDisabled: true })} />)
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ buttonConfig: { primary: { label: 'Add registry' }, secondary: { label: 'Cancel' } }, notices: [{ title: 'Adding registries is not available yet', type: 'info' }], reviewBeforeSubmit: true, submitDisabled: true })} />)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'team-charts' } })
     const review = screen.getByRole<HTMLButtonElement>('button', { name: 'Review →' })
     expect(review.disabled).toBe(false)
     fireEvent.click(review)
     const send = await screen.findByRole<HTMLButtonElement>('button', { name: 'Add registry' })
     expect(send.disabled).toBe(true)
+    // The notice that says why is on the Review too, beside the disabled button.
+    // (the edit step's copy stays mounted under display:none while the Review shows)
+    const shown = screen.getAllByText('Adding registries is not available yet').filter((node) => !node.closest('[style*="display: none"]'))
+    expect(shown).toHaveLength(1)
     fireEvent.click(send)
     expect(handleAction).not.toHaveBeenCalled()
   })

@@ -160,7 +160,7 @@ describe('ReviewSummary — sections nothing was set in', () => {
   it('is one line that says so, with its fields counted and not listed', () => {
     const { container } = render(<ReviewSummary schema={schema} values={{ name: 'a' }} />)
     expect(folded(container).textContent).toContain('Child krateo')
-    expect(folded(container).textContent).toContain('4 fields · none set — defaults from the blueprint apply')
+    expect(folded(container).textContent).toContain('4 fields · none set — their defaults apply')
     expect(container.querySelector('[data-review-unset-list]')).toBeNull()
     expect(screen.getByRole('button', { name: /Child krateo/ }).getAttribute('aria-expanded')).toBe('false')
   })

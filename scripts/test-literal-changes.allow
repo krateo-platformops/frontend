@@ -201,3 +201,4 @@
 {"literal": "'xx: Names must match ^a +2 more'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
 {"literal": "'xx: Names must match ^a'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
 {"literal": "'Your values'", "reason": "the review switch reads Hide defaults / Show defaults instead of Your values / All (Form Rendering Redesign; person-visible text changed on purpose)"}
+{"literal": "'4 fields \u00b7 none set \u2014 defaults from the blueprint apply'", "reason": "the folded-section line no longer names a blueprint: every schema form uses it (the Add new registry form has none), so it says their defaults apply"}

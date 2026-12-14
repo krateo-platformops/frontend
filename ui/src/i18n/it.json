@@ -3424,7 +3424,7 @@
   "app.widgets.form.review-filter": "Quali valori elencare",
   "app.widgets.form.review-filter-all": "Mostra i predefiniti",
   "app.widgets.form.review-filter-yours": "Nascondi i predefiniti",
-  "app.widgets.form.review-folded": "{count, plural, one {# campo} other {# campi}} · nessuno impostato — valgono i predefiniti del blueprint",
+  "app.widgets.form.review-folded": "{count, plural, one {# campo} other {# campi}} · nessuno impostato — valgono i predefiniti",
   "app.widgets.form.review-hide-fields": "Nascondi i campi",
   "app.widgets.form.review-key-defaults": "solo predefiniti",
   "app.widgets.form.review-key-none": "nulla impostato",

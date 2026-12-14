@@ -679,6 +679,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {submitDanger && typedConfirmation && !reviewing ? <TypedConfirmationInput action={buttonConfig?.primary?.label || t('app.widgets.form.submit')} confirmation={typedConfirmation} disabled={posting || disabled} onChange={setTyped} value={typed} /> : null}
 
       {reviewing && insideDrawer && reviewChanges ? <ChangeReview model={reviewChanges} /> : null}
+      {/* A form whose data disables the send (submitDisabled) says why on the Review too, where the
+          disabled button is: the notices above the fields are not shown while it reviews. */}
+      {reviewing && !insideDrawer && reviewValues && review && submitDisabledByData === true
+        ? <FormNotices notice={notice} noticeVariant={noticeVariant} notices={notices} />
+        : null}
       {reviewing && !insideDrawer && reviewValues && review
         ? (
           <ReviewStep

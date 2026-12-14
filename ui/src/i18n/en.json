@@ -3424,7 +3424,7 @@
   "app.widgets.form.review-filter": "Which values to list",
   "app.widgets.form.review-filter-all": "Show defaults",
   "app.widgets.form.review-filter-yours": "Hide defaults",
-  "app.widgets.form.review-folded": "{count, plural, one {# field} other {# fields}} · none set — defaults from the blueprint apply",
+  "app.widgets.form.review-folded": "{count, plural, one {# field} other {# fields}} · none set — their defaults apply",
   "app.widgets.form.review-hide-fields": "Hide fields",
   "app.widgets.form.review-key-defaults": "defaults only",
   "app.widgets.form.review-key-none": "nothing set",
