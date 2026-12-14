@@ -23,7 +23,10 @@ beforeAll(() => {
   i18n.addResourceBundle('en', 'translation', { 'test.header.subtitle': 'Composition · {namespace} · in this cluster' }, true, true)
   i18n.addResourceBundle('it', 'translation', { 'test.header.subtitle': 'Composizione · {namespace} · in questo cluster' }, true, true)
 })
-afterEach(() => { cleanup(); void setLocale('en') })
+afterEach(() => {
+  cleanup()
+  void setLocale('en')
+})
 
 const subtitle = () => document.querySelector('.ant-typography:not(h1)') as HTMLElement
 
