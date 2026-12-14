@@ -14,7 +14,11 @@ import styles from './Page404.module.css'
  */
 export const lastPathSegment = (pathname: string): string => {
   const segment = pathname.split('/').filter(Boolean).pop() ?? ''
-  try { return decodeURIComponent(segment) } catch { return segment }
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
 }
 
 /**

@@ -12,7 +12,7 @@ import { getUserInfo } from './getUserInfo'
  * `extra` is for a part only the caller knows (the navigation's object and the HTTP status).
  */
 export const buildSupportDetails = ({ extra, now = new Date(), path }: { extra?: readonly string[]; now?: Date; path: string }): string => {
-  const { username, groups } = getUserInfo()
+  const { groups, username } = getUserInfo()
   const shownGroups = displayGroups(groups)
   // 2026-12-14T14:32:09.123Z -> 2026-12-14 14:32 UTC
   const time = `${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`

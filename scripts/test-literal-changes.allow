@@ -183,3 +183,15 @@
 {"literal": "'http://gw/api/sessions/s1/tasks'", "reason": "chartCheck reads kagent's event store at /api/sessions/<id>?order=asc instead of the A2A task history at /tasks, which rewrites [] in call args as null"}
 {"literal": "'findCheckedChart'", "reason": "chartCheck is generalised from charts to pages (CHECKED_VERBS: validate_chart and validate_draft), so the chart-only helper and describe names give way to findCheckedDraft/resolveCheck"}
 {"literal": "'resolveChartCheck'", "reason": "chartCheck is generalised from charts to pages (CHECKED_VERBS: validate_chart and validate_draft), so the chart-only helper and describe names give way to findCheckedDraft/resolveCheck"}
+{"literal": "'../../context/ThemeModeContext'", "reason": "the 404 page no longer draws the theme-dependent logo (the approved design uses a search icon), so its test no longer mocks the theme"}
+{"literal": "'dark'", "reason": "the 404 page no longer draws the theme-dependent logo (the approved design uses a search icon), so its test no longer mocks the theme"}
+{"literal": "'draws the mark without a fixed width attribute, sized by the page\\'s own style'", "reason": "the 404 page no longer draws the logo image; the approved design uses a search icon, so the logo size test has nothing left to assert"}
+{"literal": "'draws the white mark on the dark page and the black mark on the light page'", "reason": "the 404 page no longer draws the logo image; the approved design uses a search icon, so the logo-per-theme test has nothing left to assert"}
+{"literal": "'img'", "reason": "the 404 page no longer draws the logo image; the approved design uses a search icon"}
+{"literal": "'light'", "reason": "the 404 page no longer draws the theme-dependent logo (the approved design uses a search icon), so its test no longer mocks the theme"}
+{"literal": "'link'", "reason": "the 404 page's way forward is now a button (an in-app navigation), not a link that reloaded the portal"}
+{"literal": "'names the page its link opens, the navigation\\'s first, by its sidebar label'", "reason": "the way forward is now a button, not a link (in-app navigation instead of a full reload); the test is rewritten with the same assertion on its label"}
+{"literal": "'S3: a 403 offers no button (asking again changes nothing) and keeps Profile and Sign out'", "reason": "a 403 still offers no retry; it now offers Copy details for your administrator, the one useful action there, so the test is reworded and asserts both"}
+{"literal": "'src'", "reason": "the 404 page no longer draws the logo image; the approved design uses a search icon"}
+{"literal": "\"the Home page\"", "reason": "the 404 page's new test file says what the button names in its own words"}
+{"literal": "'width'", "reason": "the 404 page no longer draws the logo image; the approved design uses a search icon"}
