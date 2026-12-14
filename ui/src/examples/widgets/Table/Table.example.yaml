@@ -729,6 +729,7 @@ metadata:
   namespace: krateo-system
 spec:
   widgetData:
+    allowedResources: []
     columns:
       - title: Name
         valueKey: name
