@@ -3466,6 +3466,7 @@
   "app.settings.users.note": "People who sign in through OIDC, LDAP or OAuth appear here once they hold a grant.",
   "app.settings.users.title": "Users",
   "app.shell.breadcrumb.compose": "Compose",
+  "app.shell.nav.badge": "{count} waiting",
   "app.shell.navigation-notice.dependency": "Navigation unavailable",
   "app.shell.navigation-notice.error": "Navigation failed to load",
   "app.shell.navigation-notice.forbidden": "Navigation not available to you",

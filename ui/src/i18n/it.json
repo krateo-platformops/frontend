@@ -3466,6 +3466,7 @@
   "app.settings.users.note": "Le persone che accedono tramite OIDC, LDAP o OAuth compaiono qui quando hanno una concessione.",
   "app.settings.users.title": "Utenti",
   "app.shell.breadcrumb.compose": "Componi",
+  "app.shell.nav.badge": "{count} in attesa",
   "app.shell.navigation-notice.dependency": "Navigazione non disponibile",
   "app.shell.navigation-notice.error": "Impossibile caricare la navigazione",
   "app.shell.navigation-notice.forbidden": "Navigazione non disponibile per te",
