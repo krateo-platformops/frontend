@@ -7,6 +7,9 @@
  * `aria-pressed` carries the state and the title says what a click does.
  */
 
+import { useContext } from 'react'
+
+import { RoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
 
 import styles from './AgentikoRail.module.css'
@@ -14,8 +17,21 @@ import { EyeIcon, EyeOffIcon } from './icons'
 import { agentikoScreenShareStore } from './screenShareStore'
 import type { PageContextEnvelope } from './types'
 
+/**
+ * The page's own name for the strip: the nav entry's title for the current route (the same words the sidebar shows, in the
+ * viewer's language), else the prettified route the envelope carries. A route slug is not a translated name. The model is
+ * still sent the envelope's own `focus`; this is only what the person reads.
+ */
+export const pageNameOf = (context: PageContextEnvelope, menuRoutes: readonly { path: string; title?: string }[] | undefined): string | undefined => {
+  const entry = menuRoutes?.find((route) => route.path === context.route && route.title)
+
+  return entry?.title ?? context.focus
+}
+
 export const ContextStrip = ({ context }: { context: PageContextEnvelope }) => {
   const { t, tRich } = useTranslation()
+  const menuRoutes = useContext(RoutesContext)?.menuRoutes
+  const name = pageNameOf(context, menuRoutes)
   const shared = context.screen !== 'hidden'
   const status = context.extras?.status
   const username = context.identity?.username
@@ -30,7 +46,7 @@ export const ContextStrip = ({ context }: { context: PageContextEnvelope }) => {
     >
       {shared ? <EyeIcon className={styles.apCtxIcon} /> : <EyeOffIcon className={styles.apCtxIcon} />}
       {shared
-        ? tRich('app.agentiko.rail.context.sees', { focus: <b>{context.focus}</b>, widgets: context.widgets.length })
+        ? tRich('app.agentiko.rail.context.sees', { focus: <b>{name}</b>, widgets: context.widgets.length })
         : t('app.agentiko.rail.context.not-seen')}
       {shared && status ? t('app.agentiko.rail.context.item', { value: status }) : null}
       {username ? t('app.agentiko.rail.context.item', { value: username }) : null}
