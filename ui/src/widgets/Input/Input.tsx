@@ -1,5 +1,5 @@
 import { Button, Form, Input as AntdInput, Space } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { t, useTranslation } from '../../i18n'
@@ -87,6 +87,7 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
   const offersGenerate = isSecret && generate === true
   const asksConfirm = isSecret && confirm === true
   const [confirmValue, setConfirmValue] = useState('')
+  const confirmId = useId()
   const held = Form.useWatch(name ?? '', form) as unknown
   useTranslation()
   useEffect(() => {
@@ -162,8 +163,8 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
       </Form.Item>
       {asksConfirm
         ? (
-          <Form.Item label={t('app.widgets.input.confirm-label')} validateStatus={mismatch ? 'error' : undefined}>
-            <AntdInput.Password autoComplete='new-password' disabled={disabled} onChange={(event) => { setConfirmValue(event.target.value) }} size={size} value={confirmValue} />
+          <Form.Item htmlFor={confirmId} label={t('app.widgets.input.confirm-label')} validateStatus={mismatch ? 'error' : undefined}>
+            <AntdInput.Password autoComplete='new-password' disabled={disabled} id={confirmId} onChange={(event) => { setConfirmValue(event.target.value) }} size={size} value={confirmValue} />
           </Form.Item>
         )
         : null}
