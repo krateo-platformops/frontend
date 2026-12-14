@@ -2324,6 +2324,7 @@
   "app.dashboard.recent.note-failed": "Non è stato possibile leggere il registro di audit. La pagina /audit legge gli stessi record.",
   "app.dashboard.recent.note-not-shared": "Il registro di audit dei tuoi namespace non è condiviso con te. Un amministratore lo concede per namespace (list auditrecords.audit.krateo.io).",
   "app.dashboard.recent.title": "Modifiche recenti",
+  "app.dashboard.returning.recent-no-access": "Non hai accesso alla cronologia delle attività dei tuoi namespace. Chiedi al tuo team di piattaforma di concederlo.",
   "app.dashboard.section-menu.aria-capacity": "Azioni per \"Capacity in use\"",
   "app.dashboard.section-menu.aria-guide": "Azioni per \"Per iniziare\"",
   "app.dashboard.section-menu.aria-health": "Azioni per \"Health of compositions\"",

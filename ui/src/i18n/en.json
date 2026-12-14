@@ -2324,6 +2324,7 @@
   "app.dashboard.recent.note-failed": "The audit trail could not be read. The /audit page reads the same records.",
   "app.dashboard.recent.note-not-shared": "The audit trail of your namespaces is not shared with you. An administrator grants it per namespace (list auditrecords.audit.krateo.io).",
   "app.dashboard.recent.title": "Recent changes",
+  "app.dashboard.returning.recent-no-access": "You don’t have access to the activity history of your namespaces. Ask your platform team to grant it.",
   "app.dashboard.section-menu.aria-capacity": "Actions for \"Capacity in use\"",
   "app.dashboard.section-menu.aria-guide": "Actions for \"Get started\"",
   "app.dashboard.section-menu.aria-health": "Actions for \"Health of compositions\"",
