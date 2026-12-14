@@ -140,6 +140,7 @@
   "app.agentiko.claim.navigate.missing": "no page was opened",
   "app.agentiko.claim.navigate.said": "opened that page",
   "app.agentiko.claim.navigate.unsuccessful": "the portal did not open the page",
+  "app.agentiko.locked-rail.admin-only": "Only a platform administrator can switch the licence on. Send them the note below.",
   "app.agentiko.locked-rail.ask-admin.button": "Ask your administrator",
   "app.agentiko.locked-rail.ask-admin.copied": "Note copied",
   "app.agentiko.locked-rail.ask-admin.copy": "Copy note",

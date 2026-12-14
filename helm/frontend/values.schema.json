@@ -593,6 +593,10 @@
           "type": "string",
           "title": "Tenant Credit"
         },
+        "LICENCE_ACCESS": {
+          "type": "string",
+          "title": "Licence Access"
+        },
         "STEP_UP_GATED_ACTIONS": {
           "type": "string",
           "title": "Step Up Gated Actions"
