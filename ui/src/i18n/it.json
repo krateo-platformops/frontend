@@ -2512,6 +2512,8 @@
   "app.dashboard.needs.cta-incidents": "{count, plural, one {Apri # incidente} other {Apri # incidenti}}",
   "app.dashboard.needs.cta-open": "Apri",
   "app.dashboard.needs.cta-reviews": "{count, plural, one {Esamina # proposta} other {Esamina # proposte}}",
+  "app.dashboard.needs.edit-credentials": "Modifica credenziali",
+  "app.dashboard.needs.edit-title": "Modifica credenziali",
   "app.dashboard.needs.title": "Problemi aperti",
   "app.dashboard.needs.view-aria": "Vista dei problemi aperti",
   "app.dashboard.needs.view-full-list": "Elenco completo",
