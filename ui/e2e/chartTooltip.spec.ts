@@ -64,6 +64,22 @@ const settled = (element: Locator) => element.evaluate(async (node) => {
   }
 })
 
+/**
+ * Resolves when a canvas holds a picture and the same picture on two frames in a row: a chart that has been
+ * resized clears its canvas and draws again, so this is the redraw being done (the redraw also replaces the tooltip).
+ */
+const drawn = (canvas: Locator) => canvas.evaluate(async (node: HTMLCanvasElement) => {
+  let last = ''
+  for (;;) {
+    const now = node.toDataURL()
+    const blank = !node.getContext('2d')?.getImageData(0, 0, node.width, node.height).data.some((value) => value !== 0)
+    if (!blank && now === last) { return }
+    last = now
+    // eslint-disable-next-line no-await-in-loop -- one frame per look
+    await new Promise((resolve) => { requestAnimationFrame(resolve) })
+  }
+})
+
 const open = async (page: Page) => {
   const snowplow = 'http://localhost:4174/sp'
   await page.route('**/config/config.json', (route) => route.fulfill({
@@ -190,8 +206,9 @@ test.describe('after the page scrolls and the window resizes', () => {
     })
     await page.setViewportSize({ height: 900, width: 400 })
     await expect.poll(async () => (await page.locator('canvas').first().boundingBox())?.width ?? 0).toBeLessThan(380)
-    // The chart redraws at its new width (G2 re-fits on the window's resize): let it finish before the pointer comes in.
-    await settled(page.locator('canvas').first())
+    // The chart redraws at its new width (G2 re-fits on the window's resize, and a redraw replaces its tooltip): the pointer
+    // comes in once the chart has drawn at that width and its picture has stopped changing.
+    await drawn(page.locator('canvas').first())
     const again = await hoverRightMost(page, 'line')
     expect(again.inside, `the tooltip after a scroll and a resize is inside the viewport: ${again.rect}`).toBe(true)
   })
