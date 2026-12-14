@@ -273,23 +273,40 @@ export const PublishTargetFormHost = () => {
             showIcon={false}
             title={(
               <>
-          <Typography.Paragraph type='secondary'>
-            {/* Name the artifact at the write gate: what a publish of THIS kind actually commits. */}
-            {t(pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page)}
-          </Typography.Paragraph>
-          <Typography.Paragraph data-testid='publish-repo-precondition' type='secondary'>
-            {/* THIS TEXT WAS WRONG AND SENT PEOPLE TO DO WORK THE PLATFORM ALREADY DOES. It used to say
-                the repository "must already exist ... it does not create the repository", dating from
-                when the publish only cloned a destination. builder-publish now renders a github
-                `Repository` (values.yaml `repository.create: true`, `autoInit: true`) and creates it,
-                which is why a brand-new page set no longer needs a repo made by hand first. Verified on
-                krateo-057: a publish to krateo-blueprints/demo-destination rendered
-                `publish-team-health-repo` with `auto_init: true`.
+                <strong>{t('app.agentiko.publish.summary.lead')}</strong>
+                {' '}
+                {tRich(
+                  'app.agentiko.publish.summary.body',
+                  {
+                    base: <code>{base || pending.req.base}</code>,
+                    branch: <code>{pending.req.summary.branch}</code>,
+                    created: <strong>{t('app.agentiko.publish.created-if-missing')}</strong>,
+                  },
+                  { count: pending.req.summary.fileCount },
+                )}
+              </>
+            )}
+            type='info'
+          />
+        ) : (
+          <>
+            <Typography.Paragraph type='secondary'>
+              {/* Name the artifact at the write gate: what a publish of THIS kind actually commits. */}
+              {t(pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page)}
+            </Typography.Paragraph>
+            <Typography.Paragraph data-testid='publish-repo-precondition' type='secondary'>
+              {/* THIS TEXT WAS WRONG AND SENT PEOPLE TO DO WORK THE PLATFORM ALREADY DOES. It used to say
+                  the repository "must already exist ... it does not create the repository", dating from
+                  when the publish only cloned a destination. builder-publish now renders a github
+                  `Repository` (values.yaml `repository.create: true`, `autoInit: true`) and creates it,
+                  which is why a brand-new page set no longer needs a repo made by hand first. Verified on
+                  krateo-057: a publish to krateo-blueprints/demo-destination rendered
+                  `publish-team-health-repo` with `auto_init: true`.
 
-                ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change
-                request, "nothing merges without your review" — so the form said each of those twice. */}
-            {tRich('app.agentiko.publish.repo-precondition', { emphasis: <strong>{t('app.agentiko.publish.created-if-missing')}</strong> })}
-          </Typography.Paragraph>
+                  ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change
+                  request, "nothing merges without your review" — so the form said each of those twice. */}
+              {tRich('app.agentiko.publish.repo-precondition', { emphasis: <strong>{t('app.agentiko.publish.created-if-missing')}</strong> })}
+            </Typography.Paragraph>
           </>
         )}
         <Form form={form} layout='vertical'>
