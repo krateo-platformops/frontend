@@ -299,3 +299,19 @@ describe('resolveMessageKeys: a keyed sentence that needs params the CR did not 
     expect(resolveMessageKeys({ title: 'I agree to the terms.', titleKey: 'consent.title', titleParams: { operator: 'Acme' } })).toEqual({ title: 'I agree that Acme may process my data.' })
   })
 })
+
+describe('resolveMessageKeys: a Table cell tooltip', () => {
+  beforeEach(() => {
+    i18n.addResources('en', BUNDLE, { 'a.cellTip': 'Waiting for {who}' })
+  })
+
+  afterEach(() => {
+    i18n.removeResourceBundle('en', BUNDLE)
+  })
+
+  it('takes the catalog text from tooltipKey with tooltipParams, and keeps the literal when there is no key', () => {
+    const out = resolveMessageKeys({ dataSource: [[{ tooltip: 'lit', tooltipKey: 'a.cellTip', tooltipParams: { who: 'an admin' }, valueKey: 'a' }, { tooltip: 'plain', valueKey: 'b' }]] })
+    expect(out.dataSource[0][0]).toEqual({ tooltip: 'Waiting for an admin', valueKey: 'a' })
+    expect(out.dataSource[0][1]).toEqual({ tooltip: 'plain', valueKey: 'b' })
+  })
+})
