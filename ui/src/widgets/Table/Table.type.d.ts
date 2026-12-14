@@ -259,6 +259,10 @@ export interface Table {
        */
       rowNavigateTo?: string
       /**
+       * optional: the id of an action in `actions` that a click on a row fires, with that row's values as its payload (a drawer that opens the record, a modal), and so does Enter or Space on the focused row. The row is then a keyboard-reachable control (role button, a tab stop). The controls inside the row (`rowActions`, a link, a button) keep their own click and never reach it. With `rowNavigateTo` also set, this wins. An id that `actions` does not define is reported when the row is clicked. Unset, a row does what it did.
+       */
+      rowClickActionId?: string
+      /**
        * per-row action controls, rendered in a trailing column of each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay) — the same field List takes as itemTemplate.rowActions. Each entry references an action id from widgetData.actions and is fired with the row's values as the action payload (customPayload): an object of each cell's valueKey to its value, so a navigate path of /x/${name} goes to that row's `name` cell. A click or key on a control never fires the row's rowNavigateTo, which keeps working everywhere else on the row.
        */
       rowActions?: {
@@ -318,6 +322,10 @@ export interface Table {
          * optional: the key of a field of the row that holds the reason itself, in words the server chose for that row ("Needs the Postgres CRD"). On a row where the field is a non-empty string the action is drawn disabled and shows that text as its reason, in place of `disabledReason`; an empty or missing field leaves it enabled (or disabled by `disabledWhenKey`, with `disabledReason`). The text is shown as delivered, so the RESTAction writes it in the viewer's language or sends a key through `disabledReasonKey`. Unset, every row uses `disabledReason`.
          */
         disabledReasonValueKey?: string
+        /**
+         * optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.
+         */
+        inline?: boolean
       }[]
       /**
        * how rowActions are presented: menu (a kebab (⋯) in the row's last cell, default) | buttons (antd Buttons in the row's last cell, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (rowNavigateTo) is unchanged either way. Same field and values as List's itemTemplate.rowActionsDisplay.

@@ -62,6 +62,13 @@ export interface RowAction {
    * leaves this out. Unset: the reason is `disabledReason` for every row.
    */
   disabledReasonValueKey?: string
+  /**
+   * Draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb
+   * people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the
+   * `menu` display only (the `buttons` display already shows every verb); with no other action left the
+   * kebab is not drawn. Unset: the action is a menu item, as before.
+   */
+  inline?: boolean
   /** Set by visibleRowActions for the row being drawn: this action is disabled on it. */
   disabled?: boolean
 }
@@ -171,10 +178,13 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
     )
   }
 
-  return (
+  const inlineActions = rowActions.filter((rowAction) => rowAction.inline)
+  const menuActions = inlineActions.length ? rowActions.filter((rowAction) => !rowAction.inline) : rowActions
+
+  const kebab = menuActions.length > 0 && (
     <Dropdown
       menu={{
-        items: rowActions.map((rowAction) => ({
+        items: menuActions.map((rowAction) => ({
           danger: rowAction.danger,
           // A menu item is not a tab stop while disabled, so its reason is written under the label, where everyone reads it.
           disabled: rowAction.disabled,
@@ -187,7 +197,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
-          onFire(key, rowActions.find((rowAction) => rowAction.actionId === key)?.danger)
+          onFire(key, menuActions.find((rowAction) => rowAction.actionId === key)?.danger)
         },
       }}
       trigger={['click']}
@@ -200,5 +210,30 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
         type='text'
       />
     </Dropdown>
+  )
+
+  // No inline action: the kebab alone, the DOM it always had.
+  if (!inlineActions.length) { return kebab || null }
+
+  return (
+    <Space size='small'>
+      {inlineActions.map((rowAction) => (
+        <ReasonNote key={rowAction.actionId} reason={rowAction.disabled ? rowAction.disabledReason : undefined}>
+          <Button
+            danger={rowAction.danger}
+            disabled={rowAction.disabled}
+            icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
+            // As the buttons: neither the click nor the Enter/Space that activates the link may reach the row.
+            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
+            onKeyDown={(event) => { event.stopPropagation() }}
+            size={size}
+            type='link'
+          >
+            {rowAction.label}
+          </Button>
+        </ReasonNote>
+      ))}
+      {kebab}
+    </Space>
   )
 }
