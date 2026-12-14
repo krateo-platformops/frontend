@@ -190,6 +190,46 @@ export interface Listy {
          */
         secondaryTextAsTag?: boolean
         /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's main label (`primaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        primaryTextKeyField?: string
+        /**
+         * optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        primaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's value shown opposite it (`secondaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `secondaryTextParamsField`; the `secondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        secondaryTextKeyField?: string
+        /**
+         * optional, with `secondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        secondaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's line beneath the label (`subPrimaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `subPrimaryTextParamsField`; the `subPrimaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        subPrimaryTextKeyField?: string
+        /**
+         * optional, with `subPrimaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        subPrimaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's line beneath the value (`subSecondaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `subSecondaryTextParamsField`; the `subSecondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        subSecondaryTextKeyField?: string
+        /**
+         * optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        subSecondaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's card body line (`description`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `descriptionParamsField`; the `description` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        descriptionKeyField?: string
+        /**
+         * optional, with `descriptionKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        descriptionParamsField?: string
+        /**
          * render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
          */
         subPrimaryTextMono?: boolean

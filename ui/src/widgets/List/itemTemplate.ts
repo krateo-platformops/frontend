@@ -1,4 +1,5 @@
 import type { RowAction } from '../../components/RowActions'
+import { resolveMessage, type MessageParams } from '../../i18n'
 import { formatTime, type TimeForm, timeFormOf, toInstant } from '../../utils/dateFormat'
 
 /**
@@ -68,6 +69,23 @@ export interface ItemTemplate {
   secondaryText?: string
   subPrimaryText?: string
   subSecondaryText?: string
+  /**
+   * Per-item catalog messages for the row's words, so text the data builds is in the viewer's language. For each
+   * slot, `<slot>KeyField` names the field of the item that holds a catalog message KEY and `<slot>ParamsField` the
+   * field holding its ICU values (an object, or the JSON text of one). Where the item's key is a non-empty string
+   * the slot shows that message; the slot's own template is the fallback text where the catalog has no entry, and
+   * what is shown where the item has no key. A slot written in a time `format` stays a time.
+   */
+  primaryTextKeyField?: string
+  primaryTextParamsField?: string
+  secondaryTextKeyField?: string
+  secondaryTextParamsField?: string
+  subPrimaryTextKeyField?: string
+  subPrimaryTextParamsField?: string
+  subSecondaryTextKeyField?: string
+  subSecondaryTextParamsField?: string
+  descriptionKeyField?: string
+  descriptionParamsField?: string
   /** Longer body line (2-line clamp) — only rendered by the `card` rowVariant (e.g. a catalog tile description). */
   description?: string
   /** Card-footer call-to-action cue (e.g. "Configure") shown at the footer-left when the `card` is clickable (`navigateTo`) — rendered as mono amber text + a sliding arrow (a navigation hint, NOT a button). */
@@ -258,8 +276,35 @@ export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus =
 const ROW_SLOTS: RowSlot[] = ['primaryText', 'secondaryText', 'subPrimaryText', 'subSecondaryText']
 
 /** A slot's resolved value, and the time it names when the template asks for a time form and it is one. */
+/** The ICU values an item hands a message: an object, or the JSON text of one; anything else is none. */
+const paramsOf = (value: unknown): MessageParams | undefined => {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
+}
+
+/**
+ * A slot's words from the item's own catalog key (`<slot>KeyField`), or `undefined` where the item has none. The
+ * template's own text is the literal: shown where the catalog has no entry for the key.
+ */
+const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined => {
+  const keyField = template[`${slot}KeyField`]
+  const key = keyField === undefined ? undefined : resolvePath(item, keyField)
+  if (typeof key !== 'string' || key.trim() === '') { return undefined }
+  const paramsField = template[`${slot}ParamsField`]
+  return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
+}
+
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
   const value = interpolate(template[slot], item)
+  const keyed = keyedText(template, slot, item, value)
+  if (keyed !== undefined) { return { text: keyed } }
   const form = timeFormOf(template.formats?.[slot])
   if (!value || !form || !toInstant(value)) { return { text: value } }
   return { text: formatTime(value, form), time: { form, value } }
@@ -289,7 +334,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
     : undefined,
   cardCta: interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
-  description: interpolate(template.description, item),
+  description: keyedText(template, 'description', item, interpolate(template.description, item)) ?? interpolate(template.description, item),
   icon: interpolate(template.icon, item),
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
