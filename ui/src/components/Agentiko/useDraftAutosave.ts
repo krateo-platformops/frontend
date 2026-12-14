@@ -396,6 +396,12 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
       const files = pageDraftFiles(widgets)
       return files ? markRenderedTree({ files, kind }) : chain
     },
+    markPublishCommitted: (held) => {
+      const meta = metaOf(keyOf(held))
+      if (meta.state !== 'published' || !meta.publish) { return chain }
+      meta.publish = { ...meta.publish, status: 'awaiting-merge' }
+      return writer ? enqueue(latest && keyOf(latest) === keyOf(held) ? latest : held) : chain
+    },
     markPublished: (held, claim, deepLink) => {
       const meta = metaOf(keyOf(held))
       meta.state = 'published'
@@ -407,12 +413,6 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
         cancelTimer()
         pending = null
       }
-      return writer ? enqueue(latest && keyOf(latest) === keyOf(held) ? latest : held) : chain
-    },
-    markPublishCommitted: (held) => {
-      const meta = metaOf(keyOf(held))
-      if (meta.state !== 'published' || !meta.publish) { return chain }
-      meta.publish = { ...meta.publish, status: 'awaiting-merge' }
       return writer ? enqueue(latest && keyOf(latest) === keyOf(held) ? latest : held) : chain
     },
     markRendered: (held) => (held ? markRenderedTree(held) : chain),

@@ -25,6 +25,7 @@ import { compileClaimPublish, type GateVerdict, type PublishCompileResult } from
 // Post-apply LocalResource status tracking is a sibling concern of the claim publish — re-exported
 // here so AgentikoProvider imports it off the same module it already gets buildClaimPublish from.
 export { resumePublishTracking, trackPublishStatus } from './builderPublishStatus'
+export { landedPublish } from './landedPublish'
 
 export interface ClaimPublishResult {
   compiled: PublishCompileResult

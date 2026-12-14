@@ -108,7 +108,7 @@ export const fetchObject = async (
     if (response.status === 404) { return { kind: 'not-found' } }
     if (response.status === 401 || response.status === 403) { return { kind: 'forbidden' } }
     if (!response.ok) { return { kind: 'error', status: response.status } }
-    const object = await response.json().catch(() => null)
+    const object: unknown = await response.json().catch(() => null)
     return object && typeof object === 'object' ? { kind: 'ok', object } : { kind: 'error', status: response.status }
   } catch {
     return { kind: 'error', status: null }
@@ -331,6 +331,8 @@ export interface TrackOptions {
 
 const active = new Map<string, () => void>()
 
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms) })
+
 /**
  * Seed a rail status message and keep it current until the publish is terminal (every file committed or
  * failed, or the claim gone) or the returned `stop` is called. NO round limit and NO wall-clock limit.
@@ -349,9 +351,9 @@ export const trackPublishStatus = (
   if (existing) { return existing }
   const tracked: TrackedPublish = { ...claim, claimSeen: claim.claimSeen === true, statusId }
   if (!options.resumed) { saveTracking(tracked) }
-  let stopped = false
+  const run = { stopped: false }
   const stop = (): void => {
-    stopped = true
+    run.stopped = true
     active.delete(statusId)
   }
   active.set(statusId, stop)
@@ -364,10 +366,10 @@ export const trackPublishStatus = (
   void (async () => {
     let delay = delayMs
     let lastText = ''
-    while (!stopped) {
+    while (!run.stopped) {
       // eslint-disable-next-line no-await-in-loop -- poll loop: rounds are sequential by nature
       const progress = await readPublishProgress(config, tracked)
-      if (stopped) { return }
+      if (run.stopped) { return }
       if (!tracked.claimSeen && (progress.claim.kind === 'preparing' || progress.claim.kind === 'blocked' || progress.claim.kind === 'ready')) {
         tracked.claimSeen = true
         saveTracking(tracked)
@@ -385,7 +387,7 @@ export const trackPublishStatus = (
       delay = text === lastText ? Math.min(Math.round(delay * 1.5), maxDelayMs) : delayMs
       lastText = text
       // eslint-disable-next-line no-await-in-loop -- poll loop
-      await new Promise((resolve) => { setTimeout(resolve, delay) })
+      await sleep(delay)
     }
   })()
   return stop
