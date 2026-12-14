@@ -237,6 +237,7 @@
   letter-spacing: 0.06em;
   padding: var(--spacing-xxs) var(--spacing-xsm);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .apLiveDot {
@@ -264,17 +265,13 @@
    accessible name, and the pill's title says it on hover.
 
    The widths are the header's content box: the rail minus its 1 px border and the header's 24 px
-   of padding. Measured with the title, the pill and all five 26 px controls (history, new thread,
-   speak-back, full width, collapse) and their 8 px gaps, the header needs 371 px while a turn
-   streams and 338 px at rest. Each threshold leaves about 10 px for font differences:
-     - streaming: the word goes below 380 px, a rail narrower than 405 px. At the default 384 px
-       rail the row did not fit, and the five controls were squeezed to 23.8 px;
-     - live: the word goes below 348 px, a rail narrower than 373 px. The default 384 px rail
-       keeps it.
-   Without the speak-back control (no speech synthesis in the browser) the row needs 34 px less,
-   and the word goes a little before it has to. visual/agentikoRailHeader.spec.ts measures both
-   sides. */
-@container agentiko-head (width < 380px) {
+   of padding. With the title, the pill, all five 26 px controls (history, new thread, speak-back,
+   full width, collapse), their 8 px gaps and the two dividers between the control groups, the header
+   needs about 405 px for a word like "streaming" or "offline", and more for a longer one in another
+   language. The pill only appears for an exception (streaming, offline, out of credit), so below 440 px
+   (a rail narrower than 465 px, the default 384 px one included) it keeps its dot and gives up its word.
+   visual/agentikoRailHeader.spec.ts measures both sides. */
+@container agentiko-head (width < 440px) {
   .apLive:not(.idle) .apLiveWord {
     border: 0;
     clip-path: inset(50%);
@@ -288,7 +285,7 @@
   }
 }
 
-@container agentiko-head (width < 348px) {
+@container agentiko-head (width < 440px) {
   .apLive.idle .apLiveWord {
     border: 0;
     clip-path: inset(50%);

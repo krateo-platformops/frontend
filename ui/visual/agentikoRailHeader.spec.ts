@@ -4,8 +4,8 @@
  * (Collapse) was cut off at the rail's edge, and even at the default 384 px the flex row squeezed
  * every control below its 26 px. When the header would overflow, the pill now gives up its word and
  * keeps its dot: the word stays in the pill's accessible name and its title, and every control stays
- * whole and at full size. At rest ("live") the default rail keeps the word, and with room for it
- * so does a streaming one. An install's AGENTIKO_RAIL_BADGE replaces the pill; a long badge
+ * whole and at full size. At rest there is no pill at all (it is for exceptions: streaming, offline,
+ * out of credit), and with room for it a streaming one shows its word. An install's AGENTIKO_RAIL_BADGE replaces the pill; a long badge
  * ellipsises and carries its full text in its title.
  *
  * Measured in a real browser, because the defect is layout, which jsdom does not do.
@@ -15,7 +15,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 /** The narrowest rail (railWidth.ts RAIL_MIN_WIDTH), the default one, and one with room. */
 const NARROWEST = 320
 const DEFAULT = 384
-const ROOMY = 420
+const ROOMY = 480
 const LONG_BADGE = 'Scripted demo for the Northwind evaluation'
 
 type Box = { bottom: number; left: number; right: number; top: number }
@@ -95,10 +95,10 @@ test('with room for it, a streaming pill shows its word', async ({ page }) => {
   expect((await pillWord(header, 'streaming')).shown, 'the word is on screen, inside the pill').toBe(true)
 })
 
-test('default rail at rest: the pill still says "live", every control whole', async ({ page }) => {
+test('default rail at rest: no pill, every control whole', async ({ page }) => {
   const { header, rail } = await openRail(page, DEFAULT, { streaming: false })
   await expectControlsWhole(rail, header)
-  expect((await pillWord(header, 'live')).shown, 'the word is on screen, inside the pill').toBe(true)
+  await expect(header.getByTitle('live', { exact: true }), 'a usable, idle rail has no pill').toHaveCount(0)
 })
 
 test('narrowest rail at rest: every header control is whole and inside the rail', async ({ page }) => {
