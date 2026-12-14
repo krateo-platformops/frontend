@@ -2961,7 +2961,7 @@
   "app.observability.components.title": "Componenti",
   "app.observability.compositions.title": "Composition",
   "app.observability.console.label": "Vedi nella console",
-  "app.observability.drift.drift": "Deriva: la dichiarata differisce da quella in esecuzione",
+  "app.observability.drift.drift": "Deriva",
   "app.observability.drift.sync": "Allineato",
   "app.observability.errors-by-service.title": "Errori per servizio",
   "app.observability.header.title": "Osservabilità",

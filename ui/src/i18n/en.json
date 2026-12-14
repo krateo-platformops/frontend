@@ -2961,7 +2961,7 @@
   "app.observability.components.title": "Components",
   "app.observability.compositions.title": "Compositions",
   "app.observability.console.label": "View in console",
-  "app.observability.drift.drift": "Drift: declared differs from running",
+  "app.observability.drift.drift": "Drift",
   "app.observability.drift.sync": "In sync",
   "app.observability.errors-by-service.title": "Errors by service",
   "app.observability.header.title": "Observability",
