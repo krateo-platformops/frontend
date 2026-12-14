@@ -15,7 +15,7 @@
  */
 
 import { Tag } from 'antd'
-import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
 import { agentikoConfig } from '../../context/agentikoConfig'
@@ -33,6 +33,7 @@ import { ContextStrip } from './ContextStrip'
 import { CreditNotice, useCreditWords } from './CreditNotice'
 import { useRailFocusTrap } from './focusTrap'
 import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
+import { newThreadKeyShortcuts, newThreadShortcutHint, useNewThreadShortcut } from './keyboardShortcut'
 import { creditHoldsSend } from './llmCredit'
 import { looksLikeOpenApiDocument } from './oasAttachment'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
@@ -176,6 +177,13 @@ const AgentikoRail = () => {
       textareaRef.current?.focus()
     }
   }, [open])
+  // ⇧⌘O / Ctrl+Shift+O (keyboardShortcut.ts): a new thread with the cursor in the composer, so the
+  // next question can be typed straight away. Only while the live rail is open.
+  const newThreadFromKeyboard = useCallback(() => {
+    newThread()
+    textareaRef.current?.focus()
+  }, [newThread])
+  useNewThreadShortcut(licensed && open, newThreadFromKeyboard)
   // R2: the tablet sheet lies over the page, so while it is open everything outside it is inert
   // (utils/focus.ts, as the session-expired surface does). `collapse` hands focus to the header
   // toggle first, but that toggle is still inside the inert page then, so focus stays in the sheet
@@ -393,7 +401,14 @@ const AgentikoRail = () => {
           >
             <HistoryIcon />
           </button>
-          <button aria-label={t('app.agentiko.rail.new-thread')} className={styles.apIc} onClick={newThread} title={t('app.agentiko.rail.new-thread')} type='button'>
+          <button
+            aria-keyshortcuts={newThreadKeyShortcuts}
+            aria-label={t('app.agentiko.rail.new-thread')}
+            className={styles.apIc}
+            onClick={newThread}
+            title={`${t('app.agentiko.rail.new-thread')} (${newThreadShortcutHint})`}
+            type='button'
+          >
             <PlusIcon />
           </button>
           <SpeakBackToggle />
