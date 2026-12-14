@@ -1534,7 +1534,7 @@
   "app.builders.step.install": "Installa",
   "app.builders.step.onboard": "Avvia onboarding",
   "app.builders.step.open-blueprint": "Apri il blueprint",
-  "app.builders.column.certification-path": "Percorso di certificazione",
+  "app.builders.column.certification-path": "Percorso di certificazione (Krateo certified: non verificato)",
   "app.builders.controller.deliverables-note": "Ogni controller pubblicato dal builder o tramite Agentiko, dal più recente. Una riga apre la sua change request mentre è in revisione, poi il passo successivo che indica: Register quando la modifica è stata integrata, Install quando è registrato e Configure credentials quando la sua API ne ha bisogno. Un controller è Ready quando lo è ogni kind che genera e, dove la sua API richiede credenziali, la Configuration di ogni kind indica il Secret che usa. La cella Next step dice cosa manca, oppure quale Secret è configurato; il portale non legge i Secret, quindi non può verificare che esista.",
   "app.builders.controller.deliverables-title": "Controller di questo builder",
   "app.builders.controller.groups-title": "RestDefinition per gruppo API",
