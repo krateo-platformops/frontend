@@ -146,7 +146,7 @@ const SessionResumeModal = () => {
     const target = credentialLoginUrlOf(authBaseUrl, method)
     if (!target.ok) {
       const cause = credentialUrlFailureOf(target.reason)
-      setSubmitError(t('app.auth.login-failure.with-reason', { reason: cause.reason, text: cause.text }))
+      setSubmitError(cause.text)
       return
     }
     setSubmitting(true)
@@ -167,7 +167,7 @@ const SessionResumeModal = () => {
         }
         setSubmitError(res.status === 401 || res.status === 403
           ? t('app.shell.session-resume.wrong-credentials')
-          : t('app.shell.session-resume.sign-in-failed', { detail: `${res.status}: ${res.statusText}` }))
+          : t('app.shell.session-resume.sign-in-failed.plain'))
         return
       }
       const data = await res.json() as AuthResponseType
@@ -245,12 +245,13 @@ const SessionResumeModal = () => {
           {!presentation.showAuthForm && cause.reason !== null && (
             // The raw reason, so the person can quote it to whoever administers the cluster.
             // Without it, "ask an administrator" sends them to ask about nothing in particular.
-            <Alert
-              message={t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
-              showIcon
-              style={{ marginBottom: 'var(--spacing-md)' }}
-              type='warning'
-            />
+            // The plain sentence above is the message; the reason sits behind a collapsed disclosure.
+            <details style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-md)' }}>
+              <summary style={{ cursor: 'pointer' }}>{t('app.shell.session-resume.details')}</summary>
+              <p style={{ marginBottom: 0, marginTop: 'var(--spacing-xs)' }}>
+                {t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
+              </p>
+            </details>
           )}
           {presentation.showAuthForm && strategiesError && (
             <Alert
