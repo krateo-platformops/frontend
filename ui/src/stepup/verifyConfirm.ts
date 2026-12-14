@@ -39,7 +39,7 @@ export interface ConfirmHost {
   confirm: (props: ModalFuncProps) => { destroy: () => void; update: (props: ModalFuncProps) => void }
 }
 
-export const runVerifyingConfirm = async ({ authnBase, base, host, request, returnTo, timeoutMs }: {
+export const runVerifyingConfirm = async ({ authnBase, base, host, request, returnTo, timeoutMs, typed }: {
   authnBase: string
   /** The action's own confirm props (title, body, the Approve button); with the Verified line once verified. */
   base: (verified?: VerifiedAs) => ModalFuncProps
@@ -47,6 +47,8 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
   request: VerifyRequest
   returnTo: string
   timeoutMs: number
+  /** The confirmation's typed-name gate, if it has one: typing re-renders the dialog so OK follows the match. */
+  typed?: { refresh?: () => void }
 }): Promise<boolean> => {
   let offer: StepUpOffer = await resolveStepUpOffer(authnBase)
   if (!offer.ok && offer.reason === 'not-configured') {
@@ -177,6 +179,9 @@ export const runVerifyingConfirm = async ({ authnBase, base, host, request, retu
     }
 
     live.instance = host.confirm(render())
+    if (typed) {
+      typed.refresh = () => { live.instance?.update(render()) }
+    }
     // Deny on silence, like every other confirm: an unanswered dialog does not hold the next action hostage.
     live.timer = setTimeout(() => {
       session?.cancel()
