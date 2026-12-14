@@ -25,8 +25,11 @@ interface Gate {
  * here, never a form value) is exactly the text, and makes the button danger-styled
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
+ *
+ * `reviewBlocked` is the gate for "Review →" on a reviewBeforeSubmit form: the same, minus
+ * `submitDisabled`, which only blocks the button that writes (the Review's).
  */
-export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
+export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; reviewBlocked: boolean; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
   const [typed, setTyped] = useState('')
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
@@ -38,5 +41,9 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, subm
     return !dirty
   }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
   const blockedByTyping = typedBlocked(typedConfirmation, typed)
-  return { blockedByTyping, setTyped, submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping, submitDanger: isTypedConfirmation(typedConfirmation), typed }
+  // With reviewBeforeSubmit the edit step's primary only opens the Review, which writes nothing:
+  // `submitDisabled` from the data blocks the Review's own button, not the way to it, so the person
+  // can still check what they entered (reviewBlocked). Pristine and typing gates block both.
+  const reviewBlocked = submitPristine || blockedByTyping
+  return { blockedByTyping, reviewBlocked, setTyped, submitBlocked: reviewBlocked || submitDisabledByData === true, submitDanger: isTypedConfirmation(typedConfirmation), typed }
 }

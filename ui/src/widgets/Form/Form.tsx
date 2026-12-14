@@ -329,7 +329,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   }, [effectiveInitialValues, form])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, reviewBlocked, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
@@ -532,7 +532,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         onSave={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
         reviewable={!!reviewBeforeSubmit}
         reviewing={reviewing}
-        submitDisabled={submitBlocked || awaitingEvent}
+        saveDisabled={submitBlocked || awaitingEvent}
+        submitDisabled={(reviewBeforeSubmit ? reviewBlocked : submitBlocked) || awaitingEvent}
       />,
       footerSlot,
     )
@@ -556,9 +557,10 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
         </Button>
         <Button
+          disabled={submitBlocked}
           htmlType='button'
           loading={busy}
-          onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
+          onClick={() => { if (reviewValues && !submitBlocked) { void onSubmit(reviewValues) } }}
           type='primary'
         >
           {primaryLabel}
@@ -576,7 +578,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       form={formId}
       loading={busy}
       onDraft={drafts.save}
-      submitDisabled={submitBlocked}
+      submitDisabled={reviewBeforeSubmit ? reviewBlocked : submitBlocked}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || 'Review →') : undefined}
     />
   )

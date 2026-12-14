@@ -1419,7 +1419,7 @@ export interface Form {
         default?: string
       }
       /**
-       * when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before.
+       * when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. With reviewBeforeSubmit it disables the Review's own send button, not the edit step's Review button, so what was entered can still be reviewed. Absent or false: the button behaves as before.
        */
       submitDisabled?: boolean
       /**
