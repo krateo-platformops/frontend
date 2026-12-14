@@ -39,7 +39,7 @@ const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
 }
 
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
-  const { bordered, column, items, size, title, variant } = widgetData
+  const { bordered, column, items = [], size, title, variant } = widgetData
 
   // `variant: form` — render a read-only mirror of the create Form's property layout: each item is
   // a connector-rail field (bold label above a mono value), grouped into SECTIONS by `item.section`

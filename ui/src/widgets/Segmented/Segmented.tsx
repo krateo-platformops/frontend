@@ -36,7 +36,7 @@ const labelOf = ({ icon, label, tooltip, value }: SegmentedOption) => {
  * For a choice that is a form field, Radio with `optionType: button` draws the same control.
  */
 const Segmented = ({ uid, widgetData }: WidgetProps<SegmentedWidgetData>) => {
-  const { ariaLabel, block, defaultValue, disabled, options, queryParam, shape, size, vertical } = widgetData
+  const { ariaLabel, block, defaultValue, disabled, options = [], queryParam, shape, size, vertical } = widgetData
   const [searchParams, setSearchParams] = useSearchParams()
 
   const fallback = defaultValue ?? options[0]?.value

@@ -14,7 +14,7 @@ export type TabsWidgetData = WidgetType['spec']['widgetData']
 
 const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TabsWidgetData>) => {
   const { t } = useTranslation()
-  const { centered, items, size, tabPlacement, type } = widgetData
+  const { centered, items = [], size, tabPlacement, type } = widgetData
 
   const tabItems = useMemo(() => {
     return items.reduce<NonNullable<TabsProps['items']>>((acc, { label, resourceRefId, title }, index) => {
