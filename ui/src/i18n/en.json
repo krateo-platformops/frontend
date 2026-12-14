@@ -2590,6 +2590,7 @@
   "app.dashboard.tenants.quota-unreadable": "Quota could not be read",
   "app.dashboard.tenants.summary": "{count, plural, one {# tenant} other {# tenants}} · quota now, not over time",
   "app.dashboard.tenants.title": "Tenants",
+  "app.dashboard.trial.monthly-used-up": "{hasAmount, select, yes {The {amount} monthly allowance} other {The monthly allowance}} is used up. Until it renews Agentiko can't answer.{admin, select, yes {} other { Contact your platform admin to upgrade.}}",
   "app.hooks.undo.label": "Undo",
   "app.incidents.apply-runs.column-by": "By",
   "app.incidents.apply-runs.column-exit": "Exit",

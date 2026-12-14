@@ -2590,6 +2590,7 @@
   "app.dashboard.tenants.quota-unreadable": "Quota non leggibile",
   "app.dashboard.tenants.summary": "{count, plural, one {# tenant} other {# tenant}} · quota adesso, non nel tempo",
   "app.dashboard.tenants.title": "Tenants",
+  "app.dashboard.trial.monthly-used-up": "{hasAmount, select, yes {Il limite mensile di {amount}} other {Il limite mensile}} è esaurito. Finché non si rinnova Agentiko non può rispondere.{admin, select, yes {} other { Contatta l'amministratore della piattaforma per passare a un piano superiore.}}",
   "app.hooks.undo.label": "Annulla",
   "app.incidents.apply-runs.column-by": "Eseguito da",
   "app.incidents.apply-runs.column-exit": "Uscita",
