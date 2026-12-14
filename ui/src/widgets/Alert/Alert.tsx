@@ -96,7 +96,9 @@ const actionsSlot = (actions: AlertWidgetData['actions'], resourcesRefs: WidgetP
 }
 
 const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>) => {
-  const { actions: actionRefs, description: rawDescription, details, rows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+  const { actions: actionRefs, description: rawDescription, details, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+  // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones.
+  const rows = rowItems?.length ? [...(plainRows ?? []), ...rowItems.map(({ text }) => text)] : plainRows
   const action = actionsSlot(actionRefs, resourcesRefs, uid)
   const description = withTimeTokens(rawDescription)
   const hasRows = rows !== undefined && rows.length > 0

@@ -52,3 +52,19 @@ describe('Alert actions', () => {
     expect(container.querySelector('.ant-alert-actions')).toBeNull()
   })
 })
+
+describe('Alert rowItems', () => {
+  it('draws keyed lines after the plain rows, in the viewer language', async () => {
+    const { i18n, resolveMessageKeys, setLocale } = await import('../../i18n')
+    i18n.addResourceBundle('en', 'translation', { 'test.alert.step': 'Check {name}' }, true, true)
+    i18n.addResourceBundle('it', 'translation', { 'test.alert.step': 'Controlla {name}' }, true, true)
+    const data = () => resolveMessageKeys({ rowItems: [{ text: 'Check x', textKey: 'test.alert.step', textParams: { name: 'x' } }], rows: ['first'], title: 'T' }) as AlertWidgetData
+    const en = renderAlert(data())
+    expect([...en.container.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['first', 'Check x'])
+    cleanup()
+    await setLocale('it')
+    const it = renderAlert(data())
+    expect([...it.container.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['first', 'Controlla x'])
+    await setLocale('en')
+  })
+})
