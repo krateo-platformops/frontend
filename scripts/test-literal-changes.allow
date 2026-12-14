@@ -237,3 +237,5 @@
 {"literal": "'failures above are real'", "reason": "the 30 s give-up and its 'stopped watching' note were removed (no time-based caps), so the tests of that note and its strings are deleted with the behaviour"}
 {"literal": "'1 file(s) still pending'", "reason": "the 30 s give-up and its 'stopped watching' note were removed (no time-based caps), so the tests of that note and its strings are deleted with the behaviour"}
 {"literal": "'1440 px: the account menu does not repeat them'", "reason": "Theme now lives in the account menu at every width (approved design, FE-D3); the test still asserts the bell is not repeated and now asserts Theme is there"}
+{"literal": "'offers \"Request an account\" only when login.requestAccountUrl is set'", "reason": "the sign-in link is now named 'Request access', the one name for asking for an account (FE-D3); the test still asserts it appears only when login.requestAccountUrl is set"}
+{"literal": "'Request an account'", "reason": "the sign-in link is now named 'Request access', the one name for asking for an account (FE-D3); the test still asserts it appears only when login.requestAccountUrl is set"}
