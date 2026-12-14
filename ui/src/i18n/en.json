@@ -3878,5 +3878,21 @@
   "app.widgets.upload.label": "Upload",
   "app.widgets.yaml.copy": "Copy YAML to clipboard",
   "app.widgets.yaml.error": "Error",
-  "app.widgets.yaml.none": "No data to display"
+  "app.widgets.yaml.none": "No data to display",
+  "app.resources.conditions.type": "Type",
+  "app.resources.conditions.status": "Status",
+  "app.resources.conditions.reason": "Reason",
+  "app.resources.conditions.message": "Message",
+  "app.resources.conditions.since": "Since",
+  "app.builders.first-use.title": "Build your first blueprint",
+  "app.builders.first-use.step-1": "Step 1",
+  "app.builders.first-use.step-2": "Step 2",
+  "app.builders.first-use.step-3": "Step 3",
+  "app.builders.first-use.compose": "Compose",
+  "app.builders.first-use.compose-description": "Start from an outcome, such as a database or a virtual machine, not a single resource.",
+  "app.builders.first-use.publish": "Publish",
+  "app.builders.first-use.publish-description": "It opens a change request. Nothing merges without review.",
+  "app.builders.first-use.onboard": "Install and onboard",
+  "app.builders.first-use.onboard-description": "Install it, then validate, test and approve it before tenants see it.",
+  "app.builders.first-use.guide": "Read the builder guide"
 }
