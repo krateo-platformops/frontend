@@ -106,6 +106,30 @@ describe('dispatch of a row action with a target', () => {
   })
 })
 
+describe('an action with a target and no ref', () => {
+  const direct = { id: 'pause', payload: { spec: { paused: true } }, target: { ...target, verb: 'PATCH' }, type: 'rest' } as unknown as WidgetAction
+
+  it('writes through the target alone: its verb, the action\'s own payload', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve('{}') } as unknown as Response))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx()
+    await dispatchAction(direct, { customPayload: webApp, resourcesRefs: { items: [] } }, ctx)
+    const call = fetchMock.mock.calls[0] as unknown as [string, { method: string; body: string }]
+    expect(call[0]).toContain('resource=webapps&apiVersion=composition.krateo.io%2Fv1-2-0&name=storefront&namespace=shop')
+    expect(call[1].method).toBe('PATCH')
+    expect(JSON.parse(call[1].body)).toEqual({ spec: { paused: true } })
+  })
+
+  it('without a verb there is nothing to write with: nothing is sent', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx()
+    await dispatchAction({ ...direct, target } as unknown as WidgetAction, { customPayload: webApp, resourcesRefs: { items: [] } }, ctx)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(ctx.notification.error).toHaveBeenCalledOnce()
+  })
+})
+
 describe('which rows are offered the action', () => {
   const actions = { rest: [pause] } as unknown as WidgetActions
   const read = (row: Record<string, unknown>) => (key: string) => row[key]

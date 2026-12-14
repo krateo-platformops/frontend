@@ -53,3 +53,13 @@ export const refuseUnbuildableTarget = (ctx: Pick<ActionContext, 'notification' 
   ctx.setLoading(false)
   ctx.notification.error({ description: t('app.common.actions.target.unbuildable'), message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
 }
+
+/**
+ * The ref an action with a `target` and no `resourceRefId` writes through: no declared ref, so the target is the
+ * whole destination (its verb, the action's own payload). Undefined when the action has no verb to write with.
+ */
+export const refOfTarget = (action: WidgetAction): ResourceRef | undefined => {
+  if (action.type !== 'rest' || action.resourceRefId || !action.target?.verb) { return undefined }
+
+  return { allowed: true, id: action.id, path: '', payload: action.payload ?? {}, verb: action.target.verb }
+}
