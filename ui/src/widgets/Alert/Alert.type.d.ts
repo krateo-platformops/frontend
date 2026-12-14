@@ -97,6 +97,15 @@ export interface Alert {
        */
       detailsKey?: string
       /**
+       * buttons drawn inside the alert, at its end: each entry names a widget (a Button) in spec.resourcesRefs, so its action, its confirmation and its denied state are the Button's own. An entry the caller may not use draws nothing. Omit it for no buttons.
+       */
+      actions?: {
+        /**
+         * Handle of the Button to render here, matching an `id` in spec.resourcesRefs.
+         */
+        resourceRefId: string
+      }[]
+      /**
        * short lines drawn inside the alert's box under the description, as a compact list, one per entry; plain text. The widget has no length limit of its own, the page decides how many to send. Omit it for no list.
        */
       rows?: string[]

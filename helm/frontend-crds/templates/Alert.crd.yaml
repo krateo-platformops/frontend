@@ -138,6 +138,17 @@ spec:
                 widgetData:
                   description: The properties Alert renders. Where Alert wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them.
                   properties:
+                    actions:
+                      description: 'buttons drawn inside the alert, at its end: each entry names a widget (a Button) in spec.resourcesRefs, so its action, its confirmation and its denied state are the Button''s own. An entry the caller may not use draws nothing. Omit it for no buttons.'
+                      items:
+                        properties:
+                          resourceRefId:
+                            description: Handle of the Button to render here, matching an `id` in spec.resourcesRefs.
+                            type: string
+                        required:
+                          - resourceRefId
+                        type: object
+                      type: array
                     banner:
                       description: render as a full-width banner
                       type: boolean

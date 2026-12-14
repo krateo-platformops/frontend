@@ -133,6 +133,23 @@
               "type": "string",
               "description": "the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it."
             },
+            "actions": {
+              "description": "buttons drawn inside the alert, at its end: each entry names a widget (a Button) in spec.resourcesRefs, so its action, its confirmation and its denied state are the Button's own. An entry the caller may not use draws nothing. Omit it for no buttons.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "resourceRefId"
+                ],
+                "properties": {
+                  "resourceRefId": {
+                    "type": "string",
+                    "description": "Handle of the Button to render here, matching an `id` in spec.resourcesRefs."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
             "rows": {
               "description": "short lines drawn inside the alert's box under the description, as a compact list, one per entry; plain text. The widget has no length limit of its own, the page decides how many to send. Omit it for no list.",
               "items": {
