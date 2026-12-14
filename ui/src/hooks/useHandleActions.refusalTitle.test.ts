@@ -51,7 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('the refusal toast details', () => {
+describe('the refusal toast title', () => {
   it('a Kyverno denial (400, no reason): "400 - Bad Request", description unchanged', async () => {
     const message = 'admission webhook "nvpol.validate.kyverno.svc-fail" denied the request: Policy identity-lifecycle-access-request-decided-by failed: only a member of the decider groups or a listed decider changes spec.decision, never a ServiceAccount'
     const toast = await refuse(400, JSON.stringify({ apiVersion: 'v1', code: 400, kind: 'Status', message, metadata: {}, status: 'Failure' }))
