@@ -513,13 +513,13 @@ const runRest = async (
 
       return
     }
-    const render = async (expression: string) => jqText(await ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
-    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, render)
+    const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets))
+    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, evaluate, action.errorMessageCases)
 
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
-    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, errorMessage ? refusal.description : undefined))) { return held.span?.failed('the write was refused') }
-    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, errorMessage, refusal), placement: 'bottomLeft' })
+    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined))) { return held.span?.failed('the write was refused') }
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal), placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
