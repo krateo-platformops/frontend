@@ -1156,3 +1156,41 @@ spec:
         namespace: krateo-system
         resource: pages
         verb: GET
+---
+# rest - Typed-name confirmation (`confirmation.typeToConfirm`)
+# Target: a destructive action that must not be confirmed by habit.
+# Expected behavior: the confirmation shows "Type payments-api to confirm" and an input; OK stays
+# disabled until the typed text is exactly `payments-api` (spaces around it are ignored, capitals count).
+# In a Table or Listy `rowActions` entry the value is `${name}` (any field of the clicked row), so one
+# action definition asks for each row's own name; the title, message and OK label may use the same placeholders.
+kind: Button
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-button-rest-typed-name
+  namespace: krateo-system
+spec:
+  widgetData:
+    label: Delete payments-api
+    type: primary
+    danger: true
+    clickActionId: delete-with-typed-name
+    actions:
+      rest:
+        - id: delete-with-typed-name
+          type: rest
+          resourceRefId: delete-deployment
+          headers: []
+          confirmation:
+            title: Delete payments-api?
+            message: This removes the Deployment payments-api and its pods.
+            okLabel: Delete
+            typeToConfirm:
+              value: payments-api
+  resourcesRefs:
+    items:
+      - id: delete-deployment
+        apiVersion: apps/v1
+        resource: deployments
+        name: payments-api
+        namespace: krateo-system
+        verb: DELETE
