@@ -277,6 +277,18 @@
   font-size: var(--krateo-text-label-sm);
 }
 
+/* The second line is a SENTENCE under the value (a reason under a NotReady tag, a service under a span's name): it wraps inside its
+   cell, in a truncating table and in one that sizes to its content alike, and is cut at TWO lines with an ellipsis. The full text is
+   the cell's title. Before, a truncating table cut it at one line (a reason read "Fix the er…") and the other wrapped without limit. */
+.lineSecondary {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 /* A string cell with `secondaryVariant: chip`: the value and, beside it on the same line, the second text as a small
    mono chip. They wrap onto two lines only when the cell is too narrow for both. */
 .nameChip {
