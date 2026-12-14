@@ -58,7 +58,7 @@ export const FormResult = ({ result }: { result: ResultSpec }): React.ReactNode 
     <div className={styles.result}>
       <Result
         extra={actions.length ? actions : undefined}
-        icon={result.icon ? <FontAwesomeIcon icon={result.icon as IconProp} /> : undefined}
+        icon={result.icon ? <span className={styles.resultIcon}><FontAwesomeIcon icon={result.icon as IconProp} /></span> : undefined}
         status={RESULT_STATUSES.has(result.status) ? result.status : 'info'}
         subTitle={result.subtitle}
         title={result.title}
