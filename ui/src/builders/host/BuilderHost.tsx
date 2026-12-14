@@ -25,6 +25,7 @@
  * paired with another kind's workbench — is said in sentences where the builder would have been.
  */
 import { Alert, Button, Popconfirm, Space, Tooltip } from 'antd'
+import { Link } from 'react-router'
 import {
   useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore,
   type CSSProperties, type ReactNode,
@@ -45,6 +46,7 @@ import DismissButton, { dismissButtonProps } from '../../components/DismissButto
 import ScreenHeader from '../../components/ScreenHeader'
 import StatusPill from '../../components/StatusPill'
 import { ConfigContext } from '../../context/ConfigContext'
+import { RoutesContext } from '../../context/RoutesContext'
 import { t } from '../../i18n'
 import { startPagePublish, type InteractionSpan } from '../../otel/interactions'
 import { SplitDivider } from '../../pages/PageBuilder/SplitDivider'
@@ -55,6 +57,7 @@ import { draftNoun } from '../draftNoun'
 import { builderRefusals, resolvePlugin } from '../pluginRegistry'
 
 import BuilderGuide from './BuilderGuide'
+import { nextStepAfterMerge } from './nextStep'
 import { FRAME_STYLES } from './frames'
 import { heldModeOf } from './heldMode'
 import type { CanvasPlugin, HostDraft, SlotPlugin, Workbench, WorkbenchPlugin } from './hostTypes'
@@ -142,6 +145,8 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState<{ denial: string | null; deepLink: string | null } | null>(null)
   const publishId = useRef<string | null>(null)
+  // The pages this person can open, for the one step after the merge (nextStepAfterMerge).
+  const menuRoutes = useContext(RoutesContext)?.menuRoutes
   // How many steps back are available — read from the history so the control cannot claim one.
   const undoDepth = useSyncExternalStore(draftHistory.subscribe, draftHistory.depth, draftHistory.depth)
   const blockerId = useId()
@@ -288,6 +293,8 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
       <DismissButton>{t('app.builder.host.close-draft')}</DismissButton>
     </Popconfirm>
   )
+  // Only a publish that landed has a step after it.
+  const nextStep = published && !published.denial ? nextStepAfterMerge(spec.draftKind, menuRoutes ?? []) : null
   const publishedAlert = published ? (
     <Alert
       action={published.deepLink
@@ -296,6 +303,13 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
       closable
       onClose={() => setPublished(null)}
       showIcon
+      description={nextStep ? (
+        <span data-testid='builder-next-step'>
+          {t(nextStep.message)}
+          {' '}
+          <Link to={nextStep.route}>{t(nextStep.action)}</Link>
+        </span>
+      ) : undefined}
       title={published.denial ?? t('app.builder.host.published')}
       type={published.denial ? 'warning' : 'success'}
     />
