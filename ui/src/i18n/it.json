@@ -1314,6 +1314,8 @@
   "app.blueprints.impact.column-name": "Nome",
   "app.blueprints.notready.label": "Non pronto",
   "app.blueprints.notready.reason": "Questo blueprint non è pronto, quindi per ora non si può creare nulla. Aprilo per vedere il motivo.",
+  "app.blueprints.onboard.button": "Avvia l'onboarding",
+  "app.blueprints.onboard.needs": "Richiede onboarding",
   "app.blueprints.origin.added": "Aggiunti",
   "app.blueprints.origin.all": "Tutti",
   "app.blueprints.origin.contract": "Ha un contratto di blueprint",
