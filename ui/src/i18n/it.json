@@ -1265,7 +1265,7 @@
   "app.blueprint.readiness.crd-denied": "Non hai il permesso di leggere la CustomResourceDefinition {crd}, quindi i suoi campi di status non possono essere elencati. Chiedi l’accesso in lettura a un amministratore della piattaforma, oppure disattiva Attendi la prontezza.",
   "app.blueprint.readiness.crd-failed": "Impossibile leggere {crd}: {error}.",
   "app.blueprint.readiness.custom-note": "Una risorsa personalizzata non ha un valore predefinito. Questi sono i campi che la CRD dichiara sotto status; nulla viene ipotizzato.",
-  "app.blueprint.readiness.earned": "Krateo certified e Approved here si ottengono dopo la pubblicazione, con test e approvazione. La finestra di pubblicazione dice cosa ottieni.",
+  "app.blueprint.readiness.earned": "Approvato qui si ottiene dopo la pubblicazione, registrando il blueprint. La finestra di pubblicazione dice cosa ottieni.",
   "app.blueprint.readiness.hint-declared": "dichiarato",
   "app.blueprint.readiness.hint-default": "predefinito",
   "app.blueprint.readiness.hint-set": "è impostato",
