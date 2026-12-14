@@ -48,7 +48,7 @@ import type { AgentikoActionChip, EvidenceEntry } from './types'
  * snowplow forwards only if it matches `^[a-z][a-z0-9_]{0,31}$`; claimTelemetry.test.ts checks
  * every member against that pattern.
  */
-export const CLAIM_FAMILIES = ['preview', 'publish', 'apply', 'controller', 'compose', 'chart'] as const
+export const CLAIM_FAMILIES = ['preview', 'publish', 'apply', 'controller', 'compose', 'chart', 'navigate'] as const
 export type ClaimFamily = typeof CLAIM_FAMILIES[number]
 
 /**
@@ -229,6 +229,23 @@ export const CLAIM_RULES: readonly ClaimRule[] = [
       rx(String.raw`${I_PERF}${COORD}(?:written|wrote|rewritten|rewrote|updated|edited|changed|modified|deleted|removed|created|added)\s+(?:the\s+|a\s+new\s+|a\s+)?${FILE}`),
     ],
     verbs: ['chartPut', 'chartDelete', 'chartLink', 'previewBlueprint', 'previewPage'],
+  },
+  {
+    // A page change. Observed: "I've opened the Portal Builder" beside a navigate the portal refused (the
+    // builder's route was not mounted) or never ran (the one-action rule). A page can also be opened by a
+    // preview or a controller start, so those back it too. Reports of a PR, a preview or a drawer are other families.
+    backedByAgentWrites: false,
+    family: 'navigate',
+    passive: [
+      rx(String.raw`\b(?:is|are)\s+now\s+open\b`),
+    ],
+    patterns: [
+      rx(String.raw`${I_PERF}${COORD}(?:opened|navigated|switched|taken\s+you|took\s+you|brought\s+you|sent\s+you)\b`),
+      rx(String.raw`\bI(?:['’]m|\s+am)\s+${ADV}(?:opening|taking\s+you|bringing\s+you|navigating|sending\s+you)\b`),
+      rx(String.raw`^${BULLET}(?:opening|taking\s+you\s+to|bringing\s+you\s+to|navigating\s+to)\s+(?:the|your|you)\b`),
+    ],
+    unless: /\b(?:preview|sandbox|pull\s+request|merge\s+request|change\s+request|PR|MR|drawer|modal|dialog|ticket|issue|file)\b/i,
+    verbs: ['navigate', 'setExtras', 'previewPage', 'previewBlueprint', 'previewRestDef', 'controllerStart'],
   },
 ]
 
@@ -448,6 +465,7 @@ const COPY: Record<ClaimFamily, { said: AppMessageKey; missing: AppMessageKey; u
   chart: { declined: 'app.agentiko.claim.chart.declined', missing: 'app.agentiko.claim.chart.missing', said: 'app.agentiko.claim.chart.said', unsuccessful: 'app.agentiko.claim.chart.unsuccessful' },
   compose: { declined: 'app.agentiko.claim.compose.declined', missing: 'app.agentiko.claim.compose.missing', said: 'app.agentiko.claim.compose.said', unsuccessful: 'app.agentiko.claim.compose.unsuccessful' },
   controller: { declined: 'app.agentiko.claim.controller.declined', missing: 'app.agentiko.claim.controller.missing', said: 'app.agentiko.claim.controller.said', unsuccessful: 'app.agentiko.claim.controller.unsuccessful' },
+  navigate: { declined: 'app.agentiko.claim.navigate.declined', missing: 'app.agentiko.claim.navigate.missing', said: 'app.agentiko.claim.navigate.said', unsuccessful: 'app.agentiko.claim.navigate.unsuccessful' },
   preview: { declined: 'app.agentiko.claim.preview.declined', missing: 'app.agentiko.claim.preview.missing', said: 'app.agentiko.claim.preview.said', unsuccessful: 'app.agentiko.claim.preview.unsuccessful' },
   publish: { declined: 'app.agentiko.claim.publish.declined', missing: 'app.agentiko.claim.publish.missing', said: 'app.agentiko.claim.publish.said', unsuccessful: 'app.agentiko.claim.publish.unsuccessful' },
 }
@@ -475,6 +493,7 @@ const VERB_HINT: Record<ClaimFamily, string> = {
   apply: 'applyResourceSet (or patchField)',
   chart: 'chartPut / chartDelete',
   compose: 'composeAdd / composeMove / composeBind',
+  navigate: 'navigate',
   controller: 'controllerPlace / controllerMapVerb',
   preview: 'previewPage (or previewBlueprint / previewRestDef)',
   publish: 'publishPage (or publishBlueprint / publishRestDef)',

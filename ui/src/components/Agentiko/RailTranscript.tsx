@@ -8,6 +8,7 @@
  */
 
 import { default as ReactMarkdown } from 'react-markdown'
+import { Link, useInRouterContext } from 'react-router'
 
 import { useTranslation } from '../../i18n'
 
@@ -29,6 +30,16 @@ export interface MessageBubbleProps {
   approvalOutcome?: string
   /** Stop this turn and ask its question again (the run timeline's stall state). */
   onAskAgain?: () => void
+}
+
+/** The one-click way to run a navigate the one-action rule kept out: the person's own click, so it is theirs to make. */
+const OpenPageLink = ({ route }: { route: string }) => {
+  const { t } = useTranslation()
+  const inRouter = useInRouterContext()
+  const label = t('app.agentiko.navigate.open-page', { page: route.split(/[?#]/)[0] })
+  return inRouter
+    ? <Link className={styles.apEvLink} to={route}>{label}</Link>
+    : <a className={styles.apEvLink} href={route}>{label}</a>
 }
 
 export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, onRetryClaims, streaming }: MessageBubbleProps) => {
@@ -55,6 +66,7 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
           {action.url
             ? <a className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} rel='noreferrer' target='_blank'>{action.label}</a>
             : <span className={styles.apActLabel}>{action.label}</span>}
+          {action.navigateTo ? <OpenPageLink route={action.navigateTo} /> : null}
           {action.readOnly ? <span className={styles.apActRo}>{t('app.agentiko.transcript.read-only')}</span> : null}
         </div>
       ))}

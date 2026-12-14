@@ -30,6 +30,7 @@ import { trackPublishStatus } from './builderClaimPublish'
 import { useBuilderTargets } from './builderTargets'
 import { agentBuild, namesCheck, resolveCheckedPreviews } from './chartCheck'
 import { recordChartOutcome } from './composeRequest'
+import { droppedNavigateChips } from './navigateOutcome'
 import { agentikoConversationStore } from './conversationStore'
 import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
@@ -462,6 +463,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       }
     }
     /* eslint-enable no-await-in-loop */
+    // A navigate the one-action rule left out is never silent: a chip with a one-click link (navigateOutcome.ts).
+    chips.push(...droppedNavigateChips([...toolProposals, ...textProposals], toRun))
     if (chips.length) {
       setMessages((prev) => prev.map((message) => (
         message.id === assistantId ? { ...message, actions: chips } : message

@@ -160,6 +160,10 @@ export interface AgentikoActionChip {
   refused?: boolean
   /** Why it was declined, from the same helpers (the parenthesis of the sentence, without its full stop). */
   reason?: string
+  /** A navigate the one-action rule kept out: the route the rail offers as a one-click link. */
+  navigateTo?: string
+  /** The verb arrived but was not run (with `refused`, for the rail's icon) — the claim check counts it once, as dropped. */
+  dropped?: boolean
 }
 
 // ────────────────────────────────────────────────────────────────────────────

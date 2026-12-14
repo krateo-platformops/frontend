@@ -17,7 +17,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type RouteObject } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
@@ -655,6 +655,10 @@ export const useAgentikoActionBridge = (
   const queryClient = useQueryClient()
   const { routes } = useRoutesContext()
   const routePatterns = useMemo(() => collectRoutePatterns(routes), [routes])
+  // The table as it is NOW: navigate waits for the Builders to load, and the closure's `routePatterns` predates that.
+  const routePatternsRef = useRef(routePatterns)
+  routePatternsRef.current = routePatterns
+  const currentRoutePatterns = useCallback(() => routePatternsRef.current, [])
   // previewBlueprint render transport. PREFERRED: the server-side `blueprint-render`
   // RESTAction fetched via snowplow `/call` (snowplowBaseUrl + frontendNamespace) — the
   // ClusterIP-only render service is never browser-exposed. FALLBACK: the legacy direct
@@ -917,9 +921,9 @@ export const useAgentikoActionBridge = (
     const sandboxWriter = sandboxNamespace
       ? { handleActionSet: (ops: Parameters<typeof handleActionSet>[0], options?: SetDispatchOptions) => handleActionSet(ops, origin, options), sandboxNamespace }
       : undefined
-    return (await spec.apply(proposal, { blueprintsNamespace, frontendNamespace, handleAction, renderBaseUrl, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
+    return (await spec.apply(proposal, { blueprintsNamespace, frontendNamespace, handleAction, renderBaseUrl, routePatterns, currentRoutePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
       ?? refused(proposal.verb)
-  }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, sandboxNamespace, snowplowBaseUrl])
+  }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, currentRoutePatterns, sandboxNamespace, snowplowBaseUrl])
 
   // A page's record stored after its preview was applied (an agent's page): the preview belongs to it then.
   useEffect(() => (sandboxNamespace

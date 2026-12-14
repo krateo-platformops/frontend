@@ -224,6 +224,19 @@ export const recordChartOutcome = (tried: string, reason: string | null): void =
   composeRefusals = [...composeRefusals.filter((held) => held.tried !== tried), { reason, tried }].slice(-MAX_REFUSALS)
 }
 
+/**
+ * A navigate's outcome, on the same channel (navigateOutcome.ts): the MCP tool can only acknowledge,
+ * so this is how the model learns a navigate was refused or not run. `reason` null = it ran, which
+ * retires a standing note for the same page; unlike an applied compose it clears nothing else, since a
+ * page change does not move the held draft.
+ */
+export const recordNavigateNote = (tried: string, reason: string | null): void => {
+  composeRefusals = composeRefusals.filter((held) => held.tried !== tried)
+  if (reason !== null) {
+    composeRefusals = [...composeRefusals, { reason, tried }].slice(-MAX_REFUSALS)
+  }
+}
+
 /** The standing compose refusals, for the context collector. Null when there are none. */
 export const getComposeRefusals = (): ComposeRefusalNote[] | null =>
   (composeRefusals.length ? composeRefusals : null)
