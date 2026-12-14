@@ -17,23 +17,56 @@ const TAG = 8
 
 interface Element { options?: Record<string, { value: Element[] }>; type: number; value?: string }
 
+/** The units of a Go or Prometheus duration (`5m`, `1h30m`, `500ms`, `2d`, `1w`, `1y`), as the unit Intl names them. */
+const DURATION_UNITS: Record<string, string> = { d: 'day', h: 'hour', m: 'minute', ms: 'millisecond', ns: 'nanosecond', s: 'second', us: 'microsecond', w: 'week', y: 'year', µs: 'microsecond' }
+const DURATION_PART = /(\d+(?:\.\d+)?)(ns|us|µs|ms|s|m|h|d|w|y)/g
+const DURATION = /^(?:\d+(?:\.\d+)?(?:ns|us|µs|ms|s|m|h|d|w|y))+$/
+
+/**
+ * A duration as words in the viewer's language: `5m` is "5 minutes" / "5 minuti", `1h30m` is "1 hour, 30
+ * minutes" / "1 ora, 30 minuti". Undefined for text that is not a duration (so the sentence shows its
+ * placeholder rather than the raw text).
+ */
+export const durationWords = (text: string, locale: string): string | undefined => {
+  const value = text.trim()
+  if (!DURATION.test(value)) { return undefined }
+  const parts = [...value.matchAll(DURATION_PART)].map(([, amount, unit]) =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: DURATION_UNITS[unit], unitDisplay: 'long' }).format(Number(amount)))
+  return new Intl.ListFormat(locale, { style: 'narrow', type: 'unit' }).format(parts)
+}
+
 /**
  * The form's values as ICU arguments: a nested field `spec.threshold` is the argument `spec_threshold`
  * (an ICU argument name cannot hold a dot), and only what a sentence can say is kept: text, numbers and
- * booleans. A list or an object is not a value to put in a sentence.
+ * booleans. A list or an object is not a value to put in a sentence. A text that is a duration (`5m`) also
+ * gives `<name>_duration`, the same in words (durationWords) for the viewer's `locale`.
  */
-export const previewArguments = (values: Record<string, unknown> | undefined): Record<string, string | number> => {
+export const previewArguments = (values: Record<string, unknown> | undefined, locale: string = DEFAULT_LOCALE): Record<string, string | number> => {
   const out: Record<string, string | number> = {}
   const walk = (node: unknown, path: string): void => {
-    if (typeof node === 'string') { if (node.trim() !== '') { out[path] = node } return }
-    if (typeof node === 'number') { if (Number.isFinite(node)) { out[path] = node } return }
-    if (typeof node === 'boolean') { out[path] = String(node); return }
+    if (typeof node === 'string') {
+      if (node.trim() !== '') { out[path] = node }
+      return
+    }
+    if (typeof node === 'number') {
+      if (Number.isFinite(node)) { out[path] = node }
+      return
+    }
+    if (typeof node === 'boolean') {
+      out[path] = String(node)
+      return
+    }
     if (typeof node === 'object' && node !== null && !Array.isArray(node)) {
       for (const [key, child] of Object.entries(node)) { walk(child, path ? `${path}_${key}` : key) }
     }
   }
   walk(values ?? {}, '')
-  return Object.fromEntries(Object.entries(out).map(([name, value]) => [name.replace(/\W/g, '_'), value]))
+  const named = Object.entries(out).map(([name, value]): [string, string | number] => [name.replace(/\W/g, '_'), value])
+  const words = named.flatMap(([name, value]): Array<[string, string]> => {
+    const said = typeof value === 'string' ? durationWords(value, locale) : undefined
+    return said ? [[`${name}_duration`, said]] : []
+  })
+  return Object.fromEntries([...named, ...words])
 }
 
 /** The message as the viewer's language has it, else English's, else the literal the CR wrote beside the key. */
@@ -81,7 +114,7 @@ export const previewSentence = ({ catalogKey, locale, sentence, values }: { cata
   try {
     const ast = new IntlMessageFormat(message, locale).getAst() as unknown as Element[]
     if (JSON.stringify(ast).includes(`"type":${TAG}`)) { return undefined }
-    const held = previewArguments(values)
+    const held = previewArguments(values, locale)
     const text = new IntlMessageFormat(filled(ast, held) as never, locale).format(held) as string
     return text.trim() === '' ? undefined : text
   } catch {

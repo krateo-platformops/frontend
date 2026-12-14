@@ -2055,7 +2055,7 @@
             "preview": {
               "type": "object",
               "additionalProperties": false,
-              "description": "a sentence under the fields that restates what the person is building, re-said as they type: an ICU message (select and plural included) whose arguments are the form's own field names. A nested field `spec.threshold` is the argument `spec_threshold`; only text, numbers and booleans are said. A value not yet filled reads as \"…\", never \"undefined\". It is plain text: markup in the message gives no sentence and markup in a value is shown as typed. Absent: no sentence.",
+              "description": "a sentence under the fields that restates what the person is building, re-said as they type: an ICU message (select and plural included) whose arguments are the form's own field names. A nested field `spec.threshold` is the argument `spec_threshold`; only text, numbers and booleans are said. A text that is a duration (`5m`, `1h30m`, `2d`) also gives `<field>_duration`, the same in words in the viewer's language (\"5 minutes\", \"5 minuti\"). A value not yet filled reads as \"…\", never \"undefined\". It is plain text: markup in the message gives no sentence and markup in a value is shown as typed. Absent: no sentence.",
               "properties": {
                 "sentence": {
                   "type": "string",

@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { i18n } from '../../i18n'
 
-import { PREVIEW_PLACEHOLDER, previewArguments, previewSentence } from './previewSentence'
+import { PREVIEW_PLACEHOLDER, durationWords, previewArguments, previewSentence } from './previewSentence'
 
-const SENTENCE = "Fires when {service} has more than {threshold, plural, one {# error} other {# errors}}, {window, select, minutes {checked every 5 minutes} hours {checked hourly} other {checked on a schedule}}"
+const SENTENCE = 'Fires when {service} has more than {threshold, plural, one {# error} other {# errors}}, {window, select, minutes {checked every 5 minutes} hours {checked hourly} other {checked on a schedule}}'
 
 describe('previewArguments', () => {
   it('flattens nested fields with an underscore and keeps only text, numbers and booleans', () => {
-    expect(previewArguments({ list: [1], on: true, spec: { n: 3, name: 'x' }, empty: '  ' })).toEqual({ on: 'true', spec_n: 3, spec_name: 'x' })
+    expect(previewArguments({ empty: '  ', list: [1], on: true, spec: { n: 3, name: 'x' } })).toEqual({ on: 'true', spec_n: 3, spec_name: 'x' })
   })
 })
 
@@ -48,5 +48,29 @@ describe('previewSentence', () => {
   it('CONTROL: a message that does not parse, or none at all, gives no sentence', () => {
     expect(previewSentence({ locale: 'en', sentence: 'Broken {x, plural,', values: {} })).toBeUndefined()
     expect(previewSentence({ locale: 'en', values: {} })).toBeUndefined()
+  })
+})
+
+describe('durations in words', () => {
+  it('turns Go and Prometheus durations into words, in English and Italian', () => {
+    expect(durationWords('5m', 'en')).toBe('5 minutes')
+    expect(durationWords('1m', 'en')).toBe('1 minute')
+    expect(durationWords('1h30m', 'en')).toBe('1 hour 30 minutes')
+    expect(durationWords('2d', 'en')).toBe('2 days')
+    expect(durationWords('500ms', 'en')).toBe('500 milliseconds')
+    expect(durationWords('5m', 'it')).toBe('5 minuti')
+    expect(durationWords('1h', 'it')).toBe('1 ora')
+  })
+
+  it('CONTROL: text that is not a duration has no words', () => {
+    for (const text of ['', '5', 'five minutes', '5 m', '5x', 'm5']) { expect(durationWords(text, 'en')).toBeUndefined() }
+  })
+
+  it('a sentence says `{x_duration}` in words, and the placeholder when x is not a duration', () => {
+    const sentence = 'Checked every {every_duration}'
+    expect(previewSentence({ locale: 'en', sentence, values: { every: '5m' } })).toBe('Checked every 5 minutes')
+    expect(previewSentence({ locale: 'it', sentence, values: { every: '5m' } })).toBe('Checked every 5 minuti')
+    expect(previewSentence({ locale: 'en', sentence, values: { every: 'soon' } })).toBe(`Checked every ${PREVIEW_PLACEHOLDER}`)
+    expect(previewArguments({ every: '5m' }, 'en')).toEqual({ every: '5m', every_duration: '5 minutes' })
   })
 })

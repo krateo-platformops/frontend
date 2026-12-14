@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import Form, { type FormWidgetData } from './Form'
 
 let insideDrawer = false
-let footerSlot: HTMLElement | null = null
+const footerSlot: HTMLElement | null = null
 const setDrawerData = vi.fn()
 const handleAction = vi.fn((..._args: unknown[]) => Promise.resolve())
 let agentDraft: Record<string, unknown> | null = null
