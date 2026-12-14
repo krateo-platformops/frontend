@@ -296,6 +296,24 @@ export interface Table {
          * optional: the valueKey of a cell that decides, row by row, whether this action is shown. The action is drawn on a row whose cell at this key has `stringValue` "true"; on every other row it is absent (not disabled): a cell that is missing, one with no stringValue, or any other value hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty trailing cell (no kebab, no buttons). The cell needs no column. Unset, the action is shown on every row, exactly as without it.
          */
         visibleWhenKey?: string
+        /**
+         * optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string "true" the control stays visible but cannot be used, and shows `disabledReason` (on hover and focus for buttons, under the label in the menu). Any other value, or a missing field, leaves it enabled, and the server still decides. Build the field from an access review so a person who may not act sees why. Unset, the action is never disabled.
+         */
+        disabledWhenKey?: string
+        /**
+         * why the action is disabled on a row where `disabledWhenKey` is "true", one plain sentence ("You need edit access to scale this"). Read as the control's description. Without it the control is disabled with no reason, so always set it.
+         */
+        disabledReason?: string
+        /**
+         * the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+         */
+        disabledReasonKey?: string
+        /**
+         * the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.
+         */
+        disabledReasonParams?: {
+          [k: string]: number | string
+        }
       }[]
       /**
        * how rowActions are presented: menu (a kebab (⋯) in the row's last cell, default) | buttons (antd Buttons in the row's last cell, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (rowNavigateTo) is unchanged either way. Same field and values as List's itemTemplate.rowActionsDisplay.
