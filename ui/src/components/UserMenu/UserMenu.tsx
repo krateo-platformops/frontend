@@ -14,8 +14,8 @@ import { initialsOf } from '../../utils/initialsOf'
 import { useNotifications } from '../Notifications/NotificationsContext'
 import UserAvatar from '../UserAvatar'
 
-import styles from './UserMenu.module.css'
 import { useAccountActions } from './useAccountActions'
+import styles from './UserMenu.module.css'
 
 interface Props {
   /** R1: below `sm` the header has no room for the bell and the theme toggle, so they move in here
