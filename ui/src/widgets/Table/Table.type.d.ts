@@ -259,7 +259,7 @@ export interface Table {
        */
       rowNavigateTo?: string
       /**
-       * optional: the id of an action in `actions` that a click on a row fires, with that row's values as its payload (a drawer that opens the record, a modal), and so does Enter or Space on the focused row. The row is then a keyboard-reachable control (role button, a tab stop). The controls inside the row (`rowActions`, a link, a button) keep their own click and never reach it. With `rowNavigateTo` also set, this wins. An id that `actions` does not define is reported when the row is clicked. Unset, a row does what it did.
+       * optional: the id of an action in `actions` that a click on a row fires, with that row's values as its payload (a drawer that opens the record, a modal), and so does Enter or Space on the focused row. The row is then a keyboard-reachable control (role button, a tab stop). The `rowActions` cell keeps its own clicks and keys and never reaches the row. With `rowNavigateTo` also set, this wins. An id that `actions` does not define is reported when the row is clicked. Unset, a row does what it did.
        */
       rowClickActionId?: string
       /**
@@ -326,6 +326,10 @@ export interface Table {
          * optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.
          */
         inline?: boolean
+        /**
+         * optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action.
+         */
+        intent?: 'agentiko'
       }[]
       /**
        * how rowActions are presented: menu (a kebab (⋯) in the row's last cell, default) | buttons (antd Buttons in the row's last cell, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (rowNavigateTo) is unchanged either way. Same field and values as List's itemTemplate.rowActionsDisplay.

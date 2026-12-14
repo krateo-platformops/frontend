@@ -1,14 +1,16 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { App, Button, Dropdown, Space, Typography } from 'antd'
+import type { ReactNode } from 'react'
 
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { useTranslation } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
+import { useAgentikoLicensed, useAgentikoUnreachable } from '../Agentiko/licence'
 
-import ReasonNote from './ReasonNote'
 import styles from './ReasonNote.module.css'
+import RowActionButton, { agentikoLook } from './RowActionButton'
 
 /**
  * `rowActions` — the per-row verbs of a collection widget, shared by List (`itemTemplate.rowActions`)
@@ -69,6 +71,14 @@ export interface RowAction {
    * kebab is not drawn. Unset: the action is a menu item, as before.
    */
   inline?: boolean
+  /**
+   * `agentiko`: the entry point to the Agentiko agent, drawn and locked exactly as the Agentiko Button widget is: the
+   * gradient fill and mark (outlined with `type: default`); with the agent unlicensed, outlined with a lock and a
+   * reason, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with
+   * that reason. Point `actionId` at a navigate action to `?ask=<prompt>`. In the kebab it keeps the mark or the lock
+   * beside its label. Unset: an ordinary action.
+   */
+  intent?: 'agentiko'
   /** Set by visibleRowActions for the row being drawn: this action is disabled on it. */
   disabled?: boolean
 }
@@ -152,27 +162,17 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   size?: 'small' | 'middle'
 }) => {
   const { t } = useTranslation()
+  const licensed = useAgentikoLicensed()
+  const unreachable = useAgentikoUnreachable()
   if (!rowActions.length) { return null }
 
   if (display === 'buttons') {
     return (
       <Space size='small'>
         {rowActions.map((rowAction, actionIndex) => (
-          <ReasonNote key={rowAction.actionId} reason={rowAction.disabled ? rowAction.disabledReason : undefined}>
-            <Button
-              danger={rowAction.danger}
-              disabled={rowAction.disabled}
-              icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
-              // Neither a click nor the Enter/Space that activates the button may reach the row:
-              // the row's own onKeyDown would navigate and preventDefault the button's click away.
-              onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
-              onKeyDown={(event) => { event.stopPropagation() }}
-              size={size}
-              type={rowActionButtonType(rowAction, actionIndex)}
-            >
-              {rowAction.label}
-            </Button>
-          </ReasonNote>
+          <RowActionButton defaultType={actionIndex === 0 ? 'primary' : 'default'} key={rowAction.actionId} onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
+            {rowAction.label}
+          </RowActionButton>
         ))}
       </Space>
     )
@@ -184,16 +184,26 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   const kebab = menuActions.length > 0 && (
     <Dropdown
       menu={{
-        items: menuActions.map((rowAction) => ({
-          danger: rowAction.danger,
-          // A menu item is not a tab stop while disabled, so its reason is written under the label, where everyone reads it.
-          disabled: rowAction.disabled,
-          icon: rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined,
-          key: rowAction.actionId,
-          label: rowAction.disabled && rowAction.disabledReason
-            ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{rowAction.disabledReason}</Typography.Text></>
-            : rowAction.label,
-        })),
+        items: menuActions.map((rowAction) => {
+          const look = agentikoLook(rowAction, licensed, unreachable, t)
+          const reason = look.agentiko ? look.reason : rowAction.disabledReason
+          let icon: ReactNode
+          if (look.agentiko) {
+            icon = look.icon
+          } else if (rowAction.icon) {
+            icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
+          }
+          return {
+            danger: rowAction.danger,
+            // A menu item is not a tab stop while disabled, so its reason is written under the label, where everyone reads it.
+            disabled: rowAction.disabled || (look.agentiko && look.disabled),
+            icon,
+            key: rowAction.actionId,
+            label: (rowAction.disabled || look.agentiko) && reason
+              ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
+              : rowAction.label,
+          }
+        }),
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
@@ -218,20 +228,9 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   return (
     <Space size='small'>
       {inlineActions.map((rowAction) => (
-        <ReasonNote key={rowAction.actionId} reason={rowAction.disabled ? rowAction.disabledReason : undefined}>
-          <Button
-            danger={rowAction.danger}
-            disabled={rowAction.disabled}
-            icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
-            // As the buttons: neither the click nor the Enter/Space that activates the link may reach the row.
-            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
-            onKeyDown={(event) => { event.stopPropagation() }}
-            size={size}
-            type='link'
-          >
-            {rowAction.label}
-          </Button>
-        </ReasonNote>
+        <RowActionButton defaultType='default' key={rowAction.actionId} link onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
+          {rowAction.label}
+        </RowActionButton>
       ))}
       {kebab}
     </Space>

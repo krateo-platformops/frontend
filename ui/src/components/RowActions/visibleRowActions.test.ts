@@ -12,7 +12,7 @@ describe('visibleRowActions disabledReasonValueKey', () => {
   })
 
   it('a blank or non-string field falls back to disabledWhenKey and the static reason', () => {
-    expect(visibleRowActions(actions, row({ why: '  ', locked: 'true' }))[0]).toMatchObject({ disabled: true, disabledReason: 'Static' })
+    expect(visibleRowActions(actions, row({ locked: 'true', why: '  ' }))[0]).toMatchObject({ disabled: true, disabledReason: 'Static' })
     expect(visibleRowActions(actions, row({ why: 3 }))[0].disabled).toBeUndefined()
   })
 
