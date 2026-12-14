@@ -18,7 +18,7 @@ import type { WriteOrigin } from '../../hooks/provenance'
 import { randomId } from '../../utils/utils'
 
 import { agentOfA2aBase } from './a2aEndpoint'
-import { isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, type PortalTour, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
+import { droppedNavigateChips, isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, type PortalTour, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
 import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
@@ -462,7 +462,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       }
     }
     /* eslint-enable no-await-in-loop */
-    if (chips.length) {
+    // A navigate the one-action rule left out is never silent: a chip with a one-click link (navigateOutcome.ts).
+    if (chips.push(...droppedNavigateChips([...toolProposals, ...textProposals], toRun)) > 0) {
       setMessages((prev) => prev.map((message) => (
         message.id === assistantId ? { ...message, actions: chips } : message
       )))
