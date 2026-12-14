@@ -2676,6 +2676,7 @@
   "app.marketplace.header.subtitle": "Il catalogo completo di blueprint e operator, installabili come composition governate",
   "app.marketplace.header.title": "Marketplace",
   "app.marketplace.install.cancel": "Annulla",
+  "app.marketplace.install.creates": "Una sua composizione crea {count, plural, one {# risorsa} other {# risorse}} di {kinds, plural, one {# tipo} other {# tipi}}.",
   "app.marketplace.install.prereq-declared": "{count, plural, one {# prerequisito è dichiarato} other {# prerequisiti sono dichiarati}} da questo blueprint. Da qui non vengono verificati.",
   "app.marketplace.install.prereq-none": "Questo blueprint non dichiara prerequisiti.",
   "app.marketplace.install.success-with-status": "Blueprint installato, con la proiezione dello status",
