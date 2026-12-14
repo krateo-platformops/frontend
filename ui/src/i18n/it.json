@@ -1751,6 +1751,8 @@
   "app.common.actions.headers-format": "Gli header non sono nel formato chiave: valore",
   "app.common.actions.missing-ref": "La definizione del widget non include un riferimento alla risorsa (ID: {id})",
   "app.common.actions.navigate.no-path": "Un’azione navigate deve specificare un `path` (la rotta verso cui navigare).",
+  "app.common.actions.navigate.row-value-missing": "Questa riga non ha un indirizzo da aprire.",
+  "app.common.actions.navigate.row-value-refused": "L’indirizzo di questa riga non è una pagina web (http o https) né una pagina di questo portale, quindi non è stato aperto.",
   "app.common.actions.ops.empty": "Un’azione multi-op richiede un array `ops` non vuoto.",
   "app.common.actions.ops.exclusive-fan-out": "Un’azione multi-op (`ops`) non può impostare anche `fanOutPath`: si escludono a vicenda.",
   "app.common.actions.ops.missing-ref": "La definizione del widget non include un riferimento alla risorsa per l’op (ID: {id}).",

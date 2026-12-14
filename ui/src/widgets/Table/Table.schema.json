@@ -956,6 +956,10 @@
                         "description": "the identifier of the route to navigate to",
                         "type": "string"
                       },
+                      "pathValueKey": {
+                        "type": "string",
+                        "description": "the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set."
+                      },
                       "resourceRefId": {
                         "type": "string",
                         "description": "the identifier of the k8s custom resource that should be represented"

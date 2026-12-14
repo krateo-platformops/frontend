@@ -5,11 +5,33 @@
 import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
 import { jqText } from '../utils/jq-expression'
+import { isExternalUrl, isInAppRoute } from '../utils/navigation'
 
 import { interpolateRedirectUrl } from './actionUrls'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
+/** One sentence and no navigation: the destination a row names is missing or is not one the app follows. */
+const refuseRowDestination = (ctx: ActionContext, description: string): void => {
+  ctx.setLoading(false)
+  ctx.message.destroy()
+  ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+}
+
+/**
+ * `pathValueKey`: the destination is the whole value of one field of the row the action was fired from (an external
+ * change-request URL, a route the server built). Only an http(s) URL or an in-app route is followed, so a value from
+ * the data can never be `javascript:` or `data:`; anything else, an empty value, or no row, goes nowhere.
+ */
+const runNavigateToRowValue = async (key: string, action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  const value = runtime.customPayload?.[key]
+  const destination = typeof value === 'string' ? value.trim() : ''
+  if (!destination) { return refuseRowDestination(ctx, t('app.common.actions.navigate.row-value-missing')) }
+  if (!isExternalUrl(destination) && !isInAppRoute(destination)) { return refuseRowDestination(ctx, t('app.common.actions.navigate.row-value-refused')) }
+  if (!action.requireConfirmation || await ctx.confirm()) { await ctx.navigate(destination) }
+}
+
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  if (action.pathValueKey) { return runNavigateToRowValue(action.pathValueKey, action, runtime, ctx) }
   if (!action.path) {
     // Navigation must target a real route via `path`. The legacy resourceRefId →
     // `?widgetEndpoint=` content-swap bypass is removed.
