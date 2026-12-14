@@ -973,10 +973,11 @@ spec:
                                             pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                             type: string
                                           kind:
-                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                             enum:
                                               - button
                                               - link
+                                              - reopen
                                             type: string
                                           label:
                                             description: the button's or the link's text
@@ -1001,7 +1002,6 @@ spec:
                                             description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                             type: object
                                         required:
-                                          - href
                                           - kind
                                           - label
                                         type: object
@@ -1132,10 +1132,11 @@ spec:
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                           enum:
                                             - button
                                             - link
+                                            - reopen
                                           type: string
                                         label:
                                           description: the button's or the link's text
@@ -1160,7 +1161,6 @@ spec:
                                           description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                           type: object
                                       required:
-                                        - href
                                         - kind
                                         - label
                                       type: object
@@ -1384,6 +1384,17 @@ spec:
                           - fields
                         type: object
                       type: array
+                    footerNotice:
+                      description: 'a line of secondary text under the action bar, outside the pinned strip: what the buttons will do or what happens after (e.g. "We never share your email."). Plain text. Absent: nothing under the buttons'
+                      type: string
+                    footerNoticeKey:
+                      description: the i18n message key for `footerNotice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footerNotice` is shown, so keep writing it.
+                      type: string
+                    footerNoticeParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `footerNoticeKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerNoticeKey`; if the message needs a value that is not here, `footerNotice` is shown.'
+                      type: object
                     hasFeedback:
                       description: 'which fields of a schema form show antd''s validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included'
                       enum:
@@ -1433,6 +1444,31 @@ spec:
                       description: 'notices shown above the fields of a schema form, after `notice`: each an Alert with a title, optional paragraphs, and optional details text in a collapsed Details section (e.g. the blueprint form''s note that its inputs were inferred from the chart''s default values, with the provider''s condition message as the details)'
                       items:
                         properties:
+                          checklist:
+                            description: steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs
+                            items:
+                              properties:
+                                done:
+                                  description: the step is done (a check mark); absent or false, it is still to do (an empty circle)
+                                  type: boolean
+                                text:
+                                  description: the step
+                                  type: string
+                                textKey:
+                                  description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                  type: string
+                                textParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                                  type: object
+                              required:
+                                - text
+                              type: object
+                            type: array
+                          code:
+                            description: 'a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed'
+                            type: string
                           description:
                             description: paragraphs under the title, in order
                             items:
@@ -1657,10 +1693,11 @@ spec:
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                         enum:
                                           - button
                                           - link
+                                          - reopen
                                         type: string
                                       label:
                                         description: the button's or the link's text
@@ -1685,7 +1722,6 @@ spec:
                                         description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                         type: object
                                     required:
-                                      - href
                                       - kind
                                       - label
                                     type: object
@@ -1753,10 +1789,11 @@ spec:
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                         enum:
                                           - button
                                           - link
+                                          - reopen
                                         type: string
                                       label:
                                         description: the button's or the link's text
@@ -1781,7 +1818,6 @@ spec:
                                         description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                         type: object
                                     required:
-                                      - href
                                       - kind
                                       - label
                                     type: object
@@ -1926,10 +1962,11 @@ spec:
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                           enum:
                                             - button
                                             - link
+                                            - reopen
                                           type: string
                                         label:
                                           description: the button's or the link's text
@@ -1954,7 +1991,6 @@ spec:
                                           description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                           type: object
                                       required:
-                                        - href
                                         - kind
                                         - label
                                       type: object

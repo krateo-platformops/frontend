@@ -2207,3 +2207,44 @@
 .jumpMetaErr {
   color: var(--error-color);
 }
+
+/* A notice's command: the text verbatim in monospace, the copy button at its right. */
+.noticeCode {
+  align-items: flex-start;
+  background: var(--panelbg-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm, 4px);
+  display: flex;
+  gap: var(--spacing-xs);
+  justify-content: space-between;
+  margin-bottom: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.noticeCodeText {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* A notice's steps, one per line, the mark before the words. */
+.noticeChecklist {
+  list-style: none;
+  margin: 0 0 var(--spacing-xs);
+  padding: 0;
+}
+
+.noticeChecklist li {
+  align-items: baseline;
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+/* `footerNotice`: under the action bar. */
+.footerNotice:global(.ant-typography) {
+  font-size: var(--krateo-text-body-sm);
+  margin: 0;
+}

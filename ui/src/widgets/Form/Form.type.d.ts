@@ -976,9 +976,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -996,7 +996,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1122,9 +1122,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1142,7 +1142,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1275,6 +1275,20 @@ export interface Form {
         fields: [string] | [string, string] | [string, string, string]
       }[]
       /**
+       * a line of secondary text under the action bar, outside the pinned strip: what the buttons will do or what happens after (e.g. "We never share your email."). Plain text. Absent: nothing under the buttons
+       */
+      footerNotice?: string
+      /**
+       * the i18n message key for `footerNotice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footerNotice` is shown, so keep writing it.
+       */
+      footerNoticeKey?: string
+      /**
+       * the values for the placeholders of the message `footerNoticeKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerNoticeKey`; if the message needs a value that is not here, `footerNotice` is shown.
+       */
+      footerNoticeParams?: {
+        [k: string]: number | string
+      }
+      /**
        * which fields of a schema form show antd's validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included
        */
       hasFeedback?: 'rules' | 'none'
@@ -1321,6 +1335,33 @@ export interface Form {
          * paragraphs under the title, in order
          */
         description?: string[]
+        /**
+         * a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed
+         */
+        code?: string
+        /**
+         * steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs
+         */
+        checklist?: {
+          /**
+           * the step
+           */
+          text: string
+          /**
+           * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+           */
+          textKey?: string
+          /**
+           * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+           */
+          textParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the step is done (a check mark); absent or false, it is still to do (an empty circle)
+           */
+          done?: boolean
+        }[]
         /**
          * text shown verbatim, in monospace, when the reader opens Details (e.g. a controller's condition message)
          */
@@ -1527,9 +1568,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1547,7 +1588,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1635,9 +1676,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1655,7 +1696,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1816,9 +1857,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1836,7 +1877,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
