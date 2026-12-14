@@ -2207,3 +2207,9 @@
 .jumpMetaErr {
   color: var(--error-color);
 }
+
+/* Why the primary button rests after a submit, counting down, beside the buttons. */
+.cooldown {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+}

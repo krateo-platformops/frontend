@@ -1,3 +1,5 @@
+import { parseRetryAfter } from '../widgets/Form/postOutcome'
+
 import { refusalWords } from './refusalTitle'
 
 /**
@@ -15,6 +17,8 @@ export type ActionFailure =
     /** what the action itself says in its place (`errorMessage`), when the author wrote one */
     note?: string
     reason: string
+    /** the seconds a `Retry-After` header asks to wait (a whole number above zero), when the answer has one */
+    retryAfter?: number
     status: number
   }
   | { kind: 'network'; message: string; reason: string; timeout: boolean }
@@ -37,10 +41,11 @@ export const networkFailure = (error: unknown, scrub: (text: string) => string):
 }
 
 /** The failure of a response that was not ok; `note` is what the action's own `errorMessage` says, when it has one. */
-export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string): ActionFailure => ({
+export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string, retryAfterHeader?: string | null): ActionFailure => ({
   kind: 'http',
   message: scrub(body.message ?? '') ?? '',
   ...(note ? { note } : {}),
+  ...(parseRetryAfter(retryAfterHeader) ? { retryAfter: parseRetryAfter(retryAfterHeader) } : {}),
   reason: refusalWords(status, body),
   status,
 })

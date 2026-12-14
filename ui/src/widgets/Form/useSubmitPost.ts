@@ -7,7 +7,7 @@ import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerFieldError } from './applyFieldErrors'
 import type { FieldCheckEnv } from './fieldCheck'
 import type { ResultSpec } from './FormResult'
-import { pickBodyExtras, sendPost } from './postOutcome'
+import { type PostAnswer, pickBodyExtras, sendPost } from './postOutcome'
 import { mapSubmitOutcome, resultForMissingExtras, type ShownAlert, type SubmitPostSpec } from './submitPost'
 
 /**
@@ -19,7 +19,7 @@ import { mapSubmitOutcome, resultForMissingExtras, type ShownAlert, type SubmitP
  * When the page lacks an extra the spec's `requiresExtras` names, that Result is the one on screen, from the
  * first render: nothing is posted, because the form behind it could only fail.
  */
-export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly ServerFieldError[]) => void, spec?: SubmitPostSpec) => {
+export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly ServerFieldError[]) => void, spec?: SubmitPostSpec, onAnswer?: (answer: PostAnswer) => void) => {
   const { post } = useWidgetTransport()
   const extras = useFragmentExtras()
   const [result, setResult] = useState<ResultSpec | null>(null)
@@ -45,6 +45,7 @@ export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly
     // eslint-disable-next-line require-atomic-updates
     inFlight.current = null
     setPosting(false)
+    if (outcome.kind === 'answer') { onAnswer?.(outcome) }
     const effect = mapSubmitOutcome(spec, outcome)
     if (effect.kind === 'result') { setResult(effect.result) }
     if (effect.kind === 'alert') { setAlert(effect.alert) }

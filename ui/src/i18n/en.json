@@ -3644,6 +3644,7 @@
   "app.widgets.form.draft-full": "Could not save draft — browser storage is full",
   "app.widgets.form.draft-saved": "Draft saved",
   "app.widgets.form.draft.discard": "Discard draft",
+  "app.widgets.form.cooldown-wait": "You can send again in {count, plural, one {# second} other {# seconds}}.",
   "app.widgets.form.draft.restored": "Restored your draft from {when}. It's saved in this browser only.",
   "app.widgets.form.draft.restored-undated": "Restored your draft. It's saved in this browser only.",
   "app.widgets.form.draft.status-saved": "Draft saved {time}",
