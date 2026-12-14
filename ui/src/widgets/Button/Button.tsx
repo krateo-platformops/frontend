@@ -5,7 +5,7 @@ import useApp from 'antd/es/app/useApp'
 
 import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
-import { useAgentikoLicensed } from '../../components/Agentiko/licence'
+import { useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { t } from '../../i18n'
@@ -23,6 +23,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
 
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
+  const unreachable = useAgentikoUnreachable()
   const { handleAction, isActionLoading } = useHandleAction()
 
   const action = Object.values(actions)
@@ -71,6 +72,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // neutral with a lock, and still live: its `?ask=` link opens the rail on the licence panel.
   const isAgentiko = intent === 'agentiko'
   const isLocked = isAgentiko && !licensed
+  // Licensed but the probe answered that it cannot be driven: disabled, with the reason a keyboard can reach (below).
+  const isUnreachable = isAgentiko && licensed && unreachable
   const roleProps = () => {
     if (intent === 'dismiss') { return { ...dismissButtonProps, danger: false, type: 'default' as const } }
     if (isLocked) { return { danger: false, type: 'default' as const } }
@@ -90,7 +93,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       aria-label={computedAriaLabel}
       block={block}
       {...roleProps()}
-      disabled={disabled}
+      disabled={disabled || isUnreachable}
       ghost={isAgentiko ? false : ghost}
       icon={iconNode()}
       key={uid}
@@ -108,11 +111,13 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // A note on the button (`tooltip`), above all the reason a disabled one cannot be used. antd draws
   // a disabled button with pointer events off, so it gets no hover and no focus of its own: the note
   // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
-  // one already), and antd names the note as the wrapper's description while it shows.
-  if (tooltip) {
+  // one already), and antd names the note as the wrapper's description while it shows. The note opens on
+  // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
+  const note = isUnreachable ? t('app.agentiko.availability.unavailable-now') : tooltip
+  if (note) {
     return (
-      <Tooltip title={tooltip}>
-        <span className={styles.noted} tabIndex={disabled ? 0 : undefined}>{shown}</span>
+      <Tooltip title={note} trigger={['hover', 'focus']}>
+        <span className={styles.noted} tabIndex={disabled || isUnreachable ? 0 : undefined}>{shown}</span>
       </Tooltip>
     )
   }

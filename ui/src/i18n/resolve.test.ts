@@ -75,3 +75,48 @@ describe('resolveMessage: the fallback order of issue #317', () => {
     expect(getLocale()).toBe('en')
   })
 })
+
+describe('resolveMessage: a sentence that needs arguments it was not given', () => {
+  let warn: MockInstance<typeof console.warn>
+  const SENTENCE = 'I agree that {operator} may process my data for {service}.'
+
+  beforeEach(() => {
+    i18n.addResources('en', BUNDLE, { 'test.consent': SENTENCE, 'test.plain': 'No arguments here.' })
+    resetMissingKeyWarnings()
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    warn.mockRestore()
+  })
+
+  it('fills the sentence when the params are complete', () => {
+    expect(resolveMessage('test.consent', { literal: 'literal', params: { operator: 'Acme', service: 'billing' } })).toBe('I agree that Acme may process my data for billing.')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('shows the literal, not the template, when there are no params at all', () => {
+    expect(resolveMessage('test.consent', { literal: 'I agree to the terms.' })).toBe('I agree to the terms.')
+  })
+
+  it('shows the literal when the params are incomplete, and names what is missing', () => {
+    expect(resolveMessage('test.consent', { literal: 'I agree to the terms.', params: { operator: 'Acme' } })).toBe('I agree to the terms.')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toContain('"test.consent"')
+    expect(warn.mock.calls[0][0]).toContain('{service}')
+    expect(warn.mock.calls[0][0]).not.toContain('{operator}')
+  })
+
+  it('with no literal either, keeps the long-standing output: the entry as written when there are no params, the key when there are some', () => {
+    expect(resolveMessage('test.consent')).toBe(SENTENCE)
+    expect(resolveMessage('test.consent', { params: { operator: 'Acme' } })).toBe('test.consent')
+  })
+
+  it('a sentence with no arguments is unaffected, with or without a literal and params', () => {
+    expect(resolveMessage('test.plain', { literal: 'literal' })).toBe('No arguments here.')
+    expect(resolveMessage('test.plain', { literal: 'literal', params: { unused: 1 } })).toBe('No arguments here.')
+    expect(resolveMessage('test.plain')).toBe('No arguments here.')
+    expect(warn).not.toHaveBeenCalled()
+  })
+})

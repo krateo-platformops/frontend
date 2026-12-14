@@ -1679,6 +1679,16 @@
   justify-content: center;
 }
 
+/* A CR's `icon` in a Result takes the size antd gives its own status icons (the Result's `iconFontSize`,
+   which antd derives as 3 x the heading size, and the theme sets that to the h3 role), in the colour of the status it sits in (`.ant-result-<status> .ant-result-icon`
+   sets `color`, the svg is `currentColor`). antd sizes only an `.anticon` child, and a FontAwesome svg is not
+   one, so without this it drew at 1em: a 15px glyph where a 72px icon belongs. */
+.resultIcon {
+  display: inline-flex;
+  font-size: calc(var(--krateo-text-h3) * 3);
+  line-height: 1;
+}
+
 /* The plain "text + link" line of a result's `extra` ("Already have an account? Sign in"). */
 .resultLink {
   margin-bottom: 0;
@@ -1728,6 +1738,13 @@
   border-left-color: var(--error-color);
 }
 
+/* Its fields take no connector rail either (the sign-in form's rule): the rail's 14px would put the labels
+   in from the buttons' edge, and a row that is as wide as its fields has no rail to draw. */
+.form.formInline .field {
+  border-left: 0;
+  padding-left: 0;
+}
+
 /* The last field's own margin and the form's column gap would put 32px over the button, where the
    sign-in card has the one field margin (16px): the column gap is that step. `.field` sets its
    margin with !important, so this must too. */
@@ -1747,6 +1764,18 @@
 .form.signInForm .extra {
   background: none;
   border-top: 0;
+  padding: 0;
+  position: static;
+}
+
+/* An inline form is a row of fields on the page, and its buttons are part of that row: in the flow, on the
+   page's own background, on the fields' left edge. The pinned bar (a raised strip with a hairline and a
+   shadow) is for a long form that scrolls; on an inline form it drew a detached white panel under the
+   fields, narrower than the column and offset from their edge. Three classes, to outrank `.form .extra`. */
+.form.formInline .extra {
+  background: none;
+  border-top: 0;
+  box-shadow: none;
   padding: 0;
   position: static;
 }
@@ -1911,6 +1940,22 @@
   flex: 1 1 auto;
   gap: var(--spacing-md);
   min-width: 0;
+}
+
+/* An inline form's buttons follow its fields from the left edge, like the fields: the left group (a status, a
+   Save draft) takes the room its content needs instead of growing to push the buttons to the trailing side. */
+.form.formInline .actionLeft {
+  flex: 0 1 auto;
+}
+
+.form.formInline .actionRow {
+  column-gap: 0;
+  justify-content: flex-start;
+}
+
+/* The gap comes back only when the left group shows something: an empty status would push the buttons in by it. */
+.form.formInline .actionLeft:has(*:not(:empty)) {
+  margin-inline-end: var(--spacing-sm);
 }
 
 .attention {

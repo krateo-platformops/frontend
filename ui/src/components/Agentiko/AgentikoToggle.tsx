@@ -6,9 +6,13 @@
  * - NOT LICENSED (licence.ts: no agent endpoint, or the installer's AGENTIKO_AVAILABLE="false"):
  *   locked — neutral, with a lock — but CLICKABLE: it opens the rail on the "Activate licence"
  *   panel, which says what the agent does and where to get it.
- * - LICENSED but not reachable (the first check has not answered yet, the probe failed, or
- *   agentgateway answered 401/403 for this user): grayed-out and non-clickable with a tooltip,
- *   as before — a dead click that 502s helps nobody, and there is nothing to buy.
+ * - LICENSED but UNREACHABLE (the probe failed, or agentgateway answered 401/403 for this user, or a
+ *   real turn was refused): grayed-out and inert, with the reason ("Agentiko isn't available right
+ *   now"). It is `aria-disabled`, not `disabled`, so it keeps keyboard focus and the reason shows (and
+ *   is announced) on focus as well as on hover. A dead click that 502s helps nobody, and there is
+ *   nothing to buy. It recovers on its own when the probe succeeds again.
+ * - LICENSED while the first probe is still out (`checking`): live, as the page's other agent buttons
+ *   are; the rail says it is connecting. Nothing has failed, and it must not flash disabled on every load.
  *
  * Sits in HeaderChrome's right slot. */
 
@@ -48,14 +52,14 @@ const AgentikoToggle = () => {
     )
   }
 
+  const unreachable = !reachable && !checking
   const button = (
     <button
       aria-busy={streaming}
-      aria-disabled={!reachable}
+      aria-disabled={unreachable}
       aria-pressed={open}
-      className={`${styles.apToggle} ${open ? styles.active : ''} ${reachable ? '' : styles.disabled}`}
-      disabled={!reachable}
-      onClick={reachable ? toggle : undefined}
+      className={`${styles.apToggle} ${open ? styles.active : ''} ${unreachable ? styles.disabled : ''}`}
+      onClick={unreachable ? undefined : toggle}
       ref={railOpenerRef}
       type='button'
     >
@@ -82,16 +86,12 @@ const AgentikoToggle = () => {
     </button>
   )
 
-  if (reachable) {
+  if (!unreachable) {
     return button
   }
 
-  // A disabled <button> swallows pointer events, so wrap it in a span the Tooltip can hover over.
-  return (
-    <Tooltip title={checking ? t('app.agentiko.availability.checking') : t('app.agentiko.availability.unavailable')}>
-      <span className={styles.disabledWrap}>{button}</span>
-    </Tooltip>
-  )
+  // The Tooltip is told to open on focus as well as hover (hover alone is its default), and names itself as the button's description while it shows.
+  return <Tooltip title={t('app.agentiko.availability.unavailable-now')} trigger={['hover', 'focus']}>{button}</Tooltip>
 }
 
 export default AgentikoToggle

@@ -240,8 +240,12 @@ export interface PortalActionProposal {
    * repo?}); `values` above (shared with prefillForm) carries the render values. */
   chart?: { url: string; version?: string; repo?: string }
   /** previewBlueprint INLINE-DRAFT mode (FE-B1): the draft chart tree as
-   * {"<path>": "<content>"} — exactly ONE of `chart` | `rawTemplates` may be set. */
+   * {"<path>": "<content>"} — exactly ONE of `chart` | `rawTemplates` | `check` may be set. */
   rawTemplates?: Record<string, string>
+  /** previewBlueprint BY REFERENCE: a specialist's passing validate_chart `checkId`. The host resolves it to
+   * that call's files before dispatch (resolveCheckedPreviews), sets them as `rawTemplates` and keeps the id
+   * as the chart's build; the handler reads only `rawTemplates`. */
+  check?: string
   /** explainUpgradeImpact (Wave 4): the TARGET blueprint version to diff the installed
    * composition against. Read-only — forwards {namespace, name, to} to the server-side
    * `upgrade-impact` RESTAction (over snowplow /call), which fetches the CompositionDefinition,

@@ -252,3 +252,21 @@ describe('resolveMessageKeys: the sibling `<field>Locales` rule', () => {
     expect(resolveMessageKeys({ link: { text: 'lit', textLocales: { en: 'privacy policy' } } }, undefined).link.text).toBe('privacy policy')
   })
 })
+
+describe('resolveMessageKeys: a keyed sentence that needs params the CR did not send', () => {
+  beforeEach(() => {
+    i18n.addResources('en', BUNDLE, { 'consent.title': 'I agree that {operator} may process my data.' })
+    resetMissingKeyWarnings()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the CR\'s literal beside the key when `titleParams` is absent, and fills the sentence when it is sent', () => {
+    expect(resolveMessageKeys({ title: 'I agree to the terms.', titleKey: 'consent.title' })).toEqual({ title: 'I agree to the terms.' })
+    expect(resolveMessageKeys({ title: 'I agree to the terms.', titleKey: 'consent.title', titleParams: { operator: 'Acme' } })).toEqual({ title: 'I agree that Acme may process my data.' })
+  })
+})
