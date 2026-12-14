@@ -783,6 +783,28 @@ spec:
                         ellipsis:
                           description: one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)
                           type: boolean
+                        extraTag:
+                          description: a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+                          properties:
+                            color:
+                              description: the pill's colour, resolved per item like the row's own `color`.
+                              properties:
+                                default:
+                                  description: Colour used when the resolved value is absent from the map.
+                                  type: string
+                                map:
+                                  additionalProperties:
+                                    type: string
+                                  description: Maps a resolved value to a colour token, for example `Ready` to green.
+                                  type: object
+                                value:
+                                  description: '{dot.path} to the value the colour is chosen from.'
+                                  type: string
+                              type: object
+                            text:
+                              description: '{dot.path} template for the pill''s words, resolved against the item (data, shown as delivered).'
+                              type: string
+                          type: object
                         formats:
                           description: Per-field rendering applied after each {dot.path} resolves.
                           properties:
@@ -840,6 +862,20 @@ spec:
                             - avatar
                             - tile
                             - dot
+                          type: string
+                        linkText:
+                          description: the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty.
+                          type: string
+                        linkTextKey:
+                          description: the i18n message key for `linkText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `linkText` is shown, so keep writing it.
+                          type: string
+                        linkTextParams:
+                          additionalProperties:
+                            x-kubernetes-int-or-string: true
+                          description: 'the values for the placeholders of the message `linkTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `linkTextKey`; if the message needs a value that is not here, `linkText` is shown.'
+                          type: object
+                        linkTo:
+                          description: '{dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text.'
                           type: string
                         navigateTo:
                           description: per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route)

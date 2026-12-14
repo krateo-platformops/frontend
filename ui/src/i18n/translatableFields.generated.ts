@@ -28,6 +28,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'heading',
   'hint',
   'label',
+  'linkText',
   'loadingMessage',
   'markdown',
   'message',
