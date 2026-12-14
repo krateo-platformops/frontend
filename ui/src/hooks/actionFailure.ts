@@ -55,3 +55,17 @@ export const httpFailure = (status: number, body: { message?: string; reason?: u
   reason: refusalWords(status, body),
   status,
 })
+
+/**
+ * An event that did not arrive in time after a write that answered 2xx. A Form still on screen says
+ * it inline, beside its values (`onFailed` returns true); a toast is for every other caller, and for
+ * a Form that has gone (`detached`: it could not show it).
+ */
+export const reportEventTimeout = (
+  event: { detached: boolean; note: string | undefined; reason: string; seconds: number; waited: string },
+  onFailed: ((failure: ActionFailure) => boolean) | undefined,
+  toast: (description: string) => void,
+): void => {
+  const failure: ActionFailure = { kind: 'event', message: event.waited, ...(event.note ? { note: event.note } : {}), reason: event.reason, seconds: event.seconds }
+  if (event.detached || !onFailed?.(failure)) { toast(event.note ?? event.waited) }
+}

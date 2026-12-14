@@ -22,7 +22,7 @@ import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
 import type { EventData } from './actionEvents'
-import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
+import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, reportEventTimeout } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
@@ -349,23 +349,15 @@ const runRest = async (
     let detached = false
 
     const waited = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
-    let note: string | undefined
-    if (errorMessage) {
-      note = errorMessage.startsWith('${')
-        ? jqText(await ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
-        : errorMessage
-    }
+    const note = errorMessage?.startsWith('${')
+      ? jqText(await ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+      : errorMessage || undefined
 
     const timeoutId = setTimeout(() => {
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        // A Form still on screen says it inline, beside its values (ActionRuntime.onFailed); a toast
-        // is for every other caller, and for a Form that has gone (it could not show it).
-        const failure: ActionFailure = { kind: 'event', message: waited, ...(note ? { note } : {}), reason: onEventNavigateTo.eventReason, seconds: eventTimeoutSeconds }
-        if (detached || !runtime.onFailed?.(failure)) {
-          ctx.notification.error({ description: note ?? waited, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
-        }
+        reportEventTimeout({ detached, note, reason: onEventNavigateTo.eventReason, seconds: eventTimeoutSeconds, waited }, runtime.onFailed, (description) => { ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' }) })
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
         // reads "ERROR with no code" as the failure anyway.
