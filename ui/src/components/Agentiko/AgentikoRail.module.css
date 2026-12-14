@@ -1390,7 +1390,7 @@
    "refused for your user", quiet for "still connecting". */
 .apStatusHost {
   flex: none;
-  max-height: 55%;
+  max-height: 38%;
   overflow-y: auto;
 }
 
