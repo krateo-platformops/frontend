@@ -18,7 +18,7 @@ import type { WriteOrigin } from '../../hooks/provenance'
 import { randomId } from '../../utils/utils'
 
 import { agentOfA2aBase } from './a2aEndpoint'
-import { isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, type PortalTour, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
+import { droppedNavigateChips, isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, type PortalTour, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
 import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
@@ -26,7 +26,7 @@ import { useAskDeepLink } from './askDeepLink'
 import { askAccessOf, useAgentikoAvailability } from './availability'
 import type { BlueprintDraftHeld } from './blueprintDraftStore'
 import { createBlueprintGate } from './blueprintGate'
-import { trackPublishStatus } from './builderClaimPublish'
+import { landedPublish, resumePublishTracking, trackPublishStatus } from './builderClaimPublish'
 import { useBuilderTargets } from './builderTargets'
 import { agentBuild, namesCheck, resolveCheckedPreviews } from './chartCheck'
 import { recordChartOutcome } from './composeRequest'
@@ -367,14 +367,11 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
         } else if (compiled.ops) {
           const chip = await applyTurn({ label, ops: compiled.ops, verb: 'applyResourceSet' }, origin)
           pushChip(chip)
-          if (held && compiled.claim && chip && !chip.failure) { void draftAutosave.markPublished(held, compiled.claim, deepLink) }
+          landedPublish({ chip, claim: compiled.claim, config, deepLink, draftAutosave, held, randomId, setMessages })
           if (deepLink) {
             // Option A: the branch is pushed; the human opens the PR/MR in their own SCM.
             chips.push(openChangeRequestChip(deepLink))
           }
-          // Claim publish: surface each rendered LocalResource's status (a publish to a missing repo
-          // fails every file — git-provider clones, it never creates the repo).
-          if (compiled.claim) { trackPublishStatus(config, compiled.claim, setMessages, randomId) }
         }
       }
       const route = routeProposal(proposal.verb)
@@ -462,7 +459,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
       }
     }
     /* eslint-enable no-await-in-loop */
-    if (chips.length) {
+    // A navigate the one-action rule left out is never silent: a chip with a one-click link (navigateOutcome.ts).
+    if (chips.push(...droppedNavigateChips([...toolProposals, ...textProposals], toRun)) > 0) {
       setMessages((prev) => prev.map((message) => (
         message.id === assistantId ? { ...message, actions: chips } : message
       )))
@@ -875,9 +873,10 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
           blueprintStore,
           builderTargets,
           config,
-          markPublished: draftAutosave.markPublished,
+          // markPublished + markPublishCommitted: the record follows the publish.
+          ...draftAutosave,
           origin: { prompt: null, sessionId: null },
-          track: (claim) => trackPublishStatus(config, claim, setMessages, randomId),
+          track: (claim, onCommitted) => trackPublishStatus(config, claim, setMessages, randomId, onCommitted ? { onCommitted } : {}),
         },
         verb,
       )
@@ -885,6 +884,8 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     })()
   }), [apply, blueprintGate, blueprintStore, builderTargets, config, draftAutosave, setMessages])
 
+  // A reload dropped the status poll, not the publish: resume what this tab still had in flight.
+  useEffect(() => { resumePublishTracking(config, setMessages, randomId) }, [config, setMessages])
   const toggle = useCallback(() => setOpen((prev) => !prev), [])
   const closeTour = useCallback(() => setTourOpen(false), [])
   useAgentikoShortcut(reachable, toggle)

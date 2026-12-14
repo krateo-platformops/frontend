@@ -67,16 +67,21 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
 
   // C26: a dismiss button is the neutral default outline whatever else the CR says — never primary.
   // A4: an agent entry point ("Ask Agentiko →") is filled with the Agentiko gradient under a white
-  // label and carries the Agentiko mark — the same object everywhere, so `type`, `color`,
+  // label and carries the Agentiko mark — the same object everywhere, so `type` (but `default`, below), `color`,
   // `variant`, `danger`, `ghost` and `icon` are ignored. Unlicensed (licence.ts) it is outlined and
   // neutral with a lock, and still live: its `?ask=` link opens the rail on the licence panel.
   const isAgentiko = intent === 'agentiko'
   const isLocked = isAgentiko && !licensed
+  // A starter question beside the page's one primary action (the dashboard's "Which blueprint do I need?"): `type: default` is the one
+  // thing the intent reads from the CR, and draws the Agentiko button as the SECONDARY, outlined and neutral, with the mark, locked
+  // exactly as the filled one is. Any other `type` is still ignored.
+  const isPrompt = isAgentiko && type === 'default'
   // Licensed but the probe answered that it cannot be driven: disabled, with the reason a keyboard can reach (below).
   const isUnreachable = isAgentiko && licensed && unreachable
   const roleProps = () => {
     if (intent === 'dismiss') { return { ...dismissButtonProps, danger: false, type: 'default' as const } }
     if (isLocked) { return { danger: false, type: 'default' as const } }
+    if (isAgentiko && isPrompt) { return { danger: false, type: 'default' as const } }
     if (isAgentiko) { return { className: styles.agentiko, danger: false, type: 'primary' as const } }
     return { color, danger, type: type || 'primary', variant }
   }

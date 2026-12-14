@@ -128,6 +128,8 @@ export interface DraftAutosave {
    * wrote, and the change-request link when there is one — and save.
    */
   markPublished: (held: BlueprintDraftHeld, claim: PublishedClaim, deepLink?: string | null) => Promise<void>
+  /** Every file of this draft's publish is committed: the record moves from `publishing` to `awaiting-merge`. */
+  markPublishCommitted: (held: BlueprintDraftHeld) => Promise<void>
   /** Unmount: a pending save is written now rather than dropped. */
   dispose: () => void
 }
@@ -140,12 +142,24 @@ export interface DraftAutosaveOptions {
 }
 
 /** The slice of a landed publish's claim (PublishStatusClaim) the record keeps. */
-export interface PublishedClaim { target: { owner: string; repo: string } }
+export interface PublishedClaim {
+  target: { owner: string; repo: string; branch?: string }
+  apiVersion?: string
+  namespace?: string
+  paths?: string[]
+  publishName?: string
+  resource?: string
+}
 
 /** Where a landed publish went, as the record keeps it. */
-export const publishedTo = (claim: PublishedClaim, deepLink: string | null | undefined): { repo: string; prUrl?: string } => ({
+export const publishedTo = (claim: PublishedClaim, deepLink: string | null | undefined): NonNullable<DraftRecordBody['publish']> => ({
   repo: `${claim.target.owner}/${claim.target.repo}`,
   ...(deepLink ? { prUrl: deepLink } : {}),
+  // LANDED is not COMMITTED: the record says `publishing` until the files are in the repository.
+  status: 'publishing',
+  ...(claim.publishName && claim.namespace && claim.paths && claim.target.branch
+    ? { claim: { ...(claim.apiVersion ? { apiVersion: claim.apiVersion } : {}), namespace: claim.namespace, paths: claim.paths, publishName: claim.publishName, ...(claim.resource ? { resource: claim.resource } : {}), target: { branch: claim.target.branch, owner: claim.target.owner, repo: claim.target.repo } } }
+    : {}),
 })
 
 /** Render marks kept for trees not yet held: an agent's proposal is held right after its apply. */
@@ -381,6 +395,12 @@ export const createDraftAutosave = (options: DraftAutosaveOptions = {}): DraftAu
       }
       const files = pageDraftFiles(widgets)
       return files ? markRenderedTree({ files, kind }) : chain
+    },
+    markPublishCommitted: (held) => {
+      const meta = metaOf(keyOf(held))
+      if (meta.state !== 'published' || !meta.publish) { return chain }
+      meta.publish = { ...meta.publish, status: 'awaiting-merge' }
+      return writer ? enqueue(latest && keyOf(latest) === keyOf(held) ? latest : held) : chain
     },
     markPublished: (held, claim, deepLink) => {
       const meta = metaOf(keyOf(held))
