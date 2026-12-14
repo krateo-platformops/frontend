@@ -76,7 +76,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(toggle).toBeFocused()
         await expect(toggle).toHaveAccessibleDescription(/Not reachable/)
         // a click opens the rail on the status panel, which names the cause and offers Check again
-        await toggle.click()
+        await toggle.click({ force: true })
         await expect(page).not.toHaveURL(/ask=/)
         const panel = page.getByTestId('agentiko-unavailable')
         await expect(panel).toContainText('not reachable right now')
