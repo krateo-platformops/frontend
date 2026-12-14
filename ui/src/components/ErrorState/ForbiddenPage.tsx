@@ -1,0 +1,54 @@
+import { LockOutlined } from '@ant-design/icons'
+import { Button, Result, Typography } from 'antd'
+import { useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router'
+
+import { useRoutesContext } from '../../context/RoutesContext'
+import { useTranslation } from '../../i18n'
+import { getUserInfo } from '../../utils/getUserInfo'
+import { carryScopeParams } from '../../utils/navigation'
+import { buildSupportDetails } from '../../utils/supportDetails'
+
+import CopyDetailsButton from './CopyDetailsButton'
+import styles from './ErrorState.module.css'
+
+/**
+ * A page the person's account may not read: the page exists (it has a route) and its read answered 403. One plain
+ * sentence says whose account and which page, and nothing the server said is shown as the message. What an
+ * administrator needs to grant access (the address, the identity, the time, the build) is one line the person
+ * copies and sends. Go to {first page} stays inside the app.
+ */
+export const ForbiddenPage = () => {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const { menuRoutes } = useRoutesContext()
+  const title = menuRoutes.find((route) => route.path === pathname)?.title?.trim()
+  const { username } = getUserInfo()
+  const home = menuRoutes[0]?.title?.trim()
+  // Built when the page is shown, so the time in it is when the person met the error.
+  const details = useMemo(() => buildSupportDetails({ path: pathname }), [pathname])
+  return (
+    <div className={styles.page} data-testid='forbidden-page'>
+      <Result
+        extra={(
+          <div className={styles.actions}>
+            <CopyDetailsButton text={details} type='primary' />
+            <Button onClick={() => { void navigate(carryScopeParams('/')) }}>
+              {home ? t('app.auth.not-found.go-to', { page: home }) : t('app.auth.not-found.go-to-first')}
+            </Button>
+          </div>
+        )}
+        icon={<LockOutlined />}
+        subTitle={title
+          ? t('app.shell.errors.forbidden.body', { page: title, user: username ?? '' })
+          : t('app.shell.errors.forbidden.body-untitled', { user: username ?? '' })}
+        title={t('app.shell.errors.forbidden.title')}
+      >
+        <Typography.Text className={styles.details} code>{details}</Typography.Text>
+      </Result>
+    </div>
+  )
+}
+
+export default ForbiddenPage

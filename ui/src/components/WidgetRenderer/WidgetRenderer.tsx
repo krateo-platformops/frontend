@@ -16,6 +16,7 @@ import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
+import ForbiddenPage from '../ErrorState/ForbiddenPage'
 import { useFilter } from '../FiltesProvider/FiltersProvider'
 import { FreshnessBadge } from '../FreshnessBadge/FreshnessBadge'
 import { ScrollPagination } from '../Pagination/ScrollPagination'
@@ -283,6 +284,11 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     // 500 rendered the identical red cross — distinguishable only by an HTTP status buried in a
     // free-text sentence. On a platform that scopes reads per user by design, "you may not see
     // this" is an expected state and must not be dressed as a failure. Neither is retryable.
+    // A page's OWN root that the account may not read is a page-level state, with a way forward and the details an
+    // administrator needs (ErrorState/ForbiddenPage); a widget inside a page keeps the in-place card.
+    if (status === 403 && isPageRoot) {
+      return <ForbiddenPage />
+    }
     if (status === 403) {
       return <WidgetForbidden subtitle={detail} />
     }

@@ -7,3 +7,28 @@
   white-space: nowrap;
   width: 1px;
 }
+
+.page {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  width: 100%;
+}
+
+.actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  justify-content: center;
+}
+
+.details {
+  display: block;
+  margin: 0 auto;
+  max-width: 560px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
