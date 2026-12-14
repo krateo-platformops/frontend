@@ -172,6 +172,16 @@ export interface Table {
          * used if kind = meter: the written reading shown above the bar ("13 of 16 GiB"), and the accessible name the bar announces with its percent. Omitted, the bar has no written reading and is named by its column's title.
          */
         label?: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
       }[][]
       /**
        * antd Table pagination config (subproperties mirror antd).
