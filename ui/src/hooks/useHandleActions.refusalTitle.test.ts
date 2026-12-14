@@ -1,4 +1,7 @@
-/** The refused write's toast title is the HTTP code and its words, never "Failure - undefined". */
+// @vitest-environment jsdom
+/** The refused write's toast keeps the HTTP code and its words (never "Failure - undefined") behind Details; its title and sentence are plain. */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createElement, Fragment, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { restAction } from './__fixtures__/restAction'
@@ -32,32 +35,44 @@ const refuse = async (status: number, text: string) => {
   await dispatchAction(restAction(), { resourcesRefs: { items: [postRef] } }, ctx)
   expect(ctx.notification.error).toHaveBeenCalledTimes(1)
 
-  return (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0] as { description: string; message: string }
+  return (ctx.notification.error as ReturnType<typeof vi.fn>).mock.calls[0][0] as { description: ReactNode; message: string }
 }
 
-afterEach(() => { vi.unstubAllGlobals() })
+/** What the toast says behind its Details disclosure: the status line and the server's message. */
+const detailsOf = (toast: { description: ReactNode }): string => {
+  render(createElement(Fragment, null, toast.description))
+  fireEvent.click(screen.getByRole('button', { name: /Details/ }))
 
-describe('the refusal toast title', () => {
+  return screen.getByTestId('plain-refusal').textContent ?? ''
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('the refusal toast details', () => {
   it('a Kyverno denial (400, no reason): "400 - Bad Request", description unchanged', async () => {
     const message = 'admission webhook "nvpol.validate.kyverno.svc-fail" denied the request: Policy identity-lifecycle-access-request-decided-by failed: only a member of the decider groups or a listed decider changes spec.decision, never a ServiceAccount'
     const toast = await refuse(400, JSON.stringify({ apiVersion: 'v1', code: 400, kind: 'Status', message, metadata: {}, status: 'Failure' }))
-    expect(toast.message).toBe('400 - Bad Request')
-    expect(toast.description).toBe(message)
+    const details = detailsOf(toast)
+    expect(details).toContain('400 - Bad Request')
+    expect(details).toContain(message)
   })
 
   it('an RBAC denial (403 with reason): the reason is the words', async () => {
     const toast = await refuse(403, JSON.stringify({ code: 403, kind: 'Status', message: 'forbidden', reason: 'Forbidden', status: 'Failure' }))
-    expect(toast.message).toBe('403 - Forbidden')
+    expect(detailsOf(toast)).toContain('403 - Forbidden')
   })
 
   it('a snowplow-originated Status (504 Timeout from the page budget): its reason', async () => {
     const toast = await refuse(504, JSON.stringify({ code: 504, kind: 'Status', message: 'budget', reason: 'Timeout', status: 'Failure' }))
-    expect(toast.message).toBe('504 - Timeout')
+    expect(detailsOf(toast)).toContain('504 - Timeout')
   })
 
   it('an unmapped code with no reason never says undefined or Failure', async () => {
     const toast = await refuse(418, JSON.stringify({ code: 418, kind: 'Status', message: 'teapot', status: 'Failure' }))
-    expect(toast.message).toBe('418 - Request Refused')
+    expect(detailsOf(toast)).toContain('418 - Request Refused')
   })
 
   it('a non-JSON body (a gateway HTML page): the unhandled-error toast, no undefined/Failure title', async () => {

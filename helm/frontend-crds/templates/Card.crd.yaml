@@ -844,9 +844,6 @@ spec:
                                     - value
                                   type: object
                                 type: array
-                              plainRefusal:
-                                description: 'when true, a refused write shows ONE plain sentence instead of the platform''s own text: the action''s `errorMessage` if it has one, else "You do not have permission to do this" for a 401 or 403 and "That did not go through" for anything else. The HTTP status and the server''s message are kept behind a "Details" disclosure in the same toast, never as the main message. Unset, the toast is the status and the server''s message, as before.'
-                                type: boolean
                               requireConfirmation:
                                 description: whether user confirmation is required before triggering the action
                                 type: boolean

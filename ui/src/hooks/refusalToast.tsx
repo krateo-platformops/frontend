@@ -1,10 +1,10 @@
 /**
- * The refused write's toast, in plain words (`plainRefusal` on a rest action).
+ * The refused write's toast, in plain words.
  *
- * The default toast is the platform's own text: "403 - Forbidden" and the server's message. A person
- * cannot act on either. With `plainRefusal` the toast is ONE sentence (the action's own `errorMessage`
- * when it wrote one, else a catalog sentence by kind of refusal) and the status and the server's text sit
- * behind "Details", so they are there for whoever needs to quote them and never the main message.
+ * The platform's own text, "403 - Forbidden" and the server's message, is not something a person can act
+ * on. The toast is ONE sentence (the action's own `errorMessage` when it wrote one, else a catalog
+ * sentence by kind of refusal) and the status and the server's text sit behind "Details", so they are
+ * there for whoever needs to quote them and never the main message.
  */
 import { Collapse } from 'antd'
 import type { ReactNode } from 'react'
@@ -32,18 +32,16 @@ const RefusalDescription = ({ details, sentence }: { details: string; sentence: 
 )
 
 /**
- * What to hand `notification.error`. Not plain: the toast as it always was (`refusal`). Plain: the title
- * is a plain one, the description the sentence with the technical facts folded under "Details".
+ * What to hand `notification.error`: a plain title, and the sentence with the technical facts folded
+ * under "Details".
  */
 export const refusalToast = (
-  plain: boolean | undefined,
   httpStatus: number,
   body: { message?: string; reason?: unknown },
   scrub: (text: string) => string,
   errorMessage: string | undefined,
   refusal: { description: string; message: string },
 ): { description: ReactNode; message: string } => {
-  if (!plain) { return refusal }
   const server = scrub(typeof body.message === 'string' ? body.message : '')
 
   return {

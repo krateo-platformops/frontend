@@ -519,7 +519,7 @@ const runRest = async (
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
     if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, errorMessage ? refusal.description : undefined))) { return held.span?.failed('the write was refused') }
-    ctx.notification.error({ ...refusalToast(action.plainRefusal, res.status, jsonResponse, scrub, errorMessage, refusal), placement: 'bottomLeft' })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, errorMessage, refusal), placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying

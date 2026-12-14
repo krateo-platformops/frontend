@@ -1217,8 +1217,8 @@ spec:
           type: rest
           resourceRefId: scale-deployment
           headers: []
-          # One plain sentence on a refusal; the status and the server's text sit behind "Details".
-          plainRefusal: true
+          # A refusal shows one plain sentence; the status and the server's text sit behind "Details".
+          errorMessage: You need edit access to scale this
   resourcesRefs:
     items:
       - id: scale-deployment
