@@ -28,7 +28,7 @@ const legendHeight = (entries: number): number => (entries + 1) * LEGEND_ROW
  * donut (the Petrol status-breakdown layout). `justifyContent: center` keeps it aligned
  * with the centered donut on whichever axis the legend runs.
  */
-const legendFor = (position: LegendPosition, entries: number) => ({
+const legendFor = (position: LegendPosition, entries: number, words?: Map<string, string>) => ({
   // itemLabelFill = theme ink: G2's default legend text is near-black → invisible on the
   // Petrol void. Resolved per render so it follows the light/dark toggle.
   color: {
@@ -39,6 +39,8 @@ const legendFor = (position: LegendPosition, entries: number) => ({
     // the plot's height, unless the legend's own `length` gives it room; `maxCols: 1` is not that, it
     // hides the rest behind pager arrows.
     ...(isBeside(position) ? { length: legendHeight(entries) } : {}),
+    // The category as the viewer's language words it (`legendLabels`); one with no entry is listed as the data names it.
+    ...(words ? { labelFormatter: (category: unknown) => words.get(String(category)) ?? String(category) } : {}),
   },
 })
 
@@ -84,6 +86,7 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
     ? { color: { domain: [...mapped, ...unmapped], range: [...named, ...unnamedColours] } }
     : { color: { range: palette } }
 
+  const words = widgetData.legendLabels?.length ? new Map(widgetData.legendLabels.map(({ label, value }) => [value, label])) : undefined
   const entries = new Set([...mapped, ...present]).size
   const position = widgetData.legendPosition ?? 'bottom'
   const beside = widgetData.legend !== false && isBeside(position)
@@ -103,7 +106,7 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           innerRadius={widgetData.innerRadius === null || widgetData.innerRadius === undefined ? undefined : widgetData.innerRadius / 100}
           key={`${uid}-${mode}`}
           label={widgetData.label}
-          legend={widgetData.legend === false ? false : legendFor(position, entries)}
+          legend={widgetData.legend === false ? false : legendFor(position, entries, words)}
           scale={scale}
           title={widgetData.title}
           width={width}

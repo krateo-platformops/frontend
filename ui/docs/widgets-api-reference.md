@@ -1941,6 +1941,11 @@ PieChart wraps the @ant-design/charts Pie component (AntV G2). It mirrors that l
 | innerRadius | no | donut hole as a percentage of the radius, 0-100 (maps to antd Pie `innerRadius` ÷ 100); omit for a full pie | integer |
 | legend | no | show the legend; false hides it (G2 `legend`). When shown it is rendered centered, positioned per legendPosition (default below the chart). | boolean |
 | legendPosition | no | where the legend sits relative to the chart (G2 legend position). Default bottom; right stacks it beside the donut (status-breakdown layout) | `bottom` \| `right` \| `top` \| `left` |
+| legendLabels | no | the text the legend shows for each category, in the viewer's language: the legend otherwise lists the `colorField` values as the data carries them ("Healthy"), which a chart's data cannot translate. A category with no entry is listed as it is. The data and `colorMap` keep naming the category by its own value. | array |
+| legendLabels[].value | yes | the `colorField` value this entry words, as the data carries it | string |
+| legendLabels[].label | yes | the text the legend shows for it | string |
+| legendLabels[].labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
+| legendLabels[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | label | no | per-slice label config passed through to G2 (e.g. {"text":"count","position":"inside"}); omit for no slice labels | object |
 | annotations | no | G2 annotations passed through (e.g. a donut center `text` annotation positioned at x/y 50%) | array |
 | title | no | chart title (G2 `title`) | string |

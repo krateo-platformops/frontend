@@ -66,6 +66,43 @@
               ],
               "description": "where the legend sits relative to the chart (G2 legend position). Default bottom; right stacks it beside the donut (status-breakdown layout)"
             },
+            "legendLabels": {
+              "type": "array",
+              "description": "the text the legend shows for each category, in the viewer's language: the legend otherwise lists the `colorField` values as the data carries them (\"Healthy\"), which a chart's data cannot translate. A category with no entry is listed as it is. The data and `colorMap` keep naming the category by its own value.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "the `colorField` value this entry words, as the data carries it"
+                  },
+                  "label": {
+                    "x-krateo-translatable": true,
+                    "type": "string",
+                    "description": "the text the legend shows for it"
+                  },
+                  "labelParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                  }
+                }
+              }
+            },
             "label": {
               "type": "object",
               "additionalProperties": true,
