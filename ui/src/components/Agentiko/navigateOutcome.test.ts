@@ -6,10 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { BuildersStatus } from '../../builders/builderRegistry'
 
-import { clearComposeRefusals, getComposeRefusals } from './composeRequest'
-import { droppedNavigateChips, navigateRefusedChip, settleRoute, type RouteSettleDeps } from './navigateOutcome'
 import { selectProposalsToRun } from './actionBridge'
 import { chipOutcome, checkClaims } from './claimCheck'
+import { clearComposeRefusals, getComposeRefusals } from './composeRequest'
+import { droppedNavigateChips, navigateRefusedChip, settleRoute, type RouteSettleDeps } from './navigateOutcome'
 import { collectTurnActions } from './useClaimCheck'
 import { READONLY_VERB_REGISTRY } from './verbRegistry'
 
@@ -17,14 +17,17 @@ const BUILDER = '/portal-builder/compose'
 
 /** A registry the test can answer: `answer` settles a loading read and mounts `mounted` routes. */
 const fixture = (initial: BuildersStatus['state'], patterns: string[]) => {
-  let status: BuildersStatus = initial === 'failed' ? { reason: 'boom', state: 'failed' } : { state: initial } as BuildersStatus
+  let status: BuildersStatus = initial === 'failed' ? { reason: 'boom', state: 'failed' } : { state: initial }
   let table = [...patterns]
   const listeners = new Set<() => void>()
   const deps: RouteSettleDeps = {
     isBuilderPath: (pathname) => pathname.startsWith('/portal-builder') || pathname.startsWith('/blueprint-builder'),
     patterns: () => table,
     status: () => status,
-    subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
     yieldToRender: () => Promise.resolve(),
   }
   const answer = (next: BuildersStatus, mounted: string[] = []) => {
@@ -86,7 +89,7 @@ describe('the refusal reaches the person and the model', () => {
     const handleAction = vi.fn()
     const chip = await READONLY_VERB_REGISTRY.navigate.apply(
       { route: '/nope', verb: 'navigate' },
-      { handleAction, routePatterns: ['/compositions'] } as never,
+      { handleAction, routePatterns: ['/compositions'] },
     )
     expect(handleAction).not.toHaveBeenCalled()
     expect(chip?.refused).toBe(true)
@@ -98,7 +101,7 @@ describe('the refusal reaches the person and the model', () => {
     const handleAction = vi.fn()
     const chip = await READONLY_VERB_REGISTRY.navigate.apply(
       { route: '/compositions', verb: 'navigate' },
-      { handleAction, routePatterns: ['/compositions'] } as never,
+      { handleAction, routePatterns: ['/compositions'] },
     )
     expect(handleAction).toHaveBeenCalledOnce()
     expect(chip?.refused).toBeUndefined()

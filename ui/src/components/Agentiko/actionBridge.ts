@@ -443,6 +443,7 @@ export const sanitizeChatText = (text: string): string => {
  * guards against serialising INDEPENDENT work; this work is not independent.
  */
 /** The verbs that edit the HELD DRAFT rather than the page. */
+export { droppedNavigateChips } from './navigateOutcome'
 export const COMPOSE_VERBS = new Set(['composeMove', 'composeAdd', 'composeBind'])
 
 // A chart verb and a controller verb edit the held draft too (chartVerbs.ts, controllerVerbs.ts), so
@@ -921,7 +922,7 @@ export const useAgentikoActionBridge = (
     const sandboxWriter = sandboxNamespace
       ? { handleActionSet: (ops: Parameters<typeof handleActionSet>[0], options?: SetDispatchOptions) => handleActionSet(ops, origin, options), sandboxNamespace }
       : undefined
-    return (await spec.apply(proposal, { blueprintsNamespace, frontendNamespace, handleAction, renderBaseUrl, routePatterns, currentRoutePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
+    return (await spec.apply(proposal, { blueprintsNamespace, currentRoutePatterns, frontendNamespace, handleAction, renderBaseUrl, routePatterns, snowplowBaseUrl, ...(sandboxWriter ? { sandboxWriter } : {}) }))
       ?? refused(proposal.verb)
   }, [afterPreviewApply, beforePreviewApply, blueprintsNamespace, frontendNamespace, onAgentDraftProposal, handleAction, handleActionSet, previewPageSession, queryClient, readAttachedSpec, renderBaseUrl, routePatterns, currentRoutePatterns, sandboxNamespace, snowplowBaseUrl])
 

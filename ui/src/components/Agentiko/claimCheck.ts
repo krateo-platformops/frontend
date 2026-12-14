@@ -493,8 +493,8 @@ const VERB_HINT: Record<ClaimFamily, string> = {
   apply: 'applyResourceSet (or patchField)',
   chart: 'chartPut / chartDelete',
   compose: 'composeAdd / composeMove / composeBind',
-  navigate: 'navigate',
   controller: 'controllerPlace / controllerMapVerb',
+  navigate: 'navigate',
   preview: 'previewPage (or previewBlueprint / previewRestDef)',
   publish: 'publishPage (or publishBlueprint / publishRestDef)',
 }

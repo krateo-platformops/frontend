@@ -120,7 +120,7 @@ export const buildExtrasPath = (extras: Record<string, string> | undefined): str
 /** navigate: a validated client-side route change through the real dispatcher. */
 const navigateSpec: VerbSpec = {
   apply: async (proposal, deps) => {
-    const route = proposal.route
+    const { route } = proposal
     if (!route) {
       return null
     }

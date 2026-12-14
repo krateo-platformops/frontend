@@ -18,7 +18,7 @@ import type { WriteOrigin } from '../../hooks/provenance'
 import { randomId } from '../../utils/utils'
 
 import { agentOfA2aBase } from './a2aEndpoint'
-import { isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, type PortalTour, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
+import { droppedNavigateChips, isComposeVerb, isRefusedChip, openChangeRequestChip, parseAgentikoDirectives, type PortalTour, previewSkippedChip, sanitizeChatText, selectProposalsToRun, useAgentikoActionBridge } from './actionBridge'
 import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
@@ -30,7 +30,6 @@ import { trackPublishStatus } from './builderClaimPublish'
 import { useBuilderTargets } from './builderTargets'
 import { agentBuild, namesCheck, resolveCheckedPreviews } from './chartCheck'
 import { recordChartOutcome } from './composeRequest'
-import { droppedNavigateChips } from './navigateOutcome'
 import { agentikoConversationStore } from './conversationStore'
 import { requestCreditRefresh } from './creditRefresh'
 import { withHeldDraft } from './draftStructure'
@@ -464,8 +463,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
     }
     /* eslint-enable no-await-in-loop */
     // A navigate the one-action rule left out is never silent: a chip with a one-click link (navigateOutcome.ts).
-    chips.push(...droppedNavigateChips([...toolProposals, ...textProposals], toRun))
-    if (chips.length) {
+    if (chips.push(...droppedNavigateChips([...toolProposals, ...textProposals], toRun)) > 0) {
       setMessages((prev) => prev.map((message) => (
         message.id === assistantId ? { ...message, actions: chips } : message
       )))

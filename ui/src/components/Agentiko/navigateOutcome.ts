@@ -21,8 +21,8 @@ import { matchPath } from 'react-router'
 import { type BuildersStatus } from '../../builders/builderRegistry'
 import { t } from '../../i18n'
 
-import { recordNavigateNote } from './composeRequest'
 import type { PortalActionProposal } from './actionBridge'
+import { recordNavigateNote } from './composeRequest'
 import type { AgentikoActionChip } from './types'
 
 /** How a route stands against the portal's route table once it has settled. */
@@ -48,7 +48,10 @@ const matches = (route: string, patterns: string[]): boolean => {
 
 /** Resolves on the next change of the registry. */
 const nextChange = (deps: RouteSettleDeps): Promise<void> => new Promise((resolve) => {
-  const stop = deps.subscribe(() => { stop(); resolve() })
+  const stop = deps.subscribe(() => {
+    stop()
+    resolve()
+  })
 })
 
 /**
@@ -115,7 +118,7 @@ export const droppedNavigateChips = (
   proposals: readonly PortalActionProposal[],
   toRun: readonly PortalActionProposal[],
 ): AgentikoActionChip[] => {
-  const ranRoutes = new Set(toRun.filter((p) => p.verb === 'navigate').map((p) => pageOf(p.route ?? '')))
+  const ranRoutes = new Set(toRun.filter((run) => run.verb === 'navigate').map((run) => pageOf(run.route ?? '')))
   const seen = new Set<string>()
   const chips: AgentikoActionChip[] = []
   for (const proposal of proposals) {
