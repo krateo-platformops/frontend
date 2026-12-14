@@ -266,13 +266,13 @@ describe('SessionResumeModal — documented fallbacks', () => {
     expect(isSessionResumePending()).toBe(false)
   })
 
-  it('the explicit Log out button hard-wipes via forceLogout(force)', async () => {
+  it('the explicit Sign out button hard-wipes via forceLogout(force)', async () => {
     installFetchMock({})
     renderModal()
 
     const { outcome } = await raiseAndOpen()
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy() })
-    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     await expect(outcome).resolves.toBe('logout')
     expect(forceLogout).toHaveBeenCalledWith('/login', { force: true })
