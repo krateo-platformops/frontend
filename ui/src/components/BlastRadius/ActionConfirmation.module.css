@@ -37,3 +37,9 @@
   margin: 0;
   padding-left: var(--spacing-lg);
 }
+
+.typed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
