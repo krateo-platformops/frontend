@@ -118,6 +118,7 @@
   "app.agentiko.approval-link.waiting": "Un’attività avviata dal tuo agente è in attesa della tua decisione.",
   "app.agentiko.availability.checking": "Connessione ad Agentiko…",
   "app.agentiko.availability.unavailable": "Agentiko non è disponibile: l’agente non è raggiungibile, oppure non è consentito per il tuo utente",
+  "app.agentiko.availability.unavailable-now": "Agentiko non è disponibile in questo momento",
   "app.agentiko.brand.name": "Agentiko",
   "app.agentiko.claim.apply.declined": "la modifica non è stata confermata, quindi non è stato applicato nulla",
   "app.agentiko.claim.apply.missing": "non è stata applicata alcuna modifica",

@@ -12,7 +12,7 @@
  * from a stubbed module arrives `undefined`. Outside a provider the agent counts as licensed, so a
  * widget rendered on its own keeps its full look.
  */
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 
 import { agentikoConfig } from '../../context/agentikoConfig'
 import type { Config } from '../../context/ConfigContext'
@@ -20,6 +20,17 @@ import type { Config } from '../../context/ConfigContext'
 export const AgentikoLicenceContext = createContext<boolean | null>(null)
 
 export const useAgentikoLicensed = (): boolean => useContext(AgentikoLicenceContext) ?? true
+
+/**
+ * Whether the agent is LICENSED and the probe has ANSWERED that it cannot be driven (the probe failed, or a real turn
+ * was refused): the state in which every agent entry point is drawn disabled, with its reason. Not while the first
+ * probe is still out (`checking`: nothing has failed, and a control must not flash disabled on every page load), and
+ * never without a licence (that is the locked upsell). Here for the same reason as the licence: outside a provider it
+ * is `false`, so a widget rendered on its own keeps its full look.
+ */
+export const AgentikoUnreachableContext = createContext(false)
+
+export const useAgentikoUnreachable = (): boolean => useContext(AgentikoUnreachableContext)
 
 /**
  * The licence as config.json states it: an agent endpoint is configured and `AGENTIKO_AVAILABLE` is not
@@ -31,3 +42,17 @@ export const licensedByConfig = (api: Partial<Config['api']> | null | undefined)
 
 /** Where "Activate licence" leads. */
 export const AGENTIKO_LICENCE_URL = 'https://agentiko.eu/'
+
+/**
+ * What the agent entry points outside the provider's own tree (the Button widget) read: whether the agent is licensed,
+ * and whether the probe has answered that a licensed agent cannot be driven. Both are here, not in the provider, for
+ * the reason licence.ts gives: a widget renders in tests without a provider, and tests stub the provider module.
+ *
+ * `unreachable` is false while the first probe is still out (`checking`): nothing has failed, so no control is drawn
+ * disabled on every page load.
+ */
+export const AgentikoAccess = ({ checking, children, licensed, reachable }: { checking: boolean; children: ReactNode; licensed: boolean; reachable: boolean }) => (
+  <AgentikoLicenceContext.Provider value={licensed}>
+    <AgentikoUnreachableContext.Provider value={licensed && !reachable && !checking}>{children}</AgentikoUnreachableContext.Provider>
+  </AgentikoLicenceContext.Provider>
+)

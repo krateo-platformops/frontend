@@ -68,12 +68,6 @@
   opacity: 0.6;
 }
 
-/* The Tooltip needs a hoverable wrapper because a disabled <button> swallows pointer events. */
-.disabledWrap {
-  cursor: not-allowed;
-  display: inline-flex;
-}
-
 /* ⌘G / Ctrl G chip — mirrors CommandPalette's own kbd hint, drawn in the label's white. */
 .kbd {
   background: color-mix(in srgb, var(--krateo-color-agentiko-on-fill) 14%, transparent);

@@ -118,6 +118,7 @@
   "app.agentiko.approval-link.waiting": "A task you started from your own agent is waiting for your decision.",
   "app.agentiko.availability.checking": "Connecting to Agentiko…",
   "app.agentiko.availability.unavailable": "Agentiko is unavailable — the agent is not reachable, or not permitted for your user",
+  "app.agentiko.availability.unavailable-now": "Agentiko isn’t available right now",
   "app.agentiko.brand.name": "Agentiko",
   "app.agentiko.claim.apply.declined": "the change was not confirmed, so nothing was applied",
   "app.agentiko.claim.apply.missing": "no change was applied",
