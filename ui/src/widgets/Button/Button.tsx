@@ -36,18 +36,18 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // would not ask anything (mountAction.ts); otherwise it is skipped and logged. Once per mount, however many
   // times the widget re-renders, and not again for a StrictMode double effect.
   const mountAction = mountActionId ? Object.values(actions).flat().find(({ id }) => id === mountActionId) : undefined
-  const mountRun = useRef({ handleAction, mountAction, resourcesRefs, widget })
-  mountRun.current = { handleAction, mountAction, resourcesRefs, widget }
+  const mountRun = useRef({ deniedRefIds, handleAction, mountAction, mountActionId, resourcesRefs, widget })
+  mountRun.current = { deniedRefIds, handleAction, mountAction, mountActionId, resourcesRefs, widget }
   const mounted = useRef(false)
   useEffect(() => {
-    if (!mountActionId || mounted.current) { return }
+    const { deniedRefIds: denied, handleAction: run, mountAction: toRun, mountActionId: id, resourcesRefs: refs, widget: owner } = mountRun.current
+    if (!id || mounted.current) { return }
     mounted.current = true
-    const { handleAction: run, mountAction: toRun, resourcesRefs: refs, widget: owner } = mountRun.current
     if (!toRun || !mayRunOnMount(toRun, refs)) {
-      console.error(`Button: the mount action "${mountActionId}" was not run: it is missing, has no resolvable ref, or would ask for a confirmation.`)
+      console.error(`Button: the mount action "${id}" was not run: it is missing, has no resolvable ref, is not a read (GET), or would ask for a confirmation. A write never runs on mount.`)
       return
     }
-    run(toRun, refs, undefined, owner, undefined, deniedRefIds).catch((error: unknown) => {
+    run(toRun, refs, undefined, owner, undefined, denied).catch((error: unknown) => {
       console.error('Error in the button mount action:', error)
     })
   }, [])

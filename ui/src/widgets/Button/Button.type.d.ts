@@ -610,7 +610,7 @@ export interface Button {
        */
       clickActionId: string
       /**
-       * the id of an action that runs once, when the button first appears on the page, without a click (recording a visit, for example). It runs only if it would ask nothing: a read (GET) without `requireConfirmation`, or a write that sets `confirmAgentOnly` (a write to the person's own preferences). Any other action is not run and is logged, because nobody confirmed it. A button with this field and no `label` and no `icon` draws nothing. `clickActionId` is still required: give it the same id
+       * the id of a READ action (a GET) that runs once, when the button first appears on the page, without a click (fetching something the page should know, for example). A write never runs on mount, with `confirmAgentOnly` or anything else: a page is reached by a link, and a link must not be able to change the cluster. An action that is not a GET, that sets `requireConfirmation`, or whose ref cannot be resolved is not run and is logged. A button with this field and no `label` and no `icon` draws nothing. `clickActionId` is still required: give it the same id
        */
       mountActionId?: string
     }

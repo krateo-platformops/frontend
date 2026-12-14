@@ -45,43 +45,50 @@ describe('mayRunOnMount', () => {
     expect(mayRunOnMount({ requireConfirmation: true, resourceRefId: 'visit' }, refs('GET'))).toBe(false)
   })
 
-  it('a write runs only with confirmAgentOnly: the person\'s own preference', () => {
-    expect(mayRunOnMount({ confirmAgentOnly: true, resourceRefId: 'visit' }, refs('PUT'))).toBe(true)
+  it('a write NEVER runs on mount: not with confirmAgentOnly, not with any other flag', () => {
+    expect(mayRunOnMount({ confirmAgentOnly: true, resourceRefId: 'visit' } as never, refs('PUT'))).toBe(false)
     expect(mayRunOnMount({ resourceRefId: 'visit' }, refs('PUT'))).toBe(false)
-    expect(mayRunOnMount({ confirmAgentOnly: false, resourceRefId: 'visit' }, refs('PUT'))).toBe(false)
+    for (const verb of ['POST', 'PATCH', 'DELETE'] as const) {
+      expect(mayRunOnMount({ confirmAgentOnly: true, resourceRefId: 'visit' } as never, { items: [{ ...ref('PUT'), verb }] })).toBe(false)
+    }
   })
 
   it('an action whose ref is not there does not run', () => {
-    expect(mayRunOnMount({ confirmAgentOnly: true, resourceRefId: 'other' }, refs('PUT'))).toBe(false)
+    expect(mayRunOnMount({ resourceRefId: 'other' }, refs('GET'))).toBe(false)
     expect(mayRunOnMount({ resourceRefId: 'visit' }, { items: [] })).toBe(false)
   })
 })
 
 describe('the Button mount action', () => {
-  it('runs once on mount, without a click, and not again when the widget re-renders', () => {
-    const widgetData = data({ confirmAgentOnly: true })
-    const { rerender } = renderButton(widgetData, refs('PUT'))
+  it('runs a read once on mount, without a click, and not again when the widget re-renders', () => {
+    const widgetData = data({})
+    const { rerender } = renderButton(widgetData, refs('GET'))
     expect(handleAction).toHaveBeenCalledTimes(1)
-    rerender(<Button resourcesRefs={refs('PUT')} uid='b' widget={{} as never} widgetData={widgetData} />)
+    rerender(<Button resourcesRefs={refs('GET')} uid='b' widget={{} as never} widgetData={widgetData} />)
     expect(handleAction).toHaveBeenCalledTimes(1)
   })
 
-  it('a write that was never confirmed is not run, and says so in the console', () => {
-    renderButton(data({}), refs('PUT'))
+  it('refuses a write at runtime, even with confirmAgentOnly, and says so in the console', () => {
+    renderButton(data({ confirmAgentOnly: true }), refs('PUT'))
     expect(handleAction).not.toHaveBeenCalled()
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('was not run'))
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('A write never runs on mount'))
+  })
+
+  it('a read that asks for confirmation is not run either', () => {
+    renderButton(data({ requireConfirmation: true }), refs('GET'))
+    expect(handleAction).not.toHaveBeenCalled()
   })
 
   it('a button with no mountActionId runs nothing on mount', () => {
-    renderButton(data({ confirmAgentOnly: true }, { label: 'Go', mountActionId: undefined }), refs('PUT'))
+    renderButton(data({}, { label: 'Go', mountActionId: undefined }), refs('GET'))
     expect(handleAction).not.toHaveBeenCalled()
   })
 
   it('with no label and no icon it draws nothing; with a label it is the button it always was', () => {
-    const bare = renderButton(data({ confirmAgentOnly: true }), refs('PUT'))
+    const bare = renderButton(data({}), refs('GET'))
     expect(bare.container.querySelector('button')).toBeNull()
     cleanup()
-    renderButton(data({ confirmAgentOnly: true }, { label: 'Visit' }), refs('PUT'))
+    renderButton(data({}, { label: 'Visit' }), refs('GET'))
     expect(screen.getByRole('button', { name: 'Visit' })).toBeTruthy()
   })
 })
