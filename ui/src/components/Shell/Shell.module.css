@@ -203,6 +203,7 @@
 }
 
 .scopeIgnoredPicker {
+  flex: none;
   opacity: 0.5;
 }
 
