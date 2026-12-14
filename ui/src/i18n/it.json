@@ -2136,6 +2136,8 @@
   "app.compositions.reconcile.last-6h": "ultime 6 ore",
   "app.compositions.reconcile.p95": "Durata p95",
   "app.compositions.reconcile.title": "Riconciliazione",
+  "app.compositions.relations.empty-counted": "{count, plural, one {# risorsa è conteggiata} other {# risorse sono conteggiate}}, ma questa composizione non ne registra l'elenco.",
+  "app.compositions.relations.empty-not-installed": "Non è ancora registrata alcuna risorsa: l'installazione non è terminata.",
   "app.compositions.relations.title": "Relazioni",
   "app.compositions.relations.tooltip": "Questo avviso compare solo per alcuni tipi di risorsa; quando non c’è, ciò non conferma che la modifica sia arrivata al provider.",
   "app.compositions.resources-graph.declared": "Disegnato dalla topologia dichiarata dal blueprint.",

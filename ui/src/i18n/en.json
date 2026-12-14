@@ -2136,6 +2136,8 @@
   "app.compositions.reconcile.last-6h": "last 6h",
   "app.compositions.reconcile.p95": "p95 duration",
   "app.compositions.reconcile.title": "Reconcile",
+  "app.compositions.relations.empty-counted": "{count, plural, one {# resource is} other {# resources are}} counted, but this composition has no record of which.",
+  "app.compositions.relations.empty-not-installed": "No resources are recorded yet: the install hasn't finished.",
   "app.compositions.relations.title": "Relations",
   "app.compositions.relations.tooltip": "This warning appears only for some resource kinds; when it's absent, that doesn't confirm the edit reached the provider.",
   "app.compositions.resources-graph.declared": "Drawn from the topology the blueprint declares.",
