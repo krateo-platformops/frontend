@@ -3068,7 +3068,7 @@
   "app.reviews.stats.oldest": "la più vecchia in attesa: {when}",
   "app.reviews.trend.axis": "richieste di modifica",
   "app.reviews.trend.title": "Proposte e decise",
-  "app.reviews.view-run": "Vedi l'esecuzione",
+  "app.reviews.run-link.view": "Vedi l'esecuzione",
   "app.reviews.view.aria": "Vista delle proposte",
   "app.reviews.view.full-list": "Elenco completo",
   "app.reviews.view.summary": "Riepilogo",

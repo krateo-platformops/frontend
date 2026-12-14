@@ -3068,7 +3068,7 @@
   "app.reviews.stats.oldest": "oldest waiting: {when}",
   "app.reviews.trend.axis": "change requests",
   "app.reviews.trend.title": "Proposed vs decided",
-  "app.reviews.view-run": "View run",
+  "app.reviews.run-link.view": "View run",
   "app.reviews.view.aria": "Proposals view",
   "app.reviews.view.full-list": "Full list",
   "app.reviews.view.summary": "Summary",
