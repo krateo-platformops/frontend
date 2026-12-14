@@ -24,23 +24,32 @@ const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(lo
 const format = (locale: Locale, key: string, params: MessageParams | undefined): string =>
   i18n.t(key, { ...params, lng: locale })
 
+/** The argument names an ICU message takes (`{operator}`, `{count, plural, ...}`), in order, each once. */
+const argumentsOf = (template: string): string[] => [...new Set([...template.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]))]
+
 /**
  * The catalog text with its params, or `undefined` when the message needs an argument `params` does not
  * carry. i18next-icu answers a message it cannot fill with the template itself (`Hello {name}`), and a
- * viewer must never read that; the caller falls through to the next step of the order. Only a call
- * WITH params is judged: a message with no params is the long-standing "return the entry as written".
+ * viewer must never read that; the caller falls through to the next step of the order.
+ *
+ * `judge` says whether a message that cannot be filled is refused. It is on when the caller gave params
+ * (a call that meant to fill it) or has a literal to fall back to (a CR that sends `titleKey` and no
+ * `titleParams`, beside the sentence it wrote out). With neither, there is nothing to fall back to, and the
+ * entry is returned as written: the long-standing behaviour.
  */
-const fill = (locale: Locale, key: string, params: MessageParams | undefined, source: string | undefined): string | undefined => {
+const fill = (locale: Locale, key: string, params: MessageParams | undefined, source: string | undefined, judge: boolean): string | undefined => {
   const text = format(locale, key, params)
-  if (params === undefined) { return text }
+  if (!judge) { return text }
   const template: unknown = i18n.getResource(locale, 'translation', key)
-  if (typeof template !== 'string' || text !== template || !/\{[^}]+\}/.test(template)) { return text }
+  if (typeof template !== 'string' || text !== template) { return text }
+  const missing = argumentsOf(template).filter((name) => params?.[name] === undefined)
+  if (missing.length === 0) { return text }
 
   const tag = `${source ?? 'unknown widget'}|${key}|params`
   if (!warned.has(tag)) {
     warned.add(tag)
 
-    console.warn(`i18n: "${key}" in ${source ?? 'an unnamed widget'} needs a param it was not given; showing the literal.`)
+    console.warn(`i18n: "${key}" in ${source ?? 'an unnamed widget'} needs ${missing.map((name) => `{${name}}`).join(', ')} and was not given ${missing.length === 1 ? 'it' : 'them'}; showing the literal.`)
   }
   return undefined
 }
@@ -64,13 +73,14 @@ const fill = (locale: Locale, key: string, params: MessageParams | undefined, so
 export const resolveMessage = (key: string, options: ResolveOptions = {}): string => {
   const { literal, params, source } = options
   const locale = options.locale ?? getLocale()
+  const judge = params !== undefined || typeof literal === 'string'
 
   if (has(locale, key)) {
-    const text = fill(locale, key, params, source)
+    const text = fill(locale, key, params, source, judge)
     if (text !== undefined) { return text }
   }
   if (locale !== DEFAULT_LOCALE && has(DEFAULT_LOCALE, key)) {
-    const text = fill(DEFAULT_LOCALE, key, params, source)
+    const text = fill(DEFAULT_LOCALE, key, params, source, judge)
     if (text !== undefined) { return text }
   }
   if (typeof literal === 'string') { return literal }
