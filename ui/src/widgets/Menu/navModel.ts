@@ -105,8 +105,10 @@ const PAGE_RESOURCE = 'flexes'
 const PAGE_API_VERSION = 'widgets.templates.krateo.io/v1beta1'
 
 /** A badge count worth drawing: a positive whole number. Anything else (absent, 0, negative, NaN) is none. */
-export const badgeOf = (value: unknown): number | undefined =>
-  typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined
+export const badgeOf = (value: unknown): number | undefined => {
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) { return value }
+  return undefined
+}
 
 /** Convention slug for a route path: drop `{param}` segments + leading '/', '/'→'-'. */
 const routeSlug = (path: string): string =>
