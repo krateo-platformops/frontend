@@ -440,6 +440,10 @@ export interface Card {
              */
             resourceRefId: string
             /**
+             * name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops
+             */
+            fanOutPath?: string
+            /**
              * static payload sent with this op's request
              */
             payload?: {
