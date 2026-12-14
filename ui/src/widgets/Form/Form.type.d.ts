@@ -32,6 +32,27 @@ export interface Form {
            */
           resourceRefId: string
           /**
+           * builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). The `resourceRefId` still names a ref: its verb and payload are used as they are, and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions.
+           */
+          target?: {
+            /**
+             * the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)
+             */
+            apiVersion: string
+            /**
+             * the object's plural resource name, e.g. `${resource}`
+             */
+            resource: string
+            /**
+             * the object's name, e.g. `${name}`
+             */
+            name: string
+            /**
+             * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
+             */
+            namespace?: string
+          }
+          /**
            * whether user confirmation is required before triggering the action
            */
           requireConfirmation?: boolean

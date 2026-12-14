@@ -36,6 +36,7 @@ import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type Veri
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
 import { refusalNotice, refusalToast } from './refusalToast'
+import { refuseUnbuildableTarget, withRowTarget } from './rowTarget'
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
@@ -654,7 +655,10 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     return
   }
 
-  const resourceRef = action.resourceRefId ? getResourceRef(action.resourceRefId, runtime.resourcesRefs) : undefined
+  const declaredRef = action.resourceRefId ? getResourceRef(action.resourceRefId, runtime.resourcesRefs) : undefined
+  // A target built from the row (rowTarget.ts): nothing is sent to one that cannot be built.
+  const resourceRef = declaredRef && withRowTarget(action, declaredRef, runtime.customPayload)
+  if (declaredRef && !resourceRef) { return refuseUnbuildableTarget(ctx) }
 
   if (!resourceRef) {
     ctx.message.destroy()
