@@ -983,6 +983,7 @@
   "app.blueprint-onboarding.start.gives-title": "Cosa ottieni con l'onboarding",
   "app.blueprint-onboarding.start.installed-count": "{count, plural, one {# blueprint} other {# blueprint}}",
   "app.blueprint-onboarding.start.installed-title": "Installati qui, non ancora in onboarding",
+  "app.blueprint-onboarding.start.no-pin": "L'indice del repository non elenca un digest .tgz per questa versione del chart, quindi non si può fissare.",
   "app.blueprint-onboarding.start.none": "Tutti i blueprint installati sono in onboarding.",
   "app.blueprint-onboarding.start.none-detail": "Incolla sotto l'URL di un chart per avviare l'onboarding di uno non installato.",
   "app.blueprint-onboarding.start.not-oci": "Il suo chart non è un riferimento OCI, quindi per ora non si può avviare l'onboarding qui.",

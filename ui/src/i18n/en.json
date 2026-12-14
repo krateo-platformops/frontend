@@ -983,6 +983,7 @@
   "app.blueprint-onboarding.start.gives-title": "What onboarding gives you",
   "app.blueprint-onboarding.start.installed-count": "{count, plural, one {# blueprint} other {# blueprints}}",
   "app.blueprint-onboarding.start.installed-title": "Installed here, not onboarded yet",
+  "app.blueprint-onboarding.start.no-pin": "The repository's index lists no .tgz digest for this chart version, so it cannot be pinned.",
   "app.blueprint-onboarding.start.none": "Every installed blueprint is onboarded.",
   "app.blueprint-onboarding.start.none-detail": "Paste a chart URL below to onboard one that is not installed.",
   "app.blueprint-onboarding.start.not-oci": "Its chart is not an OCI reference, so it cannot be onboarded here yet.",
