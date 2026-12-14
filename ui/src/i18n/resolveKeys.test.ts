@@ -173,6 +173,35 @@ describe('resolveMessageKeys: a Table cell\'s `stringValueKey` and `stringValueP
   })
 })
 
+describe('resolveMessageKeys: a Table meter cell\'s `labelKey` and `labelParams`', () => {
+  const meter = { kind: 'meter', label: 'Installed, 2 of 3 resources ready', labelKey: 'cell.meter', labelParams: { ready: 2, total: 3 }, stringValue: '66', valueKey: 'status' }
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'cell.meter': 'Installed, {ready} of {total} resources ready' })
+    i18n.addResources('it', BUNDLE, { 'cell.meter': 'Installata, {ready} risorse su {total} pronte' })
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    await setLocale('en')
+  })
+
+  it('writes the reading in the person\'s language, with its counts, and leaves the percent alone', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ dataSource: [[meter]] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0][0].label).toBe('Installata, 2 risorse su 3 pronte')
+    expect(out[0][0].stringValue).toBe('66')
+    expect(JSON.stringify(out)).not.toMatch(/labelKey|labelParams/)
+  })
+
+  it('falls back to the literal when the catalog has no entry for the key', () => {
+    const out = resolveMessageKeys({ dataSource: [[{ ...meter, labelKey: 'cell.not-there' }]] }).dataSource as Array<Array<Record<string, unknown>>>
+    expect(out[0][0].label).toBe('Installed, 2 of 3 resources ready')
+  })
+})
+
 describe('resolveMessageKeys: a Menu item\'s `groupKey`', () => {
   const items = [
     { group: 'Operations', groupKey: 'app.portal.nav-group.operations', label: 'Incidents', order: 1 },

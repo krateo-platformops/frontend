@@ -730,6 +730,14 @@ spec:
                             label:
                               description: 'used if kind = meter: the written reading shown above the bar ("13 of 16 GiB"), and the accessible name the bar announces with its percent. Omitted, the bar has no written reading and is named by its column''s title.'
                               type: string
+                            labelKey:
+                              description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                              type: string
+                            labelParams:
+                              additionalProperties:
+                                x-kubernetes-int-or-string: true
+                              description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                              type: object
                             numberValue:
                               description: value if type = number or integer
                               type: integer
