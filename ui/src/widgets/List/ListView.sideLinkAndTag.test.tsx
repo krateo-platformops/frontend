@@ -14,9 +14,8 @@ vi.stubGlobal('matchMedia', (query: string) => ({
 }))
 vi.mock('../../hooks/useHandleActions', () => ({ useHandleAction: () => ({ handleAction: vi.fn(), isActionLoading: false }) }))
 
+import { resolveRow, type ItemTemplate } from './itemTemplate'
 import { ListView } from './ListView'
-import type { ItemTemplate } from './itemTemplate'
-import { resolveRow } from './itemTemplate'
 
 const Where = () => <span data-testid='where'>{useLocation().pathname}</span>
 const view = (itemTemplate: ItemTemplate, items: unknown[]) => (
@@ -53,6 +52,7 @@ describe('Listy linkText / linkTo', () => {
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
   })
 
+  // eslint-disable-next-line no-script-url -- the value under test: a link from the data must not follow it
   it.each(['javascript:alert(1)', 'data:text/html,x', '//evil.example/x', 'ftp://x/y'])('%s is not a link: the words are text', (to) => {
     render(view(template, [{ name: 'pg', to, type: 'Blueprint' }]))
     expect(screen.queryByRole('link', { name: 'Open in Marketplace →' })).toBeNull()

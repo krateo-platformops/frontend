@@ -15,11 +15,12 @@ import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { t, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, inkOnFill } from '../../theme/palette'
 import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
-import { isExternalUrl, isInAppRoute, navigateOrExternal } from '../../utils/navigation'
+import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
 import { pagerRange } from '../../utils/pagerRange'
 
 import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
+import RowSideLink from './RowSideLink'
 
 /**
  * What a plain bar list's grid guarantees, mirrored from ListView.module.css `.barGrid`
@@ -69,33 +70,6 @@ const RowLink = ({ children, className, go, label, to }: { children?: ReactNode;
       {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
     >
       {children}
-    </a>
-  )
-}
-
-/**
- * `itemTemplate.linkText` / `linkTo`: a link at a row's right-hand end that goes to a place of its own.
- * An ordinary anchor above the row's cover link (ListView.module.css), so it is its own tab stop and a
- * click on it never reaches the row. An in-app route goes through the router; an http(s) URL opens in a
- * new tab with `noopener noreferrer`. Any other scheme (`javascript:`, `data:`) is not a link: the words
- * are drawn as text, so a value from the data can never run script.
- */
-const RowSideLink = ({ go, link }: { go: (path: string) => void; link: { text: string; to: string } }) => {
-  const external = isExternalUrl(link.to)
-  if (!external && !isInAppRoute(link.to)) { return <Typography.Text type='secondary'>{link.text}</Typography.Text> }
-  return (
-    <a
-      className={styles.sideLink}
-      href={link.to}
-      onClick={(event) => {
-        event.stopPropagation()
-        if (external || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return }
-        event.preventDefault()
-        go(link.to)
-      }}
-      {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
-    >
-      {link.text}
     </a>
   )
 }
@@ -614,11 +588,12 @@ export const ListView = ({
         }
 
         const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key))
-        const secondaryNode = row.secondaryText
-          ? (itemTemplate.secondaryTextAsTag
-            ? <Tag className={styles.tag} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
-            : <span className={styles.stateText} style={{ color: colorCode }}>{slotNode(row, 'secondaryText')}</span>)
-          : null
+        let secondaryNode: ReactNode = null
+        if (row.secondaryText && itemTemplate.secondaryTextAsTag) {
+          secondaryNode = <Tag className={styles.tag} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
+        } else if (row.secondaryText) {
+          secondaryNode = <span className={styles.stateText} style={{ color: colorCode }}>{slotNode(row, 'secondaryText')}</span>
+        }
 
         // The kebab (`menu`, the default) or — `rowActionsDisplay: buttons` — the verbs on the row as
         // antd Buttons, for lists whose every row carries something the person came to do (Resume /
