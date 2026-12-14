@@ -42,7 +42,6 @@ vi.mock('../../hooks/useHandleActions', () => ({
 import Table from './Table'
 import type { TableWidgetData } from './Table'
 
-
 const actions = {
   navigate: [{ id: 'go', path: '/elsewhere', type: 'navigate' }],
   openDrawer: [{ id: 'open-record', resourceRefId: 'record', type: 'openDrawer' }],
@@ -64,7 +63,7 @@ const renderTable = (extra: Partial<TableWidgetData> = {}) => render(
 )
 const rows = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('tbody tr.ant-table-row')]
 const buttonsIn = (row: HTMLElement) => [...row.querySelectorAll<HTMLButtonElement>('button')]
-const firedWith = () => handleActionSpy.mock.calls.map((call) => ({ id: (call[0] as { id: string }).id, row: call[2] }))
+const firedWith = () => handleActionSpy.mock.calls.map((call) => ({ id: (call[0] as { id: string }).id, row: call[2] as unknown }))
 
 afterEach(() => {
   cleanup()
@@ -81,7 +80,7 @@ describe('Table rowClickActionId', () => {
 
   it('the row is a keyboard-reachable control: a tab stop with role button, activated by Enter and Space', () => {
     const { container } = renderTable({ rowClickActionId: 'open-record' })
-    const row = rows(container)[0]
+    const [row] = rows(container)
     expect(row.getAttribute('role')).toBe('button')
     expect(row.tabIndex).toBe(0)
     fireEvent.keyDown(row, { key: 'Enter' })
@@ -145,7 +144,7 @@ describe('Table rowActions[].inline', () => {
 
   it('a disabled inline link says why, and fires nothing', () => {
     const { container } = renderTable({ rowActions: [{ actionId: 'go', disabledReason: 'Needs admin', disabledReasonValueKey: 'ns', inline: true, label: 'Manage access' }] })
-    const link = buttonsIn(rows(container)[0])[0]
+    const [link] = buttonsIn(rows(container)[0])
     expect(link.disabled).toBe(true)
     fireEvent.click(link)
     expect(handleActionSpy).not.toHaveBeenCalled()
