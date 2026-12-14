@@ -14,8 +14,8 @@ import { initialsOf } from '../../utils/initialsOf'
 import { useNotifications } from '../Notifications/NotificationsContext'
 import UserAvatar from '../UserAvatar'
 
-import styles from './UserMenu.module.css'
 import { useAccountActions } from './useAccountActions'
+import styles from './UserMenu.module.css'
 
 interface Props {
   /** `sider`: the trigger is the whole user block at the bottom of the sidebar (avatar, name, what it opens),
