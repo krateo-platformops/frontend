@@ -218,7 +218,7 @@ describe('the publish-destination gate stacks above the preview drawer', () => {
     await waitFor(() => expect(screen.queryByTestId('publish-private-warning')).toBeNull())
   })
 
-  it('a blueprint states the level it will have: Community, onboarding to Approved here, certified only from Krateo', async () => {
+  it('a blueprint states the level it will have: Community, onboarding to Approved here', async () => {
     render(<PublishTargetFormHost />)
     await act(() => {
       void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'demo' })
@@ -228,7 +228,8 @@ describe('the publish-destination gate stacks above the preview drawer', () => {
     const text = result.textContent ?? ''
     expect(text).toContain('What you get after the merge')
     expect(text.indexOf('Community')).toBeLessThan(text.indexOf('Approved here'))
-    expect(text).toContain('Krateo certified is only given to blueprints published from a Krateo-owned repository')
+    // No claim about a level the product does not implement.
+    expect(text).not.toMatch(/certified/i)
   })
 
   it('a page or controller publish makes no claim about blueprint levels', async () => {

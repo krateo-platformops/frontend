@@ -342,7 +342,7 @@ export const PublishTargetFormHost = () => {
         </Form>
         {pending?.req.kind === 'blueprint' ? (
           // WHAT THE DESTINATION MEANS: a published blueprint starts as Community; onboarding here makes
-          // it Approved here; Krateo certified is not reachable from this dialog at all.
+          // it Approved here. Nothing is said of any further level: none other is implemented.
           <div data-testid='publish-result'>
             <Typography.Text type='secondary'>{t('app.agentiko.publish.result.label')}</Typography.Text>
             <div>
@@ -352,7 +352,6 @@ export const PublishTargetFormHost = () => {
               {' → '}
               <Tag color='success'>{t('app.agentiko.publish.result.approved')}</Tag>
             </div>
-            <Typography.Paragraph type='secondary'>{t('app.agentiko.publish.result.certified')}</Typography.Paragraph>
           </div>
         ) : null}
       </div>

@@ -308,7 +308,6 @@
   "app.agentiko.publish.repo.placeholder": "portal",
   "app.agentiko.publish.repo.required": "the repository is required",
   "app.agentiko.publish.result.approved": "Approved here",
-  "app.agentiko.publish.result.certified": "Krateo certified is only given to blueprints published from a Krateo-owned repository and tested by Krateo.",
   "app.agentiko.publish.result.community": "Community",
   "app.agentiko.publish.result.label": "What you get after the merge",
   "app.agentiko.publish.result.onboard": "onboard here",
