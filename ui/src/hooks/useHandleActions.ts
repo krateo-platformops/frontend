@@ -24,7 +24,7 @@ import { openModal } from '../widgets/Modal/Modal'
 import type { EventData } from './actionEvents'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
-import { runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
+import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -661,28 +661,8 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   if (declaredRef && !resourceRef) { return refuseUnbuildableTarget(ctx) }
 
   if (!resourceRef) {
-    ctx.message.destroy()
-    // X2 — a denial is not a defect. The ref may be absent because the author never declared it
-    // (a real authoring error, and the author's to fix) or because RBAC removed it for THIS viewer
-    // (nothing is wrong, and nothing the viewer can fix). Reporting the second as the first blames
-    // the author for the viewer's permissions and sends people hunting a typo that is not there.
-    //
-    // Deliberately says only that the action is not permitted, never which resource was withheld:
-    // naming it would leak the existence of something outside the viewer's scope, which is the
-    // same reason a denied child renders as absence rather than as an announcement. It does name the
-    // ACTION (the widget's own action id, which the viewer's page already carries), so "which button"
-    // is answerable without saying which ref or namespace was withheld.
-    const denied = !!action.resourceRefId && !!runtime.deniedRefIds?.includes(action.resourceRefId)
-    ctx.notification[denied ? 'warning' : 'error']({
-      description: denied
-        ? t('app.common.actions.denied.description', { action: action.id })
-        : t('app.common.actions.missing-ref', { id: action.resourceRefId ?? '' }),
-      message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
-      placement: 'bottomLeft',
-    })
-    // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
-    // returns here, before the try/finally that owns setLoading(false).
-    ctx.setLoading(false)
+    // A missing or denied ref returns here: the spinner raised above would never be cleared.
+    refuseMissingRef(action, runtime, ctx)
 
     return
   }

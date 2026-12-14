@@ -60,6 +60,10 @@ export interface RowAction {
   disabled?: boolean
 }
 
+export const findAction = (actions: WidgetActions | undefined, actionId: string): WidgetAction | undefined =>
+  (actions ? (Object.values(actions).flat() as WidgetAction[]).find((candidate) => candidate.id === actionId) : undefined)
+const hasValue = (value: unknown): boolean => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') && String(value).trim() !== ''
+
 /**
  * The row actions to draw on ONE row: an entry with a `visibleWhenKey` stays only when `read(key)`
  * is the string "true" (fails closed: a missing field, or any other value, hides it); an entry
@@ -73,10 +77,6 @@ export const visibleRowActions = (rowActions: RowAction[], read: (key: string) =
     .filter((rowAction) => targetFields(findAction(actions, rowAction.actionId)).every((field) => hasValue(read(field.split('.')[0]))))
     // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
     .map((rowAction) => (rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction))
-
-export const findAction = (actions: WidgetActions | undefined, actionId: string): WidgetAction | undefined =>
-  (actions ? (Object.values(actions).flat() as WidgetAction[]).find((candidate) => candidate.id === actionId) : undefined)
-const hasValue = (value: unknown): boolean => value !== undefined && value !== null && String(value).trim() !== ''
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */
 export const rowActionButtonType = (rowAction: RowAction, actionIndex: number): 'primary' | 'default' =>
