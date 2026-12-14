@@ -209,6 +209,13 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -430,6 +437,13 @@ Card is a container to display information
 | widgetActions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | widgetActions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | widgetActions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| widgetActions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| widgetActions.copy[].id | yes | unique identifier for the action | string |
+| widgetActions.copy[].type | yes | type of copy action | `copy` |
+| widgetActions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| widgetActions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| widgetActions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| widgetActions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | widgetActions.navigate | no | client-side navigation actions | array |
 | widgetActions.navigate[].id | yes | unique identifier for the action | string |
 | widgetActions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -692,6 +706,13 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -1061,6 +1082,13 @@ name of the k8s Custom Resource
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -1773,6 +1801,13 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -2476,6 +2511,13 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
