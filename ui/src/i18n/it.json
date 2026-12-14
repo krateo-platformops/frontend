@@ -47,8 +47,6 @@
   "app.access-requests.review.actions-label": "Decidi su questa richiesta",
   "app.access-requests.review.approve-message": "Krateo crea l’account {username} e invia a {email} un link di accesso. Il tuo nome viene registrato come autore della decisione.",
   "app.access-requests.review.approve-title": "Approvare {name}?",
-  "app.access-requests.review.column-field": "Campo",
-  "app.access-requests.review.column-value": "Valore",
   "app.access-requests.review.drawer-title": "Esamina la richiesta",
   "app.access-requests.review.field-asked": "Richiesta",
   "app.access-requests.review.field-company": "Azienda",

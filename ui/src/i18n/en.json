@@ -47,8 +47,6 @@
   "app.access-requests.review.actions-label": "Decide this request",
   "app.access-requests.review.approve-message": "Krateo creates the account {username} and emails {email} a sign-in link. Your name is recorded as the decider.",
   "app.access-requests.review.approve-title": "Approve {name}?",
-  "app.access-requests.review.column-field": "Field",
-  "app.access-requests.review.column-value": "Value",
   "app.access-requests.review.drawer-title": "Review request",
   "app.access-requests.review.field-asked": "Asked",
   "app.access-requests.review.field-company": "Company",
