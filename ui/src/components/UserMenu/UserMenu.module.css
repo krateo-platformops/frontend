@@ -80,6 +80,15 @@
     color: var(--primary-color);
   }
 
+  /* Sign out is the one way out: a button of its own, apart from the list by a rule. */
+  .divider {
+    margin: 0;
+  }
+
+  .signOut {
+    margin-bottom: var(--spacing-xs);
+  }
+
   .userData {
     align-items: center;
     background-color: var(--background-color);
@@ -101,6 +110,11 @@
       .fullname {
         font-size: var(--krateo-text-body-lg);
         font-weight: var(--font-weight-bold);
+        text-align: center;
+      }
+
+      .email {
+        color: var(--gray-color);
         text-align: center;
       }
 
