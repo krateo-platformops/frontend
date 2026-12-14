@@ -2477,6 +2477,7 @@
   "app.dashboard.first-visit.subtitle": "This is your own space on the platform.",
   "app.dashboard.first-visit.subtitle-ns": "This is your own space on the platform. Everything you create lives in the namespace {namespace}.",
   "app.dashboard.first-visit.subtitle-nss": "This is your own space on the platform. Everything you create lives in the namespaces {namespaces}.",
+  "app.dashboard.first-visit.title": "Welcome, '{'displayName'}'",
   "app.dashboard.guide-default.eyebrow-platform": "Step {n} · The platform",
   "app.dashboard.guide-default.eyebrow-platform-now": "Step {n} · The platform · Now",
   "app.dashboard.guide-default.eyebrow-you": "Step {n} · You",
