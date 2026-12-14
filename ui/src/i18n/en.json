@@ -1977,6 +1977,7 @@
   "app.compositions.manifest.collapse": "Show less",
   "app.compositions.manifest.expand": "Show the whole manifest",
   "app.compositions.manifest.title": "Manifest",
+  "app.compositions.menu.pin": "Pin to dashboard",
   "app.compositions.metadata.title": "Metadata",
   "app.compositions.picker.no-namespace": "You can see blueprints, but you can't create a composition in any namespace you have access to. Ask an administrator for access.",
   "app.compositions.picker.none": "There is no blueprint to create a composition from yet.",
