@@ -59,6 +59,8 @@ export const collectTurnActions = ({ chips, decision, proposals, toRun, tracked 
     // finalize's own denial chips (preview gates, publish compile) never reached `apply`.
     if (chip.verb === 'applyResourceSet') { return [{ outcome: denialOutcome(chip.label), verb: 'applyResourceSet' }] }
     // A refusal finalize made itself — a trailing previewRestDef skipped after a refused edit.
+    // A navigate left out by the one-action rule is counted once, below, as dropped.
+    if (chip.dropped) { return [] }
     if (chip.refused) {
       const reason = refusalReason(chip)
       return [{ outcome: 'refused', verb: chip.verb, ...(reason ? { reason } : {}) }]
