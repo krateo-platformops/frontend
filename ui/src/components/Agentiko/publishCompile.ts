@@ -166,13 +166,15 @@ export const recordPagePreview = (
   // draft-bus hook does, deliberately, so its tests need not build a whole gate — can seed a draft
   // through the same entry point a proposed page uses instead of reimplementing it.
   gate: Pick<BlueprintGate, 'recordPreview'>,
+  /** The build the page is held under (BlueprintDraftHeld.build), which names its own draft record. */
+  build?: string,
 ): void => {
   const pageFiles = pageDraftFiles(widgets ?? [])
   if (!pageFiles) {
     return
   }
   const replaced = heldDraftIdentity(store.get())
-  const draft = store.set(pageFiles, 'page')
+  const draft = store.set(pageFiles, 'page', build)
   if (draft.ok) {
     forgetOtherDraftsHistory(replaced, draft.held)
     gate.recordPreview(pageDisplayName(draft.held.files))

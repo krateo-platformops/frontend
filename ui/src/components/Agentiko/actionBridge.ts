@@ -242,9 +242,10 @@ export interface PortalActionProposal {
   /** previewBlueprint INLINE-DRAFT mode (FE-B1): the draft chart tree as
    * {"<path>": "<content>"} — exactly ONE of `chart` | `rawTemplates` | `check` may be set. */
   rawTemplates?: Record<string, string>
-  /** previewBlueprint BY REFERENCE: a specialist's passing validate_chart `checkId`. The host resolves it to
-   * that call's files before dispatch (resolveCheckedPreviews), sets them as `rawTemplates` and keeps the id
-   * as the chart's build; the handler reads only `rawTemplates`. */
+  /** previewBlueprint / previewPage BY REFERENCE: a specialist's passing `checkId` (validate_chart for a chart,
+   * validate_draft for a page). The host resolves it to that call's draft before dispatch
+   * (resolveCheckedPreviews), sets it as `rawTemplates` or `widgets` and keeps the id as the draft's build;
+   * the handler reads only those. */
   check?: string
   /** explainUpgradeImpact (Wave 4): the TARGET blueprint version to diff the installed
    * composition against. Read-only — forwards {namespace, name, to} to the server-side

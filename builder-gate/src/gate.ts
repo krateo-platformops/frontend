@@ -3,6 +3,8 @@
  * any lint it declares that the plan does not know, run the plan, and fold the steps into the
  * envelope. Transport-free, so the MCP server, the offline CLI and the tests all call this.
  */
+import { draftCheckId } from '@frontend/components/Agentiko/checkId'
+
 import type { BuilderLookup } from './builder'
 import { type Envelope, step, type StepResult } from './envelope'
 import { pagePlan } from './pages/plan'
@@ -25,9 +27,9 @@ declare const __SNOWPLOW_REF__: string
 export const GATE_VERSION = typeof __GATE_VERSION__ === 'string' ? __GATE_VERSION__ : 'dev'
 export const SNOWPLOW_REF = typeof __SNOWPLOW_REF__ === 'string' ? __SNOWPLOW_REF__ : 'dev'
 
-const envelopeOf = (steps: StepResult[], coverage: Envelope['coverage']): Envelope => {
+const envelopeOf = (steps: StepResult[], coverage: Envelope['coverage'], checkId?: string): Envelope => {
   const failed = steps.find((step) => !step.ok)
-  return { coverage, failedStep: failed?.name ?? null, ok: !failed, steps }
+  return { ...(checkId ? { checkId } : {}), coverage, failedStep: failed?.name ?? null, ok: !failed, steps }
 }
 
 export const runGate = async (
@@ -70,14 +72,15 @@ export const runGate = async (
     return envelopeOf([builderStep], null)
   }
 
+  const checkId = draftCheckId(files)
   let timer: NodeJS.Timeout | undefined
   const overrun = new Promise<Envelope>((resolve) => {
     timer = setTimeout(() => resolve(envelopeOf([builderStep, step('gate', [
       'the gate did not finish within its time budget — retry once; if it repeats, the API server or snowplow is slow, not the draft',
-    ])], null)), Math.max(0, ctx.deadline - Date.now()))
+    ])], null, checkId)), Math.max(0, ctx.deadline - Date.now()))
   })
   try {
-    return await Promise.race([plan.run(files, builder, ctx).then((result) => envelopeOf([builderStep, ...result.steps], result.coverage)), overrun])
+    return await Promise.race([plan.run(files, builder, ctx).then((result) => envelopeOf([builderStep, ...result.steps], result.coverage, checkId)), overrun])
   } finally {
     clearTimeout(timer)
   }

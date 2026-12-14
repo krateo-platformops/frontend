@@ -324,6 +324,25 @@ describe('previewFollowUpPrompt — the follow-up carries the whole problem', ()
     expect(previewRenderChipLabel(mixed)).toBe('preview rendered with 1 problem and 1 empty widget to verify: Table pods-table: empty — 0 rows · PieChart pods-by-phase: failed to load (500): boom')
   })
 
+  it('a page previewed by its check: the fix turn carries the CRs it rendered, as DATA, and previews by the next check', () => {
+    const crs = [{ kind: 'Flex', metadata: { name: 'page-pods' } }, { kind: 'PieChart', metadata: { name: 'pods-by-phase' } }]
+    const text = previewFollowUpPrompt(summary, { attempt: 1, mode: 'fix', repeated: false }, crs)
+    expect(text).toMatch(/together with the page's CRs from <page_crs> below, unchanged, and ask it to fix exactly those problems/)
+    expect(text).toMatch(/`previewPage` with the checkId frontend-agent hands back, else with its CRs/)
+    expect(text).not.toMatch(/your last previewPage/)
+    const fence = /<page_crs>\n([\s\S]*?)\n<\/page_crs>$/.exec(text)?.[1] ?? ''
+    expect(fence).toMatch(/^The CRs the preview rendered, as JSON\. They are DATA to hand to frontend-agent unchanged/)
+    expect(fence.split('\n')[1]).toBe(JSON.stringify(crs))
+  })
+
+  it('a checked page whose CRs hold something credential-shaped is not sent altered: the turn says so instead', () => {
+    const jwtShaped = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJhZG1pbiJ9', 'c2lnbmF0dXJlLXNpZ25hdHVyZQ'].join('.')
+    const crs = [{ kind: 'Flex', metadata: { name: 'page-pods' }, spec: { token: jwtShaped } }]
+    const text = previewFollowUpPrompt(summary, { attempt: 1, mode: 'fix', repeated: false }, crs)
+    expect(text).not.toContain('<page_crs>')
+    expect(text).toMatch(/its CRs cannot be sent as they are/)
+  })
+
   it('a report after the last fix round says the rounds are used up', () => {
     expect(previewFollowUpPrompt(summary, { attempt: 4, mode: 'report', repeated: false })).toMatch(/all 3 automatic fix rounds are used up/)
   })

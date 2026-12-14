@@ -18,6 +18,7 @@ import { type MutableRefObject, useCallback, useEffect, useRef } from 'react'
 
 import { getUserInfo } from '../../utils/getUserInfo'
 
+import { isCheckedPage } from './chartCheck'
 import { draftOwner } from './draftRecord'
 import { getPreviewRender, setPreviewRender } from './previewBus'
 import {
@@ -118,7 +119,7 @@ export const usePreviewDataLoop = ({ readRenderedWidgets, sandboxNamespace, send
         chip('the preview has problems, but another answer was still streaming, so they were not sent automatically — they stay in the page context')
         return
       }
-      sendRef.current?.(redactValue(previewFollowUpPrompt(summary, step)) as string, { modality, recovery: true })
+      sendRef.current?.(redactValue(previewFollowUpPrompt(summary, step, isCheckedPage(widgets) ? widgets : undefined)) as string, { modality, recovery: true })
     })()
   }, [readRenderedWidgets, sandboxNamespace, sendRef, setMessages])
 
