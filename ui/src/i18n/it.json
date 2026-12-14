@@ -1307,6 +1307,8 @@
   "app.blueprints.detail.ask-agentiko": "Chiedi ad Agentiko →",
   "app.blueprints.detail.compositions-title": "Composition in esecuzione",
   "app.blueprints.detail.contents-title": "Cosa crea",
+  "app.blueprints.detail.create-blocked-controller": "Il controller non è in esecuzione, quindi per ora non si può creare nulla da questo blueprint.",
+  "app.blueprints.detail.create-blocked-failed": "La piattaforma non è riuscita a servire questo blueprint, quindi una composizione creata da esso fallirebbe.",
   "app.blueprints.detail.deploy": "Distribuisci sui cluster",
   "app.blueprints.detail.deployed": "Distribuzione avviata",
   "app.blueprints.detail.deployed-on-title": "Distribuito su",
