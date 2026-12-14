@@ -1953,6 +1953,7 @@
   "app.compositions.edit.saved": "Composition aggiornata",
   "app.compositions.empty.create": "Crea composizione",
   "app.compositions.empty.show-platform": "Mostra i componenti della piattaforma",
+  "app.compositions.empty.subtitle-actions": "Una composizione è un servizio in esecuzione, come un database o un'app web, creato da un blueprint. I filtri di ambito mostrano i componenti della piattaforma e tutto ciò che puoi leggere.",
   "app.compositions.events.title": "Eventi",
   "app.compositions.failed-fields.line": "Impossibile calcolare: {fields}",
   "app.compositions.empty.title": "Non ci sono ancora composizioni qui.",

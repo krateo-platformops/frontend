@@ -1953,6 +1953,7 @@
   "app.compositions.edit.saved": "Composition updated",
   "app.compositions.empty.create": "Create composition",
   "app.compositions.empty.show-platform": "Show platform components",
+  "app.compositions.empty.subtitle-actions": "A composition is one running service, such as a database or a web app, made from a blueprint. The scope chips show the platform components and everything else you can read.",
   "app.compositions.events.title": "Events",
   "app.compositions.failed-fields.line": "Could not compute: {fields}",
   "app.compositions.empty.title": "There are no compositions here yet.",
