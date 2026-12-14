@@ -6,12 +6,13 @@
  * Agentiko hands that id to the preview (`previewBlueprint {check}`, `previewPage {check}`) instead of
  * retyping the draft, so the draft is written once, by the specialist. This module finds the call the id
  * names in the specialist's own stored session, read with the person's login, and returns what that call
- * sent: the exact draft the gate passed, not a copy of it.
+ * sent: the exact draft the gate passed, not a copy of it. The session's event store is read, not its A2A
+ * task history: the history rewrites an empty list in a call's arguments as `null`, so a page holding
+ * `items: []` would no longer hash to its id.
  *
  * Nothing is taken on its word: the verdict must say ok, and the draft must hash to the id.
  */
 import type { PortalActionProposal } from './actionBridge'
-import { readPartMetadata } from './approval'
 import { draftDisplayName } from './blueprintDraft'
 import type { BlueprintDraftHeld } from './blueprintDraftStore'
 import { draftCheckId, treeHash } from './checkId'
@@ -131,34 +132,35 @@ export const CHECKED_VERBS: Readonly<Record<string, CheckedVerb>> = {
   },
 }
 
-const partsOf = (tasks: readonly unknown[]): unknown[] => {
-  const messages = tasks.flatMap((task) => {
-    const history = asRecord(task)?.history
-    return Array.isArray(history) ? history as unknown[] : []
-  })
-  return messages.flatMap((message) => {
-    const parts = asRecord(message)?.parts
-    return Array.isArray(parts) ? parts as unknown[] : []
-  })
-}
+/** The parts of a session's stored events: rows `{data}`, `data` an ADK event (JSON text or an object) whose
+ *  `content` is spelled `Content` by older runtimes. */
+const eventParts = (rows: readonly unknown[]): Record<string, unknown>[] => rows.flatMap((row) => {
+  const data = asRecord(row)?.data
+  let event: Record<string, unknown> | undefined
+  try {
+    event = asRecord(typeof data === 'string' ? JSON.parse(data) : data)
+  } catch {
+    return []
+  }
+  const parts = asRecord(event?.content ?? event?.Content)?.parts
+  return Array.isArray(parts) ? parts.map(asRecord).filter(Boolean) as Record<string, unknown>[] : []
+})
 
-/** The draft of the passing check `check` among a session's stored tasks, or undefined. */
-export const findCheckedDraft = (tasks: readonly unknown[], check: string, verb: CheckedVerb): CheckedDraft | undefined => {
+/** The draft of the passing check `check` among a session's stored events, or undefined. */
+export const findCheckedDraft = (events: readonly unknown[], check: string, verb: CheckedVerb): CheckedDraft | undefined => {
   const calls = new Map<string, Record<string, unknown> | undefined>()
   const passed: string[] = []
-  for (const part of partsOf(tasks)) {
-    const record = asRecord(part)
-    const data = asRecord(record?.data)
-    if (data?.name !== verb.tool || typeof data.id !== 'string') {
+  for (const part of eventParts(events)) {
+    const call = asRecord(part.functionCall)
+    if (call?.name === verb.tool && typeof call.id === 'string') {
+      calls.set(call.id, asRecord(call.args))
       continue
     }
-    const type = readPartMetadata(asRecord(record?.metadata), 'type')
-    if (type === 'function_call') {
-      calls.set(data.id, asRecord(data.args))
-    } else if (type === 'function_response') {
-      const verdict = parseVerdict(responseText(asRecord(data.response)))
+    const response = asRecord(part.functionResponse)
+    if (response?.name === verb.tool && typeof response.id === 'string') {
+      const verdict = parseVerdict(responseText(asRecord(response.response)))
       if (verdict?.ok === true && verdict.checkId === check) {
-        passed.push(data.id)
+        passed.push(response.id)
       }
     }
   }
@@ -191,20 +193,20 @@ export const checkSessions = (turn: readonly EvidenceEntry[], earlier: readonly 
   return ids.slice(0, MAX_CHECK_SESSIONS)
 }
 
-const readTasks = async (url: string, headers: Record<string, string>): Promise<unknown[] | undefined> => {
+const readEvents = async (url: string, headers: Record<string, string>): Promise<unknown[] | undefined> => {
   try {
     const response = await fetch(url, { headers })
     if (!response.ok) {
       return undefined
     }
-    const body = asRecord(await response.json())
-    return Array.isArray(body?.data) ? body.data as unknown[] : []
+    const events = asRecord(asRecord(await response.json())?.data)?.events
+    return Array.isArray(events) ? events as unknown[] : []
   } catch {
     return undefined
   }
 }
 
-/** Read each session's stored tasks until one holds the passing check `check`. */
+/** Read each session's stored events until one holds the passing check `check`. */
 export const resolveCheck = async (
   check: string,
   verb: CheckedVerb,
@@ -221,12 +223,12 @@ export const resolveCheck = async (
   let unreadable = 0
   for (const id of sessionIds) {
     // eslint-disable-next-line no-await-in-loop -- newest first, and the first match ends the search.
-    const tasks = await readTasks(`${sessionsBase}/${encodeURIComponent(id)}/tasks`, headers)
-    if (tasks === undefined) {
+    const events = await readEvents(`${sessionsBase}/${encodeURIComponent(id)}?order=asc`, headers)
+    if (events === undefined) {
       unreadable += 1
       continue
     }
-    const draft = findCheckedDraft(tasks, check, verb)
+    const draft = findCheckedDraft(events, check, verb)
     if (draft) {
       return { draft, ok: true }
     }
