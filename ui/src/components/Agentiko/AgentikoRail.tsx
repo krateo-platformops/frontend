@@ -29,9 +29,10 @@ import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoRail.module.css'
 import AgentikoTour from './AgentikoTour'
 import { agentikoComposerDraftStore } from './composerDraftStore'
+import { ContextStrip } from './ContextStrip'
 import { CreditNotice, useCreditWords } from './CreditNotice'
 import { useRailFocusTrap } from './focusTrap'
-import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, EyeIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
+import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
 import { creditHoldsSend } from './llmCredit'
 import { looksLikeOpenApiDocument } from './oasAttachment'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
@@ -40,6 +41,7 @@ import { useRailLayout } from './railLayout'
 import { MessageBubble } from './RailTranscript'
 import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth, RAIL_WIDTH_STORAGE_KEY } from './railWidth'
 import { approvalOutcome, approvalOwnerId } from './runSteps'
+import { useScreenShared } from './screenShareStore'
 import { questionBefore, useAskAgain } from './useAskAgain'
 import { useComposerAutoGrow } from './useComposerAutoGrow'
 import { useLlmCredit } from './useLlmCredit'
@@ -60,7 +62,7 @@ const STARTER_PROMPTS: AppMessageKey[] = [
 ]
 
 const AgentikoRail = () => {
-  const { t, tRich } = useTranslation()
+  const { t } = useTranslation()
   const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
   // The run timeline's stall state: stop the turn and send its question again.
   const askAgain = useAskAgain({ send, stop, streaming })
@@ -252,6 +254,8 @@ const AgentikoRail = () => {
   // Cheap (a synchronous map over the widget cache); recomputed each render so it
   // tracks navigation and new turns without a stale memo. Computed ABOVE the `licensed`
   // guard so the dictation hook below it stays unconditional.
+  // The eye switch re-renders the rail, so the strip and dictation's hints follow it.
+  useScreenShared()
   const context = licensed && open ? collect() : null
 
   const submit = () => {
@@ -342,7 +346,6 @@ const AgentikoRail = () => {
     }
   }
 
-  const ctxStatus = context?.extras?.status
   const lastSuggestions = messages.length ? messages[messages.length - 1].suggestions : undefined
 
   const dockedWidth = Math.min(railWidth + (historyOpen ? HISTORY_EXTRA_WIDTH : 0), maxDockableWidth(viewportWidth))
@@ -430,14 +433,7 @@ const AgentikoRail = () => {
                   {t('app.agentiko.rail.restored')}
                 </div>
               ) : null}
-              {context ? (
-                <div className={styles.apCtx}>
-                  <EyeIcon className={styles.apCtxIcon} />
-                  {tRich('app.agentiko.rail.context.seeing', { focus: <b>{context.focus}</b>, widgets: context.widgets.length })}
-                  {ctxStatus ? t('app.agentiko.rail.context.item', { value: ctxStatus }) : null}
-                  {context.identity?.username ? t('app.agentiko.rail.context.item', { value: context.identity.username }) : null}
-                </div>
-              ) : null}
+              {context ? <ContextStrip context={context} /> : null}
 
               {messages.length === 0 ? (
                 <div className={styles.apEmpty}>
