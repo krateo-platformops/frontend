@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { App } from 'antd'
 import type * as ReactRouter from 'react-router'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.stubGlobal('ResizeObserver', class { disconnect = vi.fn(); observe = vi.fn(); unobserve = vi.fn() })
 vi.stubGlobal('matchMedia', (query: string) => ({
@@ -25,6 +25,8 @@ const WHEN = '2026-10-06T23:35:04Z'
 const NOW = Date.parse('2026-11-25T15:00:00Z')
 const cell = (valueKey: string, extra: Record<string, unknown>) => ({ kind: 'jsonSchemaType', type: 'string', valueKey, ...extra })
 
+// A viewer west of Greenwich, so "the viewer's zone" and UTC read differently whatever machine runs this.
+beforeAll(() => { process.env.TZ = 'America/New_York' })
 beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }) })
 afterEach(() => {
   cleanup()
@@ -50,6 +52,7 @@ const renderTable = (column: Record<string, unknown>) => render(
 
 describe('Table column timeZoneToggle', () => {
   it('starts in the viewer\'s zone, with a button that offers UTC', () => {
+    expect(formatMoment(WHEN)).not.toBe(formatMoment(WHEN, { timeZone: 'UTC' }))
     renderTable({ timeZoneToggle: true })
     expect(screen.getByText(formatMoment(WHEN))).toBeTruthy()
     const button = screen.getByRole('button', { name: 'Show times in UTC' })
