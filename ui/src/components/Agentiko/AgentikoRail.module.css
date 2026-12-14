@@ -509,18 +509,34 @@
   padding: var(--spacing-smd) var(--spacing-smd) var(--spacing-xs);
 }
 
-/* context strip — what Agentiko can SEE (redacted page-context). */
+/* context strip — what Agentiko can SEE (redacted page-context), and the switch that hides it.
+   Sticky, so the switch stays in reach in a long thread. */
 .apCtx {
   align-items: center;
   background: var(--light-color);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   color: var(--gray-color);
+  cursor: pointer;
   display: flex;
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-xs);
   gap: var(--spacing-sm);
+  line-height: inherit;
   padding: var(--spacing-xsm) var(--spacing-sm);
+  position: sticky;
+  text-align: left;
+  top: 0;
+  z-index: 1;
+}
+
+.apCtx:hover {
+  border-color: color-mix(in srgb, var(--cyan-color) 35%, transparent);
+}
+
+.apCtx:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
 }
 
 .apCtx b {
@@ -531,6 +547,14 @@
 .apCtxIcon {
   color: var(--cyan-color);
   flex: none;
+}
+
+.apCtxOff {
+  border-style: dashed;
+}
+
+.apCtxOff .apCtxIcon {
+  color: var(--gray-color);
 }
 
 /* messages */

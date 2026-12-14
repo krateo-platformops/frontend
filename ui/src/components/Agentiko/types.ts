@@ -251,6 +251,12 @@ export interface AgentikoIdentity {
 export interface PageContextEnvelope {
   /** Current route pathname. */
   route: string
+  /**
+   * `hidden`: the person turned the rail's eye off (screenShareStore.ts). The envelope then says
+   * nothing about the page: `route` is empty, `widgets` is empty, and neither is serialized. It still
+   * carries what belongs to Agentiko's own work: the held draft and the preview and compose verdicts.
+   */
+  screen?: 'hidden'
   /** The page's URL params, which the on-screen data was resolved from (filters, view, scope); see useAgentikoContext `collectExtras`. */
   extras?: Record<string, string>
   identity?: AgentikoIdentity
