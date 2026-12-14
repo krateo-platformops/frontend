@@ -29,7 +29,6 @@ const TypedNameConfirm = ({ typed }: { typed: TypedName }) => {
           setValue(event.target.value)
           typed.refresh?.()
         }}
-        placeholder={typed.expected}
         status={showMismatch ? 'error' : undefined}
         value={value}
       />
