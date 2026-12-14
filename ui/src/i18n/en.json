@@ -3483,6 +3483,7 @@
   "app.shell.notifications.showing-recent": "Showing the {limit} most recent of {total} events",
   "app.shell.notifications.title": "Notifications",
   "app.shell.notifications.type-unknown": "Unknown",
+  "app.shell.scope.ignored": "Not used on this page",
   "app.shell.search.dialog-aria": "Search",
   "app.shell.search.hint-close": "{key} to close",
   "app.shell.search.hint-enter": "{key} to search",

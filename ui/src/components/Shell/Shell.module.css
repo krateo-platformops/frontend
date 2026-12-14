@@ -193,3 +193,21 @@
 :global(.ant-layout-sider-collapsed) .siderFooterName {
   display: none;
 }
+
+/* A page that ignores the header's scope: the picker dims and cannot be used; its reason is text beside it. */
+.scopeIgnored {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.scopeIgnoredPicker {
+  opacity: 0.5;
+}
+
+.scopeIgnoredReason {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  white-space: nowrap;
+}
