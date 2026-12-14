@@ -62,6 +62,11 @@ const StatusPanel = ({ state }: { state: StatusPanelState }) => {
         )}
       </div>
       {cause !== 'connecting' && time ? <p className={styles.apStatusMeta}>{t('app.agentiko.status.last-checked', { time })}</p> : null}
+      {cause !== 'connecting' ? (
+        <p className={styles.apStatusFree} data-testid='agentiko-status-free'>
+          <b>{t('app.agentiko.status.free.title')}</b> {t('app.agentiko.status.free.body')}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -88,14 +93,9 @@ const AgentikoStatusPanel = ({ state }: { state: StatusPanelState | null }) => {
   if (state === null) { return null }
 
   return (
-    <div aria-live='polite' role='status'>
+    <div aria-live='polite' className={styles.apStatusHost} role='status'>
       <StatusPanel state={state} />
       {state.cause === null && recovered ? <p className={styles.apStatusBack}>{t('app.agentiko.status.back')}</p> : null}
-      {state.cause !== null ? (
-        <div className={styles.apStatusFree} data-testid='agentiko-status-free'>
-          <b>{t('app.agentiko.status.free.title')}</b> {t('app.agentiko.status.free.body')}
-        </div>
-      ) : null}
     </div>
   )
 }

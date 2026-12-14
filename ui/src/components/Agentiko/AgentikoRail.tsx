@@ -451,13 +451,14 @@ const AgentikoRail = () => {
           {/* The chat column: transcript + composer share this width, so the composer never
               spans under the history column when the split view is open. */}
           <div className={styles.apChatCol}>
+            {/* Above the scrolling transcript, so the reason is never scrolled out of sight. */}
+            <AgentikoStatusPanel state={availability || !reachable ? { cause: causeOf, checkedAt: availability?.checkedAt, recheck: availability?.recheck ?? (() => undefined), rechecking: availability?.rechecking ?? false, status: availability?.status } : null} />
             <div className={styles.apBody} onScroll={onBodyScroll} ref={bodyRef}>
               {restored ? (
                 <div className={styles.apRestored} data-testid='agentiko-restored-hint'>
                   {t('app.agentiko.rail.restored')}
                 </div>
               ) : null}
-              <AgentikoStatusPanel state={availability || !reachable ? { cause: causeOf, checkedAt: availability?.checkedAt, recheck: availability?.recheck ?? (() => undefined), rechecking: availability?.rechecking ?? false, status: availability?.status } : null} />
               {context ? <ContextStrip context={context} /> : null}
 
               {messages.length === 0 ? (

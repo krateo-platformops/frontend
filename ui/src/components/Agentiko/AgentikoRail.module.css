@@ -1391,6 +1391,12 @@
 
 /* The status panel while the agent cannot be used (AgentikoStatusPanel): amber for "not answering", red for
    "refused for your user", quiet for "still connecting". */
+.apStatusHost {
+  flex: none;
+  max-height: 55%;
+  overflow-y: auto;
+}
+
 .apStatus {
   --status-color: var(--warning-color);
 
@@ -1402,7 +1408,7 @@
   flex-direction: column;
   font-size: var(--krateo-text-label-sm);
   gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-sm);
+  margin: var(--spacing-md) var(--spacing-md) 0;
   padding: var(--spacing-md);
 }
 
@@ -1463,18 +1469,16 @@
 }
 
 .apStatusFree {
-  background: var(--panelbg-color);
-  border: 1px solid var(--krateo-color-border-default, var(--border-color));
-  border-radius: var(--radius-sm);
-  font-size: var(--krateo-text-label-sm);
-  margin-bottom: var(--spacing-sm);
-  padding: var(--spacing-md);
+  border-top: 1px solid var(--krateo-color-border-default, var(--border-color));
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+  padding-top: var(--spacing-sm);
 }
 
 .apStatusBack {
   color: var(--gray-color);
   font-size: var(--krateo-text-caption);
-  margin: 0 0 var(--spacing-sm);
+  margin: var(--spacing-sm) var(--spacing-md) 0;
 }
 
 /* "Why?" under a composer that is off: jumps to the status panel. */
