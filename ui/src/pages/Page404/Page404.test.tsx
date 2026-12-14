@@ -60,14 +60,14 @@ describe('Page404', () => {
 
   it('offers a search seeded with the last segment of the address', () => {
     renderAt('/compositions/shop/old-name')
-    fireEvent.click(screen.getByRole('button', { name: 'Search for "old-name"' }))
+    fireEvent.click(screen.getByRole('button', { name: /Search for "old-name"/ }))
     expect(screen.getByTestId('where').textContent).toBe('/search?q=old-name')
   })
 
   it('offers no search when the address has no segment to search for', () => {
     mockMenuRoutes = []
     render(<MemoryRouter initialEntries={['/']}><Page404 /></MemoryRouter>)
-    expect(screen.queryByRole('button', { name: /^Search for/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Search for/ })).toBeNull()
   })
 })
 
