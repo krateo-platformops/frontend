@@ -3797,6 +3797,8 @@
   "app.shell.errors.not-found.body": "L'indirizzo potrebbe essere errato oppure la pagina è stata rimossa. Il codice di errore è 404 e l'indirizzo era {address}.",
   "app.shell.errors.not-found.search": "Cerca \"{term}\"",
   "app.shell.errors.not-found.title": "Non troviamo questa pagina",
+  "app.shell.errors.render.copy": "Copia i dettagli",
+  "app.shell.errors.render.reload": "Ricarica la pagina",
   "app.shell.navigation-notice.dependency": "Navigazione non disponibile",
   "app.shell.navigation-notice.error": "Impossibile caricare la navigazione",
   "app.shell.navigation-notice.forbidden": "Navigazione non disponibile per te",

@@ -128,7 +128,11 @@ const slotFailureKind = (status: number | undefined, timedOut: boolean): SlotFai
   return status === 424 ? 'dependency' : 'error'
 }
 
-const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+  // A Menu IS the navigation, wherever it sits: a Sider that wraps it in a container never told it so. A failed
+  // menu is therefore always the one muted line, because the page area explains it once (NavigationUnavailable),
+  // and never a second full card with its own Retry and the server's words.
+  const failureNotice = declaredNotice ?? (new URLSearchParams(widgetEndpoint.slice(widgetEndpoint.indexOf('?') + 1)).get('resource') === 'menus' ? 'navigation' as const : undefined)
   // X6: widgets render widgets, and nothing bounded that. A CR whose resourcesRefs points back at
   // an ancestor — directly or through a cycle — recursed until the browser's stack gave out. The
   // check runs BEFORE the fetch: a cycle should cost zero requests, not a request per turn of it.

@@ -3797,6 +3797,8 @@
   "app.shell.errors.not-found.body": "The address may be mistyped, or the page was removed. The error code is 404 and the address was {address}.",
   "app.shell.errors.not-found.search": "Search for \"{term}\"",
   "app.shell.errors.not-found.title": "We can't find that page",
+  "app.shell.errors.render.copy": "Copy details",
+  "app.shell.errors.render.reload": "Reload page",
   "app.shell.navigation-notice.dependency": "Navigation unavailable",
   "app.shell.navigation-notice.error": "Navigation failed to load",
   "app.shell.navigation-notice.forbidden": "Navigation not available to you",

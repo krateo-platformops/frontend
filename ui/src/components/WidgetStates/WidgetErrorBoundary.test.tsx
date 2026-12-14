@@ -129,4 +129,36 @@ describe('WidgetErrorBoundary stale chunk', () => {
   it('does not reload for an ordinary widget error', () => {
     expect(run(new Error('boom')).mock.calls.length).toBe(0)
   })
+
+  describe('what a person can do (FE-D2)', () => {
+    const copied = vi.fn()
+    vi.mock('react-copy-to-clipboard-ts', () => ({
+      CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement; onCopy: () => void; text: string }) => (
+        <span onClick={() => { copied(text); onCopy() }}>{children}</span>
+      ),
+    }))
+
+    it('offers Retry, Reload page and Copy details, and Retry draws the widget again', () => {
+      const flag = { fail: true }
+      const Flaky = () => {
+        if (flag.fail) { throw new Error('boom') }
+        return <p>recovered</p>
+      }
+      render(<WidgetErrorBoundary><Flaky /></WidgetErrorBoundary>)
+      expect(screen.getByRole('button', { name: 'Reload page' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Copy details/ })).toBeTruthy()
+      flag.fail = false
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(screen.getByText('recovered')).toBeTruthy()
+    })
+
+    it('copies the technical message with the details, and never draws it', () => {
+      render(<WidgetErrorBoundary widgetId='alerts-summary'><Boom message='legend expected an array' /></WidgetErrorBoundary>)
+      expect(screen.queryByText(/legend expected an array/)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /Copy details/ }))
+      const text = String(copied.mock.calls.at(-1)?.[0])
+      expect(text).toContain('alerts-summary')
+      expect(text).toContain('legend expected an array')
+    })
+  })
 })

@@ -26,9 +26,15 @@
 }
 
 .details {
-  display: block;
+  background: var(--krateo-color-background-hover);
+  border-radius: var(--krateo-radius-md);
+  box-sizing: border-box;
+  color: var(--krateo-color-text-default);
+  font-family: var(--krateo-font-mono);
+  font-size: var(--krateo-text-label-sm);
   margin: 0 auto;
   max-width: 560px;
   overflow-wrap: anywhere;
+  padding: var(--krateo-space-3) var(--krateo-space-4);
   text-align: left;
 }

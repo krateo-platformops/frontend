@@ -1,5 +1,5 @@
 import { LockOutlined } from '@ant-design/icons'
-import { Button, Result, Typography } from 'antd'
+import { Button, Result } from 'antd'
 import { useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
@@ -45,7 +45,7 @@ export const ForbiddenPage = () => {
           : t('app.shell.errors.forbidden.body-untitled', { user: username ?? '' })}
         title={t('app.shell.errors.forbidden.title')}
       >
-        <Typography.Text className={styles.details} code>{details}</Typography.Text>
+        <div className={styles.details}>{details}</div>
       </Result>
     </div>
   )
