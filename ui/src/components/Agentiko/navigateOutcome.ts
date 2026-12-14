@@ -18,7 +18,8 @@
  */
 import { matchPath } from 'react-router'
 
-import { type BuildersStatus } from '../../builders/builderRegistry'
+import { builderRegistry, type BuildersStatus } from '../../builders/builderRegistry'
+import type { AppRoute } from '../../context/RoutesContext'
 import { t } from '../../i18n'
 
 import type { PortalActionProposal } from './actionBridge'
@@ -91,12 +92,29 @@ const modelReason = (verdict: Exclude<RouteVerdict, 'known'>): string => {
 
 const pageOf = (route: string): string => route.split(/[?#]/)[0]
 
+/** The portal's navigation routes, as the bridge last saw them (set from the route context; read here so no caller threads it). */
+let menuRoutes: readonly AppRoute[] = []
+export const setNavigateMenuRoutes = (routes: readonly AppRoute[]): void => { menuRoutes = routes }
+
+/**
+ * The human title of a page, when the portal knows it: the navigation's label for that route, else the
+ * Builder CR's label. Null for a route it does not know — the caller then shows the path, as code.
+ */
+export const pageTitleOf = (route: string): string | null => {
+  const path = pageOf(route)
+  const nav = menuRoutes.find((entry) => entry.title && matchPath(entry.path, path) !== null)
+  return nav?.title ?? builderRegistry.get({ route: path })?.spec.label ?? null
+}
+
+/** How a page is named in a sentence: its title, or the path in backticks (the rail draws those as code). */
+const nameOf = (route: string): string => pageTitleOf(route) ?? `\`${pageOf(route)}\``
+
 /** The refusal chip: names the page and why. Not `refused()` — that chip's sentence is fixed English. */
 export const navigateRefusedChip = (route: string, verdict: Exclude<RouteVerdict, 'known'>): AgentikoActionChip => {
   const reason = reasonText(verdict)
   recordNavigateNote(`navigate to ${route}`, modelReason(verdict))
   return {
-    label: t('app.agentiko.navigate.refused', { page: pageOf(route), reason }),
+    label: t('app.agentiko.navigate.refused', { page: nameOf(route), reason }),
     readOnly: true,
     reason,
     refused: true,
@@ -130,8 +148,9 @@ export const droppedNavigateChips = (
     recordNavigateNote(`navigate to ${proposal.route}`, 'not run: only one action runs per reply, and another action of this reply ran instead; the person was offered a link. Ask for it in a reply of its own, and do not say the page is open')
     chips.push({
       dropped: true,
-      label: t('app.agentiko.navigate.not-run', { page, reason }),
+      label: t('app.agentiko.navigate.not-run', { page: nameOf(proposal.route), reason }),
       navigateTo: proposal.route,
+      ...(pageTitleOf(proposal.route) ? { pageTitle: pageTitleOf(proposal.route) as string } : {}),
       readOnly: true,
       reason,
       refused: true,

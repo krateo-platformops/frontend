@@ -32,11 +32,15 @@ export interface MessageBubbleProps {
   onAskAgain?: () => void
 }
 
+/** A sentence with `path` spans drawn as code: an address the portal has no title for. */
+const withCode = (text: string) => text.split(/`([^`]+)`/).map((part, at) => (at % 2 ? <code key={at}>{part}</code> : part))
+
 /** The one-click way to run a navigate the one-action rule kept out: the person's own click, so it is theirs to make. */
-const OpenPageLink = ({ route }: { route: string }) => {
+const OpenPageLink = ({ route, title }: { route: string; title?: string }) => {
   const { t } = useTranslation()
   const inRouter = useInRouterContext()
-  const label = t('app.agentiko.navigate.open-page', { page: route.split(/[?#]/)[0] })
+  const [path] = route.split(/[?#]/)
+  const label = title ? t('app.agentiko.navigate.open-page', { page: title }) : <>{t('app.agentiko.navigate.open-page', { page: '\u0000' }).split('\u0000').flatMap((part, at) => (at ? [<code key='path'>{path}</code>, part] : [part]))}</>
   return inRouter
     ? <Link className={styles.apEvLink} to={route}>{label}</Link>
     : <a className={styles.apEvLink} href={route}>{label}</a>
@@ -65,8 +69,8 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
             : <CheckIcon className={styles.apActCheck} />}
           {action.url
             ? <a className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} rel='noreferrer' target='_blank'>{action.label}</a>
-            : <span className={styles.apActLabel}>{action.label}</span>}
-          {action.navigateTo ? <OpenPageLink route={action.navigateTo} /> : null}
+            : <span className={styles.apActLabel}>{withCode(action.label)}</span>}
+          {action.navigateTo ? <OpenPageLink route={action.navigateTo} title={action.pageTitle} /> : null}
           {action.readOnly ? <span className={styles.apActRo}>{t('app.agentiko.transcript.read-only')}</span> : null}
         </div>
       ))}

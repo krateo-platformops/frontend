@@ -162,6 +162,8 @@ export interface AgentikoActionChip {
   reason?: string
   /** A navigate the one-action rule kept out: the route the rail offers as a one-click link. */
   navigateTo?: string
+  /** That route's human title, when the portal knows it (else the link names the path). */
+  pageTitle?: string
   /** The verb arrived but was not run (with `refused`, for the rail's icon) — the claim check counts it once, as dropped. */
   dropped?: boolean
 }

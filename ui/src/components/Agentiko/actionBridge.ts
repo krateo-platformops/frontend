@@ -41,6 +41,7 @@ import type { ComposeResult } from './composeRequest'
 // The controller verbs register themselves into DRAFT_VERB_REGISTRY on load (controllerVerbs.ts).
 import { isControllerVerb } from './controllerVerbs'
 import { chipReason } from './legacyChips'
+import { setNavigateMenuRoutes } from './navigateOutcome'
 import { applyPatchField, type PatchFieldProposal } from './patchField'
 // Import the preview handlers module for its side effect: it registers previewBlueprint /
 // previewPage into READONLY_VERB_REGISTRY on load, so they are present before any apply().
@@ -654,7 +655,10 @@ export const useAgentikoActionBridge = (
 ) => {
   const { handleAction, handleActionSet } = useHandleAction()
   const queryClient = useQueryClient()
-  const { routes } = useRoutesContext()
+  const { menuRoutes, routes } = useRoutesContext()
+  useEffect(() => {
+    setNavigateMenuRoutes(menuRoutes)
+  }, [menuRoutes])
   const routePatterns = useMemo(() => collectRoutePatterns(routes), [routes])
   // The table as it is NOW: navigate waits for the Builders to load, and the closure's `routePatterns` predates that.
   const routePatternsRef = useRef(routePatterns)

@@ -9,7 +9,7 @@ import type { BuildersStatus } from '../../builders/builderRegistry'
 import { selectProposalsToRun } from './actionBridge'
 import { chipOutcome, checkClaims } from './claimCheck'
 import { clearComposeRefusals, getComposeRefusals } from './composeRequest'
-import { droppedNavigateChips, navigateRefusedChip, settleRoute, type RouteSettleDeps } from './navigateOutcome'
+import { droppedNavigateChips, navigateRefusedChip, setNavigateMenuRoutes, settleRoute, type RouteSettleDeps } from './navigateOutcome'
 import { collectTurnActions } from './useClaimCheck'
 import { READONLY_VERB_REGISTRY } from './verbRegistry'
 
@@ -38,7 +38,10 @@ const fixture = (initial: BuildersStatus['state'], patterns: string[]) => {
   return { answer, deps }
 }
 
-beforeEach(() => { clearComposeRefusals() })
+beforeEach(() => {
+  clearComposeRefusals()
+  setNavigateMenuRoutes([])
+})
 
 describe('settleRoute', () => {
   it('ran: a route in the table is known at once', async () => {
@@ -77,11 +80,11 @@ describe('settleRoute', () => {
 
 describe('the refusal reaches the person and the model', () => {
   it('names the page and why, counts as refused, and rides the next envelope', () => {
-    const chip = navigateRefusedChip(BUILDER, 'unknown')
-    expect(chip.label).toContain(BUILDER)
+    const chip = navigateRefusedChip('/nope', 'unknown')
+    expect(chip.label).toContain('/nope')
     expect(chip.label).toContain('isn’t available here')
     expect(chipOutcome(chip)).toBe('refused')
-    expect(getComposeRefusals()?.[0]).toMatchObject({ tried: `navigate to ${BUILDER}` })
+    expect(getComposeRefusals()?.[0]).toMatchObject({ tried: 'navigate to /nope' })
     expect(getComposeRefusals()?.[0].reason).toContain('did NOT open')
   })
 
@@ -119,7 +122,7 @@ describe('dropped by the one-action rule', () => {
     expect(toRun).toEqual([preview])
     const [chip] = droppedNavigateChips(proposals, toRun)
     expect(chip).toMatchObject({ dropped: true, navigateTo: BUILDER, refused: true, verb: 'navigate' })
-    expect(chip.label).toContain(BUILDER)
+    expect(chip.label).toContain('Did not open')
     expect(getComposeRefusals()?.[0].reason).toContain('only one action runs per reply')
   })
 
@@ -135,5 +138,32 @@ describe('dropped by the one-action rule', () => {
   it('a navigate that ran, or repeats one that ran, is not reported as dropped', () => {
     const proposals = [navigate, { ...navigate }]
     expect(droppedNavigateChips(proposals, selectProposalsToRun(proposals, []))).toEqual([])
+  })
+})
+
+describe('pages are named by their title, not their address', () => {
+  const titled = [{ path: BUILDER, resourceRefId: 'x', title: 'Portal Builder' }]
+
+  it('a refusal names the page by the title the portal knows', () => {
+    setNavigateMenuRoutes(titled)
+    const chip = navigateRefusedChip(`${BUILDER}?x=1`, 'builders-failed')
+    expect(chip.label).toContain('Portal Builder')
+    expect(chip.label).not.toContain('/portal-builder')
+  })
+
+  it('a refusal for an unknown route falls back to the path, in backticks for the rail to draw as code', () => {
+    expect(navigateRefusedChip('/nope', 'unknown').label).toContain('`/nope`')
+  })
+
+  it('a dropped navigate carries its title for the Open link; with none, only the path', () => {
+    setNavigateMenuRoutes(titled)
+    const proposals = [{ route: BUILDER, verb: 'navigate' }, { verb: 'previewPage' }]
+    const [chip] = droppedNavigateChips(proposals, [proposals[1]] as never)
+    expect(chip.pageTitle).toBe('Portal Builder')
+    expect(chip.label).toContain('Portal Builder')
+    const unknown = [{ route: '/page-builder', verb: 'navigate' }, { verb: 'previewPage' }]
+    const [bare] = droppedNavigateChips(unknown, [unknown[1]] as never)
+    expect(bare.pageTitle).toBeUndefined()
+    expect(bare.label).toContain('`/page-builder`')
   })
 })
