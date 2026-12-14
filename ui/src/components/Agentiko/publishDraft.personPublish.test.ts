@@ -48,6 +48,7 @@ const deps = (applied: AgentikoActionChip | null) => {
   const apply = vi.fn(() => Promise.resolve(applied))
   const track = vi.fn()
   const markPublished = vi.fn(() => Promise.resolve())
+  const markPublishCommitted = vi.fn(() => Promise.resolve())
   return {
     apply,
     deps: {
@@ -55,10 +56,12 @@ const deps = (applied: AgentikoActionChip | null) => {
       blueprintGate: { evaluate: () => ({ allowed: true, reason: null }) },
       blueprintStore: store,
       builderTargets: { blueprint: { owner: 'krateo-blueprints', repo: 'builder-publish' }, blueprintTemplate: { owner: '', repo: '' }, page: { owner: 'krateo-platformops', repo: 'portal' } },
+      markPublishCommitted,
       markPublished,
       origin: { prompt: null, sessionId: null },
       track,
     } as unknown as PersonPublishDeps,
+    markPublishCommitted,
     markPublished,
     store,
     track,
@@ -101,6 +104,16 @@ describe('runPersonPublish — "published" only when the claim was written', () 
     const answer = await runPersonPublish(publishDeps, 'publishBlueprint')
     expect(markPublished).toHaveBeenCalledTimes(1)
     expect(markPublished).toHaveBeenCalledWith(held, expect.objectContaining({ publishName: 'builder-publish' }), answer.deepLink)
+  })
+
+  it('the record moves to awaiting-merge only when the watch reports every file committed', async () => {
+    const { deps: publishDeps, markPublishCommitted, store, track } = deps(LANDED)
+    const held = store.get()
+    await runPersonPublish(publishDeps, 'publishBlueprint')
+    expect(markPublishCommitted).not.toHaveBeenCalled()
+    const onCommitted = (track.mock.calls[0] as unknown[])[1] as () => void
+    onCommitted()
+    expect(markPublishCommitted).toHaveBeenCalledWith(held)
   })
 
   it('a declined or refused publish leaves the record open', async () => {

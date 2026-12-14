@@ -11,6 +11,7 @@ import { createElement, Fragment, type ReactElement } from 'react'
 
 import ActionConfirmation from '../components/BlastRadius/ActionConfirmation'
 import BlastRadiusConfirm, { VERB_INTENT } from '../components/BlastRadius/BlastRadiusConfirm'
+import TypedNameConfirm from '../components/BlastRadius/TypedNameConfirm'
 import { dismissButtonProps } from '../components/DismissButton'
 import { t } from '../i18n'
 import VerifiedLine from '../stepup/VerifiedLine'
@@ -18,6 +19,7 @@ import { LAYER } from '../theme/layers'
 import type { RestActionConfirmation } from '../types/Widget'
 
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
+import { type TypedName, typedNameMatches } from './typedName'
 
 /**
  * The blast-radius confirm modal's z-index. It MUST sit above the Agentiko preview
@@ -62,6 +64,10 @@ export interface VerifiedAs { username: string; until: string }
  * collapsed "What will be sent" (ActionConfirmation); danger, zIndex and width do not change.
  * Without it, every prop is exactly what it was before the field existed. It never opens a second
  * dialog: it is the words of this one.
+ *
+ * `typed` is the confirmation's typed-name gate (`typeToConfirm`): the dialog shows the input, the OK button
+ * is disabled until what was typed matches, and OK does nothing while it does not (a keypress that reaches
+ * the handler anyway is still refused).
  */
 export const buildConfirmModalProps = (
   radius: BlastRadius | BlastRadiusSet | undefined,
@@ -69,7 +75,8 @@ export const buildConfirmModalProps = (
   onCancel: () => void,
   confirmation?: RestActionConfirmation,
   triggerDanger?: boolean,
-  verified?: VerifiedAs
+  verified?: VerifiedAs,
+  typed?: TypedName
 ): ModalFuncProps => {
   const isSet = radius !== undefined && 'ops' in radius
   const irreversible = radius !== undefined
@@ -105,14 +112,23 @@ export const buildConfirmModalProps = (
     content = createElement(Fragment, null, createElement(VerifiedLine, verified), content)
   }
 
+  let okButtonProps: ModalFuncProps['okButtonProps'] = irreversible || triggerDanger ? { danger: true } : undefined
+  let onConfirm: () => unknown = onOk
+  if (typed) {
+    content = createElement(Fragment, null, content, createElement(TypedNameConfirm, { typed }))
+    okButtonProps = { ...okButtonProps, disabled: !typedNameMatches(typed) }
+    // A rejected promise keeps the dialog open; a plain return would close it without an answer.
+    onConfirm = () => (typedNameMatches(typed) ? onOk() : Promise.reject(new Error('typed name does not match')))
+  }
+
   return {
     cancelButtonProps: dismissButtonProps,
     cancelText: t('app.common.action.cancel'),
     content,
-    okButtonProps: irreversible || triggerDanger ? { danger: true } : undefined,
+    okButtonProps,
     okText,
     onCancel,
-    onOk,
+    onOk: onConfirm,
     title,
     width: radius ? 560 : undefined,
     // Above the preview Drawer (1000) so the gate is never trapped behind it.
@@ -171,3 +187,20 @@ export const confirmWithTimeout = (
     }, timeoutMs)
   }
 })
+
+/**
+ * Open the confirm dialog. With a typed-name gate, typing rebuilds the dialog's props (OK is a prop, and follows
+ * whether the name matches); `build` is called again for that.
+ */
+export const openConfirmModal = (
+  host: { confirm: (props: ModalFuncProps) => DismissableModal & { update: (props: ModalFuncProps) => void } },
+  build: () => ModalFuncProps,
+  typed?: TypedName,
+): DismissableModal => {
+  const instance = host.confirm(build())
+  if (typed) {
+    typed.refresh = () => { instance.update(build()) }
+  }
+
+  return instance
+}
