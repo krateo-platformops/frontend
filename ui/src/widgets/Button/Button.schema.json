@@ -533,6 +533,55 @@
                     ]
                   }
                 },
+                "copy": {
+                  "type": "array",
+                  "description": "copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "unique identifier for the action"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "copy"
+                        ],
+                        "description": "type of copy action"
+                      },
+                      "text": {
+                        "type": "string",
+                        "description": "the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text."
+                      },
+                      "successMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "what the toast says once the text is copied. Unset: \"Copied to the clipboard.\""
+                      },
+                      "successMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+                      },
+                      "successMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `successMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "text"
+                    ]
+                  }
+                },
                 "navigate": {
                   "type": "array",
                   "description": "client-side navigation actions",

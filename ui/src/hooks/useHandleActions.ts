@@ -24,7 +24,7 @@ import { openModal } from '../widgets/Modal/Modal'
 import type { EventData } from './actionEvents'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
-import { runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
+import { runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -644,12 +644,12 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   // unhandled throw — is also the span's, whatever path threw. First end wins, so a throw on the
   // tail of an already-reported outcome cannot overwrite it.
   const held: InteractionHeld = {}
-  if (action.loading?.display) {
+  if ('loading' in action && action.loading?.display) {
     ctx.setLoading(true)
   }
 
-  if (action.type === 'navigate') {
-    await runNavigate(action, runtime, ctx)
+  if (action.type === 'navigate' || action.type === 'copy') {
+    await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx))
     ctx.setLoading(false)
 
     return
