@@ -4768,6 +4768,7 @@
   "app.widgets.descriptions.more": "and {count} more",
   "app.widgets.filters.apply": "Apply",
   "app.widgets.filters.reset": "Reset",
+  "app.widgets.flow.inferred-reference": "inferred reference",
   "app.widgets.flow.namespace": "NS: {namespace}",
   "app.widgets.flow.none": "Nothing to graph",
   "app.widgets.form.add-entry": "Add entry",

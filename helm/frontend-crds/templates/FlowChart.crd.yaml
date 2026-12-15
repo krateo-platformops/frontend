@@ -279,6 +279,9 @@ spec:
                                       description: FontAwesome icon class name
                                       type: string
                                   type: object
+                                inferred:
+                                  description: 'true when this relationship is inferred rather than declared by the resource itself (a name or label match, not an owner reference): the edge from this parent is drawn dashed, and a legend entry, "inferred reference", says what the dashed line means. Absent or false: a solid edge, as before. In the architecture variant an edge into a withheld node is dashed too, and a dependency that is both is drawn once.'
+                                  type: boolean
                                 kind:
                                   description: resource type of the parent
                                   type: string

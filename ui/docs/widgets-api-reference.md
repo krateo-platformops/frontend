@@ -1048,6 +1048,7 @@ FlowChart represents a Kubernetes composition as a directed graph. Each node rep
 | data[].parentRefs[].statusIcon.message | no | optional tooltip message | string |
 | data[].parentRefs[].statusIcon.messageParams | no | the values for the placeholders of the message `messageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `messageKey`; if the message needs a value that is not here, `message` is shown. | object |
 | data[].parentRefs[].statusIcon.messageKey | no | the i18n message key for `message`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `message` is shown, so keep writing it. | string |
+| data[].parentRefs[].inferred | no | true when this relationship is inferred rather than declared by the resource itself (a name or label match, not an owner reference): the edge from this parent is drawn dashed, and a legend entry, "inferred reference", says what the dashed line means. Absent or false: a solid edge, as before. In the architecture variant an edge into a withheld node is dashed too, and a dependency that is both is drawn once. | boolean |
 | data[].parentRefs[].kind | no | resource type of the parent | string |
 | data[].parentRefs[].name | no | name of the parent resource | string |
 | data[].parentRefs[].namespace | no | namespace of the parent resource | string |
