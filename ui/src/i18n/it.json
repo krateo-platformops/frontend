@@ -3942,6 +3942,7 @@
   "app.widgets.descriptions.more": "e altri {count}",
   "app.widgets.filters.apply": "Applica",
   "app.widgets.filters.reset": "Reimposta",
+  "app.widgets.flow.inferred-reference": "riferimento dedotto",
   "app.widgets.flow.namespace": "NS: {namespace}",
   "app.widgets.flow.none": "Niente da mostrare nel grafo",
   "app.widgets.form.add-entry": "Aggiungi una voce",

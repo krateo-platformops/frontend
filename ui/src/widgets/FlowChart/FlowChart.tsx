@@ -18,8 +18,9 @@ import {
 import styles from './FlowChart.module.css'
 import type { FlowChart as WidgetType } from './FlowChart.type'
 import FlowChartNodeElement from './FlowChartNodeElement'
+import FlowLegend from './FlowLegend'
 import { useArchitectureCardHeight } from './useArchitectureCardHeight'
-import { toGraphData } from './utils'
+import { hasInferredEdge, inferredEdgeAppearance, toGraphData } from './utils'
 
 export type FlowChartWidgetData = WidgetType['spec']['widgetData']
 export type FlowChartData = FlowChartWidgetData['data']
@@ -172,41 +173,46 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
     return <WidgetEmpty description={t('app.widgets.flow.none')} />
   }
 
+  const legend = graphData.edges.some((edge) => edge.data?.inferred === true) ? <FlowLegend /> : null
+
   return (
-    <div
-      className={styles.architecture}
-      // `data-overflows` turns the box's horizontal scroll on (FlowChart.module.css). The bottom
-      // fade (`data-overflows-below`) is decorative: TB's rows past the box are dragged or Tabbed into view.
-      data-overflows={overflowing ? 'true' : undefined}
-      data-overflows-below={!wrap && fit.overflowsBelow ? 'true' : undefined}
-      data-testid='architecture-graph-box'
-      key={uid}
-      {...scrollProps}
-      ref={box}
-      style={height}
-    >
-      {probe}
-      {/* Created once both are known, so G6 lays the graph out once: the box, and the card's height in its own face. */}
-      {boxSize && measured
-        ? (
-          <DependencyGraph
-            arrangement={wrap ? 'wrapped' : 'baseline'}
-            columns={wrap?.columns}
-            direction={direction}
-            edgeAppearance={architectureEdgeAppearance}
-            edges={graphData.edges}
-            fit='natural'
-            minWidth={scrolls ? scrollWidth : undefined}
-            nodeSize={architectureNodeSize(drawnDensity, cardHeight)}
-            nodes={graphData.nodes}
-            onExtent={setDrawn}
-            renderNode={drawnDensity === 'compact' ? renderCompactNode : renderRegularNode}
-            spacing={drawnSpacing}
-            zoom={drawnScale}
-          />
-        )
-        : null}
-    </div>
+    <>
+      <div
+        className={styles.architecture}
+        // `data-overflows` turns the box's horizontal scroll on (FlowChart.module.css). The bottom
+        // fade (`data-overflows-below`) is decorative: TB's rows past the box are dragged or Tabbed into view.
+        data-overflows={overflowing ? 'true' : undefined}
+        data-overflows-below={!wrap && fit.overflowsBelow ? 'true' : undefined}
+        data-testid='architecture-graph-box'
+        key={uid}
+        {...scrollProps}
+        ref={box}
+        style={height}
+      >
+        {probe}
+        {/* Created once both are known, so G6 lays the graph out once: the box, and the card's height in its own face. */}
+        {boxSize && measured
+          ? (
+            <DependencyGraph
+              arrangement={wrap ? 'wrapped' : 'baseline'}
+              columns={wrap?.columns}
+              direction={direction}
+              edgeAppearance={architectureEdgeAppearance}
+              edges={graphData.edges}
+              fit='natural'
+              minWidth={scrolls ? scrollWidth : undefined}
+              nodeSize={architectureNodeSize(drawnDensity, cardHeight)}
+              nodes={graphData.nodes}
+              onExtent={setDrawn}
+              renderNode={drawnDensity === 'compact' ? renderCompactNode : renderRegularNode}
+              spacing={drawnSpacing}
+              zoom={drawnScale}
+            />
+          )
+          : null}
+      </div>
+      {legend}
+    </>
   )
 }
 
@@ -225,17 +231,22 @@ const ResourceFlowChart = ({ data, uid }: VariantProps) => {
     return <WidgetEmpty description={t('app.widgets.flow.none')} />
   }
 
+  const inferred = hasInferredEdge(graphData.edges)
+
   return (
     <div className={styles.flowChart} key={uid}>
       {/* themed={false}: the canvas keeps G6's own light-theme colours, as it always has (it never
           followed the portal theme). Moving it onto the tokens is a visual change, and ships as one. */}
       <DependencyGraph
+        // Only a graph with an inferred edge gets an appearance: every other graph's edge options stay C19's object, key for key.
+        edgeAppearance={inferred ? inferredEdgeAppearance : undefined}
         edges={graphData.edges}
         nodeSize={NODE_SIZE}
         nodes={graphData.nodes as GraphNode<FlowChartNodeData>[]}
         renderNode={renderNode}
         themed={false}
       />
+      {inferred ? <FlowLegend /> : null}
     </div>
   )
 }

@@ -67,3 +67,26 @@
   right: 0;
   z-index: 1;
 }
+
+/* The legend of a graph with inferred edges, under the drawing, in the muted ink at caption size. */
+.legend {
+  align-items: center;
+  color: var(--gray-color);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--krateo-text-caption);
+  gap: var(--spacing-xs) var(--spacing-smd);
+  list-style: none;
+  margin: var(--spacing-xs) 0 0;
+  padding: 0;
+}
+
+.legendItem {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--spacing-xs);
+}
+
+.legendLine {
+  flex: none;
+}
