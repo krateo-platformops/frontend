@@ -27,6 +27,15 @@ describe('applyPublicSource', () => {
   })
 })
 
+describe('fooFromSource', () => {
+  it('sets the number from the source, and sets nothing when the source lacks it', () => {
+    const data = { submitCooldown: { secondsFromSource: 'resendIntervalSeconds' }, title: 'x' }
+    expect(applyPublicSource(data, source)).toEqual({ submitCooldown: { seconds: 90 }, title: 'x' })
+    expect(applyPublicSource(data, undefined)).toEqual({ submitCooldown: {}, title: 'x' })
+    expect(applyPublicSource(data, { resendIntervalSeconds: 'soon' })).toEqual({ submitCooldown: {}, title: 'x' })
+  })
+})
+
 describe('hiddenBySource', () => {
   it('shows only while the field equals the value; failed, loading or absent hides', () => {
     const when = { visibleWhenSource: { equals: true, field: 'nested.resendEnabled' } }

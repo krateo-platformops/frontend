@@ -55,6 +55,19 @@ const fill = (node: unknown, source: Source): unknown => {
       }
       continue
     }
+    // `fooFromSource: "<field>"`: the number `foo` takes from the source (a field the page's author cannot know until the
+    // page reads it: a cooldown in seconds). Absent or not a number: `foo` is not set at all, so its feature stays off.
+    if (name.endsWith('FromSource') && name.length > 'FromSource'.length && typeof value === 'string') {
+      const stem = name.slice(0, -'FromSource'.length)
+      const read = readField(source, value)
+      dropped.add(name)
+      if (typeof read === 'number' && Number.isFinite(read)) {
+        next[stem] = read
+      } else {
+        dropped.add(stem)
+      }
+      continue
+    }
     next[name] = fill(value, source)
   }
   return Object.fromEntries(Object.entries(next).filter(([name]) => !dropped.has(name)))
@@ -63,7 +76,7 @@ const fill = (node: unknown, source: Source): unknown => {
 /** `widgetData` with every `*Params` value `{source:<field>[|unit]}` filled from the source; the same object when it has none. */
 export const applyPublicSource = <T>(widgetData: T, source: Source): T => {
   const raw = JSON.stringify(widgetData ?? null)
-  return raw.includes('{source:') ? fill(widgetData, source) as T : widgetData
+  return raw.includes('{source:') || raw.includes('FromSource"') ? fill(widgetData, source) as T : widgetData
 }
 
 /** Whether `visibleWhenSource` hides the widget: it does unless the source has the field with exactly that value. */
