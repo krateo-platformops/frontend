@@ -179,6 +179,52 @@ export interface Collapse {
          */
         secondaryTextAsTag?: boolean
         /**
+         * a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+         */
+        extraTag?: {
+          /**
+           * {dot.path} template for the pill's words, resolved against the item (data, shown as delivered).
+           */
+          text?: string
+          /**
+           * the pill's colour, resolved per item like the row's own `color`.
+           */
+          color?: {
+            /**
+             * {dot.path} to the value the colour is chosen from.
+             */
+            value?: string
+            /**
+             * Maps a resolved value to a colour token, for example `Ready` to green.
+             */
+            map?: {
+              [k: string]: string
+            }
+            /**
+             * Colour used when the resolved value is absent from the map.
+             */
+            default?: string
+          }
+        }
+        /**
+         * the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty.
+         */
+        linkText?: string
+        /**
+         * the values for the placeholders of the message `linkTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `linkTextKey`; if the message needs a value that is not here, `linkText` is shown.
+         */
+        linkTextParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `linkText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `linkText` is shown, so keep writing it.
+         */
+        linkTextKey?: string
+        /**
+         * {dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text.
+         */
+        linkTo?: string
+        /**
          * render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
          */
         subPrimaryTextMono?: boolean
