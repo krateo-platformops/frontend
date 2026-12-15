@@ -5,7 +5,7 @@ import useApp from 'antd/es/app/useApp'
 
 import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
-import { useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
+import { useAgentikoCreditNote, useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { t, useLocale } from '../../i18n'
@@ -29,6 +29,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
+  const creditNote = useAgentikoCreditNote()
   const { handleAction, isActionLoading } = useHandleAction()
 
   const action = Object.values(actions)
@@ -83,6 +84,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const isPrompt = isAgentiko && type === 'default'
   // Licensed but the probe answered that it cannot be driven: disabled, with the reason a keyboard can reach (below).
   const isUnreachable = isAgentiko && licensed && unreachable
+  // Licensed and reachable, but the tenant's LLM credit is suspended: drawn locked the same way, with the credit notice's words as its reason.
+  const isCreditLocked = isAgentiko && licensed && !unreachable && creditNote !== undefined
   const roleProps = () => {
     if (intent === 'dismiss') { return { ...dismissButtonProps, danger: false, type: 'default' as const } }
     if (isLocked) { return { danger: false, type: 'default' as const } }
@@ -105,7 +108,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       aria-label={computedAriaLabel}
       block={block}
       {...roleProps()}
-      disabled={disabled || isUnreachable}
+      disabled={disabled || isUnreachable || isCreditLocked}
       ghost={isAgentiko ? false : ghost}
       icon={iconNode()}
       key={uid}
@@ -125,11 +128,13 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
   // one already), and antd names the note as the wrapper's description while it shows. The note opens on
   // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
-  const note = isUnreachable ? t('app.agentiko.availability.unavailable-now') : (disabled && disabledReason) || tooltip
+  let note = (disabled && disabledReason) || tooltip
+  if (isCreditLocked) { note = creditNote }
+  if (isUnreachable) { note = t('app.agentiko.availability.unavailable-now') }
   if (note) {
     return (
       <Tooltip title={note} trigger={['hover', 'focus']}>
-        <span className={styles.noted} tabIndex={disabled || isUnreachable ? 0 : undefined}>{shown}</span>
+        <span className={styles.noted} tabIndex={disabled || isUnreachable || isCreditLocked ? 0 : undefined}>{shown}</span>
       </Tooltip>
     )
   }
