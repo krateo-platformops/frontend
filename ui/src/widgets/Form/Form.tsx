@@ -361,6 +361,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // action is chosen at submit time from the value of the named field (e.g. a "target cluster"
   // Select where "local" posts the blueprint instance and a remote spoke posts a RemoteInstall).
   // Falls back to the selector's `default`, then the static `submitActionId`, then `action`.
+  // A copy action names no resource ref; every other action does.
+  const refIdOf = (candidate?: { id: string }) => (candidate && 'resourceRefId' in candidate ? candidate.resourceRefId : undefined)
   const resolveSubmitAction = (formValues: Record<string, unknown>) => {
     if (submitActionSelector?.field) {
       const rawValue = formValues?.[submitActionSelector.field]
@@ -382,7 +384,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     scope: insideDrawer ? 'drawer' : 'page',
     verb: () => {
       const picked = resolveSubmitAction(drafts.snapshot())
-      const verb = submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === picked?.resourceRefId)?.verb
+      const verb = submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === refIdOf(picked))?.verb
       return reviewVerbOf(verb) === 'update' ? 'update' : 'create'
     },
   })
@@ -452,7 +454,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   // What the write the Review will send is, from the action it will run (or the allow-listed post).
   const reviewAction = reviewValues ? resolveSubmitAction(reviewValues) : undefined
-  const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)?.verb)
+  const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))?.verb)
   const review = useMemo(
     () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
     [reviewValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
@@ -465,7 +467,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   }, [refusedWhileReviewing])
 
   // "Review · <blueprint or kind>": the schema's own title (a blueprint's), else the kind the action writes.
-  const reviewRef = resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)
+  const reviewRef = resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))
   const payloadKind = (reviewRef?.payload as { kind?: unknown } | undefined)?.kind
   let reviewSubject: string | undefined
   if (typeof jsonSchema?.title === 'string' && jsonSchema.title.trim()) {

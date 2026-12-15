@@ -313,7 +313,8 @@ describe('submitPost: the request page', () => {
     const { container } = renderForm(REQUEST)
     submit('Request access')
     await waitFor(() => { expect(errorUnder(container, 'Email')).toBe('Enter a valid email address, like jane@example.com.') })
-    expect(errorUnder(container, 'Company')).toBe('Enter your company.')
+    // Each field's message lands on its own render: wait for this one too, rather than assume it came with Email's.
+    await waitFor(() => { expect(errorUnder(container, 'Company')).toBe('Enter your company.') })
     expect(container.querySelector('.ant-alert')).toBeNull()
   })
 
