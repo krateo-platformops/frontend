@@ -55,7 +55,7 @@ describe('the card header action', () => {
     const source = css()
     expect(source, 'the pinned rules must sit inside a wide-screen query').toMatch(/@media \(width > 575px\)\s*\{\s*&\.hasExtraAction/)
     const phone = source.slice(source.indexOf('@media (width <= 575px)'))
-    expect(phone, 'the phone wrap must reach a card whose extra is a widget').toMatch(/\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
+    expect(source, 'the head wraps at every width, so a phone is no special case').toMatch(/\n\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
     expect(phone, 'the title keeps its own row, not shrunk beside the action').toMatch(/\.panel\.hasExtraAction :global\(\.ant-card-head-title\)\s*\{[^}]*flex-basis:\s*100%/s)
   })
 
@@ -64,5 +64,13 @@ describe('the card header action', () => {
     // positioned extra silently re-anchors to it the moment the head stops being positioned.
     // That is the exact regression, and it is a one-line deletion away.
     expect(css()).toMatch(/&\.hasExtraAction\s*:global\(\.ant-card-head\)/)
+  })
+})
+
+describe('a header whose title and extra do not both fit', () => {
+  it('wraps the extra under the title, and the title takes the width its text needs (no flex-basis 0)', () => {
+    const source = css()
+    expect(source).toMatch(/\n\.panel :global\(\.ant-card-head-title\)\s*\{[^}]*flex:\s*0 1 auto/s)
+    expect(source).toMatch(/\n\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
   })
 })

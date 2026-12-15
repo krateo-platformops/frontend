@@ -60,6 +60,7 @@ import ArchitectureStateNode from '../src/widgets/FlowChart/ArchitectureStateNod
 import { architectureEdgeAppearance, architectureGraphSize, architectureNodeSize, toArchitectureGraphData } from '../src/widgets/FlowChart/architectureVariant'
 import FlowChart, { type FlowChartNodeData, type FlowChartWidgetData } from '../src/widgets/FlowChart/FlowChart'
 import { useArchitectureCardHeight } from '../src/widgets/FlowChart/useArchitectureCardHeight'
+import CardWidget from '../src/widgets/Card/Card'
 import Layout from '../src/widgets/Layout/Layout'
 import { ListView } from '../src/widgets/List/ListView'
 import { Menu } from '../src/widgets/Menu/Menu'
@@ -188,6 +189,24 @@ const primaryButton = () => (
     <div data-testid='panel-surface' style={{ background: 'var(--panelbg-color)', padding: 'var(--spacing-md)' }}>{primaryRow('panel')}</div>
   </Space>
 )
+/**
+ * `?fixture=card-header&width=340`: Cards with an eyebrow title and an `extra`, at a width where the two do not fit on one
+ * line: the long title must be read in full, with the extra under it (cardHeader.spec.ts). Then a Card whose header fits.
+ */
+const cardHeaderCase = (name: string, title: string, extra: string, width: number) => (
+  <div data-testid={name} style={{ marginBottom: 16, width }}>
+    <CardWidget resourcesRefs={{ items: [] }} uid={name} widget={{} as never} widgetData={{ allowedResources: [], extra, items: [], title, titleVariant: 'eyebrow' } as never} />
+  </div>
+)
+const cardHeader = () => {
+  const width = Number(params.get('width') ?? 340)
+  return (
+    <>
+      {cardHeaderCase('long', 'Throughput di riconciliazione', '48 di 120 risorse', width)}
+      {cardHeaderCase('short', 'Throughput', '48', width)}
+    </>
+  )
+}
 /**
  * `?fixture=table-cell-tooltip`: the trace page's spans table, whose red status tag carries the
  * span's OTel StatusMessage as its cell `tooltip`. tableCellTooltip.spec.ts Tabs to the tag and
@@ -588,6 +607,7 @@ const listStatStrip = () => (
 )
 
 const fixtures: Record<string, () => React.ReactNode> = {
+  'card-header': cardHeader,
   'agentiko-rail': agentikoRail,
   'app-shell': appShell,
   architecture,
