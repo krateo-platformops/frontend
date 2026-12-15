@@ -66,6 +66,8 @@ const CHART_KEY_PREFIXES = [
   'app.alerts.',
   'app.service-desk.',
   'app.audit.',
+  // The keys several portal charts share (a template two charts both include, e.g. the blueprint contents card): app.shared.<template>.<purpose>.
+  'app.shared.',
   // And blueprint-onboarding-page.
   'app.blueprint-onboarding.',
   // The portal chart observability-page.
