@@ -41,11 +41,11 @@ export const networkFailure = (error: unknown, scrub: (text: string) => string):
 }
 
 /** The failure of a response that was not ok; `note` is what the action's own `errorMessage` says, when it has one. */
-export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string, retryAfterHeader?: string | null): ActionFailure => ({
+export const httpFailure = (status: number, body: { message?: string; reason?: unknown }, scrub: (text: string) => string | undefined, note?: string, answerHeaders?: Pick<Headers, 'get'>): ActionFailure => ({
   kind: 'http',
   message: scrub(body.message ?? '') ?? '',
   ...(note ? { note } : {}),
-  ...(parseRetryAfter(retryAfterHeader) ? { retryAfter: parseRetryAfter(retryAfterHeader) } : {}),
+  ...(parseRetryAfter(answerHeaders?.get('Retry-After')) ? { retryAfter: parseRetryAfter(answerHeaders?.get('Retry-After')) } : {}),
   reason: refusalWords(status, body),
   status,
 })
