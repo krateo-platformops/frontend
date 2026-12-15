@@ -2079,7 +2079,7 @@
   "app.compositions.access.title": "Accesso",
   "app.compositions.audit.title": "Audit",
   "app.compositions.by-kind.count": "{total}{attention, plural, =0 {} one { · # richiede attenzione} other { · # richiedono attenzione}}{paused, plural, =0 {} one { · # in pausa} other { · # in pausa}}",
-  "app.compositions.cards.by-kind": "Per kind",
+  "app.compositions.cards.by-kind": "Per tipo",
   "app.compositions.cards.by-state": "Per stato",
   "app.compositions.cards.list": "Composition",
   "app.compositions.cards.longest": "Richiedono attenzione da più tempo",
