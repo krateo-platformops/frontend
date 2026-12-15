@@ -3,10 +3,10 @@
  * A visitor who is not signed in gets their browser's language: `navigator.languages` matched by
  * primary subtag, else English. A signed-in shell is the account's decision, whatever the browser says.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BrowserLocale, localeFromBrowser } from './browserLocale'
+import { BrowserLocale, localeFromBrowser, readVisitorLocale, VISITOR_LOCALE_KEY } from './browserLocale'
 import enCatalog from './en.json'
 import itCatalog from './it.json'
 import { getLocale, setLocale } from './locale'
@@ -83,6 +83,36 @@ describe('a route outside the signed-in shell', () => {
     render(<BrowserLocale><Sentence /></BrowserLocale>)
     expect(JSON.stringify({ ...localStorage })).toBe(before)
     expect(sessionStorage.length).toBe(0)
+  })
+})
+
+describe('the visitor\'s own choice (the language switch on sign-in and public pages)', () => {
+  beforeEach(() => { localStorage.clear() })
+  afterEach(() => { localStorage.clear() })
+
+  it('wins over the browser\'s language, and is read back', () => {
+    browserSays(['en-GB'])
+    localStorage.setItem(VISITOR_LOCALE_KEY, 'it')
+    expect(readVisitorLocale()).toBe('it')
+    render(<BrowserLocale><p>page</p></BrowserLocale>)
+    expect(getLocale()).toBe('it')
+  })
+
+  it('ignores a stored value that is not a language the portal has', () => {
+    browserSays(['it-IT'])
+    localStorage.setItem(VISITOR_LOCALE_KEY, 'klingon')
+    expect(readVisitorLocale()).toBeUndefined()
+    render(<BrowserLocale><p>page</p></BrowserLocale>)
+    expect(getLocale()).toBe('it')
+  })
+
+  it('draws a Language switch that applies a choice at once and keeps it in this browser only', async () => {
+    browserSays(['en-GB'])
+    render(<BrowserLocale><p>page</p></BrowserLocale>)
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Language' }))
+    fireEvent.click(await screen.findByText('Italiano'))
+    await vi.waitFor(() => { expect(getLocale()).toBe('it') })
+    expect(localStorage.getItem(VISITOR_LOCALE_KEY)).toBe('it')
   })
 })
 

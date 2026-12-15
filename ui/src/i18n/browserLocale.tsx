@@ -1,7 +1,11 @@
+import { Select } from 'antd'
 import { type ReactNode, useLayoutEffect } from 'react'
 
+import styles from './browserLocale.module.css'
+import { useTranslation } from './chrome'
 import { DEFAULT_LOCALE, type Locale, SUPPORTED_LOCALES } from './i18n'
-import { getLocale, setLocale } from './locale'
+import { LANGUAGE_NAMES, LANGUAGE_ORDER } from './languageNames'
+import { getLocale, isSupportedLocale, setLocale, useLocale } from './locale'
 
 /**
  * THE LANGUAGE OF A VISITOR WHO IS NOT SIGNED IN: their browser's.
@@ -28,16 +32,65 @@ export const browserPreferences = (): readonly string[] => {
 }
 
 /**
+ * A visitor can also CHOOSE (the switch below). The choice is kept in this browser only, in `localStorage`: no
+ * account, no platform data. It wins over the browser's list, which stays the default.
+ */
+export const VISITOR_LOCALE_KEY = 'krateo-visitor-locale'
+
+/** The language this visitor chose on a public page, or undefined when they never did (or storage is denied). */
+export const readVisitorLocale = (): Locale | undefined => {
+  try {
+    const stored = localStorage.getItem(VISITOR_LOCALE_KEY)
+    return isSupportedLocale(stored) ? stored : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const rememberVisitorLocale = (locale: Locale): void => {
+  try { localStorage.setItem(VISITOR_LOCALE_KEY, locale) } catch { /* storage denied: not remembered */ }
+}
+
+/**
+ * The language choice on the sign-in and public pages. A select, named by what it does and listing each language
+ * in its own name, in the corner of the page; the choice is applied at once and kept in this browser.
+ */
+const VisitorLanguageSwitch = () => {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  return (
+    <div className={styles.switch}>
+      <Select
+        aria-label={t('app.public.language.label')}
+        onChange={(value: string) => {
+          if (!isSupportedLocale(value)) { return }
+          rememberVisitorLocale(value)
+          setLocale(value).catch((error: unknown) => { console.error('language: could not apply the chosen language:', error) })
+        }}
+        options={LANGUAGE_ORDER.map((code) => ({ label: LANGUAGE_NAMES[code], value: code }))}
+        size='small'
+        value={locale}
+      />
+    </div>
+  )
+}
+
+/**
  * Wraps a route that is OUTSIDE the signed-in shell (the sign-in page, its callbacks, the public pages):
  * it puts the browser's language in force before the first paint. The shell's LocaleBoot owns every
  * route inside it and is not touched: once a person is signed in their own decision replaces this.
  */
 export const BrowserLocale = ({ children }: { children: ReactNode }) => {
   useLayoutEffect(() => {
-    const wanted = localeFromBrowser(browserPreferences())
+    const wanted = readVisitorLocale() ?? localeFromBrowser(browserPreferences())
     if (wanted !== getLocale()) {
       setLocale(wanted).catch((error: unknown) => { console.error('language: could not apply the browser language:', error) })
     }
   }, [])
-  return <>{children}</>
+  return (
+    <>
+      <VisitorLanguageSwitch />
+      {children}
+    </>
+  )
 }

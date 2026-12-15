@@ -239,6 +239,19 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     expect(isSessionResumePending()).toBe(true)
     expect(forceLogout).not.toHaveBeenCalled()
   })
+
+  it('a server failure on sign-in says so in a plain sentence, never the HTTP status or its text', async () => {
+    installFetchMock({ loginStatus: 503 })
+    renderModal()
+
+    await raiseAndOpen()
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
+    submitCredentials('jordan', 'pw')
+
+    const alert = await screen.findByText(/We couldn't sign you in/)
+    expect(alert.textContent).not.toMatch(/503|Unauthorized|:/)
+    expect(isSessionResumePending()).toBe(true)
+  })
 })
 
 describe('SessionResumeModal — documented fallbacks', () => {
@@ -253,13 +266,13 @@ describe('SessionResumeModal — documented fallbacks', () => {
     expect(isSessionResumePending()).toBe(false)
   })
 
-  it('the explicit Log out button hard-wipes via forceLogout(force)', async () => {
+  it('the explicit Sign out button hard-wipes via forceLogout(force)', async () => {
     installFetchMock({})
     renderModal()
 
     const { outcome } = await raiseAndOpen()
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy() })
-    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     await expect(outcome).resolves.toBe('logout')
     expect(forceLogout).toHaveBeenCalledWith('/login', { force: true })

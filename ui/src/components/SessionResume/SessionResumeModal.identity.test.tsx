@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+/**
+ * Who is signing back in (FE-D3): the session that expired belonged to this person, so the dialog shows them,
+ * keeps the username read-only, says what is kept, and offers one way out ("Not you? Sign out").
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
+import { __resetSessionResume, raiseSessionExpired } from '../../utils/sessionResume'
+
+import SessionResumeModal from './SessionResumeModal'
+
+vi.mock('../../context/ConfigContext', () => ({
+  useConfigContext: () => ({ config: { api: { AUTHN_API_BASE_URL: 'http://authn.test' } }, isLoading: false }),
+}))
+vi.mock('../../utils/logout', () => ({ forceLogout: vi.fn(() => Promise.resolve()) }))
+const { forceLogout } = await import('../../utils/logout')
+
+const BASIC = { kind: 'basic', name: 'basic', path: '/basic/login' }
+const OIDC = { graphics: { displayName: 'Sign in with Acme' }, kind: 'oidc', name: 'acme', path: '/oidc/acme' }
+
+const installStrategies = (strategies: unknown[]) => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(strategies), { status: 200 }))))
+}
+
+const open = async () => {
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SessionResumeModal />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  )
+  act(() => { void raiseSessionExpired() })
+  await act(async () => { await Promise.resolve() })
+  await screen.findByRole('dialog')
+}
+
+beforeAll(() => {
+  const noop = () => undefined
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({ addEventListener: noop, addListener: noop, dispatchEvent: () => false, matches: false, media: query, onchange: null, removeEventListener: noop, removeListener: noop }),
+    writable: true,
+  })
+  globalThis.ResizeObserver = class { disconnect = noop; observe = noop; unobserve = noop }
+})
+
+beforeEach(() => {
+  __resetSessionResume()
+  invalidateAccessTokenCache()
+  localStorage.clear()
+  localStorage.setItem('K_user', JSON.stringify({ groups: [], user: { displayName: 'Alex Rivera', username: 'alex' } }))
+  vi.mocked(forceLogout).mockClear()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('the session-expired dialog knows who is signing back in', () => {
+  it('shows the person, keeps Username read-only with their name in it, and says what is kept', async () => {
+    installStrategies([BASIC])
+    await open()
+    expect(await screen.findByText('Alex Rivera')).toBeTruthy()
+    expect(screen.getByText('Signing in again as this account')).toBeTruthy()
+    const username = await screen.findByLabelText('Username')
+    expect((username as HTMLInputElement).value).toBe('alex')
+    expect((username as HTMLInputElement).readOnly).toBe(true)
+    expect(screen.getByText('Your page and what you were doing stay as they are.')).toBeTruthy()
+  })
+
+  it('"Not you? Sign out" and the plain "Sign out" are the same hard sign-out, in one word', async () => {
+    installStrategies([BASIC])
+    await open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Not you? Sign out' }))
+    expect(forceLogout).toHaveBeenCalledWith('/login', { force: true })
+    expect(screen.queryByText(/log ?out/i)).toBeNull()
+  })
+
+  it('with single sign-on only: no username to show, says you come back to this page, and "Sign out instead"', async () => {
+    installStrategies([OIDC])
+    await open()
+    expect(await screen.findByText('You will come back to this page.')).toBeTruthy()
+    expect(screen.queryByText('Signing in again as this account')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Sign out instead' })).toBeTruthy()
+  })
+})

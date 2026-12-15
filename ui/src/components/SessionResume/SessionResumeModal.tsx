@@ -35,6 +35,7 @@ import type { AuthModeType, AuthResponseType, FormType, LoginFormType } from '..
 import type { AuthFailureCause } from '../../utils/authFailureCause'
 import { authFailurePresentation } from '../../utils/authFailureCopy'
 import { invalidateAccessTokenCache } from '../../utils/getAccessToken'
+import { getUserInfo } from '../../utils/getUserInfo'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import { credentialUrlFailureOf, loginFailureCauseOf } from '../../utils/loginFailureCause'
 import { forceLogout } from '../../utils/logout'
@@ -42,6 +43,7 @@ import { SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
 import { DEFAULT_CAUSE, pendingSessionCause, registerSessionResumeSurface, SESSION_RESUME_EVENT, settleSessionResume } from '../../utils/sessionResume'
 import { credentialLoginUrlOf } from '../../utils/strategies'
 import { BrandBand, DEFAULT_LOGO_ALT } from '../BrandFrame'
+import UserAvatar from '../UserAvatar'
 
 const SessionResumeModal = () => {
   const { t } = useTranslation()
@@ -146,7 +148,7 @@ const SessionResumeModal = () => {
     const target = credentialLoginUrlOf(authBaseUrl, method)
     if (!target.ok) {
       const cause = credentialUrlFailureOf(target.reason)
-      setSubmitError(t('app.auth.login-failure.with-reason', { reason: cause.reason, text: cause.text }))
+      setSubmitError(cause.text)
       return
     }
     setSubmitting(true)
@@ -167,7 +169,7 @@ const SessionResumeModal = () => {
         }
         setSubmitError(res.status === 401 || res.status === 403
           ? t('app.shell.session-resume.wrong-credentials')
-          : t('app.shell.session-resume.sign-in-failed', { detail: `${res.status}: ${res.statusText}` }))
+          : t('app.shell.session-resume.sign-in-failed.plain'))
         return
       }
       const data = await res.json() as AuthResponseType
@@ -191,6 +193,13 @@ const SessionResumeModal = () => {
   }, [authBaseUrl, queryClient, t])
 
   const presentation = authFailurePresentation(cause)
+  // WHO is signing back in: the session that just expired belonged to this person (K_user is still there until
+  // the sign-out or the fresh sign-in replaces it). Shown, and the username field is read-only, so nobody signs in
+  // as someone else over this page's state; "Not you? Sign out" is the way to be someone else.
+  const { displayName, username } = getUserInfo()
+  const who = displayName || username || ''
+  const credentialMethods = (methods ?? []).filter(({ kind }) => kind === 'basic' || kind === 'ldap')
+  const inPlace = credentialMethods.length > 0
   // A modal dialog over the whole app (audit X4 K1): focus moves in, Tab stays in, the app behind
   // is inert, and focus goes back on close. See useModalFocus.
   useModalFocus(open, dialogRef, headingRef, presentation.showAuthForm && methods !== null)
@@ -245,12 +254,13 @@ const SessionResumeModal = () => {
           {!presentation.showAuthForm && cause.reason !== null && (
             // The raw reason, so the person can quote it to whoever administers the cluster.
             // Without it, "ask an administrator" sends them to ask about nothing in particular.
-            <Alert
-              message={t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
-              showIcon
-              style={{ marginBottom: 'var(--spacing-md)' }}
-              type='warning'
-            />
+            // The plain sentence above is the message; the reason sits behind a collapsed disclosure.
+            <details style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-md)' }}>
+              <summary style={{ cursor: 'pointer' }}>{t('app.shell.session-resume.details')}</summary>
+              <p style={{ marginBottom: 0, marginTop: 'var(--spacing-xs)' }}>
+                {t('app.shell.session-resume.reported-by-server', { reason: cause.reason })}
+              </p>
+            </details>
           )}
           {presentation.showAuthForm && strategiesError && (
             <Alert
@@ -263,16 +273,32 @@ const SessionResumeModal = () => {
           {submitError && (
             <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
           )}
+          {presentation.showAuthForm && inPlace && username && (
+            <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-sm)', marginBottom: 'var(--spacing-md)' }}>
+              <UserAvatar name={who} size={32} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ color: token.colorText, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{who}</div>
+                <div style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM }}>{t('app.shell.session-resume.signing-in-as')}</div>
+              </div>
+              <Button onClick={onLogout} type='link'>{t('app.shell.session-resume.not-you')}</Button>
+            </div>
+          )}
           {presentation.showAuthForm && methods && (
             <AuthMethods
+              fixedUsername={inPlace ? username : undefined}
               headingLevel={3}
               isLoading={submitting}
               methods={methods}
               onCredentialSubmit={(values, kind, method) => { void onCredentialSubmit(values, kind, method) }}
             />
           )}
+          {presentation.showAuthForm && methods && (
+            <p style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM, marginBottom: 0, marginTop: 'var(--spacing-md)' }}>
+              {inPlace ? t('app.shell.session-resume.kept') : t('app.shell.session-resume.kept-sso')}
+            </p>
+          )}
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
-            <Button onClick={onLogout} type='text'>{t('app.shell.session-resume.log-out')}</Button>
+            <Button onClick={onLogout} type='text'>{inPlace || !methods ? t('app.shell.session-resume.log-out') : t('app.shell.session-resume.sign-out-instead')}</Button>
           </div>
         </div>
       </div>
