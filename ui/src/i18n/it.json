@@ -2449,6 +2449,7 @@
   "app.dashboard.customize.saved": "Dashboard salvata nel tuo account.",
   "app.dashboard.customize.scope-help": "Mostrato quando apri la dashboard, solo se l’indirizzo non indica già un namespace.",
   "app.dashboard.fc.lagging": "{kind}/{name}: {ready} su {desired} {desired, plural, one {replica disponibile} other {repliche disponibili}}",
+  "app.dashboard.fc.meta": "{kind} · {namespace}{hasWhen, select, yes { · creata {when}} other {}}",
   "app.dashboard.fc.retried": "Installazione ritentata {count, plural, one {una volta} other {# volte}}{hasAt, select, yes {{count, plural, one {, il {at}} other {, l'ultima volta il {at}}}} other {}}.{reason, select, failed { Il tentativo precedente è fallito.} interrupted { Il tentativo precedente è stato interrotto.} other {}}",
   "app.dashboard.filter-bar.aria": "Filtra gli elementi in attesa",
   "app.dashboard.first-composition.address-title": "Indirizzo",
