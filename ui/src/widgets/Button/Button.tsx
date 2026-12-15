@@ -21,7 +21,7 @@ import { useDraftCount } from './draftCount'
 export type ButtonWidgetData = WidgetType['spec']['widgetData']
 
 const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ButtonWidgetData>) => {
-  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, drafts, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
+  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, disabledReason, drafts, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
 
   // `drafts`: the label says how many drafts the named form keeps in this browser, and the button is not there at 0.
   const draftCount = useDraftCount(drafts?.owner)
@@ -125,7 +125,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
   // one already), and antd names the note as the wrapper's description while it shows. The note opens on
   // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
-  const note = isUnreachable ? t('app.agentiko.availability.unavailable-now') : tooltip
+  const note = isUnreachable ? t('app.agentiko.availability.unavailable-now') : (disabled && disabledReason) || tooltip
   if (note) {
     return (
       <Tooltip title={note} trigger={['hover', 'focus']}>
