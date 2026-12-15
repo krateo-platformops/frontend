@@ -69,6 +69,7 @@ import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
+import { listBarEllipsis } from './listBarEllipsisFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
 const examples = import.meta.glob<string>('../src/examples/widgets/*/*.example.yaml', { eager: true, import: 'default', query: '?raw' })
@@ -598,6 +599,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'focus-ring': focusRing,
   'form-guide-lines': formGuideLines,
   'graph-zoom': () => <GraphZoomFixture />,
+  'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
   'list-card-tiles': listCardTiles,
   'list-stat-strip': listStatStrip,
   login,
