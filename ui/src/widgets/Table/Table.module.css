@@ -363,12 +363,17 @@
 .zoneHeader {
   align-items: center;
   display: flex;
-  gap: var(--spacing-xs);
+
+  /* The switch WRAPS under the title when the column is too narrow for both, rather than taking the title's room:
+     the title keeps its own line at any width (and ellipsizes there if it must). */
+  flex-wrap: wrap;
+  gap: 0 var(--spacing-xs);
   min-width: 0;
 }
 
 .zoneTitle {
   flex: 1 1 auto;
+  max-width: 100%;
   min-width: 0;
 }
 

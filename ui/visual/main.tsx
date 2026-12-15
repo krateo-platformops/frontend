@@ -69,6 +69,7 @@ import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
+import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
 const examples = import.meta.glob<string>('../src/examples/widgets/*/*.example.yaml', { eager: true, import: 'default', query: '?raw' })
@@ -609,6 +610,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'screen-header-no-subtitle': () => screenHeader(),
   'table-cell-tooltip': () => <Table resourcesRefs={{ items: [] }} uid='fixture' widget={{} as never} widgetData={spansTable} />,
   'table-row-actions': tableRowActions,
+  'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
   'table-virtual-alignment': tableVirtualAlignment,
   'welcome-cards': welcomeCards,
 }
