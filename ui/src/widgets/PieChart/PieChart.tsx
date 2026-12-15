@@ -86,6 +86,13 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
   const scale = colorMap
     ? { color: { domain: [...mapped, ...unmapped], range: [...named, ...unnamedColours] } }
     : { color: { range: palette } }
+  // A slice's colour as G2 will give it (the scale above), for the tooltip's marker.
+  const categories = colorMap ? [...mapped, ...unmapped] : [...new Set(present)]
+  const rangeColours = colorMap ? [...named, ...unnamedColours] : palette
+  const colourOf = (category: unknown): string | undefined => {
+    const at = categories.indexOf(String(category))
+    return at < 0 ? undefined : rangeColours[at % rangeColours.length]
+  }
 
   const words = chartWords(widgetData)
   const entries = new Set([...mapped, ...present]).size
@@ -111,7 +118,7 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           scale={scale}
           title={widgetData.title}
           // The tooltip names the slice as the legend does; its colour is the slice's own.
-          {...(words?.legend ? { tooltip: { items: [(row: Record<string, unknown>, index?: number, _data?: unknown, column?: { color?: { value?: string[] } }) => ({ color: column?.color?.value?.[index ?? 0], name: seriesWord(words, row[widgetData.colorField]), value: row[widgetData.angleField] })] } } : {})}
+          {...(words?.legend ? { tooltip: { items: [(row: Record<string, unknown>) => ({ color: colourOf(row[widgetData.colorField]), name: seriesWord(words, row[widgetData.colorField]), value: row[widgetData.angleField] })] } } : {})}
           width={width}
         />
       ) : null}

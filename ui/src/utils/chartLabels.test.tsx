@@ -108,8 +108,11 @@ describe('PieChart words', () => {
   it('names the slice in the tooltip as the legend does, with the slice colour', () => {
     render(<PieChart resourcesRefs={{ items: [] }} uid='p' widget={{} as never} widgetData={{ angleField: 'v', colorField: 'k', data, legendLabels: words.legendLabels }} />)
     const drawn = props.Pie.at(-1)!
-    const item = tooltipOf(drawn).items![0]({ k: 'Healthy', v: 3 }, 0, undefined, { color: { value: ['#0a0'] } })
-    expect(item).toEqual({ color: '#0a0', name: 'In salute', value: 3 })
+    const item = tooltipOf(drawn).items![0]({ k: 'Healthy', v: 3 })
+    // The colour is the slice's own, from the same scale the chart is given.
+    const scale = (drawn.scale as { color: { range: string[] } }).color
+    expect(item).toEqual({ color: scale.range[0], name: 'In salute', value: 3 })
+    expect(tooltipOf(drawn).items![0]({ k: 'Failed', v: 1 }).color).toBe(scale.range[1])
     expect(screen.queryByText('x')).toBeNull()
   })
 
