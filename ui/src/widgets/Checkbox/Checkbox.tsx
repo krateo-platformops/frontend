@@ -8,7 +8,7 @@ export type CheckboxWidgetData = WidgetType['spec']['widgetData']
 
 /** Faithful wrapper of antd `Checkbox.Group` as a multi-select form control (Form.Item name binding). */
 const Checkbox = ({ uid, widgetData }: WidgetProps<CheckboxWidgetData>) => {
-  const { defaultValue, disabled, label, name, options, required } = widgetData
+  const { defaultValue, disabled, label, name, options = [], required } = widgetData
 
   return (
     <Form.Item

@@ -137,6 +137,16 @@ export interface Table {
          */
         secondaryText?: string
         /**
+         * the i18n message key for `secondaryText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `secondaryText` is shown, so keep writing it.
+         */
+        secondaryTextKey?: string
+        /**
+         * the values for the placeholders of the message `secondaryTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `secondaryTextKey`; if the message needs a value that is not here, `secondaryText` is shown.
+         */
+        secondaryTextParams?: {
+          [k: string]: number | string
+        }
+        /**
          * optional, with `secondaryText` on a `jsonSchemaType` string cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`). It wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
          */
         secondaryVariant?: 'line' | 'chip'

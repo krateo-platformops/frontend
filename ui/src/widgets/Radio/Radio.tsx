@@ -11,7 +11,7 @@ export type RadioWidgetData = WidgetType['spec']['widgetData']
  * by `name` around the radio group, meant to live inside a `Form` widget context.
  */
 const Radio = ({ uid, widgetData }: WidgetProps<RadioWidgetData>) => {
-  const { buttonStyle, defaultValue, disabled, label, name, optionType, options, required, size } = widgetData
+  const { buttonStyle, defaultValue, disabled, label, name, optionType, options = [], required, size } = widgetData
 
   return (
     <Form.Item

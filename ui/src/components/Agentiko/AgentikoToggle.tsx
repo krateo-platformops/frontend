@@ -7,16 +7,18 @@
  *   locked — neutral, with a lock — but CLICKABLE: it opens the rail on the "Activate licence"
  *   panel, which says what the agent does and where to get it.
  * - LICENSED but UNREACHABLE (the probe failed, or agentgateway answered 401/403 for this user, or a
- *   real turn was refused): grayed-out and inert, with the reason ("Agentiko isn't available right
- *   now"). It is `aria-disabled`, not `disabled`, so it keeps keyboard focus and the reason shows (and
- *   is announced) on focus as well as on hover. A dead click that 502s helps nobody, and there is
- *   nothing to buy. It recovers on its own when the probe succeeds again.
+ *   real turn was refused): grayed-out, with the reason as text ON the button ("Not reachable", "Not
+ *   permitted") that its accessible description points at: a reason in a hover tooltip on a disabled button
+ *   is one a keyboard cannot reach. It is `aria-disabled`, not `disabled`, so it keeps keyboard focus,
+ *   and a click still opens the rail, on the status panel that names the cause and offers "Check again"
+ *   (AgentikoStatusPanel). There is nothing to buy. It recovers on its own when the probe succeeds again.
  * - LICENSED while the first probe is still out (`checking`): live, as the page's other agent buttons
  *   are; the rail says it is connecting. Nothing has failed, and it must not flash disabled on every load.
  *
  * Sits in HeaderChrome's right slot. */
 
-import { Grid, Tooltip } from 'antd'
+import { Grid } from 'antd'
+import { useId } from 'react'
 
 import { useTranslation } from '../../i18n'
 
@@ -31,9 +33,10 @@ const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.userAgen
 const shortcutHint = isMac ? '⌘G' : 'Ctrl G'
 
 const AgentikoToggle = () => {
-  const { checking, licensed, open, reachable, streaming, toggle } = useAgentiko()
+  const { availability, checking, licensed, open, reachable, streaming, toggle } = useAgentiko()
   const compact = Grid.useBreakpoint().sm === false
   const { t } = useTranslation()
+  const reasonId = useId()
 
   if (!licensed) {
     return (
@@ -56,10 +59,11 @@ const AgentikoToggle = () => {
   const button = (
     <button
       aria-busy={streaming}
+      aria-describedby={unreachable ? reasonId : undefined}
       aria-disabled={unreachable}
       aria-pressed={open}
       className={`${styles.apToggle} ${open ? styles.active : ''} ${unreachable ? styles.disabled : ''}`}
-      onClick={unreachable ? undefined : toggle}
+      onClick={toggle}
       ref={railOpenerRef}
       type='button'
     >
@@ -78,6 +82,7 @@ const AgentikoToggle = () => {
           looping animation G13 objects to — reporting nothing after the first second and moving in
           the corner of the eye of someone trying to read. Presence is the signal here. */}
       {streaming ? <span aria-hidden className={styles.executing} /> : null}
+      {unreachable ? <span className={compact ? styles.reasonHidden : styles.reason} id={reasonId}>{availability?.cause === 'not-permitted' ? t('app.agentiko.toggle.state.not-permitted') : t('app.agentiko.toggle.state.unreachable')}</span> : null}
       {/* No point advertising the shortcut while it can't do anything — the global handler
           itself is gated on the same `reachable` flag (AgentikoProvider.tsx). */}
       {/* R1: nor below `sm`, where it is a phone: no keyboard to press it on, and the header
@@ -86,12 +91,7 @@ const AgentikoToggle = () => {
     </button>
   )
 
-  if (!unreachable) {
-    return button
-  }
-
-  // The Tooltip is told to open on focus as well as hover (hover alone is its default), and names itself as the button's description while it shows.
-  return <Tooltip title={t('app.agentiko.availability.unavailable-now')} trigger={['hover', 'focus']}>{button}</Tooltip>
+  return button
 }
 
 export default AgentikoToggle
