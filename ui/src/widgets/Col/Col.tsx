@@ -12,7 +12,7 @@ export type ColWidgetData = WidgetType['spec']['widgetData']
 
 const Col = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<ColWidgetData>) => {
   const { t } = useTranslation()
-  const { flex, items, lg, md, offset, order, sm, span, xl, xs, xxl } = widgetData
+  const { flex, items = [], lg, md, offset, order, sm, span, xl, xs, xxl } = widgetData
   // antd `span`, with back-compat for the legacy `size`.
   const colSpan = span ?? (widgetData as { size?: number }).size
 
