@@ -55,7 +55,7 @@ describe('the card header action', () => {
     const source = css()
     expect(source, 'the pinned rules must sit inside a wide-screen query').toMatch(/@media \(width > 575px\)\s*\{\s*&\.hasExtraAction/)
     const phone = source.slice(source.indexOf('@media (width <= 575px)'))
-    expect(source, 'the head wraps at every width, so a phone is no special case').toMatch(/\n\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
+    expect(source, 'the phone wrap must reach a card whose extra is a widget').toMatch(/\n\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
     expect(phone, 'the title keeps its own row, not shrunk beside the action').toMatch(/\.panel\.hasExtraAction :global\(\.ant-card-head-title\)\s*\{[^}]*flex-basis:\s*100%/s)
   })
 
