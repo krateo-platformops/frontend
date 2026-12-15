@@ -1,0 +1,12 @@
+/* The wrapper a reason puts around a disabled control: a plain inline box, so the note anchors to the
+   control and the control keeps the place it had in its row. */
+.noted {
+  display: inline-block;
+}
+
+/* The reason of a disabled menu item, under its label. */
+.menuReason {
+  display: block;
+  font-size: var(--krateo-text-caption);
+  white-space: normal;
+}
