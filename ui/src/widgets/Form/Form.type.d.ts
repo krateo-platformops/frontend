@@ -347,6 +347,37 @@ export interface Form {
           }
         }[]
         /**
+         * copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.
+         */
+        copy?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * type of copy action
+           */
+          type: 'copy'
+          /**
+           * the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text.
+           */
+          text: string
+          /**
+           * what the toast says once the text is copied. Unset: "Copied to the clipboard."
+           */
+          successMessage?: string
+          /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
+           * the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.
+           */
+          successMessageParams?: {
+            [k: string]: number | string
+          }
+        }[]
+        /**
          * client-side navigation actions
          */
         navigate?: {

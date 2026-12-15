@@ -9,6 +9,8 @@ import { jqText } from '../utils/jq-expression'
 import { interpolateRedirectUrl } from './actionUrls'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
+export { runCopy } from './actionCopy'
+
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
   if (!action.path) {
     // Navigation must target a real route via `path`. The legacy resourceRefId →
