@@ -28,7 +28,7 @@ export type TimelineWidgetData = WidgetType['spec']['widgetData']
  */
 const Timeline = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TimelineWidgetData>) => {
   const { t } = useTranslation()
-  const { items, mode, orientation, reverse, titleSpan, variant } = widgetData
+  const { items = [], mode, orientation, reverse, titleSpan, variant } = widgetData
 
   return (
     <AntdTimeline

@@ -205,6 +205,12 @@ config:
   #   says nothing about credit. A failed read keeps what the rail knew.
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT), like USER_LOCALE.
   TENANT_CREDIT: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system
+  # The locked Agentiko rail's "Activate licence" gate: the portal's agentiko-licence-access RESTAction, read through snowplow
+  #   /call as the person when the locked rail opens. Its `.status` is {allowed, evaluated}: the person's own
+  #   SelfSubjectAccessReview for patching the frontend config ConfigMap that carries AGENTIKO_AVAILABLE. The button is hidden
+  #   only on a definite no (evaluated and not allowed); an unset key, a failed read or a review that could not be made shows
+  #   it, so a working action is never hidden by a failed check. NO schema default (scripts/gen-config-schema.py NO_DEFAULT).
+  LICENCE_ACCESS: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=agentiko-licence-access&namespace=krateo-system
   # The platform's gated actions: the writes that need a stronger sign-in than the session has. The installer renders
   #   them as ConfigMap krateo-system/krateo-gated-actions, key actions.json (a list of {capability, acr, match, label}).
   #   The portal reads it through snowplow /call AS THE PERSON, and before sending a write that matches an entry asks

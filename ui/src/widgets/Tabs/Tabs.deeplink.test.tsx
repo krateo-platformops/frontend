@@ -103,3 +103,52 @@ describe('Tabs — the address names the open tab', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 })
+
+describe('Tabs — a stable key for ?tab=', () => {
+  afterEach(cleanup)
+
+  const keyed: TabsWidgetData = {
+    allowedResources: ['cols'],
+    items: [
+      { key: 'traces', label: 'Tracce', resourceRefId: 'a' },
+      { key: 'telemetry', label: 'Telemetria', resourceRefId: 'b' },
+    ],
+  }
+  const open = () => render(<Tabs resourcesRefs={{ items: [] }} uid='k' widgetData={keyed} />)
+
+  it('an English link opens the same tab when the labels are Italian', () => {
+    setSearch('?tab=Telemetry')
+    open()
+    expect(selected('Telemetria')).toBe('true')
+    expect(selected('Tracce')).toBe('false')
+  })
+
+  it('the label the viewer reads and the resource id still name the tab', () => {
+    setSearch('?tab=Telemetria')
+    open()
+    expect(selected('Telemetria')).toBe('true')
+    cleanup()
+    setSearch('?tab=a')
+    open()
+    expect(selected('Tracce')).toBe('true')
+  })
+
+  it('choosing a tab writes its key, not its label, into the address', () => {
+    setSearch('')
+    const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => undefined)
+    open()
+    fireEvent.click(screen.getByRole('tab', { name: 'Telemetria' }))
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(String(replace.mock.calls[0][2])).toContain('tab=telemetry')
+    replace.mockRestore()
+  })
+
+  it('a tab without a key still writes its label, as before', () => {
+    setSearch('')
+    const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => undefined)
+    render(<Tabs resourcesRefs={{ items: [] }} uid='n' widgetData={widgetData} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Telemetry' }))
+    expect(String(replace.mock.calls[0][2])).toContain('tab=Telemetry')
+    replace.mockRestore()
+  })
+})
