@@ -18,6 +18,7 @@ import { draftKindPlugin } from '../../builders/draftKinds'
 import { draftNoun } from '../../builders/draftNoun'
 import { ABOVE_PREVIEW_DRAWER_Z_INDEX } from '../../hooks/confirmModalProps'
 import { type AppMessageKey, t, useTranslation } from '../../i18n'
+import { spacing } from '../../theme/tokens'
 import { dismissButtonProps } from '../DismissButton'
 
 import { seededRepoProblem } from './builderPublishClaim'
@@ -270,7 +271,7 @@ export const PublishTargetFormHost = () => {
           <Alert
             data-testid='publish-summary'
             showIcon={false}
-            style={{ marginBottom: 16 }}
+            style={{ marginBottom: spacing.md }}
             title={(
               <>
                 <strong>{t('app.agentiko.publish.summary.lead')}</strong>
