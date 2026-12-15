@@ -41,6 +41,9 @@ export type FlowChartNodeData = NonNullable<FlowChartData>[number]
  */
 const NODE_SIZE: [number, number] = [400, 150]
 
+/** A top-to-bottom graph is as tall as its drawing up to this many ranks; deeper, the box stops here and the rest sits under a fade. */
+export const TB_RANK_CAP = 8
+
 const renderNode = ({ data }: GraphNode<FlowChartNodeData>) => <FlowChartNodeElement data={data} />
 
 /** The compact card's renderer, a module constant: a new renderNode is a re-layout. */
@@ -154,8 +157,18 @@ const ArchitectureFlowChart = ({ data, density, direction, uid }: ArchitecturePr
   // The box's height is the drawing's, at the fit's card, gaps and scale, with the placement's margin
   // above and below — so `placeAtNaturalSize` centres it, and no fixed height leaves it floating. In LR
   // and when wrapped; TB's layered graph is fitted to a fixed 360px.
-  const heightOf = wrap ? wrap.size[1] : fit.size[1]
-  const height = direction === 'TB' && !wrap ? undefined : { '--architecture-height': `${Math.ceil(heightOf + 2 * NATURAL_PADDING)}px` } as CSSProperties
+  // TB's box is the drawing's too, at the cards' own gaps (the fit given a box as tall as it likes), up to TB_RANK_CAP ranks'
+  // worth: a three-node chain shows all three, and a deep one stops at the cap, where the fit closes gaps and the fade begins.
+  const tbOwn = useMemo(
+    () => (direction === 'TB' && !wrap ? architectureFit(shape, { box: [boxSize?.[0] ?? 0, Number.MAX_SAFE_INTEGER], cardHeight, density, direction }) : null),
+    [boxSize, cardHeight, density, direction, shape, wrap],
+  )
+  // Each rank past the cap is one card and one gap of the drawing (scaled as the fit scaled it); the cap's own height is what is left.
+  const tbRankStep = tbOwn ? (architectureNodeSize(tbOwn.density, cardHeight)[1] + tbOwn.rankGap) * tbOwn.scale : 0
+  const tbHeight = tbOwn ? tbOwn.size[1] - Math.max(0, shape.ranks - TB_RANK_CAP) * tbRankStep : 0
+  let heightOf = tbOwn ? tbHeight : fit.size[1]
+  if (wrap) { heightOf = wrap.size[1] }
+  const height = { '--architecture-height': `${Math.ceil(heightOf + 2 * NATURAL_PADDING)}px` } as CSSProperties
 
   // A drawing wider than its box scrolls inside it (the design system's rule), at true size: the
   // canvas is made as wide as the drawing and the box scrolls to it, so no card is cut. Only once
