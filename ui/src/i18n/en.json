@@ -1843,6 +1843,7 @@
   "app.clusters.header.subtitle": "Registered clusters that blueprints and compositions can deploy to",
   "app.clusters.header.title": "Clusters",
   "app.clusters.list.show-all": "{count, plural, one {# cluster is} other {# clusters are}} hidden by this filter. [Show all]({route})",
+  "app.clusters.longest.why": "{state, select, down {Down for {since}} probe {Last probe {since}} other {No probe recorded}}{count, plural, =0 {} one { · # composition on it} other { · # compositions on it}}",
   "app.clusters.overview.by-health-title": "By health",
   "app.clusters.overview.down-longest-title": "Down longest",
   "app.clusters.overview.health-label": "Health",

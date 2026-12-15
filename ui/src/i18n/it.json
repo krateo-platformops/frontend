@@ -1843,6 +1843,7 @@
   "app.clusters.header.subtitle": "Cluster registrati su cui blueprint e composition possono essere distribuiti",
   "app.clusters.header.title": "Cluster",
   "app.clusters.list.show-all": "{count, plural, one {# cluster è nascosto} other {# cluster sono nascosti}} da questo filtro. [Mostra tutti]({route})",
+  "app.clusters.longest.why": "{state, select, down {Giù da {since}} probe {Ultimo controllo {since}} other {Nessun controllo registrato}}{count, plural, =0 {} one { · # composizione su di esso} other { · # composizioni su di esso}}",
   "app.clusters.overview.by-health-title": "Per salute",
   "app.clusters.overview.down-longest-title": "Non raggiungibili da più tempo",
   "app.clusters.overview.health-label": "Salute",
