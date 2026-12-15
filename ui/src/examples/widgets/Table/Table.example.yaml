@@ -716,3 +716,51 @@ spec:
           kind: jsonSchemaType
           type: string
           stringValue: "alice@example.com"
+---
+# rowActions + rest `target` — one row action for a list of mixed kinds
+# Target: a "Pause" action on every row of a list whose rows are different kinds of object.
+# Expected behavior: each row's action writes to that row's own object (apiVersion, resource, name and
+# namespace come from the row's `${field}` values); the ref only supplies the verb and the payload. A row
+# that does not carry all of them gets no Pause. Confirmations and `disabledReason` work unchanged.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-row-built-target
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    columns:
+      - title: Name
+        valueKey: name
+    dataSource:
+      - - { kind: jsonSchemaType, type: string, valueKey: name, stringValue: storefront }
+        - { kind: jsonSchemaType, type: string, valueKey: resource, stringValue: webapps }
+        - { kind: jsonSchemaType, type: string, valueKey: apiVersion, stringValue: composition.krateo.io/v1-2-0 }
+        - { kind: jsonSchemaType, type: string, valueKey: namespace, stringValue: shop }
+    rowActions:
+      - actionId: pause
+        label: Pause
+    actions:
+      rest:
+        - id: pause
+          type: rest
+          resourceRefId: pause-ref
+          headers: []
+          target:
+            apiVersion: ${apiVersion}
+            resource: ${resource}
+            name: ${name}
+            namespace: ${namespace}
+          confirmation:
+            title: Pause ${name}?
+            message: Krateo stops reconciling ${name} until you resume it.
+            okLabel: Pause
+  resourcesRefs:
+    items:
+      - id: pause-ref
+        apiVersion: v1
+        resource: configmaps
+        name: placeholder
+        namespace: krateo-system
+        verb: PATCH
