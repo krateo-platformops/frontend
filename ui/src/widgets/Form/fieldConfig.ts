@@ -250,9 +250,11 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
   // The words a closed choice shows for its values, while the value posted stays the raw one. The field's
   // `enum` stays as it was and `oneOf` (the labelled options every control already reads) is written beside it
   // naming the same values, so the two agree; a value the entry gives no label for shows itself. Only a string
-  // `enum` with no `oneOf` of its own is labelled: any other entry is skipped.
+  // `enum` with no `oneOf` of its own is labelled, and so is the `items` of an array whose items carry one (a
+  // multi-select): any other entry is skipped.
   for (const entry of entries(config.optionLabels)) {
-    const node = at(entry.name)
+    const field = at(entry.name)
+    const node = field?.type === 'array' && field.items && !Array.isArray(field.items) ? field.items : field
     if (node?.type !== 'string' || Array.isArray(node.oneOf) || !Array.isArray(node.enum) || !node.enum.every((value) => typeof value === 'string')) { continue }
     const labels = new Map(entries(entry.options).flatMap((option) => (text(option.value) && text(option.label) ? [[text(option.value)!, { description: text(option.description), label: text(option.label)! }] as const] : [])))
     if (labels.size === 0) { continue }

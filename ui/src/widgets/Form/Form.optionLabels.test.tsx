@@ -102,6 +102,31 @@ describe('applyFieldConfig: optionLabels', () => {
   })
 })
 
+describe('optionLabels on an array of enum strings (a multi-select)', () => {
+  const ARRAY: JSONSchema4 = { properties: { clusters: { items: { enum: ['hub', 'eu-1'], type: 'string' }, title: 'Target clusters', type: 'array' } }, type: 'object' }
+
+  it('labels the items, and leaves the array and its enum as they were', () => {
+    const root = applyFieldConfig(ARRAY, { optionLabels: [{ name: 'clusters', options: [{ label: 'This platform (hub)', value: 'hub' }] }] })!
+    const items = root.properties!.clusters.items as JSONSchema4
+    expect(items.enum).toEqual(['hub', 'eu-1'])
+    expect(items.oneOf).toEqual([{ const: 'hub', title: 'This platform (hub)' }, { const: 'eu-1', title: 'eu-1' }])
+    expect(root.properties!.clusters.oneOf).toBeUndefined()
+  })
+
+  it('the multi-select shows the label for a chosen value and posts the raw value', async () => {
+    renderForm(widgetData(ARRAY, { initialValues: { clusters: ['hub'] }, optionLabels: [{ name: 'clusters', options: [{ label: 'This platform (hub)', value: 'hub' }] }] }))
+    await waitFor(() => { expect(screen.getByText('This platform (hub)')).toBeTruthy() })
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement)
+    await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
+    expect(handleAction.mock.calls[0][2]).toEqual({ clusters: ['hub'] })
+  })
+
+  it('CONTROL: without optionLabels the multi-select shows the raw value', async () => {
+    renderForm(widgetData(ARRAY, { initialValues: { clusters: ['hub'] } }))
+    await waitFor(() => { expect(screen.getByText('hub')).toBeTruthy() })
+  })
+})
+
 describe('Form: optionLabels', () => {
   const data = (extra: Partial<FormWidgetData> = {}) => widgetData(SCHEMA, { initialValues: { target: 'hub' }, optionLabels: LABELS, ...extra })
 

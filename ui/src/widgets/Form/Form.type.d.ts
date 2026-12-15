@@ -1437,7 +1437,7 @@ export interface Form {
         hiddenFields?: string[]
       }[]
       /**
-       * the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value's label in the viewer's language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. Typically for a value the portal injects (a target named `hub` that reads "This platform (hub)")
+       * the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value's label in the viewer's language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. The field may also be an array whose `items` carry the `enum` (a multi-select): the items are labelled the same way. Typically for a value the portal injects (a target named `hub` that reads "This platform (hub)")
        */
       optionLabels?: {
         /**
