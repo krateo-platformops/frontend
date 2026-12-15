@@ -38,8 +38,9 @@ describe('WidgetErrorBoundary', () => {
     )
 
     expect(screen.getByTestId('widget-error')).toBeTruthy()
-    // The thrown message reaches the reader — a blank page says nothing at all.
-    expect(screen.getByText(/legend expected an array/)).toBeTruthy()
+    // A plain sentence, never the thrown message: that is the exception's text, not the reader's.
+    expect(screen.getByText('This part of the page could not be shown. The rest of the page still works.')).toBeTruthy()
+    expect(screen.queryByText(/legend expected an array/)).toBeNull()
   })
 
   it('contains the failure — siblings outside the boundary still render', () => {

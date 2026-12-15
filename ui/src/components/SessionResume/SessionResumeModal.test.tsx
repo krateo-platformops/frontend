@@ -239,6 +239,19 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     expect(isSessionResumePending()).toBe(true)
     expect(forceLogout).not.toHaveBeenCalled()
   })
+
+  it('a server failure on sign-in says so in a plain sentence, never the HTTP status or its text', async () => {
+    installFetchMock({ loginStatus: 503 })
+    renderModal()
+
+    await raiseAndOpen()
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
+    submitCredentials('jordan', 'pw')
+
+    const alert = await screen.findByText(/We couldn't sign you in/)
+    expect(alert.textContent).not.toMatch(/503|Unauthorized|:/)
+    expect(isSessionResumePending()).toBe(true)
+  })
 })
 
 describe('SessionResumeModal — documented fallbacks', () => {
