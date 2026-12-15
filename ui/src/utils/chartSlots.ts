@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Time slots that are not a whole measurement (approved charts mockup, 2026-11-25; visual audit CHART-1 and
  * CHART-3). A chart's row may say, in the field its `slotField` names, that its slot is:
@@ -125,8 +126,11 @@ export const momentOfSeconds = (slot: unknown): Date | undefined => (typeof slot
 /** What the tooltip says after the value of a slot still filling. */
 export const SO_FAR = 'so far'
 
+/** The same words in the viewer's language (the catalog), for a chart whose CR names no `partialLabel`. */
+export const soFarText = (): string => t('app.common.chart-legend.so-far')
+
 /** The tooltip value of a row: its measurement, and "so far" after it when its slot is still filling. */
-export const slotValue = (value: unknown, state: SlotState | undefined, soFar: string = SO_FAR): unknown => (
+export const slotValue = (value: unknown, state: SlotState | undefined, soFar: string = soFarText()): unknown => (
   state === 'partial' ? `${String(value)} · ${soFar}` : value
 )
 

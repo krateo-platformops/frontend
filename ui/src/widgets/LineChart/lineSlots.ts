@@ -14,7 +14,7 @@ import {
   hatchPattern,
   missingRuns,
   noDataText,
-  SO_FAR,
+  soFarText,
   slotLegendKeys,
   slotOf,
   slotsInOrder,
@@ -50,7 +50,7 @@ type Mark = Record<string, unknown>
 
 export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptions) => {
   const { colorField, slotField, titleOf, tooltip: tooltipOptions, words, xField, xTimeUnit, yField } = options
-  const soFar = words?.partial ?? SO_FAR
+  const soFar = words?.partial ?? soFarText()
   const noData = words?.missing ?? 'No data'
   const seriesOf = (row: ChartRow): string => (colorField ? String(row[colorField]) : '')
   const rowKey = (row: ChartRow): string => `${seriesOf(row)}\u0000${String(xKey(row[xField]))}`

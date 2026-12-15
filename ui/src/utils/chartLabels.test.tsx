@@ -79,6 +79,19 @@ describe('BarChart words', () => {
   })
 })
 
+describe('the default "so far" is the viewer language', () => {
+  it('reads "finora" in Italian when the CR names no partialLabel, over the slot, in the value and in the slot legend', async () => {
+    const { setLocale } = await import('../i18n')
+    await setLocale('it')
+    render(<BarChart resourcesRefs={{ items: [] }} uid='b' widget={{} as never} widgetData={{ data: [{ slot: 'partial', v: 3, x: 'Mon' }], slotField: 'slot', xField: 'x', yField: 'v' }} />)
+    const drawn = props.Column.at(-1)!
+    expect((drawn.annotations as { style: { text?: string } }[]).find((mark) => mark.style.text)?.style.text).toBe('finora')
+    expect(tooltipOf(drawn).items![0]({ slot: 'partial', v: 3, x: 'Mon' }).value).toBe('3 · finora')
+    expect(screen.getByText('finora')).toBeTruthy()
+    await setLocale('en')
+  })
+})
+
 describe('LineChart words', () => {
   const draw = (extra: object = {}) => {
     render(<LineChart resourcesRefs={{ items: [] }} uid='l' widget={{} as never} widgetData={{ colorField: 'k', data, xField: 'x', yField: 'v', ...extra }} />)

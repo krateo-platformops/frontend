@@ -1,6 +1,5 @@
 import { useTranslation } from '../../i18n'
 import type { SlotLegendKeys } from '../../utils/chartSlots'
-import { SO_FAR } from '../../utils/chartSlots'
 
 import styles from './ChartSlotLegend.module.css'
 
@@ -14,7 +13,7 @@ const ChartSlotLegend = ({ keys, missing, partial }: { keys: SlotLegendKeys; mis
   if (!keys.partial && !keys.missing) { return null }
   return (
     <ul aria-label={t('app.common.chart-legend.aria')} className={styles.legend}>
-      {keys.partial ? <li className={styles.item}><span aria-hidden className={`${styles.swatch} ${styles.partial}`} />{partial ?? SO_FAR}</li> : null}
+      {keys.partial ? <li className={styles.item}><span aria-hidden className={`${styles.swatch} ${styles.partial}`} />{partial ?? t('app.common.chart-legend.so-far')}</li> : null}
       {keys.missing ? <li className={styles.item}><span aria-hidden className={`${styles.swatch} ${styles.missing}`} />{missing ?? t('app.common.chart-legend.no-data')}</li> : null}
     </ul>
   )
