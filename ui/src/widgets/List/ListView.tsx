@@ -513,7 +513,7 @@ export const ListView = ({
           // "Configure" on another (the Marketplace: an installed chart). A static label has no
           // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
           // the button: an empty <button> has no name to announce and nothing to say.
-          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key)).flatMap((rowAction, actionIndex) => {
+          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions).flatMap((rowAction, actionIndex) => {
             const label = interpolate(rowAction.label, item)
             const icon = interpolate(rowAction.icon, item)
             if (!label) { return [] }
@@ -586,7 +586,7 @@ export const ListView = ({
           )
         }
 
-        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key))
+        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
 
         // The kebab (`menu`, the default) or — `rowActionsDisplay: buttons` — the verbs on the row as
         // antd Buttons, for lists whose every row carries something the person came to do (Resume /
