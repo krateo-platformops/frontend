@@ -25,7 +25,7 @@ describe('alerts list (ALR-2): the count messages are plurals that read right fo
 
   it('a card state and footer parse and fill (a select key is an identifier)', () => {
     expect(say('it', 'app.alerts.cards.state', { paused: 'true', state: 'not_evaluated' })).toBe('Non valutato · in pausa')
-    expect(say('en', 'app.alerts.cards.foot', { interval: '5m', since: 'T', since_kind: 'alert', sep: 'yes' })).toBe('Firing since T · every 5m')
-    expect(say('it', 'app.alerts.cards.foot', { interval: 'none', since: '', since_kind: 'none', sep: 'no' })).toBe('')
+    expect(say('en', 'app.alerts.cards.foot', { interval: '5m', sep: 'yes', since: 'T', since_kind: 'alert' })).toBe('Firing since T · every 5m')
+    expect(say('it', 'app.alerts.cards.foot', { interval: 'none', sep: 'no', since: '', since_kind: 'none' })).toBe('')
   })
 })
