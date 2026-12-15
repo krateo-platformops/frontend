@@ -33,8 +33,8 @@ const Checklist = ({ items }: { items: ReadonlyArray<{ done?: boolean | undefine
     <ul className={styles.noticeChecklist} data-form-notice-checklist>
       {items.map(({ done, text }, index) => (
         <li key={index}>
-          <FontAwesomeIcon aria-hidden='true' icon={['fas', done ? 'circle-check' : 'circle'] as IconProp} />
-          <span className='ant-sr-only'>{t(done ? 'app.widgets.form.notice-step-done' : 'app.widgets.form.notice-step-todo')}</span>
+          <FontAwesomeIcon aria-hidden='true' icon={[done ? 'fas' : 'far', done ? 'circle-check' : 'circle'] as IconProp} />
+          <span className={styles.srOnly}>{t(done ? 'app.widgets.form.notice-step-done' : 'app.widgets.form.notice-step-todo')}</span>
           {text}
         </li>
       ))}

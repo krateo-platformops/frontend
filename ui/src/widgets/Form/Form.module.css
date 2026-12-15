@@ -2248,3 +2248,13 @@
   font-size: var(--krateo-text-body-sm);
   margin: 0;
 }
+
+/* Words a screen reader hears and the page does not draw (a checklist step's "Done:" / "To do:"). */
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
