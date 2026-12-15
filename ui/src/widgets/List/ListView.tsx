@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import { RowActionControls, rowActionButtonType, useFireRowAction, visibleRowActions } from '../../components/RowActions'
+import { ReasonNote, RowActionControls, rowActionButtonType, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
@@ -514,23 +514,25 @@ export const ListView = ({
           // "Configure" on another (the Marketplace: an installed chart). A static label has no
           // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
           // the button: an empty <button> has no name to announce and nothing to say.
-          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key)).flatMap((rowAction, actionIndex) => {
+          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions).flatMap((rowAction, actionIndex) => {
             const label = interpolate(rowAction.label, item)
             const icon = interpolate(rowAction.icon, item)
             if (!label) { return [] }
             return [(
-              <Button
-                danger={rowAction.danger}
-                icon={icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined}
-                key={rowAction.actionId}
-                onClick={(event) => { event.stopPropagation(); void fireRowAction(rowAction.actionId, item) }}
-                // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
-                // undersized in the card footer; `middle` matches the detail-page action buttons.
-                size='middle'
-                type={rowActionButtonType(rowAction, actionIndex)}
-              >
-                {label}
-              </Button>
+              <ReasonNote key={rowAction.actionId} reason={rowAction.disabled ? rowAction.disabledReason : undefined}>
+                <Button
+                  danger={rowAction.danger}
+                  disabled={rowAction.disabled}
+                  icon={icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined}
+                  onClick={(event) => { event.stopPropagation(); void fireRowAction(rowAction.actionId, item) }}
+                  // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
+                  // undersized in the card footer; `middle` matches the detail-page action buttons.
+                  size='middle'
+                  type={rowActionButtonType(rowAction, actionIndex)}
+                >
+                  {label}
+                </Button>
+              </ReasonNote>
             )]
           })
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
@@ -587,7 +589,7 @@ export const ListView = ({
           )
         }
 
-        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key))
+        const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
         let secondaryNode: ReactNode = null
         if (row.secondaryText && itemTemplate.secondaryTextAsTag) {
           secondaryNode = <Tag className={styles.tag} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
