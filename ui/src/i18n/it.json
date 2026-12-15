@@ -1856,6 +1856,7 @@
   "app.common.noun.page.short": "pagina",
   "app.common.noun.page.the": "la pagina",
   "app.common.noun.page.this": "questa pagina",
+  "app.common.pager.range": "{from, number}–{to, number} di {total, number}",
   "app.common.pagination.load-more": "Carica altri",
   "app.common.public.no-namespace": "Questa installazione non ha un namespace impostato per le pagine pubbliche (PUBLIC_NAMESPACE), quindi un indirizzo breve come questo non può aprirne una.",
   "app.common.ref-child.default-label": "widget",
