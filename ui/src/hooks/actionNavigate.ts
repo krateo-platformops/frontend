@@ -64,3 +64,29 @@ export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resou
   const extras = rowExtras(action.extras, runtime?.customPayload)
   ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
 }
+
+export const refuseMissingRef = (action: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): void => {
+  ctx.message.destroy()
+  // X2 — a denial is not a defect. The ref may be absent because the author never declared it
+  // (a real authoring error, and the author's to fix) or because RBAC removed it for THIS viewer
+  // (nothing is wrong, and nothing the viewer can fix). Reporting the second as the first blames
+  // the author for the viewer's permissions and sends people hunting a typo that is not there.
+  //
+  // Deliberately says only that the action is not permitted, never which resource was withheld:
+  // naming it would leak the existence of something outside the viewer's scope, which is the
+  // same reason a denied child renders as absence rather than as an announcement. It does name the
+  // ACTION (the widget's own action id, which the viewer's page already carries), so "which button"
+  // is answerable without saying which ref or namespace was withheld.
+  const refId = 'resourceRefId' in action ? action.resourceRefId : undefined
+  const denied = !!refId && !!runtime.deniedRefIds?.includes(refId)
+  ctx.notification[denied ? 'warning' : 'error']({
+    description: denied
+      ? t('app.common.actions.denied.description', { action: action.id })
+      : t('app.common.actions.missing-ref', { id: refId ?? '' }),
+    message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
+    placement: 'bottomLeft',
+  })
+  // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
+  // returns here, before the try/finally that owns setLoading(false).
+  ctx.setLoading(false)
+}

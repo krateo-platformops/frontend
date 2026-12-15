@@ -1926,6 +1926,7 @@
   "app.common.actions.sign-in.title": "Accedi per farlo",
   "app.common.actions.success.description": "L’azione è stata eseguita con successo",
   "app.common.actions.success.title": "Azione eseguita con successo",
+  "app.common.actions.target.unbuildable": "Questa riga non indica quale oggetto modificare, quindi non è stato fatto nulla.",
   "app.common.actions.unhandled": "Errore non gestito: {reason}",
   "app.common.actions.waiting-redirect": "In attesa della risorsa e reindirizzamento...",
   "app.common.actions.warning-title": "Avviso durante l’esecuzione dell’azione",
