@@ -2209,7 +2209,7 @@
 }
 
 /* A pinned strip with nothing in it (the bar of unsaved changes, before there are any) is not drawn. */
-.extra:empty {
+.form .extra:empty {
   display: none;
 }
 
