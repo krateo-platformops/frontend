@@ -5,7 +5,7 @@
  * is not showing. "Seen" is kept in this browser only.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppRoute } from '../../context/RoutesContext'
 import type { SSEK8sEvent } from '../../utils/types'
@@ -51,6 +51,16 @@ const event = (over: Partial<SSEK8sEvent> & { name: string }): SSEK8sEvent => ({
 const route = (path: string): AppRoute => ({ path, resourceRefId: path })
 
 const renderDrawer = () => render(<NotificationsDrawer />)
+
+beforeAll(() => {
+  // antd + jsdom compatibility shims
+  const noop = () => undefined
+  Object.defineProperty(window, 'matchMedia', {
+    value: (query: string) => ({ addEventListener: noop, addListener: noop, dispatchEvent: () => false, matches: false, media: query, onchange: null, removeEventListener: noop, removeListener: noop }),
+    writable: true,
+  })
+  globalThis.ResizeObserver = class { disconnect = noop; observe = noop; unobserve = noop }
+})
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
