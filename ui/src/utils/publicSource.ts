@@ -1,0 +1,80 @@
+/**
+ * A widget's `publicSource` (schemas/publicSource.schema.json), applied to its data.
+ *
+ * Pure: it takes the JSON the page read (or `undefined` when the read failed or has not finished) and the widget's
+ * `widgetData`, and answers what the widget says and whether it shows. Nothing is ever guessed: a field the source
+ * lacks is absent, and a text that needs it is not shown.
+ */
+type Source = Record<string, unknown> | undefined
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The value at a dotted path, or `undefined`. */
+export const readField = (source: Source, path: string): unknown => {
+  let at: unknown = source
+  for (const part of path.split('.')) {
+    if (!isPlainObject(at)) { return undefined }
+    at = at[part]
+  }
+  return at
+}
+
+const UNITS: Record<string, number> = { days: 86_400, hours: 3_600, minutes: 60 }
+const TOKEN = /^\{source:([\w.-]+)(?:\|(days|hours|minutes))?\}$/
+
+/** The ICU argument a `{source:…}` value stands for, or `undefined` when the source does not have it. */
+const argumentOf = (token: string, source: Source): number | string | undefined => {
+  const [, field, unit] = TOKEN.exec(token) ?? []
+  const value = readField(source, field)
+  if (unit) { return typeof value === 'number' && Number.isFinite(value) ? Math.round(value / UNITS[unit]) : undefined }
+  return typeof value === 'string' || typeof value === 'number' ? value : undefined
+}
+
+const referencesSource = (params: Record<string, unknown>): boolean => Object.values(params).some((value) => typeof value === 'string' && TOKEN.test(value))
+
+const fill = (node: unknown, source: Source): unknown => {
+  if (Array.isArray(node)) { return node.map((item) => fill(item, source)) }
+  if (!isPlainObject(node)) { return node }
+
+  // `fooParams` that names the source: filled, or, when the source lacks one of its fields, the text it belongs to goes.
+  const dropped = new Set<string>()
+  const next: Record<string, unknown> = {}
+  for (const [name, value] of Object.entries(node)) {
+    if (name.endsWith('Params') && isPlainObject(value) && referencesSource(value)) {
+      const filled: Record<string, unknown> = {}
+      for (const [param, entry] of Object.entries(value)) {
+        filled[param] = typeof entry === 'string' && TOKEN.test(entry) ? argumentOf(entry, source) : entry
+      }
+      if (Object.values(filled).some((entry) => entry === undefined)) {
+        const stem = name.slice(0, -'Params'.length)
+        dropped.add(stem)
+        dropped.add(`${stem}Key`)
+        dropped.add(name)
+      } else {
+        next[name] = filled
+      }
+      continue
+    }
+    next[name] = fill(value, source)
+  }
+  return Object.fromEntries(Object.entries(next).filter(([name]) => !dropped.has(name)))
+}
+
+/** `widgetData` with every `*Params` value `{source:<field>[|unit]}` filled from the source; the same object when it has none. */
+export const applyPublicSource = <T>(widgetData: T, source: Source): T => {
+  const raw = JSON.stringify(widgetData ?? null)
+  return raw.includes('{source:') ? fill(widgetData, source) as T : widgetData
+}
+
+/** Whether `visibleWhenSource` hides the widget: it does unless the source has the field with exactly that value. */
+export const hiddenBySource = (widgetData: unknown, source: Source): boolean => {
+  const when = isPlainObject(widgetData) ? widgetData.visibleWhenSource : undefined
+  if (!isPlainObject(when) || typeof when.field !== 'string') { return false }
+  return source === undefined || readField(source, when.field) !== when.equals
+}
+
+/** The `publicSource.path` a widget's data names, if any. */
+export const sourcePathOf = (widgetData: unknown): string | undefined => {
+  const source = isPlainObject(widgetData) ? widgetData.publicSource : undefined
+  return isPlainObject(source) && typeof source.path === 'string' ? source.path : undefined
+}

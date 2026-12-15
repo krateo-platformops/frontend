@@ -19,7 +19,7 @@ import { authFailureCauseOf } from '../utils/authFailureCause'
 import { getAccessToken, onAccessTokenInvalidated } from '../utils/getAccessToken'
 import { isSessionResumePending, raiseSessionExpired } from '../utils/sessionResume'
 
-import { createAllowlistedPost, parsePublicPostPaths } from './allowlistedPost'
+import { createAllowlistedGet, createAllowlistedPost, parsePublicPostPaths } from './allowlistedPost'
 import { type TransportInit, type WidgetTransport, WidgetTransportProvider } from './widgetTransport'
 
 export const signedInTransport: WidgetTransport = {
@@ -63,7 +63,7 @@ export const SignedInTransportProvider = ({ children }: { children: ReactNode })
   const { config } = useConfigContext()
   const allowlist = config?.api.PUBLIC_POST_PATHS
   const transport = useMemo<WidgetTransport>(
-    () => ({ ...signedInTransport, post: createAllowlistedPost(parsePublicPostPaths(allowlist)) }),
+    () => ({ ...signedInTransport, get: createAllowlistedGet(parsePublicPostPaths(allowlist)), post: createAllowlistedPost(parsePublicPostPaths(allowlist)) }),
     [allowlist],
   )
   return <WidgetTransportProvider value={transport}>{children}</WidgetTransportProvider>
