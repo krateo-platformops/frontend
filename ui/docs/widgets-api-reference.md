@@ -301,6 +301,10 @@ Button represents an interactive component which, when clicked, triggers a speci
 | tooltip | no | a short note shown on hover and focus, and read as the button's description. Its main use is a disabled button, to say why it cannot be used ("Personalization isn't enabled on this installation"): a disabled control gets no hover of its own, so the note rides on a wrapper that keeps it. | string |
 | tooltipParams | no | the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown. | object |
 | tooltipKey | no | the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it. | string |
+| drafts | no | makes the button the way back to a form's browser drafts (a form with a Save draft button keeps them in this browser only): its label says how many there are, and it is not drawn while there are none. Clicking runs `clickActionId` as ever, which opens the form, and the form restores its draft. Counted client-side from this browser's storage; storage that cannot be read counts 0. Absent: the button is drawn with `label` as always. | object |
+| drafts.owner | yes | the form's owner (its `initialValues.__owner`): a draft whose key begins with it is counted | string |
+| drafts.label | yes | the label in English, an ICU message with `{count}`, e.g. `Your drafts ({count})`: shown when the catalog has no entry for `catalogKey` | string |
+| drafts.catalogKey | no | the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`; the viewer's language, else English, else `label` | string |
 | clickActionId | yes | the id of the action to be executed when the button is clicked | string |
 
 
