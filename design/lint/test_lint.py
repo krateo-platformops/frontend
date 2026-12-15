@@ -301,12 +301,33 @@ def check_ask_label_sees_both_spellings():
     return []
 
 
+def check_ask_label_allows_a_purpose_and_a_prompt():
+    """A4 accepts "Ask Agentiko to <purpose>" and a `type: default` prompt's own label, and nothing looser.
+
+    clean.yaml holds `ok-ask-purpose` and `ok-ask-prompt`, which must stay silent; violations.yaml holds
+    `bad-ask-purpose-arrow`, `bad-ask-purpose-loose` and `bad-ask-prompt-primary`, each reported by its own label."""
+    code, out, err = run('violations.yaml', 'autopilot-button')
+    if 'Traceback' in err:
+        return ['autopilot-button: CRASHED on the purpose and prompt labels']
+    found = []
+    for label in ('Ask Agentiko to diagnose →', 'Ask Agentiko for help', 'Explain it'):
+        if f'labelled "{label}"' not in out:
+            found.append(f'autopilot-button: "{label}" was NOT reported')
+    if 'labelled "Ask Agentiko to diagnose"' in out or 'labelled "What does this page show?"' in out:
+        found.append('autopilot-button: an allowed purpose or prompt label was reported')
+    code, out, err = run('clean.yaml', 'autopilot-button')
+    if code != 0:
+        found.append('autopilot-button: the clean fixture (purpose and prompt labels) is not clean')
+    return found
+
+
 def main():
     global RULES
     RULES = _rules()
     failures = []
     failures += check_page_discovery_guard()
     failures += check_ask_label_sees_both_spellings()
+    failures += check_ask_label_allows_a_purpose_and_a_prompt()
     for rule in RULES:
         if rule in CORPUS_RULES:
             continue
