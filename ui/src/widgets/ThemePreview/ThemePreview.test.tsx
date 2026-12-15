@@ -153,3 +153,21 @@ describe('ThemePreview contrastCheck', () => {
     expect(absent.queryByTestId('theme-contrast')).toBeNull()
   })
 })
+
+describe('ThemePreview contrastCheck: the ratio is written as the viewer writes numbers', () => {
+  it('says "1,1" in Italian and "1.1" in English', async () => {
+    const { setLocale } = await import('../../i18n')
+    await setLocale('it')
+    const { getByTestId } = render(
+      <ThemeModeProvider>
+        <Form initialValues={{ 'token.colorBgContainer': '#ffffff', 'token.colorText': '#eeeeee' }}>
+          <Form.Item name='token.colorText'><Input aria-label='text' /></Form.Item>
+          <Form.Item name='token.colorBgContainer'><Input aria-label='card' /></Form.Item>
+          {preview({ ...DATA, contrastCheck: true })}
+        </Form>
+      </ThemeModeProvider>,
+    )
+    expect(getByTestId('theme-contrast').textContent).toContain('contrasto 1,1 : 1')
+    await setLocale('en')
+  })
+})

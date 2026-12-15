@@ -1,8 +1,8 @@
-import { Alert, Button, Card, ConfigProvider, Form, Layout, Menu, Tag, Typography, theme as antdTheme } from 'antd'
+import { Alert, Button, Card, Flex, ConfigProvider, Form, Layout, Menu, Tag, Typography, theme as antdTheme } from 'antd'
 import type { FormInstance } from 'antd'
 
 import { useThemeModeOrLight } from '../../context/ThemeModeContext'
-import { t } from '../../i18n'
+import { getLocale, t } from '../../i18n'
 import { contrastRatio, opaqueOver } from '../../theme/contrast'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
@@ -38,6 +38,8 @@ const ratioOf = (text: string, ground: string): number | undefined => {
  */
 const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) => {
   const { theme } = resolveTheme(values, useThemeModeOrLight())
+  // The ratio as the viewer writes numbers ("1,2" in Italian), to one decimal.
+  const oneDecimal = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })
   const pairs = [
     { ground: theme.colorBgContainer, pair: t('app.widgets.theme-preview.contrast-card') },
     { ground: theme.colorBgLayout, pair: t('app.widgets.theme-preview.contrast-page') },
@@ -46,11 +48,11 @@ const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) =
     return ratio === undefined ? [] : [{ pair, ratio }]
   })
   return (
-    <div data-testid='theme-contrast'>
+    <Flex data-testid='theme-contrast' gap={spacing.sm} style={{ marginTop: spacing.sm }} vertical>
       {pairs.map(({ pair, ratio }) => (ratio >= AA_RATIO
-        ? <Typography.Paragraph key={pair} role='status' type='secondary'>{t('app.widgets.theme-preview.contrast-pass', { pair, ratio: ratio.toFixed(1) })}</Typography.Paragraph>
-        : <Alert key={pair} role='status' showIcon title={t('app.widgets.theme-preview.contrast-fail', { pair, ratio: ratio.toFixed(1) })} type='warning' />))}
-    </div>
+        ? <Typography.Paragraph key={pair} role='status' type='secondary'>{t('app.widgets.theme-preview.contrast-pass', { pair, ratio: oneDecimal.format(ratio) })}</Typography.Paragraph>
+        : <Alert key={pair} role='status' showIcon title={t('app.widgets.theme-preview.contrast-fail', { pair, ratio: oneDecimal.format(ratio) })} type='warning' />))}
+    </Flex>
   )
 }
 
