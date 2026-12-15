@@ -17,7 +17,7 @@ export type StepsWidgetData = WidgetType['spec']['widgetData']
 type StepStatus = NonNullable<StepsWidgetData['items'][number]['status']>
 
 const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>) => {
-  const { current, items, orientation, reviewCurrent, size, status, titlePlacement, type, variant } = widgetData
+  const { current, items = [], orientation, reviewCurrent, size, status, titlePlacement, type, variant } = widgetData
   // A wizard whose last step is a Form's Review: while that review shows, the header says so.
   const formReviewing = useAnyFormReviewing()
   const active = formReviewing && reviewCurrent !== undefined ? reviewCurrent : (current ?? 0)
