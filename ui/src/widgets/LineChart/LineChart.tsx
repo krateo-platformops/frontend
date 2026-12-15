@@ -7,6 +7,7 @@ import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
+import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { chartWords, legendFormatter, xWord } from '../../utils/chartLabels'
@@ -193,7 +194,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           axis={timeAxis}
           colorField={widgetData.colorField}
           data={slots?.data ?? timedData}
-          {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, filter: hasTooltipValue } } } : { interaction: { tooltip: tooltipMount } })}
+          {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss(), filter: hasTooltipValue } } } : { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss() } } })}
           key={`${uid}-${mode}`}
           legend={widgetData.legend === false ? false : centeredLegend(words)}
           onReady={onReady}

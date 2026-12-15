@@ -5,6 +5,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale } from '../../theme/chart-utils'
+import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { chartWords, legendFormatter, seriesWord, xWord } from '../../utils/chartLabels'
@@ -132,7 +133,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
         data={slots.data}
         group={widgetData.group}
         height={widgetData.height}
-        {...(slotField ? { interaction: { tooltip: { filter: hasTooltipValue } } } : {})}
+        interaction={{ tooltip: { ...chartTooltipCss(), ...(slotField ? { filter: hasTooltipValue } : {}) } }}
         key={`${uid}-${mode}`}
         legend={widgetData.legend === false ? false : inkLegend(words)}
         onReady={onReady}
