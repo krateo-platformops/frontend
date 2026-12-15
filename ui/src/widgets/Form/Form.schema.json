@@ -2133,6 +2133,10 @@
                   "type": "integer",
                   "minimum": 1,
                   "description": "how long the button rests after an accepted submit, in seconds. Absent: only a server-asked wait (429 with Retry-After) rests it"
+                },
+                "secondsFromSource": {
+                  "type": "string",
+                  "description": "the name of a field of the widget's `publicSource` (a number, such as an intake's resend interval) the renderer reads into `seconds` before the Form sees its data. When the source lacks it or it is not a number, `seconds` is not set and only a server-asked wait (429 with Retry-After) rests the button"
                 }
               }
             },
