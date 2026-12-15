@@ -2448,6 +2448,7 @@
   "app.dashboard.customize.save": "Save",
   "app.dashboard.customize.saved": "Dashboard saved to your account.",
   "app.dashboard.customize.scope-help": "Shown when you open the dashboard, only if the address does not already name a Namespace.",
+  "app.dashboard.fc.lagging": "{kind}/{name}: {ready} of {desired} {desired, plural, one {replica} other {replicas}} available",
   "app.dashboard.fc.retried": "Install retried {count, plural, one {once} other {# times}}{hasAt, select, yes {{count, plural, one {, on {at}} other {, last on {at}}}} other {}}.{reason, select, failed { The attempt before it failed.} interrupted { The attempt before it was interrupted.} other {}}",
   "app.dashboard.filter-bar.aria": "Filter the inbox",
   "app.dashboard.first-composition.address-title": "Address",
