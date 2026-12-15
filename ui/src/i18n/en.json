@@ -2698,6 +2698,7 @@
   "app.marketplace.install.field-namespace-blueprint": "Namespace to install the blueprint into",
   "app.marketplace.install.field-namespace-controller": "Namespace to register the controller in",
   "app.marketplace.install.field-target-cluster": "Target cluster",
+  "app.marketplace.install.hub-label": "This platform (hub)",
   "app.marketplace.install.install-blueprint": "Install blueprint",
   "app.marketplace.install.prereq-declared": "{count, plural, one {# prerequisite is} other {# prerequisites are}} declared by this blueprint. They are not checked from here.",
   "app.marketplace.install.prereq-none": "This blueprint declares no prerequisites.",
