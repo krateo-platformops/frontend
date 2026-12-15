@@ -71,8 +71,10 @@ const open = async (page: Page, statuses: number[]) => {
 
 const press = async (page: Page) => {
   await page.getByRole('button', { name: 'Register blueprint' }).click()
+  // A write asks first: wait for the confirmation, and confirm it.
   const dialog = page.getByRole('dialog')
-  if (await dialog.isVisible().catch(() => false)) { await dialog.getByRole('button', { name: /confirm|ok|apply|create|send|register/i }).last().click() }
+  await dialog.waitFor({ timeout: 3000 })
+  await dialog.getByRole('button', { name: /confirm|ok|apply|create|send|register/i }).last().click()
 }
 
 test('each refusal is worded by what it was, the platform\'s words stay behind Details', async ({ page }) => {
