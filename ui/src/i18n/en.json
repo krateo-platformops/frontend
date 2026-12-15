@@ -992,6 +992,7 @@
   "app.auth.login-form.password-required": "Enter your password.",
   "app.auth.login-form.username": "Username",
   "app.auth.login-form.username-required": "Enter your username.",
+  "app.auth.login.forgot-password": "Forgotten your password? Ask your platform administrator.",
   "app.auth.login.need-access": "Need access? {link}",
   "app.auth.login.no-methods.subtitle": "Please create some authentication methods and try again",
   "app.auth.login.no-methods.title": "There are no authentication methods",
