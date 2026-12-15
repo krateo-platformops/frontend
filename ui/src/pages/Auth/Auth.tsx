@@ -188,7 +188,7 @@ const SocialAuthCallback = () => {
        */
       if (cause.action !== 'restart') {
         catchError({
-          description: cause.reason === null ? cause.text : `${cause.text} (${cause.reason})`,
+          description: cause.text,
           message: LOGIN_FAILURE_TITLE[cause.action],
           status: response.status,
         }, 'notification')
@@ -290,7 +290,7 @@ const SocialAuthCallback = () => {
       } else if (!methodData) {
         setFailure(CALLBACK_NO_STRATEGY)
         catchError({
-          description: `${CALLBACK_NO_STRATEGY.text} (${CALLBACK_NO_STRATEGY.reason})`,
+          description: CALLBACK_NO_STRATEGY.text,
           // No `status`: there was no HTTP failure to report, and inventing one would mislabel it.
           message: LOGIN_FAILURE_TITLE[CALLBACK_NO_STRATEGY.action],
         }, 'notification')
@@ -317,7 +317,7 @@ const SocialAuthCallback = () => {
       setFailure(cause)
       if (cause.action !== 'restart') {
         catchError({
-          description: `${cause.text} (${cause.reason})`,
+          description: cause.text,
           message: LOGIN_FAILURE_TITLE[cause.action],
         }, 'notification')
       }
