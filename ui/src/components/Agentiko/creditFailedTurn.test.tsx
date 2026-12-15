@@ -56,6 +56,9 @@ vi.mock('./transport', () => {
   return { a2aAuthHeader: () => ({}), createEchoTransport: () => stub, createKagentTransport: () => stub }
 })
 
+const CREDIT_PATH = '/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system'
+const SNOWPLOW = 'https://snowplow.test'
+
 type Api = ReturnType<typeof ProviderModule.useAgentiko>
 
 const answer = (credit?: Record<string, unknown>) => () => Promise.resolve(new Response(JSON.stringify({ status: credit ? { credit } : { trial: null } })))
@@ -101,7 +104,7 @@ describe('the rail reads the credit through the provider', () => {
     expect(creditFetch).toHaveBeenCalledTimes(1)
     act(() => { api().setOpen(true) })
     await waitFor(() => expect(creditFetch).toHaveBeenCalledTimes(2))
-    expect(creditFetch.mock.calls[0][0]).toBe('https://snowplow.test/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system')
+    expect(creditFetch.mock.calls[0][0]).toBe(`${SNOWPLOW}${CREDIT_PATH}`)
   })
 
   it('a failed turn reads the credit again and the notice follows the answer', async () => {
