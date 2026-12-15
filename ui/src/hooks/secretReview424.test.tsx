@@ -324,7 +324,8 @@ describe('N4 — an escaped quoted key is refused, never a silent null', () => {
 
 describe('N5 — toasts: JSON-escaped and short secrets', () => {
   const lastErrorDescription = (ctx: ActionContext): string =>
-    ((ctx.notification.error as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as { description: string }).description
+    // The sentence is the toast's description and the server's words sit behind its Details: both are in the element's props.
+    JSON.stringify(((ctx.notification.error as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as { description: unknown }).description)
 
   it('a secret with a quote, quoted Go-style by the apiserver', async () => {
     const typed = ['ab"cd', 'efgh'].join('-')
