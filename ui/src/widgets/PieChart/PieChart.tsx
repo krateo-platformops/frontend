@@ -4,6 +4,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useTranslation } from '../../i18n'
 import { getChartCatPalette } from '../../theme/chart-utils'
+import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 import { chartWords, legendFormatter, seriesWord } from '../../utils/chartLabels'
@@ -112,6 +113,7 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           data={widgetData.data}
           height={height}
           innerRadius={widgetData.innerRadius === null || widgetData.innerRadius === undefined ? undefined : widgetData.innerRadius / 100}
+          interaction={{ tooltip: chartTooltipCss() }}
           key={`${uid}-${mode}`}
           label={widgetData.label}
           legend={widgetData.legend === false ? false : legendFor(position, entries, words)}
