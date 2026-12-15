@@ -2658,6 +2658,8 @@
   "app.dashboard.guide-default.title-first": "Create your first composition",
   "app.dashboard.guide-default.title-ready": "You’re set up",
   "app.dashboard.guide.hide": "Hide this guide",
+  "app.dashboard.guide.progress": "{done} of {total} done",
+  "app.dashboard.guide.progress-steps": "{done} of {total} steps",
   "app.dashboard.guide.title": "Get started",
   "app.dashboard.header.subtitle": "Here's what's happening across your platform",
   "app.dashboard.health.detail-critical": "failed",

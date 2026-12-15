@@ -2658,6 +2658,8 @@
   "app.dashboard.guide-default.title-first": "Crea la tua prima composition",
   "app.dashboard.guide-default.title-ready": "Tutto pronto",
   "app.dashboard.guide.hide": "Nascondi questa guida",
+  "app.dashboard.guide.progress": "{done} di {total} completati",
+  "app.dashboard.guide.progress-steps": "{done} di {total} passaggi",
   "app.dashboard.guide.title": "Per iniziare",
   "app.dashboard.header.subtitle": "Ecco cosa succede nella tua piattaforma",
   "app.dashboard.health.detail-critical": "non riuscite",
