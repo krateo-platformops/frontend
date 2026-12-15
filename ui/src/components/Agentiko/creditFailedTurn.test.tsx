@@ -56,6 +56,8 @@ vi.mock('./transport', () => {
   return { a2aAuthHeader: () => ({}), createEchoTransport: () => stub, createKagentTransport: () => stub }
 })
 
+const CREDIT_PATH = '/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system'
+
 type Api = ReturnType<typeof ProviderModule.useAgentiko>
 
 const answer = (credit?: Record<string, unknown>) => () => Promise.resolve(new Response(JSON.stringify({ status: credit ? { credit } : { trial: null } })))
@@ -101,6 +103,7 @@ describe('the rail reads the credit through the provider', () => {
     expect(creditFetch).toHaveBeenCalledTimes(1)
     act(() => { api().setOpen(true) })
     await waitFor(() => expect(creditFetch).toHaveBeenCalledTimes(2))
+    expect(creditFetch.mock.calls[0][0]).toContain(CREDIT_PATH)
     expect(creditFetch.mock.calls[0][0]).toBe('https://snowplow.test/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system')
   })
 
