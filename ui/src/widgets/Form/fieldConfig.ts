@@ -32,6 +32,8 @@ import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LAYOUT_KEY
  * fieldLayout:             # rows that override the automatic pairing of short fields (fieldLayout.ts)
  *   - { fields: [cpu, memory] }      # these side by side
  *   - { fields: [description] }      # this one alone, full width
+ * optionLabels:           # the words a closed choice shows for its values; the value stays what is sent (below)
+ *   - { name: target, options: [{ value: hub, label: This platform (hub) }] }
  * textareas:               # a string drawn as a multi-line TextArea
  *   - { name: description, rows: 4 }
  * validationMessages:      # the message a required field shows when left empty
@@ -243,6 +245,21 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
     if (typeof entry.timeoutMs === 'number') { spec.timeoutMs = entry.timeoutMs }
     if (isRecord(entry.otherwise)) { spec.otherwise = entry.otherwise }
     node[CHECK_KEY] = spec
+  }
+
+  // The words a closed choice shows for its values, while the value posted stays the raw one. The field's
+  // `enum` stays as it was and `oneOf` (the labelled options every control already reads) is written beside it
+  // naming the same values, so the two agree; a value the entry gives no label for shows itself. Only a string
+  // `enum` with no `oneOf` of its own is labelled: any other entry is skipped.
+  for (const entry of entries(config.optionLabels)) {
+    const node = at(entry.name)
+    if (node?.type !== 'string' || Array.isArray(node.oneOf) || !Array.isArray(node.enum) || !node.enum.every((value) => typeof value === 'string')) { continue }
+    const labels = new Map(entries(entry.options).flatMap((option) => (text(option.value) && text(option.label) ? [[text(option.value)!, { description: text(option.description), label: text(option.label)! }] as const] : [])))
+    if (labels.size === 0) { continue }
+    node.oneOf = (node.enum).map((value) => {
+      const named = labels.get(value)
+      return { const: value, title: named?.label ?? value, ...(named?.description ? { description: named.description } : {}) }
+    })
   }
 
   // A textarea is a way to draw free text: a string with no list of values. Any other is skipped.

@@ -1381,6 +1381,49 @@ export interface Form {
         hiddenFields?: string[]
       }[]
       /**
+       * the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value's label in the viewer's language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. Typically for a value the portal injects (a target named `hub` that reads "This platform (hub)")
+       */
+      optionLabels?: {
+        /**
+         * the dotted path of the field
+         */
+        name: string
+        options: {
+          /**
+           * the value, exactly as the `enum` lists it
+           */
+          value: string
+          /**
+           * what the person reads for that value
+           */
+          label: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * what choosing it means, under the label where the control has room for it (radio cards)
+           */
+          description?: string
+          /**
+           * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+           */
+          descriptionKey?: string
+          /**
+           * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
+           */
+          descriptionParams?: {
+            [k: string]: number | string
+          }
+        }[]
+      }[]
+      /**
        * top-level schema property names to omit from the schema-driven form
        */
       propertiesToHide?: string[]
