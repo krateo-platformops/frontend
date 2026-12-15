@@ -25,7 +25,7 @@
  * The probe re-runs when the endpoint changes and on window focus, so an agent deployed or
  * recovered later re-enables the rail without a page reload.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { a2aAuthHeader } from './transport'
 
@@ -39,6 +39,13 @@ interface AvailabilityInput {
   useEcho: boolean
 }
 
+/**
+ * WHY the agent cannot be used, for the status panel (AgentikoStatusPanel): the first probe has not answered
+ * (`connecting`), the agent answered but refused this user's session (`not-permitted`, 401/403, or a real turn
+ * refused), or it did not answer (`unreachable`, 502-504, a network failure, or no answer in time).
+ */
+export type AvailabilityCause = 'connecting' | 'not-permitted' | 'unreachable'
+
 export interface Availability {
   /** Record that a real turn was refused for this user (401/403). Stable across renders. */
   markUnavailable: () => void
@@ -46,25 +53,54 @@ export interface Availability {
   reachable: boolean
   /** The first probe has not answered yet, so `reachable: false` says nothing has failed. */
   checking: boolean
+  /** What the status panel shows (AgentikoStatusPanel). */
+  availability: AvailabilityStatus
 }
+
+/** The field the provider's context carries. Absent in a context built without a probe, where the rail falls back to `reachable` and `checking`. */
+export interface AvailabilityContext {
+  availability?: AvailabilityStatus
+}
+
+export interface AvailabilityStatus {
+  /** Why it is not usable, or null while it is. */
+  cause: AvailabilityCause | null
+  /** The HTTP status the last probe answered with, when it answered at all. */
+  status: number | undefined
+  /** When the last verdict was reached (a probe's answer, or a refused turn). */
+  checkedAt: Date | undefined
+  /** A "Check again" probe is out. */
+  rechecking: boolean
+  /** Probe now, without waiting for the window to be focused again. */
+  recheck: () => void
+}
+
+interface Verdict { ok: boolean; refused: boolean; status: number | undefined; at: Date }
 
 /** How long a silent probe counts as still checking, before it is treated as unreachable. */
 export const PROBE_TIMEOUT_MS = 10_000
 
 export const useAgentikoAvailability = ({ enabled, endpoint, flagAvailable, useEcho }: AvailabilityInput): Availability => {
-  const [probeOk, setProbeOk] = useState<boolean | null>(null)
+  const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [rechecking, setRechecking] = useState(false)
+  // Bumped by `recheck`: the effect below runs again, so the person's "Check again" is a probe now.
+  const [nonce, setNonce] = useState(0)
   useEffect(() => {
     if (!enabled || useEcho || !flagAvailable || !endpoint) {
       return
     }
     const ctrl = new AbortController()
-    const timer = setTimeout(() => { setProbeOk((known) => known ?? false) }, PROBE_TIMEOUT_MS)
+    const timer = setTimeout(() => { setVerdict((known) => known ?? { at: new Date(), ok: false, refused: false, status: undefined }) }, PROBE_TIMEOUT_MS)
+    const settle = (next: Verdict) => {
+      setVerdict(next)
+      setRechecking(false)
+    }
     const probe = () => {
       fetch(`${endpoint.replace(/\/$/, '')}/`, { headers: a2aAuthHeader(), method: 'GET', signal: ctrl.signal })
-        .then((res) => setProbeOk(res.status !== 401 && res.status !== 403 && (res.status < 502 || res.status > 504)))
+        .then((res) => settle({ at: new Date(), ok: res.status !== 401 && res.status !== 403 && (res.status < 502 || res.status > 504), refused: res.status === 401 || res.status === 403, status: res.status }))
         .catch(() => {
           if (!ctrl.signal.aborted) {
-            setProbeOk(false)
+            settle({ at: new Date(), ok: false, refused: false, status: undefined })
           }
         })
     }
@@ -75,14 +111,23 @@ export const useAgentikoAvailability = ({ enabled, endpoint, flagAvailable, useE
       ctrl.abort()
       window.removeEventListener('focus', probe)
     }
-  }, [enabled, useEcho, flagAvailable, endpoint])
+  }, [enabled, useEcho, flagAvailable, endpoint, nonce])
 
-  const markUnavailable = useCallback(() => setProbeOk(false), [])
-  return {
-    checking: enabled && flagAvailable && !useEcho && Boolean(endpoint) && probeOk === null,
-    markUnavailable,
-    reachable: enabled && flagAvailable && (useEcho || probeOk === true),
-  }
+  const markUnavailable = useCallback(() => setVerdict({ at: new Date(), ok: false, refused: true, status: undefined }), [])
+  const recheck = useCallback(() => {
+    setRechecking(true)
+    setNonce((count) => count + 1)
+  }, [])
+  const checking = enabled && flagAvailable && !useEcho && Boolean(endpoint) && verdict === null
+  const reachable = enabled && flagAvailable && (useEcho || verdict?.ok === true)
+  let cause: AvailabilityCause | null = null
+  if (!reachable) { cause = verdict?.refused ? 'not-permitted' : 'unreachable' }
+  if (checking) { cause = 'connecting' }
+  const checkedAt = verdict?.at
+  const status = verdict?.status
+  const availability = useMemo(() => ({ cause, checkedAt, recheck, rechecking, status }), [cause, checkedAt, recheck, rechecking, status])
+
+  return { availability, checking, markUnavailable, reachable }
 }
 
 /**

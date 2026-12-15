@@ -53,7 +53,7 @@ export const cappedBody = (panel: Pick<Panel, 'cap' | 'dataSource' | 'footer'>):
  */
 const Collapse = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData }: WidgetProps<CollapseWidgetData>) => {
   const { t } = useTranslation()
-  const { accordion, actions, bordered, defaultActiveKey, ghost, grid, itemTemplate, items, size } = widgetData
+  const { accordion, actions, bordered, defaultActiveKey, ghost, grid, itemTemplate, items = [], size } = widgetData
 
   const body = (panel: Panel, key: string) => {
     if (panel.resourceRefId) {
