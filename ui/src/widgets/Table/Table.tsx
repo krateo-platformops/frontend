@@ -33,7 +33,6 @@ import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './ta
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
-import TimeZoneToggle from './TimeZoneToggle'
 
 export type TableWidgetData = WidgetType['spec']['widgetData']
 type TableRow = NonNullable<TableWidgetData['dataSource']>[number]
@@ -469,7 +468,15 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           const levels = cellIndent(row.find((cell) => cell.valueKey === valueKey))
           return levels ? { style: { paddingInlineStart: cellInlinePadding + levels * INDENT_STEP } } : {}
         },
-        onHeaderCell: resizable ? () => ({ resize: columnResize(index) }) as HTMLAttributes<HTMLElement> : undefined,
+        // The time-zone switch is the header CELL's (TableResizableHeaderCell), not part of the title: antd copies a
+        // column's title into its hidden, aria-hidden measuring row, and a button there is a focusable control inside
+        // a hidden element (axe aria-hidden-focus).
+        onHeaderCell: resizable || timeZoneToggle
+          ? () => ({
+            ...(resizable ? { resize: columnResize(index) } : {}),
+            ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
+          }) as HTMLAttributes<HTMLElement>
+          : undefined,
         render: withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
           const cell = row.find((cell) => cell.valueKey === valueKey)
 
@@ -679,9 +686,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           }
         }),
         // The ruler, or the title (columnHeader); with `timeZoneToggle`, the title and the switch of the column's zone.
-        title: timeZoneToggle
-          ? <TimeZoneToggle onToggle={() => { setUtcColumns(toggled(utcColumns, valueKey)) }} utc={utcColumns.has(valueKey)}>{columnHeader({ rulerEnd, rulerStart, title }, truncating)}</TimeZoneToggle>
-          : columnHeader({ rulerEnd, rulerStart, title }, truncating),
+        title: columnHeader({ rulerEnd, rulerStart, title }, truncating),
         width: resized ? resizedWidth(index) : widths[index] ?? width,
       })), ...actionsColumn]}
       components={TABLE_COMPONENTS}

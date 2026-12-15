@@ -55,15 +55,15 @@ describe('Table column timeZoneToggle', () => {
     expect(formatMoment(WHEN)).not.toBe(formatMoment(WHEN, { timeZone: 'UTC' }))
     renderTable({ timeZoneToggle: true })
     expect(screen.getByText(formatMoment(WHEN))).toBeTruthy()
-    const button = screen.getByRole('button', { name: 'Show times in UTC' })
+    const button = screen.getByRole('button', { name: 'Local, switch to UTC' })
     expect(button.getAttribute('aria-pressed')).toBe('false')
   })
 
   it('pressing it writes the column in UTC, and pressing again returns to the viewer\'s zone', () => {
     renderTable({ timeZoneToggle: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Show times in UTC' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Local, switch to UTC' }))
     expect(screen.getByText(formatMoment(WHEN, { timeZone: 'UTC' }))).toBeTruthy()
-    const back = screen.getByRole('button', { name: 'Show times in your time zone' })
+    const back = screen.getByRole('button', { name: 'UTC, switch to local time' })
     expect(back.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(back)
     expect(screen.getByText(formatMoment(WHEN))).toBeTruthy()
@@ -71,8 +71,23 @@ describe('Table column timeZoneToggle', () => {
 
   it('the button does not sort the column', () => {
     const { container } = renderTable({ timeZoneToggle: true })
-    fireEvent.click(screen.getByRole('button', { name: 'Show times in UTC' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Local, switch to UTC' }))
     expect(container.querySelector('th.ant-table-column-sort')).toBeNull()
+  })
+
+  it('the accessible name starts with the visible word (WCAG 2.5.3)', () => {
+    renderTable({ timeZoneToggle: true })
+    const button = screen.getByRole('button', { name: /switch to UTC/ })
+    expect(button.getAttribute('aria-label')!.startsWith(button.textContent)).toBe(true)
+    fireEvent.click(button)
+    const back = screen.getByRole('button', { name: /switch to local time/ })
+    expect(back.getAttribute('aria-label')!.startsWith(back.textContent)).toBe(true)
+  })
+
+  it('the switch is not inside antd\'s aria-hidden measuring row', () => {
+    const { container } = renderTable({ timeZoneToggle: true })
+    expect(container.querySelectorAll('tr[aria-hidden="true"] button')).toHaveLength(0)
+    expect(container.querySelectorAll('thead button')).toHaveLength(1)
   })
 
   it('unset, there is no button', () => {
