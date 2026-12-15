@@ -101,7 +101,15 @@ describe('the default "No data" is the viewer language', () => {
     const drawn = props.Line.at(-1)!
     const texts = (drawn.annotations as { labels?: { text: () => string }[] }[]).flatMap((mark) => mark.labels?.map((label) => label.text()) ?? [])
     expect(texts).toContain('Nessun dato')
+    // Tue and Wed are literal x values here (no time axis): shown as the data names them.
     expect(tooltipOf(drawn).title!({ x: 'Tue' })).toBe('Nessun dato · da Tue a Wed')
+    cleanup()
+    // On a time axis the chart formats the times itself, in the viewer's language.
+    const day = (date: number) => Date.UTC(2026, 10, date, 12) / 1000
+    const timed = [{ k: 'a', slot: 'whole', v: 1, x: day(23) }, { k: 'a', slot: 'missing', v: null, x: day(24) }, { k: 'a', slot: 'missing', v: null, x: day(25) }, { k: 'a', slot: 'whole', v: 1, x: day(26) }]
+    render(<BarChart resourcesRefs={{ items: [] }} uid='b' widget={{} as never} widgetData={{ colorField: 'k', data: timed, slotField: 'slot', xField: 'x', xTimeUnit: 'day', yField: 'v' } as never} />)
+    const title = String(tooltipOf(props.Column.at(-1)!).title!({ x: day(24) }))
+    expect(title).toMatch(/^Nessun dato · da 24 nov a 25 nov$/)
     await setLocale('en')
   })
 })
