@@ -70,6 +70,8 @@ export interface ItemTemplate {
    * can name a field the data source copied from the page's extras), or a literal. Text stays text.
    */
   highlightTerm?: string
+  /** Which text slots `highlightTerm` marks. Absent: `primaryText` only, so a type pill or a status word is not marked. */
+  highlightSlots?: RowSlot[]
   primaryText?: string
   secondaryText?: string
   subPrimaryText?: string
@@ -171,6 +173,8 @@ export interface ResolvedStatus {
 export interface ResolvedRow {
   /** The resolved `highlightTerm`; empty when the template names none. */
   highlightTerm: string
+  /** The slots the term is marked in. */
+  highlightSlots: readonly RowSlot[]
   primaryText: string
   secondaryText: string
   subPrimaryText: string
@@ -298,6 +302,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   cardCta: interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
   description: interpolate(template.description, item),
+  highlightSlots: template.highlightSlots ?? ['primaryText'],
   highlightTerm: interpolate(template.highlightTerm, item),
   icon: interpolate(template.icon, item),
   navigateTo: interpolate(template.navigateTo, item),

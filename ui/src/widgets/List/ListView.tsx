@@ -122,6 +122,9 @@ interface ListViewProps {
  * template names a `highlightTerm`, each occurrence of the term marked (components/HighlightedText). A text holding a time
  * token is not marked: the token is rewritten, so the term would be matched against the markup's source, not what is read.
  */
+/** The term to mark in a slot: the row's, in the slots `highlightSlots` names. */
+const termFor = (row: ResolvedRow, slot: RowSlot): string | undefined => (row.highlightSlots.includes(slot) ? row.highlightTerm : undefined)
+
 const textNode = (text: string, term: string | undefined): ReactNode => {
   const node = withTimeTokens(text)
   return term && typeof node === 'string' ? highlightText(node, term) : node
@@ -146,12 +149,12 @@ const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?:
  */
 const slotNode = (row: ResolvedRow, slot: RowSlot): ReactNode => {
   const time = row.times[slot]
-  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : textNode(row[slot], row.highlightTerm)
+  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : textNode(row[slot], termFor(row, slot))
 }
 
 /** `oneLine` for a slot: a time is short and carries its own tooltip, so it is never ellipsized. */
 const slotLine = (row: ResolvedRow, slot: RowSlot, ellipsis: boolean | undefined, type?: 'secondary') => (
-  row.times[slot] ? slotNode(row, slot) : oneLine(row[slot], ellipsis, type, row.highlightTerm)
+  row.times[slot] ? slotNode(row, slot) : oneLine(row[slot], ellipsis, type, termFor(row, slot))
 )
 
 /**

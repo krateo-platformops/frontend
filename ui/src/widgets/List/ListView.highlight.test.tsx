@@ -38,13 +38,19 @@ const marks = (container: HTMLElement) => [...container.querySelectorAll('mark')
 
 describe('ListView highlightTerm', () => {
   const rows = [{ name: 'Payments API', note: 'handles payments for the API', q: 'api' }]
-  const template: ItemTemplate = { highlightTerm: '{q}', primaryText: '{name}', subPrimaryText: '{note}' }
+  const template: ItemTemplate = { highlightSlots: ['primaryText', 'subPrimaryText'], highlightTerm: '{q}', primaryText: '{name}', subPrimaryText: '{note}' }
 
   it('marks the term in the title and in the subtitle, keeping the case of the text', () => {
     const { container } = renderList(template, rows)
     expect(marks(container)).toEqual(['API', 'API'])
     expect(container.textContent).toContain('Payments API')
     expect(container.textContent).toContain('handles payments for the API')
+  })
+
+  it('by default only the primary text is marked, not the other slots', () => {
+    const { container } = renderList({ highlightTerm: 'comp', primaryText: '{name}', secondaryText: '{kind}' }, [{ kind: 'Composition', name: 'my-comp' }])
+    expect(marks(container)).toEqual(['comp'])
+    expect(container.textContent).toContain('Composition')
   })
 
   it('marks every occurrence in a slot', () => {
