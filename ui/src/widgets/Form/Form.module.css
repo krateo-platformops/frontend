@@ -2068,6 +2068,7 @@
 }
 
 .choiceCard :global(.ant-radio) {
+  align-self: flex-start;
   margin-top: var(--spacing-xxs);
 }
 
