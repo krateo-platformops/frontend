@@ -541,6 +541,12 @@
   font-weight: 500;
 }
 
+.apCtxText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .apCtxIcon {
   color: var(--cyan-color);
   flex: none;

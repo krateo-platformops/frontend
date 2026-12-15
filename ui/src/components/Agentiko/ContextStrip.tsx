@@ -45,11 +45,14 @@ export const ContextStrip = ({ context }: { context: PageContextEnvelope }) => {
       type='button'
     >
       {shared ? <EyeIcon className={styles.apCtxIcon} /> : <EyeOffIcon className={styles.apCtxIcon} />}
-      {shared
-        ? tRich('app.agentiko.rail.context.sees', { focus: <b>{name}</b>, widgets: context.widgets.length })
-        : t('app.agentiko.rail.context.not-seen')}
-      {shared && status ? t('app.agentiko.rail.context.item', { value: status }) : null}
-      {username ? t('app.agentiko.rail.context.item', { value: username }) : null}
+      {/* ONE inline text flow beside the icon: the strip is a flex row, so bare text and the <b> would each become a column. */}
+      <span className={styles.apCtxText}>
+        {shared
+          ? tRich('app.agentiko.rail.context.sees', { focus: <b>{name}</b>, widgets: context.widgets.length })
+          : t('app.agentiko.rail.context.not-seen')}
+        {shared && status ? t('app.agentiko.rail.context.item', { value: status }) : null}
+        {username ? t('app.agentiko.rail.context.item', { value: username }) : null}
+      </span>
     </button>
   )
 }
