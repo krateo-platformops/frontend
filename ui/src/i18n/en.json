@@ -4214,5 +4214,7 @@
   "app.widgets.upload.label": "Upload",
   "app.widgets.yaml.copy": "Copy YAML to clipboard",
   "app.widgets.yaml.error": "Error",
-  "app.widgets.yaml.none": "No data to display"
+  "app.widgets.yaml.none": "No data to display",
+  "app.builders.step.open-change-request": "Open change request",
+  "app.builders.step.see-why": "See why"
 }

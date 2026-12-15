@@ -4214,5 +4214,7 @@
   "app.widgets.upload.label": "Carica",
   "app.widgets.yaml.copy": "Copia YAML negli appunti",
   "app.widgets.yaml.error": "Errore",
-  "app.widgets.yaml.none": "Nessun dato da mostrare"
+  "app.widgets.yaml.none": "Nessun dato da mostrare",
+  "app.builders.step.open-change-request": "Apri la change request",
+  "app.builders.step.see-why": "Vedi perché"
 }
