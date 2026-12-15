@@ -66,3 +66,31 @@ describe('Button tooltip', () => {
     expect(screen.queryByText(NOTE)).toBeNull()
   })
 })
+
+describe('Button disabledReason', () => {
+  const REASON = 'You need edit access to scale this'
+
+  it('a disabled button shows its reason on hover and is a tab stop, and the reason takes the place of the tooltip', async () => {
+    const { container } = renderButton({ disabled: true, disabledReason: REASON, tooltip: NOTE })
+    const stop = container.querySelector('button')!.parentElement!
+    expect(stop.tabIndex).toBe(0)
+    act(() => { fireEvent.mouseEnter(stop) })
+    expect((await screen.findAllByText(REASON)).length).toBeGreaterThan(0)
+    expect(screen.queryByText(NOTE)).toBeNull()
+  })
+
+  it('names the reason as the stop\'s description for a screen reader, once it shows', async () => {
+    const { container } = renderButton({ disabled: true, disabledReason: REASON })
+    const stop = container.querySelector('button')!.parentElement!
+    act(() => { fireEvent.focus(stop) })
+    await screen.findAllByText(REASON)
+    expect(stop.getAttribute('aria-describedby')).toBeTruthy()
+  })
+
+  it('an enabled button ignores the reason: it is not disabled, so there is nothing to explain', () => {
+    const { container } = renderButton({ disabledReason: REASON })
+    expect(container.querySelector('button')!.disabled).toBe(false)
+    expect(container.querySelector('button')!.parentElement!.hasAttribute('tabindex')).toBe(false)
+    expect(screen.queryByText(REASON)).toBeNull()
+  })
+})
