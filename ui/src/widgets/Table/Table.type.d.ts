@@ -78,6 +78,10 @@ export interface Table {
          */
         numberFormat?: 'grouped'
         /**
+         * optional, for a column of time cells (a string cell with a time `format`: moment or date): the header carries a small button that switches the column's times between the viewer's own time zone (the default) and UTC, and says which one it shows now. It is a real button, reachable by keyboard, and does not sort the column. The full date on hover and focus follows the zone. Age and ago forms do not depend on the zone and read the same. Unset, no button and the cells are in the viewer's zone.
+         */
+        timeZoneToggle?: boolean
+        /**
          * optional, for a column of `span` cells (a waterfall): the label at the start of the bars' scale, e.g. "0". With `rulerEnd`, the header shows the two labels at the ends of the bars' track, as written (not upper-cased), instead of the title; the title stays the column's name for assistive tech. A column with a ruler has no sorter.
          */
         rulerStart?: string
