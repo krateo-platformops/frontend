@@ -5,6 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import WidgetErrorBoundary from './WidgetErrorBoundary'
 
+const copied = vi.hoisted(() => vi.fn())
+vi.mock('react-copy-to-clipboard-ts', () => ({
+  CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement; onCopy: () => void; text: string }) => (
+    <span onClick={() => { copied(text); onCopy() }}>{children}</span>
+  ),
+}))
+
 /**
  * The app shipped with NO error boundary anywhere — zero `componentDidCatch` /
  * `getDerivedStateFromError` in the tree — on React 19, whose default for an uncaught render
@@ -131,13 +138,6 @@ describe('WidgetErrorBoundary stale chunk', () => {
   })
 
   describe('what a person can do (FE-D2)', () => {
-    const copied = vi.fn()
-    vi.mock('react-copy-to-clipboard-ts', () => ({
-      CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement; onCopy: () => void; text: string }) => (
-        <span onClick={() => { copied(text); onCopy() }}>{children}</span>
-      ),
-    }))
-
     it('offers Retry, Reload page and Copy details, and Retry draws the widget again', () => {
       const flag = { fail: true }
       const Flaky = () => {
