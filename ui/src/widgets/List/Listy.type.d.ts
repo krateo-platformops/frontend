@@ -403,7 +403,32 @@ export interface Listy {
           /**
            * the identifier of the k8s custom resource that should be represented
            */
-          resourceRefId: string
+          resourceRefId?: string
+          /**
+           * builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions.
+           */
+          target?: {
+            /**
+             * the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used.
+             */
+            verb?: 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+            /**
+             * the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)
+             */
+            apiVersion: string
+            /**
+             * the object's plural resource name, e.g. `${resource}`
+             */
+            resource: string
+            /**
+             * the object's name, e.g. `${name}`
+             */
+            name: string
+            /**
+             * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
+             */
+            namespace?: string
+          }
           /**
            * whether user confirmation is required before triggering the action
            */
@@ -717,6 +742,37 @@ export interface Listy {
              * Show the in-flight indicator. Set false to run the action without one.
              */
             display: boolean
+          }
+        }[]
+        /**
+         * copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.
+         */
+        copy?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * type of copy action
+           */
+          type: 'copy'
+          /**
+           * the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text.
+           */
+          text: string
+          /**
+           * what the toast says once the text is copied. Unset: "Copied to the clipboard."
+           */
+          successMessage?: string
+          /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
+           * the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.
+           */
+          successMessageParams?: {
+            [k: string]: number | string
           }
         }[]
         /**
