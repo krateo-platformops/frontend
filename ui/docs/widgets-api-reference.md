@@ -139,7 +139,13 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions | yes | the actions of the widget | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
 | actions.rest[].id | yes | unique identifier for the action | string |
-| actions.rest[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].target | no | builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions. | object |
+| actions.rest[].target.verb | no | the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used. | `POST` \| `PUT` \| `PATCH` \| `DELETE` |
+| actions.rest[].target.apiVersion | yes | the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group) | string |
+| actions.rest[].target.resource | yes | the object's plural resource name, e.g. `${resource}` | string |
+| actions.rest[].target.name | yes | the object's name, e.g. `${name}` | string |
+| actions.rest[].target.namespace | no | the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object. | string |
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
@@ -209,6 +215,13 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -360,7 +373,13 @@ Card is a container to display information
 | widgetActions | no | the Krateo event actions of the widget (renamed from `actions`, which collides with antd Card.actions) | object |
 | widgetActions.rest | no | rest api call actions triggered by the widget | array |
 | widgetActions.rest[].id | yes | unique identifier for the action | string |
-| widgetActions.rest[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
+| widgetActions.rest[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
+| widgetActions.rest[].target | no | builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions. | object |
+| widgetActions.rest[].target.verb | no | the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used. | `POST` \| `PUT` \| `PATCH` \| `DELETE` |
+| widgetActions.rest[].target.apiVersion | yes | the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group) | string |
+| widgetActions.rest[].target.resource | yes | the object's plural resource name, e.g. `${resource}` | string |
+| widgetActions.rest[].target.name | yes | the object's name, e.g. `${name}` | string |
+| widgetActions.rest[].target.namespace | no | the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object. | string |
 | widgetActions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | widgetActions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | widgetActions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
@@ -430,6 +449,13 @@ Card is a container to display information
 | widgetActions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | widgetActions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | widgetActions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| widgetActions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| widgetActions.copy[].id | yes | unique identifier for the action | string |
+| widgetActions.copy[].type | yes | type of copy action | `copy` |
+| widgetActions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| widgetActions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| widgetActions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| widgetActions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | widgetActions.navigate | no | client-side navigation actions | array |
 | widgetActions.navigate[].id | yes | unique identifier for the action | string |
 | widgetActions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -622,7 +648,13 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions | no | the actions of the widget (canonical map; see src/schemas/actions.schema.json). Referenced per-row by itemTemplate.rowActions in the panels' dataSource bodies. | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
 | actions.rest[].id | yes | unique identifier for the action | string |
-| actions.rest[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].target | no | builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions. | object |
+| actions.rest[].target.verb | no | the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used. | `POST` \| `PUT` \| `PATCH` \| `DELETE` |
+| actions.rest[].target.apiVersion | yes | the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group) | string |
+| actions.rest[].target.resource | yes | the object's plural resource name, e.g. `${resource}` | string |
+| actions.rest[].target.name | yes | the object's name, e.g. `${name}` | string |
+| actions.rest[].target.namespace | no | the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object. | string |
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
@@ -692,6 +724,13 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -992,7 +1031,13 @@ name of the k8s Custom Resource
 | actions | no | the actions of the widget | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
 | actions.rest[].id | yes | unique identifier for the action | string |
-| actions.rest[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].target | no | builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions. | object |
+| actions.rest[].target.verb | no | the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used. | `POST` \| `PUT` \| `PATCH` \| `DELETE` |
+| actions.rest[].target.apiVersion | yes | the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group) | string |
+| actions.rest[].target.resource | yes | the object's plural resource name, e.g. `${resource}` | string |
+| actions.rest[].target.name | yes | the object's name, e.g. `${name}` | string |
+| actions.rest[].target.namespace | no | the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object. | string |
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
@@ -1062,6 +1107,13 @@ name of the k8s Custom Resource
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -1704,7 +1756,13 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions | no | the actions of the widget (canonical map; see src/schemas/actions.schema.json). Referenced per-row by itemTemplate.rowActions. | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
 | actions.rest[].id | yes | unique identifier for the action | string |
-| actions.rest[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].target | no | builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions. | object |
+| actions.rest[].target.verb | no | the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used. | `POST` \| `PUT` \| `PATCH` \| `DELETE` |
+| actions.rest[].target.apiVersion | yes | the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group) | string |
+| actions.rest[].target.resource | yes | the object's plural resource name, e.g. `${resource}` | string |
+| actions.rest[].target.name | yes | the object's name, e.g. `${name}` | string |
+| actions.rest[].target.namespace | no | the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object. | string |
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
@@ -1774,6 +1832,13 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
@@ -2407,7 +2472,13 @@ Table displays structured data with customizable columns and pagination
 | actions | no | the actions of the widget (canonical map; see src/schemas/actions.schema.json). Referenced per-row by rowActions. | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
 | actions.rest[].id | yes | unique identifier for the action | string |
-| actions.rest[].resourceRefId | yes | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
+| actions.rest[].target | no | builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions. | object |
+| actions.rest[].target.verb | no | the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used. | `POST` \| `PUT` \| `PATCH` \| `DELETE` |
+| actions.rest[].target.apiVersion | yes | the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group) | string |
+| actions.rest[].target.resource | yes | the object's plural resource name, e.g. `${resource}` | string |
+| actions.rest[].target.name | yes | the object's name, e.g. `${name}` | string |
+| actions.rest[].target.namespace | no | the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object. | string |
 | actions.rest[].requireConfirmation | no | whether user confirmation is required before triggering the action | boolean |
 | actions.rest[].confirmation | no | the words of the confirmation this action opens before it runs, written for the person deciding. It does not add a dialog: it changes the words of the one write confirmation that opens anyway (every POST, PUT, PATCH and DELETE, and a read-only action with requireConfirmation). When set, that dialog shows this title, message, optional alert and OK label, and folds its own technical facts (verb, resource, cluster, namespace and the YAML it will send) under a collapsed "What will be sent" disclosure. Without it, the dialog shows those facts as its body. Like any widgetData field it can be filled from widgetDataTemplate (forPath: actions.rest[0].confirmation). | object |
 | actions.rest[].confirmation.title | yes | the dialog title: a question naming what will happen, e.g. "Uninstall my-blueprint?" | string |
@@ -2477,6 +2548,13 @@ Table displays structured data with customizable columns and pagination
 | actions.rest[].payloadToOverride[].value | yes | value to use for overriding the field | string |
 | actions.rest[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.rest[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
+| actions.copy | no | copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server. | array |
+| actions.copy[].id | yes | unique identifier for the action | string |
+| actions.copy[].type | yes | type of copy action | `copy` |
+| actions.copy[].text | yes | the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text. | string |
+| actions.copy[].successMessage | no | what the toast says once the text is copied. Unset: "Copied to the clipboard." | string |
+| actions.copy[].successMessageKey | no | the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it. | string |
+| actions.copy[].successMessageParams | no | the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown. | object |
 | actions.navigate | no | client-side navigation actions | array |
 | actions.navigate[].id | yes | unique identifier for the action | string |
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
