@@ -202,8 +202,23 @@
                       "description": "the values for the placeholders of the message `stringValueKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `stringValueKey`; if the message needs a value that is not here, `stringValue` is shown."
                     },
                     "secondaryText": {
+                      "x-krateo-translatable": true,
                       "type": "string",
                       "description": "optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it."
+                    },
+                    "secondaryTextKey": {
+                      "type": "string",
+                      "description": "the i18n message key for `secondaryText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `secondaryText` is shown, so keep writing it."
+                    },
+                    "secondaryTextParams": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "description": "the values for the placeholders of the message `secondaryTextKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `secondaryTextKey`; if the message needs a value that is not here, `secondaryText` is shown."
                     },
                     "secondaryVariant": {
                       "type": "string",

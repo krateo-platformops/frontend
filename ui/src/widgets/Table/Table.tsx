@@ -139,7 +139,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bordered, columns, dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   const navigate = useNavigate()

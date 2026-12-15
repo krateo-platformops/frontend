@@ -11,7 +11,7 @@ export type FlexWidgetData = WidgetType['spec']['widgetData']
 
 const Flex = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<FlexWidgetData>) => {
   const { t } = useTranslation()
-  const { align, ariaLabel, gap, items, justify, queryDefaults, role, vertical, wrap } = widgetData
+  const { align, ariaLabel, gap, items = [], justify, queryDefaults, role, vertical, wrap } = widgetData
 
   // A Flex with no items renders NOTHING, not an empty box: a parent Flex's `gap` is applied
   // between children, so an empty child still opened a gap (e.g. an incident page slot whose
