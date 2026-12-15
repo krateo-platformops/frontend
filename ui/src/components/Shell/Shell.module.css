@@ -204,6 +204,7 @@
 
 .scopeIgnoredPicker {
   flex: none;
+  min-width: 11rem;
   opacity: 0.5;
 }
 
