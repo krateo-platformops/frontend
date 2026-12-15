@@ -79,7 +79,6 @@ const Login = () => {
     setAlert({
       attempt: attempts.current,
       method,
-      reason: cause.reason,
       retype,
       text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
       title: retype ? t(WRONG_CREDENTIALS.title) : LOGIN_FAILURE_TITLE[cause.action],
@@ -230,7 +229,7 @@ const Login = () => {
             ? <StartSignInAgain onClick={resetLogin} to={{ pathname: location.pathname, search: location.search }} />
             : undefined}
           status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
-          subTitle={pageFailure.reason === null ? pageFailure.text : t('app.auth.login-failure.with-reason', { reason: pageFailure.reason, text: pageFailure.text })}
+          subTitle={pageFailure.text}
           title={LOGIN_FAILURE_TITLE[pageFailure.action]}
         />
       )
