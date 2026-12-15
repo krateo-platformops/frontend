@@ -158,6 +158,12 @@ export interface Config {
      * until when, and the Agentiko rail shows it above the chat input and holds Send (components/Agentiko/llmCredit).
      * Read when the rail opens and after a failed turn. Unset: no read, the rail never says anything about credit. */
     TENANT_CREDIT?: string
+    /** The `/call` endpoint of the portal's `agentiko-licence-access` RESTAction: a SelfSubjectAccessReview as the person
+     * for patching the frontend's config ConfigMap, where `AGENTIKO_AVAILABLE` (the licence switch) lives. The locked
+     * rail shows "Activate licence" unless its `.status` says, definitely, that the person may not (`evaluated: true`,
+     * `allowed: false`); it is read when the locked rail opens. Unset, or a failed read: shown, since a check that cannot
+     * be made must not hide a working action. */
+    LICENCE_ACCESS?: string
     TERMINAL_SOCKET_URL: string
     /** Kill-switch for snowplow's per-widget live-refresh SSE (`/refreshes`), which makes
      * widgets push-update when their backing cluster object changes (see hooks/refreshSse.ts).
