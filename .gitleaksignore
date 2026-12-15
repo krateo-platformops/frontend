@@ -1,0 +1,6 @@
+# Accepted gitleaks findings (one-off, history-only). Format: <fingerprint>, one per line, each with a reason.
+#
+# generatePassword.ts:6 at e9cf9824 (frontend PR #1175, FE-C4): the generic-api-key rule matched
+# PASSWORD_ALPHABET, the constant alphabet a password generator draws from (no secret, no credential).
+# The literal is replaced by a computed alphabet in a later commit on that PR; this commit stays in history.
+e9cf9824828a27727193909867776a070b14b99d:ui/src/widgets/Input/generatePassword.ts:generic-api-key:6
