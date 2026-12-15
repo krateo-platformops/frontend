@@ -1,11 +1,15 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { App, Button, Dropdown, Space } from 'antd'
+import { App, Button, Dropdown, Space, Typography } from 'antd'
 
+import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { useTranslation } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
+
+import ReasonNote from './ReasonNote'
+import styles from './ReasonNote.module.css'
 
 /**
  * `rowActions` — the per-row verbs of a collection widget, shared by List (`itemTemplate.rowActions`)
@@ -44,7 +48,21 @@ export interface RowAction {
    * visibleRowActions). Unset: shown on every row.
    */
   visibleWhenKey?: string
+  /**
+   * The key of a field of the row that decides, row by row, whether this action is drawn disabled: on a
+   * row where that field is the string "true" it stays visible but cannot be used (see visibleRowActions).
+   * Any other value, or no field, leaves it enabled. Unset: never disabled.
+   */
+  disabledWhenKey?: string
+  /** Why the action is disabled on a row, one plain sentence; shown beside the control while it is. */
+  disabledReason?: string
+  /** Set by visibleRowActions for the row being drawn: this action is disabled on it. */
+  disabled?: boolean
 }
+
+export const findAction = (actions: WidgetActions | undefined, actionId: string): WidgetAction | undefined =>
+  (actions ? (Object.values(actions).flat() as WidgetAction[]).find((candidate) => candidate.id === actionId) : undefined)
+const hasValue = (value: unknown): boolean => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') && String(value).trim() !== ''
 
 /**
  * The row actions to draw on ONE row: an entry with a `visibleWhenKey` stays only when `read(key)`
@@ -52,8 +70,13 @@ export interface RowAction {
  * without one always stays. `read` is how the host reads a field of its row: a Table row's cell
  * `stringValue`, a List item's property. The first entry still left is the primary button.
  */
-export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown): RowAction[] =>
-  rowActions.filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
+export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown, actions?: WidgetActions): RowAction[] =>
+  rowActions
+    .filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
+    // An action whose target is built from the row is not offered on a row that cannot name its object.
+    .filter((rowAction) => targetFields(findAction(actions, rowAction.actionId)).every((field) => hasValue(read(field.split('.')[0]))))
+    // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
+    .map((rowAction) => (rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction))
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */
 export const rowActionButtonType = (rowAction: RowAction, actionIndex: number): 'primary' | 'default' =>
@@ -123,19 +146,21 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
     return (
       <Space size='small'>
         {rowActions.map((rowAction, actionIndex) => (
-          <Button
-            danger={rowAction.danger}
-            icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
-            key={rowAction.actionId}
-            // Neither a click nor the Enter/Space that activates the button may reach the row:
-            // the row's own onKeyDown would navigate and preventDefault the button's click away.
-            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
-            onKeyDown={(event) => { event.stopPropagation() }}
-            size={size}
-            type={rowActionButtonType(rowAction, actionIndex)}
-          >
-            {rowAction.label}
-          </Button>
+          <ReasonNote key={rowAction.actionId} reason={rowAction.disabled ? rowAction.disabledReason : undefined}>
+            <Button
+              danger={rowAction.danger}
+              disabled={rowAction.disabled}
+              icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
+              // Neither a click nor the Enter/Space that activates the button may reach the row:
+              // the row's own onKeyDown would navigate and preventDefault the button's click away.
+              onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
+              onKeyDown={(event) => { event.stopPropagation() }}
+              size={size}
+              type={rowActionButtonType(rowAction, actionIndex)}
+            >
+              {rowAction.label}
+            </Button>
+          </ReasonNote>
         ))}
       </Space>
     )
@@ -146,9 +171,13 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
       menu={{
         items: rowActions.map((rowAction) => ({
           danger: rowAction.danger,
+          // A menu item is not a tab stop while disabled, so its reason is written under the label, where everyone reads it.
+          disabled: rowAction.disabled,
           icon: rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined,
           key: rowAction.actionId,
-          label: rowAction.label,
+          label: rowAction.disabled && rowAction.disabledReason
+            ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{rowAction.disabledReason}</Typography.Text></>
+            : rowAction.label,
         })),
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.

@@ -188,10 +188,12 @@ const lookupAction = (
 
 /** The verb a real action will fire (from its resolved resourceRef; GET for navigate). */
 const verbOf = (action: WidgetAction, resourcesRefs: ResourcesRefs): string => {
-  const ref = action.resourceRefId
-    ? resourcesRefs.items.find((item) => item.id === action.resourceRefId)
+  // A copy action names no resource ref and writes nothing.
+  const refId = 'resourceRefId' in action ? action.resourceRefId : undefined
+  const ref = refId
+    ? resourcesRefs.items.find((item) => item.id === refId)
     : undefined
-  return ref?.verb ?? (action.type === 'navigate' ? 'GET' : 'POST')
+  return ref?.verb ?? (action.type === 'navigate' || action.type === 'copy' ? 'GET' : 'POST')
 }
 
 export interface PortalActionProposal {

@@ -53,6 +53,10 @@ describe('mayRunOnMount', () => {
     }
   })
 
+  it('a copy action never runs on mount', () => {
+    expect(mayRunOnMount({ resourceRefId: 'visit', type: 'copy' }, refs('GET'))).toBe(false)
+  })
+
   it('an action whose ref is not there does not run', () => {
     expect(mayRunOnMount({ resourceRefId: 'other' }, refs('GET'))).toBe(false)
     expect(mayRunOnMount({ resourceRefId: 'visit' }, { items: [] })).toBe(false)

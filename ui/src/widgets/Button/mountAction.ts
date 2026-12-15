@@ -4,6 +4,8 @@ import type { ResourcesRefs } from '../../types/Widget'
 interface ActionLike {
   requireConfirmation?: boolean
   resourceRefId?: string
+  /** `rest` (a call) or `copy` (the clipboard): only a rest read can run on mount. */
+  type?: string
 }
 
 /**
@@ -19,6 +21,8 @@ interface ActionLike {
  * click path reports that to the person; there is nobody to tell here).
  */
 export const mayRunOnMount = (action: ActionLike, resourcesRefs: ResourcesRefs): boolean => {
+  // A copy needs a person's gesture (the browser refuses the clipboard otherwise) and calls nothing.
+  if (action.type === 'copy') { return false }
   const ref = resourcesRefs?.items?.find(({ id }) => id === action.resourceRefId)
   return ref?.verb === 'GET' && !action.requireConfirmation
 }
