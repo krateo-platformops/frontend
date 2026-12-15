@@ -89,6 +89,16 @@ describe('Table rowClickActionId', () => {
     expect(firedWith().map((call) => call.id)).toEqual(['open-record', 'open-record'])
   })
 
+  it('antd\'s hidden measure row is not a control: no tab stop, no role inside the aria-hidden row', () => {
+    const { container } = renderTable({ rowClickActionId: 'open-record' })
+    const measure = container.querySelector('tr.ant-table-measure-row')
+    expect(measure).not.toBeNull()
+    expect(measure!.getAttribute('aria-hidden')).toBe('true')
+    expect(measure!.hasAttribute('tabindex')).toBe(false)
+    expect(measure!.hasAttribute('role')).toBe(false)
+    expect(container.querySelectorAll('tr[aria-hidden="true"] [tabindex]')).toHaveLength(0)
+  })
+
   it('wins over rowNavigateTo when both are set', () => {
     const { container } = renderTable({ rowClickActionId: 'open-record', rowNavigateTo: '/x/{name}' })
     fireEvent.click(rows(container)[0].querySelector('td')!)
