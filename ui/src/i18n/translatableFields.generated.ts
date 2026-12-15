@@ -57,4 +57,5 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'title',
   'tooltip',
   'unCheckedChildren',
+  'value',
 ]

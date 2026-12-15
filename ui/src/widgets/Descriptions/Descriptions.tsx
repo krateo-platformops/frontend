@@ -24,7 +24,7 @@ const valueOf = ({ format, href, value }: Pick<Item, 'format' | 'href' | 'value'
   return href ? <DataLink href={href}>{text}</DataLink> : text
 }
 
-type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value'>
+type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value' | 'valueStyle'>
 
 /**
  * What an item shows. `lines` replaces `value` when present (a list of lines, folded past `foldAfter`);
@@ -40,6 +40,10 @@ const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
     </div>
   )
 }
+
+/** The form variant's value box: monospace, or the body font for an item whose `valueStyle` is `text`. */
+const valueClass = ({ valueStyle }: Pick<Shown, 'valueStyle'>): string =>
+  (valueStyle === 'text' ? `${styles.fieldValue} ${styles.fieldValueText}` : styles.fieldValue)
 
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
   const { bordered, column, items = [], size, title, variant } = widgetData
@@ -57,7 +61,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
         groups[section] = []
         order.push(section)
       }
-      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value })
+      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value, valueStyle: item.valueStyle })
     })
     // The ungrouped top section ('') always leads (mirrors the Form's "Top-level values" first),
     // then the named sections in first-seen order.
@@ -73,8 +77,8 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
                 <span className={styles.fieldLabel}>{property.label}</span>
                 {property.lines
                   // A list is block content: a <div>, since a <ul> is not valid inside a <span>.
-                  ? <div className={styles.fieldValue}>{contentOf(property)}</div>
-                  : <span className={styles.fieldValue}>{property.value ? contentOf(property) : '—'}</span>}
+                  ? <div className={valueClass(property)}>{contentOf(property)}</div>
+                  : <span className={valueClass(property)}>{property.value ? contentOf(property) : '—'}</span>}
               </div>
             ))}
           </section>
