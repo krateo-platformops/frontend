@@ -27,6 +27,7 @@ import AgentikoBrandScope from './AgentikoBrandScope'
 import AgentikoLockedRail from './AgentikoLockedRail'
 import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoRail.module.css'
+import AgentikoStatusPanel from './AgentikoStatusPanel'
 import AgentikoTour from './AgentikoTour'
 import { agentikoComposerDraftStore } from './composerDraftStore'
 import { ContextStrip } from './ContextStrip'
@@ -64,14 +65,23 @@ const STARTER_PROMPTS: AppMessageKey[] = [
 
 const AgentikoRail = () => {
   const { t } = useTranslation()
-  const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
+  const { approvePending, attachOasDocument, availability, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
   // The run timeline's stall state: stop the turn and send its question again.
   const askAgain = useAskAgain({ send, stop, streaming })
   // The tenant's LLM credit (llmCredit.ts): while it is suspended Send and the suggested prompts are held, the text box is not.
   const { config } = useConfigContext()
   const { credit, phase: creditPhase } = useLlmCredit({ enabled: licensed, endpoint: config?.api.TENANT_CREDIT, open, snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL })
   const creditWords = useCreditWords(credit, creditPhase)
+  // The composer says why it is off, in its own placeholder (the same reason as the status panel above the transcript).
+  const unreachableCause = checking ? 'connecting' : 'unreachable'
+  const causeOf = reachable ? null : (availability?.cause ?? unreachableCause)
+  const unavailableWords = reachable ? undefined : {
+    connecting: t('app.agentiko.rail.chat-input.placeholder.connecting'),
+    'not-permitted': t('app.agentiko.rail.chat-input.placeholder.not-permitted'),
+    unreachable: t('app.agentiko.rail.chat-input.placeholder.unreachable'),
+  }[causeOf ?? 'unreachable']
   const creditHold = creditHoldsSend(creditPhase)
+  const statusShown = !reachable
   const approvalOwner = pendingApproval ? approvalOwnerId(messages) : undefined
   // The install's optional rail label (AGENTIKO_RAIL_BADGE). Blank counts as unset, so the header
   // keeps its live pill unless there is a label to show instead.
@@ -442,6 +452,8 @@ const AgentikoRail = () => {
           {/* The chat column: transcript + composer share this width, so the composer never
               spans under the history column when the split view is open. */}
           <div className={styles.apChatCol}>
+            {/* Above the scrolling transcript, so the reason is never scrolled out of sight. */}
+            <AgentikoStatusPanel state={availability || !reachable ? { cause: causeOf, checkedAt: availability?.checkedAt, recheck: availability?.recheck ?? (() => undefined), rechecking: availability?.rechecking ?? false, status: availability?.status } : null} />
             <div className={styles.apBody} onScroll={onBodyScroll} ref={bodyRef}>
               {restored ? (
                 <div className={styles.apRestored} data-testid='agentiko-restored-hint'>
@@ -450,7 +462,9 @@ const AgentikoRail = () => {
               ) : null}
               {context ? <ContextStrip context={context} /> : null}
 
-              {messages.length === 0 ? (
+              {/* While the status panel is up it IS the content of an empty rail: the greeting and its starter
+                  prompts would be dead and would overlap it on a short window. */}
+              {messages.length === 0 && !statusShown ? (
                 <div className={styles.apEmpty}>
                   {/* Agentiko's mascot, the gecko (the agent's surfaces, see AgentikoBrandScope).
                       Decorative: the title below already says what this state is. */}
@@ -479,7 +493,7 @@ const AgentikoRail = () => {
                 ))
               )}
 
-              {lastSuggestions?.length ? (
+              {lastSuggestions?.length && reachable ? (
                 <div className={styles.apSuggest}>
                   {lastSuggestions.map((suggestion, index) => (
                     <button className={styles.apSg} disabled={!reachable || creditHold} key={`sg-${index}`} onClick={() => send(suggestion)} type='button'>
@@ -491,13 +505,6 @@ const AgentikoRail = () => {
             </div>
 
             <div className={styles.apComposer}>
-              {/* A disabled <button> swallows pointer events, so the toggle's tooltip cannot
-                  reach anyone inside the rail. Dead controls with no stated reason are worse
-                  than an explanation, so the rail says it in text. Same sentence as the
-                  toggle, from one constant. */}
-              {reachable ? null : (
-                <div className={styles.apNote} data-testid='agentiko-unavailable'>{checking ? t('app.agentiko.availability.checking') : t('app.agentiko.availability.unavailable')}</div>
-              )}
               {creditWords ? <CreditNotice words={creditWords} /> : null}
               {oasAttachment ? (
                 <div className={styles.apOas} data-testid='agentiko-oas-attachment'>
@@ -517,7 +524,7 @@ const AgentikoRail = () => {
               {oasError ? <div className={styles.apOasError}>{oasError}</div> : null}
               <SpeakBackStatus />
               <VoiceStatus />
-              <div className={styles.apInput}>
+              <div className={reachable ? styles.apInput : `${styles.apInput} ${styles.apInputOff}`}>
                 <textarea
                   className={styles.apTextarea}
                   disabled={!reachable}
@@ -532,7 +539,7 @@ const AgentikoRail = () => {
                   }}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
-                  placeholder={creditWords?.placeholder ?? t('app.agentiko.rail.chat-input.placeholder')}
+                  placeholder={creditWords?.placeholder ?? unavailableWords ?? t('app.agentiko.rail.chat-input.placeholder')}
                   ref={textareaRef}
                   rows={1}
                   value={draft}
@@ -550,6 +557,9 @@ const AgentikoRail = () => {
                   </button>
                 )}
               </div>
+              {unavailableWords ? (
+                <button className={styles.apNoteLink} onClick={() => { document.getElementById('agentiko-status-panel')?.focus() }} type='button'>{t('app.agentiko.rail.chat-input.why')}</button>
+              ) : null}
               <div className={styles.apNote}>
                 <LinkIcon className={styles.apNoteIcon} />
                 {t('app.agentiko.rail.chat-input.note', { docked: railLayout === 'dock' ? 'yes' : 'no' })}
