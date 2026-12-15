@@ -677,7 +677,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           }
         })),
         // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row.
-        title: dimEmpty && columnHasNoValues(dataTable, valueKey)
+        title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
           ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))
           : columnHeader({ rulerEnd, rulerStart, title }, truncating),
         width: resized ? resizedWidth(index) : widths[index] ?? width,
