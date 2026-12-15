@@ -116,7 +116,10 @@ describe('everything but a Form submit is unchanged: it still toasts', () => {
     refuseWith(code, answer)
     const ctx = await dispatch({ resourcesRefs: { items: [postRef] } })
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(ctx.notification.error).mock.calls[0][0]).toMatchObject({ message: `${code} - ${answer.reason}`, placement: 'bottomLeft' })
+    const [[toast]] = vi.mocked(ctx.notification.error).mock.calls
+    expect(toast).toMatchObject({ placement: 'bottomLeft' })
+    // The status and its words sit behind the toast's Details (refusalToast.tsx); the element carries them as props.
+    expect(JSON.stringify(toast.description)).toContain(`${code} - ${answer.reason}`)
   })
 
   it('a Button on a lost connection', async () => {
