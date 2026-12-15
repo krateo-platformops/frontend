@@ -31,7 +31,7 @@ const listForPeople = (items: string[]): string => {
   return t('app.common.action-confirmation.list-more', { count: items.length - MAX_NAMED_ITEMS, head: items.slice(0, MAX_NAMED_ITEMS).join(', ') })
 }
 
-const readPath = (row: unknown, path: string): string | undefined => {
+const readPath = (row: unknown, path: string, plainOnly = false): string | undefined => {
   let value: unknown = row
   for (const part of path.split('.')) {
     if (typeof value === 'object' && value !== null && Object.prototype.hasOwnProperty.call(value, part)) {
@@ -41,16 +41,20 @@ const readPath = (row: unknown, path: string): string | undefined => {
     }
   }
 
-  if (Array.isArray(value) && value.every(isScalar)) { return listForPeople(value.map(String)) }
+  if (!plainOnly && Array.isArray(value) && value.every(isScalar)) { return listForPeople(value.map(String)) }
 
   return isScalar(value) ? String(value) : undefined
 }
 
-/** Fill the `${path}` placeholders of `text` from `row`; `missing` is set when one had no value. */
-export const fillRowText = (text: string, row: unknown): { missing: boolean; text: string } => {
+/**
+ * Fill the `${path}` placeholders of `text` from `row`; `missing` is set when one had no value. A list
+ * is said the way a person would, unless `plainOnly`: then only a plain value counts (text copied to a
+ * clipboard must be exact, never a sentence).
+ */
+export const fillRowText = (text: string, row: unknown, plainOnly = false): { missing: boolean; text: string } => {
   let missing = false
   const filled = text.replace(PLACEHOLDER, (_, path: string) => {
-    const value = readPath(row, path.trim())
+    const value = readPath(row, path.trim(), plainOnly)
     if (value === undefined) { missing = true }
 
     return value ?? ''

@@ -99,12 +99,7 @@ const LoginForm = ({ alert, autoFocus = false, heading, isLoading, method, onSub
         {alert && (
           <Alert
             className={styles.alert}
-            description={(
-              <>
-                {alert.text}
-                {alert.reason !== null && <> <code className={styles.reason}>{alert.reason}</code></>}
-              </>
-            )}
+            description={alert.text}
             message={alert.title}
             showIcon
             type='error'
