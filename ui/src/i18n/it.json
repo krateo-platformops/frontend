@@ -4811,6 +4811,8 @@
   "app.widgets.form.drawer-review": "Rivedi le modifiche",
   "app.widgets.form.drawer-save": "{count, plural, one {Salva # modifica} other {Salva # modifiche}}",
   "app.widgets.form.drawer-unsaved": "{count, plural, one {# modifica non salvata} other {# modifiche non salvate}}",
+  "app.widgets.form.unsaved-bar-label": "Modifiche non salvate",
+  "app.widgets.form.unsaved-discard": "Annulla le modifiche",
   "app.widgets.form.edit-rows": "Modifica come righe",
   "app.widgets.form.edit-yaml": "Modifica come YAML",
   "app.widgets.form.entry": "voce {index}",
