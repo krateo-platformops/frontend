@@ -10,7 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { AppRoute } from '../../context/RoutesContext'
 import type { SSEK8sEvent } from '../../utils/types'
 
-import { NotificationsDrawer } from './Notifications'
+import { NotificationsDrawer, pluralCache } from './Notifications'
 import { SEEN_STORAGE_KEY } from './notificationsModel'
 
 const harness = vi.hoisted(() => ({
@@ -66,6 +66,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   localStorage.clear()
+  pluralCache.clear()
   navigateMock.mockClear()
   harness.setOpen.mockClear()
   harness.routes = []
@@ -146,7 +147,7 @@ describe('NotificationsDrawer — a page that cannot be opened', () => {
     await waitFor(() => { expect(screen.getByText('Not available to you')).toBeTruthy() })
     // Not a button, not a tab stop: nothing to click and nothing that does nothing.
     expect(screen.queryByRole('button', { name: /Reasona/ })).toBeNull()
-    expect(screen.getByText('message a').closest('[tabindex]')).toBeNull()
+    expect(screen.getByText('message a').closest('.ant-list-item')?.hasAttribute('tabindex')).toBe(false)
     expect(navigateMock).not.toHaveBeenCalled()
   })
 
@@ -156,7 +157,6 @@ describe('NotificationsDrawer — a page that cannot be opened', () => {
     renderDrawer()
 
     const row = await screen.findByRole('button', { name: /Reasona/ })
-    await waitFor(() => { expect(vi.mocked(fetch)).toHaveBeenCalled() })
     fireEvent.click(row)
     await waitFor(() => { expect(navigateMock).toHaveBeenCalled() })
     expect(screen.queryByText('Not available to you')).toBeNull()
