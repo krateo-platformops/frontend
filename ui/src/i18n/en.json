@@ -955,6 +955,7 @@
   "app.audit.table.column-outcome": "Outcome",
   "app.audit.table.column-resource": "Resource",
   "app.audit.table.column-time": "Time (UTC)",
+  "app.audit.table.column-time-zoned": "Time",
   "app.audit.table.column-trace": "Trace",
   "app.audit.table.column-user": "User",
   "app.audit.table.trace-linked": "Trace linked",
