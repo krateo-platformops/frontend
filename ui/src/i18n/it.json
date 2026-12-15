@@ -2077,7 +2077,7 @@
   "app.clusters.step.key-holds-kubeconfig": "Controlla che contenga la chiave {key} e che la chiave contenga un kubeconfig (o che il Secret contenga un token e un server).",
   "app.clusters.step.read-details": "Leggi il messaggio sotto Dettagli.",
   "app.clusters.step.remote-meant": "Se si intendeva un cluster remoto, modifica la credenziale perché punti a quel cluster, oppure ritira questo e registralo di nuovo.",
-  "app.clusters.step.secret-exists": "Controlla che il Secret esista in {ns, select, none {il namespace indicato nella pagina del cluster} other {{ns}}}.",
+  "app.clusters.step.secret-exists": "Controlla che il Secret esista in {namespace, select, none {il namespace indicato nella pagina del cluster} other {{namespace}}}.",
   "app.clusters.step.secret-rotated": "Se il Secret è stato ruotato, controlla che {secret} contenga ancora una credenziale valida.",
   "app.clusters.step.token-expired": "Il token o il certificato potrebbero essere scaduti. Se un ExternalSecret li rinnova, controlla che sia Ready.",
   "app.clusters.step.upgrade": "Aggiorna il cluster a Kubernetes 1.36 o successivo.",
