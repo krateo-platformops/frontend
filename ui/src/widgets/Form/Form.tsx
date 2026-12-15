@@ -330,7 +330,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   }, [effectiveInitialValues, form])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
@@ -563,6 +563,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
         </Button>
         <Button
+          danger={submitDanger || undefined}
           htmlType='button'
           loading={busy}
           onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}

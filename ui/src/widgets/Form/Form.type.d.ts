@@ -620,6 +620,10 @@ export interface Form {
            */
           icon?: string
           /**
+           * when true, the primary (submit) button is drawn as antd's danger button: for a form whose submit is destructive (Reject, Delete). It marks the button only: it asks nothing and blocks nothing (a typed confirmation, `typedConfirmation`, is the way to ask). Absent or false: the button is drawn as before, danger-styled only by `typedConfirmation`
+           */
+          danger?: boolean
+          /**
            * when true, the primary button spans the whole action bar (antd Button `block`), with any other button stacked above it
            */
           block?: boolean
