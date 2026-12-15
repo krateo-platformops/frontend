@@ -56,6 +56,28 @@ describe.each(catalogs)('the %s catalog', (locale, catalog) => {
   })
 })
 
+/**
+ * (B14b) The catalog writes an apostrophe as the typographic ’. A STRAIGHT one between letters (`dell'agente`) is the
+ * same character ICU uses to quote, and next to a placeholder (`dell'{name}`) it quotes it: the argument vanishes from
+ * the message and the viewer reads a literal `{name}`. Deliberate quoting (`'{'`, `'<'`) is not between two letters.
+ */
+const ELISION = /(?<=[\p{L}])'(?=[\p{L}])/u
+
+describe('the Italian catalog apostrophes', () => {
+  it('writes elisions with ’, never a straight apostrophe between letters', () => {
+    const straight = Object.entries(it_ as Record<string, string>).filter(([, message]) => ELISION.test(message)).map(([key]) => key)
+    expect(straight).toEqual([])
+  })
+
+  it('control: the rule matches an elision and leaves ICU quoting alone, and a straight apostrophe really swallows a placeholder', () => {
+    expect(ELISION.test("dell'agente")).toBe(true)
+    expect(ELISION.test('dell’agente')).toBe(false)
+    expect(ELISION.test("a literal '{'brace'}' here")).toBe(false)
+    expect(argumentNames(parse("Nome dell'{name}", 'it'))).toEqual([])
+    expect(argumentNames(parse('Nome dell’{name}', 'it'))).toEqual(['name'])
+  })
+})
+
 describe('the guards can fail (controls)', () => {
   it('the ICU check rejects a select option with a hyphen, and an unclosed brace', () => {
     expect(() => parse('{state, select, not-evaluated {Not evaluated} other {Other}}', 'en')).toThrow()
