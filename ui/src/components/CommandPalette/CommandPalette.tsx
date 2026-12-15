@@ -59,6 +59,7 @@ const CommandPalette = () => {
   const [term, setTerm] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const inputRef = useRef<InputRef>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const { hits, isEmpty, isFetching } = useSearchTypeahead(open ? term : '')
   const { menuRoutes } = useRoutesContext()
   const query = term.trim()
@@ -93,6 +94,11 @@ const CommandPalette = () => {
     () => [...SECTION_ORDER.flatMap((kind) => rows.filter((row) => row.kind === kind)), ...rows.filter((row) => row.kind === 'seeAll')],
     [rows],
   )
+
+  // The keyboard walks a list longer than the box: keep the selected row in view.
+  useEffect(() => {
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [selectedIndex])
 
   // Global ⌘K / Ctrl+K toggles the palette from anywhere; preventDefault stops
   // the browser's own address-bar quick-search binding from stealing the combo.
@@ -229,7 +235,7 @@ const CommandPalette = () => {
           value={term}
         />
         {ordered.length > 0 && (
-          <div aria-label={t('app.shell.search.results-aria')} className={styles.results} role='listbox'>
+          <div aria-label={t('app.shell.search.results-aria')} className={styles.results} ref={listRef} role='listbox'>
             {SECTION_ORDER.map((kind) => {
               const section = rows.filter((row) => row.kind === kind)
               if (section.length === 0) { return null }

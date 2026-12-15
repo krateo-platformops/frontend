@@ -98,7 +98,7 @@
   display: flex;
   flex-direction: column;
   margin-top: var(--spacing-sm);
-  max-height: 320px;
+  max-height: min(60vh, 440px);
   overflow-y: auto;
 }
 
