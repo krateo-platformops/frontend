@@ -1972,6 +1972,7 @@
   "app.compositions.empty.subtitle": "Create composition, above, installs one from a blueprint. The scope chips show the platform components and everything else you can read.",
   "app.compositions.failed.last-error": "Last error, verbatim",
   "app.compositions.failed.what-you-can-do": "What you can do",
+  "app.compositions.failure.retried": "Install retried {count, plural, one {once} other {# times}}{hasAt, select, yes {{count, plural, one {, on {at}} other {, last on {at}}}} other {}}.{reason, select, failed { The attempt before it failed.} interrupted { The attempt before it was interrupted.} other {}}",
   "app.compositions.header.ask-agentiko": "Ask Agentiko →",
   "app.compositions.header.title": "Compositions",
   "app.compositions.manifest.collapse": "Show less",

@@ -1972,6 +1972,7 @@
   "app.compositions.empty.subtitle": "Crea composition, in alto, ne installa una da un blueprint. I filtri di ambito mostrano i componenti della piattaforma e tutto il resto che puoi leggere.",
   "app.compositions.failed.last-error": "Ultimo errore, testuale",
   "app.compositions.failed.what-you-can-do": "Cosa puoi fare",
+  "app.compositions.failure.retried": "Installazione ritentata {count, plural, one {una volta} other {# volte}}{hasAt, select, yes {{count, plural, one {, il {at}} other {, l'ultima volta il {at}}}} other {}}.{reason, select, failed { Il tentativo precedente è fallito.} interrupted { Il tentativo precedente è stato interrotto.} other {}}",
   "app.compositions.header.ask-agentiko": "Chiedi ad Agentiko →",
   "app.compositions.header.title": "Composition",
   "app.compositions.manifest.collapse": "Mostra meno",
