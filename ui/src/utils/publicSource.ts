@@ -81,7 +81,11 @@ export const applyPublicSource = <T>(widgetData: T, source: Source): T => {
   const filled = cloneDeep(fill(widgetData, source)) as T
   for (const { forPath, source: field } of fills) {
     const read = readField(source, field)
-    if (typeof read === 'number' && Number.isFinite(read)) { set(filled as object, forPath, read) } else { unset(filled, forPath) }
+    if (typeof read === 'number' && Number.isFinite(read)) {
+      set(filled as object, forPath, read)
+    } else {
+      unset(filled, forPath)
+    }
   }
   return filled
 }
