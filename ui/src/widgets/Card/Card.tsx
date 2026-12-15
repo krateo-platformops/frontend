@@ -116,7 +116,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const { handleAction, isActionLoading } = useHandleAction()
 
   // antd Card reserves `actions` for footer nodes, so the Krateo event map is `widgetActions`.
-  const { afterCard, anchorId, brand, centered, clickActionId, collapseLabel, collapsedHeight, cover, expandLabel, extra, extraRefId, extraStatus, extraVariant, footer, headerLeft, icon, items, legend, live, maxWidth, size, tags, title, titleVariant, tooltip, variant, widgetActions } = widgetData
+  const { afterCard, anchorId, brand, centered, clickActionId, collapseLabel, collapsedHeight, cover, expandLabel, extra, extraRefId, extraStatus, extraVariant, footer, headerLeft, icon, items = [], legend, live, maxWidth, size, tags, title, titleVariant, tooltip, variant, widgetActions } = widgetData
   const coverEndpoint = cover ? getEndpointUrl(cover, resourcesRefs) : undefined
   // `brand`: the sign-in card's band (logo from the frontend's own config.login, never from the CR)
   // across the top, above any `cover` widget. The installation line is drawn by the heading of the
