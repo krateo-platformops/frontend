@@ -56,8 +56,6 @@ vi.mock('./transport', () => {
   return { a2aAuthHeader: () => ({}), createEchoTransport: () => stub, createKagentTransport: () => stub }
 })
 
-const CREDIT_PATH = '/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system'
-
 type Api = ReturnType<typeof ProviderModule.useAgentiko>
 
 const answer = (credit?: Record<string, unknown>) => () => Promise.resolve(new Response(JSON.stringify({ status: credit ? { credit } : { trial: null } })))
@@ -68,19 +66,19 @@ const mount = async (reads: (() => Promise<Response>)[]) => {
   const transport = { fetch: creditFetch, identity: 'signed-in', live: true, onUnauthorized: () => undefined, writes: true } as unknown as WidgetTransport
   vi.resetModules()
   const { AgentikoProvider, useAgentiko } = await import('./AgentikoProvider')
-  const { useLlmCredit } = await import('./useLlmCredit')
+  const { useAgentikoCreditState } = await import('./licence')
   // After the reset, like the provider: one module registry, so the hook and the provider share one transport context.
   const { WidgetTransportProvider } = await import('../../transport/widgetTransport')
   let api: Api | undefined
-  let credit: ReturnType<typeof useLlmCredit> | undefined
-  // What the rail does: it owns the read, and registers it for the provider to ask on a failed turn.
+  let credit: ReturnType<typeof useAgentikoCreditState>
+  // What the rail does: it takes the credit the provider read once for the whole app (the read registers itself for a failed turn).
   const Probe = () => {
     api = useAgentiko()
-    credit = useLlmCredit({ enabled: api.licensed, endpoint: CREDIT_PATH, open: api.open, snowplowBaseUrl: 'https://snowplow.test' })
+    credit = useAgentikoCreditState()
     return null
   }
   render(<WidgetTransportProvider value={transport}><AgentikoProvider><Probe /></AgentikoProvider></WidgetTransportProvider>)
-  return { api: () => ({ ...(api as Api), credit: (credit as NonNullable<typeof credit>).credit, creditPhase: (credit as NonNullable<typeof credit>).phase }), creditFetch }
+  return { api: () => ({ ...(api as Api), credit: credit?.credit, creditPhase: credit?.phase }), creditFetch }
 }
 
 beforeEach(() => {
@@ -97,18 +95,17 @@ afterEach(() => {
 })
 
 describe('the rail reads the credit through the provider', () => {
-  it('reads nothing until the rail opens, then once, from the configured endpoint', async () => {
-    const { api, creditFetch } = await mount([answer(TRIAL)])
-    expect(creditFetch).not.toHaveBeenCalled()
-    act(() => { api().setOpen(true) })
+  it('reads once at mount, for every agent entry point, and again when the rail opens, from the configured endpoint', async () => {
+    const { api, creditFetch } = await mount([answer(TRIAL), answer(TRIAL)])
     await waitFor(() => expect(api().creditPhase).toBe('trial'))
     expect(creditFetch).toHaveBeenCalledTimes(1)
+    act(() => { api().setOpen(true) })
+    await waitFor(() => expect(creditFetch).toHaveBeenCalledTimes(2))
     expect(creditFetch.mock.calls[0][0]).toBe('https://snowplow.test/call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system')
   })
 
   it('a failed turn reads the credit again and the notice follows the answer', async () => {
     const { api, creditFetch } = await mount([answer(), answer(TRIAL)])
-    act(() => { api().setOpen(true) })
     await waitFor(() => expect(creditFetch).toHaveBeenCalledTimes(1))
     expect(api().creditPhase).toBe('none')
     act(() => { api().send('why is orders-db not ready?') })
@@ -119,7 +116,6 @@ describe('the rail reads the credit through the provider', () => {
 
   it('never reads the error text: an error that talks about credit changes nothing when the source says active', async () => {
     const { api, creditFetch } = await mount([answer(), answer()])
-    act(() => { api().setOpen(true) })
     await waitFor(() => expect(creditFetch).toHaveBeenCalledTimes(1))
     act(() => { api().send('q') })
     act(() => { harness.sends[0].onFrame({ kind: 'error', message: 'error 402: insufficient credit, trial_exhausted, monthly_limit', status: 402 }) })
@@ -132,7 +128,6 @@ describe('the rail reads the credit through the provider', () => {
 
   it('an error that says nothing about credit still shows it when the source says suspended', async () => {
     const { api, creditFetch } = await mount([answer(), answer(TRIAL)])
-    act(() => { api().setOpen(true) })
     await waitFor(() => expect(creditFetch).toHaveBeenCalledTimes(1))
     act(() => { api().send('q') })
     act(() => { harness.sends[0].onFrame({ kind: 'error', message: 'something went wrong', status: 500 }) })
