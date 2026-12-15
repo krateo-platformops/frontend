@@ -1,5 +1,5 @@
 /**
- * The words the rail uses for why it cannot be used, and for the header pill: one place, so the composer's
+ * The words the rail uses for why it cannot be used, and for the header pill: one place, so the chat input's
  * placeholder, the starter prompts' caption and the pill say the same thing as the status panel.
  */
 import { useTranslation } from '../../i18n'
