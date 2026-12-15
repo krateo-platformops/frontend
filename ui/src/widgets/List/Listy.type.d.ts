@@ -194,6 +194,10 @@ export interface Listy {
          */
         subPrimaryTextMono?: boolean
         /**
+         * a term to emphasise in the row's text: each case-insensitive occurrence in `primaryText`, `secondaryText`, `subPrimaryText` and `subSecondaryText` is drawn marked (a tint behind it, a weight heavier). A `{path}` template resolved against the item like the slots, so it can name a field the data source copied from the page's URL extras (`{q}`), or a literal. Text stays text: the term is compared as plain text (no pattern, no markup), so characters like `.*` or `<` match only themselves, and nothing from the data is read as HTML. A slot holding a time token is not marked.
+         */
+        highlightTerm?: string
+        /**
          * one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)
          */
         ellipsis?: boolean

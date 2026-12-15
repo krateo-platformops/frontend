@@ -1,0 +1,8 @@
+/* The text a search term matched: the primary tint behind it and the text a weight heavier, in the text's own colour. */
+.match {
+  background: color-mix(in srgb, var(--primary-color) 24%, transparent);
+  border-radius: var(--radius-sm, 2px);
+  color: inherit;
+  font-weight: 700;
+  padding: 0;
+}

@@ -64,6 +64,12 @@ export interface StatusSpec {
 }
 
 export interface ItemTemplate {
+  /**
+   * A term to emphasise in the row's text slots (primaryText, secondaryText, subPrimaryText, subSecondaryText): each
+   * case-insensitive occurrence is drawn in a `<mark>`. A `{path}` template resolved against the item, like a slot (so it
+   * can name a field the data source copied from the page's extras), or a literal. Text stays text.
+   */
+  highlightTerm?: string
   primaryText?: string
   secondaryText?: string
   subPrimaryText?: string
@@ -163,6 +169,8 @@ export interface ResolvedStatus {
 }
 
 export interface ResolvedRow {
+  /** The resolved `highlightTerm`; empty when the template names none. */
+  highlightTerm: string
   primaryText: string
   secondaryText: string
   subPrimaryText: string
@@ -290,6 +298,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   cardCta: interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
   description: interpolate(template.description, item),
+  highlightTerm: interpolate(template.highlightTerm, item),
   icon: interpolate(template.icon, item),
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
