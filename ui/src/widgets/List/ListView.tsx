@@ -21,6 +21,7 @@ import { pagerRange } from '../../utils/pagerRange'
 
 import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
+import RowSideLink from './RowSideLink'
 
 /**
  * What a plain bar list's grid guarantees, mirrored from ListView.module.css `.barGrid`
@@ -603,6 +604,12 @@ export const ListView = ({
         }
 
         const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
+        let secondaryNode: ReactNode = null
+        if (row.secondaryText && itemTemplate.secondaryTextAsTag) {
+          secondaryNode = <Tag className={styles.tag} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
+        } else if (row.secondaryText) {
+          secondaryNode = <span className={styles.stateText} style={{ color: colorCode }}>{slotNode(row, 'secondaryText')}</span>
+        }
 
         // The kebab (`menu`, the default) or — `rowActionsDisplay: buttons` — the verbs on the row as
         // antd Buttons, for lists whose every row carries something the person came to do (Resume /
@@ -654,15 +661,22 @@ export const ListView = ({
             actions={rowActionControl ? [rowActionControl] : undefined}
             className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : ''].filter(Boolean).join(' ') || undefined}
             extra={
-              (row.secondaryText || row.subSecondaryText)
+              (row.secondaryText || row.subSecondaryText || row.extraTag || row.link)
                 ? (
                   <div className={styles.extra}>
                     {row.subSecondaryText && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
-                    {row.secondaryText && (
-                      itemTemplate.secondaryTextAsTag
-                        ? <Tag className={styles.tag} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
-                        : <span className={styles.stateText} style={{ color: colorCode }}>{slotNode(row, 'secondaryText')}</span>
+                    {(row.secondaryText || row.extraTag) && (
+                      // Two pills sit side by side; one keeps the node it always had.
+                      row.extraTag
+                        ? (
+                          <div className={styles.tagRow}>
+                            {row.secondaryText && secondaryNode}
+                            <Tag className={styles.tag} style={getTagStyle(row.extraTag.color)}><span className={styles.clipped} title={row.extraTag.text}>{row.extraTag.text}</span></Tag>
+                          </div>
+                        )
+                        : secondaryNode
                     )}
+                    {row.link && <RowSideLink go={go} link={row.link} />}
                   </div>
                 )
                 : undefined

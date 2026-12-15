@@ -104,6 +104,20 @@ export interface ItemTemplate {
    * full date on hover. `relative` is the older name for `age`, `datetime` for `moment`; `text` verbatim.
    */
   formats?: Partial<Record<RowSlot, 'text' | 'age' | 'ago' | 'moment' | 'date' | 'datetime' | 'relative'>>
+  /**
+   * A second pill beside `secondaryText` when that is a tag (a search hit's state beside its type): `text` is a
+   * `{path}` template and `color` resolves per item like the row's own. It is drawn only when `text` resolves
+   * non-empty, so a row with no state shows one pill, as before.
+   */
+  extraTag?: { text?: string; color?: ColorSpec }
+  /**
+   * A link at the row's right-hand end that goes somewhere of its own, apart from the whole-row `navigateTo`
+   * ("Open in Marketplace →", a prerequisite's blueprint). `linkText` is the words (`{path}` placeholders
+   * resolve against the item), `linkTo` the destination (`{path}` template: an in-app route, or an http(s)
+   * URL that opens in a new tab). Drawn only when both resolve non-empty.
+   */
+  linkText?: string
+  linkTo?: string
   /** Render `secondaryText` as a soft-tint Tag pill (e.g. a category) rather than plain text. */
   secondaryTextAsTag?: boolean
   /** Render `subPrimaryText` as a small mono bordered pill (e.g. an event's involvedObject `Kind/name` ref). */
@@ -185,6 +199,10 @@ export interface ResolvedRow {
   color: string
   /** Resolved navigation target (empty string when the row is not clickable). */
   navigateTo: string
+  /** Resolved second pill (absent when the template has no `extraTag` or its text resolves empty). */
+  extraTag?: { text: string; color: string }
+  /** Resolved right-hand link (absent unless both its words and its destination resolve). */
+  link?: { text: string; to: string }
   /** Resolved per-row bar (absent when the template has no `bar`). */
   bar?: ResolvedBar
   /** Resolved status glyph (absent when the template has no `status`). */
@@ -289,6 +307,17 @@ const resolveTimes = (template: ItemTemplate, item: unknown): ResolvedRow['times
   return times
 }
 
+const resolveExtraTag = (template: ItemTemplate, item: unknown): ResolvedRow['extraTag'] => {
+  const text = interpolate(template.extraTag?.text, item)
+  return text ? { color: resolveColor(template.extraTag?.color, item), text } : undefined
+}
+
+const resolveLink = (template: ItemTemplate, item: unknown): ResolvedRow['link'] => {
+  const text = interpolate(template.linkText, item)
+  const to = interpolate(template.linkTo, item).trim()
+  return text && to ? { text, to } : undefined
+}
+
 export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow => ({
   bar: template.bar
     ? {
@@ -302,9 +331,11 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   cardCta: interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
   description: interpolate(template.description, item),
+  extraTag: resolveExtraTag(template, item),
   highlightSlots: template.highlightSlots ?? ['primaryText'],
   highlightTerm: interpolate(template.highlightTerm, item),
   icon: interpolate(template.icon, item),
+  link: resolveLink(template, item),
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
   secondaryText: resolveSlot(template, 'secondaryText', item),

@@ -54,6 +54,10 @@ export interface Tabs {
          */
         labelKey?: string
         /**
+         * optional stable name of the tab, the same in every language: the value `?tab=` carries when this tab is open, and what a link's `?tab=` is matched against (case-insensitively), beside the tab's `label` and `resourceRefId`. Without it the address carries the label, which is written in the viewer's language, so a link with an English label opens the first tab in Italian. Choose the English label, in lower case, to keep every link that already names it working.
+         */
+        key?: string
+        /**
          * the identifier of the k8s custom resource represented by the tab content
          */
         resourceRefId: string
