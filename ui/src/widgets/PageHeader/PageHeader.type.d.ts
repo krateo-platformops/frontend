@@ -62,6 +62,33 @@ export interface PageHeader {
        */
       subtitleKey?: string
       /**
+       * links drawn inside the subtitle text, where it names them. Each entry's `token` is a placeholder written in the subtitle as `{<token>}` (e.g. "Composition · {namespace} · created 3 weeks ago"); the page writes the link there, in the subtitle's own line. With `subtitleKey`, pass the placeholder through as a param so the catalog message can place it: `subtitleParams: {"namespace": "{namespace}"}`. A placeholder with no entry is left as written; an entry whose placeholder is not in the text is not drawn.
+       */
+      subtitleLinks?: {
+        /**
+         * the placeholder name used in the subtitle as `{<token>}`; letters, digits, `-` and `_`.
+         */
+        token: string
+        /**
+         * the link's text
+         */
+        label: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * where the link goes: a path of this portal (`/compositions?namespace=acme`) opens in the same tab through the router; anything else opens in a new tab.
+         */
+        href: string
+      }[]
+      /**
        * status pills on the title line, vertically centred with it
        */
       tags?: {
