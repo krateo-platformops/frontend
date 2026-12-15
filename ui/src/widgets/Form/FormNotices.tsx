@@ -55,14 +55,15 @@ export const FormNotices = ({ notice, noticeVariant, notices }: Pick<Data, 'noti
     <>
       {hasNotice && noticeVariant === 'text' ? <Typography.Paragraph className={styles.noticeText} type='secondary'>{notice}</Typography.Paragraph> : null}
       {hasNotice && noticeVariant !== 'text' ? <Alert className={styles.notice} showIcon title={notice} type='info' /> : null}
-      {(notices ?? []).filter(({ title }) => typeof title === 'string' && title.trim()).map(({ checklist, code, description, details, title, type }, index) => (
+      {(notices ?? []).filter(({ title }) => typeof title === 'string' && title.trim()).map(({ checklist, code, description, details, paragraphs, title, type }, index) => (
         <Alert
           className={styles.notice}
           data-form-notice={index}
-          description={(description?.length || details || code || checklist?.length)
+          description={(description?.length || paragraphs?.length || details || code || checklist?.length)
             ? (
               <>
                 {description?.map((paragraph, i) => <Typography.Paragraph className={styles.noticeParagraph} key={i}>{paragraph}</Typography.Paragraph>)}
+                {paragraphs?.map(({ text }, i) => <Typography.Paragraph className={styles.noticeParagraph} key={`p${i}`}>{text}</Typography.Paragraph>)}
                 {checklist?.length ? <Checklist items={checklist} /> : null}
                 {code ? <CodeBlock code={code} /> : null}
                 {details

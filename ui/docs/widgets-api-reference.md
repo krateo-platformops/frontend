@@ -1264,6 +1264,10 @@ name of the k8s Custom Resource
 | noticeVariant | no | how `notice` is drawn: `alert` (absent), an info Alert; `text`, a line of secondary text. Either goes with the form when a Result replaces it | `alert` \| `text` |
 | notices | no | notices shown above the fields of a schema form, after `notice`: each an Alert with a title, optional paragraphs, and optional details text in a collapsed Details section (e.g. the blueprint form's note that its inputs were inferred from the chart's default values, with the provider's condition message as the details) | array |
 | notices[].description | no | paragraphs under the title, in order | array |
+| notices[].paragraphs | no | paragraphs under the title, after `description`'s, each translatable (`description` is a list of plain strings, which cannot carry a catalog key): use this where the notice is shown in more than one language | array |
+| notices[].paragraphs[].text | yes | the paragraph | string |
+| notices[].paragraphs[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
+| notices[].paragraphs[].textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
 | notices[].code | no | a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed | string |
 | notices[].checklist | no | steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs | array |
 | notices[].checklist[].text | yes | the step | string |

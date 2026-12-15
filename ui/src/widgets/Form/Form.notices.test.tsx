@@ -108,6 +108,12 @@ describe('Form: a notice\'s code and checklist', () => {
     expect(steps).toEqual(['Done:Install the agent', 'To do:Run the command'])
   })
 
+  it('draws translatable paragraphs under the title', () => {
+    renderForm({ ...base, notices: [{ paragraphs: [{ text: 'First step.' }, { text: 'Second step.' }], title: 'Heads up' }] })
+    expect(screen.getByText('First step.')).toBeTruthy()
+    expect(screen.getByText('Second step.')).toBeTruthy()
+  })
+
   it('CONTROL: a notice with neither draws neither', () => {
     renderForm({ ...base, notices: [{ title: 'Heads up' }] })
     expect(document.querySelector('[data-form-notice-code]')).toBeNull()
