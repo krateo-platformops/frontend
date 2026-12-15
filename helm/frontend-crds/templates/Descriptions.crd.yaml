@@ -222,6 +222,12 @@ spec:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `valueKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `valueKey`; if the message needs a value that is not here, `value` is shown.'
                             type: object
+                          valueStyle:
+                            description: '`variant: form` only: how the value is set. `code`, when absent: the monospace the form variant draws every value in (a name, an id, a path). `text`: the plain body font, wrapping at spaces, for a value that is a sentence (a check''s result, "Upgrades are blocked until the controller runs"). The default variant draws every value in the body font already, so it ignores this.'
+                            enum:
+                              - code
+                              - text
+                            type: string
                         required:
                           - label
                         type: object
