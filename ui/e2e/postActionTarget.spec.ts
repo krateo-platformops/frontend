@@ -92,7 +92,9 @@ for (const [name, refPayload] of [['a ref with no payload', {}], ['a ref whose p
     expect(sent.searchParams.get('resource')).toBe('events')
     expect((writes[0].body as { metadata: { namespace: string } }).metadata.namespace).toBe('zz-s3-ns')
 
-    // The refusal is shown, in the apiserver's words.
+    // The refusal is shown as one plain sentence, the apiserver's words behind Details.
+    await expect(page.getByTestId('plain-refusal')).toBeVisible()
+    await page.getByRole('button', { name: 'Details' }).click()
     await expect(page.getByText(REFUSAL)).toBeVisible()
   })
 }
@@ -103,6 +105,7 @@ test('a refused write is shown, in the apiserver\'s words, whatever namespace it
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: /confirm|ok|apply|create|send/i }).last().click()
   await expect.poll(() => writes.length).toBe(1)
+  await page.getByRole('button', { name: 'Details' }).click()
   await expect(page.getByText(REFUSAL)).toBeVisible()
 })
 
