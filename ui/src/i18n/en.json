@@ -2040,6 +2040,7 @@
   "app.common.noun.page.short": "page",
   "app.common.noun.page.the": "the page",
   "app.common.noun.page.this": "this page",
+  "app.common.pager.range": "{from, number}–{to, number} of {total, number}",
   "app.common.pagination.load-more": "Load more",
   "app.common.public.no-namespace": "This installation has no namespace set for public pages (PUBLIC_NAMESPACE), so a short address like this one can't open one.",
   "app.common.ref-child.default-label": "widget",
