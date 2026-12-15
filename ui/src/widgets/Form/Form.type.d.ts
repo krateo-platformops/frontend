@@ -1439,10 +1439,6 @@ export interface Form {
          * how long the button rests after an accepted submit, in seconds. Absent: only a server-asked wait (429 with Retry-After) rests it
          */
         seconds?: number
-        /**
-         * the name of a field of the widget's `publicSource` (a number, such as an intake's resend interval) the renderer reads into `seconds` before the Form sees its data. When the source lacks it or it is not a number, `seconds` is not set and only a server-asked wait (429 with Retry-After) rests the button
-         */
-        secondsFromSource?: string
       }
       /**
        * when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
