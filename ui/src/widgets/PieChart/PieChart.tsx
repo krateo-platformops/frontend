@@ -4,8 +4,10 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useTranslation } from '../../i18n'
 import { getChartCatPalette } from '../../theme/chart-utils'
+import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { chartWords, legendFormatter, seriesWord } from '../../utils/chartLabels'
 
 import styles from './PieChart.module.css'
 import type { PieChart as WidgetType } from './PieChart.type'
@@ -28,7 +30,7 @@ const legendHeight = (entries: number): number => (entries + 1) * LEGEND_ROW
  * donut (the Petrol status-breakdown layout). `justifyContent: center` keeps it aligned
  * with the centered donut on whichever axis the legend runs.
  */
-const legendFor = (position: LegendPosition, entries: number) => ({
+const legendFor = (position: LegendPosition, entries: number, words?: ReturnType<typeof chartWords>) => ({
   // itemLabelFill = theme ink: G2's default legend text is near-black → invisible on the
   // Petrol void. Resolved per render so it follows the light/dark toggle.
   color: {
@@ -39,6 +41,8 @@ const legendFor = (position: LegendPosition, entries: number) => ({
     // the plot's height, unless the legend's own `length` gives it room; `maxCols: 1` is not that, it
     // hides the rest behind pager arrows.
     ...(isBeside(position) ? { length: legendHeight(entries) } : {}),
+    // The category as the viewer's language words it (`legendLabels`); one with no entry is listed as the data names it.
+    ...legendFormatter(words),
   },
 })
 
@@ -83,7 +87,15 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
   const scale = colorMap
     ? { color: { domain: [...mapped, ...unmapped], range: [...named, ...unnamedColours] } }
     : { color: { range: palette } }
+  // A slice's colour as G2 will give it (the scale above), for the tooltip's marker.
+  const categories = colorMap ? [...mapped, ...unmapped] : [...new Set(present)]
+  const rangeColours = colorMap ? [...named, ...unnamedColours] : palette
+  const colourOf = (category: unknown): string | undefined => {
+    const at = categories.indexOf(String(category))
+    return at < 0 ? undefined : rangeColours[at % rangeColours.length]
+  }
 
+  const words = chartWords(widgetData)
   const entries = new Set([...mapped, ...present]).size
   const position = widgetData.legendPosition ?? 'bottom'
   const beside = widgetData.legend !== false && isBeside(position)
@@ -101,11 +113,14 @@ const PieChart = ({ uid, widgetData }: WidgetProps<PieChartWidgetData>) => {
           data={widgetData.data}
           height={height}
           innerRadius={widgetData.innerRadius === null || widgetData.innerRadius === undefined ? undefined : widgetData.innerRadius / 100}
+          interaction={{ tooltip: chartTooltipCss() }}
           key={`${uid}-${mode}`}
           label={widgetData.label}
-          legend={widgetData.legend === false ? false : legendFor(position, entries)}
+          legend={widgetData.legend === false ? false : legendFor(position, entries, words)}
           scale={scale}
           title={widgetData.title}
+          // The tooltip names the slice as the legend does; its colour is the slice's own.
+          {...(words?.legend ? { tooltip: { items: [(row: Record<string, unknown>) => ({ color: colourOf(row[widgetData.colorField]), name: seriesWord(words, row[widgetData.colorField]), value: row[widgetData.angleField] })] } } : {})}
           width={width}
         />
       ) : null}
