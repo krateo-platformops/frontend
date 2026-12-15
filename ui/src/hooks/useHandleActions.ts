@@ -24,7 +24,7 @@ import { openModal } from '../widgets/Modal/Modal'
 import type { EventData } from './actionEvents'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
-import { runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
+import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
@@ -35,7 +35,8 @@ import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
 import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
-import { refusalNotice } from './refusalTitle'
+import { refusalNotice, refusalToast } from './refusalToast'
+import { refOfTarget, refuseUnbuildableTarget, withRowTarget } from './rowTarget'
 import { runRestFanOut } from './runRestFanOut'
 import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
@@ -267,11 +268,13 @@ const runRest = async (
   const personalChoice = action.confirmAgentOnly === true && runtime.origin?.actor !== 'agent'
   // The URL the request will go to, built BEFORE the dialog: the step-up gate matches on exactly this URL, and
   // decides here so a person who has already verified sees it on the dialog they confirm (actionStepUp.ts).
-  const updatedUrl = resolveWriteTarget(url, verb, payload, !!customPayload)
+  // A target built from the row is already the object's own path: the body's name and namespace do not rewrite it.
+  const writeTarget = (path: string) => (action.target ? path : resolveWriteTarget(path, verb, payload, !!customPayload))
+  const updatedUrl = writeTarget(url)
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, path: resolveWriteTarget(resourceRef.path, verb, payload, !!customPayload), payload, verb })
+    radius = buildBlastRadius({ maskTargets: secretTargets, path: writeTarget(resourceRef.path), payload, verb })
     if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
       ctx.setLoading(false)
 
@@ -519,7 +522,7 @@ const runRest = async (
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
     if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, errorMessage ? refusal.description : undefined, res.headers.get('Retry-After')))) { return held.span?.failed('the write was refused') }
-    ctx.notification.error({ ...refusal, placement: 'bottomLeft' })
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, errorMessage, refusal), placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
@@ -643,42 +646,25 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   // unhandled throw — is also the span's, whatever path threw. First end wins, so a throw on the
   // tail of an already-reported outcome cannot overwrite it.
   const held: InteractionHeld = {}
-  if (action.loading?.display) {
+  if ('loading' in action && action.loading?.display) {
     ctx.setLoading(true)
   }
 
-  if (action.type === 'navigate') {
-    await runNavigate(action, runtime, ctx)
+  if (action.type === 'navigate' || action.type === 'copy') {
+    await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx))
     ctx.setLoading(false)
 
     return
   }
 
-  const resourceRef = action.resourceRefId ? getResourceRef(action.resourceRefId, runtime.resourcesRefs) : undefined
+  const declaredRef = 'resourceRefId' in action && action.resourceRefId ? getResourceRef(action.resourceRefId, runtime.resourcesRefs) : refOfTarget(action)
+  // A target built from the row (rowTarget.ts): nothing is sent to one that cannot be built.
+  const resourceRef = declaredRef && withRowTarget(action, declaredRef, runtime.customPayload)
+  if (declaredRef && !resourceRef) { return refuseUnbuildableTarget(ctx) }
 
   if (!resourceRef) {
-    ctx.message.destroy()
-    // X2 — a denial is not a defect. The ref may be absent because the author never declared it
-    // (a real authoring error, and the author's to fix) or because RBAC removed it for THIS viewer
-    // (nothing is wrong, and nothing the viewer can fix). Reporting the second as the first blames
-    // the author for the viewer's permissions and sends people hunting a typo that is not there.
-    //
-    // Deliberately says only that the action is not permitted, never which resource was withheld:
-    // naming it would leak the existence of something outside the viewer's scope, which is the
-    // same reason a denied child renders as absence rather than as an announcement. It does name the
-    // ACTION (the widget's own action id, which the viewer's page already carries), so "which button"
-    // is answerable without saying which ref or namespace was withheld.
-    const denied = !!action.resourceRefId && !!runtime.deniedRefIds?.includes(action.resourceRefId)
-    ctx.notification[denied ? 'warning' : 'error']({
-      description: denied
-        ? t('app.common.actions.denied.description', { action: action.id })
-        : t('app.common.actions.missing-ref', { id: action.resourceRefId ?? '' }),
-      message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
-      placement: 'bottomLeft',
-    })
-    // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
-    // returns here, before the try/finally that owns setLoading(false).
-    ctx.setLoading(false)
+    // A missing or denied ref returns here: the spinner raised above would never be cleared.
+    refuseMissingRef(action, runtime, ctx)
 
     return
   }
