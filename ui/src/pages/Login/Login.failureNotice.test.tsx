@@ -125,7 +125,7 @@ describe('Login failure message', () => {
 
     expect(text).toMatch(/Sign-in unavailable/)
     expect(text).toMatch(/the platform could not check your credentials/i)
-    expect(text).toMatch(/LDAPUnavailable/)
+    expect(text).not.toMatch(/LDAPUnavailable/)
     expect(text).not.toMatch(/server hit an unexpected error/i)
     expect(text).not.toMatch(/unexpected condition/i)
   })
@@ -134,7 +134,7 @@ describe('Login failure message', () => {
     installFetchMock(403, statusBody('InvalidCredentials'))
     const text = await signIn()
 
-    expect(text).toBe('Wrong username or password.Check both and try again. InvalidCredentials')
+    expect(text).toBe('Wrong username or password.Check both and try again.')
     expect(text).not.toMatch(/check your input/i)
   })
 
@@ -155,7 +155,7 @@ describe('Login failure message', () => {
     expect(text).toMatch(/Sign-in unavailable/)
     expect(text).toMatch(/your sign-in worked, but this account cannot be admitted as it is set up/i)
     expect(text).toMatch(/tell an administrator/i)
-    expect(text).toMatch(new RegExp(reason))
+    expect(text).not.toMatch(new RegExp(reason))
     expect(text).not.toMatch(/wrong username or password|check both|check them/i)
     expect(text).not.toMatch(/retry shortly|try again/i)
     // A retype clears the password field; this is not one, so the password stays.
@@ -170,7 +170,7 @@ describe('Login failure message', () => {
 
     expect(text).toMatch(/Sign-in unavailable/)
     expect(text).toMatch(/retrying will not help/i)
-    expect(text).toMatch(/StrategyWithoutPath/)
+    expect(text).not.toMatch(/StrategyWithoutPath/)
     expect(text).not.toMatch(/wrong username or password/i)
     // Nothing was sent: there was nowhere to send it.
     expect(fetchMock.mock.calls.filter(([input]) => !toUrl(input).endsWith('/strategies'))).toHaveLength(0)
@@ -191,7 +191,7 @@ describe('Login page failures shown in place of the form', () => {
     expect(text).toMatch(/Sign-in unavailable/)
     expect(text).toMatch(/did not answer just now/i)
     expect(text).toMatch(/try again in a moment/i)
-    expect(text).toMatch(/\(StrategiesHTTP503\)/)
+    expect(text).not.toMatch(/StrategiesHTTP503/)
     expect(text).not.toMatch(/ops!|something didn't work|unable to retrieve/i)
   })
 
@@ -201,7 +201,7 @@ describe('Login page failures shown in place of the form', () => {
 
     expect(text).toMatch(/Sign-in unavailable/)
     expect(text).toMatch(/retrying will not help/i)
-    expect(text).toMatch(/\(StrategiesHTTP404\)/)
+    expect(text).not.toMatch(/StrategiesHTTP404/)
     expect(text).not.toMatch(/ops!/i)
   })
 
@@ -216,7 +216,7 @@ describe('Login page failures shown in place of the form', () => {
 
     expect(text).toMatch(/Sign-in unavailable/)
     expect(text).toMatch(/the platform could not check your credentials/i)
-    expect(text).toMatch(/\(LoginNoAnswer\)/)
+    expect(text).not.toMatch(/LoginNoAnswer/)
     expect(text).not.toMatch(/ops!|error during the login operation/i)
   })
 
@@ -229,7 +229,7 @@ describe('Login page failures shown in place of the form', () => {
     installFetchMock(200, '{}', { login: () => Promise.reject(new TypeError('Failed to fetch')) })
     renderLogin('/login?next=%2Fcompositions')
     await submitCredentials()
-    expect(await resultText()).toMatch(/\(LoginNoAnswer\)/)
+    expect(await resultText()).not.toMatch(/LoginNoAnswer/)
 
     fireEvent.click(screen.getByRole('link', { name: 'Start the sign-in again' }))
 
@@ -262,7 +262,7 @@ describe('Login stores only a session in K_user', () => {
     renderLogin()
     await submitCredentials()
 
-    expect(await resultText()).toMatch(/\(LoginNoAnswer\)/)
+    expect(await resultText()).not.toMatch(/LoginNoAnswer/)
     expect(localStorage.getItem('K_user')).toBeNull()
     expect(screen.getByTestId('location').textContent).toBe('/login')
   })
