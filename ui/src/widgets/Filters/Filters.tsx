@@ -21,7 +21,7 @@ export type FiltersWidgetData = WidgetType['spec']['widgetData']
  */
 const Filters = ({ resourcesRefs, widgetData }: WidgetProps<FiltersWidgetData>) => {
   const { t } = useTranslation()
-  const { items, prefix } = widgetData
+  const { items = [], prefix } = widgetData
   const { clearFilters, getFilters, setFilters } = useFilter()
 
   const [filterForm] = Form.useForm()
