@@ -162,7 +162,7 @@ describe('LDAP sign-in names its LDAPConfig', () => {
     const text = (await screen.findByRole('alert')).textContent ?? ''
     expect(text).toMatch(/Sign-in unavailable/)
     expect(text).toMatch(/retrying will not help/i)
-    expect(text).toMatch(/LdapStrategyWithoutName/)
+    expect(text).not.toMatch(/LdapStrategyWithoutName/)
     expect(text).not.toMatch(/wrong username or password/i)
     expect(answered).toHaveLength(0)
   })
