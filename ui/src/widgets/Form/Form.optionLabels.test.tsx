@@ -113,6 +113,11 @@ describe('optionLabels on an array of enum strings (a multi-select)', () => {
     expect(root.properties!.clusters.oneOf).toBeUndefined()
   })
 
+  it('a name ending in .items names the same items', () => {
+    const root = applyFieldConfig(ARRAY, { optionLabels: [{ name: 'clusters.items', options: [{ label: 'This platform (hub)', value: 'hub' }] }] })!
+    expect((root.properties!.clusters.items as JSONSchema4).oneOf).toContainEqual({ const: 'hub', title: 'This platform (hub)' })
+  })
+
   it('the multi-select shows the label for a chosen value and posts the raw value', async () => {
     renderForm(widgetData(ARRAY, { initialValues: { clusters: ['hub'] }, optionLabels: [{ name: 'clusters', options: [{ label: 'This platform (hub)', value: 'hub' }] }] }))
     await waitFor(() => { expect(screen.getByText('This platform (hub)')).toBeTruthy() })

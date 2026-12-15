@@ -253,7 +253,8 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
   // `enum` with no `oneOf` of its own is labelled, and so is the `items` of an array whose items carry one (a
   // multi-select): any other entry is skipped.
   for (const entry of entries(config.optionLabels)) {
-    const field = at(entry.name)
+    // `clusters.items` names the same thing as `clusters`: the items of the array.
+    const field = at(typeof entry.name === 'string' ? entry.name.replace(/\.items$/, '') : entry.name)
     const node = field?.type === 'array' && field.items && !Array.isArray(field.items) ? field.items : field
     if (node?.type !== 'string' || Array.isArray(node.oneOf) || !Array.isArray(node.enum) || !node.enum.every((value) => typeof value === 'string')) { continue }
     const labels = new Map(entries(entry.options).flatMap((option) => (text(option.value) && text(option.label) ? [[text(option.value)!, { description: text(option.description), label: text(option.label)! }] as const] : [])))
