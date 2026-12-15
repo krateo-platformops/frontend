@@ -16,7 +16,7 @@ export type RadioWidgetData = WidgetType['spec']['widgetData']
  * any option it is the antd group it always was, `optionType` and `buttonStyle` included.
  */
 const Radio = ({ uid, widgetData }: WidgetProps<RadioWidgetData>) => {
-  const { buttonStyle, defaultValue, disabled, label, name, optionType, options, required, size } = widgetData
+  const { buttonStyle, defaultValue, disabled, label, name, optionType, options = [], required, size } = widgetData
   const cards = options.some((opt) => opt.description || opt.warning)
 
   return (

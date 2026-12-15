@@ -2216,3 +2216,9 @@
 .jumpMetaErr {
   color: var(--error-color);
 }
+
+/* The sentence a form's `preview` says under its fields: quiet text, in the flow. */
+.preview {
+  color: var(--gray-color);
+  margin: 0;
+}

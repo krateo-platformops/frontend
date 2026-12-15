@@ -237,12 +237,12 @@ describe('AgentikoRail — unusable agent', () => {
   afterEach(cleanup)
 
   it('disables every control and SAYS WHY when the agent is not reachable', () => {
-    mockedUseAgentiko.mockReturnValue({ ...baseValue, reachable: false })
-    const { getByLabelText, getByTestId, getByText } = render(<AgentikoRail />)
+    mockedUseAgentiko.mockReturnValue({ ...baseValue, availability: { cause: 'not-permitted', checkedAt: new Date(), recheck: vi.fn(), rechecking: false, status: 403 }, reachable: false })
+    const { getByLabelText, getByTestId, queryByText } = render(<AgentikoRail />)
 
-    // the starter prompts a zero-knowledge user reaches for first
-    expect((getByText('Show me around') as HTMLButtonElement).disabled).toBe(true)
-    expect((getByText("What's on this page?") as HTMLButtonElement).disabled).toBe(true)
+    // the starter prompts are not offered at all: a dead chip beside a panel that says why is noise
+    expect(queryByText('Show me around')).toBeNull()
+    expect(queryByText("What's on this page?")).toBeNull()
     // and Send
     expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(true)
     // a disabled button swallows pointer events, so the toggle's tooltip cannot reach anyone in
@@ -260,25 +260,25 @@ describe('AgentikoRail — unusable agent', () => {
 
   it('says it is connecting, not that the agent is unavailable, while the first check is out', () => {
     mockedUseAgentiko.mockReturnValue({ ...baseValue, checking: true, reachable: false })
-    const { getByTestId, getByText } = render(<AgentikoRail />)
+    const { getByTestId, queryByText } = render(<AgentikoRail />)
 
-    expect(getByTestId('agentiko-unavailable').textContent).toBe('Connecting to Agentiko…')
-    expect((getByText('Show me around') as HTMLButtonElement).disabled).toBe(true)
+    expect(getByTestId('agentiko-unavailable').textContent).toContain('Connecting to Agentiko…')
+    expect(queryByText('Show me around')).toBeNull()
   })
 
   it('names the failure once the check has answered', () => {
     mockedUseAgentiko.mockReturnValue({ ...baseValue, checking: false, reachable: false })
     const { getByTestId } = render(<AgentikoRail />)
 
-    expect(getByTestId('agentiko-unavailable').textContent).toMatch(/^Agentiko is unavailable/)
+    expect(getByTestId('agentiko-unavailable').textContent).toContain('Agentiko is not reachable right now')
   })
 
   it('sends nothing when a starter prompt is clicked while unreachable', () => {
     const send = vi.fn()
     mockedUseAgentiko.mockReturnValue({ ...baseValue, reachable: false, send })
-    const { getByText } = render(<AgentikoRail />)
+    const { queryByText } = render(<AgentikoRail />)
 
-    fireEvent.click(getByText('Show me around'))
+    expect(queryByText('Show me around')).toBeNull()
     expect(send).not.toHaveBeenCalled()
   })
 })
