@@ -12,6 +12,10 @@ import type { Tabs as WidgetType } from './Tabs.type'
 
 export type TabsWidgetData = WidgetType['spec']['widgetData']
 
+/** What a `?tab=` can name a tab by, lower-cased: its stable key, its label (as the viewer reads it) and its resource. */
+const namesOf = ({ key, label, resourceRefId }: TabsWidgetData['items'][number]): string[] =>
+  [key, label, resourceRefId].map((name) => (name ?? '').trim().toLowerCase()).filter(Boolean)
+
 const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: WidgetProps<TabsWidgetData>) => {
   const { t } = useTranslation()
   const { centered, items, size, tabPlacement, type } = widgetData
@@ -41,8 +45,8 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     }, [])
   }, [deniedRefIds, failedRefs, items, resourcesRefs, t, uid])
 
-  // Deep-linkable active tab: a `?tab=<label>` query param selects the initial tab (matched by
-  // label, case-insensitive). Lets hand-offs open a specific tab — e.g. the Observability page's
+  // Deep-linkable active tab: a `?tab=<name>` query param selects the initial tab (matched by the
+  // tab's `key`, its label or its resourceRefId, case-insensitive: only the key is the same in every language). Lets hand-offs open a specific tab — e.g. the Observability page's
   // service-log drill-down navigates to `/observability?svc=…&tab=Telemetry` so it lands on the
   // logs instead of the default first tab. Uncontrolled (defaultActiveKey), so the user can still
   // switch freely; when the param is absent or matches no label, antd falls back to the first tab
@@ -52,7 +56,7 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
     const param = new URLSearchParams(window.location.search).get('tab')
     const requested = param?.trim().toLowerCase()
     if (!requested) { return undefined }
-    const index = items.findIndex(({ label }) => (label ?? '').trim().toLowerCase() === requested)
+    const index = items.findIndex((item) => namesOf(item).includes(requested))
     return index >= 0 ? `${uid}-${index}` : undefined
   }, [items, uid])
 
@@ -66,11 +70,13 @@ const Tabs = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widg
   const keepTabInAddress = (key: string) => {
     if (typeof window === 'undefined') { return }
     const index = tabItems.findIndex((item) => item.key === key)
-    const label = (items[index]?.label ?? '').trim()
-    if (!label) { return }
+    const named = items[index]
+    // The tab's stable key when it has one: the address then reads the same in every language.
+    const name = (named?.key ?? '').trim() || (named?.label ?? '').trim()
+    if (!name) { return }
     const url = new URL(window.location.href)
-    if (url.searchParams.get('tab') === label) { return }
-    url.searchParams.set('tab', label)
+    if (url.searchParams.get('tab') === name) { return }
+    url.searchParams.set('tab', name)
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
   }
 
