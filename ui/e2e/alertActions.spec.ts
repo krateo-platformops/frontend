@@ -27,7 +27,6 @@ test('the buttons sit inside the alert, a click sends only its own write, a deni
     actions: { rest: [{ id: name, resourceRefId: 'post', type: 'rest' }] },
     clickActionId: name,
     label,
-    requireConfirmation: false,
   }, [{ allowed: true, id: 'post', path: `/call?apiVersion=v1&resource=configmaps&name=${target}&namespace=krateo-system`, payload: { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: target, namespace: 'krateo-system' } }, verb: 'POST' }])
   const fixtures: Record<string, unknown> = {
     'app-shell': widget('Layout', 'app-shell', { content: 'main', hasSider: false }, [get('main', 'alerts', 'diagnosis')]),
@@ -63,6 +62,10 @@ test('the buttons sit inside the alert, a click sends only its own write, a deni
   await expect(alert.getByRole('button')).toHaveCount(1)
 
   await check.click()
+  // A write asks first: confirm it.
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor({ timeout: 3000 })
+  await dialog.getByRole('button', { name: /confirm|ok|apply|create|send/i }).last().click()
   await expect.poll(() => writes.length).toBe(1)
   expect(writes[0]).toBe('recheck-1')
 })
