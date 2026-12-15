@@ -69,7 +69,7 @@ const renderPalette = () => {
 const openPalette = () => {
   renderPalette()
   fireEvent.click(screen.getByRole('button', { name: /^Search resources, blueprints… / }))
-  return screen.getByPlaceholderText('Search resources, blueprints…')
+  return screen.getByPlaceholderText('Search resources, pages, actions…')
 }
 
 beforeAll(() => {
@@ -143,6 +143,16 @@ describe('CommandPalette — before typing', () => {
     ])
     expect(screen.getByRole('group', { name: 'Pages' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Actions' })).toBeTruthy()
+  })
+
+  it('shows only the first four pages before typing, and finds the rest by typing', () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, ...['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((title) => ({ path: `/${title.toLowerCase()}`, resourceRefId: title, title }))]
+    const input = openPalette()
+
+    expect(screen.getAllByRole('option').filter((row) => row.textContent?.endsWith('Page'))).toHaveLength(4)
+    fireEvent.change(input, { target: { value: 'fox' } })
+    expect(screen.getByRole('option', { name: /Foxtrot/ })).toBeTruthy()
+    expect(screen.getByText('No action matches “fox”.')).toBeTruthy()
   })
 
   it('leaves "Create composition" out when the person cannot open a page to start it from', () => {

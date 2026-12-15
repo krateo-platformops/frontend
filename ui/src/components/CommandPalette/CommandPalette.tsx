@@ -27,6 +27,9 @@ const RESOURCE_TYPE_KEY: Record<string, 'app.shell.palette.type.blueprint' | 'ap
   composition: 'app.shell.palette.type.composition',
   incident: 'app.shell.palette.type.incident',
 }
+/** Before typing, the first few pages: the list stays short enough to show Recent and Actions without
+ * scrolling. Typing searches all of them. */
+const EMPTY_PAGES_SHOWN = 4
 const SECTION_KEY = {
   action: 'app.shell.palette.section.action',
   page: 'app.shell.palette.section.page',
@@ -73,7 +76,7 @@ const CommandPalette = () => {
     const actions = actionRowsOf(menuRoutes, { create: t('app.shell.palette.action.create-composition'), signOut: t('app.shell.palette.action.sign-out') })
     const body = query
       ? [...matching(pages, query), ...resourceRowsOf(hits), ...matching(actions, query)]
-      : [...pages, ...recentRows(), ...actions]
+      : [...pages.slice(0, EMPTY_PAGES_SHOWN), ...recentRows(), ...actions]
     if (!query) { return body }
     // The count is the number the person finds on the search page, which keeps a hit they may not open
     // (with its reason); this list leaves such a hit out, because a row that opens nothing is a dead link.
@@ -228,7 +231,7 @@ const CommandPalette = () => {
           }}
           onKeyDown={onInputKeyDown}
           onPressEnter={submit}
-          placeholder={t('app.shell.search.placeholder')}
+          placeholder={t('app.shell.palette.input-placeholder')}
           prefix={<FontAwesomeIcon className={styles.modalIcon} icon={['fas', 'magnifying-glass'] as IconProp}/>}
           ref={inputRef}
           size='large'
@@ -246,6 +249,9 @@ const CommandPalette = () => {
                 </div>
               )
             })}
+            {query && !rows.some((row) => row.kind === 'action') && (
+              <div className={styles.noMatches}>{t('app.shell.palette.no-action', { term: query })}</div>
+            )}
             {ordered.filter((row) => row.kind === 'seeAll').map((row) => renderRow(row))}
           </div>
         )}

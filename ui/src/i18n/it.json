@@ -3820,6 +3820,8 @@
   "app.shell.notifications.type-unknown": "Sconosciuto",
   "app.shell.palette.action.create-composition": "Crea composizione",
   "app.shell.palette.action.sign-out": "Esci",
+  "app.shell.palette.input-placeholder": "Cerca risorse, pagine, azioni…",
+  "app.shell.palette.no-action": "Nessuna azione corrisponde a “{term}”.",
   "app.shell.palette.opened": "Aperto {ago}",
   "app.shell.palette.section.action": "Azioni",
   "app.shell.palette.section.page": "Pagine",
