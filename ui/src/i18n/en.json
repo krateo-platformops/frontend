@@ -3591,6 +3591,7 @@
   "app.search.row.category": "{category}",
   "app.search.row.installed": "Installed",
   "app.search.row.no-access": "{place} · Not available to you",
+  "app.search.row.open-marketplace": "Open in Marketplace →",
   "app.search.row.place": "{place}",
   "app.search.row.place-state": "{place} · {state}",
   "app.search.type.blueprint": "Blueprint",
