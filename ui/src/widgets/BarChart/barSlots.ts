@@ -7,6 +7,7 @@
  *   colour, labelled "so far"; a slot with no data (`missing`) draws no bar but a hatched band labelled "No data".
  */
 import { getColorCode } from '../../theme/palette'
+import { type ChartWords, seriesWord } from '../../utils/chartLabels'
 import {
   type ChartRow,
   hatchPattern,
@@ -31,6 +32,8 @@ export interface BarSlotOptions {
   colorField?: string
   slotField?: string
   stack?: boolean
+  /** The CR's words for the series and the "so far" / "No data" marks (utils/chartLabels). */
+  words?: ChartWords
   /** The tooltip title of a whole slot: its full date on a time axis, else the x value. */
   titleOf: (x: unknown) => unknown
   xField: string
@@ -41,7 +44,9 @@ export interface BarSlotOptions {
 const isZero = (value: unknown): boolean => value === 0 || value === '0'
 
 export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions) => {
-  const { colorField, slotField, stack, titleOf, xField, xTimeUnit, yField } = options
+  const { colorField, slotField, stack, titleOf, words, xField, xTimeUnit, yField } = options
+  const soFar = words?.partial ?? SO_FAR
+  const noData = words?.missing ?? 'No data'
   const inSlot = new Map<unknown, ChartRow[]>()
   rows.forEach((row) => { inSlot.set(xKey(row[xField]), [...(inSlot.get(xKey(row[xField])) ?? []), row]) })
 
@@ -76,7 +81,7 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
   const runTitle = new Map<unknown, string>()
   const toMoment = xTimeUnit ? momentOfSeconds : undefined
   runs.forEach((run) => {
-    const text = noDataText(run, { step: slotStep(slots), toMoment, unit: xTimeUnit })
+    const text = noDataText(run, { missing: noData, step: slotStep(slots), toMoment, unit: xTimeUnit })
     run.members.forEach((slot) => runTitle.set(xKey(slot), text))
   })
 
@@ -85,7 +90,7 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
     animate: false,
     data: [{ [BAND_END]: run.last, [xField]: run.first }],
     encode: { x: xField, x1: BAND_END },
-    labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => 'No data' }],
+    labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => noData }],
     style: { fill: hatchPattern(), fillOpacity: 1, lineWidth: 1, stroke: getColorCode('border') },
     type: 'rangeX',
     zIndex: -1,
@@ -101,7 +106,7 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
       animate: false,
       data: partialSlots.map((slot) => ({ [LABEL_Y]: top(slot), [xField]: slot })),
       encode: { x: xField, y: LABEL_Y },
-      style: { dy: -6, fill: ink, fontSize: 11, text: SO_FAR, textAlign: 'center', textBaseline: 'bottom' },
+      style: { dy: -6, fill: ink, fontSize: 11, text: soFar, textAlign: 'center', textBaseline: 'bottom' },
       type: 'text',
     })
   }
@@ -110,7 +115,7 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
     items: [(row: ChartRow) => {
       const state = slotOf(row, slotField)
       if (state === 'missing') { return null }
-      return { name: colorField ? String(row[colorField]) : yField, value: slotValue(row[yField], state) }
+      return { name: colorField ? seriesWord(words, row[colorField]) : yField, value: slotValue(row[yField], state, soFar) }
     }],
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }

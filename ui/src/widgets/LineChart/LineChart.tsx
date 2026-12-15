@@ -9,6 +9,7 @@ import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { chartWords, legendFormatter, xWord } from '../../utils/chartLabels'
 import { hasTooltipValue } from '../../utils/chartSlots'
 import { formatClock, formatDate, formatFull, formatFullDay } from '../../utils/dateFormat'
 
@@ -55,7 +56,7 @@ const brandAreaFill = (): { style: { fill: string } } => {
  * the Petrol void (G2's default is near-black). A function so getColorCode re-evaluates per
  * render/mode toggle.
  */
-const centeredLegend = () => ({ color: { itemLabelFill: getColorCode('text'), layout: { justifyContent: 'center' }, position: 'bottom' } })
+const centeredLegend = (words?: ReturnType<typeof chartWords>) => ({ color: { itemLabelFill: getColorCode('text'), layout: { justifyContent: 'center' }, position: 'bottom', ...legendFormatter(words) } })
 
 type TimeUnit = NonNullable<LineChartWidgetData['xTimeUnit']>
 
@@ -163,16 +164,20 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   // A CR's own scale.x or axis.x still wins, as everywhere in this widget.
   const timeScale = xTimeUnit ? { ...scale, x: { type: 'time', ...(scale as { x?: object }).x } } : scale
   const axis = axisWithInk(widgetData.axis)
-  const timeAxis = xTimeUnit ? { ...axis, x: { labelFormatter: (value: unknown) => timeTick(value, xTimeUnit), ...axis.x } } : axis
+  // The CR's words for the series, the x categories and the slot marks (`legendLabels`, `xLabels`, `partialLabel`, `missingLabel`).
+  const words = chartWords(widgetData)
+  const timeAxis = xTimeUnit || words?.x
+    ? { ...axis, x: { labelFormatter: (value: unknown) => xWord(words, value) ?? (xTimeUnit ? timeTick(value, xTimeUnit) : value), ...axis.x } }
+    : axis
   // Without slots the tooltip is G2's own, unless the CR asks for a value format or for extra rows (lineTooltip).
-  const items = plainItems({ colorField: widgetData.colorField, fields: widgetData.tooltipFields, valueFormat: widgetData.valueFormat, yField: widgetData.yField })
-  const timeTitled = xTimeUnit ? { title: (row: Record<string, unknown>) => timeTitle(row[xField], xTimeUnit) } : undefined
+  const items = plainItems({ colorField: widgetData.colorField, fields: widgetData.tooltipFields, valueFormat: widgetData.valueFormat, words, yField: widgetData.yField })
+  const timeTitled = xTimeUnit || words?.x ? { title: (row: Record<string, unknown>) => xWord(words, row[xField]) ?? (xTimeUnit ? timeTitle(row[xField], xTimeUnit) : row[xField]) } : undefined
   const timeTooltip = items ? { ...timeTitled, items } : timeTitled
   // `slotField`: the slots still filling and the slots with no data, drawn as such (lineSlots). Without it the
   // chart is handed exactly what it was before.
   const { slotField } = widgetData
   const slots = slotField
-    ? lineSlotLayers(timedData, { colorField: widgetData.colorField, slotField, titleOf: (x) => (xTimeUnit ? timeTitle(x, xTimeUnit) : x), tooltip: { fields: widgetData.tooltipFields, valueFormat: widgetData.valueFormat }, xField, xTimeUnit, yField: widgetData.yField })
+    ? lineSlotLayers(timedData, { colorField: widgetData.colorField, slotField, titleOf: (x) => xWord(words, x) ?? (xTimeUnit ? timeTitle(x, xTimeUnit) : x), tooltip: { fields: widgetData.tooltipFields, valueFormat: widgetData.valueFormat }, words, xField, xTimeUnit, yField: widgetData.yField })
     : undefined
   const tooltip = slots?.tooltip ?? timeTooltip
   const annotations = slots ? [...(timedAnnotations ?? []), ...slots.marks] : timedAnnotations
@@ -190,7 +195,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           data={slots?.data ?? timedData}
           {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, filter: hasTooltipValue } } } : { interaction: { tooltip: tooltipMount } })}
           key={`${uid}-${mode}`}
-          legend={widgetData.legend === false ? false : centeredLegend()}
+          legend={widgetData.legend === false ? false : centeredLegend(words)}
           onReady={onReady}
           point={widgetData.point}
           scale={timeScale}
@@ -209,7 +214,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
   return (
     <div className={styles.withSlotLegend}>
       {chart}
-      <ChartSlotLegend keys={slots.legend} />
+      <ChartSlotLegend keys={slots.legend} missing={words?.missing} partial={words?.partial} />
     </div>
   )
 }

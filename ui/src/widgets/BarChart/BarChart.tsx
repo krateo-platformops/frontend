@@ -7,6 +7,7 @@ import { useTranslation } from '../../i18n'
 import { axisWithInk, chartScale } from '../../theme/chart-utils'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { chartWords, legendFormatter, seriesWord, xWord } from '../../utils/chartLabels'
 import { hasTooltipValue } from '../../utils/chartSlots'
 import { formatClock, formatDate, formatFull, formatFullDay, formatMoment } from '../../utils/dateFormat'
 
@@ -20,7 +21,7 @@ export type BarChartWidgetData = WidgetType['spec']['widgetData']
 // is legible in BOTH themes; getColorCode reads data-theme, so the colour follows the light/dark
 // toggle (mirrors LineChart/PieChart). A function, not a constant, so it re-evaluates per render
 // after a theme switch. The axes get the same ink from axisWithInk, shared with LineChart.
-const inkLegend = () => ({ color: { itemLabelFill: getColorCode('text') } })
+const inkLegend = (words?: ReturnType<typeof chartWords>) => ({ color: { itemLabelFill: getColorCode('text'), ...legendFormatter(words) } })
 
 type TimeUnit = NonNullable<BarChartWidgetData['xTimeUnit']>
 
@@ -94,8 +95,18 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const inkAxis = axisWithInk(widgetData.axis)
   const labels = xTimeUnit ? barTimeLabels(widgetData.data.map((row) => (row as Record<string, unknown>)[xField]), xTimeUnit) : undefined
   // A CR's own axis.x.labelFormatter still wins over the time labels, as on LineChart.
-  const axis = labels ? { ...inkAxis, x: { labelFormatter: (value: unknown) => labels.get(Number(value)) ?? value, ...inkAxis.x } } : inkAxis
-  const timeTooltip = xTimeUnit ? { title: (row: Record<string, unknown>) => barTimeTitle(row[xField], xTimeUnit) } : undefined
+  // The CR's words for the series, the x categories and the slot marks (`legendLabels`, `xLabels`, `partialLabel`, `missingLabel`).
+  const words = chartWords(widgetData)
+  const axis = labels || words?.x
+    ? { ...inkAxis, x: { labelFormatter: (value: unknown) => xWord(words, value) ?? labels?.get(Number(value)) ?? value, ...inkAxis.x } }
+    : inkAxis
+  const titleOf = (x: unknown): unknown => xWord(words, x) ?? (xTimeUnit ? barTimeTitle(x, xTimeUnit) : x)
+  const timeTooltip = xTimeUnit || words?.legend || words?.x
+    ? {
+      ...(words?.legend ? { items: [(row: Record<string, unknown>) => ({ name: widgetData.colorField ? seriesWord(words, row[widgetData.colorField]) : widgetData.yField, value: row[widgetData.yField] })] } : {}),
+      title: (row: Record<string, unknown>) => titleOf(row[xField]),
+    }
+    : undefined
   // A measured 0 is a grey hairline, and with `slotField` the bar still filling and the slots with no data are
   // drawn as such (barSlots).
   const { slotField } = widgetData
@@ -103,7 +114,8 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
     colorField: widgetData.colorField,
     slotField,
     stack: widgetData.stack,
-    titleOf: (x) => (xTimeUnit ? barTimeTitle(x, xTimeUnit) : x),
+    titleOf,
+    words,
     xField,
     xTimeUnit,
     yField: widgetData.yField,
@@ -122,7 +134,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
         height={widgetData.height}
         {...(slotField ? { interaction: { tooltip: { filter: hasTooltipValue } } } : {})}
         key={`${uid}-${mode}`}
-        legend={widgetData.legend === false ? false : inkLegend()}
+        legend={widgetData.legend === false ? false : inkLegend(words)}
         onReady={onReady}
         scale={scale}
         stack={widgetData.stack}
@@ -139,7 +151,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   return (
     <div className={styles.withSlotLegend}>
       {chart}
-      <ChartSlotLegend keys={slots.legend} />
+      <ChartSlotLegend keys={slots.legend} missing={words?.missing} partial={words?.partial} />
     </div>
   )
 }

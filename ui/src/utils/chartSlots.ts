@@ -102,21 +102,21 @@ export type SlotUnit = 'day' | 'hour'
  */
 export const noDataText = (
   run: MissingRun,
-  options: { step?: number; toMoment?: (slot: unknown) => Date | undefined; unit?: SlotUnit },
+  options: { missing?: string; step?: number; toMoment?: (slot: unknown) => Date | undefined; unit?: SlotUnit },
 ): string => {
-  const { step, toMoment, unit } = options
+  const { missing = 'No data', step, toMoment, unit } = options
   const first = toMoment?.(run.first)
   const last = toMoment?.(run.last)
   if (!unit || !first || !last) {
-    return run.first === run.last ? `No data · ${String(run.first)}` : `No data · ${String(run.first)} to ${String(run.last)}`
+    return run.first === run.last ? `${missing} · ${String(run.first)}` : `${missing} · ${String(run.first)} to ${String(run.last)}`
   }
   if (unit === 'day') {
-    return formatDate(first) === formatDate(last) ? `No data · ${formatDate(first)}` : `No data · ${formatDate(first)} to ${formatDate(last)}`
+    return formatDate(first) === formatDate(last) ? `${missing} · ${formatDate(first)}` : `${missing} · ${formatDate(first)} to ${formatDate(last)}`
   }
   const lastKey = xKey(run.last)
   const end = step !== undefined && typeof lastKey === 'number' ? toMoment?.(lastKey + step) ?? last : last
   const sameDay = formatDate(first) === formatDate(end)
-  return `No data · ${formatMoment(first)} to ${sameDay ? formatClock(end) : formatMoment(end)}`
+  return `${missing} · ${formatMoment(first)} to ${sameDay ? formatClock(end) : formatMoment(end)}`
 }
 
 /** A moment from epoch SECONDS (a BarChart's x, kept a number so a band keys one bucket's series together). */
@@ -126,8 +126,8 @@ export const momentOfSeconds = (slot: unknown): Date | undefined => (typeof slot
 export const SO_FAR = 'so far'
 
 /** The tooltip value of a row: its measurement, and "so far" after it when its slot is still filling. */
-export const slotValue = (value: unknown, state: SlotState | undefined): unknown => (
-  state === 'partial' ? `${String(value)} · ${SO_FAR}` : value
+export const slotValue = (value: unknown, state: SlotState | undefined, soFar: string = SO_FAR): unknown => (
+  state === 'partial' ? `${String(value)} · ${soFar}` : value
 )
 
 /**
