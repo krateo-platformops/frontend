@@ -3107,6 +3107,7 @@
   "app.observability.telemetry-state.unreachable": "The log and trace store did not answer. The error digest, log stream and pod usage on this tab depend on it. Reconciliation and Components are read from the cluster and are not affected.",
   "app.observability.throughput.title": "Reconcile throughput",
   "app.observability.top-pods.title": "Top pods by memory",
+  "app.observability.trace-state.not-a-trace-id": "This is not a trace id. A trace id is 32 hexadecimal characters.",
   "app.observability.trace.hyperdx": "Open this trace in HyperDX",
   "app.observability.trace.hyperdx-caption": "For a full waterfall. Opens HyperDX in a new tab; it has its own sign-in.",
   "app.observability.trace.note": "This diagram shows which services the request passed through, not how long each took. For timing, read the span list.",

@@ -3107,6 +3107,7 @@
   "app.observability.telemetry-state.unreachable": "L'archivio di log e tracce non ha risposto. Il riepilogo degli errori, il flusso di log e l'uso dei pod in questa scheda dipendono da esso. Riconciliazione e Componenti sono letti dal cluster e non sono interessati.",
   "app.observability.throughput.title": "Throughput di riconciliazione",
   "app.observability.top-pods.title": "Pod con più memoria",
+  "app.observability.trace-state.not-a-trace-id": "Questo non è un id di trace. Un id di trace è di 32 caratteri esadecimali.",
   "app.observability.trace.hyperdx": "Apri questa trace in HyperDX",
   "app.observability.trace.hyperdx-caption": "Per una waterfall completa. Apre HyperDX in una nuova scheda; ha un suo accesso.",
   "app.observability.trace.note": "Questo diagramma mostra quali servizi ha attraversato la richiesta, non quanto tempo ha impiegato ciascuno. Per i tempi, leggi l’elenco degli span.",
