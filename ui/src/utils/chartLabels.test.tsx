@@ -92,6 +92,20 @@ describe('the default "so far" is the viewer language', () => {
   })
 })
 
+describe('the default "No data" is the viewer language', () => {
+  it('reads Italian over the band and in the tooltip title, ranges included', async () => {
+    const { setLocale } = await import('../i18n')
+    await setLocale('it')
+    const rows = [{ k: 'a', slot: 'whole', v: 1, x: 'Mon' }, { k: 'a', slot: 'missing', v: null, x: 'Tue' }, { k: 'a', slot: 'missing', v: null, x: 'Wed' }, { k: 'a', slot: 'whole', v: 1, x: 'Thu' }]
+    render(<LineChart resourcesRefs={{ items: [] }} uid='l' widget={{} as never} widgetData={{ colorField: 'k', data: rows, slotField: 'slot', xField: 'x', yField: 'v' }} />)
+    const drawn = props.Line.at(-1)!
+    const texts = (drawn.annotations as { labels?: { text: () => string }[] }[]).flatMap((mark) => mark.labels?.map((label) => label.text()) ?? [])
+    expect(texts).toContain('Nessun dato')
+    expect(tooltipOf(drawn).title!({ x: 'Tue' })).toBe('Nessun dato · da Tue a Wed')
+    await setLocale('en')
+  })
+})
+
 describe('LineChart words', () => {
   const draw = (extra: object = {}) => {
     render(<LineChart resourcesRefs={{ items: [] }} uid='l' widget={{} as never} widgetData={{ colorField: 'k', data, xField: 'x', yField: 'v', ...extra }} />)

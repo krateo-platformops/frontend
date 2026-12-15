@@ -1966,6 +1966,8 @@
   "app.common.blast-radius.verb.update": "aggiorna",
   "app.common.chart-legend.aria": "Indicatori del grafico",
   "app.common.chart-legend.so-far": "finora",
+  "app.common.chart-legend.no-data-band": "Nessun dato",
+  "app.common.chart-legend.range": "da {from} a {to}",
   "app.common.chart-legend.no-data": "nessun dato",
   "app.common.confirm-modal.ok": "Conferma",
   "app.common.confirm-modal.ok-verb": "Conferma: {verb}",

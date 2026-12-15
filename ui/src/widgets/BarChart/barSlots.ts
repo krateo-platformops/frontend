@@ -13,6 +13,7 @@ import {
   hatchPattern,
   missingRuns,
   momentOfSeconds,
+  noDataDefault,
   noDataText,
   soFarText,
   slotLegendKeys,
@@ -46,7 +47,7 @@ const isZero = (value: unknown): boolean => value === 0 || value === '0'
 export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions) => {
   const { colorField, slotField, stack, titleOf, words, xField, xTimeUnit, yField } = options
   const soFar = words?.partial ?? soFarText()
-  const noData = words?.missing ?? 'No data'
+  const noData = words?.missing ?? noDataDefault()
   const inSlot = new Map<unknown, ChartRow[]>()
   rows.forEach((row) => { inSlot.set(xKey(row[xField]), [...(inSlot.get(xKey(row[xField])) ?? []), row]) })
 
