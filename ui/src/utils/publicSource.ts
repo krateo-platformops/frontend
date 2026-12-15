@@ -5,6 +5,8 @@
  * `widgetData`, and answers what the widget says and whether it shows. Nothing is ever guessed: a field the source
  * lacks is absent, and a text that needs it is not shown.
  */
+import { cloneDeep, set, unset } from 'lodash'
+
 type Source = Record<string, unknown> | undefined
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -55,28 +57,33 @@ const fill = (node: unknown, source: Source): unknown => {
       }
       continue
     }
-    // `fooFromSource: "<field>"`: the number `foo` takes from the source (a field the page's author cannot know until the
-    // page reads it: a cooldown in seconds). Absent or not a number: `foo` is not set at all, so its feature stays off.
-    if (name.endsWith('FromSource') && name.length > 'FromSource'.length && typeof value === 'string') {
-      const stem = name.slice(0, -'FromSource'.length)
-      const read = readField(source, value)
-      dropped.add(name)
-      if (typeof read === 'number' && Number.isFinite(read)) {
-        next[stem] = read
-      } else {
-        dropped.add(stem)
-      }
-      continue
-    }
     next[name] = fill(value, source)
   }
   return Object.fromEntries(Object.entries(next).filter(([name]) => !dropped.has(name)))
 }
 
-/** `widgetData` with every `*Params` value `{source:<field>[|unit]}` filled from the source; the same object when it has none. */
+/** The `publicSource.fill` entries a widget's data names: where in its data a number from the source goes. */
+const fillsOf = (widgetData: unknown): { forPath: string; source: string }[] => {
+  const declared = isPlainObject(widgetData) && isPlainObject(widgetData.publicSource) ? widgetData.publicSource.fill : undefined
+  return Array.isArray(declared)
+    ? declared.filter((entry): entry is { forPath: string; source: string } => isPlainObject(entry) && typeof entry.forPath === 'string' && typeof entry.source === 'string')
+    : []
+}
+
+/**
+ * `widgetData` with every `*Params` value `{source:<field>[|unit]}` filled from the source, and every `publicSource.fill`
+ * entry written: `forPath` (a dotted path into the widget's data) is set to the source's number, or, when the source
+ * lacks it (or it is not a number), left unset so the feature it feeds stays off. The same object when it has neither.
+ */
 export const applyPublicSource = <T>(widgetData: T, source: Source): T => {
-  const raw = JSON.stringify(widgetData ?? null)
-  return raw.includes('{source:') || raw.includes('FromSource"') ? fill(widgetData, source) as T : widgetData
+  const fills = fillsOf(widgetData)
+  if (!JSON.stringify(widgetData ?? null).includes('{source:') && fills.length === 0) { return widgetData }
+  const filled = cloneDeep(fill(widgetData, source)) as T
+  for (const { forPath, source: field } of fills) {
+    const read = readField(source, field)
+    if (typeof read === 'number' && Number.isFinite(read)) { set(filled as object, forPath, read) } else { unset(filled, forPath) }
+  }
+  return filled
 }
 
 /** Whether `visibleWhenSource` hides the widget: it does unless the source has the field with exactly that value. */

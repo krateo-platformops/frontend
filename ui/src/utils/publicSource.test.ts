@@ -27,12 +27,16 @@ describe('applyPublicSource', () => {
   })
 })
 
-describe('fooFromSource', () => {
-  it('sets the number from the source, and sets nothing when the source lacks it', () => {
-    const data = { submitCooldown: { secondsFromSource: 'resendIntervalSeconds' }, title: 'x' }
-    expect(applyPublicSource(data, source)).toEqual({ submitCooldown: { seconds: 90 }, title: 'x' })
-    expect(applyPublicSource(data, undefined)).toEqual({ submitCooldown: {}, title: 'x' })
-    expect(applyPublicSource(data, { resendIntervalSeconds: 'soon' })).toEqual({ submitCooldown: {}, title: 'x' })
+describe('publicSource.fill', () => {
+  const data = (extra: object = {}) => ({ publicSource: { fill: [{ forPath: 'submitCooldown.seconds', source: 'resendIntervalSeconds' }], path: '/x' }, submitCooldown: { seconds: 5 }, title: 'x', ...extra })
+
+  it('writes the source number at the named path', () => {
+    expect(applyPublicSource(data(), source)).toMatchObject({ submitCooldown: { seconds: 90 }, title: 'x' })
+  })
+
+  it('leaves the path unset when the source lacks it, is not a number, or failed', () => {
+    expect((applyPublicSource(data(), undefined) as { submitCooldown: object }).submitCooldown).toEqual({})
+    expect((applyPublicSource(data(), { resendIntervalSeconds: 'soon' }) as { submitCooldown: object }).submitCooldown).toEqual({})
   })
 })
 
