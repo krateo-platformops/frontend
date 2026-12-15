@@ -2,6 +2,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { App, Button, Dropdown, Space, Typography } from 'antd'
 
+import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessage, useTranslation, type MessageParams } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
@@ -88,15 +89,21 @@ const paramsOf = (value: unknown): MessageParams | undefined => {
   return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
 }
 
+export const findAction = (actions: WidgetActions | undefined, actionId: string): WidgetAction | undefined =>
+  (actions ? (Object.values(actions).flat() as WidgetAction[]).find((candidate) => candidate.id === actionId) : undefined)
+const hasValue = (value: unknown): boolean => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') && String(value).trim() !== ''
+
 /**
  * The row actions to draw on ONE row: an entry with a `visibleWhenKey` stays only when `read(key)`
  * is the string "true" (fails closed: a missing field, or any other value, hides it); an entry
  * without one always stays. `read` is how the host reads a field of its row: a Table row's cell
  * `stringValue`, a List item's property. The first entry still left is the primary button.
  */
-export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown): RowAction[] =>
+export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown, actions?: WidgetActions): RowAction[] =>
   rowActions
     .filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
+    // An action whose target is built from the row is not offered on a row that cannot name its object.
+    .filter((rowAction) => targetFields(findAction(actions, rowAction.actionId)).every((field) => hasValue(read(field.split('.')[0]))))
     // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
     .map((rowAction) => {
       const rowKey = rowAction.disabledReasonKeyField === undefined ? undefined : read(rowAction.disabledReasonKeyField)
