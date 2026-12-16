@@ -765,7 +765,7 @@ spec:
                             description: 'antd Table column minWidth in px. Mirrors antd ColumnType.minWidth. Usually the better lever under fitContent: a fixed width re-creates the overflow it was meant to fix, while a floor keeps a column readable and lets the others flex.'
                             type: integer
                           numberFormat:
-                            description: 'optional, for a column of number or integer cells: `grouped` writes each value with the viewer''s thousands separators in the portal''s active language (88334 reads "88,334" in English and "88.334" in Italian); decimals are not changed. Only the rendering changes: the column still sorts on the numeric value and an export carries the raw number. Unset, a number is shown exactly as sent, as a port (8080), a year (2026) or a replica count should be.'
+                            description: 'optional, for a column of number or integer cells: `grouped` writes each value with the viewer''s thousands separators in the portal''s active language (88334 reads "88,334" in English and "88.334" in Italian); decimals are not changed. Only the rendering changes: the column still sorts on the numeric value and an export carries the raw number. Unset, a whole number is shown exactly as sent, as a port (8080), a year (2026) or a replica count should be. A number WITH decimals, and a `decimal` cell made of digits, always take the viewer''s decimal mark (1.5 reads "1,5" in Italian), with every digit kept; `grouped` adds the thousands mark.'
                             enum:
                               - grouped
                             type: string
