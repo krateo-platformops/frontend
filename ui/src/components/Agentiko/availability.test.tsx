@@ -195,3 +195,62 @@ describe('a turn outranks the probe that said yes', () => {
     expect(api.reachable).toBe(true)
   })
 })
+
+describe('the cause the status panel names', () => {
+  it('connecting while the first probe is out', () => {
+    mount()
+    expect(api.availability?.cause).toBe('connecting')
+  })
+
+  it('not permitted when the agent answers 401 or 403, with the status it answered', async () => {
+    mount()
+    await settle({ status: 403 })
+    expect(api.availability?.cause).toBe('not-permitted')
+    expect(api.availability?.status).toBe(403)
+    expect(api.availability?.checkedAt).toBeInstanceOf(Date)
+  })
+
+  it('not reachable when the agent answers 503, or cannot be asked at all', async () => {
+    mount()
+    await settle({ status: 503 })
+    expect(api.availability?.cause).toBe('unreachable')
+    expect(api.availability?.status).toBe(503)
+  })
+
+  it('not reachable with no status when the probe fails outright', async () => {
+    mount()
+    await settle(new Error('network unreachable'))
+    expect(api.availability?.cause).toBe('unreachable')
+    expect(api.availability?.status).toBeUndefined()
+  })
+
+  it('no cause while the agent is usable', async () => {
+    mount()
+    await settle({ status: 200 })
+    expect(api.availability?.cause).toBeNull()
+  })
+
+  it('a turn refused for this user is "not permitted", whatever the probe said', async () => {
+    mount()
+    await settle({ status: 200 })
+    act(() => { api.send('hello') })
+    act(() => { harness.sends[0].onFrame({ kind: 'error', message: 'denied', status: 403 }) })
+    expect(api.availability?.cause).toBe('not-permitted')
+  })
+
+  it('"Check again" probes now, without waiting for the window to be focused, and the answer replaces the verdict', async () => {
+    mount()
+    await settle({ status: 503 })
+    expect(api.availability?.cause).toBe('unreachable')
+    const probes = () => (fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url]) => String(url) === `${harness.endpoint}/`).length
+    const before = probes()
+    // a second probe, answered 200
+    vi.mocked(fetch).mockResolvedValue({ status: 200 } as Response)
+    act(() => { api.availability?.recheck() })
+    expect(probes()).toBe(before + 1)
+    await act(async () => { await Promise.resolve() })
+    expect(api.availability?.cause).toBeNull()
+    expect(api.availability?.rechecking).toBe(false)
+    expect(api.reachable).toBe(true)
+  })
+})

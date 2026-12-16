@@ -13,6 +13,8 @@ interface Args {
   /** The rail is licensed and the read may happen. */
   enabled: boolean
   open: boolean
+  /** Read as soon as the hook mounts, not only when the rail opens: set by the one app-level caller (AgentikoProvider), whose answer every agent entry point reads. */
+  always?: boolean
   snowplowBaseUrl: string | undefined
 }
 
@@ -22,7 +24,7 @@ interface Args {
  * (utils/clock `scheduleAt`, cancelled when the state changes or the rail unmounts), where the rail reads once more.
  * A failed read keeps what was known: an unreachable RESTAction never invents a suspension, nor hides one.
  */
-export const useLlmCredit = ({ enabled, endpoint, open, snowplowBaseUrl }: Args): { credit: LlmCredit; phase: CreditPhase; refresh: () => void } => {
+export const useLlmCredit = ({ always, enabled, endpoint, open, snowplowBaseUrl }: Args): { credit: LlmCredit; phase: CreditPhase; refresh: () => void } => {
   const { fetch } = useWidgetTransport()
   const [credit, setCredit] = useState<LlmCredit>(CREDIT_ACTIVE)
   const [, setTick] = useState(0)
@@ -40,8 +42,8 @@ export const useLlmCredit = ({ enabled, endpoint, open, snowplowBaseUrl }: Args)
   }, [endpoint, fetch, live, snowplowBaseUrl])
 
   useEffect(() => {
-    if (open) { refresh() }
-  }, [open, refresh])
+    if (open || always) { refresh() }
+  }, [always, open, refresh])
 
   useEffect(() => registerCreditRefresh(refresh), [refresh])
 

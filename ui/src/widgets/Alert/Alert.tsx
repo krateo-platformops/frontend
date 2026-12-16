@@ -3,9 +3,11 @@ import { Alert as AntdAlert, Button, Tag } from 'antd'
 import { type ReactNode, useId, useState } from 'react'
 
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
+import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
 import { getTagStyle } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { getEndpointUrl } from '../../utils/utils'
 
 import styles from './Alert.module.css'
 import type { Alert as WidgetType } from './Alert.type'
@@ -80,15 +82,31 @@ const Rows = ({ fold, mono, rows }: { fold?: RowsFold; mono?: boolean; rows: str
 
 // `title` and `description` may carry time tokens ({ago:<ISO>}…, components/TimeText/withTimeTokens), written
 // in the browser in the viewer's zone. Text without one is passed through as the same string.
-const Alert = ({ uid, widgetData }: WidgetProps<AlertWidgetData>) => {
-  const { description: rawDescription, details, rows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+/**
+ * The buttons drawn inside the alert, at its end: each `actions` entry names a widget in
+ * resourcesRefs. One the caller may not use is absent from the refs and draws nothing; with none
+ * left there is no slot at all.
+ */
+const actionsSlot = (actions: AlertWidgetData['actions'], resourcesRefs: WidgetProps<AlertWidgetData>['resourcesRefs'], uid: string): ReactNode => {
+  const buttons = (actions ?? []).flatMap(({ resourceRefId }, index) => {
+    const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
+    return endpoint ? [<WidgetRenderer key={`${uid}-action-${index}`} widgetEndpoint={endpoint} />] : []
+  })
+  return buttons.length > 0 ? <span className={styles.actions}>{buttons}</span> : undefined
+}
+
+const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>) => {
+  const { actions: actionRefs, description: rawDescription, details, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+  // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones.
+  const rows = rowItems?.length ? [...(plainRows ?? []), ...rowItems.map(({ text }) => text)] : plainRows
+  const action = actionsSlot(actionRefs, resourcesRefs, uid)
   const description = withTimeTokens(rawDescription)
   const hasRows = rows !== undefined && rows.length > 0
 
   // None of the optional fields set: antd's Alert exactly as before, with nothing wrapped around
   // title or description.
   if (!tag && !details && !hasRows) {
-    return <AntdAlert key={uid} {...rest} description={description} title={withTimeTokens(rest.title)} />
+    return <AntdAlert key={uid} {...rest} action={action} description={description} title={withTimeTokens(rest.title)} />
   }
 
   const title = tag
@@ -111,7 +129,7 @@ const Alert = ({ uid, widgetData }: WidgetProps<AlertWidgetData>) => {
     )
     : description
 
-  return <AntdAlert key={uid} {...rest} description={body} title={title} />
+  return <AntdAlert key={uid} {...rest} action={action} description={body} title={title} />
 }
 
 export default Alert

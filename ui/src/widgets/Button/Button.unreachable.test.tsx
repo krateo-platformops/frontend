@@ -14,6 +14,8 @@ import { AgentikoAccess, licensedByConfig } from '../../components/Agentiko/lice
 
 import Button, { type ButtonWidgetData } from './Button'
 
+// AgentikoAccess reads the tenant credit; with no endpoint configured it reads nothing, as on an install without one.
+vi.mock('../../context/ConfigContext', () => ({ useConfigContext: () => ({ config: { api: {} } }) }))
 const handleAction = vi.fn()
 vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({ handleAction, isActionLoading: false }),
