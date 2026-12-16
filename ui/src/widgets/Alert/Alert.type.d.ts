@@ -106,6 +106,43 @@ export interface Alert {
         resourceRefId: string
       }[]
       /**
+       * the text of the button that opens `detailsItems`. Omit it for "Details".
+       */
+      detailsLabel?: string
+      /**
+       * the i18n message key for `detailsLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detailsLabel` is shown, so keep writing it.
+       */
+      detailsLabelKey?: string
+      /**
+       * the values for the placeholders of the message `detailsLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsLabelKey`; if the message needs a value that is not here, `detailsLabel` is shown.
+       */
+      detailsLabelParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * a "Details" disclosure under the text, holding a list: closed until opened, reached and toggled by keyboard. Each item is a line of text, and a link when it has an `href`. Use it for the long tail a sentence points at (the resources that have no health signal) and not for the sentence itself. Omit it for no disclosure.
+       */
+      detailsItems?: {
+        /**
+         * the item's text
+         */
+        text: string
+        /**
+         * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+         */
+        textKey?: string
+        /**
+         * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+         */
+        textParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * where the item goes: a path of this portal opens in the same tab through the router; anything else opens in a new tab. Omit it for plain text.
+         */
+        href?: string
+      }[]
+      /**
        * short lines drawn inside the alert's box under the description, as a compact list, one per entry; plain text. The widget has no length limit of its own, the page decides how many to send. Omit it for no list.
        */
       rows?: string[]
