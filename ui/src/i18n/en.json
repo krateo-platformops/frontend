@@ -1988,6 +1988,8 @@
   "app.blueprints.detail.versions-created": "Created",
   "app.blueprints.detail.update-version-title": "Chart version",
   "app.blueprints.detail.update-version-description": "Select a version to update the blueprint to",
+  "app.blueprints.detail.compositions-denied": "You can’t see the compositions of this blueprint.",
+  "app.blueprints.detail.compositions-unread-retry": "The compositions could not be listed. Try again in a moment.",
   "app.blueprints.empty.browse": "Browse the Marketplace",
   "app.blueprints.empty.subtitle-admin": "Install one from the Marketplace, then create compositions from it here.",
   "app.blueprints.empty.subtitle-user": "Ask an administrator to install a blueprint; it will show up here.",
