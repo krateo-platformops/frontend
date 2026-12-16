@@ -586,7 +586,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
-  'steps-widget': () => stepsWidget(Number(params.get('width') ?? 1240)),
+  'steps-widget': () => stepsWidget(Number(params.get('width') ?? 1240), params.get('lang') === 'it' ? 'it' : 'en'),
   'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
@@ -603,7 +603,7 @@ const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
 
 // The Steps fixture's words are the catalog's: it follows `lang`.
-if (fixture === 'steps-look' && params.get('lang') === 'it') { await setLocale('it') }
+if ((fixture === 'steps-look' || fixture === 'steps-widget') && params.get('lang') === 'it') { await setLocale('it') }
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 

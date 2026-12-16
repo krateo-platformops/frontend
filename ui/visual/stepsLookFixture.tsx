@@ -119,7 +119,12 @@ const fixRef = {
  * `?fixture=steps-widget&width=<px>`: a step that carries a widget of its own (a code block, "How to fix"), served by
  * the spec's mock. The widget takes the step's full width, not the width of its own text.
  */
-export const stepsWidget = (width: number) => (
+const WIDGET_TEXT = {
+  en: ['The composition was created.', 'Created', 'A resource is not ready. Run this to see why.', 'How to fix', 'Ready'],
+  it: ['La composition è stata creata.', 'Creata', 'Una risorsa non è pronta. Esegui questo per vedere perché.', 'Come risolvere', 'Pronta'],
+}
+
+export const stepsWidget = (width: number, lang: 'en' | 'it' = 'en') => (
   <div data-testid='steps' style={{ width }}>
     <Steps
       resourcesRefs={{ items: [fixRef] } as never}
@@ -128,9 +133,9 @@ export const stepsWidget = (width: number) => (
       widgetData={{
         current: 1,
         items: [
-          { description: 'The composition was created.', title: 'Created' },
-          { description: 'A resource is not ready. Run this to see why.', resourceRefId: 'fix', title: 'How to fix' },
-          { title: 'Ready' },
+          { description: WIDGET_TEXT[lang][0], title: WIDGET_TEXT[lang][1] },
+          { description: WIDGET_TEXT[lang][2], resourceRefId: 'fix', title: WIDGET_TEXT[lang][3] },
+          { title: WIDGET_TEXT[lang][4] },
         ],
       }}
     />
