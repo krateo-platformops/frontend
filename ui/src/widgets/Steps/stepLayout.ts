@@ -16,6 +16,12 @@ export type StepLayout = 'across' | 'compact' | 'down'
 
 /** The room a step needs across (px, its gap included): a title of a few words and a line of text. */
 export const MIN_STEP_WIDTH = 160
+/**
+ * The extra room a widget that went down needs before it goes back across. Going down lengthens the page, a vertical
+ * scrollbar appears and takes ~15px of the container; without this margin that scrollbar would put the width back below
+ * the limit, and the layout would flip back and forth at it (and again when a panel is dragged across the limit).
+ */
+export const BACK_ACROSS_MARGIN = 24
 /** A description longer than this reads as more than a line in a column that narrow. */
 const LONG_DESCRIPTION = 90
 
@@ -26,16 +32,19 @@ export const hasLongDetails = (item: StepItem): boolean =>
 /** Does a step have any detail at all under its title? */
 export const hasDetails = (item: StepItem): boolean => !!(item.description || item.time || item.link || item.resourceRefId)
 
-export const stepLayout = ({ hasNow, items, narrow, orientation, width }: {
+export const stepLayout = ({ hasNow, items, narrow, orientation, previous, width }: {
   hasNow: boolean
   items: readonly StepItem[]
   narrow?: 'current' | 'down'
   orientation?: 'horizontal' | 'vertical'
+  /** The layout drawn before this one: a widget that is not across needs a margin of room to go back. */
+  previous?: StepLayout
   /** The container's measured width; 0 until it has one, and then the room is taken as enough. */
   width: number
 }): StepLayout => {
   if (orientation === 'vertical') { return 'down' }
-  const fits = width <= 0 || width >= items.length * MIN_STEP_WIDTH
+  const needed = items.length * MIN_STEP_WIDTH + (previous && previous !== 'across' ? BACK_ACROSS_MARGIN : 0)
+  const fits = width <= 0 || width >= needed
   if (fits) { return orientation === 'horizontal' || !items.some(hasLongDetails) ? 'across' : 'down' }
   // No room across. One line of bars needs a step to name, so a list with nothing "now" goes down; so does one whose
   // steps carry details, unless the page asked for the current step only.

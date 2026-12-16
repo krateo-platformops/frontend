@@ -47,3 +47,32 @@ export const stepsLook = (params: URLSearchParams) => {
     </div>
   )
 }
+
+/**
+ * `?fixture=steps-legacy&width=<px>`: two charts written before the one look, setting nothing new: the Create composition
+ * header (`variant: bars`, a link and a sub title on the first step) and a plain antd-style Steps (no variant, `current`).
+ * They must look right with no change on their side.
+ */
+export const stepsLegacy = (params: URLSearchParams) => {
+  const wizard = {
+    current: 1,
+    items: [
+      { link: { label: 'Change blueprint', navigateTo: '/compositions/new' }, subTitle: 'v0.4.0', title: 'meetup-site' },
+      { description: 'Set parameters', title: 'Configure' },
+      { description: 'Review & create', title: 'Review' },
+    ],
+    variant: 'bars',
+  }
+  const plain = {
+    current: 1,
+    items: [{ description: 'Pick a blueprint', title: 'Blueprint' }, { description: 'Fill the form', title: 'Configure' }, { title: 'Create' }],
+    size: 'small',
+  }
+  return (
+    <div data-testid='steps' style={{ display: 'flex', flexDirection: 'column', gap: 24, width: Number(params.get('width') ?? 1240) }}>
+      {[wizard, plain].map((data, index) => (
+        <Steps key={index} resourcesRefs={{ items: [] }} uid={`visual-steps-legacy-${index}`} widget={{} as never} widgetData={data as unknown as StepsWidgetData} />
+      ))}
+    </div>
+  )
+}

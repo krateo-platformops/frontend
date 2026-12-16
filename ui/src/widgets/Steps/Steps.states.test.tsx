@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setFormResultShown } from '../Form/resultPhase'
 
-import { hasLongDetails, MIN_STEP_WIDTH, stepLayout } from './stepLayout'
+import { BACK_ACROSS_MARGIN, hasLongDetails, MIN_STEP_WIDTH, stepLayout } from './stepLayout'
 import Steps, { type StepsWidgetData } from './Steps'
 
 let observed: ((entries: { contentRect: { width: number } }[]) => void) | undefined
@@ -136,6 +136,25 @@ describe('Steps — across or down by the widget’s own container', () => {
   it('too narrow with nothing now: down, since one line of bars has no step to name', () => {
     const { container } = draw({ items: three.map((item) => ({ ...item, status: 'wait' as const })), narrow: 'current' })
     resize(300)
+    expect(list(container)).toMatch(/down/)
+  })
+
+  it('at the limit width it does not flip: a scrollbar taking 15px, or a drag by a few px, keeps the layout', () => {
+    const { container } = draw({ items: three.map((item) => ({ ...item, description: 'Details' })) })
+    const limit = three.length * MIN_STEP_WIDTH
+    resize(limit)
+    expect(list(container)).toMatch(/across/)
+    resize(limit - 1)
+    expect(list(container)).toMatch(/down/)
+    // Going down lengthened the page: its scrollbar takes 15px, and the width stays below the limit.
+    resize(limit - 1 + 15)
+    expect(list(container)).toMatch(/down/)
+    resize(limit + BACK_ACROSS_MARGIN - 1)
+    expect(list(container)).toMatch(/down/)
+    resize(limit + BACK_ACROSS_MARGIN)
+    expect(list(container)).toMatch(/across/)
+    // Across again, and a drag back just under the limit goes down once more: one step each way, no oscillation.
+    resize(limit - 1)
     expect(list(container)).toMatch(/down/)
   })
 

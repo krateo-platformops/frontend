@@ -93,3 +93,14 @@ for (const lang of ['en', 'it'] as const) {
     }
   })
 }
+
+// Charts written before the one look, setting nothing new, still draw right: the same bars, in the box they are given.
+for (const width of [1240, 390]) {
+  test(`legacy charts, ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ height: 900, width: 1300 })
+    await page.goto(`/visual/index.html?fixture=steps-legacy&width=${width}&mode=light`)
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page.getByTestId('steps').locator('ol').first()).toBeVisible()
+    await expect(page.getByTestId('steps')).toHaveScreenshot(`steps-legacy-${width}.png`)
+  })
+}

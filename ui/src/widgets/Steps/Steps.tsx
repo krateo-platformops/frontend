@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Link } from 'react-router'
 
 import TimeText from '../../components/TimeText/TimeText'
@@ -10,7 +11,7 @@ import { getEndpointUrl } from '../../utils/utils'
 import { useFormResultPhase } from '../Form/resultPhase'
 import { useAnyFormReviewing } from '../Form/reviewPhase'
 
-import { hasDetails, type StepItem, stepLayout, type StepState, stepStates } from './stepLayout'
+import { hasDetails, type StepItem, stepLayout, type StepLayout, type StepState, stepStates } from './stepLayout'
 import styles from './Steps.module.css'
 import type { Steps as WidgetType } from './Steps.type'
 
@@ -44,7 +45,10 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
   const active = followed ?? current ?? 0
 
   const states = stepStates({ active, failed, items, status })
-  const layout = stepLayout({ hasNow: states.includes('process') || states.includes('error'), items, narrow, orientation, width })
+  // The layout drawn last time, so the limit between across and down has a margin and does not flip (stepLayout).
+  const drawn = useRef<StepLayout | undefined>(undefined)
+  const layout = stepLayout({ hasNow: states.includes('process') || states.includes('error'), items, narrow, orientation, previous: drawn.current, width })
+  drawn.current = layout
 
   // What goes under a step's title: its description, its link (a finished wizard step's way back,
   // "Change blueprint"), and an inline widget. The step itself stays unclickable, so only the

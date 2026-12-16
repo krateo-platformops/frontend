@@ -75,7 +75,7 @@ import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
 import { listStatStrip } from './listStatStripFixture'
-import { stepsLook } from './stepsLookFixture'
+import { stepsLegacy, stepsLook } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
@@ -570,6 +570,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
+  'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
   'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
