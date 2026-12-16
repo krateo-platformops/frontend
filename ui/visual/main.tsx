@@ -68,7 +68,7 @@ import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
-import { cardHeader } from './cardHeaderFixture'
+import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
 import { chartLabels } from './chartLabelsFixture'
 import { descriptionsNarrow, descriptionsValueStyle } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
@@ -76,6 +76,7 @@ import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
 import { listCardFoot, listRowNarrow } from './listCardFootFixture'
+import { listCardNoText } from './listCardNoTextFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
@@ -556,6 +557,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-names': architectureNames,
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'chart-labels': () => chartLabels(params.get('case') ?? 'whole', Number(params.get('width') ?? 560), params.get('lang') === 'it' ? 'it' : 'en'),
+  'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
   'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
   'descriptions-value-style': descriptionsValueStyle,
   'disabled-button': disabledButton,
@@ -565,6 +567,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'graph-zoom': () => <GraphZoomFixture />,
   'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
   'list-card-foot': listCardFoot,
+  'list-card-no-text': listCardNoText,
   'list-card-tiles': listCardTiles,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,

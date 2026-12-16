@@ -120,7 +120,7 @@ describe('1 — the served API version is pinned to v1alpha1', () => {
     const path = oasConfigMapPath('demo')
     expect(locked[path]).toEqual({ servedVersion: 'v1alpha1' })
     const moved = { ...files, [path]: files[path].replace('"version": "v1alpha1"', '"version": "v1beta1"') }
-    expect(lintControllerDraft(moved, locked)).toContain(`cannot update the controller in place: the version its Kinds are served under is locked once published ("v1alpha1" → "v1beta1"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${path}'s info.version back to v1alpha1.`)
+    expect(lintControllerDraft(moved, locked)).toContain(`cannot update the controller in place: the version its Kinds are served under is locked once published ("v1alpha1" → "v1beta1"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${path}’s info.version back to v1alpha1.`)
   })
 })
 
