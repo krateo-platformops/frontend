@@ -12,6 +12,9 @@
  * Chromium by visual/sidebar.spec.ts; the colours' contrast on the rail is in
  * theme/tokens.contrast.test.ts. This holds the structure and which tokens the stylesheet paints with.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { fas } from '@fortawesome/free-solid-svg-icons'
 import { cleanup, render, screen } from '@testing-library/react'
@@ -56,16 +59,20 @@ describe('the count badge', () => {
     expect(screen.getByRole('menuitem').textContent).toContain('3 waiting')
   })
 
-  it('marks the icon with a dot for the folded rail, and puts the count in the tooltip text', () => {
+  it('puts the same antd badge on the icon for the folded rail (99+ above 99), and the count in the tooltip text', () => {
     const { container } = renderNav([{ badge: 3, icon: 'fa-bell', label: 'Access requests', order: 1, path: '/access-requests' }])
-    // The dot is the folded rail's mark (Menu.module.css draws it only there); it is decoration, the name carries the number.
-    expect(container.querySelector('.ant-menu-item-icon [aria-hidden="true"]:not(svg)')).not.toBeNull()
+    // Menu.module.css draws it only in the folded rail; it is decoration, the row's name carries the number.
+    const onIcon = container.querySelector('.ant-menu-item-icon .ant-badge')
+    expect(onIcon?.querySelector('.ant-badge-count')?.textContent).toBe('3')
+    expect(onIcon?.getAttribute('aria-hidden')).toBe('true')
     expect(screen.getByRole('menuitem').getAttribute('title')).toBe('Access requests, 3 waiting')
+    const { container: big } = renderNav([{ badge: 250, icon: 'fa-bell', label: 'Big', order: 1, path: '/big' }])
+    expect(big.querySelector('.ant-menu-item-icon .ant-badge-count')?.textContent).toBe('99+')
   })
 
-  it('draws no dot and no title for an entry without a count', () => {
+  it('draws no badge on the icon and no title for an entry without a count', () => {
     const { container } = renderNav([{ icon: 'fa-bell', label: 'Alerts', order: 1, path: '/alerts' }])
-    expect(container.querySelector('.ant-menu-item-icon span[aria-hidden="true"]')).toBeNull()
+    expect(container.querySelector('.ant-menu-item-icon .ant-badge')).toBeNull()
     expect(screen.getByRole('menuitem').getAttribute('title')).toBeNull()
   })
 
@@ -85,5 +92,18 @@ describe('badgeOf', () => {
   it('keeps only a positive whole number', () => {
     expect(badgeOf(4)).toBe(4)
     expect([0, -1, 2.5, NaN, '3', null, undefined].map(badgeOf)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined])
+  })
+})
+
+describe('the badge look (the stylesheet)', () => {
+  const css = readFileSync(join(__dirname, 'Menu.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('rings the badge with the rail ground, in the row and on the icon, not the container white', () => {
+    expect(css).toMatch(/\.navBadge,\s*\.iconBadge\s*\{\s*:global\(\.ant-badge-count\)\s*\{\s*box-shadow: 0 0 0 1px var\(--krateo-nav-gradient-end\)/)
+  })
+
+  it('draws the icon badge only in the folded rail', () => {
+    expect(css).toMatch(/\.iconBadge \{\s*display: none/)
+    expect(css).toMatch(/inline-collapsed\) \.iconBadge \{\s*display: block/)
   })
 })

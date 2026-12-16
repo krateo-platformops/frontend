@@ -156,6 +156,39 @@ test.describe('expanded, 1280px', () => {
 })
 
 test.describe('collapsed icon rail, 900px', () => {
+  const COUNTS: Record<string, number> = { Alerts: 250, Incidents: 3 }
+  const COUNTED = NAV.map((item) => (COUNTS[item.label] ? { ...item, badge: COUNTS[item.label] } : item))
+
+  test('a count rides on the icon as the badge (99+ above 99), ringed with the rail ground; no count, no badge', async ({ page }) => {
+    await openShell(page, 900, 'light', COUNTED)
+    const badges = page.locator('.ant-menu-item-icon .ant-badge-count')
+    await expect(badges).toHaveText(['3', '99+'])
+    const icon = await box(icons(page).nth(NAV.findIndex((item) => item.label === 'Incidents')))
+    const drawn = await box(badges.first())
+    expect(drawn.left, 'on the icon corner').toBeGreaterThan(icon.left + icon.width / 2)
+    expect(drawn.bottom, 'above the icon middle').toBeLessThan(icon.top + icon.height / 2 + 2)
+    const ring = await badges.first().evaluate((el) => getComputedStyle(el).boxShadow)
+    // The rail's ground, resolved from the token the stylesheet reads: the ring is that colour (it was antd's container white in the light theme).
+    const ground = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.backgroundColor = 'var(--krateo-nav-gradient-end)'
+      document.body.append(probe)
+      const colour = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return colour
+    })
+    expect(ring.startsWith(ground), `ring ${ring} is the rail ground ${ground}`).toBe(true)
+    expect(ground, 'and that is not white').not.toBe('rgb(255, 255, 255)')
+    expect(await page.locator('.ant-menu-item-icon .ant-badge').count(), 'only the counted entries').toBe(2)
+    await expect(page.getByRole('menuitem', { name: /Incidents/ })).toHaveAttribute('title', 'Incidents, 3 waiting')
+  })
+
+  test('wide, the count is in the row and not on the icon', async ({ page }) => {
+    await openShell(page, 1280, 'light', COUNTED)
+    await expect(page.locator('.ant-menu-title-content .ant-badge-count')).toHaveText(['3', '99+'])
+    await expect(page.locator('.ant-menu-item-icon .ant-badge-count').first()).toBeHidden()
+  })
+
   test('80px wide, the glyph centred in the same 64px band, every icon centred', async ({ page }) => {
     await openShell(page, 900)
     const rail = await box(sider(page))
