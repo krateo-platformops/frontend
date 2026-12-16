@@ -190,6 +190,92 @@ export interface Listy {
          */
         secondaryTextAsTag?: boolean
         /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's main label (`primaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        primaryTextKeyField?: string
+        /**
+         * optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        primaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's value shown opposite it (`secondaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `secondaryTextParamsField`; the `secondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        secondaryTextKeyField?: string
+        /**
+         * optional, with `secondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        secondaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's line beneath the label (`subPrimaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `subPrimaryTextParamsField`; the `subPrimaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        subPrimaryTextKeyField?: string
+        /**
+         * optional, with `subPrimaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        subPrimaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's line beneath the value (`subSecondaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `subSecondaryTextParamsField`; the `subSecondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        subSecondaryTextKeyField?: string
+        /**
+         * optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        subSecondaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's card body line (`description`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `descriptionParamsField`; the `description` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        descriptionKeyField?: string
+        /**
+         * optional, with `descriptionKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        descriptionParamsField?: string
+        /**
+         * a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+         */
+        extraTag?: {
+          /**
+           * {dot.path} template for the pill's words, resolved against the item (data, shown as delivered).
+           */
+          text?: string
+          /**
+           * the pill's colour, resolved per item like the row's own `color`.
+           */
+          color?: {
+            /**
+             * {dot.path} to the value the colour is chosen from.
+             */
+            value?: string
+            /**
+             * Maps a resolved value to a colour token, for example `Ready` to green.
+             */
+            map?: {
+              [k: string]: string
+            }
+            /**
+             * Colour used when the resolved value is absent from the map.
+             */
+            default?: string
+          }
+        }
+        /**
+         * the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty.
+         */
+        linkText?: string
+        /**
+         * the values for the placeholders of the message `linkTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `linkTextKey`; if the message needs a value that is not here, `linkText` is shown.
+         */
+        linkTextParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `linkText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `linkText` is shown, so keep writing it.
+         */
+        linkTextKey?: string
+        /**
+         * {dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text.
+         */
+        linkTo?: string
+        /**
          * render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
          */
         subPrimaryTextMono?: boolean

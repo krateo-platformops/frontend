@@ -170,6 +170,9 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `buttonLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `buttonLabelKey`; if the message needs a value that is not here, `buttonLabel` is shown.'
                       type: object
+                    contrastCheck:
+                      description: 'when true, a line under the sample says how readable the Form''s text colour is on its card and page background colours (WCAG contrast ratio, AA asks for 4.5 : 1), and warns when either falls below it, so an unreadable theme is seen before it is saved. A colour that is not a hex or rgb value is left out of the check. Absent or false: the sample is drawn alone.'
+                      type: boolean
                     heading:
                       description: the sample page's heading
                       type: string
