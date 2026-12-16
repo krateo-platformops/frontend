@@ -3612,7 +3612,7 @@
   "app.dashboard.source.panel-footer": "Counted in items that need someone",
   "app.dashboard.source.placeholder": "All",
   "app.dashboard.source.prefix": "Source",
-  "app.dashboard.strip.detail-incident-alerts": "from {count, plural, one {# alert} other {# alerts}}",
+  "app.dashboard.strip.detail-incident-alerts": "{count, plural, one {from # alert} other {from # alerts}}",
   "app.dashboard.strip.detail-not-checked": "not checked",
   "app.dashboard.strip.detail-of": "of {total}",
   "app.dashboard.strip.detail-of-agents": "of {total, plural, one {# agent} other {# agents}}",
