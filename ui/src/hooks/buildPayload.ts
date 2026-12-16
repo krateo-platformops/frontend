@@ -7,7 +7,7 @@ import { cloneDeep, merge, set, toPath, unset } from 'lodash'
 
 import type { WidgetAction } from '../types/Widget'
 import { pruneEmptyObjects } from '../utils/pruneEmptyObjects'
-import { redactSecretValues, stripSecretMaterial, templateSafeResponse, type SecretPath } from '../utils/secretFields'
+import { omitSecretPaths, redactSecretValues, stripSecretMaterial, templateSafeResponse, type SecretPath } from '../utils/secretFields'
 import { planOverride, referencedSecretFields, runOverridePlan, secretFieldLabel, SecretExpressionError } from '../utils/secretJq'
 import type { Payload, RestApiResponse } from '../utils/types'
 
@@ -116,6 +116,22 @@ export const buildPayload = async (
   secretPaths: readonly SecretPath[] = []
 ): Promise<Payload> =>
   (await buildPayloadDetailed(action, resourcePayload, customPayload, resolveJq, secretPaths)).payload
+
+/**
+ * What a success / error / navigate template reads as `.json`: the form's submitted values (secret
+ * fields left out) with the built request body over them, the body winning. A write's body is what it
+ * has always been (the values only add the keys the body does not set); a READ builds no body at all,
+ * so without the values `.json.<field>` is empty for the one request that has nothing else to say
+ * about what the person typed. The same input in every path that evaluates a template.
+ */
+export const templateBodyOf = (
+  payload: Payload,
+  customPayload: Record<string, unknown> | undefined,
+  secretPaths: readonly SecretPath[] = [],
+): Payload => {
+  if (!customPayload || typeof payload !== 'object' || Array.isArray(payload)) { return payload }
+  return { ...omitSecretPaths(customPayload, secretPaths), ...payload }
+}
 
 /**
  * The jq input for a success / error / navigate template, with no secret in it: the request body

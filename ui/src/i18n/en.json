@@ -2585,6 +2585,8 @@
   "app.common.actions.jq-failed.navigate-title": "This page couldn’t be opened",
   "app.common.actions.jq-failed.next-description": "What you sent was received. Open the page from the menu.",
   "app.common.actions.jq-failed.next-title": "Saved, but the next page couldn’t be opened",
+  "app.common.actions.jq-failed.read-description": "Nothing was changed. Open the page from the menu.",
+  "app.common.actions.jq-failed.read-title": "The next page couldn’t be opened",
   "app.common.actions.undone": "Undone.",
   "app.common.actions.written.description": "Successfully {verb, select, deleted {deleted} created {created} other {updated}} {name} in {namespace}",
   "app.common.actions.written.title": "Successfully {verb, select, deleted {deleted} created {created} other {updated}}",
