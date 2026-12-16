@@ -310,7 +310,7 @@ describe('what an anonymous read answered decides what the page shows', () => {
     statusFor['page-demo'] = 401
     await open('/public/demo')
 
-    expect(await screen.findByText("Public pages aren't enabled on this installation")).toBeTruthy()
+    expect(await screen.findByText('Public pages aren’t enabled on this installation')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login')
     expect(window.location.pathname).toBe('/public/demo')
     expect(recorded.some(({ url }) => url.includes('name=app-shell'))).toBe(false)
@@ -320,14 +320,14 @@ describe('what an anonymous read answered decides what the page shows', () => {
     statusFor['demo-button'] = 401
     await open('/public/demo')
 
-    expect(await screen.findByText("Public pages aren't enabled on this installation")).toBeTruthy()
+    expect(await screen.findByText('Public pages aren’t enabled on this installation')).toBeTruthy()
   })
 
   it('a 401 snowplow answers IN THE BODY of a 200 is the same answer: no session resume, no logout, no redirect', async () => {
     bodyStatusFor['demo-button'] = 401
     await open('/public/demo')
 
-    expect(await screen.findByText("Public pages aren't enabled on this installation")).toBeTruthy()
+    expect(await screen.findByText('Public pages aren’t enabled on this installation')).toBeTruthy()
     // The session resume, with no resume surface mounted, falls through to a logout that clears
     // the stored session and leaves for /login. None of that happened.
     expect(window.location.pathname).toBe('/public/demo')
@@ -350,7 +350,7 @@ describe('what an anonymous read answered decides what the page shows', () => {
     statusFor['page-demo'] = 403
     await open('/public/demo')
 
-    expect(await screen.findByText("This page isn't public")).toBeTruthy()
+    expect(await screen.findByText('This page isn’t public')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login')
     expect(screen.queryByTestId('widget-forbidden')).toBeNull()
   })
@@ -361,7 +361,7 @@ describe('what an anonymous read answered decides what the page shows', () => {
 
     expect(await screen.findByTestId('widget-forbidden')).toBeTruthy()
     expect(await screen.findByText(/upload a file/i)).toBeTruthy()
-    expect(screen.queryByText("This page isn't public")).toBeNull()
+    expect(screen.queryByText('This page isn’t public')).toBeNull()
   })
 
   // A 503 is retried with backoff before it is final (hooks/useWidgetQuery.ts, about 5 s), so these
@@ -413,14 +413,14 @@ describe('what an anonymous read answered decides what the page shows', () => {
     statusFor['page-demo'] = 403
     await open('/public/demo#s=S1&anchor')
 
-    await screen.findByText("This page isn't public")
+    await screen.findByText('This page isn’t public')
     await waitFor(() => { expect(window.location.hash).toBe('') })
   })
 
   it('an address that cannot name a page is not shared, and nothing is asked of snowplow', async () => {
     await open('/public/Not_A_Slug')
 
-    expect(await screen.findByText("This page isn't public")).toBeTruthy()
+    expect(await screen.findByText('This page isn’t public')).toBeTruthy()
     expect(snowplowRequests()).toEqual([])
   })
 

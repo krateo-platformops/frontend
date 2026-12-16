@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The account menu's Log out goes through the shared sign-out (utils/logout.signOut), the same path as
+ * The account menu's Sign out goes through the shared sign-out (utils/logout.signOut), the same path as
  * the /logout route and the session-expired prompt, so it ends the identity provider's session too.
  */
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -44,7 +44,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-it('Logout is the shared sign-out, landing on /login, with the config refetch as its cleanup step', async () => {
+it('Sign out is the shared sign-out, landing on /login, with the config refetch as its cleanup step', async () => {
   render(
     <MemoryRouter>
       <ConfigProvider>
@@ -55,7 +55,7 @@ it('Logout is the shared sign-out, landing on /login, with the config refetch as
     </MemoryRouter>,
   )
   fireEvent.click(screen.getByRole('button', { name: /Account menu$/ }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Logout' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
   await waitFor(() => { expect(signOut).toHaveBeenCalledTimes(1) })
   expect(signOut.mock.calls[0][0]).toBe('/login')

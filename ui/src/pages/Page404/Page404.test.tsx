@@ -34,7 +34,7 @@ afterEach(cleanup)
 describe('Page404', () => {
   it('titles what happened in a sentence, with no "404" in the title, and keeps the code and the address in the body', () => {
     renderAt('/compositions/shop/old-name')
-    expect(screen.getByText("We can't find that page").textContent).not.toMatch(/404/)
+    expect(screen.getByText('We can’t find that page').textContent).not.toMatch(/404/)
     const body = document.body.textContent ?? ''
     expect(body).toMatch(/error code is 404/)
     expect(body).toMatch(/\/compositions\/shop\/old-name/)

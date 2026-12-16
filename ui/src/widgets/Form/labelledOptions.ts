@@ -74,10 +74,11 @@ const plainOptionsOf = (node: JSONSchema4): LabelledOption[] | undefined => {
   }
   const items = node.oneOf as unknown[]
   if (!items.every((item) => !!item && typeof item === 'object' && typeof (item as { const?: unknown }).const === 'string')) { return undefined }
-  return (items as Array<{ const: string; description?: unknown; title?: unknown }>).map((item) => ({
+  return (items as Array<{ const: string; description?: unknown; title?: unknown; warning?: unknown }>).map((item) => ({
     label: typeof item.title === 'string' && item.title ? item.title : item.const,
     value: item.const,
     ...(typeof item.description === 'string' && item.description.trim() ? { description: item.description.trim() } : {}),
+    ...(typeof item.warning === 'string' && item.warning.trim() ? { warning: item.warning.trim() } : {}),
   }))
 }
 

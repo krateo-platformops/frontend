@@ -129,7 +129,7 @@ carries exactly the keys that are set.
 | Key | Effect when set | Schema |
 |---|---|---|
 | `installationName` | The heading's second line reads "to Krateo PlatformOps · `<name>`". | string, non-empty |
-| `requestAccountUrl` | Shows "Request an account", linked here. | an absolute `https://` URL, or a same-origin path starting with `/` (not `//` or `/\`) |
+| `requestAccountUrl` | Shows "Request access", linked here. Set it whenever the public request-access page is installed (the installer sets it with the public-pages chart); empty or unset hides the link. | an absolute `https://` URL, or a same-origin path starting with `/` (not `//` or `/\`) |
 | `logoUrl` / `logoAlt` | The login-panel logo and its alt text, in place of the bundled Krateo logo. | string, non-empty |
 | `headline` / `subtitle` | Marketing copy. | string, non-empty |
 | `highlights` | Short lines of copy. | up to 5 strings, each 1–120 characters |

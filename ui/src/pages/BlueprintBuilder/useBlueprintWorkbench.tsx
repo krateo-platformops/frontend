@@ -358,6 +358,7 @@ export const useBlueprintWorkbench = (host: HostDraft) => {
       onDone: () => { edges.dismissAccepted(); setInspectorFocus(true) },
       onOpenFile: openFile,
       onOpenFormEditor: () => openFormEditor(null),
+      onSelect: select,
       onSelectedRemoved: () => setSelected(null),
       onSetForEach: rangeNode,
       pendingStatus,

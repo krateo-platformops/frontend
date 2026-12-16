@@ -79,12 +79,16 @@ export interface InlineNavItem {
    * none of those arrays declares `minItems`, so empty ones are fine.
    */
   linkOnly?: boolean
+  /** How many things wait for the viewer on this page (a page's `krateo.io/nav-badge`): drawn as a badge beside the label when above 0. */
+  badge?: number
   /** This page is where `/` opens when it is allowed to the viewer (a page's `krateo.io/nav-home`); see `landingOf`. */
   home?: boolean
 }
 
 /** Antd Menu entry data (icon resolved to JSX by the component). */
 export interface NavEntry {
+  /** The count to draw beside the label; only ever a positive whole number (see `badgeOf`). */
+  badge?: number
   /**
    * snowplow could not CHECK this entry (its ref came back `allowed: false` with an `error`), which is
    * not a denial: the entry stays, marked, and opens its page, whose own read decides (frontend#533).
@@ -99,6 +103,12 @@ export interface NavEntry {
 
 const PAGE_RESOURCE = 'flexes'
 const PAGE_API_VERSION = 'widgets.templates.krateo.io/v1beta1'
+
+/** A badge count worth drawing: a positive whole number. Anything else (absent, 0, negative, NaN) is none. */
+export const badgeOf = (value: unknown): number | undefined => {
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) { return value }
+  return undefined
+}
 
 /** Convention slug for a route path: drop `{param}` segments + leading '/', '/'→'-'. */
 const routeSlug = (path: string): string =>
@@ -274,7 +284,7 @@ export const buildNavModel = (
     if (item.label && item.path && isNavEntryAllowed(item, resourcesRefs, deniedRefIds, failedRefs)) {
       // One notice speaks for every entry when none was checked; a mark on each would repeat it.
       const failure = unchecked || !item.resourceRefId ? undefined : failedRefs[item.resourceRefId]
-      return [{ ...(failure ? { failure } : {}), group: item.group || undefined, iconName: item.icon, key: item.path, label: item.label }]
+      return [{ ...(failure ? { failure } : {}), badge: badgeOf(item.badge), group: item.group || undefined, iconName: item.icon, key: item.path, label: item.label }]
     }
     return []
   })

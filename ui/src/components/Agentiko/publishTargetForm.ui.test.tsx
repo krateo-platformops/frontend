@@ -118,12 +118,64 @@ describe('the publish-destination gate stacks above the preview drawer', () => {
     expect(count(/change request/gi)).toBe(1)
     expect(count(/nothing merges without your review/gi)).toBe(1)
   })
-  it('does NOT throw the publish away on Escape (frontend#279)', async () => {
-    // onCancel resolves the awaited destination as null, which aborts the whole publish and sends
-    // the user back to re-preview. antd fires onCancel for Escape and for the mask as well as for
-    // the Cancel button — and this modal sits ABOVE the preview drawer, so its mask covers the
-    // drawer: a click aimed at the drawer's own close button lands on the mask. Losing composed work
-    // to a stray key or click is never what someone meant.
+  it('says what happens before asking where: the files, the branch, the change request, and no merge without review', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', initiator: 'person', kind: 'blueprint', owner: 'acme', repo: 'gcp-virtual-machine', summary: { branch: 'builder/gcp-virtual-machine', fileCount: 9 } })
+      return Promise.resolve()
+    })
+    const summary = await screen.findByTestId('publish-summary')
+    const text = summary.textContent ?? ''
+    expect(text).toContain('What happens.')
+    expect(text).toContain('9 files are pushed to branch builder/gcp-virtual-machine and a change request opens into main.')
+    expect(text).toContain('Nothing merges without review.')
+    expect(text).toContain('created if it doesn’t exist')
+    // It leads the form: before the owner field.
+    const form = screen.getByTestId('publish-target-form')
+    expect(form.firstElementChild).toBe(summary)
+    // …and it replaces the two sentences it would repeat.
+    expect(screen.queryByTestId('publish-repo-precondition')).toBeNull()
+  })
+
+  it('names the base branch the person types', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'one', summary: { branch: 'builder/one', fileCount: 1 } })
+      return Promise.resolve()
+    })
+    const summary = await screen.findByTestId('publish-summary')
+    expect(summary.textContent).toContain('1 file is pushed')
+    fireEvent.change(screen.getByLabelText('Base branch (the change-request target)'), { target: { value: 'release' } })
+    await waitFor(() => expect(screen.getByTestId('publish-summary').textContent).toContain('opens into release.'))
+  })
+
+  it('opens with the focus on the first field, so a person can type at once, and Escape still closes', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'one' })
+      return Promise.resolve()
+    })
+    const owner = await screen.findByLabelText('Repository owner')
+    await waitFor(() => expect(document.activeElement).toBe(owner))
+  })
+
+  it('keeps the per-kind blurb for a caller with no draft to count', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'one' })
+      return Promise.resolve()
+    })
+    await screen.findByTestId('publish-target-form')
+    expect(screen.queryByTestId('publish-summary')).toBeNull()
+    expect(screen.getByTestId('publish-repo-precondition')).toBeTruthy()
+  })
+
+  // CHANGED IN FE-C9 (was: "does NOT throw the publish away on Escape"). Escape used to be disabled with
+  // the mask, as frontend#279's fix. What #279 guarded was a STRAY CLICK on the mask landing on the
+  // preview drawer behind it and discarding composed work, so the mask stays inert (second test). Escape
+  // is a deliberate key and this dialog comes BEFORE the confirm: it is "Cancel publish" from the
+  // keyboard, writes nothing and leaves the draft as it was.
+  it('Escape cancels the dialog, like "Cancel publish": the destination resolves null', async () => {
     render(<PublishTargetFormHost />)
     let settled: unknown = 'pending'
     await act(() => {
@@ -134,12 +186,70 @@ describe('the publish-destination gate stacks above the preview drawer', () => {
     await waitFor(() => expect(screen.getByTestId('publish-target-form')).toBeTruthy())
 
     await act(() => {
-      fireEvent.keyDown(document, { code: 'Escape', key: 'Escape', keyCode: 27 })
+      fireEvent.keyDown(screen.getByRole('dialog'), { code: 'Escape', key: 'Escape', keyCode: 27 })
       return Promise.resolve()
     })
 
-    expect(settled, 'Escape must not resolve the destination — the publish stays in flight').toBe('pending')
-    expect(screen.getByTestId('publish-target-form'), 'the form must still be open').toBeTruthy()
+    await waitFor(() => expect(settled).toBeNull())
+  })
+
+  it('a click on the mask still does NOT cancel (frontend#279): it would land on the drawer behind', async () => {
+    render(<PublishTargetFormHost />)
+    let settled: unknown = 'pending'
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'krateo-blueprints', repo: 'demo' })
+        .then((target) => { settled = target })
+      return Promise.resolve()
+    })
+    await waitFor(() => expect(screen.getByTestId('publish-target-form')).toBeTruthy())
+
+    await act(() => {
+      fireEvent.click(document.querySelector('.ant-modal-wrap')!)
+      return Promise.resolve()
+    })
+
+    expect(settled, 'the mask must not resolve the destination').toBe('pending')
+    expect(screen.getByTestId('publish-target-form')).toBeTruthy()
+  })
+
+  it('Private is a warning that names the owner and that it cannot be changed; Public shows none', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme-platform', repo: 'demo' })
+      return Promise.resolve()
+    })
+    await screen.findByTestId('publish-target-form')
+    expect(screen.queryByTestId('publish-private-warning')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Private — internal only'))
+    const warning = await screen.findByTestId('publish-private-warning')
+    expect(warning.textContent).toContain('nobody outside acme-platform can install')
+    expect(warning.textContent).toContain('cannot be changed afterwards')
+    fireEvent.click(screen.getByLabelText('Public — anyone can install it'))
+    await waitFor(() => expect(screen.queryByTestId('publish-private-warning')).toBeNull())
+  })
+
+  it('a blueprint states the level it will have: Community, onboarding to Approved here', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'demo' })
+      return Promise.resolve()
+    })
+    const result = await screen.findByTestId('publish-result')
+    const text = result.textContent ?? ''
+    expect(text).toContain('What you get after the merge')
+    expect(text.indexOf('Community')).toBeLessThan(text.indexOf('Approved here'))
+    // No claim about a level the product does not implement.
+    expect(text).not.toMatch(/certified/i)
+  })
+
+  it('a page or controller publish makes no claim about blueprint levels', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'page', owner: 'acme', repo: 'demo' })
+      return Promise.resolve()
+    })
+    await screen.findByTestId('publish-target-form')
+    expect(screen.queryByTestId('publish-result')).toBeNull()
   })
 })
 

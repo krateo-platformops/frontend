@@ -12,12 +12,13 @@
  * only once its read has answered. Its descendants get them on their first read, because the root
  * provides them in the same render it first draws its children with.
  */
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Widget } from '../types/Widget'
 
 import { PageDefaultsProvider } from './PageDefaultsContext'
 import { type CapturedFragment, clearFragment, EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, parseFragment } from './pageFragment'
+import { scopeIgnoredOf, usePageScopeReporter } from './PageScopeContext'
 
 export interface PageRoot {
   /** The root widget's endpoint — how its renderer recognises itself. */
@@ -59,15 +60,20 @@ export const PageRootProvider = ({ children, endpoint, onFailed }: {
   const settled = useRef(false)
   const onFailedRef = useRef(onFailed)
   onFailedRef.current = onFailed
+  // Whether this page ignores the header's scope (context/PageScopeContext), told when the root answers and
+  // cleared when the page goes, so the next page never inherits it.
+  const reportScope = usePageScopeReporter()
+  useEffect(() => () => reportScope?.(false), [reportScope])
 
   const resolved = useCallback((widget: Widget) => {
     if (settled.current) { return }
     settled.current = true
+    reportScope?.(scopeIgnoredOf(widget))
     // Only the keys the page declared leave the address bar; anything else in the fragment (an
     // anchor, a pair the page does not read) is not this reader's and stays.
     const keys = fragmentKeysOf(widget)
     if (fragment.pairs.size && keys.length) { clearFragment(new Set(keys)) }
-  }, [fragment])
+  }, [fragment, reportScope])
 
   const failed = useCallback((status: number | undefined) => {
     onFailedRef.current?.(status)

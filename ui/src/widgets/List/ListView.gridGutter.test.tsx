@@ -25,10 +25,10 @@ vi.mock('../../hooks/useHandleActions', () => ({
 
 import { ListView } from './ListView'
 
-const renderGrid = (grid: Record<string, unknown>, bordered = false) => render(
+const renderGrid = (grid: Record<string, unknown>, bordered = false, rowVariant?: string) => render(
   <MemoryRouter>
     <App>
-      <ListView bordered={bordered} grid={grid} itemTemplate={{ primaryText: '{name}' }} items={[{ name: 'One' }, { name: 'Two' }]} rowKey='grid-test' />
+      <ListView bordered={bordered} grid={grid} itemTemplate={{ primaryText: '{name}', ...(rowVariant ? { rowVariant } : {}) } as never} items={[{ name: 'One' }, { name: 'Two' }]} rowKey='grid-test' />
     </App>
   </MemoryRouter>,
 )
@@ -40,6 +40,11 @@ describe('ListView — a grid spaces rows by its gutter', () => {
     const { container } = renderGrid({ column: 2, gutter: 24 })
     const row = container.querySelector<HTMLElement>('.ant-row')
     expect(row?.style.rowGap).toBe('24px')
+  })
+
+  it('a chip list keeps its own spacing: the gutter does not add a row gap to it', () => {
+    const { container } = renderGrid({ column: 2, gutter: 24 }, false, 'chip')
+    expect(container.querySelector<HTMLElement>('.ant-row')?.style.rowGap).toBeFalsy()
   })
 
   it('a grid with no gutter keeps antd spacing', () => {
