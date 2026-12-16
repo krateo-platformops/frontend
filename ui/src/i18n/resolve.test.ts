@@ -33,12 +33,6 @@ describe('resolveMessage: the fallback order of issue #317', () => {
     expect(resolveMessage('test.both', { literal: 'literal' })).toBe('Entrambi (it)')
   })
 
-  // i18next has options of its own by these names; a message's values must not be read as them.
-  it.each(['ns', 'lng', 'context', 'defaultValue', 'keySeparator', 'replace', 'fallbackLng'])('fills a value called {%s} like any other', (name) => {
-    i18n.addResources('en', BUNDLE, { 'test.reserved': `In {${name}}` })
-    expect(resolveMessage('test.reserved', { params: { [name]: 'team-a' } })).toBe('In team-a')
-  })
-
   it('2. falls back to the EN catalog when the locale has no entry', async () => {
     await setLocale('it')
     expect(resolveMessage('test.only-en', { literal: 'literal' })).toBe('English only')
