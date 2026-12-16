@@ -4,7 +4,7 @@
  * a failing template falls back to the default text and never turns a success into an error.
  */
 /* eslint-disable no-template-curly-in-string -- these tests intentionally use literal ${...} (the jq DSL). */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import { t } from '../i18n'
 import type { ResourcesRefs, WidgetAction } from '../types/Widget'
@@ -69,7 +69,7 @@ describe('a failing /jq while the body is built', () => {
     const ctx = makeCtx({ resolveJq: failing() })
     await dispatchAction({ id: 'n', path: '${ .widget.x }', type: 'navigate' }, { resourcesRefs: refs([]) }, ctx)
     expect(ctx.navigate).not.toHaveBeenCalled()
-    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.jq-failed.navigate') }))
+    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title') }))
   })
 })
 
@@ -84,12 +84,19 @@ describe('a failing display template after the write', () => {
     expect(ctx.notification.success).toHaveBeenCalledWith(expect.objectContaining({ description: 'Successfully created n in ns' }))
   })
 
-  it('a success redirect that cannot be worked out does not navigate, and says so', async () => {
+  it('a success redirect that cannot be worked out: a warning that says the write was received, never "Nothing was sent"', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(ok('{"metadata":{"name":"n","namespace":"ns"}}'))))
     const ctx = makeCtx({ resolveJq: failing() })
     await dispatchAction({ headers: [], id: 'a', onSuccessNavigateTo: '${ .response.x }', resourceRefId: 'ref', type: 'rest' }, { resourcesRefs: refs([ref]) }, ctx)
     expect(ctx.navigate).not.toHaveBeenCalled()
-    expect(ctx.notification.error).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.jq-failed.navigate') }))
+    expect(ctx.notification.error).not.toHaveBeenCalled()
+    expect(ctx.notification.warning).toHaveBeenCalledWith(expect.objectContaining({ description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title') }))
+    const said = JSON.stringify([(ctx.notification.warning as Mock).mock.calls, (ctx.notification.success as Mock).mock.calls, (ctx.notification.error as Mock).mock.calls])
+    expect(said).not.toContain(t('app.common.actions.jq-failed.title'))
+    // The host was closed by the write and stays closed: nothing reopens it.
+    expect(ctx.closeDrawer).toHaveBeenCalled()
+    expect(ctx.openDrawer).not.toHaveBeenCalled()
+    expect(ctx.openModal).not.toHaveBeenCalled()
   })
 })
 

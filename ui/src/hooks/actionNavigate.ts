@@ -14,7 +14,16 @@ export { runCopy } from './actionCopy'
 /** An address that could not be worked out (`/jq` gave no answer): nothing is navigated to, and the person is told. */
 export const refuseJqNavigate = (ctx: ActionContext): void => {
   ctx.message.destroy()
-  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.title'), placement: 'bottomLeft' })
+  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title'), placement: 'bottomLeft' })
+}
+
+/**
+ * The write was made and answered, but the page it was meant to lead to could not be worked out (`/jq` gave no answer).
+ * Not an error and not "nothing was sent": what the person sent was received, so they are told to open the page themselves.
+ */
+export const warnNextPageUnavailable = (ctx: ActionContext): void => {
+  ctx.message.destroy()
+  ctx.notification.warning({ description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title'), placement: 'bottomLeft' })
 }
 
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
