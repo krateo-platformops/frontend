@@ -75,7 +75,7 @@ import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
-import { listCardFoot, listRowNarrow } from './listCardFootFixture'
+import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
@@ -569,6 +569,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-card-foot': listCardFoot,
   'list-card-no-text': listCardNoText,
   'list-card-tiles': listCardTiles,
+  'list-row-date': listRowDate,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
   login,
