@@ -196,6 +196,9 @@ jobs:
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1 @ 2026-11-23
         with:
           cluster_name: builder-gate
+          # From Google's Docker Hub mirror, digest-pinned (scripts/lint-image-refs.py): the same digest
+          # the action pins, without the anonymous Docker Hub pull that runners get refused (429).
+          node_image: mirror.gcr.io/kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
       - name: The gate's identity against a real API server
         env:
           KUBECONFIG_FILE: /home/runner/.kube/config

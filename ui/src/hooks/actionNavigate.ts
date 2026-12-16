@@ -39,12 +39,15 @@ export const refuseJqNavigate = (ctx: ActionContext): void => {
 }
 
 /**
- * The write was made and answered, but the page it was meant to lead to could not be worked out (`/jq` gave no answer).
+ * The request was answered, but the page it was meant to lead to could not be worked out (`/jq` gave no answer).
  * Not an error and not "nothing was sent": what the person sent was received, so they are told to open the page themselves.
  */
-export const warnNextPageUnavailable = (ctx: ActionContext): void => {
+export const warnNextPageUnavailable = (ctx: ActionContext, wrote = true): void => {
   ctx.message.destroy()
-  ctx.notification.warning({ description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title'), placement: 'bottomLeft' })
+  // A read saved nothing: it does not say "Saved".
+  ctx.notification.warning(wrote
+    ? { description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title'), placement: 'bottomLeft' }
+    : { description: t('app.common.actions.jq-failed.read-description'), message: t('app.common.actions.jq-failed.read-title'), placement: 'bottomLeft' })
 }
 
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
