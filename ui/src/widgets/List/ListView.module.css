@@ -152,7 +152,8 @@
 }
 
 .wrapRow > .meta {
-  flex: 1 1 60%;
+  /* The 60% less the gap: with the gap the text and the right-hand part still fit on one line where they fitted before. */
+  flex: 1 1 calc(60% - var(--spacing-md));
   min-width: 0;
 }
 

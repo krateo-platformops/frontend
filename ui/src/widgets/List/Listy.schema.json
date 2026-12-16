@@ -516,6 +516,14 @@
                       "type": "string",
                       "description": "optional trailing {dot.path} label (e.g. the % text or 7/7)"
                     },
+                    "labelKeyField": {
+                      "type": "string",
+                      "description": "optional: the name of a field of each item that holds a catalog message KEY for the bar's label, so a count the data builds (\"5 · 3 need attention\") reads in the viewer's language. Where the item's field is a non-empty string the bar shows that message, filled from `labelParamsField`; `label` is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the label is its template, as before."
+                    },
+                    "labelParamsField": {
+                      "type": "string",
+                      "description": "optional, with `labelKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{\"count\": 3}`."
+                    },
                     "tooltip": {
                       "type": "string",
                       "description": "{dot.path} tooltip text shown when the bar's label is hovered or focused (e.g. {rail.reason}). Resolving to empty leaves the label without a tooltip."
