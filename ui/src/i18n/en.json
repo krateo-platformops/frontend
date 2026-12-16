@@ -1017,7 +1017,7 @@
   "app.alerts.detail.fact-ok-since": "OK since",
   "app.alerts.detail.fact-opens-incidents": "Opens incidents",
   "app.alerts.detail.tab-incidents": "Incidents",
-  "app.alerts.detail.tab-incidents-open": "Incidents · {count} open",
+  "app.alerts.detail.tab-incidents-open": "Incidents · {count, plural, other {# open}}",
   "app.alerts.detail.tag-alert": "Alert",
   "app.alerts.detail.tag-paused": "Paused",
   "app.alerts.detail.console-no-id": "HyperDX has not accepted this alert yet, so there is no console link.",
