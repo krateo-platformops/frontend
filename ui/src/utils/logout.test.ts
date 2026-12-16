@@ -86,9 +86,9 @@ describe('showSessionExpired', () => {
     await expect(promise).resolves.toBe('resume')
   })
 
-  it('resolves "logout" when Log out is clicked', async () => {
+  it('resolves "logout" when Sign out is clicked', async () => {
     const promise = showSessionExpired()
-    clickButton('Log out')
+    clickButton('Sign out')
     await expect(promise).resolves.toBe('logout')
   })
 
@@ -98,14 +98,14 @@ describe('showSessionExpired', () => {
     expect(first).toBe(second)
     // Only one overlay was mounted.
     expect(bodyChildren).toHaveLength(1)
-    clickButton('Log out')
+    clickButton('Sign out')
     await Promise.all([first, second])
   })
 
   it('mounts and then removes the overlay on choice', async () => {
     const promise = showSessionExpired()
     expect(bodyChildren).toHaveLength(1)
-    clickButton('Log out')
+    clickButton('Sign out')
     await promise
     expect(bodyChildren).toHaveLength(0)
   })
@@ -137,11 +137,11 @@ describe('forceLogout', () => {
     expect(replaceCalls).toEqual([`/login?next=${encodeURIComponent('/compositions')}`])
   })
 
-  it('on a background 401, hard-wipes to /login when the user chooses Log out', async () => {
+  it('on a background 401, hard-wipes to /login when the user chooses Sign out', async () => {
     currentPathname = '/compositions'
     const promise = forceLogout()
     expect(bodyChildren).toHaveLength(1)
-    clickButton('Log out')
+    clickButton('Sign out')
     await promise
     expect(replaceCalls).toEqual(['/login'])
   })
@@ -152,7 +152,7 @@ describe('forceLogout', () => {
     // The second call returns early (loggingOut guard).
     const second = forceLogout()
     expect(bodyChildren).toHaveLength(1)
-    clickButton('Log out')
+    clickButton('Sign out')
     await Promise.all([first, second])
     expect(replaceCalls).toEqual(['/login'])
   })

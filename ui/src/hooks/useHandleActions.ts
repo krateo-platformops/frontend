@@ -12,10 +12,9 @@ import { type StepUpGate, useConfiguredStepUpGate } from '../stepup/useStepUpGat
 import { runVerifyingConfirm, type VerifyRequest } from '../stepup/verifyConfirm'
 import { signInToAct, useWidgetTransport } from '../transport/widgetTransport'
 import type { ResourceRef, ResourcesRefs, RestActionConfirmation, Widget, WidgetAction } from '../types/Widget'
-import { jqText, useResolveJqExpression } from '../utils/jq-expression'
+import { displayText, useResolveJqExpression } from '../utils/jq-expression'
 import { navigateOrExternal } from '../utils/navigation'
 import { omitSecretPaths, redactSecretValues, secretValuesOf, type SecretPath } from '../utils/secretFields'
-import { SecretExpressionError } from '../utils/secretJq'
 import type { RestApiResponse } from '../utils/types'
 import { getHeadersObject, getResourceRef } from '../utils/utils'
 import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
@@ -24,9 +23,11 @@ import { openModal } from '../widgets/Modal/Modal'
 import type { EventData } from './actionEvents'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
-import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
+import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
+import { thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
+import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
 import { withoutProvenanceHeader } from './callProvenance'
@@ -208,6 +209,9 @@ const runRest = async (
   const scrub = <T>(text: T): T => (secrets ? redactSecretValues(text, secrets) : text)
   const { verb } = resourceRef
 
+  // `verify` is refused up front on a shape that cannot be checked (set fabric, fan-out, event navigation); unset, this is a no-op.
+  if (refuseUnsupportedVerify(action, ctx)) { return }
+
   // X5, BOTH SET-FABRIC BRANCHES BELOW ARE UNINSTRUMENTED, deliberately and not silently: one
   // `krateo.form.submit` would have to span N gated writes with N confirms between them, and the
   // contract excludes confirm time. Measuring that wrongly is worse than not measuring it, so a
@@ -351,10 +355,11 @@ const runRest = async (
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
 
-    let description = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
+    const timeoutText = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
+    let description = timeoutText
     if (errorMessage) {
       description = errorMessage.startsWith('${')
-        ? jqText(await ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+        ? await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), timeoutText)
         : errorMessage
     }
 
@@ -384,7 +389,7 @@ const runRest = async (
     // as "resolve it, or else give it back". Now that a malformed expression throws, an unguarded
     // plain message would abort the very action it was announcing.
     const loadingMessage = onEventNavigateTo.loadingMessage?.startsWith('${')
-      ? jqText(await ctx.resolveJq(onEventNavigateTo.loadingMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+      ? await displayText(() => ctx.resolveJq(onEventNavigateTo.loadingMessage!, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), t('app.common.actions.waiting-redirect'))
       : onEventNavigateTo.loadingMessage || t('app.common.actions.waiting-redirect')
 
     ctx.message.loading(loadingMessage, eventTimeoutSeconds)
@@ -409,7 +414,8 @@ const runRest = async (
         const redirectUrl = await (async () => {
           // if it starts with ${ resolve via the JQ endpoint, otherwise use the legacy method
           if (onEventNavigateTo.url.startsWith('${')) {
-            return ctx.resolveJq(onEventNavigateTo.url, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)).then(jqText)
+            // An address that could not be worked out is no address: nothing is navigated to (the notice below says so).
+            return displayText(() => ctx.resolveJq(onEventNavigateTo.url, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)), undefined)
           }
 
           if (customPayload) {
@@ -431,10 +437,11 @@ const runRest = async (
           return
         }
 
-        let successDescription = t('app.common.actions.success.description')
+        const defaultSuccess = t('app.common.actions.success.description')
+        let successDescription = defaultSuccess
         if (successMessage) {
           successDescription = successMessage.startsWith('${')
-            ? jqText(await ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)))
+            ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)), defaultSuccess)
             : successMessage
         }
 
@@ -496,7 +503,7 @@ const runRest = async (
 
   // Empty/204 bodies (e.g. a successful DELETE) → {} via parseJsonResponse.
   const responseText = await res.text()
-  // eslint-disable-next-line require-atomic-updates
+
   jsonResponse = parseJsonResponse(responseText)
 
   ctx.setLoading(false)
@@ -516,13 +523,13 @@ const runRest = async (
 
       return
     }
-    const render = async (expression: string) => jqText(await ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
-    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, render)
+    const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets))
+    const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, evaluate, action.errorMessageCases)
 
     ctx.message.destroy()
     // The Form shows any other failure of its own submit inline, above its action bar.
-    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, errorMessage ? refusal.description : undefined))) { return held.span?.failed('the write was refused') }
-    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, errorMessage, refusal), placement: 'bottomLeft' })
+    if (runtime.onFailed?.(httpFailure(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, res.headers))) { return held.span?.failed('the write was refused') }
+    ctx.notification.error({ ...refusalToast(res.status, jsonResponse, scrub, refusal.own ? refusal.description : undefined, refusal), placement: 'bottomLeft' })
     // X5: ERROR status, and NO `http.response.status_code` even though `res.status` is right here.
     // The key must be ALWAYS present or ALWAYS absent per span name (it is a metric dimension with
     // no default), and a network failure or an event timeout has no status to carry — so carrying
@@ -532,7 +539,11 @@ const runRest = async (
     return
   }
 
-  runtime.onSucceeded?.()
+  // The write answered 2xx; did it take effect? When not, the person is warned here (actionVerify.ts) in place of the
+  // success toast below, and nothing that follows only a success runs. The refetch at the end runs as ever.
+  const verifyFailed = await warnIfNotVerified(action, ctx, held, (expression) => ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+
+  if (!verifyFailed) { runtime.onSucceeded?.() }
 
   if (jsonResponse.metadata?.uid) {
     resourceUid = jsonResponse.metadata.uid
@@ -543,7 +554,7 @@ const runRest = async (
     pendingEvents.length = 0
   }
 
-  if (!onEventNavigateTo) {
+  if (!onEventNavigateTo && !verifyFailed) {
     closeHost(ctx)
 
     const actionName = (() => {
@@ -564,10 +575,11 @@ const runRest = async (
     // Empty responses (e.g. DELETE 204) carry no metadata — fall back to the request payload's.
     const resourceName = jsonResponse.metadata?.name ?? payload?.metadata?.name
     const resourceNamespace = jsonResponse.metadata?.namespace ?? payload?.metadata?.namespace
-    let description = `Successfully ${actionName} ${resourceName} in ${resourceNamespace}`
+    const defaultDescription = t('app.common.actions.written.description', { name: String(resourceName), namespace: String(resourceNamespace), verb: actionName })
+    let description = defaultDescription
     if (successMessage) {
       description = successMessage.startsWith('${')
-        ? jqText(await ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+        ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), defaultDescription)
         : successMessage
     }
 
@@ -575,7 +587,7 @@ const runRest = async (
     // OBJECT (no `.message` field), so `jsonResponse.message` is usually undefined, and antd renders
     // a title-less (effectively invisible) toast. Fall back to a verb-aware headline so every widget
     // action reliably shows a titled success toast.
-    const successTitle = scrub(jsonResponse.message) || `Successfully ${actionName}`
+    const successTitle = scrub(jsonResponse.message) || t('app.common.actions.written.title', { verb: actionName })
     // An action that can be taken back says so, and carries the way (undoToast.tsx): Undo sends the same
     // request again with the fields it replaced put back. It is a write of its own, so it goes through
     // this same function (its confirmation, its audit record), pressed by a person whoever pressed the
@@ -586,7 +598,7 @@ const runRest = async (
       ctx.notification.success({
         ...undoToastOptions(action, undoKey, () => {
           ctx.notification.destroy(undoKey)
-          void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: 'Undone.', undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
+          void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: t('app.common.actions.undone'), undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
         }),
         description,
         message: successTitle,
@@ -601,12 +613,14 @@ const runRest = async (
 
   await ctx.invalidateQueries()
 
-  if (onSuccessNavigateTo) {
+  if (onSuccessNavigateTo && !verifyFailed) {
     closeHost(ctx)
 
+    // The write is made: an address that could not be worked out is not navigated to, and the person is told.
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
-      ? jqText(await ctx.resolveJq(onSuccessNavigateTo, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+      ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), undefined)
       : onSuccessNavigateTo
+    if (onSuccessUrl === undefined) { warnNextPageUnavailable(ctx) }
 
     if (onSuccessUrl) {
       // SPA navigation — NOT window.location.replace. A hard reload remounted the whole app,
@@ -706,14 +720,7 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
     held.span?.failed(error instanceof Error ? error.name : 'unhandled error')
     // A request that got no answer, from a Form submit, is shown inline; anything else thrown here keeps its toast.
     if (isTransportError(error) && runtime.onFailed?.(networkFailure(error, (text) => text))) { return }
-    // A refused secret-bearing override is a definition problem, stated as such — nothing was sent.
-    ctx.notification.error(error instanceof SecretExpressionError
-      ? { description: error.message, message: t('app.common.actions.secret-refused'), placement: 'bottomLeft' }
-      : {
-        description: t('app.common.actions.unhandled', { reason: error instanceof Error ? error.message : String(error) }),
-        message: t('app.common.actions.error-title'),
-        placement: 'bottomLeft',
-      })
+    ctx.notification.error({ ...thrownNotice(error), placement: 'bottomLeft' })
   } finally {
     ctx.setLoading(false)
   }

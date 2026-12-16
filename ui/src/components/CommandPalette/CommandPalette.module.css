@@ -98,7 +98,7 @@
   display: flex;
   flex-direction: column;
   margin-top: var(--spacing-sm);
-  max-height: 320px;
+  max-height: min(60vh, 440px);
   overflow-y: auto;
 }
 
@@ -110,6 +110,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: flex;
+  font-family: inherit;
   gap: var(--spacing-sm);
   padding: 6px var(--spacing-xs);
   text-align: left;
@@ -117,7 +118,11 @@
 }
 
 .resultActive {
-  background: var(--lightgray-color);
+  background: var(--rowselected-color);
+
+  /* Colour alone is a weak mark (about 1.2:1 against the panel): the 3px primary bar the sidebar's selected entry
+     carries says which row Enter opens. */
+  box-shadow: inset 3px 0 0 var(--primary-color);
 }
 
 .resultText {
@@ -168,10 +173,16 @@
 .hintRow {
   color: var(--faint-color);
   display: flex;
+  flex-wrap: wrap;
   font-size: var(--krateo-text-caption);
-  gap: var(--spacing-md);
+  gap: var(--spacing-xs) var(--spacing-md);
   margin-top: var(--spacing-sm);
   padding: 0 var(--spacing-xs);
+}
+
+/* A hint is a key and a word: they wrap together, never in the middle. */
+.hintRow > span {
+  white-space: nowrap;
 }
 
 .kbdInline {
@@ -192,4 +203,18 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
+
+/* A section heading in the list: Pages, Recent, Resources, Actions. */
+.sectionLabel {
+  color: var(--faint-color);
+  font-size: var(--krateo-text-caption);
+  padding: var(--spacing-sm) var(--spacing-xs) var(--spacing-xs);
+}
+
+/* The row's icon, a fixed column so titles line up. */
+.rowIcon {
+  color: var(--gray-color);
+  flex-shrink: 0;
+  width: 16px;
 }

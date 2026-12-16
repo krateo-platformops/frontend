@@ -16,6 +16,41 @@ export interface Upload {
      */
     widgetData: {
       /**
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       */
+      publicSource?: {
+        /**
+         * an absolute path of this origin, e.g. `/request-access/api/v1/config`
+         */
+        path: string
+        /**
+         * numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.
+         */
+        fill?: {
+          /**
+           * dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+           */
+          forPath: string
+          /**
+           * the field of the source's JSON (a dotted path) whose number goes there
+           */
+          source: string
+        }[]
+      }
+      /**
+       * show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+       */
+      visibleWhenSource?: {
+        /**
+         * the field of the source's JSON, as a dotted path
+         */
+        field: string
+        /**
+         * the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+         */
+        equals: boolean | number | string
+      }
+      /**
        * the id of the resourceRef (in resourcesRefs) describing the upload target endpoint
        */
       resourceRefId: string
@@ -85,6 +120,33 @@ export interface Upload {
        * the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
        */
       errorMessageKey?: string
+      /**
+       * what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.
+       */
+      errorMessageCases?: {
+        /**
+         * the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.
+         */
+        status?: string
+        /**
+         * a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+         */
+        when?: string
+        /**
+         * the i18n message key of the sentence to show, as `<area>.<widget>.<field>`.
+         */
+        key: string
+        /**
+         * the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+         */
+        params?: {
+          [k: string]: number | string
+        }
+        /**
+         * the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`.
+         */
+        fallback?: string
+      }[]
     }
     /**
      * The resources this widget references by id. Each entry is resolved server-side and its endpoint handed to the widget; entries the caller may not read are removed before the widget renders, so a denied reference reads as absence rather than as an error.

@@ -3,44 +3,10 @@
   flex-direction: column;
   position: relative;
 
-  /* #86 §0.9b pinned the extraRefId action against `.panel` so it centred against the FULL panel
-     height — right for the alert-detail card, whose body is three short rows, and the comment
-     said so: "single-consumer today".
-
-     IT IS NOT SINGLE-CONSUMER ANY MORE, AND THE RULE DOES NOT GENERALISE. Centring against the
-     panel means the taller the body, the further the button travels INTO it. On the portal-builder
-     card — a four-step Steps, roughly 200px of body — "Ask Agentiko" landed on top of step four's
-     description and overprinted it: "Publishing commits every file — the page ro̶o̶t̶, e̶a̶c̶h̶".
-     Observed in a recording of the live page, not theorised.
-
-     So the containing block is the HEAD, not the panel. `top:0; bottom:0` still stretches the
-     extra and still centres the action within it — but within the title row, which is the one
-     region that cannot contain body text. A card whose action is not centred against its body is
-     a small loss; a card whose action is printed over its content is unreadable, and it gets
-     worse the more the card has to say.
-
-     This is a visible change to the alert-detail card: its action moves from panel-centred to
-     aligned with the title. That is the trade, taken deliberately. */
-
-  /* Wide screens only (the phone breakpoint below stacks it): pinned, the action is out of the head's
-     flow, so on a phone it printed over the title. It spans the head's CONTENT box (the header's own
-     padding, below), so it centres on the title's line and not on the padding box, which sat the
-     button off the title's baseline. */
-  @media (width > 575px) {
-    &.hasExtraAction :global(.ant-card-head) {
-      position: relative;
-    }
-
-    &.hasExtraAction :global(.ant-card-extra) {
-      align-items: center;
-      bottom: var(--spacing-xs);
-      display: flex;
-      margin: 0;
-      position: absolute;
-      right: var(--spacing-md);
-      top: var(--spacing-md);
-    }
-  }
+  /* The header's extra (text, a status pill, a widget such as a Button, the legend) is IN the head's flow, a row of its own
+     (see `.ant-card-extra` below): it was once pinned out of flow against the head, which centred it on the title line but
+     put it over the title whenever the card was narrow, and left its text touching the button. In flow it can do neither:
+     it sits beside the title when both fit and wraps under it when they do not, at the card's own width and not the window's. */
 
   &.clickable {
     cursor: pointer;
@@ -363,29 +329,42 @@
 }
 
 
-/* Phone (575px and under): a header whose title and `extra` do not fit on one line wraps the extra
-   under the title instead of printing it over the title. antd's head wrapper is a no-wrap flex row;
-   the extra has no width of its own. That holds for a pinned action (`hasExtraAction`) too: above
-   this width it is placed beside the title, here it is a row of its own (the block above). */
-@media (width <= 575px) {
-  .panel :global(.ant-card-head-wrapper) {
-    flex-wrap: wrap;
-    row-gap: var(--spacing-xs);
-  }
-
-  /* A widget in the extra (a Button) does not shrink, and the title does: left alone, the title was
-     cut to "ZENDESK REQUES…" to keep both on one line. Its own row, the title is read in full. */
-  .panel.hasExtraAction :global(.ant-card-head-title) {
-    flex-basis: 100%;
-  }
-
-  .panel :global(.ant-card-extra) {
-    margin-inline-start: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
+/* A header whose title and `extra` do not both fit on one line wraps the extra under the title, at every width: the
+   title keeps its place and is read in full (a longer Italian title was cut to "THROUGHPUT DI RICONCILI…" to make
+   room for the extra). antd's head wrapper is a no-wrap flex row and its title is `flex: 1` (a basis of 0, so the
+   row never looks too full); the title takes the width its text needs instead, and the extra, which has no width
+   of its own, goes to a row of its own when the two do not fit. A title longer than the card alone still ends in an
+   ellipsis, as it always has. The extra is a flex row of its own (a text and a
+   button share one centred line, a gap apart), so a Button in it never sits against the text. */
+.panel :global(.ant-card-head-wrapper) {
+  flex-wrap: wrap;
+  row-gap: var(--spacing-xs);
 }
 
+.panel :global(.ant-card-head-title) {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.panel :global(.ant-card-extra) {
+  /* Content-sized and at the trailing edge: the title no longer grows to push it there. A text and a button (or a
+     pill, a legend) share one line, centred, a gap apart; they wrap only when the card is too narrow for both. */
+  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The question mark after the title: the button's own padding sits against the title's gap, so it is pulled in to stand
+   next to the title's last letter, not a hand's width away. */
+.panel .title .help {
+  margin-inline-start: calc(-1 * var(--spacing-xs));
+}
 
 /* `collapsedHeight`: the body cut to a height and fading into the card, so a reader sees that it goes
    on; the button under it opens it whole. Only the body is cut: header, extra and footer stay. */

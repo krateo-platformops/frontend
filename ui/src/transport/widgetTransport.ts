@@ -32,7 +32,7 @@ import { t } from '../i18n'
 import { createAnonymousTransport } from '../public/anonymousTransport'
 import type { SessionResumeOutcome } from '../utils/sessionResume'
 
-import type { AllowlistedPost } from './allowlistedPost'
+import type { AllowlistedGet, AllowlistedPost } from './allowlistedPost'
 
 /**
  * The request options a transport accepts. Headers are a plain record so the signed-in transport
@@ -89,6 +89,11 @@ export interface WidgetTransport {
    * (transport/allowlistedPost.ts); `signal` cancels it.
    */
   readonly post?: AllowlistedPost
+  /**
+   * A plain same-origin JSON GET to a path under the same allowlist, with no credential: a widget's
+   * `publicSource`. Both transports carry the same one (transport/allowlistedPost.ts).
+   */
+  readonly get?: AllowlistedGet
 }
 
 /**

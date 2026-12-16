@@ -4,8 +4,8 @@
  * (Collapse) was cut off at the rail's edge, and even at the default 384 px the flex row squeezed
  * every control below its 26 px. When the header would overflow, the pill now gives up its word and
  * keeps its dot: the word stays in the pill's accessible name and its title, and every control stays
- * whole and at full size. Below a 440 px header the pill keeps its dot at rest too, and with room for it
- * (a rail of 480 px) a streaming one shows its word. An install's AGENTIKO_RAIL_BADGE replaces the pill; a long badge
+ * whole and at full size. At rest there is no pill at all (it is for exceptions: streaming, offline,
+ * out of credit), and with room for it a streaming one shows its word. An install's AGENTIKO_RAIL_BADGE replaces the pill; a long badge
  * ellipsises and carries its full text in its title.
  *
  * Measured in a real browser, because the defect is layout, which jsdom does not do.
@@ -95,10 +95,10 @@ test('with room for it, a streaming pill shows its word', async ({ page }) => {
   expect((await pillWord(header, 'streaming')).shown, 'the word is on screen, inside the pill').toBe(true)
 })
 
-test('default rail at rest: the pill keeps its dot and its name "live", every control whole', async ({ page }) => {
+test('default rail at rest: no pill, every control whole', async ({ page }) => {
   const { header, rail } = await openRail(page, DEFAULT, { streaming: false })
   await expectControlsWhole(rail, header)
-  expect((await pillWord(header, 'live')).shown, 'below 440 px the word is visually hidden, the dot stays').toBe(false)
+  await expect(header.getByTitle('live', { exact: true }), 'a usable, idle rail has no pill').toHaveCount(0)
 })
 
 test('narrowest rail at rest: every header control is whole and inside the rail', async ({ page }) => {

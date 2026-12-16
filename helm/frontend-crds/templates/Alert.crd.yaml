@@ -169,13 +169,70 @@ spec:
                     details:
                       description: the full message, folded inside the alert under a collapsed "Details" disclosure; plain text, line breaks kept. Omit it for no disclosure.
                       type: string
+                    detailsItems:
+                      description: 'a "Details" disclosure under the text, holding a list: closed until opened, reached and toggled by keyboard. Each item is a line of text, and a link when it has an `href`. Use it for the long tail a sentence points at (the resources that have no health signal) and not for the sentence itself. Omit it for no disclosure.'
+                      items:
+                        properties:
+                          href:
+                            description: 'where the item goes: a path of this portal opens in the same tab through the router; anything else opens in a new tab. Omit it for plain text.'
+                            type: string
+                          text:
+                            description: the item's text
+                            type: string
+                          textKey:
+                            description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                            type: string
+                          textParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                            type: object
+                        required:
+                          - text
+                        type: object
+                      type: array
                     detailsKey:
                       description: the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it.
                       type: string
+                    detailsLabel:
+                      description: the text of the button that opens `detailsItems`. Omit it for "Details".
+                      type: string
+                    detailsLabelKey:
+                      description: the i18n message key for `detailsLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detailsLabel` is shown, so keep writing it.
+                      type: string
+                    detailsLabelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `detailsLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsLabelKey`; if the message needs a value that is not here, `detailsLabel` is shown.'
+                      type: object
                     detailsParams:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `detailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsKey`; if the message needs a value that is not here, `details` is shown.'
+                      type: object
+                    publicSource:
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      properties:
+                        fill:
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          items:
+                            properties:
+                              forPath:
+                                description: dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+                                type: string
+                              source:
+                                description: the field of the source's JSON (a dotted path) whose number goes there
+                                type: string
+                            required:
+                              - forPath
+                              - source
+                            type: object
+                          type: array
+                        path:
+                          description: an absolute path of this origin, e.g. `/request-access/api/v1/config`
+                          type: string
+                      required:
+                        - path
                       type: object
                     rowItems:
                       description: 'the same lines as `rows`, each as an object so its text can be a catalog message: `text` is the line (the English fallback), `textKey` the i18n message key for it and `textParams` the values for its placeholders. Drawn in the same list, after any `rows`, with the same `rowsMonospace` and `rowsFold`. Omit it to use `rows`.'
@@ -257,6 +314,19 @@ spec:
                         - warning
                         - error
                       type: string
+                    visibleWhenSource:
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      properties:
+                        equals:
+                          description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+                          type: boolean
+                        field:
+                          description: the field of the source's JSON, as a dotted path
+                          type: string
+                      required:
+                        - equals
+                        - field
+                      type: object
                   required:
                     - title
                   type: object

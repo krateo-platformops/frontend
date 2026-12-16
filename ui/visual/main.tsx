@@ -67,10 +67,17 @@ import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
-import { descriptionsValueStyle } from './descriptionsFixture'
+import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
+import { descriptionsValueStyle, descriptionsNarrow } from './descriptionsFixture'
+import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
+import { listCardFoot, listRowNarrow } from './listCardFootFixture'
+import { listCardNoText } from './listCardNoTextFixture'
+import { listStatStrip } from './listStatStripFixture'
+import { tableCellTooltip } from './tableCellTooltipFixture'
+import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
 const examples = import.meta.glob<string>('../src/examples/widgets/*/*.example.yaml', { eager: true, import: 'default', query: '?raw' })
@@ -190,32 +197,6 @@ const primaryButton = () => (
     <div data-testid='panel-surface' style={{ background: 'var(--panelbg-color)', padding: 'var(--spacing-md)' }}>{primaryRow('panel')}</div>
   </Space>
 )
-/**
- * `?fixture=table-cell-tooltip`: the trace page's spans table, whose red status tag carries the
- * span's OTel StatusMessage as its cell `tooltip`. tableCellTooltip.spec.ts Tabs to the tag and
- * photographs it with its tooltip open.
- */
-const spansTable = {
-  allowedResources: [],
-  columns: [
-    { title: 'Span', valueKey: 'span' },
-    { title: 'Duration', valueKey: 'duration' },
-    { title: 'Status', valueKey: 'status' },
-  ],
-  dataSource: [
-    [
-      { kind: 'jsonSchemaType', stringValue: 'snowplow /call', type: 'string', valueKey: 'span' },
-      { kind: 'jsonSchemaType', stringValue: '30.0 s', type: 'string', valueKey: 'duration' },
-      { color: 'red', kind: 'tag', stringValue: '500 · error', tooltip: 'dial tcp 10.40.4.184:8081: i/o timeout', valueKey: 'status' },
-    ],
-    [
-      { kind: 'jsonSchemaType', stringValue: 'restaction resolve', type: 'string', valueKey: 'span' },
-      { kind: 'jsonSchemaType', stringValue: '12 ms', type: 'string', valueKey: 'duration' },
-      { color: 'green', kind: 'tag', stringValue: '200 · ok', valueKey: 'status' },
-    ],
-  ],
-} as TableWidgetData
-
 /**
  * `?fixture=nav-menu`: the sidebar nav Menu widget, its labels in sentence case and one starting
  * lower-case, so menu.spec.ts can check each renders exactly as declared. No refs and nothing
@@ -565,30 +546,6 @@ const listCardTiles = () => (
   </Space>
 )
 
-/**
- * `?fixture=list-stat-strip`: the dashboard's stats strip (a List with `rowVariant: statistic`) as
- * the dashboard sends it, at a width where one title wraps and at one where the strip reflows to
- * two rows. listStatStrip.spec.ts checks every number in a row of tiles starts on one line.
- */
-const statTiles = [
-  { caption: '12 alerts', title: 'Open incidents', value: '52' },
-  { caption: 'of 33', title: 'Alerts firing', value: '0' },
-  { caption: 'of 91', title: 'Compositions not Ready', value: '0' },
-  { caption: 'of 11 agents', title: 'Agent gateway gaps', value: '0' },
-  { caption: 'review proposals', title: 'Waiting for a decision', value: '158' },
-]
-const statStrip = (testId: string, width: number) => (
-  <div data-testid={testId} style={{ width }}>
-    <ListView itemTemplate={{ primaryText: '{title}', rowVariant: 'statistic', secondaryText: '{value}', subPrimaryText: '{caption}' }} items={statTiles} rowKey='title' />
-  </div>
-)
-const listStatStrip = () => (
-  <Space orientation='vertical' size='large'>
-    {statStrip('one-row', 860)}
-    {statStrip('reflowed', 520)}
-  </Space>
-)
-
 const fixtures: Record<string, () => React.ReactNode> = {
   'agentiko-rail': agentikoRail,
   'app-shell': appShell,
@@ -596,13 +553,20 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-cards': architectureCards,
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
+  'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
+  'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
+  'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
   'descriptions-value-style': descriptionsValueStyle,
+  'disabled-button': disabledButton,
   'failed-parts': failedParts,
   'focus-ring': focusRing,
   'form-guide-lines': formGuideLines,
   'graph-zoom': () => <GraphZoomFixture />,
   'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
+  'list-card-foot': listCardFoot,
+  'list-card-no-text': listCardNoText,
   'list-card-tiles': listCardTiles,
+  'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
   login,
   'nav-menu': navMenu,
@@ -611,8 +575,9 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
-  'table-cell-tooltip': () => <Table resourcesRefs={{ items: [] }} uid='fixture' widget={{} as never} widgetData={spansTable} />,
+  'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
+  'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
   'table-virtual-alignment': tableVirtualAlignment,
   'welcome-cards': welcomeCards,
 }

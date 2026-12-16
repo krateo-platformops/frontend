@@ -83,10 +83,10 @@ afterEach(() => {
 })
 
 describe('rail badge absent', () => {
-  it('renders the rail exactly as it was before the key existed', () => {
+  it('renders the rail without a permanent pill: a usable, idle rail says nothing in its header', () => {
     const { head, html } = renderRail({})
     expect(html).toMatchSnapshot()
-    expect(head.textContent).toContain('live')
+    expect(head.textContent).not.toContain('live')
   })
 
   it.each([

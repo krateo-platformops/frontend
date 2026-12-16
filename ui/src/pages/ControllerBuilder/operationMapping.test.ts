@@ -58,7 +58,7 @@ describe('inferOperationMapping — petstore', () => {
   it('pet: identifiers come from the GET response, petId ↔ id first, nested id/name-like fields after', () => {
     const mapping = inferOperationMapping(petstore.doc, group('pet'))
     expect(englishOf(mapping.identifierCandidates)).toEqual([
-      { field: 'id', reason: "the get path's {petId} stands for it" },
+      { field: 'id', reason: 'the get path’s {petId} stands for it' },
       { field: 'name', reason: 'a conventional identifier in the get response' },
       { field: 'status', reason: 'a scalar field of the get response' },
       { field: 'category.id', reason: 'nested in the get response' },

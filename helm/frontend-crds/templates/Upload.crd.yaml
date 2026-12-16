@@ -147,6 +147,31 @@ spec:
                     errorMessage:
                       description: message displayed in a toast when an upload fails
                       type: string
+                    errorMessageCases:
+                      description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.'
+                      items:
+                        properties:
+                          fallback:
+                            description: the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`.
+                            type: string
+                          key:
+                            description: the i18n message key of the sentence to show, as `<area>.<widget>.<field>`.
+                            type: string
+                          params:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                            type: object
+                          status:
+                            description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
+                            type: string
+                          when:
+                            description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                            type: string
+                        required:
+                          - key
+                        type: object
+                      type: array
                     errorMessageKey:
                       description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
                       type: string
@@ -183,6 +208,30 @@ spec:
                     name:
                       description: antd Upload `name` — the multipart form field name for the file (defaults to `file`); legacy `fieldName` still accepted
                       type: string
+                    publicSource:
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      properties:
+                        fill:
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          items:
+                            properties:
+                              forPath:
+                                description: dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+                                type: string
+                              source:
+                                description: the field of the source's JSON (a dotted path) whose number goes there
+                                type: string
+                            required:
+                              - forPath
+                              - source
+                            type: object
+                          type: array
+                        path:
+                          description: an absolute path of this origin, e.g. `/request-access/api/v1/config`
+                          type: string
+                      required:
+                        - path
+                      type: object
                     resourceRefId:
                       description: the id of the resourceRef (in resourcesRefs) describing the upload target endpoint
                       type: string
@@ -196,6 +245,19 @@ spec:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.'
+                      type: object
+                    visibleWhenSource:
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      properties:
+                        equals:
+                          description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+                          type: boolean
+                        field:
+                          description: the field of the source's JSON, as a dotted path
+                          type: string
+                      required:
+                        - equals
+                        - field
                       type: object
                   required:
                     - resourceRefId

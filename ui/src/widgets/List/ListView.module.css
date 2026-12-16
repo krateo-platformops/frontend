@@ -133,6 +133,37 @@
   max-width: 100%;
 }
 
+/* A default row (title and description, then the provider text, time and pill on its right, then the kebab) in a row too
+   narrow for both: the row's own text keeps at least 60% of the row, and the right-hand part goes on a line below it,
+   at the row's width and wrapping, instead of squeezing the text to a word a line. The row's own width decides (flex wrap),
+   not the window's, so it holds in a narrow column of a wide page. With room, the row is the one line it was. */
+.wrapRow {
+  flex-wrap: wrap;
+}
+
+/* The row's verbs belong at the end of the title line, not between the text and the line that wraps below it. */
+.wrapRow > :global(.ant-list-item-action) {
+  align-self: flex-start;
+  margin-inline-start: 0;
+}
+
+.wrapRow > .meta {
+  flex: 1 1 60%;
+  min-width: 0;
+}
+
+.wrapRow > .extra {
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wrapRow > .extra > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .metaAvatar {
   margin-inline-end: var(--spacing-sm);
 }
@@ -382,6 +413,23 @@
   height: 100%;
 }
 
+/* The tile's list item fills its grid column, which the Row stretches to the tallest card of its row: the cards of one row are
+   equal in height and each footer sits at the bottom, whatever text (or none) the cards carry. */
+.cardItem {
+  height: 100%;
+}
+
+/* antd wraps each grid column in a plain div that the Row stretches; the column inside it takes that height, so `.cardItem` has a
+   height to fill. */
+:is(.gutterGrid, .borderedGrid) :global(.ant-row) > * > :global(.ant-col) {
+  height: 100%;
+}
+
+/* A bordered grid keeps the 16px margin under each item (`.borderedGrid` above), which the item's height leaves out. */
+.borderedGrid .cardItem {
+  height: calc(100% - var(--spacing-md));
+}
+
 .tileCard :global(.ant-card-body) {
   display: flex;
   flex-direction: column;
@@ -511,15 +559,18 @@
   font-size: var(--krateo-text-body-sm);
   -webkit-line-clamp: 2;
   line-height: 1.5;
-  min-height: 3em;
   overflow: hidden;
 }
 
-/* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`. */
+/* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`.
+   It WRAPS: on a card too narrow for the provider text and every action on one line, the actions move
+   to a line of their own (right-aligned, wrapping again for many or long labels), and a provider longer
+   than the card wraps inside it. Nothing is cut at the card's edge. With room, it is the one line it was. */
 .cardFoot {
   align-items: center;
   border-top: 1px solid var(--border-color, rgb(230 237 243 / 10%));
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm, 8px);
   margin-top: auto;
   padding-top: var(--spacing-sm, 8px);
@@ -529,15 +580,18 @@
   color: var(--gray-color);
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cardFootActions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-xs);
+  justify-content: flex-end;
   margin-left: auto;
+  max-width: 100%;
 }
 
 /* Footer-left navigation cue ("Configure →") on clickable cards — mono amber, the arrow
@@ -749,6 +803,20 @@
 .borderedGrid:global(.ant-list-bordered) :global(.ant-list-item) {
   margin-block-end: var(--spacing-md);
   padding-inline: 0;
+}
+
+/* A grid that is not bordered: the rows are spaced by the Row's own gap (the widget's `grid.gutter`, in both
+   directions), so antd's fixed margin under each tile is taken away rather than added to it. A grid with no
+   gutter keeps antd's margin: a bare row gap of 0 would butt its tiles together. */
+.gutterGrid :global(.ant-col) > :global(.ant-list-item) {
+  margin-block-end: 0;
+}
+
+/* A list with a `header` and a `grid` that is not bordered: antd gives the grid body no top padding, so the first row of cards touched
+   the line under the header. The cards get the gap they have between each other: the grid's gutter (the widget sets
+   `--list-gutter` from it), else 16px. */
+.headedGrid :global(.ant-spin-container) {
+  padding-block-start: var(--list-gutter, var(--spacing-md));
 }
 
 /* The pager (antd List pagination): the range ("1–8 of 48") is one piece, and the pager wraps AROUND it

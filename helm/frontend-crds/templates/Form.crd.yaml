@@ -192,6 +192,9 @@ spec:
                               path:
                                 description: the identifier of the route to navigate to
                                 type: string
+                              pathValueKey:
+                                description: 'the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set.'
+                                type: string
                               requireConfirmation:
                                 description: whether user confirmation is required before navigating
                                 type: boolean
@@ -464,6 +467,31 @@ spec:
                               errorMessage:
                                 description: a message that will be displayed inside a toast in case of error
                                 type: string
+                              errorMessageCases:
+                                description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.'
+                                items:
+                                  properties:
+                                    fallback:
+                                      description: the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`.
+                                      type: string
+                                    key:
+                                      description: the i18n message key of the sentence to show, as `<area>.<widget>.<field>`.
+                                      type: string
+                                    params:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                                      type: object
+                                    status:
+                                      description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
+                                      type: string
+                                    when:
+                                      description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                                      type: string
+                                  required:
+                                    - key
+                                  type: object
+                                type: array
                               errorMessageKey:
                                 description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
                                 type: string
@@ -531,6 +559,9 @@ spec:
                                 description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action''s own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op''s)'
                                 items:
                                   properties:
+                                    fanOutPath:
+                                      description: 'name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array''s order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action''s own top-level fanOutPath, which stays exclusive with ops'
+                                      type: string
                                     payload:
                                       description: static payload sent with this op's request
                                       type: object
@@ -543,7 +574,7 @@ spec:
                                             description: name of the field to override
                                             type: string
                                           value:
-                                            description: value to use for overriding the field
+                                            description: 'value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.'
                                             type: string
                                         required:
                                           - name
@@ -569,7 +600,7 @@ spec:
                                       description: name of the field to override
                                       type: string
                                     value:
-                                      description: value to use for overriding the field
+                                      description: 'value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.'
                                       type: string
                                   required:
                                     - name
@@ -658,6 +689,20 @@ spec:
                                 required:
                                   - restore
                                 type: object
+                              verify:
+                                description: 'makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.'
+                                type: string
+                              verifyFailedMessage:
+                                description: 'what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression.'
+                                type: string
+                              verifyFailedMessageKey:
+                                description: the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it.
+                                type: string
+                              verifyFailedMessageParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown.'
+                                type: object
                             required:
                               - headers
                               - id
@@ -744,6 +789,9 @@ spec:
                           properties:
                             block:
                               description: when true, the primary button spans the whole action bar (antd Button `block`), with any other button stacked above it
+                              type: boolean
+                            danger:
+                              description: 'when true, the primary (submit) button is drawn as antd''s danger button: for a form whose submit is destructive (Reject, Delete). It marks the button only: it asks nothing and blocks nothing (a typed confirmation, `typedConfirmation`, is the way to ask). Absent or false: the button is drawn as before, danger-styled only by `typedConfirmation`'
                               type: boolean
                             icon:
                               description: icon name for primary button
@@ -1032,10 +1080,11 @@ spec:
                                             pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                             type: string
                                           kind:
-                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                             enum:
                                               - button
                                               - link
+                                              - reopen
                                             type: string
                                           label:
                                             description: the button's or the link's text
@@ -1060,7 +1109,6 @@ spec:
                                             description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                             type: object
                                         required:
-                                          - href
                                           - kind
                                           - label
                                         type: object
@@ -1191,10 +1239,11 @@ spec:
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                           enum:
                                             - button
                                             - link
+                                            - reopen
                                           type: string
                                         label:
                                           description: the button's or the link's text
@@ -1219,7 +1268,6 @@ spec:
                                           description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                           type: object
                                       required:
-                                        - href
                                         - kind
                                         - label
                                       type: object
@@ -1345,7 +1393,7 @@ spec:
                         type: object
                       type: array
                     fieldInputs:
-                      description: 'a field''s input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored'
+                      description: 'a field''s input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean or a number is ignored, and so is a secret field''s, except for `generate` and `confirm`, which apply to a secret field only'
                       items:
                         properties:
                           autoCapitalize:
@@ -1399,6 +1447,12 @@ spec:
                               - tel-local
                               - tel-extension
                             type: string
+                          confirm:
+                            description: 'for a password field (a secret: `format: password` or `writeOnly`) only: a second field, "Confirm password", under the first. The two must match before the form submits; what is typed in the second is never a value of the form, so it is not submitted, saved in a draft or shown in the review. A generated password fills both. Ignored for any other field'
+                            type: boolean
+                          generate:
+                            description: 'for a password field (a secret: `format: password` or `writeOnly`) only: a Generate button beside the field fills it with a random 20-character password (no characters that are easily misread) from the browser''s crypto source and shows it, so it can be read out before it is hidden again. The password stays a secret of the form. Ignored for any other field'
+                            type: boolean
                           name:
                             description: the dotted path of a field
                             type: string
@@ -1443,6 +1497,17 @@ spec:
                           - fields
                         type: object
                       type: array
+                    footerNotice:
+                      description: 'a line of secondary text under the action bar, outside the pinned strip: what the buttons will do or what happens after (e.g. "We never share your email."). Plain text. Absent: nothing under the buttons'
+                      type: string
+                    footerNoticeKey:
+                      description: the i18n message key for `footerNotice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footerNotice` is shown, so keep writing it.
+                      type: string
+                    footerNoticeParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `footerNoticeKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerNoticeKey`; if the message needs a value that is not here, `footerNotice` is shown.'
+                      type: object
                     hasFeedback:
                       description: 'which fields of a schema form show antd''s validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included'
                       enum:
@@ -1492,6 +1557,31 @@ spec:
                       description: 'notices shown above the fields of a schema form, after `notice`: each an Alert with a title, optional paragraphs, and optional details text in a collapsed Details section (e.g. the blueprint form''s note that its inputs were inferred from the chart''s default values, with the provider''s condition message as the details)'
                       items:
                         properties:
+                          checklist:
+                            description: steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs
+                            items:
+                              properties:
+                                done:
+                                  description: the step is done (a check mark); absent or false, it is still to do (an empty circle)
+                                  type: boolean
+                                text:
+                                  description: the step
+                                  type: string
+                                textKey:
+                                  description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                  type: string
+                                textParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                                  type: object
+                              required:
+                                - text
+                              type: object
+                            type: array
+                          code:
+                            description: 'a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed'
+                            type: string
                           description:
                             description: paragraphs under the title, in order
                             items:
@@ -1508,6 +1598,25 @@ spec:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `detailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsKey`; if the message needs a value that is not here, `details` is shown.'
                             type: object
+                          paragraphs:
+                            description: 'paragraphs under the title, after `description`''s, each translatable (`description` is a list of plain strings, which cannot carry a catalog key): use this where the notice is shown in more than one language'
+                            items:
+                              properties:
+                                text:
+                                  description: the paragraph
+                                  type: string
+                                textKey:
+                                  description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                  type: string
+                                textParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                                  type: object
+                              required:
+                                - text
+                              type: object
+                            type: array
                           title:
                             description: the notice's one-line title
                             type: string
@@ -1555,6 +1664,62 @@ spec:
                           - path
                         type: object
                       type: array
+                    optionLabels:
+                      description: 'the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value''s label in the viewer''s language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. The field may also be an array whose `items` carry the `enum` (a multi-select): the items are labelled the same way. Typically for a value the portal injects (a target named `hub` that reads "This platform (hub)")'
+                      items:
+                        properties:
+                          name:
+                            description: the dotted path of the field
+                            type: string
+                          options:
+                            items:
+                              properties:
+                                description:
+                                  description: what choosing it means, under the label where the control has room for it (radio cards)
+                                  type: string
+                                descriptionKey:
+                                  description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                                  type: string
+                                descriptionParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.'
+                                  type: object
+                                label:
+                                  description: what the person reads for that value
+                                  type: string
+                                labelKey:
+                                  description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                  type: string
+                                labelParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                  type: object
+                                value:
+                                  description: the value, exactly as the `enum` lists it
+                                  type: string
+                                warning:
+                                  description: 'what choosing it puts at risk, in the warning colour: on its card where the choice is radio cards, under the field while it is the chosen option in a Select'
+                                  type: string
+                                warningKey:
+                                  description: the i18n message key for `warning`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `warning` is shown, so keep writing it.
+                                  type: string
+                                warningParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `warningKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `warningKey`; if the message needs a value that is not here, `warning` is shown.'
+                                  type: object
+                              required:
+                                - label
+                                - value
+                              type: object
+                            type: array
+                        required:
+                          - name
+                          - options
+                        type: object
+                      type: array
                     preview:
                       description: 'a sentence under the fields that restates what the person is building, re-said as they type: an ICU message (select and plural included) whose arguments are the form''s own field names. A nested field `spec.threshold` is the argument `spec_threshold`; only text, numbers and booleans are said. A text that is a duration (`5m`, `1h30m`, `2d`) also gives `<field>_duration`, the same in words in the viewer''s language ("5 minutes", "5 minuti"). A value not yet filled reads as "…", never "undefined". It is plain text: markup in the message gives no sentence and markup in a value is shown as typed. Absent: no sentence.'
                       properties:
@@ -1570,6 +1735,30 @@ spec:
                       items:
                         type: string
                       type: array
+                    publicSource:
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      properties:
+                        fill:
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          items:
+                            properties:
+                              forPath:
+                                description: dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+                                type: string
+                              source:
+                                description: the field of the source's JSON (a dotted path) whose number goes there
+                                type: string
+                            required:
+                              - forPath
+                              - source
+                            type: object
+                          type: array
+                        path:
+                          description: an absolute path of this origin, e.g. `/request-access/api/v1/config`
+                          type: string
+                      required:
+                        - path
+                      type: object
                     requiredMark:
                       description: 'antd Form requiredMark. `optional`: required fields carry no mark and every other field reads "(optional)"; in a schema form the optional fields then render in place, in schema order, instead of in the "Advanced" collapse. Absent: required fields are marked with an asterisk. `hidden`: no field carries a mark, required or not (antd `requiredMark={false}`)'
                       enum:
@@ -1614,8 +1803,16 @@ spec:
                         - field
                         - map
                       type: object
+                    submitCooldown:
+                      description: 'after a submit the server accepts, the primary button stays disabled for `seconds`, and the action bar says how long is left ("You can send again in 28 seconds."). A refusal with status 429 and a Retry-After header starts the same wait for the seconds it asks, whatever `seconds` says. Client-side only: reloading the page ends it. `seconds` is a number a CR can fill through widgetDataTemplate, so it can come from data (an intake''s resend interval). Absent: no cooldown.'
+                      properties:
+                        seconds:
+                          description: 'how long the button rests after an accepted submit, in seconds. Absent: only a server-asked wait (429 with Retry-After) rests it'
+                          minimum: 1
+                          type: integer
+                      type: object
                     submitDisabled:
-                      description: 'when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before.'
+                      description: 'when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. While it is true a `typedConfirmation` is not asked (nothing typed could unblock the button); it is asked again, with nothing typed, as soon as the submit is allowed. (`submitDisabledWhenPristine` is different: editing unblocks it, so the confirmation stays.) Templatable through widgetDataTemplate. Absent or false: the button behaves as before.'
                       type: boolean
                     submitDisabledWhenPristine:
                       description: when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
@@ -1726,10 +1923,11 @@ spec:
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                         enum:
                                           - button
                                           - link
+                                          - reopen
                                         type: string
                                       label:
                                         description: the button's or the link's text
@@ -1754,7 +1952,6 @@ spec:
                                         description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                         type: object
                                     required:
-                                      - href
                                       - kind
                                       - label
                                     type: object
@@ -1822,10 +2019,11 @@ spec:
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                         enum:
                                           - button
                                           - link
+                                          - reopen
                                         type: string
                                       label:
                                         description: the button's or the link's text
@@ -1850,7 +2048,6 @@ spec:
                                         description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                         type: object
                                     required:
-                                      - href
                                       - kind
                                       - label
                                     type: object
@@ -1995,10 +2192,11 @@ spec:
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                           enum:
                                             - button
                                             - link
+                                            - reopen
                                           type: string
                                         label:
                                           description: the button's or the link's text
@@ -2023,7 +2221,6 @@ spec:
                                           description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                           type: object
                                       required:
-                                        - href
                                         - kind
                                         - label
                                       type: object
@@ -2178,7 +2375,7 @@ spec:
                       description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
                       type: object
                     typedConfirmation:
-                      description: 'a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.'
+                      description: 'a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. While `submitDisabled` is true the input is not drawn (the button stays disabled and danger-styled); it is drawn again, empty, once the submit is allowed. Absent: the button behaves as before.'
                       properties:
                         prompt:
                           description: the label of the confirmation input, e.g. "Type the cluster name to confirm"
@@ -2196,6 +2393,19 @@ spec:
                           description: exactly what must be typed, e.g. the name of the cluster being retired
                           minLength: 1
                           type: string
+                        when:
+                          description: 'makes the confirmation ask only for some choices: it applies while the form''s `field` holds `equals` (compared as text), e.g. only when the Group chosen is Administrator. While it does not apply the primary button is not danger-styled, no text is asked and nothing blocks the submit. Absent: it always applies'
+                          properties:
+                            equals:
+                              description: the value of that field for which the confirmation applies
+                              type: string
+                            field:
+                              description: the name of the form field to read
+                              type: string
+                          required:
+                            - equals
+                            - field
+                          type: object
                       required:
                         - prompt
                         - text
@@ -2225,6 +2435,19 @@ spec:
                           - name
                         type: object
                       type: array
+                    visibleWhenSource:
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      properties:
+                        equals:
+                          description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+                          type: boolean
+                        field:
+                          description: the field of the source's JSON, as a dotted path
+                          type: string
+                      required:
+                        - equals
+                        - field
+                      type: object
                   type: object
                 widgetDataTemplate:
                   items:

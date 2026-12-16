@@ -74,6 +74,9 @@ const chartName = (raw: string): string => raw.slice(0, 63).replace(/-$/, '')
 export const localResourceName = (publishName: string, index: number): string =>
   chartName(`${publishName}-${String(index).padStart(3, '0')}`)
 
+/** The change request the chart opens (pullrequest.yaml): `printf "%s-pr" name | trunc 63 | trimSuffix "-"`. */
+export const pullRequestName = (publishName: string): string => chartName(`${publishName}-pr`)
+
 /** The Repository the chart creates for a publish: `printf "%s-repo" name | trunc 63 | trimSuffix "-"`. */
 export const repositoryName = (publishName: string): string => chartName(`${publishName}-repo`)
 

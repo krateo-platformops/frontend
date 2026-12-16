@@ -133,7 +133,7 @@ export const showSessionExpired = (): Promise<'resume' | 'logout'> => {
     ].join(';')
 
     const body = document.createElement('p')
-    body.textContent = 'Your session has expired. Re-authenticate to pick up where you left off, or log out to start over.'
+    body.textContent = 'Your session has expired. Re-authenticate to pick up where you left off, or sign out to start over.'
     body.style.cssText = 'margin:0 0 20px;font-size:var(--krateo-text-body-sm, 13px);color:var(--gray-color, #8A97A6);line-height:1.5'
 
     const actions = document.createElement('div')
@@ -147,7 +147,7 @@ export const showSessionExpired = (): Promise<'resume' | 'logout'> => {
 
     const logoutBtn = document.createElement('button')
     logoutBtn.type = 'button'
-    logoutBtn.textContent = 'Log out'
+    logoutBtn.textContent = 'Sign out'
     logoutBtn.style.cssText = [
       'cursor:pointer', 'padding:6px 16px', 'border-radius:var(--radius-md, 6px)',
       'background:transparent', 'color:var(--text-color, #E6EDF3)',

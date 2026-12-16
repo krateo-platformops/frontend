@@ -6,6 +6,7 @@ import type { WidgetProps } from '../../types/Widget'
 import { useRegisterSecretField } from '../Form/secretFieldsRegistry'
 
 import type { Input as WidgetType } from './Input.type'
+import { GeneratingPassword, PasswordConfirmationItem, usePasswordConfirmation } from './passwordFields'
 
 export type InputWidgetData = WidgetType['spec']['widgetData']
 
@@ -91,7 +92,7 @@ const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, pla
 }
 
 const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
-  const { allowClear, commitWhileTyping, defaultValue, disabled, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
+  const { allowClear, commitWhileTyping, confirm, defaultValue, disabled, generate, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
   const [searchParams, setSearchParams] = useSearchParams()
   // A password field is a SECRET of the enclosing composable Form: registered so the Form keeps it
   // out of drafts, the review, /jq and the audit (see Form/secretFieldsRegistry.ts), and never
@@ -104,6 +105,12 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
       form.setFieldValue(name, undefined)
     }
   }, [form, isSecret, name])
+
+  // `generate` and `confirm` belong to a password: the confirmation is what the person typed a second
+  // time, kept here and never a value of the Form (so it is not submitted, drafted or reviewed).
+  const offersGenerate = isSecret && generate === true
+  const asksConfirm = isSecret && confirm === true
+  const { confirmValue, mismatch, rule: confirmRule, setConfirmValue } = usePasswordConfirmation(name, asksConfirm)
 
   if (queryParam) {
     const committed = searchParams.get(queryParam) ?? ''
@@ -146,14 +153,13 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
     )
   }
 
-  return (
-    <Form.Item
-      initialValue={isSecret ? undefined : defaultValue}
-      key={uid}
-      label={label}
-      name={name}
-      rules={required ? [{ message: `${label ?? name} is required`, required: true }] : undefined}
-    >
+  const rules = [
+    ...(required ? [{ message: `${label ?? name} is required`, required: true }] : []),
+    ...(confirmRule ? [confirmRule] : []),
+  ]
+  const control = offersGenerate
+    ? <GeneratingPassword disabled={disabled} onGenerate={setConfirmValue} placeholder={placeholder} size={size} />
+    : (
       <AntdInput
         allowClear={allowClear}
         autoComplete={isSecret ? 'new-password' : undefined}
@@ -163,7 +169,25 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
         size={size}
         type={type}
       />
-    </Form.Item>
+    )
+
+  return (
+    <>
+      <Form.Item
+        initialValue={isSecret ? undefined : defaultValue}
+        key={uid}
+        label={label}
+        name={name}
+        rules={rules.length ? rules : undefined}
+      >
+        {control}
+      </Form.Item>
+      {asksConfirm
+        ? (
+          <PasswordConfirmationItem disabled={disabled} mismatch={mismatch} onChange={setConfirmValue} size={size} value={confirmValue} />
+        )
+        : null}
+    </>
   )
 }
 

@@ -102,7 +102,7 @@ describe('BlueprintBuilder — drawing an edge (screen 6)', () => {
     expect(options.get('pullrequest')?.textContent).toBe('pullrequestwould be a cycle')
   })
 
-  it('2. choosing repository opens the pending edge: waiting for readiness, the CRD\'s status fields, default_branch preselected', async () => {
+  it('2. choosing repository opens the pending edge: waiting for readiness, the CRD’s status fields, default_branch preselected', async () => {
     await start()
     await addDependency('localresource', 'repository')
     const edge = screen.getByTestId('edge-inspector')
@@ -240,11 +240,11 @@ describe('BlueprintBuilder — drawing an edge (screen 6)', () => {
     delete bare.spec.versions[0].schema.openAPIV3Schema.properties.status
     await start(edgeChart(), { [REPOSITORY_CRD]: { body: bare, status: 200 } })
     await addDependency('localresource', 'repository')
-    expect(within(screen.getByTestId('edge-inspector')).getByText('Repository\'s CRD declares no status fields, so there is nothing to wait on. Turn off Wait for readiness (it only has to exist).')).toBeTruthy()
+    expect(within(screen.getByTestId('edge-inspector')).getByText('Repository’s CRD declares no status fields, so there is nothing to wait on. Turn off Wait for readiness (it only has to exist).')).toBeTruthy()
     expect(within(screen.getByTestId('edge-inspector')).queryByRole('alert')).toBeNull()
   })
 
-  it('11. a readyWhen that is the target\'s, not the edge\'s: the other dependents are named before Accept', async () => {
+  it('11. a readyWhen that is the target’s, not the edge’s: the other dependents are named before Accept', async () => {
     let files = edgeChart()
     files = applyPlan(files, planEdge(files, { from: 'repo', op: 'add', ready: true, readyWhen: '.status.default_branch', to: 'repository' }))
     await start(files)

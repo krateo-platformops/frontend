@@ -23,6 +23,65 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "publicSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ],
+              "description": "a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "an absolute path of this origin, e.g. `/request-access/api/v1/config`"
+                },
+                "fill": {
+                  "type": "array",
+                  "description": "numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "forPath",
+                      "source"
+                    ],
+                    "properties": {
+                      "forPath": {
+                        "type": "string",
+                        "description": "dot-path inside widgetData to write, e.g. `submitCooldown.seconds`"
+                      },
+                      "source": {
+                        "type": "string",
+                        "description": "the field of the source's JSON (a dotted path) whose number goes there"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "visibleWhenSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "equals",
+                "field"
+              ],
+              "description": "show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "the field of the source's JSON, as a dotted path"
+                },
+                "equals": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "string"
+                  ],
+                  "description": "the value the field must equal, exactly (`true`, `24`, `\"enabled\"`)"
+                }
+              }
+            },
             "grid": {
               "type": "object",
               "additionalProperties": false,
@@ -352,6 +411,23 @@
                   "type": "boolean",
                   "description": "render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text"
                 },
+                "highlightSlots": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "primaryText",
+                      "secondaryText",
+                      "subPrimaryText",
+                      "subSecondaryText"
+                    ]
+                  },
+                  "description": "which text slots `highlightTerm` marks. Absent: `primaryText` only, so a type pill or a status word in another slot is not marked."
+                },
+                "highlightTerm": {
+                  "type": "string",
+                  "description": "a term to emphasise in the row's text: each case-insensitive occurrence in the slots `highlightSlots` names (`primaryText` when absent) is drawn marked (a tint behind it, a weight heavier). A `{path}` template resolved against the item like the slots, so it can name a field the data source copied from the page's URL extras (`{q}`), or a literal. Text stays text: the term is compared as plain text (no pattern, no markup), so characters like `.*` or `<` match only themselves, and nothing from the data is read as HTML. A slot holding a time token is not marked."
+                },
                 "ellipsis": {
                   "type": "boolean",
                   "description": "one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)"
@@ -589,6 +665,25 @@
                           ]
                         },
                         "description": "the values for the placeholders of the message `disabledReasonKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown."
+                      },
+                      "disabledReasonKeyField": {
+                        "type": "string",
+                        "description": "optional: the name of a field of the row that holds a catalog message KEY for that row's reason (e.g. `notReadyReasonKey`), so each row says its own why in the viewer's language. On a row where the field is a non-empty string the action is drawn disabled and shows that message, filled with the values of `disabledReasonParamsField`, in place of `disabledReason`; `disabledReason` is still the text shown where the catalog has no entry for the key. An empty or missing field leaves the action enabled (or disabled by `disabledWhenKey`, with `disabledReason`). Unset, every row uses `disabledReason`."
+                      },
+                      "disabledReasonParamsField": {
+                        "type": "string",
+                        "description": "optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one (a Table cell's `stringValue`), e.g. `{\"crd\": \"redis\"}`. Unset, the message is filled with no values."
+                      },
+                      "inline": {
+                        "type": "boolean",
+                        "description": "optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for (\"Manage access\") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before."
+                      },
+                      "intent": {
+                        "type": "string",
+                        "enum": [
+                          "agentiko"
+                        ],
+                        "description": "optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action."
                       }
                     }
                   }
@@ -599,7 +694,7 @@
                     "menu",
                     "buttons"
                   ],
-                  "description": "how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons."
+                  "description": "how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant renders buttons, unless a chart writes menu: then the card draws the kebab (the same items, visibility and disabled reasons) at the end of its footer, after the cue."
                 }
               }
             },
@@ -906,6 +1001,45 @@
                         "type": "string",
                         "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
                       },
+                      "errorMessageCases": {
+                        "type": "array",
+                        "description": "what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`\"409\"`) or a class of them (`\"4xx\"`, `\"5xx\"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "key"
+                          ],
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "description": "the HTTP status this case answers: `\"409\"`, or a class: `\"4xx\"`, `\"5xx\"`. Omit it to match any status."
+                            },
+                            "when": {
+                              "type": "string",
+                              "description": "a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone."
+                            },
+                            "key": {
+                              "type": "string",
+                              "description": "the i18n message key of the sentence to show, as `<area>.<widget>.<field>`."
+                            },
+                            "params": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives."
+                            },
+                            "fallback": {
+                              "type": "string",
+                              "description": "the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`."
+                            }
+                          }
+                        }
+                      },
                       "fanOutPath": {
                         "type": "string",
                         "description": "name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action"
@@ -923,6 +1057,10 @@
                             "resourceRefId": {
                               "type": "string",
                               "description": "the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base"
+                            },
+                            "fanOutPath": {
+                              "type": "string",
+                              "description": "name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops"
                             },
                             "payload": {
                               "type": "object",
@@ -946,7 +1084,7 @@
                                   },
                                   "value": {
                                     "type": "string",
-                                    "description": "value to use for overriding the field"
+                                    "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
                                   }
                                 }
                               }
@@ -972,6 +1110,29 @@
                       "successMessageKey": {
                         "type": "string",
                         "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+                      },
+                      "verify": {
+                        "type": "string",
+                        "description": "makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text \"true\" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`."
+                      },
+                      "verifyFailedMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression."
+                      },
+                      "verifyFailedMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it."
+                      },
+                      "verifyFailedMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown."
                       },
                       "confirmAgentOnly": {
                         "type": "boolean",
@@ -1116,7 +1277,7 @@
                             },
                             "value": {
                               "type": "string",
-                              "description": "value to use for overriding the field"
+                              "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
                             }
                           }
                         }
@@ -1220,6 +1381,10 @@
                       "path": {
                         "description": "the identifier of the route to navigate to",
                         "type": "string"
+                      },
+                      "pathValueKey": {
+                        "type": "string",
+                        "description": "the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set."
                       },
                       "resourceRefId": {
                         "type": "string",

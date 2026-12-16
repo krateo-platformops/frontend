@@ -1,6 +1,8 @@
 import type { DefaultOptionType } from 'antd/es/select'
 import type { JSONSchema4, JSONSchema4Type } from 'json-schema'
 
+import { t } from '../../i18n'
+
 import { SUGGESTIONS_KEY } from './fieldKeys'
 
 export const getDefaultsFromSchema = (schema: JSONSchema4): Record<string, unknown> => {
@@ -178,5 +180,5 @@ export const fieldlessSchemaMessage = (schema: JSONSchema4 | undefined): { title
   if (!title && !description) {
     return null
   }
-  return { title: title ?? 'Nothing to fill in yet', ...(description ? { description } : {}) }
+  return { title: title ?? t('app.widgets.form.fieldless-title'), ...(description ? { description } : {}) }
 }

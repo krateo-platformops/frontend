@@ -84,6 +84,16 @@ describe('the frame', () => {
     expect(within(location).getByText('What it is called and where it lives.')).toBeTruthy()
   })
 
+  it('says Name, with a hint about the name alone, when the form has no namespace field', () => {
+    const { namespace: _namespace, ...withoutNamespace } = SCHEMA.properties
+    open({ schema: { ...SCHEMA, properties: withoutNamespace } })
+    const [location] = cards()
+    expect(location.querySelector('h4')?.textContent).toBe('Name')
+    expect(within(location).getByText('What it is called.')).toBeTruthy()
+    expect(within(location).queryByText('What it is called and where it lives.')).toBeNull()
+    expect(within(outline()).getAllByRole('button')[0].firstElementChild?.textContent).toBe('Name')
+  })
+
   it('pairs the short fields of General, and leaves the long one between them alone', () => {
     open()
     const rows = [...cards()[1].querySelectorAll('[class*="pairRow"]')].map((row) => [...row.querySelectorAll('input, button[role="switch"]')].map((control) => control.id))

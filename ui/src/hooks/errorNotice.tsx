@@ -13,6 +13,7 @@
 import { App, Result } from 'antd'
 import { type ReactNode, useCallback } from 'react'
 
+import { t } from '../i18n'
 import { type AuthFailureCause, authFailureCauseOf } from '../utils/authFailureCause'
 import { authFailurePresentation } from '../utils/authFailureCopy'
 
@@ -60,8 +61,8 @@ export const describeError = (error?: CatchError): DescribedError => {
   // widget, Auth and Login reach it — so it is the string users hit most. It used to apologise
   // ("Ops! Something didn't work" / "please try later"), which names nothing and asks the reader
   // to wait for a condition nobody described. Say what failed and what they can do instead.
-  let message: string = error?.message || 'The request did not complete'
-  let description: ReactNode = 'Try again. If it keeps happening, check your connection and permissions for this resource.'
+  let message: string = error?.message || t('app.common.error.default-message')
+  let description: ReactNode = t('app.common.error.default-description')
 
   if ((error?.status === 401 || error?.code === 401)) {
     // The cause decides what a resume surface offers, and what an inline Result says. A cluster
@@ -73,13 +74,13 @@ export const describeError = (error?: CatchError): DescribedError => {
   if (error?.description !== undefined) {
     description = error.description
   } else if (error?.status === 500 || error?.code === 500) {
-    message = 'The server hit an unexpected error'
-    description = error?.data?.message || 'The server encountered an unexpected condition.'
+    message = t('app.common.error.server-message')
+    description = error?.data?.message || t('app.common.error.server-description')
   } else if ((/^4\d{2}$/).test(String(error?.status)) || (/^4\d{2}$/).test(String(error?.code))) {
     if (error?.data?.message) {
-      message = 'There was an error processing your request'
+      message = t('app.common.error.client-message')
     }
-    description = error?.data?.message || 'Please check your input or permissions.'
+    description = error?.data?.message || t('app.common.error.client-description')
   }
   return { description, message, unauthorized: false }
 }

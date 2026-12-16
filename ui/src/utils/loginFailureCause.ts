@@ -462,6 +462,12 @@ const NOT_ADMITTED: AppMessageKey = 'app.auth.login-failure.not-admitted'
  * "check": neither changes the answer.
  */
 const ACCOUNT_REFUSED: AppMessageKey = 'app.auth.login-failure.account-refused'
+/*
+ * 403 UserDisabled (authn 0.69.0, authn#205) — `spec.disabled` is set on the User. The credential may
+ * well be right; the account is switched off, from every login strategy. Retrying returns the same
+ * refusal until an administrator enables it, so the copy says so and offers no retry.
+ */
+const USER_DISABLED: AppMessageKey = 'app.auth.login-failure.user-disabled'
 const RESTART_HERE: AppMessageKey = 'app.auth.login-failure.restart-here'
 const STALE_ID_TOKEN: AppMessageKey = 'app.auth.login-failure.stale-id-token'
 const RESTART: AppMessageKey = 'app.auth.login-failure.restart'
@@ -504,6 +510,9 @@ export const loginFailureCauseOf = (
     const code = policyCodeOf(body)
     const key = code !== null && Object.hasOwn(POLICY_REFUSED_BY_CODE, code) ? POLICY_REFUSED_BY_CODE[code] : POLICY_REFUSED
     return { action: 'policy-refused', reason, text: t(key) }
+  }
+  if (status === 403 && reason === 'UserDisabled') {
+    return { action: 'escalate', reason, text: t(USER_DISABLED) }
   }
   if (reason !== null && RESTART_REASONS.has(reason)) {
     return { action: 'restart', reason, text: t(RESTART) }

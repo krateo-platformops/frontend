@@ -22,6 +22,65 @@
           ],
           "additionalProperties": false,
           "properties": {
+            "publicSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ],
+              "description": "a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "an absolute path of this origin, e.g. `/request-access/api/v1/config`"
+                },
+                "fill": {
+                  "type": "array",
+                  "description": "numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "forPath",
+                      "source"
+                    ],
+                    "properties": {
+                      "forPath": {
+                        "type": "string",
+                        "description": "dot-path inside widgetData to write, e.g. `submitCooldown.seconds`"
+                      },
+                      "source": {
+                        "type": "string",
+                        "description": "the field of the source's JSON (a dotted path) whose number goes there"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "visibleWhenSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "equals",
+                "field"
+              ],
+              "description": "show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "the field of the source's JSON, as a dotted path"
+                },
+                "equals": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "string"
+                  ],
+                  "description": "the value the field must equal, exactly (`true`, `24`, `\"enabled\"`)"
+                }
+              }
+            },
             "allowedResources": {
               "description": "the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.",
               "items": {
@@ -32,6 +91,10 @@
             "current": {
               "type": "integer",
               "description": "the index of the current step (0-based)"
+            },
+            "resultCurrent": {
+              "type": "integer",
+              "description": "the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit: `submitPost.results`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the outcome (\"Check your inbox\" is step 2). A Result wins over a Review. Unset, `current` never changes."
             },
             "reviewCurrent": {
               "type": "integer",
@@ -50,7 +113,7 @@
                   "title": {
                     "x-krateo-translatable": true,
                     "type": "string",
-                    "description": "the title of the step"
+                    "description": "the title of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` (\"4 days\"), `{moment:…}` or `{date:…}` (\"4 Nov\"). Never a time formatted in jq."
                   },
                   "titleParams": {
                     "type": "object",
@@ -88,7 +151,7 @@
                   "description": {
                     "x-krateo-translatable": true,
                     "type": "string",
-                    "description": "the description of the step"
+                    "description": "the description of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` (\"4 days\"), `{moment:…}` or `{date:…}` (\"4 Nov\"). Never a time formatted in jq."
                   },
                   "descriptionParams": {
                     "type": "object",
@@ -132,6 +195,30 @@
                       "error"
                     ],
                     "description": "the status of this step"
+                  },
+                  "time": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value"
+                    ],
+                    "description": "a time written after the step's description, in the viewer's time zone, with the full date on hover and focus: `Last heard` + `3 minutes ago`. The browser writes it, so it stays true while the page is open; never a time formatted in jq (it is in UTC, and snowplow caches the rendered text with `now` frozen). With no description it stands alone.",
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "description": "the instant, an ISO 8601 timestamp (`2026-11-04T10:10:27Z`). One that does not parse is written as it is."
+                      },
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "ago",
+                          "age",
+                          "moment",
+                          "date"
+                        ],
+                        "description": "how it reads: `ago` (\"3 weeks ago\", the default), `age` (\"3 weeks\"), `moment` (\"4 Nov, 11:10\") or `date` (\"4 Nov\")."
+                      }
+                    }
                   },
                   "icon": {
                     "type": "string",

@@ -31,14 +31,14 @@ describe('the inline alert of a failed submit', () => {
   it('403 names what was refused and where, and does not say to try again', () => {
     show({ kind: 'http', message: 'User "ada" cannot create resource "postgresclusters" in API group "g" in the namespace "team-payments"', reason: 'Forbidden', status: 403 })
     const alert = screen.getByRole('alert')
-    expect(alert.textContent).toContain('You can\'t create postgresclusters in team-payments')
+    expect(alert.textContent).toContain('You can’t create postgresclusters in team-payments')
     expect(alert.textContent).toContain('Your values are kept.')
     expect(alert.textContent).not.toContain('Try again.')
   })
 
   it.each([
-    [404, 'NotFound', 'That resource can\'t be found'],
-    [409, 'AlreadyExists', 'This conflicts with what\'s already there'],
+    [404, 'NotFound', 'That resource can’t be found'],
+    [409, 'AlreadyExists', 'This conflicts with what’s already there'],
   ])('%s has its own title', (status, reason, title) => {
     show({ kind: 'http', message: 'x', reason, status })
     expect(screen.getByRole('alert').textContent).toContain(title)
@@ -46,7 +46,7 @@ describe('the inline alert of a failed submit', () => {
 
   it('a lost connection says so, and its detail is the error', () => {
     show({ kind: 'network', message: 'Failed to fetch', reason: 'TypeError', timeout: false })
-    expect(screen.getByRole('alert').textContent).toContain('Couldn\'t reach the server')
+    expect(screen.getByRole('alert').textContent).toContain('Couldn’t reach the server')
     expect(screen.getByText('Details · TypeError')).toBeTruthy()
   })
 })

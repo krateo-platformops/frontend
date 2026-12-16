@@ -358,3 +358,40 @@
 .pager :global(.ant-pagination-total-text) {
   white-space: nowrap;
 }
+
+/* `timeZoneToggle`: the header's title and, after it, the small button that switches the column's zone. */
+.zoneHeader {
+  align-items: center;
+  display: flex;
+
+  /* The switch WRAPS under the title when the column is too narrow for both, rather than taking the title's room:
+     the title keeps its own line at any width (and ellipsizes there if it must). */
+  flex-wrap: wrap;
+  gap: 0 var(--spacing-xs);
+  min-width: 0;
+}
+
+.zoneTitle {
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.zoneButton {
+  flex: none;
+  font-size: var(--krateo-text-label-sm);
+  height: auto;
+  padding: 0 var(--spacing-xs);
+}
+
+/* `dimEmpty`: a cell that holds no value (the em dash) in the muted ink, so a column of mostly nothing recedes. */
+.dimmed {
+  color: var(--gray-color);
+}
+
+/* `dimEmpty`: the header of a column that holds nothing in any row. */
+.dimmedHeader {
+  display: block;
+  min-width: 0;
+  opacity: 0.6;
+}

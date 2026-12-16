@@ -4,14 +4,51 @@
  */
 import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
-import { jqText } from '../utils/jq-expression'
+import { displayText } from '../utils/jq-expression'
+import { isExternalUrl, isInAppRoute } from '../utils/navigation'
 
 import { interpolateRedirectUrl } from './actionUrls'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
 export { runCopy } from './actionCopy'
 
+/** One sentence and no navigation: the destination a row names is missing or is not one the app follows. */
+const refuseRowDestination = (ctx: ActionContext, description: string): void => {
+  ctx.setLoading(false)
+  ctx.message.destroy()
+  ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+}
+
+/**
+ * `pathValueKey`: the destination is the whole value of one field of the row the action was fired from (an external
+ * change-request URL, a route the server built). Only an http(s) URL or an in-app route is followed, so a value from
+ * the data can never be `javascript:` or `data:`; anything else, an empty value, or no row, goes nowhere.
+ */
+const runNavigateToRowValue = async (key: string, action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  const value = runtime.customPayload?.[key]
+  const destination = typeof value === 'string' ? value.trim() : ''
+  if (!destination) { return refuseRowDestination(ctx, t('app.common.actions.navigate.row-value-missing')) }
+  if (!isExternalUrl(destination) && !isInAppRoute(destination)) { return refuseRowDestination(ctx, t('app.common.actions.navigate.row-value-refused')) }
+  if (!action.requireConfirmation || await ctx.confirm()) { await ctx.navigate(destination) }
+}
+
+/** An address that could not be worked out (`/jq` gave no answer): nothing is navigated to, and the person is told. */
+export const refuseJqNavigate = (ctx: ActionContext): void => {
+  ctx.message.destroy()
+  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title'), placement: 'bottomLeft' })
+}
+
+/**
+ * The write was made and answered, but the page it was meant to lead to could not be worked out (`/jq` gave no answer).
+ * Not an error and not "nothing was sent": what the person sent was received, so they are told to open the page themselves.
+ */
+export const warnNextPageUnavailable = (ctx: ActionContext): void => {
+  ctx.message.destroy()
+  ctx.notification.warning({ description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title'), placement: 'bottomLeft' })
+}
+
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  if (action.pathValueKey) { return runNavigateToRowValue(action.pathValueKey, action, runtime, ctx) }
   if (!action.path) {
     // Navigation must target a real route via `path`. The legacy resourceRefId →
     // `?widgetEndpoint=` content-swap bypass is removed.
@@ -31,7 +68,11 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
   // paths (no placeholders / no customPayload) pass through unchanged.
   let updatedUrl = action.path
   if (action.path.startsWith('${')) {
-    updatedUrl = jqText(await ctx.resolveJq(action.path, { widget: runtime.widget }))
+    const { path } = action
+    const resolved = await displayText(() => ctx.resolveJq(path, { widget: runtime.widget }), undefined)
+    // An address that could not be worked out is not navigated to: the person is told, nothing happens.
+    if (resolved === undefined) { return refuseJqNavigate(ctx) }
+    updatedUrl = resolved
   } else if (runtime.customPayload) {
     updatedUrl = interpolateRedirectUrl(runtime.customPayload, action.path) ?? action.path
   }
