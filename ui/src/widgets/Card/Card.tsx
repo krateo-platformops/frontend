@@ -239,6 +239,17 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     return withTimeTokens(extra)
   }
 
+  // The question mark stands directly after the title (the card's own words), not alone at the far edge; a card with no
+  // title has nothing to stand after, so it keeps it in the extra.
+  const helpButton = tooltip
+    ? (
+      <Tooltip title={tooltip}>
+        {/* C9: a Tooltip describes, it does not name — an icon-only button needs its own label. */}
+        <Button aria-label={t('app.widgets.card.more-info')} className={title ? styles.help : undefined} icon={<FontAwesomeIcon icon={['fas', 'circle-question'] as IconProp} />} type='text' />
+      </Tooltip>
+    )
+    : null
+
   const body = (
     <div className={`${styles.body} ${icon && !headerLeft ? styles.clearsIcon : ''}`}>
       {bodyItems.map(({ index, item: { resourceRefId } }) => (
@@ -253,19 +264,16 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     </div>
   )
 
-  // How many things the header's extra slot holds: with more than one they get a gap between them (Card.module.css `.extraParts`).
-  const extraPartCount = [legend && legend.length > 0, extra, extraEndpoint, tooltip].filter(Boolean).length
-
   const card = (
     <AntdCard
-      className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''} ${extraEndpoint ? styles.hasExtraAction : ''}`, frameClasses].filter(Boolean).join(' ')}
-      classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, extra: extraPartCount > 1 ? styles.extraParts : undefined, header: styles.header, title: styles.title }}
+      className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''}`, frameClasses].filter(Boolean).join(' ')}
+      classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, header: styles.header, title: styles.title }}
       cover={coverNode}
       // `anchorId` makes this panel an in-page scroll target: a `[…](#anchorId)` link (e.g. from a
       // summary/table-of-contents Markdown widget) scrolls here. scroll-margin-top clears the sticky
       // app header so the panel top isn't hidden under it. (issue #69 — summary bullets as a ToC.)
       extra={
-        (extra || tooltip || extraEndpoint || (legend && legend.length > 0))
+        (extra || (tooltip && !title) || extraEndpoint || (legend && legend.length > 0))
           ? (
             <>
               {legend && legend.length > 0 && (
@@ -281,12 +289,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
               {extra && renderExtraValue()}
               {/* #83 §0.7: a real widget (e.g. a Button) in the header top-right, with its own action. */}
               {extraEndpoint && <WidgetRenderer widgetEndpoint={extraEndpoint} />}
-              {tooltip && (
-                <Tooltip title={tooltip}>
-                  {/* C9: a Tooltip describes, it does not name — an icon-only button needs its own label. */}
-                  <Button aria-label={t('app.widgets.card.more-info')} icon={<FontAwesomeIcon icon={['fas', 'circle-question'] as IconProp} />} type='text' />
-                </Tooltip>
-              )}
+              {tooltip && !title && helpButton}
             </>
           )
           : undefined
@@ -310,6 +313,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
                 </Tooltip>
               </div>
               {live && <Badge className={styles.liveBadge} status='processing' text={t('app.widgets.card.live')} />}
+              {helpButton}
             </div>
           )
           : undefined

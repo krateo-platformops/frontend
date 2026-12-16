@@ -118,18 +118,24 @@ describe('the resolver and a reserved param name', () => {
 
 /**
  * (B14c) The same for English: `can’t`, `Krateo’s`, never `can't` between letters. A text that appears on screen in one
- * language and not the other with a different apostrophe reads as two products. The one exception is the controller
- * diagnostics (`app.controller.diag.*`): their English is pinned byte for byte by the tests that replaced it
- * (diagnosticLeaf, diagnosticMapping, controllerRound2; check-test-literals), so a character change there is a
- * reviewed change to those tests, not a catalog tidy-up.
+ * language and not the other with a different apostrophe reads as two products. The controller diagnostics
+ * (`app.controller.diag.*`) follow the rule too: the tests that pin their English (diagnosticLeaf, diagnosticMapping,
+ * controllerRound2, the leaf fixture) pin the typographic form.
  */
-const PINNED_ENGLISH = 'app.controller.diag.'
-
 describe('the English catalog apostrophes', () => {
   it('writes apostrophes with ’, never a straight one between letters', () => {
     const straight = Object.entries(en as Record<string, string>)
-      .filter(([key, message]) => !key.startsWith(PINNED_ENGLISH) && ELISION.test(message))
+      .filter(([, message]) => ELISION.test(message))
       .map(([key]) => key)
     expect(straight).toEqual([])
+  })
+})
+
+describe('the Italian product noun', () => {
+  it('is "composition" in every text, never "composizione" or "composizioni"', () => {
+    const old = Object.entries(it_ as Record<string, string>)
+      .filter(([, message]) => /composizion/i.test(message))
+      .map(([key]) => key)
+    expect(old).toEqual([])
   })
 })

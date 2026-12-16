@@ -872,7 +872,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                   <span class="_mono_61220e">
                     "id"
                   <span class="_reason_49498e">
-                    "the get path's {orderId} stands for it"
+                    "the get path’s {orderId} stands for it"
               <label class="ant-checkbox-wrapper css-var-id1 ant-checkbox-css-var css-dev-only-do-not-override-12q6fii">
                 <span class="ant-checkbox ant-wave-target css-dev-only-do-not-override-12q6fii">
                   <input class="ant-checkbox-input" type="checkbox">
@@ -1540,7 +1540,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "id"
                   <span class="_reason_49498e">
-                    "the get path's {petId} stands for it"
+                    "the get path’s {petId} stands for it"
               <label class="ant-checkbox-wrapper css-var-id1 ant-checkbox-css-var css-dev-only-do-not-override-12q6fii">
                 <span class="ant-checkbox ant-wave-target css-dev-only-do-not-override-12q6fii">
                   <input class="ant-checkbox-input" type="checkbox">
@@ -2342,7 +2342,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "id"
                   <span class="_reason_49498e">
-                    "the get path's {petId} stands for it"
+                    "the get path’s {petId} stands for it"
               <label class="ant-checkbox-wrapper css-var-id1 ant-checkbox-css-var css-dev-only-do-not-override-12q6fii">
                 <span class="ant-checkbox ant-wave-target css-dev-only-do-not-override-12q6fii">
                   <input class="ant-checkbox-input" type="checkbox">
