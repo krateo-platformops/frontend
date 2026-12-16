@@ -6,6 +6,8 @@ import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBloc
 
 interface Gate {
   effectiveInitialValues: Record<string, unknown>
+  /** `buttonConfig.primary.danger`: the submit is destructive whatever else is set */
+  primaryDanger?: boolean | undefined
   submitDisabledByData: boolean | undefined
   submitDisabledWhenPristine: boolean | undefined
   typedConfirmation: TypedConfirmation | undefined
@@ -26,7 +28,7 @@ interface Gate {
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
  */
-export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; confirmation: TypedConfirmation | undefined; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
+export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, primaryDanger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; confirmation: TypedConfirmation | undefined; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
   const [typed, setTyped] = useState('')
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
@@ -40,5 +42,5 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, subm
   // A confirmation with a `when` asks only while the field it names holds the value it names.
   const confirmation = confirmationFor(typedConfirmation, watchedValues)
   const blockedByTyping = typedBlocked(confirmation, typed)
-  return { blockedByTyping, confirmation, setTyped, submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping, submitDanger: isTypedConfirmation(confirmation), typed }
+  return { blockedByTyping, confirmation, setTyped, submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping, submitDanger: primaryDanger === true || isTypedConfirmation(confirmation), typed }
 }

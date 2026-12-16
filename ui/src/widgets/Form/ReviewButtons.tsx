@@ -11,6 +11,8 @@ interface ReviewButtonsProps {
   buttonConfig?: WidgetType['spec']['widgetData']['buttonConfig']
   /** how many fields the Review leaves at their defaults and how many it sets; none draws no count */
   counts: { defaults: number; set: number } | null
+  /** the primary is drawn as danger (a destructive submit) */
+  danger?: boolean
   /** back from the Review to the fields */
   onBack: () => void
   /** send what the Review shows */
@@ -20,7 +22,7 @@ interface ReviewButtonsProps {
 }
 
 /** The action row under a form's Review: how many values it sets, then Back and the primary. */
-export const ReviewButtons = ({ busy, buttonConfig, counts, onBack, onSubmit, primaryLabel }: ReviewButtonsProps) => {
+export const ReviewButtons = ({ busy, buttonConfig, counts, danger, onBack, onSubmit, primaryLabel }: ReviewButtonsProps) => {
   useTranslation()
   return (
     <div className={styles.actionRow}>
@@ -34,6 +36,7 @@ export const ReviewButtons = ({ busy, buttonConfig, counts, onBack, onSubmit, pr
           {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
         </Button>
         <Button
+          danger={danger || undefined}
           htmlType='button'
           loading={busy}
           onClick={onSubmit}
