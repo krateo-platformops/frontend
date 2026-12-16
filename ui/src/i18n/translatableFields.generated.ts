@@ -34,9 +34,11 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'loadingMessage',
   'markdown',
   'message',
+  'missingLabel',
   'notice',
   'okLabel',
   'panelFooter',
+  'partialLabel',
   'placeholder',
   'prefix',
   'prompt',
@@ -56,4 +58,5 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'title',
   'tooltip',
   'unCheckedChildren',
+  'value',
 ]

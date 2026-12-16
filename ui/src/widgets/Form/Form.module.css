@@ -2259,6 +2259,21 @@
   width: 1px;
 }
 
+/* A pinned strip with nothing in it (the bar of unsaved changes, before there are any) is not drawn. */
+.form .extra:empty {
+  display: none;
+}
+
+/* The fields a bar of unsaved changes names, after how many: one line, cut with an ellipsis (the whole list is its title). */
+.unsavedNames {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The sentence a form's `preview` says under its fields: quiet text, in the flow. */
 .preview {
   color: var(--gray-color);

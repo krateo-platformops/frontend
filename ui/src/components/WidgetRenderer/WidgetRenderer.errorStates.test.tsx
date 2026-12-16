@@ -368,6 +368,17 @@ describe('WidgetRenderer — the sider’s navigation slot (failureNotice="navig
     expect(queryByTestId('widget-dependency-missing')).toBeNull()
   })
 
+  it('a Menu is the navigation wherever it sits: with no failureNotice declared, a failed menu is still the one line', async () => {
+    await setState({ error: Object.assign(new Error('Widget fetch failed: 503'), { detail: 'raw server words', status: 503 }), isPending: false, timedOut: true })
+    const { queryByRole, queryByTestId, queryByText } = render(
+      <MemoryRouter><App><WidgetRenderer widgetEndpoint={MENUS} /></App></MemoryRouter>,
+    )
+    expect(queryByTestId('navigation-notice-timeout')).not.toBeNull()
+    expect(queryByText(/raw server words/)).toBeNull()
+    expect(queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(queryByTestId('widget-timeout')).toBeNull()
+  })
+
   it('names a 403, a 504 and a 500 the way the page area does', async () => {
     await setState({ error: Object.assign(new Error('x'), { status: 403 }), isPending: false, timedOut: false })
     expect(renderNav().queryByTestId('navigation-notice-forbidden')).not.toBeNull()

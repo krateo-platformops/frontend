@@ -171,6 +171,51 @@ spec:
                     legend:
                       description: show the legend; false hides it (G2 `legend`)
                       type: boolean
+                    legendLabels:
+                      description: 'the text shown for each series (the `colorField` values), in the viewer''s language: in the legend and as the series name in the tooltip. A series with no entry is shown as the data names it. The data and `colorMap` keep the raw value.'
+                      items:
+                        properties:
+                          label:
+                            description: the text shown for it
+                            type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            type: string
+                          labelParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            type: object
+                          value:
+                            description: the `colorField` value this entry words, as the data carries it
+                            type: string
+                        required:
+                          - label
+                          - value
+                        type: object
+                      type: array
+                    missingLabel:
+                      description: 'the mark of a slot with no data (`slotField` = missing), in the viewer''s language: written over the band and as the start of its tooltip title. Omit it for "No data".'
+                      type: string
+                    missingLabelKey:
+                      description: the i18n message key for `missingLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `missingLabel` is shown, so keep writing it.
+                      type: string
+                    missingLabelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `missingLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `missingLabelKey`; if the message needs a value that is not here, `missingLabel` is shown.'
+                      type: object
+                    partialLabel:
+                      description: 'the mark of the slot still filling (`slotField` = partial), in the viewer''s language: written over the slot, after its tooltip value and in the legend under the chart. Omit it for "so far".'
+                      type: string
+                    partialLabelKey:
+                      description: the i18n message key for `partialLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `partialLabel` is shown, so keep writing it.
+                      type: string
+                    partialLabelParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `partialLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `partialLabelKey`; if the message needs a value that is not here, `partialLabel` is shown.'
+                      type: object
                     point:
                       description: render a default circle marker at each data point (G2 composed `point` mark). Improves legibility of sparse series.
                       type: boolean
@@ -250,6 +295,29 @@ spec:
                     xField:
                       description: field mapped to the x position (G2 `xField`)
                       type: string
+                    xLabels:
+                      description: 'the text shown for each x category, in the viewer''s language: on the axis ticks and as the tooltip title. An x value with no entry is shown as the chart formats it. The data keeps the raw value.'
+                      items:
+                        properties:
+                          label:
+                            description: the text shown for it
+                            type: string
+                          labelKey:
+                            description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                            type: string
+                          labelParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                            type: object
+                          value:
+                            description: the data's own value this entry words
+                            type: string
+                        required:
+                          - label
+                          - value
+                        type: object
+                      type: array
                     xTimeUnit:
                       description: 'When set, `xField` values are UNIX epoch SECONDS and the x axis is TIME: points are placed by their moment, and ticks are labelled in the VIEWER''s time zone, as all text is: ''hour'' -> ''HH:MM'', with the day (''24 Nov''; ''31 Dec 2025'' in another year) where it changes; ''day'' -> the day. The tooltip gives the point''s full date with the zone (''Tue 24 November 2026, 08:00:00 (UTC+1)''). Use this instead of server-side strftime, which is UTC and repeats across days. Annotations sharing `xField` are placed identically, so peak/now marks stay aligned.'
                       enum:

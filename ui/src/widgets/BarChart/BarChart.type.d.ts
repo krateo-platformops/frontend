@@ -34,6 +34,80 @@ export interface BarChart {
        */
       xTimeUnit?: 'hour' | 'day'
       /**
+       * the text shown for each series (the `colorField` values), in the viewer's language: in the legend and as the series name in the tooltip. A series with no entry is shown as the data names it. The data and `colorMap` keep the raw value.
+       */
+      legendLabels?: {
+        /**
+         * the `colorField` value this entry words, as the data carries it
+         */
+        value: string
+        /**
+         * the text shown for it
+         */
+        label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+      }[]
+      /**
+       * the text shown for each x category, in the viewer's language: on the axis ticks and as the tooltip title. An x value with no entry is shown as the chart formats it. The data keeps the raw value.
+       */
+      xLabels?: {
+        /**
+         * the data's own value this entry words
+         */
+        value: string
+        /**
+         * the text shown for it
+         */
+        label: string
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+      }[]
+      /**
+       * the mark of the slot still filling (`slotField` = partial), in the viewer's language: written over the slot, after its tooltip value and in the legend under the chart. Omit it for "so far".
+       */
+      partialLabel?: string
+      /**
+       * the i18n message key for `partialLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `partialLabel` is shown, so keep writing it.
+       */
+      partialLabelKey?: string
+      /**
+       * the values for the placeholders of the message `partialLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `partialLabelKey`; if the message needs a value that is not here, `partialLabel` is shown.
+       */
+      partialLabelParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * the mark of a slot with no data (`slotField` = missing), in the viewer's language: written over the band and as the start of its tooltip title. Omit it for "No data".
+       */
+      missingLabel?: string
+      /**
+       * the i18n message key for `missingLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `missingLabel` is shown, so keep writing it.
+       */
+      missingLabelKey?: string
+      /**
+       * the values for the placeholders of the message `missingLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `missingLabelKey`; if the message needs a value that is not here, `missingLabel` is shown.
+       */
+      missingLabelParams?: {
+        [k: string]: number | string
+      }
+      /**
        * The row field that says a slot is not a whole measurement: `partial` for the slot still filling (the one that holds now), `missing` for a slot where nothing was recorded (send its value as null, never 0). Any other value, or none, is a whole slot. A bar still filling is drawn as a faint fill inside a dashed outline in its series colour, and its hover value ends 'so far'; a slot with no data draws no bar but a hatched band labelled 'No data', whose hover reads 'No data · 25 Nov, 09:00 to 10:00'. A legend entry 'so far' or 'no data' is added under the chart only when such a slot is drawn. A band is drawn only where every series of the slot has no data. Independently of this field, a measured 0 (in a slot that is not missing) is a 2px hairline on the baseline in the neutral grey, so a zero reads as measured and is never painted in a series colour.
        */
       slotField?: string

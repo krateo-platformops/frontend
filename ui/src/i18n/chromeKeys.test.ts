@@ -91,6 +91,9 @@ const CHART_KEY_PREFIXES = [
   'app.portal.',
   // The saas chart krateo-capability-roles (the Capabilities & roles admin page and its two create pages).
   'app.capabilities.',
+  // Text emitted by a portal helper that several charts copy byte-identically (e.g. _blueprint-contents.tpl),
+  // so one key set serves every chart that includes it.
+  'app.shared.',
   // A sign-in strategy's label, named by an authn config (`graphics.displayNameKey` on the OIDCConfig of a
   // parent-SSO child), resolved by utils/strategyLabel: the code never spells it. One key, listed whole.
   'app.auth.social-login.krateo-account',

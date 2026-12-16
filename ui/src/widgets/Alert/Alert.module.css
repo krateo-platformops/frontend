@@ -71,3 +71,11 @@
 .rowsBlock:not(:first-child) {
   margin-top: var(--spacing-xsm);
 }
+
+/* The buttons at the alert's end (`actions`): in a row, wrapping if the box is narrow. */
+.actions {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xsm);
+}

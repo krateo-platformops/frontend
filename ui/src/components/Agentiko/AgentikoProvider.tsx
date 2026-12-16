@@ -924,7 +924,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
 
   return (
     <AgentikoReactContext.Provider value={value}>
-      <AgentikoAccess checking={checking} licensed={licensed} reachable={reachable}>
+      <AgentikoAccess checking={checking} licensed={licensed} open={open} reachable={reachable}>
         <AgentDraftProvider value={{ draft: agentDraft, nonce: draftNonce }}>
           {children}
           {/* Wave-4 preview surface: the read-only preview verbs (previewBlueprint /
