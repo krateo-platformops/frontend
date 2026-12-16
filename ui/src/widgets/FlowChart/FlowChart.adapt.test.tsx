@@ -37,7 +37,8 @@ beforeEach(() => {
   graphDouble.reset()
   observers.length = 0
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(360)
+  // The box is as tall as the variable FlowChart sets on it (a CSS rule in the browser); 360px until it is set.
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function height(this: HTMLElement) { return parseInt(this.style.getPropertyValue('--architecture-height'), 10) || 360 })
   vi.stubGlobal('ResizeObserver', class {
     constructor(notify: () => void) { observers.push(notify) }
     disconnect = vi.fn()
@@ -169,10 +170,34 @@ describe('LR: the box is as tall as the drawing', () => {
     expect(height()).toBe('1392px')
   })
 
-  it('TB keeps its fixed box: no height is set, so the stylesheet\'s 360px stands', () => {
+  it('TB is as tall as its drawing too, not a fixed 360px', () => {
     sizeTheBox(415)
     draw({ density: 'compact', direction: 'TB' })
-    expect(height()).toBe('')
+    expect(height()).toBe('352px')
+  })
+
+  it('a three-node chain in TB shows all three cards: the box holds three rows, and no fade', () => {
+    sizeTheBox(415)
+    const chain = [node('svc'), node('dep', ['svc']), node('cm', ['dep'])]
+    render(<FlowChart resourcesRefs={REFS} uid='fc' widgetData={{ data: chain, density: 'regular', direction: 'TB', variant: 'architecture' }} />)
+    resize(415)
+    // Three 84px cards, two 56px+ gaps and the 16px margins: past the three cards alone, which is what 360px cut at the third.
+    expect(parseInt(height(), 10)).toBeGreaterThanOrEqual(3 * 84 + 2 * 16)
+    expect(box().dataset.overflowsBelow).toBeUndefined()
+  })
+
+  it('a deep TB chain stops growing at eight ranks, and what is past it sits under the fade', () => {
+    sizeTheBox(415)
+    const ids = Array.from({ length: 14 }, (_, index) => `n${index}`)
+    const chain = ids.map((id, index) => node(id, index ? [ids[index - 1]] : []))
+    render(<FlowChart resourcesRefs={REFS} uid='fc' widgetData={{ data: chain, density: 'regular', direction: 'TB', variant: 'architecture' }} />)
+    resize(415)
+    const eight = ids.slice(0, 8).map((id, index) => node(id, index ? [ids[index - 1]] : []))
+    const deep = parseInt(height(), 10)
+    expect(box().dataset.overflowsBelow).toBe('true')
+    cleanup()
+    render(<FlowChart resourcesRefs={REFS} uid='fc' widgetData={{ data: eight, density: 'regular', direction: 'TB', variant: 'architecture' }} />)
+    expect(deep).toBe(parseInt(height(), 10))
   })
 })
 
@@ -212,7 +237,7 @@ describe('a graph with no edges wraps into rows', () => {
     sizeTheBox(1400)
     drawSet({ density: 'compact' })
     expect((graphDouble.last() as unknown as Wrapped).layout.positions).toBeUndefined()
-    expect(height()).toBe('')
+    expect(height()).toBe('88px')
   })
 
   it('CONTROL: a graph with an edge keeps its layout however narrow the box', () => {

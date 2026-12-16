@@ -68,8 +68,10 @@ import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { cardHeader } from './cardHeaderFixture'
+import { descriptionsValueStyle } from './descriptionsFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
+import { listBarEllipsis } from './listBarEllipsisFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
 const examples = import.meta.glob<string>('../src/examples/widgets/*/*.example.yaml', { eager: true, import: 'default', query: '?raw' })
@@ -596,10 +598,12 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
+  'descriptions-value-style': descriptionsValueStyle,
   'failed-parts': failedParts,
   'focus-ring': focusRing,
   'form-guide-lines': formGuideLines,
   'graph-zoom': () => <GraphZoomFixture />,
+  'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
   'list-card-tiles': listCardTiles,
   'list-stat-strip': listStatStrip,
   login,

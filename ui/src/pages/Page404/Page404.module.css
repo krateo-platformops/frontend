@@ -6,9 +6,6 @@
   justify-content: center;
 }
 
-/* T6 / WCAG 1.4.10: the mark is 400px wide where there is room and never wider than its box, so a
-   390px phone shows all of it instead of cutting it off on both sides. antd's Result is a flex item
-   that would otherwise size itself to the image, so it is given the width to shrink inside. */
 .result > :global(.ant-result) {
   box-sizing: border-box;
   max-width: 100%;
@@ -16,10 +13,10 @@
   width: 100%;
 }
 
-.logo {
-  display: block;
-  height: auto;
-  margin-inline: auto;
-  max-width: 100%;
-  width: 400px;
+.actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--krateo-space-4);
+  justify-content: center;
 }
