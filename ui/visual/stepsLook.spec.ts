@@ -57,6 +57,19 @@ for (const lang of ['en', 'it'] as const) {
       await expect(page.getByTestId('steps')).toHaveScreenshot(`steps-look-current-${lang}.png`)
     })
 
+    for (const width of [1240, 390]) {
+      test(`titles only, in a card, ${width}px: no band under the titles`, async ({ page }) => {
+        await open(page, `count=4&width=${width}&lang=${lang}&details=0&who=0&card=1&mode=light`)
+        // The space under the last line of each step: a reserved description slot would show here as a band.
+        const below = await page.getByTestId('steps').locator('ol > li').evaluateAll((items) => items.map((item) => (
+          Math.max(0, item.getBoundingClientRect().bottom - Math.max(...[...item.querySelectorAll('span')].map((one) => one.getBoundingClientRect().bottom)))
+        )))
+        // A step whose title is shorter than the longest in its row is as tall as that one: the tallest hugs its text (a few px of line slack; a description line would add 18 or more).
+        expect(Math.min(...below), 'a band under the titles').toBeLessThanOrEqual(6)
+        await expect(page.getByTestId('steps')).toHaveScreenshot(`steps-look-title-only-card-${width}-${lang}.png`)
+      })
+    }
+
     test('no step is now: nothing is current, nothing says Now', async ({ page }) => {
       await open(page, `count=3&width=1240&lang=${lang}&now=0&mode=light`)
       await expect(page.locator('[aria-current]')).toHaveCount(0)

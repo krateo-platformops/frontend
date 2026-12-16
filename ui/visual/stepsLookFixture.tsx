@@ -1,7 +1,9 @@
+import { Card } from 'antd'
+
 import Steps, { type StepsWidgetData } from '../src/widgets/Steps/Steps'
 
 /**
- * `?fixture=steps-look&count=3|4|6&width=<px>&lang=en|it&mode=light|dark[&orientation=..][&narrow=current][&now=0][&details=0]`:
+ * `?fixture=steps-look&count=3|4|6&width=<px>&lang=en|it&mode=light|dark[&orientation=..][&narrow=current][&now=0][&details=0][&who=0][&card=1]`:
  * the one look of the Steps widget, in a box of the given width (the widget measures its own container, not the screen).
  * Long titles and details on purpose: a title that wraps, a step with a message, a failed step among them.
  */
@@ -33,7 +35,7 @@ export const stepsLook = (params: URLSearchParams) => {
     ...(params.get('failed') === '1' && index === 2 ? { status: 'error' as const } : {}),
     ...(withNow ? {} : { status: 'wait' as const }),
     title: item.title,
-    who: item.who,
+    ...(params.get('who') === '0' ? {} : { who: item.who }),
   }))
   const widgetData = {
     current: 2,
@@ -41,9 +43,10 @@ export const stepsLook = (params: URLSearchParams) => {
     ...(params.get('orientation') ? { orientation: params.get('orientation') } : {}),
     ...(params.get('narrow') ? { narrow: params.get('narrow') } : {}),
   } as unknown as StepsWidgetData
+  const steps = <Steps resourcesRefs={{ items: [] }} uid='visual-steps-look' widget={{} as never} widgetData={widgetData} />
   return (
     <div data-testid='steps' style={{ width: Number(params.get('width') ?? 1240) }}>
-      <Steps resourcesRefs={{ items: [] }} uid='visual-steps-look' widget={{} as never} widgetData={widgetData} />
+      {params.get('card') === '1' ? <Card>{steps}</Card> : steps}
     </div>
   )
 }
