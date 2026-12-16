@@ -5380,6 +5380,8 @@
   "app.widgets.form.leave.title-update": "Uscire senza salvare {name}?",
   "app.widgets.form.location": "Nome e posizione",
   "app.widgets.form.location-hint": "Come si chiama e dove si trova.",
+  "app.widgets.form.name-section": "Nome",
+  "app.widgets.form.name-section-hint": "Come si chiama.",
   "app.widgets.form.map-count": "{count} {noun}",
   "app.widgets.form.min": "min {min}",
   "app.widgets.form.mode-both": "Il widget Form ha due modi di inviare: `submitPost` e `actions`/`submitActionId`. Tienine uno solo.",
