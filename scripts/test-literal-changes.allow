@@ -398,3 +398,4 @@
 {"literal": "'words the \"so far\" mark over the slot'", "reason": "Neither mark writes a word in the plot any more (the legend names them), so the test is retitled and expects no text there."}
 {"literal": "'finora'", "reason": "The expectation that read this word in the plot is gone: neither mark writes a word in the plot any more, the legend (ChartSlotLegend) words them."}
 {"literal": "'nessun dato'", "reason": "The expectation that read this word in the plot is gone: neither mark writes a word in the plot any more, the legend (ChartSlotLegend) words them."}
+{"literal": "'a hatched \"No data\" band over the slot, and \"so far\" over the bars still filling'", "reason": "The bar chart's band carries no word in the plot any more (the legend and the tooltip title say \"No data\"), so the title and the expectation on the band's label changed; the \"so far\" label is unchanged."}

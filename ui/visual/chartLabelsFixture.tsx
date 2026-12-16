@@ -1,3 +1,4 @@
+import BarChart, { type BarChartWidgetData } from '../src/widgets/BarChart/BarChart'
 import LineChart, { type LineChartWidgetData } from '../src/widgets/LineChart/LineChart'
 
 /**
@@ -6,6 +7,8 @@ import LineChart, { type LineChartWidgetData } from '../src/widgets/LineChart/Li
  * - `so-far`: the slot still filling is the highest point of the data, so its "so far" label was cut above the plot.
  * - `week`: only the last slot has a value, and it is still filling: a point, not a band of "No data" alone.
  * - `gap`: a one-slot gap in a long series, a band too narrow for "No data".
+ * - `bars`: the incidents page's bar chart, 7 days (10 to 16 Dec) with a day of no data and the last one still filling, in a
+ *   phone-width card: the labels lie flat, in English as in Italian, and "No data" is in the legend only.
  * - `card`: "Opened vs solved", 24 hourly points in a 280px card: upright labels, a squashed plot, a cut axis title.
  */
 const DAY = 86400
@@ -59,7 +62,36 @@ const card = (lang: Lang): LineChartWidgetData => {
   } as unknown as LineChartWidgetData
 }
 
+const BAR_START = Date.UTC(2026, 11, 10, 0, 0) / 1000
+
+const BAR_SLOTS: Record<number, string> = { 2: 'missing', 6: 'partial' }
+
+const bars = (lang: Lang): BarChartWidgetData => ({
+  colorField: 'series',
+  data: [0, 1, 2, 3, 4, 5, 6].flatMap((index) => [words[lang].opened, words[lang].solved].map((series, at) => ({
+    series,
+    t: BAR_START + index * DAY,
+    ...(BAR_SLOTS[index] ? { slot: BAR_SLOTS[index] } : {}),
+    value: index === 2 ? null : 2 + ((index * 3 + at * 2) % 5),
+  }))),
+  group: true,
+  height: 220,
+  missingLabel: words[lang].missing,
+  partialLabel: words[lang].partial,
+  slotField: 'slot',
+  xField: 't',
+  xTimeUnit: 'day',
+  yField: 'value',
+} as unknown as BarChartWidgetData)
+
 export const chartLabels = (kind: string, width: number, lang: Lang) => {
+  if (kind === 'bars') {
+    return (
+      <div data-testid='chart' style={{ width }}>
+        <BarChart resourcesRefs={{ items: [] }} uid='visual-chart-labels-bars' widget={{} as never} widgetData={bars(lang)} />
+      </div>
+    )
+  }
   const data = {
     card: card(lang),
     gap: slotted(lang, Array.from({ length: 40 }, (_, index) => 5 + ((index * 7) % 5)), { 20: 'missing', 39: 'partial' }),
