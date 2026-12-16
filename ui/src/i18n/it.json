@@ -5747,6 +5747,16 @@
   "app.settings.language.audit-link-changed": "Ultima modifica di `{user}`, {when} · [**Modifiche alla lingua →**]({url})",
   "app.settings.language.audit-link-not-shared": "Il registro di audit non è condiviso con te. [**Modifiche alla lingua →**]({url})",
   "app.settings.language.audit-link-not-read": "Non è stato possibile leggere chi l’ha modificato. [**Modifiche alla lingua →**]({url})",
+  "app.settings.user-created.title": "{name} può accedere.",
+  "app.settings.user-created.title-forbidden": "L’utente {name} è stato creato.",
+  "app.settings.user-created.title-missing": "Nessun utente di nome {username}",
+  "app.settings.user-created.title-unread": "Impossibile leggere {username}",
+  "app.settings.user-created.next": "Passo successivo: assegna un accesso.",
+  "app.settings.user-created.forbidden": "Non hai il permesso di leggere gli utenti, quindi questa pagina non può mostrare altro.",
+  "app.settings.user-created.missing": "Questo utente non esiste (potrebbe essere stato eliminato).",
+  "app.settings.user-created.unread": "Al momento non è stato possibile leggere l’utente.",
+  "app.settings.user-created.give-access": "Assegna accesso",
+  "app.settings.user-created.add-another": "Aggiungi un altro utente",
   "app.builders.step.open-change-request": "Apri la change request",
   "app.builders.step.see-why": "Vedi perché"
 }
