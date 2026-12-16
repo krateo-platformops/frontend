@@ -1,53 +1,80 @@
 // @vitest-environment jsdom
 /**
- * The 404 page (UX audit 404-1, 2026-11-25): in the dark theme its logo was the black mark on the
- * black page, and its link sent people to "the Home page", a name nothing else in the portal uses.
+ * The page for an address that opens nothing (FE-D2): the title is a sentence with no "404" in it, the code and
+ * the address are in the body, and both ways forward are in-app: Go to {first page} without a reload, and a
+ * search that opens with the address's last segment typed.
  */
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppRoute } from '../../context/RoutesContext'
 
-let mockMode: 'dark' | 'light' = 'light'
 let mockMenuRoutes: AppRoute[] = []
-vi.mock('../../context/ThemeModeContext', () => ({ useThemeModeOrLight: () => mockMode }))
 vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: mockMenuRoutes }) }))
 
-const { default: Page404 } = await import('./Page404')
+const { default: Page404, lastPathSegment } = await import('./Page404')
 
-const renderAt = (mode: 'dark' | 'light', routes: AppRoute[] = [{ path: '/dashboard', resourceRefId: '', title: 'Dashboard' }]) => {
-  mockMode = mode
+const Where = () => <span data-testid='where'>{useLocation().pathname}{useLocation().search}</span>
+
+const renderAt = (path: string, routes: AppRoute[] = [{ path: '/dashboard', resourceRefId: '', title: 'Dashboard' }]) => {
   mockMenuRoutes = routes
-  return render(<MemoryRouter><Page404 /></MemoryRouter>)
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<Page404 />} path='/compositions/*' />
+        <Route element={<Where />} path='*' />
+      </Routes>
+    </MemoryRouter>,
+  )
 }
 
 afterEach(cleanup)
 
 describe('Page404', () => {
-  it('draws the white mark on the dark page and the black mark on the light page', () => {
-    renderAt('dark')
-    expect(screen.getByRole('img').getAttribute('src')).toMatch(/logo_big\.svg/)
-    cleanup()
-    renderAt('light')
-    expect(screen.getByRole('img').getAttribute('src')).toMatch(/logo_black\.png/)
+  it('titles what happened in a sentence, with no "404" in the title, and keeps the code and the address in the body', () => {
+    renderAt('/compositions/shop/old-name')
+    expect(screen.getByText("We can't find that page").textContent).not.toMatch(/404/)
+    const body = document.body.textContent ?? ''
+    expect(body).toMatch(/error code is 404/)
+    expect(body).toMatch(/\/compositions\/shop\/old-name/)
   })
 
-  it('names the page its link opens, the navigation\'s first, by its sidebar label', () => {
-    renderAt('light')
-    expect(screen.getByRole('link').textContent).toBe('Go to Dashboard')
+  it('names the page Go to opens, the navigation\'s first, by its sidebar label', () => {
+    renderAt('/compositions/x')
+    expect(screen.getByRole('button', { name: 'Go to Dashboard' })).toBeTruthy()
   })
 
   it('with no label for that page, says so without inventing a name', () => {
-    renderAt('light', [{ path: '/dashboard', resourceRefId: '' }])
-    expect(screen.getByRole('link').textContent).toBe('Go to the first page')
+    renderAt('/compositions/x', [{ path: '/dashboard', resourceRefId: '' }])
+    expect(screen.getByRole('button', { name: 'Go to the first page' })).toBeTruthy()
   })
 
-  // WCAG 1.4.10: the mark had a fixed width attribute of 400, so on a 390px phone it ran past both edges.
-  it('draws the mark without a fixed width attribute, sized by the page\'s own style', () => {
-    renderAt('light')
-    const mark = screen.getByRole('img')
-    expect(mark.getAttribute('width')).toBeNull()
-    expect(mark.className).toMatch(/logo/)
+  it('goes to the home address inside the app, without a page load', () => {
+    const before = window.location.href
+    renderAt('/compositions/x')
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Dashboard' }))
+    expect(screen.getByTestId('where').textContent).toBe('/')
+    expect(window.location.href).toBe(before)
+  })
+
+  it('offers a search seeded with the last segment of the address', () => {
+    renderAt('/compositions/shop/old-name')
+    fireEvent.click(screen.getByRole('button', { name: /Search for "old-name"/ }))
+    expect(screen.getByTestId('where').textContent).toBe('/search?q=old-name')
+  })
+
+  it('offers no search when the address has no segment to search for', () => {
+    mockMenuRoutes = []
+    render(<MemoryRouter initialEntries={['/']}><Page404 /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: /Search for/ })).toBeNull()
+  })
+})
+
+describe('lastPathSegment', () => {
+  it('reads percent-escapes back and survives a broken one', () => {
+    expect(lastPathSegment('/a/b%20c')).toBe('b c')
+    expect(lastPathSegment('/a/%E0%A4%A')).toBe('%E0%A4%A')
+    expect(lastPathSegment('/')).toBe('')
   })
 })

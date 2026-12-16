@@ -35,6 +35,7 @@ import { CreditNotice, useCreditWords } from './CreditNotice'
 import { useRailFocusTrap } from './focusTrap'
 import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
 import { newThreadKeyShortcuts, newThreadShortcutHint, useNewThreadShortcut } from './keyboardShortcut'
+import { useAgentikoCreditState } from './licence'
 import { creditHoldsSend } from './llmCredit'
 import { looksLikeOpenApiDocument } from './oasAttachment'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
@@ -71,7 +72,10 @@ const AgentikoRail = () => {
   const askAgain = useAskAgain({ send, stop, streaming })
   // The tenant's LLM credit (llmCredit.ts): while it is suspended Send and the suggested prompts are held, the text box is not.
   const { config } = useConfigContext()
-  const { credit, phase: creditPhase } = useLlmCredit({ enabled: licensed, endpoint: config?.api.TENANT_CREDIT, open, snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL })
+  // The provider reads it once for the whole app; the rail reads it itself only when it was given none (a context built without it).
+  const provided = useAgentikoCreditState()
+  const own = useLlmCredit({ enabled: licensed && !provided, endpoint: config?.api.TENANT_CREDIT, open, snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL })
+  const { credit, phase: creditPhase } = provided ?? own
   const creditWords = useCreditWords(credit, creditPhase)
   const creditHold = creditHoldsSend(creditPhase)
   const { causeOf, pillWord, starterOff, unavailableWords } = useRailStatusWords({ availability, checking, creditHold, reachable, streaming })
