@@ -26,6 +26,16 @@ export const hasConditionalRequired = (node: JSONSchema4): boolean =>
 
 export interface FormSection { id: string; label: string }
 
+/**
+ * What the first section says about itself. It is "Name and location" only when the form has a
+ * namespace to place the thing in; a form with just a name is "Name", and its hint talks about the
+ * name alone, so the heading never promises a field the form does not have.
+ */
+export const locationText = (location: readonly string[]): { label: string; hint: string } =>
+  (location.includes('name') && !location.includes('namespace')
+    ? { hint: t('app.widgets.form.name-section-hint'), label: t('app.widgets.form.name-section') }
+    : { hint: t('app.widgets.form.location-hint'), label: t('app.widgets.form.location') })
+
 /** The root's name and namespace fields that are shown, in order: what "Name and location" holds. */
 export const locationKeys = (properties: Record<string, JSONSchema4>, hide: readonly string[]): string[] =>
   LOCATION_KEYS.filter((key) => properties[key] && !isGroup(properties[key]) && !hide.includes(key))
@@ -43,7 +53,7 @@ export const formSections = (properties: Record<string, JSONSchema4>, hide: read
   const location = locationKeys(properties, hide)
   const sections: FormSection[] = []
   if (location.length) {
-    sections.push({ id: LOCATION_SECTION, label: t('app.widgets.form.location') })
+    sections.push({ id: LOCATION_SECTION, label: locationText(location).label })
   }
   if (Object.keys(properties).some((key) => !hide.includes(key) && !isGroup(properties[key]) && !location.includes(key))) {
     sections.push({ id: GENERAL_SECTION, label: t('app.widgets.form.top-level') })
