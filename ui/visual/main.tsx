@@ -73,9 +73,11 @@ import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
-import { listCardFoot, listRowNarrow } from './listCardFootFixture'
+import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
+import { listGridFit } from './listGridFitFixture'
 import { listStatStrip } from './listStatStripFixture'
+import { statisticText } from './statisticTextFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
@@ -566,6 +568,8 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-card-foot': listCardFoot,
   'list-card-no-text': listCardNoText,
   'list-card-tiles': listCardTiles,
+  'list-grid-fit': () => listGridFit(Number(params.get('count') ?? 3)),
+  'list-row-date': listRowDate,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
   login,
@@ -575,6 +579,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
+  'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
