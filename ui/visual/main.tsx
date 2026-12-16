@@ -67,6 +67,7 @@ import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import { cardHeader } from './cardHeaderFixture'
 import { descriptionsValueStyle } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
@@ -550,6 +551,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-cards': architectureCards,
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
+  'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'descriptions-value-style': descriptionsValueStyle,
   'disabled-button': disabledButton,
   'failed-parts': failedParts,
