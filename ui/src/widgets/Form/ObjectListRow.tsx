@@ -51,9 +51,10 @@ export const ObjectListRow = ({ children, fixed, flat, index, label, listPath, m
         const open = !collapsed || hasError
         return (
           <Card
+            classNames={{ extra: styles.listRowExtra }}
             extra={(
               <Space size='small'>
-                {flat ? children : null}
+                {flat ? <span className={styles.listRowFlatField}>{children}</span> : null}
                 {move ? (
                   <>
                     <Button aria-label={t('app.widgets.form.move-up', { name: title ?? name })} disabled={index === 0} icon={<ArrowUpOutlined />} onClick={move.up} size='small' type='text' />
