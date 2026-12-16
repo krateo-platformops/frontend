@@ -1,7 +1,9 @@
 import { Button, Result, Typography } from 'antd'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { type AppMessageKey, useTranslation } from '../../i18n'
+import { buildSupportDetails } from '../../utils/supportDetails'
+import CopyDetailsButton from '../ErrorState/CopyDetailsButton'
 
 import styles from './NavigationUnavailable.module.css'
 import type { RouteSourceFailure } from './routeSource'
@@ -52,6 +54,7 @@ const COPY: Record<RouteSourceFailure['kind'], { title: AppMessageKey; body: App
 
 export const NavigationUnavailable = ({ failure, onRetry, retrying }: { failure: RouteSourceFailure; onRetry: () => void; retrying: boolean }) => {
   const { t } = useTranslation()
+  const { pathname } = useLocation()
   const copy = COPY[failure.kind]
   // The timeout state says what happened in its body; the others show the server's own words.
   const detail = failure.kind === 'timeout' || failure.kind === 'forbidden' ? undefined : failure.detail
@@ -66,6 +69,7 @@ export const NavigationUnavailable = ({ failure, onRetry, retrying }: { failure:
                 {retrying && copy.busy ? t(copy.busy) : t(copy.action)}
               </Button>
             ) : null}
+            <CopyDetailsButton text={buildSupportDetails({ extra: [reference], path: pathname })} />
             <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link>
             <Link to='/logout'>{t('app.shell.navigation-unavailable.sign-out')}</Link>
           </div>
