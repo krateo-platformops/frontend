@@ -4069,7 +4069,7 @@
   "app.observability.recon-card.foot-reconciled-p95": "{namespace} · riconciliata {ago} · p95 {p95}",
   "app.observability.recon-card.healthy": "Pronta e allineata.",
   "app.observability.recon-card.pending": "In convergenza: nessun verdetto ancora.",
-  "app.observability.recon-desc.base": "Ogni composition attiva, il suo stato e come procedono le sue riconciliazioni: dal cluster e, quando il tracing è attivo, dalle trace di riconciliazione.",
+  "app.observability.recon-desc.base": "Ogni composition e se corrisponde a ciò che era stato richiesto.",
   "app.observability.recon-desc.unavailable": "Ogni composition attiva, il suo stato e come procedono le sue riconciliazioni: dal cluster e, quando il tracing è attivo, dalle trace di riconciliazione. Finestra delle trace di riconciliazione: non disponibile.",
   "app.observability.recon-desc.window": "Ogni composition attiva, il suo stato e come procedono le sue riconciliazioni: dal cluster e, quando il tracing è attivo, dalle trace di riconciliazione. Finestra delle trace di riconciliazione: da {since} ({range, select, 1h {1 ora} 6h {6 ore} 7d {7 giorni} other {24 ore}}).",
   "app.observability.recon-empty.attention": "Nessuna composition richiede attenzione.",
