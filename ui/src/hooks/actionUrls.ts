@@ -26,6 +26,8 @@
  * @param route - The route string containing `${...}` placeholders to be replaced
  * @returns The interpolated route string or null if a placeholder could not be resolved
  */
+import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+
 import { writeTargetName } from './callPath'
 
 export const interpolateRedirectUrl = (payload: Record<string, unknown>, route: string): string | null => {
@@ -110,8 +112,12 @@ const rawParam = (path: string, key: string): string | undefined => {
  *
  * A POST's name is the collection placeholder when the body names none (snowplow ignores it for a create).
  * `fromForm` keeps what a Form submit has always done: its target is the body's alone.
+ *
+ * A READ has no such body: what a Form submits with it are the form's values, which name no object. Its ref's
+ * path is the target, exactly as it was resolved.
  */
 export const resolveWriteTarget = (path: string, verb: string | undefined, payload: { metadata?: { name?: unknown; namespace?: unknown } } | undefined, fromForm: boolean): string => {
+  if (verb && !isMutatingVerb(verb.toUpperCase())) { return path }
   const bodyName = nonEmpty(payload?.metadata?.name)
   const bodyNamespace = nonEmpty(payload?.metadata?.namespace)
   if (fromForm) { return updateNameNamespace(path, writeTargetName(verb, bodyName), bodyNamespace) }

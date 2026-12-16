@@ -61,6 +61,17 @@ describe('resolveWriteTarget: a Form submit keeps its rule (the body alone)', ()
   }
 })
 
+describe('resolveWriteTarget: a read has no body that names an object', () => {
+  for (const fromForm of [true, false]) {
+    it(`GET keeps the ref's path exactly as it is (${fromForm ? 'a Form submit' : 'an action'})`, () => {
+      expect(resolveWriteTarget(REF, 'GET', {}, fromForm)).toBe(REF)
+      expect(resolveWriteTarget(REF, 'GET', undefined, fromForm)).toBe(REF)
+      // A form whose own fields happen to be called `metadata` does not move the read either.
+      expect(resolveWriteTarget(REF, 'GET', body({ name: 'typed', namespace: 'typed' }), fromForm)).toBe(REF)
+    })
+  }
+})
+
 describe('the ref never overwrites the identity the action\'s payload names', () => {
   const action = { id: 'a', payload: { kind: 'Event', metadata: { name: 'e1', namespace: 'zz-s3-ns' } }, resourceRefId: 'r', type: 'rest' } as never
 
