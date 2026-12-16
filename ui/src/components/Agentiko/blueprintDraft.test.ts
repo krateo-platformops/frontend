@@ -280,7 +280,7 @@ describe('lintBlueprintDraft — size cap + schema gate', () => {
       // Its Kind comes from the name: a leading digit, or a Kind whose list type outgrows a label,
       // can never create its CRD, at any version.
       expect(lint('9-lives', 'CHART_VERSION', 'page')).toContain('must start with a letter')
-      expect(lint('a'.repeat(60), 'CHART_VERSION', 'page')).toContain('the CRD\'s list type')
+      expect(lint('a'.repeat(60), 'CHART_VERSION', 'page')).toContain('the CRD’s list type')
     })
 
     it('a blueprint version that is missing, not SemVer, or not an API version is refused as the VERSION', () => {
@@ -355,7 +355,7 @@ describe('lintBlueprintDraft — size cap + schema gate', () => {
         expect(withArch(wrapped(node('b', '', [])), { 'templates/b.yaml': template })).toContain('templates/b.yaml names it printf "%s-b" .Release.Name.')
       })
 
-      it('L2: the descriptor\'s chart must be Chart.yaml\'s name — the label and the graph carry it', () => {
+      it('L2: the descriptor’s chart must be Chart.yaml’s name — the label and the graph carry it', () => {
         const other = wrapAsConfigMapTemplate(descriptor(node('a')).replace('chart: pg-app', 'chart: pg-other'), 'pg-app')
         expect(withArch(other)).toContain('chart — "pg-other" is not this chart: Chart.yaml names it "pg-app"')
       })
@@ -392,7 +392,7 @@ describe('lintBlueprintDraft — size cap + schema gate', () => {
         expect(regenerateArchitecture(cleanDraft)).toBe(cleanDraft)
       })
 
-      it('L3: the block is compiled with Chart.yaml\'s name, not whatever the file was wrapped with', () => {
+      it('L3: the block is compiled with Chart.yaml’s name, not whatever the file was wrapped with', () => {
         expect(withArch(wrapAsConfigMapTemplate(descriptor(node('a')), 'pg-other'))).toContain('no longer matches data.architecture')
       })
 
