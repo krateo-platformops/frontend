@@ -78,6 +78,7 @@ import { listCardNoText } from './listCardNoTextFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
+import { tableExport } from './tableExportFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
@@ -579,6 +580,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'screen-header-no-subtitle': () => screenHeader(),
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'table-cell-tooltip': tableCellTooltip,
+  'table-export': () => tableExport(Number(params.get('width') ?? 1240)),
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
   'table-virtual-alignment': tableVirtualAlignment,

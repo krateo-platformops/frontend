@@ -224,3 +224,27 @@ describe('the outcomes a person has to be told about', () => {
     await waitForIdle()
   })
 })
+
+describe('Table export control — placement', () => {
+  it('sits in the LAST column\'s header cell, not on a line of its own above the table', () => {
+    const { container } = renderTable()
+    const button = screen.getByRole('button', { name: /export/i })
+    const headerCells = [...container.querySelectorAll('thead th')]
+    expect(headerCells[headerCells.length - 1].contains(button)).toBe(true)
+    expect(headerCells[0].contains(button)).toBe(false)
+    // Nothing is drawn before the table: it is the first thing in the widget.
+    expect(container.querySelector('.ant-table-wrapper')?.previousElementSibling).toBeNull()
+  })
+
+  it('with no column to export, or exportable false, the header carries no control', () => {
+    const { container } = renderTable({ exportable: false })
+    expect(container.querySelector('thead button')).toBeNull()
+  })
+
+  it('pressing it does not sort the column it sits in', () => {
+    const { container } = renderTable()
+    const lastHeader = [...container.querySelectorAll('thead th')].pop()!
+    fireEvent.click(screen.getByRole('button', { name: /export/i }))
+    expect(lastHeader.getAttribute('aria-sort')).not.toBe('ascending')
+  })
+})
