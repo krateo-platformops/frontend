@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Button, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
+import { Alert, Form as AntdForm, Result, Spin, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -41,6 +41,7 @@ import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsC
 import { labelledOptionsProblem } from './labelledOptions'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
+import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { setFormReviewing } from './reviewPhase'
 import { ReviewStep } from './ReviewStep'
@@ -555,27 +556,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   let primaryLabel = buttonConfig?.primary?.label || t(reviewVerb === 'update' ? 'app.widgets.form.save' : 'app.widgets.form.create')
   if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
 
+  const sendReview = () => {
+    if (reviewValues) { void onSubmit(reviewValues) }
+  }
   const reviewButtons = (
-    <div className={styles.actionRow}>
-      <div className={styles.actionLeft}>
-        {review
-          ? <Typography.Text className={styles.reviewCounts} data-form-review-counts type='secondary'>{t('app.widgets.form.review-counts', { defaults: review.defaults, set: review.set })}</Typography.Text>
-          : null}
-      </div>
-      <Space>
-        <Button disabled={busy} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
-          {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
-        </Button>
-        <Button
-          htmlType='button'
-          loading={busy}
-          onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
-          type='primary'
-        >
-          {primaryLabel}
-        </Button>
-      </Space>
-    </div>
+    <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
   )
 
   const editButtons = (
@@ -722,7 +707,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {submitFailure.failure ? <SubmitFailureAlert failure={submitFailure.failure} /> : null}
 
       {/* In a drawer the buttons live in the drawer's footer (portaled), so there is no action bar to draw here. */}
-      {footer ? <><div className={styles.extra}>{footer}</div><FooterNotice text={footerNotice} /></> : null}
+      {footer ? <div className={styles.extra}>{footer}</div> : null}
+      {footer ? <FooterNotice text={footerNotice} /> : null}
       {drawerFooter}
     </div>
   )
