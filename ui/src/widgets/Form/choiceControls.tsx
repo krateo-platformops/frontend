@@ -74,7 +74,7 @@ export const cardsOf = (node: JSONSchema4): LabelledOption[] | undefined => {
   return options.every((option) => !!option.description) ? options : undefined
 }
 
-/** A closed choice as cards: the option's title, then what choosing it means. An optional one can be cleared. */
+/** A closed choice as cards: the option's title, then what choosing it means, then what it puts at risk (a `warning`). An optional one can be cleared. */
 export const RadioCardsInput = ({ allowClear, id, label, onChange, options, value }: {
   allowClear?: boolean
   id?: string
@@ -90,9 +90,10 @@ export const RadioCardsInput = ({ allowClear, id, label, onChange, options, valu
     <div className={styles.choiceCards}>
       <Radio.Group aria-label={label} className={styles.choiceCardList} disabled={disabled} id={id} onChange={(event) => { onChange?.(event.target.value as string) }} value={value ?? null}>
         {options.map((option) => (
-          <Radio className={styles.choiceCard} key={option.value} value={option.value}>
+          <Radio className={styles.choiceCard} disabled={option.disabled} key={option.value} value={option.value}>
             <span className={styles.choiceCardTitle}>{option.label}</span>
-            <span className={styles.choiceCardText}>{option.description}</span>
+            {option.description ? <span className={styles.choiceCardText}>{option.description}</span> : null}
+            {option.warning ? <span className={styles.choiceCardWarning}>{option.warning}</span> : null}
           </Radio>
         ))}
       </Radio.Group>
