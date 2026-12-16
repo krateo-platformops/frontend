@@ -164,12 +164,12 @@ describe('a step-up callback in a POPUP the portal opened', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     renderCallback(`/auth?code=the-code&state=${STEP_UP_STATE_PREFIX}abc&kind=oidc`)
-    expect(await screen.findByText(/can't be reached any more/)).toBeTruthy()
+    expect(await screen.findByText(/can’t be reached any more/)).toBeTruthy()
     expect(screen.queryByTestId('where')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('a tab that made its OWN redirect trip with this state is that trip\'s return, even with an opener', async () => {
+  it('a tab that made its OWN redirect trip with this state is that trip’s return, even with an opener', async () => {
     const opener = { location: { origin: window.location.origin }, postMessage: vi.fn() }
     asPopup(opener)
     const token = stepUpToken('admin@example.com')

@@ -1,5 +1,5 @@
-import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
-import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Space, Switch } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
+import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Switch } from 'antd'
 import type { FormItemProps } from 'antd'
 import type { FormListProps } from 'antd/es/form'
 import type { DefaultOptionType } from 'antd/es/select'
@@ -18,7 +18,7 @@ import { useAdvancedPanels } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
-import { inputOf } from './fieldInputs'
+import { inputOf, passwordInputOfNode } from './fieldInputs'
 import { CHECK_KEY, HELP_KEY, LIST_ROWS_KEY, ROW_TITLE_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
 import { layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
@@ -38,40 +38,14 @@ import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
 import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
+import { SecretListInput } from './SecretListInput'
+import { SecretPasswordItem } from './SecretPasswordItem'
 import { hasConditionalRequired, isGroup } from './sections'
 import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
 import type { SuggestionGroup } from './utils'
 import { getDefaultsFromSchema, getOptionsFromEnum, getSuggestionGroups, suggestionSearchText } from './utils'
 import { yamlRule } from './YamlValueInput'
-
-/**
- * Editor for a list of SECRET strings (`items: { format: password }`): one masked input per entry
- * — where a plain string list is a tags Select that would show every value as a chip.
- */
-const SecretListInput = ({ onChange, value }: { onChange?: (next: string[] | undefined) => void; value?: unknown }): React.ReactNode => {
-  useTranslation()
-  const entries = Array.isArray(value) ? value.map((entry) => (typeof entry === 'string' ? entry : '')) : []
-  const commit = (next: string[]) => { onChange?.(next.length ? next : undefined) }
-  return (
-    <>
-      {entries.map((entry, index) => (
-        <Space align='baseline' className={styles.mapRow} key={index}>
-          <Input.Password
-            aria-label={t('app.widgets.form.entry', { index: index + 1 })}
-            autoComplete='new-password'
-            onChange={(event) => { commit(entries.map((each, i) => (i === index ? event.target.value : each))) }}
-            value={entry}
-          />
-          <MinusCircleOutlined aria-label={t('app.widgets.form.remove-entry', { index: index + 1 })} onClick={() => { commit(entries.filter((_, i) => i !== index)) }} />
-        </Space>
-      ))}
-      <Button block icon={<PlusOutlined />} onClick={() => { onChange?.([...entries, '']) }} type='dashed'>
-        {t('app.widgets.form.add-entry')}
-      </Button>
-    </>
-  )
-}
 
 /**
  * Turns normalised suggestion groups into antd options.
@@ -616,6 +590,9 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   if (why) { item.extra = <p className={styles.revealedWhy}>{why}</p> }
   // `fieldHelp` under the input, and `fieldChecks` as it is typed: both opt-in (fieldCheck.tsx).
   const checked = helpAndCheck(item, node, path.join('.'), scope)
+  // A password given `generate` and/or `confirm`: a Generate button and a second field (SecretPasswordItem.tsx).
+  const password = isSecretSchemaNode(node) ? passwordInputOfNode(node) : {}
+  if (password.confirm || password.generate) { return <SecretPasswordItem {...password} isRequired={isRequired} item={item} key={path.join('.')} path={path} /> }
   if (checked) { return checked }
   // Feedback came with being required because, when it was added, only required fields had
   // rules. `hasFeedback: rules` gives it to an optional field with a rule of its own (a pattern,

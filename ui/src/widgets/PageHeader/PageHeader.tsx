@@ -6,6 +6,7 @@ import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
+import { literalOf } from '../../i18n/resolveKeys'
 import type { WidgetProps } from '../../types/Widget'
 import { resolveLocalTokens } from '../../utils/localTokens'
 import { getEndpointUrl } from '../../utils/utils'
@@ -117,12 +118,12 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
               )}
             </Typography.Title>
 
-            {(tags ?? []).map(({ color, label }, index) => (
+            {(tags ?? []).map((tag, index) => (
             // The SAME component the Tag widget draws, not a second pill that happens to agree.
             // Colour resolves through the shared palette, never an antd preset, and the leading
             // status dot comes with it — a header pill and the pill in the table under it must be
             // the same object, or the difference shows up as a 6px circle nobody can explain.
-              <StatusPill color={color} key={`${uid}-tag-${index}`} label={label} />
+              <StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={tag.label} stateLabel={literalOf(tag, 'label')} />
             ))}
 
             {note?.text && (

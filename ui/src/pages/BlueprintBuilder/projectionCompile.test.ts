@@ -158,7 +158,7 @@ describe('the descriptor\'s status: section and resource field', () => {
 
   it('refuses what core-provider would: a reserved or generated field, a duplicate, a bare expression, a .status prefix', () => {
     const rows = (row: string) => problems(base(`status:\n  project:\n${row}`))
-    expect(rows('    - { forPath: conditions, expression: "${ 1 }" }')[0]).toMatch(/conditions is the controller's own status field/)
+    expect(rows('    - { forPath: conditions, expression: "${ 1 }" }')[0]).toMatch(/conditions is the controller’s own status field/)
     expect(rows('    - { forPath: architectureReady, expression: "${ 1 }" }')[0]).toMatch(/generated from the architecture/)
     expect(rows('    - { forPath: a, expression: "${ 1 }" }\n    - { forPath: a, expression: "${ 2 }" }')[0]).toMatch(/already projected/)
     expect(rows('    - { forPath: a, expression: ".api.x" }')[0]).toMatch(/one \$\{ jq \} substitution/)

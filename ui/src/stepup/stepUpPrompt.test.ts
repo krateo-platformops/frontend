@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildStepUpPromptProps } from './stepUpPrompt'
 
 describe('the "Additional verification required" dialog', () => {
-  it('the installer\'s own label (a gerund phrase) reads as the subject of the sentence', () => {
+  it('the installer’s own label (a gerund phrase) reads as the subject of the sentence', () => {
     const content = buildStepUpPromptProps({ label: 'Approving or rejecting an access request' }, vi.fn(), vi.fn()).content as string
     expect(content).toMatch(/^Approving or rejecting an access request needs a stronger sign-in than this session has\./)
   })
@@ -12,7 +12,7 @@ describe('the "Additional verification required" dialog', () => {
   it('says what needs it, that the person will leave and come back, and that nothing was sent', () => {
     const props = buildStepUpPromptProps({ label: 'Approving an access request' }, vi.fn(), vi.fn())
     expect(props.title).toBe('Additional verification required')
-    expect(props.content).toBe('Approving an access request needs a stronger sign-in than this session has. You\'ll go to your sign-in provider and come back to this page. Nothing has been sent yet.')
+    expect(props.content).toBe('Approving an access request needs a stronger sign-in than this session has. You’ll go to your sign-in provider and come back to this page. Nothing has been sent yet.')
     expect(props.okText).toBe('Continue to verification')
     expect(props.cancelText).toBe('Cancel')
   })

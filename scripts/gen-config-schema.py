@@ -151,7 +151,7 @@ schema["properties"]["config"].pop("default", None)
 # values.schema.json, so the drift gate also catches a default slipping in by hand.
 #
 # Strings are minLength 1, because the chart renders only what is set and an empty one is a mistake.
-# requestAccountUrl is the href of the login screen's "Request an account" link, so it is held to an
+# requestAccountUrl is the href of the login screen's "Request access" link, so it is held to an
 # absolute https URL or a same-origin path: no javascript:/data: scheme, no plain http, and no
 # protocol-relative `//host` or `/\host` (browsers read both as another origin). No lookahead in the
 # pattern: Kubernetes validates CRD patterns with Go's RE2, which has none.
@@ -175,7 +175,7 @@ LOGIN = {
             **LOGIN_STRING,
             "title": "Request-account URL",
             "description": (
-                "Target of the login screen's \"Request an account\" link, which is shown only when this "
+                "Target of the login screen's \"Request access\" link, which is shown only when this "
                 "is set: an absolute https URL, or a same-origin path starting with '/'."
             ),
             "pattern": r"^(https://[^/\\\s?#]+([/?#]\S*)?|/([^/\\\s]\S*)?)$",

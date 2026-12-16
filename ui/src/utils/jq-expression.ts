@@ -16,6 +16,20 @@ export class JqExpressionError extends Error {
 }
 
 /**
+ * `/jq` did not give an answer: the request failed (a network error, a non-2xx status) or its body could not be read.
+ * Thrown, never turned into a value. The old return of '' here let a write go out with an empty name or empty labels
+ * where the expression's result belonged; a REAL '' or null that jq evaluated to is a valid value and is still returned.
+ * `useHandleActions` stops an action that is still building its body on this, before anything is confirmed or sent.
+ */
+export class JqEvaluationError extends Error {
+  constructor(readonly expression: string, cause: unknown) {
+    super(`The expression could not be evaluated: ${cause instanceof Error ? cause.message : String(cause)}`)
+    this.name = 'JqEvaluationError'
+    this.cause = cause
+  }
+}
+
+/**
  * Resolves a single jq expression wrapped in ${} against `values`, via snowplow's `/jq` endpoint.
  * Everything in `values` is sent to the server — the caller decides what that is (a form's secret
  * fields never are; see utils/secretJq.ts).
@@ -40,27 +54,29 @@ export const resolveJqExpression = async (url: string, expression: string, value
   // Remove ${ and }
   const jqExpression = trimmed.slice(2, -1)
 
+  let res: Awaited<ReturnType<TransportFetch>>
   try {
-    const res = await read(url, {
+    res = await read(url, {
       body: JSON.stringify({ data: values, query: jqExpression }),
       headers: {
         'Content-Type': 'application/json',
       },
       method: 'POST',
     })
-
-    if (!res.ok) {
-      throw new Error(`API request failed: ${res.status} ${res.statusText}`)
-    }
-
-    // `unknown`, not `string`: /jq returns whatever the expression evaluated to, and a whole-object
-    // result is a FEATURE several charts depend on (a `payloadToOverride` with `name: spec` sets a
-    // map). This used to be cast `as string` while returning objects at runtime — a type that lied
-    // about a shipped behaviour.
+  } catch (error) {
+    throw new JqEvaluationError(jqExpression, error)
+  }
+  if (!res.ok) {
+    throw new JqEvaluationError(jqExpression, new Error(`API request failed: ${res.status} ${res.statusText}`))
+  }
+  // `unknown`, not `string`: /jq returns whatever the expression evaluated to, and a whole-object
+  // result is a FEATURE several charts depend on (a `payloadToOverride` with `name: spec` sets a
+  // map). This used to be cast `as string` while returning objects at runtime — a type that lied
+  // about a shipped behaviour.
+  try {
     return await res.json()
   } catch (error) {
-    console.error(`Failed to resolve jq expression: ${jqExpression}`, error)
-    return ''
+    throw new JqEvaluationError(jqExpression, error)
   }
 }
 
@@ -77,6 +93,20 @@ export const jqText = (resolved: unknown): string => {
   if (resolved === null || resolved === undefined) { return '' }
   if (typeof resolved === 'number' || typeof resolved === 'boolean' || typeof resolved === 'bigint') { return String(resolved) }
   return JSON.stringify(resolved) ?? ''
+}
+
+/**
+ * A DISPLAY text from a template (a toast, a loading message): what the expression says, or `fallback` when `/jq` gave
+ * no answer. These texts only describe what happened; the write they describe may already have been made, so a failed
+ * render must never turn it into an error. A `fallback` of undefined leaves the caller's own default.
+ */
+export const displayText = async <T extends string | undefined>(render: () => Promise<unknown>, fallback: T): Promise<string | T> => {
+  try {
+    return jqText(await render())
+  } catch (error) {
+    if (error instanceof JqEvaluationError) { return fallback }
+    throw error
+  }
 }
 
 export function useResolveJqExpression() {

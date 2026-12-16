@@ -359,7 +359,7 @@ describe('BlueprintBuilder — selecting a node (screen 5)', () => {
     // What the gate waits for when there is no readyWhen: the kind's own kstatus meaning, from the
     // palette's native table — for a Secret, that it exists.
     expect(within(inspector).getByText('kstatus · exists')).toBeTruthy()
-    expect(within(inspector).getByText(/this kind's own readiness — what a gate on it waits for/)).toBeTruthy()
+    expect(within(inspector).getByText(/this kind’s own readiness — what a gate on it waits for/)).toBeTruthy()
     expect(within(inspector).getByText('outside the sequence')).toBeTruthy()
   })
 

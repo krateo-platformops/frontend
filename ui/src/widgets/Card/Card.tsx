@@ -13,6 +13,7 @@ import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { useTranslation } from '../../i18n'
+import { literalOf } from '../../i18n/resolveKeys'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { ResourcesRefs, WidgetAction, WidgetProps } from '../../types/Widget'
@@ -233,7 +234,7 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
   const renderExtraValue = () => {
     if (extraVariant === 'badge' || extraVariant === 'tag') {
       const status = extraStatus ?? (extraVariant === 'badge' ? 'processing' : undefined)
-      return <StatusPill color={status ? (BADGE_STATUS_COLOR[status] ?? status) : undefined} label={withTimeTokens(extra)} />
+      return <StatusPill color={status ? (BADGE_STATUS_COLOR[status] ?? status) : undefined} label={withTimeTokens(extra)} stateLabel={literalOf(widgetData, 'extra')} />
     }
     return withTimeTokens(extra)
   }
