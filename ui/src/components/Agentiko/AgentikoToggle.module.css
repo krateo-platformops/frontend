@@ -56,16 +56,15 @@
   color: var(--krateo-color-text-default);
 }
 
-/* Licensed but unavailable: the probe failed or this user may not drive the agent. Visible but
-   plainly inert — neutral gray, dimmed, no hover, not-allowed cursor. */
+/* Licensed but unavailable: the probe failed or this user may not drive the agent. Neutral, outlined, no
+   hover fill; its reason is text on the button, so it is not dimmed to a contrast it cannot be read at. It
+   stays operable: a click opens the status panel. */
 .apToggle.disabled,
 .apToggle.disabled:hover {
-  background: color-mix(in srgb, var(--text-color) 8%, transparent);
-  border-color: color-mix(in srgb, var(--text-color) 20%, transparent);
-  color: color-mix(in srgb, var(--text-color) 55%, transparent);
-  cursor: not-allowed;
+  background: transparent;
+  border-color: var(--krateo-color-border-strong);
+  color: var(--krateo-color-text-secondary);
   filter: none;
-  opacity: 0.6;
 }
 
 /* ⌘G / Ctrl G chip — mirrors CommandPalette's own kbd hint, drawn in the label's white. */
@@ -94,4 +93,24 @@
   height: 6px;
   margin-left: var(--spacing-xxs);
   width: 6px;
+}
+
+/* The reason a licensed-but-unavailable toggle is dim ("Not reachable"), as text on the button. */
+.reason {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  font-weight: var(--font-weight-medium, 500);
+}
+
+/* The same reason below `sm`, where the header has no room: still there for a screen reader. */
+.reasonHidden {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

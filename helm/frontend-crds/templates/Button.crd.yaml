@@ -719,6 +719,22 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.'
                       type: object
+                    drafts:
+                      description: 'makes the button the way back to a form''s browser drafts (a form with a Save draft button keeps them in this browser only): its label says how many there are, and it is not drawn while there are none. Clicking runs `clickActionId` as ever, which opens the form, and the form restores its draft. Counted client-side from this browser''s storage; storage that cannot be read counts 0. Absent: the button is drawn with `label` as always.'
+                      properties:
+                        catalogKey:
+                          description: the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`; the viewer's language, else English, else `label`
+                          type: string
+                        label:
+                          description: 'the label in English, an ICU message with `{count}`, e.g. `Your drafts ({count})`: shown when the catalog has no entry for `catalogKey`'
+                          type: string
+                        owner:
+                          description: 'the form''s owner (its `initialValues.__owner`): a draft whose key begins with it is counted'
+                          type: string
+                      required:
+                        - label
+                        - owner
+                      type: object
                     ghost:
                       description: antd Button ghost
                       type: boolean
