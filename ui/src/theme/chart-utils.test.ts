@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { axisWithInk, getChartCatColor, getChartCatPalette, wholeTicks, withWholeYTicks } from './chart-utils'
+import { axisWithInk, getChartCatColor, getChartCatPalette, wholeTicks, withWholeYTicks, everyNthLabel, labelStep } from './chart-utils'
 import { activeThemeMode } from './palette'
 import type * as PaletteModule from './palette'
 
@@ -68,5 +68,27 @@ describe('chart-utils: whole-number ticks and axis labels that fit', () => {
     expect(axisWithInk({ y: { title: 'requests' } }).y.title).toBe('requests')
     expect(axisWithInk({ x: { labelAutoRotate: true } }).x.labelAutoRotate).toBe(true)
     expect('title' in axisWithInk({}, 150).y).toBe(false)
+  })
+})
+
+describe('labelStep, everyNthLabel: x labels under bars keep a readable gap', () => {
+  const days = ['10 Dec', '11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec', '16 Dec']
+
+  it('every label when they fit, every other one when they would stand closer than the gap, the same in both languages', () => {
+    expect(labelStep(days, 700)).toBe(1)
+    expect(labelStep(days, 358)).toBe(2)
+    expect(labelStep(['10 dic', '11 dic', '12 dic', '13 dic', '14 dic', '15 dic', '16 dic'], 358)).toBe(2)
+    expect(labelStep(days, 200)).toBeGreaterThan(2)
+  })
+
+  it('an unmeasured or empty chart keeps them all', () => {
+    expect(labelStep(days, 0)).toBe(1)
+    expect(labelStep(['a'], 100)).toBe(1)
+  })
+
+  it('keeps the last label and every step-th one back from it; no filter when all are kept', () => {
+    const keep = everyNthLabel(7, 2)!
+    expect(days.filter((_, index) => keep(undefined, index))).toEqual(['10 Dec', '12 Dec', '14 Dec', '16 Dec'])
+    expect(everyNthLabel(7, 1)).toBeUndefined()
   })
 })

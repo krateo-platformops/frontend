@@ -4,7 +4,7 @@ import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale, LAST_LABEL_ROOM, withWholeYTicks } from '../../theme/chart-utils'
+import { axisWithInk, chartScale, everyNthLabel, LAST_LABEL_ROOM, labelStep, withWholeYTicks } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -79,8 +79,8 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   // Same autoFit gap as LineChart (issue #603): G2 re-fits on WINDOW resize only, so a Column that
   // re-rendered inside a hidden tab pane drew at its 640px default and kept it once shown again.
   // The container observer re-fits it whenever the container has a real size. Unlike LineChart the
-  // first paint is not gated on the measured width (it never was), so `width` goes unused here.
-  const { onReady, ref } = useAutoFitChart<HTMLDivElement>()
+  // first paint is not gated on the measured width (it never was); `width` (0 until measured) spaces the x labels.
+  const { onReady, ref, width } = useAutoFitChart<HTMLDivElement>()
 
   if (!widgetData.data?.length) {
     return <WidgetEmpty description={t('app.widgets.chart.none')} />
@@ -101,6 +101,11 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const axis = labels || words?.x
     ? { ...inkAxis, x: { labelFormatter: (value: unknown) => xWord(words, value) ?? labels?.get(Number(value)) ?? value, ...inkAxis.x } }
     : inkAxis
+  // One label under every bar, kept a readable gap apart: every other one (or third) when they would stand closer.
+  const xValues = [...new Set(widgetData.data.map((row) => (row as Record<string, unknown>)[xField]))]
+  const xTexts = xValues.map((value) => String(xWord(words, value) ?? labels?.get(Number(value)) ?? value))
+  const keep = everyNthLabel(xValues.length, labelStep(xTexts, width))
+  const spacedAxis = keep && !('labelFilter' in (axis.x)) ? { ...axis, x: { ...axis.x, labelFilter: keep } } : axis
   const titleOf = (x: unknown): unknown => xWord(words, x) ?? (xTimeUnit ? barTimeTitle(x, xTimeUnit) : x)
   const timeTooltip = xTimeUnit || words?.legend || words?.x
     ? {
@@ -128,7 +133,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
       <Column
         {...(slots.marks.length ? { annotations: slots.marks } : {})}
         autoFit
-        axis={axis}
+        axis={spacedAxis}
         {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
         colorField={widgetData.colorField}
         data={slots.data}

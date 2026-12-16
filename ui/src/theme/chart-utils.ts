@@ -58,9 +58,7 @@ type ChartAxis = Record<string, unknown> & { x: Record<string, unknown>; y: Reco
  * default turned them upright in a narrow card (taller than the plot, which was squashed flat) and let neighbours
  * touch ("13 Dec14 Dec15 Dec"). Under the CR's own `axis.x`, which still wins.
  */
-/** The room kept at each side of an x label (px): two neighbours are at least twice this apart, or every other one is left out. */
-const LABEL_GAP = 10
-const FIT_X_LABELS = { labelAutoHide: { keepHeader: true, keepTail: true, margin: [0, LABEL_GAP, 0, LABEL_GAP] }, labelAutoRotate: false }
+const FIT_X_LABELS = { labelAutoHide: { keepHeader: true, keepTail: true, margin: [0, 6, 0, 6] }, labelAutoRotate: false }
 
 /** What a chart keeps for everything but its plot: x labels, legend and padding (px). */
 const BEYOND_PLOT = 90
@@ -129,3 +127,24 @@ export const withWholeYTicks = (scale: Record<string, unknown>, rows: readonly R
  * ("7 Dec") ran half beyond the canvas and was cut. Half of a label of that kind.
  */
 export const LAST_LABEL_ROOM = 24
+
+/** The width of one character of an x label (11px type) and the room kept between two labels (px). */
+const LABEL_CHAR = 6.4
+export const LABEL_GAP = 10
+/** What a chart keeps beside its bars: the y axis, its labels and the room after the last label (px). */
+const BESIDE_BARS = 48 + LAST_LABEL_ROOM
+
+/**
+ * A band axis (bars) puts one label under every bar, and G2's own hiding let neighbours stand a few px apart ("10 Dec
+ * 11 Dec 12 Dec"). Every `step`th label is kept, counting from the last, so that two kept labels are at least `LABEL_GAP`
+ * apart: 1 when they all fit. One rule for both languages, from the longest label's length.
+ */
+export const labelStep = (labels: readonly string[], plotWidth: number): number => {
+  if (labels.length < 2 || plotWidth <= 0) { return 1 }
+  const widest = Math.max(...labels.map((label) => label.length)) * LABEL_CHAR + LABEL_GAP
+  const room = (plotWidth - BESIDE_BARS) / labels.length
+  return room > 0 ? Math.max(1, Math.ceil(widest / room)) : 1
+}
+
+/** The `labelFilter` of an x axis that keeps every `step`th label, from the last one back. */
+export const everyNthLabel = (count: number, step: number) => (step > 1 ? (_label: unknown, index: number) => (count - 1 - index) % step === 0 : undefined)
