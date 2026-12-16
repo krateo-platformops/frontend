@@ -267,6 +267,10 @@ export interface FlowChart {
             messageKey?: string
           }
           /**
+           * true when this relationship is inferred rather than declared by the resource itself (a name or label match, not an owner reference): the edge from this parent is drawn dashed, and a legend entry, "inferred reference", says what the dashed line means. Absent or false: a solid edge, as before. In the architecture variant an edge into a withheld node is dashed too, and a dependency that is both is drawn once.
+           */
+          inferred?: boolean
+          /**
            * resource type of the parent
            */
           kind?: string
