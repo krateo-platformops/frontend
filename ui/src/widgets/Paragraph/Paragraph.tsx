@@ -1,6 +1,7 @@
 import { Typography } from 'antd'
 import Linkify from 'linkify-react'
 
+import DetailsList from '../../components/DetailsList/DetailsList'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import type { WidgetProps } from '../../types/Widget'
 import { resolveLocalTokens } from '../../utils/localTokens'
@@ -20,7 +21,7 @@ export type ParagraphWidgetData = WidgetType['spec']['widgetData']
 const hasScheme = (value: string): boolean => /^[a-z][a-z\d+.-]*:\/\//i.test(value)
 
 const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
-  const { code, copyable, delete: del, disabled, ellipsis, italic, level, mark, strong, text, type, underline, variant } = widgetData
+  const { code, copyable, delete: del, detailsItems, detailsLabel, disabled, ellipsis, italic, level, mark, strong, text, type, underline, variant } = widgetData
 
   // Resolve client-side tokens ({localTimeOfDay}, {displayName}, and time tokens such as {ago:<ISO>}) in the
   // browser so they reflect the viewer's clock and zone regardless of snowplow's cached server `now`. See
@@ -46,8 +47,10 @@ const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
 
   // A `level` promotes the text to a Typography.Title (h1-h5); otherwise it
   // renders as a body Paragraph. Both share the same inline-style props.
+  const disclosure = detailsItems?.length ? <DetailsList items={detailsItems} label={detailsLabel} /> : null
+
   if (level) {
-    return (
+    const title = (
       <Typography.Title
         className={className}
         code={code}
@@ -65,9 +68,10 @@ const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
         {content}
       </Typography.Title>
     )
+    return disclosure ? <div key={uid}>{title}{disclosure}</div> : title
   }
 
-  return (
+  const paragraph = (
     <Typography.Paragraph
       className={className}
       code={code}
@@ -85,6 +89,7 @@ const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
       {content}
     </Typography.Paragraph>
   )
+  return disclosure ? <div key={uid}>{paragraph}{disclosure}</div> : paragraph
 }
 
 export default Paragraph
