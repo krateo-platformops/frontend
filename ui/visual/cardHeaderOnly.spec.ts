@@ -28,7 +28,7 @@ for (const width of [1240, 390]) {
         const card = root.querySelector('.ant-card')!
         const frame = card.getBoundingClientRect()
         const head = card.querySelector('.ant-card-head')!
-        const lowest = Math.max(...[...head.querySelectorAll('*')].filter((element) => element.children.length === 0).map((element) => element.getBoundingClientRect().bottom))
+        const lowest = Math.max(...[...head.querySelectorAll('*')].map((element) => element.getBoundingClientRect().bottom))
         return { body: !!card.querySelector('.ant-card-body'), padding: parseFloat(getComputedStyle(head).paddingBottom), space: frame.bottom - lowest - parseFloat(getComputedStyle(card).borderBottomWidth) }
       })
       expect(got.body, 'no body').toBe(false)
