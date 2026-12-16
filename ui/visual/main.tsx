@@ -77,6 +77,7 @@ import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
 import { listGridFit } from './listGridFitFixture'
 import { listStatStrip } from './listStatStripFixture'
+import { rowTrail } from './rowTrailFixture'
 import { statisticText } from './statisticTextFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
@@ -577,6 +578,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'page-header': () => pageHeader('Turn an OpenAPI document into Kubernetes kinds: which operations each kind maps, how it is identified, and the credentials it calls with.'),
   'page-header-no-subtitle': () => pageHeader(),
   'primary-button': primaryButton,
+  'row-trail': rowTrail,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
