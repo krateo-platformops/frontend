@@ -32,7 +32,9 @@ import { groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
+import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
+import { useTableServerSort } from './useTableServerSort'
 
 export type TableWidgetData = WidgetType['spec']['widgetData']
 type TableRow = NonNullable<TableWidgetData['dataSource']>[number]
@@ -142,6 +144,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const { bordered, columns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
+  // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
+  const { hasServerSort, onSortChange, pageSort, serverSort, sortAnnouncement } = useTableServerSort({ columns, serverPagination, t })
   const navigate = useNavigate()
   const { token } = theme.useToken()
   // The table's own width, which the text columns of a truncating table share (columnLayout).
@@ -420,7 +424,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, timeZoneToggle, title, valueKey, width }, index) => ({
+      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, sortKey, timeZoneToggle, title, valueKey, width }, index) => ({
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
         // the RAW dataSource values (numeric / kubectl-age / ISO-date / string,
         // sniffed per column) + `align: 'right'` for numeric/age columns. No
@@ -428,7 +432,16 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         //
         // A column with a ruler (`rulerStart`/`rulerEnd`, a waterfall) has no sorter: its rows are in the trace's
         // own order, and the sorter's icon would sit at the ruler's end, off the end of the bars' track.
-        ...(rulerStart === undefined && rulerEnd === undefined ? getColumnSortProps(dataTable, valueKey) : {}),
+        //
+        // A column with a `sortKey` sorts on the SERVER instead: `sorter: true` makes antd draw the control and
+        // report the click, and the rows stay in the order the data source sent. In a table that has any such
+        // column every sortable column is controlled (`sortOrder`), because antd ignores the others otherwise.
+        ...(rulerStart === undefined && rulerEnd === undefined
+          ? {
+            ...(sortKey ? { sorter: true } : getColumnSortProps(dataTable, valueKey)),
+            ...(hasServerSort ? { sortOrder: sortOrderOf({ sortKey, valueKey }, serverSort, pageSort) } : {}),
+          }
+          : {}),
         // Numbers right-align and text left-aligns, decided by the cells' kind (isNumericColumn), so
         // one placeholder cell cannot flip a column of numbers to the left.
         ...(layout.numeric[index] ? { align: 'right' as const } : {}),
@@ -701,6 +714,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // without one the table says "No rows". Its `emptyTextKey` is resolved to text before this renders.
       // `hideWhenEmpty` (which List has) is deliberately NOT added here.
       locale={{ emptyText: <WidgetEmpty description={emptyText || t('app.widgets.table.no-rows')} /> }}
+      onChange={hasServerSort ? onSortChange : undefined}
       onRow={rowNavigateTo || rowSelectedKey
         ? (row) => {
           // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and
@@ -756,18 +770,26 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // `exportable: false` switches the control off for a table that shows personal data: no button,
   // no menu, no wrapper (this control is the only way into an export). Absent or true keeps the
   // behaviour above.
-  if (exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null) {
-    return table
-  }
-
-  return (
-    <div className={styles.withExport}>
-      <div className={styles.exportBar}>
-        <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+  const body = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
+    ? table
+    : (
+      <div className={styles.withExport}>
+        <div className={styles.exportBar}>
+          <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+        </div>
+        {table}
       </div>
-      {table}
-    </div>
-  )
+    )
+
+  // Only a table with a server-sorted column carries the status line: every other table renders the tree it always has.
+  return hasServerSort
+    ? (
+      <>
+        {body}
+        <span aria-live='polite' className={styles.srOnly} role='status'>{sortAnnouncement}</span>
+      </>
+    )
+    : body
 }
 
 /**

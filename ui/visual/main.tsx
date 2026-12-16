@@ -67,8 +67,11 @@ import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import { descriptionsValueStyle } from './descriptionsFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
+import { listBarEllipsis } from './listBarEllipsisFixture'
+import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
@@ -189,32 +192,6 @@ const primaryButton = () => (
     <div data-testid='panel-surface' style={{ background: 'var(--panelbg-color)', padding: 'var(--spacing-md)' }}>{primaryRow('panel')}</div>
   </Space>
 )
-/**
- * `?fixture=table-cell-tooltip`: the trace page's spans table, whose red status tag carries the
- * span's OTel StatusMessage as its cell `tooltip`. tableCellTooltip.spec.ts Tabs to the tag and
- * photographs it with its tooltip open.
- */
-const spansTable = {
-  allowedResources: [],
-  columns: [
-    { title: 'Span', valueKey: 'span' },
-    { title: 'Duration', valueKey: 'duration' },
-    { title: 'Status', valueKey: 'status' },
-  ],
-  dataSource: [
-    [
-      { kind: 'jsonSchemaType', stringValue: 'snowplow /call', type: 'string', valueKey: 'span' },
-      { kind: 'jsonSchemaType', stringValue: '30.0 s', type: 'string', valueKey: 'duration' },
-      { color: 'red', kind: 'tag', stringValue: '500 · error', tooltip: 'dial tcp 10.40.4.184:8081: i/o timeout', valueKey: 'status' },
-    ],
-    [
-      { kind: 'jsonSchemaType', stringValue: 'restaction resolve', type: 'string', valueKey: 'span' },
-      { kind: 'jsonSchemaType', stringValue: '12 ms', type: 'string', valueKey: 'duration' },
-      { color: 'green', kind: 'tag', stringValue: '200 · ok', valueKey: 'status' },
-    ],
-  ],
-} as TableWidgetData
-
 /**
  * `?fixture=nav-menu`: the sidebar nav Menu widget, its labels in sentence case and one starting
  * lower-case, so menu.spec.ts can check each renders exactly as declared. No refs and nothing
@@ -595,10 +572,12 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-cards': architectureCards,
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
+  'descriptions-value-style': descriptionsValueStyle,
   'failed-parts': failedParts,
   'focus-ring': focusRing,
   'form-guide-lines': formGuideLines,
   'graph-zoom': () => <GraphZoomFixture />,
+  'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
   'list-card-tiles': listCardTiles,
   'list-stat-strip': listStatStrip,
   login,
@@ -608,7 +587,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
-  'table-cell-tooltip': () => <Table resourcesRefs={{ items: [] }} uid='fixture' widget={{} as never} widgetData={spansTable} />,
+  'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
   'table-virtual-alignment': tableVirtualAlignment,

@@ -1501,6 +1501,10 @@ export interface Form {
        */
       submitDisabled?: boolean
       /**
+       * when true, the form's action bar is a bar that appears, pinned to the bottom of the window, once a value differs from what the form opened with: it says how many values changed and which, with Discard (puts every value back) and Save (the primary button, labelled by buttonConfig.primary.label; buttonConfig.secondary.label labels Discard). With no change it is not shown. Not used inside a drawer, whose footer already counts changes. Absent or false: the action bar behaves as before.
+       */
+      unsavedChangesBar?: boolean
+      /**
        * when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
        */
       submitDisabledWhenPristine?: boolean
