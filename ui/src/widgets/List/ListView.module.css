@@ -252,7 +252,17 @@
 
 .barGrid .metaContent {
   flex: 0 1 auto;
+  min-width: 0;
   width: auto;
+}
+
+/* The name cell may shrink below its text: the grid's `fit-content(45%)` name track is sized by the cell's
+   minimum contribution, which for a `nowrap` one-line name (`ellipsis`) is the whole text unless the cell is a
+   scroll container. Without this a name of 40+ characters held its full width, the bars ran past the list's edge
+   and the label column was clipped. */
+.barGrid .meta {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .barGrid .metaTitle {
@@ -749,5 +759,21 @@
 }
 
 .pager :global(.ant-pagination-total-text) {
+  white-space: nowrap;
+}
+
+/* `itemTemplate.extraTag`: the second pill beside the first. They wrap rather than overflow a narrow row. */
+.tagRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  justify-content: flex-end;
+}
+
+/* `itemTemplate.linkText`: the row's own link at its right-hand end. */
+.sideLink {
+  font-size: var(--krateo-text-label-sm);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }

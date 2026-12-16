@@ -52,7 +52,7 @@ const toTreeData = (entries: NestedNode<TreeItem>[]): TreeDataNode[] => entries.
  * active mode; the `description` is data, so it is set in the data face.
  */
 const Tree = ({ uid, widgetData }: WidgetProps<TreeWidgetData>) => {
-  const { defaultExpandAll, defaultExpandedKeys, height, items, selectedKey, showLine } = widgetData
+  const { defaultExpandAll, defaultExpandedKeys, height, items = [], selectedKey, showLine } = widgetData
   const navigate = useNavigate()
 
   const roots = useMemo(() => buildTree(items), [items])

@@ -6,6 +6,7 @@
  * With several series (`colorField`) the tooltip lists one entry per series at that x. Each extra row is named after
  * its series ("Open a composition · Interval"), so the rows of two series are never mixed up.
  */
+import { type ChartWords, seriesWord } from '../../utils/chartLabels'
 import type { ChartRow } from '../../utils/chartSlots'
 
 export interface TooltipField {
@@ -18,6 +19,8 @@ export interface TooltipOptions {
   colorField?: string
   fields?: readonly TooltipField[]
   valueFormat?: string
+  /** The CR's words for the series (utils/chartLabels). */
+  words?: ChartWords
 }
 
 type Item = { name: string; value: unknown } | null
@@ -44,19 +47,19 @@ const rowName = (series: string, label?: string): string => {
 const present = (value: unknown): boolean => value !== null && value !== undefined && value !== ''
 
 /** The extra rows of a point, one item function per field: null (no row) where the row has no such value. */
-export const extraItems = ({ colorField, fields = [] }: TooltipOptions): ((row: ChartRow) => Item)[] => fields.map((one) => (row) => {
+export const extraItems = ({ colorField, fields = [], words }: TooltipOptions): ((row: ChartRow) => Item)[] => fields.map((one) => (row) => {
   const value = row[one.field]
   if (!present(value)) { return null }
-  const series = colorField ? String(row[colorField]) : ''
+  const series = colorField ? seriesWord(words, row[colorField]) : ''
   return { name: rowName(series, one.label), value: fromTemplate(value, one.format) }
 })
 
 /** The tooltip's items for a chart without slots, when the CR asks for a format or for extra rows; else undefined. */
 export const plainItems = (options: TooltipOptions & { yField: string }): ((row: ChartRow) => Item)[] | undefined => {
-  if (!options.valueFormat && !options.fields?.length) { return undefined }
-  const { colorField, valueFormat, yField } = options
+  if (!options.valueFormat && !options.fields?.length && !options.words?.legend) { return undefined }
+  const { colorField, valueFormat, words, yField } = options
   return [
-    (row) => ({ name: colorField ? String(row[colorField]) : yField, value: fromTemplate(row[yField], valueFormat) }),
+    (row) => ({ name: colorField ? seriesWord(words, row[colorField]) : yField, value: fromTemplate(row[yField], valueFormat) }),
     ...extraItems(options),
   ]
 }

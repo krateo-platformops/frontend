@@ -1,4 +1,5 @@
 import type { RowAction } from '../../components/RowActions'
+import { resolveMessage, type MessageParams } from '../../i18n'
 import { formatTime, type TimeForm, timeFormOf, toInstant } from '../../utils/dateFormat'
 
 /**
@@ -68,6 +69,23 @@ export interface ItemTemplate {
   secondaryText?: string
   subPrimaryText?: string
   subSecondaryText?: string
+  /**
+   * Per-item catalog messages for the row's words, so text the data builds is in the viewer's language. For each
+   * slot, `<slot>KeyField` names the field of the item that holds a catalog message KEY and `<slot>ParamsField` the
+   * field holding its ICU values (an object, or the JSON text of one). Where the item's key is a non-empty string
+   * the slot shows that message; the slot's own template is the fallback text where the catalog has no entry, and
+   * what is shown where the item has no key. A slot written in a time `format` stays a time.
+   */
+  primaryTextKeyField?: string
+  primaryTextParamsField?: string
+  secondaryTextKeyField?: string
+  secondaryTextParamsField?: string
+  subPrimaryTextKeyField?: string
+  subPrimaryTextParamsField?: string
+  subSecondaryTextKeyField?: string
+  subSecondaryTextParamsField?: string
+  descriptionKeyField?: string
+  descriptionParamsField?: string
   /** Longer body line (2-line clamp) — only rendered by the `card` rowVariant (e.g. a catalog tile description). */
   description?: string
   /** Card-footer call-to-action cue (e.g. "Configure") shown at the footer-left when the `card` is clickable (`navigateTo`) — rendered as mono amber text + a sliding arrow (a navigation hint, NOT a button). */
@@ -96,6 +114,20 @@ export interface ItemTemplate {
    * full date on hover. `relative` is the older name for `age`, `datetime` for `moment`; `text` verbatim.
    */
   formats?: Partial<Record<RowSlot, 'text' | 'age' | 'ago' | 'moment' | 'date' | 'datetime' | 'relative'>>
+  /**
+   * A second pill beside `secondaryText` when that is a tag (a search hit's state beside its type): `text` is a
+   * `{path}` template and `color` resolves per item like the row's own. It is drawn only when `text` resolves
+   * non-empty, so a row with no state shows one pill, as before.
+   */
+  extraTag?: { text?: string; color?: ColorSpec }
+  /**
+   * A link at the row's right-hand end that goes somewhere of its own, apart from the whole-row `navigateTo`
+   * ("Open in Marketplace →", a prerequisite's blueprint). `linkText` is the words (`{path}` placeholders
+   * resolve against the item), `linkTo` the destination (`{path}` template: an in-app route, or an http(s)
+   * URL that opens in a new tab). Drawn only when both resolve non-empty.
+   */
+  linkText?: string
+  linkTo?: string
   /** Render `secondaryText` as a soft-tint Tag pill (e.g. a category) rather than plain text. */
   secondaryTextAsTag?: boolean
   /** Render `subPrimaryText` as a small mono bordered pill (e.g. an event's involvedObject `Kind/name` ref). */
@@ -173,6 +205,10 @@ export interface ResolvedRow {
   color: string
   /** Resolved navigation target (empty string when the row is not clickable). */
   navigateTo: string
+  /** Resolved second pill (absent when the template has no `extraTag` or its text resolves empty). */
+  extraTag?: { text: string; color: string }
+  /** Resolved right-hand link (absent unless both its words and its destination resolve). */
+  link?: { text: string; to: string }
   /** Resolved per-row bar (absent when the template has no `bar`). */
   bar?: ResolvedBar
   /** Resolved status glyph (absent when the template has no `status`). */
@@ -258,8 +294,35 @@ export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus =
 const ROW_SLOTS: RowSlot[] = ['primaryText', 'secondaryText', 'subPrimaryText', 'subSecondaryText']
 
 /** A slot's resolved value, and the time it names when the template asks for a time form and it is one. */
+/** The ICU values an item hands a message: an object, or the JSON text of one; anything else is none. */
+const paramsOf = (value: unknown): MessageParams | undefined => {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
+}
+
+/**
+ * A slot's words from the item's own catalog key (`<slot>KeyField`), or `undefined` where the item has none. The
+ * template's own text is the literal: shown where the catalog has no entry for the key.
+ */
+const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined => {
+  const keyField = template[`${slot}KeyField`]
+  const key = keyField === undefined ? undefined : resolvePath(item, keyField)
+  if (typeof key !== 'string' || key.trim() === '') { return undefined }
+  const paramsField = template[`${slot}ParamsField`]
+  return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
+}
+
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
   const value = interpolate(template[slot], item)
+  const keyed = keyedText(template, slot, item, value)
+  if (keyed !== undefined) { return { text: keyed } }
   const form = timeFormOf(template.formats?.[slot])
   if (!value || !form || !toInstant(value)) { return { text: value } }
   return { text: formatTime(value, form), time: { form, value } }
@@ -277,6 +340,17 @@ const resolveTimes = (template: ItemTemplate, item: unknown): ResolvedRow['times
   return times
 }
 
+const resolveExtraTag = (template: ItemTemplate, item: unknown): ResolvedRow['extraTag'] => {
+  const text = interpolate(template.extraTag?.text, item)
+  return text ? { color: resolveColor(template.extraTag?.color, item), text } : undefined
+}
+
+const resolveLink = (template: ItemTemplate, item: unknown): ResolvedRow['link'] => {
+  const text = interpolate(template.linkText, item)
+  const to = interpolate(template.linkTo, item).trim()
+  return text && to ? { text, to } : undefined
+}
+
 export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow => ({
   bar: template.bar
     ? {
@@ -289,8 +363,10 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
     : undefined,
   cardCta: interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
-  description: interpolate(template.description, item),
+  description: keyedText(template, 'description', item, interpolate(template.description, item)) ?? interpolate(template.description, item),
+  extraTag: resolveExtraTag(template, item),
   icon: interpolate(template.icon, item),
+  link: resolveLink(template, item),
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
   secondaryText: resolveSlot(template, 'secondaryText', item),

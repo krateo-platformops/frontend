@@ -257,12 +257,13 @@ describe('WidgetPage — the menu could not load (approved "When the sidebar men
     expect(mockRetryRouteSource).toHaveBeenCalledTimes(1)
   })
 
-  it('S3: a 403 offers no button (asking again changes nothing) and keeps Profile and Sign out', () => {
+  it('S3: a 403 offers no retry (asking again changes nothing), only Copy details, and keeps Profile and Sign out', () => {
     mockRouteSource = failed('forbidden', 403, 'forbidden')
     const { getByRole, getByTestId, queryByRole } = renderAt('/dashboard')
 
     expect(getByTestId('navigation-unavailable-forbidden')).not.toBeNull()
-    expect(queryByRole('button')).toBeNull()
+    expect(queryByRole('button', { name: /Retry|Check again/ })).toBeNull()
+    expect(getByRole('button', { name: /Copy details for your administrator/ })).not.toBeNull()
     expect(getByRole('link', { name: 'Profile' }).getAttribute('href')).toBe('/profile')
     expect(getByRole('link', { name: 'Sign out' }).getAttribute('href')).toBe('/logout')
   })

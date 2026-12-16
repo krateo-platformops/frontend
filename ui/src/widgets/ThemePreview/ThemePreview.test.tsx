@@ -119,3 +119,55 @@ describe('ThemePreview', () => {
     await waitFor(() => { expect(tag(container).style.color).toBe(rgb(themeDefaults('light').colorPrimary)) })
   })
 })
+
+describe('ThemePreview contrastCheck', () => {
+  const checked = (initialValues: Record<string, unknown>, widgetData: ThemePreviewWidgetData = { ...DATA, contrastCheck: true }) => (
+    <ThemeModeProvider>
+      <Form initialValues={initialValues}>
+        <Form.Item name='token.colorText'><Input aria-label='text' /></Form.Item>
+        <Form.Item name='token.colorBgContainer'><Input aria-label='card' /></Form.Item>
+        {preview(widgetData)}
+      </Form>
+    </ThemeModeProvider>
+  )
+
+  it('says the contrast of the text on the card and on the page, and passes readable colours', () => {
+    const { getByTestId } = render(checked({ 'token.colorBgContainer': '#ffffff', 'token.colorText': '#000000' }))
+    expect(getByTestId('theme-contrast').textContent).toContain('Text on card background: contrast 21.0 : 1, passes AA.')
+    expect(getByTestId('theme-contrast').querySelector('.ant-alert')).toBeNull()
+  })
+
+  it('warns when the text is too close to the card, as the person types', async () => {
+    const { getByLabelText, getByTestId } = render(checked({ 'token.colorBgContainer': '#ffffff', 'token.colorText': '#000000' }))
+    fireEvent.change(getByLabelText('text'), { target: { value: '#eeeeee' } })
+    await waitFor(() => { expect(getByTestId('theme-contrast').querySelector('.ant-alert-warning')).not.toBeNull() })
+    expect(getByTestId('theme-contrast').textContent).toContain('Text on card background: contrast 1.1 : 1, below the 4.5 : 1')
+  })
+
+  it('CONTROL: a colour it cannot read is left out, and without contrastCheck there is no line', () => {
+    const unreadable = render(checked({ 'token.colorBgContainer': 'white', 'token.colorText': '#000000' }))
+    expect(unreadable.getByTestId('theme-contrast').textContent).not.toContain('card background')
+    expect(unreadable.getByTestId('theme-contrast').textContent).toContain('page background')
+    document.body.innerHTML = ''
+    const absent = render(checked({ 'token.colorText': '#000000' }, DATA))
+    expect(absent.queryByTestId('theme-contrast')).toBeNull()
+  })
+})
+
+describe('ThemePreview contrastCheck: the ratio is written as the viewer writes numbers', () => {
+  it('says "1,1" in Italian and "1.1" in English', async () => {
+    const { setLocale } = await import('../../i18n')
+    await setLocale('it')
+    const { getByTestId } = render(
+      <ThemeModeProvider>
+        <Form initialValues={{ 'token.colorBgContainer': '#ffffff', 'token.colorText': '#eeeeee' }}>
+          <Form.Item name='token.colorText'><Input aria-label='text' /></Form.Item>
+          <Form.Item name='token.colorBgContainer'><Input aria-label='card' /></Form.Item>
+          {preview({ ...DATA, contrastCheck: true })}
+        </Form>
+      </ThemeModeProvider>,
+    )
+    expect(getByTestId('theme-contrast').textContent).toContain('contrasto 1,1 : 1')
+    await setLocale('en')
+  })
+})
