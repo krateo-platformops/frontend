@@ -19,3 +19,20 @@
     line-height: 1.1;
   }
 }
+
+/* A value that is text, not a number ("In esecuzione", "4 su 4 in salute"): the next heading size down from the numeral (the type scale's h3),
+   and it never leaves its box. Lines break between words; a word is cut only when that one word is wider than the whole box
+   (`anywhere` breaks a word only where no other break fits the line, so it is the last resort, and the box's width is the space it
+   was given, not the word's). Numbers keep the numeral size. */
+.textValue {
+  :global(.ant-statistic-content) {
+    font-size: var(--krateo-text-h3);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  :global(.ant-statistic-content-value) {
+    min-width: 0;
+  }
+}

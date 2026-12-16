@@ -51,3 +51,35 @@ describe('Listy per-item catalog keys', () => {
     expect(resolveRow({ primaryText: '{name}' }, { name: 'pg', nameKey: 'test.item.install' }).primaryText).toBe('pg')
   })
 })
+
+describe('Listy bar label from the item\'s own catalog key', () => {
+  const barTemplate: ItemTemplate = {
+    bar: { label: '{count}', labelKeyField: 'countKey', labelParamsField: 'countParams', percent: '{pct}' },
+    primaryText: '{name}',
+  }
+  beforeEach(async () => {
+    i18n.addResources('en', 'translation', { 'test.bar.count': '{total} · {attention, plural, one {# needs attention} other {# need attention}}' })
+    i18n.addResources('it', 'translation', { 'test.bar.count': '{total} · {attention, plural, one {# richiede attenzione} other {# richiedono attenzione}}' })
+    await setLocale('en')
+  })
+
+  it('shows the message the item names, filled from its params (object or JSON text)', () => {
+    expect(resolveRow(barTemplate, { count: '5', countKey: 'test.bar.count', countParams: { attention: 3, total: 5 }, pct: 40 }).bar?.label).toBe('5 · 3 need attention')
+    expect(resolveRow(barTemplate, { countKey: 'test.bar.count', countParams: '{"attention":1,"total":2}', pct: 40 }).bar?.label).toBe('2 · 1 needs attention')
+  })
+
+  it('reads in the viewer\'s language', async () => {
+    await setLocale('it')
+    expect(resolveRow(barTemplate, { count: '5', countKey: 'test.bar.count', countParams: { attention: 3, total: 5 }, pct: 40 }).bar?.label).toBe('5 · 3 richiedono attenzione')
+  })
+
+  it('keeps the label template where the item has no key, a blank one, or the catalog has no entry', () => {
+    expect(resolveRow(barTemplate, { count: '130 lines', pct: 10 }).bar?.label).toBe('130 lines')
+    expect(resolveRow(barTemplate, { count: '130 lines', countKey: ' ', pct: 10 }).bar?.label).toBe('130 lines')
+    expect(resolveRow(barTemplate, { count: '130 lines', countKey: 'no.such.key', pct: 10 }).bar?.label).toBe('130 lines')
+  })
+
+  it('a bar without the fields is unchanged', () => {
+    expect(resolveRow({ bar: { label: '{count}', percent: '{pct}' }, primaryText: '{name}' }, { count: '7/7', countKey: 'test.bar.count', pct: 10 }).bar?.label).toBe('7/7')
+  })
+})
