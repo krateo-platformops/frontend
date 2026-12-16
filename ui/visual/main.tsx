@@ -53,6 +53,7 @@ import StatusPill from '../src/components/StatusPill'
 import { ConfigContext, type Config } from '../src/context/ConfigContext'
 import { RoutesProvider } from '../src/context/RoutesProvider'
 import { ThemeModeProvider } from '../src/context/ThemeModeContext'
+import { setLocale } from '../src/i18n/locale'
 import Login from '../src/pages/Login'
 import type { WidgetProps } from '../src/types/Widget'
 import { V1B } from '../src/widgets/FlowChart/__fixtures__/architecture'
@@ -588,6 +589,9 @@ const widget = Component && example
 const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 // A page fixture fills the viewport, as the app's own `.app` does (App.module.css).
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
+
+// The fixtures that write catalog words and dates follow `lang`.
+if ((fixture === 'steps-look' || fixture === 'chart-labels') && params.get('lang') === 'it') { await setLocale('it') }
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 
