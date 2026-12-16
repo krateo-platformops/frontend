@@ -19,8 +19,9 @@
  *    the identity-injection migration the frontend stops volunteering identity in `?extras=` (see
  *    hooks/useWidgetQuery buildExtrasParam + the api.SNOWPLOW_IDENTITY_INJECTION capability flag),
  *    so the greeting renders the name from the browser's own login state (localStorage `K_user`).
- *    Matches the chart greeting's `.displayName // "there"` fallback so either rollout order reads
- *    identically. See snowplow docs/definitive-cache-identity-architecture-2026-07-07.md §1.2/§4.2.
+ *    With no name the token goes, with the comma that led to it: "Good evening", in every language, never
+ *    an English "there" in the middle of an Italian sentence. See snowplow
+ *    docs/definitive-cache-identity-architecture-2026-07-07.md §1.2/§4.2.
  */
 
 import { t } from '../i18n'
@@ -31,10 +32,6 @@ export const LOCAL_TIME_OF_DAY_TOKEN = '{localTimeOfDay}'
 export const DISPLAY_NAME_TOKEN = '{displayName}'
 /** The whole greeting for the viewer's time of day, in the language of the portal ("Good evening", "Buonasera"). */
 export const GREETING_TOKEN = '{greeting}'
-
-/** Neutral fallback when the browser holds no logged-in displayName — matches the chart
- * greeting's server-side `.displayName // "there"` so the migration is greeting-invisible. */
-export const DISPLAY_NAME_FALLBACK = 'there'
 
 /** Browser-local time-of-day bucket from the viewer's clock (injectable for tests). */
 export const localTimeOfDay = (now: Date = new Date()): string => {
@@ -56,12 +53,14 @@ export const localGreeting = (now: Date = new Date()): string => {
   return bucket === 'afternoon' ? t('app.common.greeting.afternoon') : t('app.common.greeting.evening')
 }
 
-/** Name-or-fallback for the greeting: a non-blank displayName, else the neutral "there" (matches
- * the chart greeting's `.displayName // "there"`). PURE — the localStorage read lives in
- * resolveLocalTokens, so this stays trivially testable and never touches the DOM. */
-export const viewerDisplayName = (displayName?: string): string => {
-  return typeof displayName === 'string' && displayName.trim() !== '' ? displayName : DISPLAY_NAME_FALLBACK
+/** The viewer's name for the greeting: the displayName when it is a non-blank string, else undefined (the greeting then ends before it). PURE —
+ * the localStorage read lives in resolveLocalTokens, so this stays trivially testable and never touches the DOM. */
+export const viewerDisplayName = (displayName?: string): string | undefined => {
+  return typeof displayName === 'string' && displayName.trim() !== '' ? displayName : undefined
 }
+
+/** `, {displayName}` and the like: the token with the comma and spaces that lead to it, removed together when there is no name. */
+const NAME_WITH_LEAD = /[ \t]*,?[ \t]*\{displayName\}/g
 
 /** Replace client-side tokens ({greeting}, {localTimeOfDay}, {displayName}) in a widget text string. A
  * non-string input is returned unchanged; a token-free string reads neither clock nor localStorage
@@ -78,7 +77,8 @@ export const resolveLocalTokens = (text: string | undefined): string | undefined
     out = out.split(GREETING_TOKEN).join(localGreeting())
   }
   if (out.includes(DISPLAY_NAME_TOKEN)) {
-    out = out.split(DISPLAY_NAME_TOKEN).join(viewerDisplayName(getUserInfo().displayName))
+    const name = viewerDisplayName(getUserInfo().displayName)
+    out = name === undefined ? out.replace(NAME_WITH_LEAD, '') : out.split(DISPLAY_NAME_TOKEN).join(name)
   }
   return out
 }

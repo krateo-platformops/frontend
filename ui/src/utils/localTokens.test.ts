@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { setLocale } from '../i18n'
 
-import { DISPLAY_NAME_FALLBACK, DISPLAY_NAME_TOKEN, LOCAL_TIME_OF_DAY_TOKEN, GREETING_TOKEN, localGreeting, localTimeOfDay, resolveLocalTokens, viewerDisplayName } from './localTokens'
+import { DISPLAY_NAME_TOKEN, LOCAL_TIME_OF_DAY_TOKEN, GREETING_TOKEN, localGreeting, localTimeOfDay, resolveLocalTokens, viewerDisplayName } from './localTokens'
 
 /** A Date at a fixed LOCAL hour (minutes/seconds irrelevant to the bucketing). */
 const atHour = (hour: number): Date => new Date(2026, 0, 1, hour, 0, 0)
@@ -55,10 +55,10 @@ describe('viewerDisplayName (pure name-or-fallback)', () => {
     expect(viewerDisplayName('Jordan')).toBe('Jordan')
   })
 
-  it('falls back to "there" for undefined / empty / whitespace-only', () => {
-    expect(viewerDisplayName(undefined)).toBe(DISPLAY_NAME_FALLBACK)
-    expect(viewerDisplayName('')).toBe(DISPLAY_NAME_FALLBACK)
-    expect(viewerDisplayName('   ')).toBe(DISPLAY_NAME_FALLBACK)
+  it('is undefined for undefined / empty / whitespace-only (the greeting then ends before the name)', () => {
+    expect(viewerDisplayName(undefined)).toBeUndefined()
+    expect(viewerDisplayName('')).toBeUndefined()
+    expect(viewerDisplayName('   ')).toBeUndefined()
   })
 })
 
@@ -80,10 +80,26 @@ describe('resolveLocalTokens — {displayName} (greeting client-render)', () => 
     expect(out).not.toContain(DISPLAY_NAME_TOKEN)
   })
 
-  it('falls back to "Good <bucket>, there" when logged out (matches chart .displayName // "there")', () => {
+  it('with no name the sentence ends after the greeting: "Good <bucket>", no "there" and no dangling comma', () => {
     stubUser(undefined)
     expect(resolveLocalTokens(`Good ${LOCAL_TIME_OF_DAY_TOKEN}, ${DISPLAY_NAME_TOKEN}`))
-      .toMatch(/^Good (morning|afternoon|evening), there$/)
+      .toMatch(/^Good (morning|afternoon|evening)$/)
+  })
+
+  it('with no name, in Italian too: "Buonasera", not "Buonasera, there"', async () => {
+    await setLocale('it')
+    stubUser(undefined)
+    vi.useFakeTimers()
+    vi.setSystemTime(atHour(20))
+    expect(resolveLocalTokens(`${GREETING_TOKEN}, ${DISPLAY_NAME_TOKEN}`)).toBe('Buonasera')
+    expect(resolveLocalTokens(`${GREETING_TOKEN}, ${DISPLAY_NAME_TOKEN}!`)).toBe('Buonasera!')
+    vi.useRealTimers()
+    await setLocale('en')
+  })
+
+  it('a blank name counts as none', () => {
+    stubUser('   ')
+    expect(resolveLocalTokens(`Hello ${DISPLAY_NAME_TOKEN}`)).toBe('Hello')
   })
 })
 
