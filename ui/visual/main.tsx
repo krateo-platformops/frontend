@@ -68,6 +68,7 @@ import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import { cardBand } from './cardBandFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
 import { chartLabels } from './chartLabelsFixture'
 import { descriptionsNarrow, descriptionsValueStyle } from './descriptionsFixture'
@@ -558,6 +559,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-cards': architectureCards,
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
+  'card-band': () => cardBand(Number(params.get('width') ?? 1240)),
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
   'chart-labels': () => chartLabels(params.get('case') ?? 'whole', Number(params.get('width') ?? 560), params.get('lang') === 'it' ? 'it' : 'en'),
