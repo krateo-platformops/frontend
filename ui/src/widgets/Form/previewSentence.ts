@@ -85,17 +85,17 @@ const sourceOf = (catalogKey: string | undefined, sentence: string | undefined, 
  * a plain argument, a number or a date AND a select or a plural (whose branch cannot be chosen without
  * its value). A plural fed a value that is not a number is such a missing one too.
  */
-const filled = (elements: Element[], held: Record<string, string | number>): Element[] =>
+const filled = (elements: Element[], held: Record<string, string | number>, placeholder: string): Element[] =>
   elements.map((element): Element => {
     const name = element.value
     if ([ARGUMENT, NUMBER, DATE, TIME, SELECT, PLURAL].includes(element.type) && name !== undefined) {
       const value = held[name]
       const numeric = element.type === PLURAL || element.type === NUMBER || element.type === DATE || element.type === TIME
       if (value === undefined || (numeric && typeof value !== 'number' && Number.isNaN(Number(value)))) {
-        return { type: LITERAL, value: PREVIEW_PLACEHOLDER }
+        return { type: LITERAL, value: placeholder }
       }
       if (element.options) {
-        return { ...element, options: Object.fromEntries(Object.entries(element.options).map(([option, branch]) => [option, { ...branch, value: filled(branch.value, held) }])) }
+        return { ...element, options: Object.fromEntries(Object.entries(element.options).map(([option, branch]) => [option, { ...branch, value: filled(branch.value, held, placeholder) }])) }
       }
     }
     return element
@@ -104,18 +104,23 @@ const filled = (elements: Element[], held: Record<string, string | number>): Ele
 /**
  * The sentence a Form's `preview` says now, as plain text: the message (catalog entry in the viewer's
  * language, else English's, else the CR's own sentence) with the form's values in it, select and plural
- * included. Missing values read as "…". Never HTML: the result is a string the page draws as text, and a
+ * included. Missing values read as "…", or, with `whenComplete`, the sentence waits until none is missing. Never HTML: the result is a string the page draws as text, and a
  * message that carries markup, or that does not parse, gives no sentence at all (`undefined`), never a
  * half-filled one.
  */
-export const previewSentence = ({ catalogKey, locale, sentence, values }: { catalogKey?: string | undefined; locale: Locale; sentence?: string | undefined; values: Record<string, unknown> | undefined }): string | undefined => {
+export const previewSentence = ({ catalogKey, locale, sentence, values, whenComplete }: { catalogKey?: string | undefined; locale: Locale; sentence?: string | undefined; values: Record<string, unknown> | undefined; whenComplete?: boolean | undefined }): string | undefined => {
   const message = sourceOf(catalogKey, sentence, locale)
   if (!message) { return undefined }
   try {
     const ast = new IntlMessageFormat(message, locale).getAst() as unknown as Element[]
     if (JSON.stringify(ast).includes(`"type":${TAG}`)) { return undefined }
     const held = previewArguments(values, locale)
-    const text = new IntlMessageFormat(filled(ast, held) as never, locale).format(held) as string
+    // A marker no value can hold stands for a missing one while the sentence is built, so a missing value in the
+    // branch the message chooses (not in one it skips) is known: with `whenComplete` the sentence then waits.
+    const marker = '\u0000missing\u0000'
+    const built = new IntlMessageFormat(filled(ast, held, marker) as never, locale).format(held) as string
+    if (whenComplete && built.includes(marker)) { return undefined }
+    const text = built.split(marker).join(PREVIEW_PLACEHOLDER)
     return text.trim() === '' ? undefined : text
   } catch {
     return undefined
