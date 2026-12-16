@@ -147,7 +147,7 @@ describe('1 — a controller published before pinning keeps the version it serve
     const edited = { ...held, [CONFIGMAP]: held[CONFIGMAP].replace('"version": "1.0.27"', '"version": "v1alpha1"') }
     store.updateFile(CONFIGMAP, edited[CONFIGMAP])
     expect(versionOf(store.get()?.files ?? {})).toBe('1.0.27')
-    expect(lintControllerDraft(edited, publishedLocks.get()?.locked)).toContain(`cannot update the controller in place: the version its Kinds are served under is locked once published ("1.0.27" → "v1alpha1"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${CONFIGMAP}'s info.version back to 1.0.27.`)
+    expect(lintControllerDraft(edited, publishedLocks.get()?.locked)).toContain(`cannot update the controller in place: the version its Kinds are served under is locked once published ("1.0.27" → "v1alpha1"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${CONFIGMAP}’s info.version back to 1.0.27.`)
   })
 })
 
