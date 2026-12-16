@@ -1,12 +1,14 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Badge, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
-import { memo, useCallback, useMemo } from 'react'
+import { Badge, Button, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
+import { useRoutesContext } from '../../context/RoutesContext'
 import { t, useTranslation } from '../../i18n'
 import { LAYER } from '../../theme/layers'
+import { nowMs } from '../../utils/clock'
 import { getAccessToken } from '../../utils/getAccessToken'
 import { carryScopeParams } from '../../utils/navigation'
 import { resourceDetailUrl } from '../../utils/resourceUrl'
@@ -15,6 +17,7 @@ import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
 import HeaderIconButton from '../HeaderIconButton'
 
 import styles from './Notifications.module.css'
+import { canOpenPath, groupByWarning, isNewSince, readSeenAt, writeSeenAt } from './notificationsModel'
 import { useNotifications } from './NotificationsContext'
 
 const { Text } = Typography
@@ -22,6 +25,9 @@ const { Text } = Typography
 // How many deduped events the drawer actually renders at once (the rest stay in cache). Rendering
 // the full ~200-event set as antd List.Items at once was the dominant first-paint cost.
 const VISIBLE_LIMIT = 50
+
+/** The Incidents page, linked from the footer when the person's navigation has it. */
+const INCIDENTS_PATH = '/incidents'
 
 function formatTimestamp(ts: string | null | undefined): string {
   if (!ts) { return '' }
@@ -114,7 +120,19 @@ function toResourceUrl(event: SSEK8sEvent, plural: string): string | null {
 
 // Memoized so a single new SSE event (which prepends one item to the list) re-renders only the
 // new row, not all ~50 existing rows — keeps the live-updating drawer cheap on a busy cluster.
-const EventItem = memo(function EventItem({ deduped, onNavigate }: { deduped: DedupedEvent; onNavigate: (url: string) => void }) {
+/** One row per (type, reason, object): the same key the dedupe groups by, minus the type. */
+const rowKeyOf = (event: SSEK8sEvent): string => `${event.involvedObject.kind ?? ''}/${event.involvedObject.name ?? ''}/${event.reason ?? ''}`
+
+interface EventItemProps {
+  deduped: DedupedEvent
+  /** Happened after the person last looked at the drawer. */
+  isNew: boolean
+  onNavigate: (url: string) => void
+  /** Whether the address is a page the person's navigation can open. */
+  canOpen: (url: string) => boolean
+}
+
+const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate }: EventItemProps) {
   const { t } = useTranslation()
   const { count, event } = deduped
   const ts = event.lastTimestamp ?? event.firstTimestamp ?? event.eventTime
@@ -125,37 +143,39 @@ const EventItem = memo(function EventItem({ deduped, onNavigate }: { deduped: De
   // Whether the row has a DESTINATION is decidable synchronously (kind + name); only the exact
   // plural needs the apiserver. Keeping the two apart matters for a11y: the row's focusability and
   // role must not wait on a fetch, or a keyboard user gets a tab stop that is briefly inert.
-  const hasDestination = Boolean(obj.kind && obj.name)
+  const kindAndName = Boolean(obj.kind && obj.name)
+  const baseUrl = config?.api?.SNOWPLOW_API_BASE_URL ?? ''
+  // WHERE the row leads is settled up front, not on click: the plural is the one thing that needs the
+  // apiserver (cached per kind, so a busy cluster asks a handful of times), and a row that cannot lead
+  // anywhere must look like it from the start. `null` is "still asking": the row stays a button.
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (!obj.kind || !obj.name) { return undefined }
+    let cancelled = false
+    void resolvePlural(baseUrl, obj.apiVersion ?? 'v1', obj.kind).then((plural) => {
+      if (!cancelled) { setUrl(toResourceUrl(event, plural)) }
+    })
+    return () => { cancelled = true }
+  }, [baseUrl, event, obj.apiVersion, obj.kind, obj.name])
+  const unavailable = kindAndName && url !== undefined && (url === null || !canOpen(url))
+  const hasDestination = kindAndName && !unavailable
 
-  const go = useCallback(async () => {
-    if (!obj.kind || !obj.name) { return }
-    const base = config?.api?.SNOWPLOW_API_BASE_URL ?? ''
-    const plural = await resolvePlural(base, obj.apiVersion ?? 'v1', obj.kind)
-    const url = toResourceUrl(event, plural)
+  const go = useCallback(() => {
     if (url) { onNavigate(url) }
-  }, [config?.api?.SNOWPLOW_API_BASE_URL, event, obj.apiVersion, obj.kind, obj.name, onNavigate])
+  }, [onNavigate, url])
 
   return (
     <List.Item
-      actions={ts
-        ? [
-          <Tooltip key='ts' title={ts}>
-            <Text style={{ fontSize: 'var(--krateo-text-label-sm)', whiteSpace: 'nowrap' }} type='secondary'>
-              {formatTimestamp(ts)}
-            </Text>
-          </Tooltip>,
-        ]
-        : []}
       // a11y: `onClick` alone makes the row clickable with a mouse and unreachable without one —
       // a List.Item is not focusable, is announced as nothing, and ignores Enter and Space. Same
       // standard Table documents (WCAG 2.1.1) and ListView now shares. A row with no destination
       // stays inert, so a keyboard user never lands on a tab stop that does nothing.
-      onClick={hasDestination ? () => { void go() } : undefined}
+      onClick={hasDestination ? go : undefined}
       onKeyDown={hasDestination
         ? (keyEvent) => {
           if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
             keyEvent.preventDefault()
-            void go()
+            go()
           }
         }
         : undefined}
@@ -182,27 +202,38 @@ const EventItem = memo(function EventItem({ deduped, onNavigate }: { deduped: De
           />
         }
         description={
-          <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>
-            {event.message ?? ''}
-          </Text>
+          <>
+            <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>
+              {event.message ?? ''}
+            </Text>
+            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.not-available')}</Text>}
+          </>
         }
         title={
           // #80 §0.9: the reason gets its OWN line (with a Tooltip surfacing the full text on
           // hover — it can still ellipsize), and the type/count/objRef metadata drops to a second
           // line beneath, so the four elements no longer crowd + clip each other on one row.
           <div style={{ minWidth: 0 }}>
-            <Tooltip title={event.reason ?? ''}>
-              <Text strong style={{ display: 'block', fontSize: 'var(--krateo-text-body-sm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {event.reason ?? ''}
-              </Text>
-            </Tooltip>
+            <div style={{ alignItems: 'baseline', display: 'flex', gap: 'var(--spacing-xsm)', minWidth: 0 }}>
+              {isNew && <span aria-label={t('app.shell.notifications.row-new')} className={styles.newDot} role='img' />}
+              <Tooltip title={event.reason ?? ''}>
+                <Text strong style={{ flex: '0 1 auto', fontSize: 'var(--krateo-text-body-sm)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {event.reason ?? ''}
+                </Text>
+              </Tooltip>
+              {count > 1 && <Text style={{ flexShrink: 0, fontSize: 'var(--krateo-text-label-sm)' }} type='secondary'>{t('app.shell.notifications.repeat-count', { count })}</Text>}
+              {ts && (
+                <Tooltip title={ts}>
+                  <Text style={{ flexShrink: 0, fontSize: 'var(--krateo-text-label-sm)', marginInlineStart: 'auto', whiteSpace: 'nowrap' }} type='secondary'>
+                    {formatTimestamp(ts)}
+                  </Text>
+                </Tooltip>
+              )}
+            </div>
             <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-xsm)', marginTop: 'var(--spacing-xxs)', minWidth: 0 }}>
               <Tag color={isWarning ? 'warning' : 'default'} style={{ flexShrink: 0, margin: 0 }}>
                 {event.type ?? t('app.shell.notifications.type-unknown')}
               </Tag>
-              {count > 1 && (
-                <Tag style={{ flexShrink: 0, margin: 0 }}>{t('app.shell.notifications.repeat-count', { count })}</Tag>
-              )}
               {objRef && (
                 <Text style={{ flexShrink: 1, fontSize: 'var(--krateo-text-label-sm)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} type='secondary'>
                   {objRef}
@@ -256,6 +287,21 @@ export const NotificationsDrawer = () => {
   const { t } = useTranslation()
   const { isLoading, notifications, open, scope, setOpen } = useNotifications()
   const navigate = useNavigate()
+  const { menuRoutes } = useRoutesContext()
+  // When the person last looked, as of THIS opening: the rows newer than it carry a dot for as long as the
+  // drawer stays open. Closing the drawer (or "Mark all as seen") moves the mark to now.
+  const [seenAt, setSeenAt] = useState<number | null>(null)
+  useEffect(() => {
+    if (!open) { return undefined }
+    setSeenAt(readSeenAt())
+    return () => { writeSeenAt(nowMs()) }
+  }, [open])
+  const markAllSeen = useCallback(() => {
+    writeSeenAt(nowMs())
+    setSeenAt(nowMs())
+  }, [])
+  const canOpen = useCallback((url: string) => canOpenPath(menuRoutes, url), [menuRoutes])
+  const incidentsOpenable = menuRoutes.some((route) => route.path === INCIDENTS_PATH)
 
   // Dedupe once per data change, not on every render. The initial GET /events seeds up to
   // MAX_EVENTS (200) and each SSE message prepends one more, so recomputing this on every
@@ -266,6 +312,9 @@ export const NotificationsDrawer = () => {
   // events (warnings already sort first), and mounting 100+ antd List.Items at once was the
   // dominant cost (it froze the tab). The full set stays in cache; we render the top slice.
   const visible = useMemo(() => deduped.slice(0, VISIBLE_LIMIT), [deduped])
+
+  const groups = useMemo(() => groupByWarning(visible), [visible])
+  const newCount = useMemo(() => visible.filter((row) => isNewSince(row.event, seenAt)).length, [visible, seenAt])
 
   const handleNavigate = useCallback((url: string) => {
     setOpen(false)
@@ -289,35 +338,59 @@ export const NotificationsDrawer = () => {
         ? <Empty description={t('app.shell.notifications.empty-out-of-scope')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
         : <Empty description={t('app.shell.notifications.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
     }
-    return (
-      <>
+    const renderGroup = (rows: DedupedEvent[], label: string) => rows.length === 0 ? null : (
+      <section aria-label={label} key={label}>
+        <div className={styles.groupLabel}>{label}</div>
         <List
           className={styles.list}
-          dataSource={visible}
+          dataSource={rows}
           renderItem={item => (
             <EventItem
+              canOpen={canOpen}
               deduped={item}
-              key={`${item.event.involvedObject.kind ?? ''}/${item.event.involvedObject.name ?? ''}/${item.event.reason ?? ''}`}
+              isNew={isNewSince(item.event, seenAt)}
+              key={rowKeyOf(item.event)}
               onNavigate={handleNavigate}
             />
           )}
           size='small'
           split
         />
-        {deduped.length > VISIBLE_LIMIT && (
-          <Text style={{ display: 'block', fontSize: 'var(--krateo-text-caption)', padding: 'var(--spacing-smd) 0', textAlign: 'center' }} type='secondary'>
-            {t('app.shell.notifications.showing-recent', { limit: VISIBLE_LIMIT, total: deduped.length })}
-          </Text>
-        )}
+      </section>
+    )
+    return (
+      <>
+        {renderGroup(groups.warnings, t('app.shell.notifications.group-warnings'))}
+        {renderGroup(groups.other, t('app.shell.notifications.group-other'))}
       </>
     )
   }
+
+  const olderCount = Math.max(0, deduped.length - VISIBLE_LIMIT)
+  const footer = deduped.length === 0 ? null : (
+    <div className={styles.footer}>
+      <div className={styles.footerActions}>
+        {incidentsOpenable && (
+          <Button onClick={() => { setOpen(false); void navigate(carryScopeParams(INCIDENTS_PATH)) }} type='link'>
+            {t('app.shell.notifications.open-incidents')}
+          </Button>
+        )}
+        <Button disabled={newCount === 0} onClick={markAllSeen} type='text'>{t('app.shell.notifications.mark-all-seen')}</Button>
+      </div>
+      {olderCount > 0 && (
+        <Text className={styles.cap} type='secondary'>
+          {t('app.shell.notifications.showing-recent-older', { limit: VISIBLE_LIMIT, older: olderCount, total: deduped.length })}
+        </Text>
+      )}
+    </div>
+  )
 
   return (
     <Drawer
       // #86 §0.10: shared close placement (X at the END, right of the title — the #80 house style),
       // now referenced from ONE source (drawerCloseProps) instead of re-declared per drawer.
       closable={drawerCloseProps.closable}
+      footer={footer}
       onClose={() => setOpen(false)}
       open={open}
       // #86 §0.10: title via the shared DrawerHeader at the `prominent` tier (18px + bell icon) —
@@ -325,7 +398,7 @@ export const NotificationsDrawer = () => {
       // header padding stays scoped to THIS drawer (kept until a live diff confirms the tier alone
       // reproduces the height).
       styles={{ header: { paddingBottom: 'var(--spacing-md)', paddingTop: 'var(--spacing-md)' } }}
-      title={<DrawerHeader emphasis='prominent' icon={['fas', 'bell'] as IconProp} title={t('app.shell.notifications.title')} />}
+      title={<DrawerHeader emphasis='prominent' icon={['fas', 'bell'] as IconProp} tag={newCount > 0 ? t('app.shell.notifications.new-count', { count: newCount }) : undefined} title={t('app.shell.notifications.title')} />}
       width={550}
       // C23: above the working surfaces on purpose — clicking the bell must always produce a
       // drawer you can see, whatever else is open. Previously tied with the widget drawer at
