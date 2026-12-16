@@ -85,20 +85,3 @@ export const listRowNarrow = () => (
     {narrowRow('row-wide', 760)}
   </Space>
 )
-
-/**
- * `?fixture=list-stat-wide-value`: a stats strip whose value is a phrase wider than its tile at a phone's width
- * ("In esecuzione"). listStatWideValue.spec.ts checks the value stays inside its tile.
- */
-export const listStatWideValue = () => (
-  <div data-testid='strip' style={{ width: 326 }}>
-    <ListView
-      itemTemplate={{ primaryText: '{title}', rowVariant: 'statistic', secondaryText: '{value}', subPrimaryText: '{caption}' }}
-      items={[
-        { caption: 'Il controller è attivo', title: 'Controller', value: 'In esecuzione' },
-        { caption: 'nessuna', title: 'Composizioni', value: 'Nessuna' },
-      ]}
-      rowKey='title'
-    />
-  </div>
-)

@@ -36,3 +36,14 @@ test('wide: the right-hand part stays beside the text, as before', async ({ page
   expect(got.extraTop, 'beside, not below').toBeLessThan(got.metaBottom)
   expect(got.past).toBe(false)
 })
+
+test('narrow: the three dots sit at the right end of the title line', async ({ page }) => {
+  const got = await page.getByTestId('row-narrow').locator('li').first()
+    .evaluate((item) => {
+      const title = item.querySelector('[class*="metaTitle"]')!.getBoundingClientRect()
+      const dots = item.querySelector('.ant-list-item-action')!.getBoundingClientRect()
+      return { dotsBottom: dots.bottom, dotsTop: dots.top, titleBottom: title.bottom, titleTop: title.top }
+    })
+  expect(got.dotsTop, 'not below the title line').toBeLessThanOrEqual(got.titleBottom)
+  expect(got.dotsBottom, 'not above the title line').toBeGreaterThanOrEqual(got.titleTop)
+})

@@ -141,6 +141,12 @@
   flex-wrap: wrap;
 }
 
+/* The row's verbs belong at the end of the title line, not between the text and the line that wraps below it. */
+.wrapRow > :global(.ant-list-item-action) {
+  align-self: flex-start;
+  margin-inline-start: 0;
+}
+
 .wrapRow > .meta {
   flex: 1 1 60%;
   min-width: 0;
@@ -675,12 +681,6 @@
   color: var(--text-color);
   font-size: var(--krateo-text-body);
   font-weight: var(--font-weight-bold);
-}
-
-/* A value wider than its tile (a phrase, "In esecuzione", at the 31px numeral) wraps inside the tile and does not pass its edge. */
-.statCard :global(.ant-statistic .ant-statistic-content) {
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .statCaption {
