@@ -19,3 +19,8 @@
   flex-shrink: 0;
   justify-content: flex-end;
 }
+
+/* The rule under the steps: a sentence, not a step. */
+.rule {
+  margin: var(--spacing-sm) 0 0;
+}

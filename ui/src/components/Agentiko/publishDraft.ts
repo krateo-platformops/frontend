@@ -47,7 +47,7 @@ import { CHART_YAML_PATH, chartYamlVersion } from './blueprintDraft'
 import { heldPublishFiles, type BlueprintDraftHeld, type BlueprintDraftStore } from './blueprintDraftStore'
 import type { createBlueprintGate } from './blueprintGate'
 import { buildClaimPublish } from './builderClaimPublish'
-import { repositoryWebUrl, resolveStructuredTarget } from './builderPublishClaim'
+import { builderBranch, repositoryWebUrl, resolveStructuredTarget } from './builderPublishClaim'
 import type { PublishStatusClaim } from './builderPublishStatus'
 import { builderTargetFor, builderTemplateUrl, type useBuilderTargets } from './builderTargets'
 import { withPublishingFields } from './chartPublishing'
@@ -255,7 +255,18 @@ export const runDraftPublish = async (
   // bare repo has no release workflow, so it can never be released or registered. Null when no
   // template is configured — the claim then omits `source` and the repo is auto-init'd bare.
   const sourceUrl = builderTemplateUrl(builderTargetFor(builderTargets, builder.publish.templateKey), agentikoConfig(config?.api, 'GIT_HOST'))
-  const dest = await askPublishDestination(proposal, publisher.formKind, destRepo, bt.owner, slug ? { seeded: sourceUrl !== null, slug } : undefined, deps.initiator ?? 'autopilot')
+  // WHAT IS ABOUT TO BE PUSHED, said in the form before it asks where: the draft's files, plus the two
+  // the publish adds (the registration file and the status projection, each only when the publisher
+  // writes one). Whether they exist does not depend on the destination, so the prefill stands in for it.
+  const summary = held && slug ? {
+    branch: builderBranch(slug),
+    fileCount: new Set([
+      ...Object.keys(held.files),
+      ...(publisher.registration(slug, bt.owner, destRepo, held.files) ? [REGISTRATION_PATH] : []),
+      ...(publisher.projection(held.files) ? [PROJECTION_BUNDLE_PATH] : []),
+    ]).size,
+  } : undefined
+  const dest = await askPublishDestination(proposal, publisher.formKind, destRepo, bt.owner, slug ? { seeded: sourceUrl !== null, slug } : undefined, deps.initiator ?? 'autopilot', summary)
 
   if (!dest) {
     return denied('publish cancelled — destination not confirmed', held, true)

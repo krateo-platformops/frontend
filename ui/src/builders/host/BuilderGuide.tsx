@@ -10,7 +10,7 @@
  * - "Hide guide" puts it away for this Builder, in this browser (localStorage, best effort: a storage
  *   that throws or is empty only means the guide shows), and "Show how it gets built" brings it back.
  */
-import { Button, Card } from 'antd'
+import { Button, Card, Typography } from 'antd'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
@@ -73,6 +73,8 @@ export const BuilderGuide = ({ builderName, guide }: { builderName: string; guid
             orientation: 'horizontal',
           }}
         />
+        {/* The one-draft-per-thread rule, said here instead of after a Start is refused. */}
+        <Typography.Paragraph className={styles.rule} data-testid='builder-guide-rule' type='secondary'>{t('app.builder.host.guide-rule')}</Typography.Paragraph>
       </Card>
     </section>
   )

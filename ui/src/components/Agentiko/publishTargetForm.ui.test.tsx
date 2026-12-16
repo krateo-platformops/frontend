@@ -118,6 +118,48 @@ describe('the publish-destination gate stacks above the preview drawer', () => {
     expect(count(/change request/gi)).toBe(1)
     expect(count(/nothing merges without your review/gi)).toBe(1)
   })
+  it('says what happens before asking where: the files, the branch, the change request, and no merge without review', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', initiator: 'person', kind: 'blueprint', owner: 'acme', repo: 'gcp-virtual-machine', summary: { branch: 'builder/gcp-virtual-machine', fileCount: 9 } })
+      return Promise.resolve()
+    })
+    const summary = await screen.findByTestId('publish-summary')
+    const text = summary.textContent ?? ''
+    expect(text).toContain('What happens.')
+    expect(text).toContain('9 files are pushed to branch builder/gcp-virtual-machine and a change request opens into main.')
+    expect(text).toContain('Nothing merges without review.')
+    expect(text).toContain('created if it doesn’t exist')
+    // It leads the form: before the owner field.
+    const form = screen.getByTestId('publish-target-form')
+    expect(form.firstElementChild).toBe(summary)
+    // …and it replaces the two sentences it would repeat.
+    expect(screen.queryByTestId('publish-repo-precondition')).toBeNull()
+  })
+
+  it('names the base branch the person types', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'one', summary: { branch: 'builder/one', fileCount: 1 } })
+      return Promise.resolve()
+    })
+    const summary = await screen.findByTestId('publish-summary')
+    expect(summary.textContent).toContain('1 file is pushed')
+    fireEvent.change(screen.getByLabelText('Base branch (the change-request target)'), { target: { value: 'release' } })
+    await waitFor(() => expect(screen.getByTestId('publish-summary').textContent).toContain('opens into release.'))
+  })
+
+  it('keeps the per-kind blurb for a caller with no draft to count', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'one' })
+      return Promise.resolve()
+    })
+    await screen.findByTestId('publish-target-form')
+    expect(screen.queryByTestId('publish-summary')).toBeNull()
+    expect(screen.getByTestId('publish-repo-precondition')).toBeTruthy()
+  })
+
   it('does NOT throw the publish away on Escape (frontend#279)', async () => {
     // onCancel resolves the awaited destination as null, which aborts the whole publish and sends
     // the user back to re-preview. antd fires onCancel for Escape and for the mask as well as for
