@@ -142,67 +142,6 @@ spec:
                       description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
                       items:
                         type: string
-                        enum:
-                          - alerts
-                          - badges
-                          - barcharts
-                          - breadcrumbs
-                          - buttongroups
-                          - buttons
-                          - cards
-                          - checkboxes
-                          - collapses
-                          - colorpickers
-                          - cols
-                          - columns
-                          - datagrids
-                          - datepickers
-                          - descriptions
-                          - dividers
-                          - dropdowns
-                          - eventlists
-                          - filters
-                          - flexes
-                          - flowcharts
-                          - forms
-                          - images
-                          - inputnumbers
-                          - inputs
-                          - linecharts
-                          - listies
-                          - markdowns
-                          - menus
-                          - navmenuitems
-                          - navmenus
-                          - pageheaders
-                          - pages
-                          - panels
-                          - paragraphs
-                          - piecharts
-                          - progresses
-                          - qrcodes
-                          - radios
-                          - rangepickers
-                          - results
-                          - routes
-                          - routesloaders
-                          - rows
-                          - segmenteds
-                          - selects
-                          - sliders
-                          - splitters
-                          - statistics
-                          - steps
-                          - switches
-                          - tables
-                          - tablists
-                          - tabs
-                          - tags
-                          - themepreviews
-                          - timelines
-                          - trees
-                          - uploads
-                          - yamlviewers
                       type: array
                     current:
                       description: the index of the current step (0-based). Items whose own `status` is `wait` on every step give a list with nothing now

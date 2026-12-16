@@ -142,10 +142,6 @@ spec:
                       description: the resource plurals this container may hold as children. The enum is what this KIND can ever hold, by role. WHICH of them this instance accepts is its own declaration, checked against its real children by the X5 lint. Empty means unconstrained.
                       items:
                         type: string
-                        enum:
-                          - flexes
-                          - navmenuitems
-                          - pages
                       type: array
                     items:
                       description: navigation entries (inline nav data); each references its content widget by resourceRefId or resolves via the path → flexes/page-<slug> convention. A label-less item registers a route with no sidebar entry.
