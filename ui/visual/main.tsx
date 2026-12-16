@@ -70,7 +70,7 @@ import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { cardBand } from './cardBandFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
-import { descriptionsValueStyle, descriptionsNarrow } from './descriptionsFixture'
+import { descriptionsFormColumns, descriptionsValueStyle, descriptionsNarrow } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
@@ -561,6 +561,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'card-band': () => cardBand(Number(params.get('width') ?? 1240)),
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
+  'descriptions-form-columns': () => descriptionsFormColumns(Number(params.get('width') ?? 1240), Number(params.get('columns') ?? 2), params.get('lang') === 'en' ? 'en' : 'it'),
   'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
   'descriptions-value-style': descriptionsValueStyle,
   'disabled-button': disabledButton,

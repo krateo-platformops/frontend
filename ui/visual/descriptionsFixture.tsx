@@ -48,3 +48,34 @@ export const descriptionsNarrow = (width: number, bordered: boolean, card: boole
   const body = <Descriptions resourcesRefs={{ items: [] }} uid='narrow' widget={{} as never} widgetData={{ bordered, column: 4, items: factItems[lang] } as never} />
   return <div style={{ width }}>{card ? <Card size='small' title='Dettagli'>{body}</Card> : body}</div>
 }
+
+const formFacts = {
+  en: [
+    { label: 'Version', value: '1.4.2' },
+    { label: 'Published', value: 'Nov 13, 2026', valueStyle: 'text' },
+    { label: 'Chart', value: 'orders-api' },
+    { label: 'Upgrades', value: 'Each composition is checked against the new values schema.', valueStyle: 'text' },
+    { label: 'Maintainer', section: 'About', value: 'Platform team', valueStyle: 'text' },
+    { label: 'Licence', section: 'About', value: 'Apache-2.0', valueStyle: 'text' },
+    { label: 'Source', section: 'About', value: 'github.com/example/orders-api', valueStyle: 'text' },
+  ],
+  it: [
+    { label: 'Versione', value: '1.4.2' },
+    { label: 'Pubblicata', value: '13 nov 2026', valueStyle: 'text' },
+    { label: 'Chart', value: 'orders-api' },
+    { label: 'Aggiornamenti', value: 'Ogni composition viene verificata rispetto al nuovo schema dei valori.', valueStyle: 'text' },
+    { label: 'Referente', section: 'Informazioni', value: 'Team piattaforma', valueStyle: 'text' },
+    { label: 'Licenza', section: 'Informazioni', value: 'Apache-2.0', valueStyle: 'text' },
+    { label: 'Sorgente', section: 'Informazioni', value: 'github.com/example/orders-api', valueStyle: 'text' },
+  ],
+}
+
+/**
+ * `?fixture=descriptions-form-columns&width=1240&columns=2[&lang=en]`: a form-variant Descriptions with `column` set, one top
+ * section and one named section, in a container of the given width. descriptionsFormColumns.spec.ts checks the grid and the rail.
+ */
+export const descriptionsFormColumns = (width: number, columns: number, lang: 'en' | 'it') => (
+  <div style={{ width }}>
+    <Descriptions resourcesRefs={{ items: [] }} uid='fc' widget={{} as never} widgetData={{ column: columns, items: formFacts[lang], variant: 'form' } as never} />
+  </div>
+)
