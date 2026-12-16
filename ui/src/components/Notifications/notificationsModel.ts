@@ -57,3 +57,18 @@ export const canOpenPath = (routes: readonly AppRoute[], url: string): boolean =
   const pathname = url.split(/[?#]/)[0].replace(/\/$/, '')
   return routes.some((route) => matchPath({ end: true, path: routerPathOf(route.path) }, pathname) !== null)
 }
+
+/**
+ * What a click on an event row does. The row says "Not available to you" up front when it can already tell,
+ * which is the better warning (before the click, not after); this covers the case it cannot: the page stops
+ * being openable between the row being drawn and the click (a navigation refresh, a session that lost a
+ * grant). Then nothing opens, the drawer stays, and `warn` says why.
+ */
+export const openEventPage = ({ canOpen, navigate, url, warn }: { canOpen: (url: string) => boolean; navigate: (url: string) => void; url: string; warn: () => void }): boolean => {
+  if (!canOpen(url)) {
+    warn()
+    return false
+  }
+  navigate(url)
+  return true
+}

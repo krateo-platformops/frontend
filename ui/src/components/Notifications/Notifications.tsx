@@ -1,7 +1,7 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Badge, Button, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { App, Badge, Button, Drawer, Empty, List, Skeleton, Tag, Tooltip, Typography } from 'antd'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
@@ -18,7 +18,7 @@ import HeaderIconButton from '../HeaderIconButton'
 
 import styles from './Notifications.module.css'
 import { useNotifications } from './NotificationsContext'
-import { canOpenPath, groupByWarning, isNewSince, readSeenAt, writeSeenAt } from './notificationsModel'
+import { canOpenPath, groupByWarning, isNewSince, openEventPage, readSeenAt, writeSeenAt } from './notificationsModel'
 
 const { Text } = Typography
 
@@ -316,12 +316,24 @@ export const NotificationsDrawer = () => {
   const groups = useMemo(() => groupByWarning(visible), [visible])
   const newCount = useMemo(() => visible.filter((row) => isNewSince(row.event, seenAt)).length, [visible, seenAt])
 
+  const { message } = App.useApp()
+  // The routes as of the latest render, read at click time: a click is judged on what the navigation holds
+  // now, not on what it held when the row was drawn.
+  const routesNow = useRef(menuRoutes)
+  routesNow.current = menuRoutes
   const handleNavigate = useCallback((url: string) => {
-    setOpen(false)
-    // The event deep-link is a page change, so it carries the header's project scope along
-    // rather than silently resetting it (see utils/navigation carryScopeParams).
-    void navigate(carryScopeParams(url))
-  }, [setOpen, navigate])
+    openEventPage({
+      canOpen: (target) => canOpenPath(routesNow.current, target),
+      // The event deep-link is a page change, so it carries the header's project scope along
+      // rather than silently resetting it (see utils/navigation carryScopeParams).
+      navigate: (target) => {
+        setOpen(false)
+        void navigate(carryScopeParams(target))
+      },
+      url,
+      warn: () => { void message.warning(t('app.shell.notifications.page-gone')) },
+    })
+  }, [message, navigate, setOpen, t])
 
   const renderBody = () => {
     if (isLoading) {

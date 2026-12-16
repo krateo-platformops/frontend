@@ -4816,6 +4816,7 @@
   "app.shared.target.hub-label": "This platform (hub)",
   "app.settings.users.last-signin-none": "No sign-in recorded",
   "app.shell.language-switch.label": "Language",
+  "app.shell.notifications.page-gone": "This page is no longer available to you.",
   "app.widgets.theme-preview.contrast-card": "Text on card background",
   "app.widgets.theme-preview.contrast-page": "Text on page background",
   "app.widgets.theme-preview.contrast-pass": "{pair}: contrast {ratio} : 1, passes AA.",

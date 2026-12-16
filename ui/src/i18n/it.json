@@ -4816,6 +4816,7 @@
   "app.shared.target.hub-label": "Questa piattaforma (hub)",
   "app.settings.users.last-signin-none": "Nessun accesso registrato",
   "app.shell.language-switch.label": "Lingua",
+  "app.shell.notifications.page-gone": "Questa pagina non è più disponibile per te.",
   "app.widgets.theme-preview.contrast-card": "Testo sullo sfondo della scheda",
   "app.widgets.theme-preview.contrast-page": "Testo sullo sfondo della pagina",
   "app.widgets.theme-preview.contrast-pass": "{pair}: contrasto {ratio} : 1, supera AA.",
