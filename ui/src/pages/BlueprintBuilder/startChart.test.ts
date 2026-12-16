@@ -84,7 +84,7 @@ describe('startChart — refusals, by field', () => {
   // on EVERY install, the CDC container `<plural>-<apiVersion>-controller`, at most 63 — so the Kind's
   // budget depends on the version. The plural lengths below are strings.ToLower(flect.Pluralize(Kind))
   // from flect v1.0.3, run in Go over the Kind — what core-provider's CRD generator names the resource.
-  it('the budget is 63 − 11 − 1 − len(apiVersion) − the plural\'s growth for that ending', () => {
+  it('the budget is 63 − 11 − 1 − len(apiVersion) − the plural’s growth for that ending', () => {
     // An `s` plural grows one: 44 at 0.1.0, 41 at 10.20.30, 39 at 1.0.0-rc.1.
     expect(kindBudget('0.1.0', 'Ab')).toBe(44)
     expect(kindBudget('10.20.30', 'Ab')).toBe(41)
@@ -96,13 +96,13 @@ describe('startChart — refusals, by field', () => {
     expect(kindBudget('0.1.0', 'AbChild')).toBe(42)
   })
 
-  it('the metrics Service\'s budget is eight tighter — advice, not a refusal: 36 at 0.1.0, 33 at 10.20.30', () => {
+  it('the metrics Service’s budget is eight tighter — advice, not a refusal: 36 at 0.1.0, 33 at 10.20.30', () => {
     expect(metricsKindBudget('0.1.0', 'Ab')).toBe(36)
     expect(metricsKindBudget('10.20.30', 'Ab')).toBe(33)
     expect(metricsKindBudget('0.1.0', 'AbQuiz')).toBe(34)
   })
 
-  it('the growth bound never undercounts flect v1.0.3 (each pair is flect\'s own plural, run in Go)', () => {
+  it('the growth bound never undercounts flect v1.0.3 (each pair is flect’s own plural, run in Go)', () => {
     for (const [kind, plural] of [
       ['Repository', 'repositories'], ['BuilderPublish', 'builderpublishes'], ['Box', 'boxes'], ['Leaf', 'leaves'],
       ['Potato', 'potatoes'], ['Class', 'classes'], ['Waltz', 'waltzes'], ['Quiz', 'quizzes'], ['Fez', 'fezzes'],
@@ -157,7 +157,7 @@ describe('startChart — refusals, by field', () => {
     expect(problems[0].message).toMatch(/^at version 10\.20\.30 the Kind .* at most 41 characters/)
   })
 
-  it('a -quiz Kind\'s +3 is exact, not generous: -quiz pluralises to -quizzes', () => {
+  it('a -quiz Kind’s +3 is exact, not generous: -quiz pluralises to -quizzes', () => {
     // Kind …Quiz of 42 → plural 45 → container 63 at 0.1.0: fits. Of 43 → 46 → 64: does not.
     expect(chartIdentityProblems({ ...INPUT, name: `${'a'.repeat(38)}-quiz` })).toEqual([])
     expect(chartIdentityProblems({ ...INPUT, name: `${'a'.repeat(39)}-quiz` }).map((problem) => problem.field)).toEqual(['name'])
@@ -201,14 +201,14 @@ describe('startChart — refusals, by field', () => {
     expect(startChartWarnings({ ...INPUT, name: `a${'b'.repeat(44)}` })).toEqual([])
   })
 
-  it('a Kind of 60 is refused at ANY version: the CRD\'s list type (Kind + List) must be a 63-character label', () => {
+  it('a Kind of 60 is refused at ANY version: the CRD’s list type (Kind + List) must be a 63-character label', () => {
     expect(KIND_MAX).toBe(59)
     const problems = validateStartChart({ ...INPUT, name: `a${'b'.repeat(59)}` })
     expect(problems.map((problem) => problem.field)).toEqual(['name'])
-    expect(problems[0].message).toMatch(/can be at most 59 characters — Ab+ has 60, and the CRD's list type Ab+List must fit/)
+    expect(problems[0].message).toMatch(/can be at most 59 characters — Ab+ has 60, and the CRD’s list type Ab+List must fit/)
   })
 
-  it('a version so long that no Kind fits is the VERSION\'s problem, not the name\'s', () => {
+  it('a version so long that no Kind fits is the VERSION’s problem, not the name’s', () => {
     // v1-0-0-aaa… of 50 characters: 63 − 11 − 1 − 50 − 1 < 1 — no room even for a one-letter `s` plural.
     const problems = validateStartChart({ ...INPUT, name: 'x', version: `1.0.0-${'a'.repeat(43)}` })
     expect(problems.map((problem) => problem.field)).toEqual(['version'])
@@ -317,7 +317,7 @@ describe('blueprintCompositionDefinition — what REGISTERS a published blueprin
     expect(body()).toContain('    url: oci://ghcr.io/krateo-blueprints/charts/orders-api\n')
   })
 
-  it('carries Chart.yaml\'s version LITERALLY — no placeholder for a release to stamp', () => {
+  it('carries Chart.yaml’s version LITERALLY — no placeholder for a release to stamp', () => {
     // A merge releases exactly this version, once, so the file on main is what Register applies.
     expect(body()).toContain('    version: 0.1.0\n')
     expect(cd()).not.toContain('CHART_VERSION')

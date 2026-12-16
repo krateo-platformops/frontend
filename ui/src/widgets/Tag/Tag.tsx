@@ -1,5 +1,6 @@
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
+import { literalOf } from '../../i18n/resolveKeys'
 import type { WidgetProps } from '../../types/Widget'
 
 import type { Tag as WidgetType } from './Tag.type'
@@ -19,7 +20,7 @@ const Tag = ({ uid, widgetData }: WidgetProps<TagWidgetData>) => {
 
   // A time token in the label ({ago:<ISO>}…) is written in the browser (components/TimeText/withTimeTokens);
   // a label without one is the same string, so its state glyph (stateFamily) reads exactly as before.
-  return <StatusPill {...rest} color={color} key={uid} label={withTimeTokens(label)} style={style} />
+  return <StatusPill {...rest} color={color} key={uid} label={withTimeTokens(label)} stateLabel={literalOf(widgetData, 'label')} style={style} />
 }
 
 export default Tag
