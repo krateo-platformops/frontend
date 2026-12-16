@@ -41,7 +41,7 @@ export const PublishedAlert = ({ delays, draftKind, onClose, published }: { dela
       ) : undefined}
       onClose={onClose}
       showIcon
-      title={published.denial ?? t('app.builder.host.published')}
+      title={published.denial ?? t(merged ? 'app.builder.host.published-merged' : 'app.builder.host.published')}
       type={published.denial ? 'warning' : 'success'}
     />
   )

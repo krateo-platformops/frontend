@@ -88,7 +88,9 @@ describe('PublishedAlert — what happens after a publish', () => {
       drawMerged(['/blueprints', '/blueprints/onboard'])
       const link = await screen.findByRole('link', { name: 'Onboard' })
       expect(link.getAttribute('href')).toBe('/blueprints/onboard')
-      expect(screen.getByTestId('builder-next-step').textContent).toContain('The change request merged.')
+      expect(screen.getByText('Published — the change request merged.')).toBeTruthy()
+      expect(screen.queryByText('Published — the change request is open for review.')).toBeNull()
+      expect(screen.getByTestId('builder-next-step').textContent).toBe('Onboard the blueprint to approve it here. Onboard')
       const calls = read.mock.calls.length
       await new Promise((resolve) => { setTimeout(resolve, 40) })
       expect(read.mock.calls.length).toBe(calls)
