@@ -1567,6 +1567,15 @@ export interface Form {
        */
       unsavedChangesBar?: boolean
       /**
+       * after a submit the server accepts, the primary button stays disabled for `seconds`, and the action bar says how long is left ("You can send again in 28 seconds."). A refusal with status 429 and a Retry-After header starts the same wait for the seconds it asks, whatever `seconds` says. Client-side only: reloading the page ends it. `seconds` is a number a CR can fill through widgetDataTemplate, so it can come from data (an intake's resend interval). Absent: no cooldown.
+       */
+      submitCooldown?: {
+        /**
+         * how long the button rests after an accepted submit, in seconds. Absent: only a server-asked wait (429 with Retry-After) rests it
+         */
+        seconds?: number
+      }
+      /**
        * when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
        */
       submitDisabledWhenPristine?: boolean
