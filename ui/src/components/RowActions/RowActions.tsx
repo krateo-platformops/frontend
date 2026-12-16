@@ -4,7 +4,7 @@ import { App, Button, Dropdown, Space, Typography } from 'antd'
 
 import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { useTranslation } from '../../i18n'
+import { resolveMessage, useTranslation, type MessageParams } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
 
@@ -56,8 +56,30 @@ export interface RowAction {
   disabledWhenKey?: string
   /** Why the action is disabled on a row, one plain sentence; shown beside the control while it is. */
   disabledReason?: string
+  /**
+   * The name of a field of the row that holds a catalog message KEY for this row's reason, so each row says
+   * its own why in the viewer's language. On a row where the field is a non-empty string the action is drawn
+   * disabled and shows that message (with `disabledReasonParamsField`'s values), in place of `disabledReason`,
+   * which stays the fallback text where the catalog has no entry. An empty or missing field leaves this out.
+   */
+  disabledReasonKeyField?: string
+  /** The name of a field of the row holding the message's ICU values: an object, or JSON text of one (a Table cell's `stringValue`). */
+  disabledReasonParamsField?: string
   /** Set by visibleRowActions for the row being drawn: this action is disabled on it. */
   disabled?: boolean
+}
+
+/** The ICU values a row hands a message: an object, or the JSON text of one; anything else is none. */
+const paramsOf = (value: unknown): MessageParams | undefined => {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
 }
 
 export const findAction = (actions: WidgetActions | undefined, actionId: string): WidgetAction | undefined =>
@@ -76,7 +98,14 @@ export const visibleRowActions = (rowActions: RowAction[], read: (key: string) =
     // An action whose target is built from the row is not offered on a row that cannot name its object.
     .filter((rowAction) => targetFields(findAction(actions, rowAction.actionId)).every((field) => hasValue(read(field.split('.')[0]))))
     // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
-    .map((rowAction) => (rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction))
+    .map((rowAction) => {
+      const rowKey = rowAction.disabledReasonKeyField === undefined ? undefined : read(rowAction.disabledReasonKeyField)
+      if (typeof rowKey === 'string' && rowKey.trim() !== '') {
+        const params = paramsOf(rowAction.disabledReasonParamsField === undefined ? undefined : read(rowAction.disabledReasonParamsField))
+        return { ...rowAction, disabled: true, disabledReason: resolveMessage(rowKey.trim(), { literal: rowAction.disabledReason, params }) }
+      }
+      return rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction
+    })
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */
 export const rowActionButtonType = (rowAction: RowAction, actionIndex: number): 'primary' | 'default' =>

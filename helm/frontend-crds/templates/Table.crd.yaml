@@ -960,11 +960,17 @@ spec:
                           disabledReasonKey:
                             description: the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
                             type: string
+                          disabledReasonKeyField:
+                            description: 'optional: the name of a field of the row that holds a catalog message KEY for that row''s reason (e.g. `notReadyReasonKey`), so each row says its own why in the viewer''s language. On a row where the field is a non-empty string the action is drawn disabled and shows that message, filled with the values of `disabledReasonParamsField`, in place of `disabledReason`; `disabledReason` is still the text shown where the catalog has no entry for the key. An empty or missing field leaves the action enabled (or disabled by `disabledWhenKey`, with `disabledReason`). Unset, every row uses `disabledReason`.'
+                            type: string
                           disabledReasonParams:
                             additionalProperties:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.'
                             type: object
+                          disabledReasonParamsField:
+                            description: 'optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one (a Table cell''s `stringValue`), e.g. `{"crd": "redis"}`. Unset, the message is filled with no values.'
+                            type: string
                           disabledWhenKey:
                             description: 'optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string "true" the control stays visible but cannot be used, and shows `disabledReason` (on hover and focus for buttons, under the label in the menu). Any other value, or a missing field, leaves it enabled, and the server still decides. Build the field from an access review so a person who may not act sees why. Unset, the action is never disabled.'
                             type: string
