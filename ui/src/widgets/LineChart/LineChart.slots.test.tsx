@@ -81,22 +81,16 @@ describe('LineChart slotField', () => {
     expect((band.style.fill as { image: string }).image).toMatch(/^data:image\/svg\+xml,/)
   })
 
-  it('the slot still filling: a dashed segment from the last whole slot, a hollow point, and "so far"', () => {
+  it('the slot still filling: a dashed segment from the last whole slot, a hollow point, and no word in the plot (the legend says "so far")', () => {
     const marks = draw({ data: DATA }).annotations ?? []
     const dashed = marks.find((mark) => mark.type === 'line')!
     expect(dashed.style.lineDash).toEqual([4, 3])
     expect(dashed.data.map((row) => [(row.t as Date).getTime() / 1000, row.v])).toEqual([[at(10, 30), 0], [at(10, 40), 412]])
     const point = marks.find((mark) => mark.type === 'point')!
     expect([point.encode.shape, point.data.map((row) => row.v)]).toEqual(['hollow', [412]])
-    const [label] = labelsOf(marks)
-    expect(label.text()).toBe('so far')
-    // Kept inside the plot; above-left of a point that is low in the data.
-    expect(label.transform.map((one) => one.type)).toEqual(['exceedAdjust'])
-    expect(label.position).toBe('top-left')
-    // A point at the top of the data takes its label at its left, so it does not leave the plot.
-    const high = [{ t: at(10), v: 5 }, { slot: 'partial', t: at(11), v: 9 }]
-    const [highLabel] = labelsOf(draw({ data: high }).annotations ?? [])
-    expect(highLabel.position).toBe('left')
+    // The legend names "so far"; the plot carries no word of it, so none sits on the line.
+    expect(labelsOf(marks)).toEqual([])
+    expect(marks.some((mark) => mark.type === 'text')).toBe(false)
   })
 
   it('on hover: the band is its run of times, with no value; the slot still filling ends "so far"', () => {

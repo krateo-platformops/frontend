@@ -4,7 +4,7 @@ import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale, withWholeYTicks } from '../../theme/chart-utils'
+import { axisWithInk, chartScale, LAST_LABEL_ROOM, withWholeYTicks } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -129,6 +129,7 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
         {...(slots.marks.length ? { annotations: slots.marks } : {})}
         autoFit
         axis={axis}
+        {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
         colorField={widgetData.colorField}
         data={slots.data}
         group={widgetData.group}

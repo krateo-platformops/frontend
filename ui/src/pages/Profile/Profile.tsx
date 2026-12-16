@@ -1,9 +1,12 @@
-import { Card, Col, Descriptions, Row, Space, Typography } from 'antd'
+import { Button, Card, Col, Descriptions, Row, Segmented, Space, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import ScreenHeader from '../../components/ScreenHeader/ScreenHeader'
 import UserAvatar from '../../components/UserAvatar'
-import { useTranslation } from '../../i18n'
+import { useAccountActions } from '../../components/UserMenu/useAccountActions'
+import { useThemeMode } from '../../context/ThemeModeContext'
+import { isSupportedLocale, useTranslation } from '../../i18n'
+import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
 import { displayGroups } from '../../utils/displayGroups'
 
 import styles from './Profile.module.css'
@@ -20,6 +23,8 @@ type UserData = {
 
 const Profile = () => {
   const { t } = useTranslation()
+  const { mode, setMode } = useThemeMode()
+  const { chooseLanguage, languageAvailable, locale, onSignOut } = useAccountActions()
   const lsUserData = localStorage.getItem('K_user')
   const [userData, setUserData] = useState<UserData>(undefined)
 
@@ -42,10 +47,10 @@ const Profile = () => {
       <ScreenHeader title={t('app.auth.profile.title')} />
       <Card className={styles.card}>
         <Row>
-          <Col className={styles.avatar} md={8} sm={24}>
-            <UserAvatar name={userData?.user.displayName || userData?.user.username || ''} size={200} src={userData?.user.avatarURL} />
+          <Col className={styles.avatar} md={6} sm={24}>
+            <UserAvatar name={userData?.user.displayName || userData?.user.username || ''} size={96} src={userData?.user.avatarURL} />
           </Col>
-          <Col md={16} sm={24}>
+          <Col md={18} sm={24}>
             <Space direction='vertical' size='large'>
               <div>
                 <Typography.Text className={styles.fullname}>{userData?.user.displayName}</Typography.Text>
@@ -66,6 +71,36 @@ const Profile = () => {
             </Space>
           </Col>
         </Row>
+      </Card>
+      <Card className={styles.card} title={t('app.auth.profile.preferences')}>
+        <Descriptions column={1} layout='vertical'>
+          <Descriptions.Item label={t('app.shell.user-menu.language')}>
+            <Space direction='vertical' size='small'>
+              <Segmented
+                aria-label={t('app.shell.user-menu.language')}
+                disabled={!languageAvailable}
+                onChange={(value) => { if (isSupportedLocale(String(value))) { void chooseLanguage(String(value)) } }}
+                options={LANGUAGE_ORDER.map((code) => ({ label: LANGUAGE_NAMES[code], value: code }))}
+                value={locale}
+              />
+              <Typography.Text className={styles.hint} type='secondary'>
+                {languageAvailable ? t('app.auth.profile.language.note') : t('app.shell.user-menu.language-unavailable')}
+              </Typography.Text>
+            </Space>
+          </Descriptions.Item>
+          <Descriptions.Item label={t('app.auth.profile.theme')}>
+            <Space direction='vertical' size='small'>
+              <Segmented
+                aria-label={t('app.auth.profile.theme')}
+                onChange={(value) => { setMode(value === 'dark' ? 'dark' : 'light') }}
+                options={[{ label: t('app.auth.profile.theme.light'), value: 'light' }, { label: t('app.auth.profile.theme.dark'), value: 'dark' }]}
+                value={mode}
+              />
+              <Typography.Text className={styles.hint} type='secondary'>{t('app.auth.profile.theme.note')}</Typography.Text>
+            </Space>
+          </Descriptions.Item>
+        </Descriptions>
+        <Button className={styles.signOut} onClick={() => { void onSignOut() }}>{t('app.shell.user-menu.sign-out')}</Button>
       </Card>
     </>
   )

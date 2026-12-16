@@ -163,6 +163,11 @@
                     "type": "boolean",
                     "description": "the entry is a link to a path another entry's route serves (a page's krateo.io/nav-link-only): it shows in the sidebar and registers no route. It has no page of its own, so no resourceRefId"
                   },
+                  "badge": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "a count drawn as a badge beside the entry's label (a page's krateo.io/nav-badge, passed through by the navigation RESTAction): how many things wait for the viewer on that page. Absent, 0 or negative draws no badge; above 99 it reads 99+. The badge is part of the entry's accessible name"
+                  },
                   "group": {
                     "x-krateo-translatable": true,
                     "type": "string",

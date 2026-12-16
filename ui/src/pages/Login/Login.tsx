@@ -273,6 +273,10 @@ const Login = () => {
           <InstallationLine installationName={installationName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {content}
+          {/* No self-service reset exists, so none is drawn: the line says who can help. Only where a password is typed. */}
+          {methods?.some(({ kind }) => kind === 'basic' || kind === 'ldap') && !pageFailure && (
+            <p className={styles.requestAccount}>{t('app.auth.login.forgot-password')}</p>
+          )}
           {requestAccountUrl && (
             <p className={styles.requestAccount}>
               {tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })}

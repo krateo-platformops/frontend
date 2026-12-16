@@ -127,20 +127,8 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
       style: { fill: getColorCode('panelbg'), lineWidth: 2 },
       type: 'point',
     })
-    // The words "so far" are the label of an invisible point on the first slot still filling. `exceedAdjust` keeps
-    // them inside the plot, moved down or to the left where they would cross its edge; a point near the top of
-    // the data takes the label at its left at once, and a halo in the card's colour keeps it legible over the line.
-    const top = Math.max(...rows.map((row) => Number(row[yField])).filter(Number.isFinite))
-    const high = Number(partials[0][yField]) >= top * 0.8
-    marks.push({
-      animate: false,
-      data: [partials[0]],
-      encode: { x: xField, y: yField },
-      labels: [{ dx: -6, fill: ink, fontSize: 11, lineWidth: 3, position: high ? 'left' : 'top-left', stroke: getColorCode('panelbg'), text: () => soFar, transform: [{ bounds: 'main', type: 'exceedAdjust' }] }],
-      style: { fillOpacity: 0, strokeOpacity: 0 },
-      tooltip: false,
-      type: 'point',
-    })
+    // No "so far" label in the plot: the hollow point is the slot still filling, and the legend under the chart says
+    // what it is (it is drawn whenever a slot is partial), so a word on the line would only sit on it.
   }
 
   // On hover: a slot with no data is its run, "No data · …", with no series value under it (the tooltip filter

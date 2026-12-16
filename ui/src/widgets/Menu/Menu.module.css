@@ -4,6 +4,27 @@
  * the row's padding-left), so every icon starts at x = 24 — the same edge as the logo in the Sider's
  * header slot and the group headings below. visual/sidebar.spec.ts measures it in Chromium.
  */
+
+/* An entry's icon with a count: the dot sits on its corner, and shows only in the folded rail. */
+.iconWithCount {
+  display: inline-flex;
+  position: relative;
+}
+
+.countDot {
+  display: none;
+}
+
+/* A folded rail's tooltip starts outside the sidebar: on the sidebar's own dark ground its left edge and its
+   arrow vanish in the light theme; the gap is the pointer. */
+:global(.ant-menu-inline-collapsed-tooltip) {
+  padding-inline-start: var(--spacing-md);
+
+  :global(.ant-tooltip-arrow) {
+    display: none;
+  }
+}
+
 .menu {
   background-color: transparent;
   border: 0 !important;
@@ -106,4 +127,37 @@
   &:global(.ant-menu-inline-collapsed) :global(.ant-menu-item-group:not(:first-child)) {
     margin-top: 0;
   }
+
+  /* The count's mark on a folded entry: a dot on the icon's corner (the number is in the tooltip and the name). */
+  &:global(.ant-menu-inline-collapsed) .countDot {
+    background: var(--red-color);
+    border-radius: 50%;
+    display: block;
+    height: var(--spacing-sm);
+    position: absolute;
+    right: calc(-1 * var(--spacing-xs));
+    top: calc(-1 * var(--spacing-xs));
+    width: var(--spacing-sm);
+  }
+}
+
+/* An entry's count: the label, then the badge at the row's trailing edge. */
+.navLabel {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+}
+
+.navBadge {
+  flex: none;
+}
+
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

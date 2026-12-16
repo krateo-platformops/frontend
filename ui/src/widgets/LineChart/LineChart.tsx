@@ -6,7 +6,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale, getChartCatPalette, withWholeYTicks } from '../../theme/chart-utils'
+import { axisWithInk, chartScale, getChartCatPalette, LAST_LABEL_ROOM, withWholeYTicks } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -192,6 +192,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           area={widgetData.area ? brandAreaFill() : undefined}
           autoFit
           axis={timeAxis}
+          {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
           colorField={widgetData.colorField}
           data={slots?.data ?? timedData}
           {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss(), filter: hasTooltipValue } } } : { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss() } } })}

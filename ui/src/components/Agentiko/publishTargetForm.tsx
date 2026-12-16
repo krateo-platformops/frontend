@@ -11,13 +11,14 @@
  * non-UI callers) the request resolves to its prefills, keeping those flows
  * non-interactive and byte-identical to the pre-form behavior.
  */
-import { Form, Input, Modal, Radio, Typography } from 'antd'
+import { Alert, Form, Input, Modal, Radio, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 
 import { draftKindPlugin } from '../../builders/draftKinds'
 import { draftNoun } from '../../builders/draftNoun'
 import { ABOVE_PREVIEW_DRAWER_Z_INDEX } from '../../hooks/confirmModalProps'
 import { type AppMessageKey, t, useTranslation } from '../../i18n'
+import { spacing } from '../../theme/tokens'
 import { dismissButtonProps } from '../DismissButton'
 
 import { seededRepoProblem } from './builderPublishClaim'
@@ -57,6 +58,13 @@ export interface PublishTargetRequest extends PublishTarget {
    * Krateo reconciles into the branch and the change request. Absent reads as a person.
    */
   initiator?: PublishInitiator
+  /**
+   * WHAT THIS PUBLISH PUSHES, said before asking where: how many files go to which branch. Both are
+   * the publisher's to know (the held draft's files and the claim's branch), so the form is handed
+   * them rather than guessing. Absent (a caller with no draft to count): the form keeps the
+   * per-kind blurb it always had.
+   */
+  summary?: { branch: string; fileCount: number }
 }
 
 export type PublishInitiator = 'autopilot' | 'person'
@@ -139,6 +147,7 @@ export const askPublishDestination = (
   defaultOwner = 'krateo-blueprints',
   artifact?: PublishArtifact,
   initiator: PublishInitiator = 'autopilot',
+  summary?: PublishTargetRequest['summary'],
 ): Promise<PublishTarget | null> => requestPublishTarget({
   base: typeof proposal.base === 'string' && proposal.base ? proposal.base : 'main',
   initiator,
@@ -146,6 +155,7 @@ export const askPublishDestination = (
   owner: typeof proposal.owner === 'string' && proposal.owner ? proposal.owner : defaultOwner,
   repo: artifact?.slug || (typeof proposal.repo === 'string' && proposal.repo ? proposal.repo : defaultRepo),
   ...(artifact?.slug && artifact.seeded ? { requiredRepo: artifact.slug } : {}),
+  ...(summary ? { summary } : {}),
   // NO visibility here, deliberately. Headless (no mounted host) this resolves straight to the
   // prefills, and a visibility set here would ride into the claim and OVERRIDE the operator's
   // install-level `repository.private`. A non-UI publish should honour that choice, not silently
@@ -174,6 +184,10 @@ export const PublishTargetFormHost = () => {
   const { t, tRich } = useTranslation()
   const [form] = Form.useForm<PublishTarget>()
   const [pending, setPending] = useState<{ req: PublishTargetRequest; resolve: PendingResolve } | null>(null)
+  // The summary names the base branch the person is typing, so it follows the field.
+  const base = Form.useWatch('base', form)
+  const owner = Form.useWatch('owner', form)
+  const visibility = Form.useWatch('visibility', form)
 
   useEffect(() => {
     activeHandler = (req) => new Promise((resolve) => {
@@ -217,20 +231,20 @@ export const PublishTargetFormHost = () => {
   }
 
   return (
-    <Modal cancelButtonProps={dismissButtonProps}
+    <Modal afterOpenChange={(opened) => { if (opened) { (form.getFieldInstance('owner') as { focus?: () => void } | undefined)?.focus?.() } }}
+      cancelButtonProps={dismissButtonProps}
       cancelText={t('app.agentiko.publish.cancel')}
-      // AN IN-FLIGHT PUBLISH IS NOT DISCARDED BY AN INCIDENTAL CLICK (frontend#279).
+      // ESC CLOSES THIS DIALOG; A STRAY CLICK DOES NOT (frontend#279, kept).
       //
-      // antd fires `onCancel` for the mask and for Escape as well as for the Cancel button, and
-      // `onCancel` here resolves the awaited destination as null — which aborts the whole publish
-      // with "publish cancelled — destination not confirmed" and sends the user back to re-preview.
-      // This modal sits ABOVE the preview drawer, so its mask covers the drawer: a click aimed at
-      // anything behind it — the drawer's own close button included — lands on the mask and throws
-      // the publish away. Reproduced exactly that way.
+      // `onCancel` resolves the awaited destination as null: the publish is denied with "publish
+      // cancelled — destination not confirmed" and the person re-previews. That is the right answer to
+      // "Cancel publish" and to Escape, both deliberate, and the dialog comes BEFORE the confirm, so
+      // nothing is written and no draft is touched by either.
       //
-      // Losing composed work to a stray click is never what someone meant. Abandoning a publish now
-      // requires saying so, via "Cancel publish".
-      keyboard={false}
+      // The MASK stays inert (maskClosable=false). This modal sits ABOVE the preview drawer, so its mask
+      // covers the drawer: a click aimed at anything behind it — the drawer's own close button included —
+      // lands on the mask, and that is what threw composed work away in #279.
+      keyboard
       maskClosable={false}
       okText={t('app.agentiko.publish.confirm')}
       onCancel={() => close(null)}
@@ -252,23 +266,52 @@ export const PublishTargetFormHost = () => {
         {pending && initiatorLine(pending.req) ? (
           <Typography.Paragraph data-testid='publish-initiator' type='secondary'>{initiatorLine(pending.req)}</Typography.Paragraph>
         ) : null}
-        <Typography.Paragraph type='secondary'>
-          {/* Name the artifact at the write gate: what a publish of THIS kind actually commits. */}
-          {t(pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page)}
-        </Typography.Paragraph>
-        <Typography.Paragraph data-testid='publish-repo-precondition' type='secondary'>
-          {/* THIS TEXT WAS WRONG AND SENT PEOPLE TO DO WORK THE PLATFORM ALREADY DOES. It used to say
-              the repository "must already exist ... it does not create the repository", dating from
-              when the publish only cloned a destination. builder-publish now renders a github
-              `Repository` (values.yaml `repository.create: true`, `autoInit: true`) and creates it,
-              which is why a brand-new page set no longer needs a repo made by hand first. Verified on
-              krateo-057: a publish to krateo-blueprints/demo-destination rendered
-              `publish-team-health-repo` with `auto_init: true`.
+        {pending?.req.summary ? (
+          // WHAT HAPPENS, BEFORE ASKING WHERE: the files, the branch, the change request, and that
+          // nothing merges unreviewed. It replaces the per-kind blurb and the repository sentence
+          // below, which said the same things in two places; they stay for a caller with no draft to count.
+          <Alert
+            data-testid='publish-summary'
+            showIcon={false}
+            style={{ marginBottom: spacing.md }}
+            title={(
+              <>
+                <strong>{t('app.agentiko.publish.summary.lead')}</strong>
+                {' '}
+                {tRich(
+                  'app.agentiko.publish.summary.body',
+                  {
+                    base: <code>{base || pending.req.base}</code>,
+                    branch: <code>{pending.req.summary.branch}</code>,
+                    created: <strong>{t('app.agentiko.publish.created-if-missing')}</strong>,
+                  },
+                  { count: pending.req.summary.fileCount },
+                )}
+              </>
+            )}
+            type='info'
+          />
+        ) : (
+          <>
+            <Typography.Paragraph type='secondary'>
+              {/* Name the artifact at the write gate: what a publish of THIS kind actually commits. */}
+              {t(pending ? KIND_BLURB[pending.req.kind] : KIND_BLURB.page)}
+            </Typography.Paragraph>
+            <Typography.Paragraph data-testid='publish-repo-precondition' type='secondary'>
+              {/* THIS TEXT WAS WRONG AND SENT PEOPLE TO DO WORK THE PLATFORM ALREADY DOES. It used to say
+                  the repository "must already exist ... it does not create the repository", dating from
+                  when the publish only cloned a destination. builder-publish now renders a github
+                  `Repository` (values.yaml `repository.create: true`, `autoInit: true`) and creates it,
+                  which is why a brand-new page set no longer needs a repo made by hand first. Verified on
+                  krateo-057: a publish to krateo-blueprints/demo-destination rendered
+                  `publish-team-health-repo` with `auto_init: true`.
 
-              ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change
-              request, "nothing merges without your review" — so the form said each of those twice. */}
-          {tRich('app.agentiko.publish.repo-precondition', { emphasis: <strong>{t('app.agentiko.publish.created-if-missing')}</strong> })}
-        </Typography.Paragraph>
+                  ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change
+                  request, "nothing merges without your review" — so the form said each of those twice. */}
+              {tRich('app.agentiko.publish.repo-precondition', { emphasis: <strong>{t('app.agentiko.publish.created-if-missing')}</strong> })}
+            </Typography.Paragraph>
+          </>
+        )}
         <Form form={form} layout='vertical'>
           <Form.Item label={t('app.agentiko.publish.owner.label')} name='owner' rules={[{ message: t('app.agentiko.publish.owner.required'), required: true }]}>
             <Input placeholder={t('app.agentiko.publish.owner.placeholder')} />
@@ -299,7 +342,7 @@ export const PublishTargetFormHost = () => {
               than by disabling the control: whether the repo exists is not known here, and a
               disabled control with no explanation is worse than an honest caveat. */}
           <Form.Item
-            extra={t('app.agentiko.publish.visibility.extra')}
+            extra={visibility === 'private' ? undefined : t('app.agentiko.publish.visibility.applies')}
             label={t('app.agentiko.publish.visibility.label')}
             name='visibility'
           >
@@ -311,7 +354,26 @@ export const PublishTargetFormHost = () => {
               ]}
             />
           </Form.Item>
+          {visibility === 'private' ? (
+            // A WARNING, NOT HELP TEXT: the publish succeeds and the chart then installs for nobody
+            // outside the org, and the package's visibility cannot be changed afterwards.
+            <Alert data-testid='publish-private-warning' showIcon style={{ marginBottom: spacing.lg }} title={t('app.agentiko.publish.visibility.private-warning', { owner: owner || pending?.req.owner || '' })} type='warning' />
+          ) : null}
         </Form>
+        {pending?.req.kind === 'blueprint' ? (
+          // WHAT THE DESTINATION MEANS: a published blueprint starts as Community; onboarding here makes
+          // it Approved here. Nothing is said of any further level: none other is implemented.
+          <div data-testid='publish-result'>
+            <Typography.Text type='secondary'>{t('app.agentiko.publish.result.label')}</Typography.Text>
+            <div>
+              <Tag>{t('app.agentiko.publish.result.community')}</Tag>
+              {' → '}
+              {t('app.agentiko.publish.result.onboard')}
+              {' → '}
+              <Tag color='success'>{t('app.agentiko.publish.result.approved')}</Tag>
+            </div>
+          </div>
+        ) : null}
       </div>
     </Modal>
   )

@@ -135,6 +135,40 @@ describe('only `header` set: today\'s behaviour, the one logo in both states', (
   })
 })
 
+describe('the brand mark links home where the shell supplies a link (FE-D6)', () => {
+  it('wraps the sider header in the shell\'s link; no link, no wrapper', () => {
+    renderAt(1440, widgetData({ header: 'brand' }), { ...shellSlots, siderBrand: (brand) => <a data-testid='home' href='/'>{brand}</a> })
+    expect(screen.getByTestId('home').contains(screen.getByRole('img', { name: 'Krateo PlatformOps' }))).toBe(true)
+    cleanup()
+    renderAt(1440, widgetData({ header: 'brand' }))
+    expect(screen.queryByTestId('home')).toBeNull()
+  })
+})
+
+describe('the collapsed state a person chose is kept (FE-D6)', () => {
+  afterEach(() => localStorage.clear())
+
+  it('pressing the trigger is remembered, and the next mount opens the way it was left', () => {
+    const first = renderAt(1440, widgetData({ ...BOTH, collapsible: true }))
+    fireEvent.click(first.container.querySelector<HTMLElement>('.ant-layout-sider-trigger')!)
+    expect(localStorage.getItem('krateo.sider.collapsed.app-shell')).toBe('true')
+    first.unmount()
+    const second = renderAt(1440, widgetData({ ...BOTH, collapsible: true }))
+    expect(isCollapsed(second.container)).toBe(true)
+  })
+
+  it('a breakpoint answer is not a choice and is never stored', () => {
+    renderAt(900, widgetData(BOTH))
+    expect(localStorage.getItem('krateo.sider.collapsed.app-shell')).toBeNull()
+  })
+
+  it('a stored choice wins over the CR\'s defaultCollapsed', () => {
+    localStorage.setItem('krateo.sider.collapsed.app-shell', 'false')
+    const { container } = renderAt(1440, widgetData({ ...BOTH, collapsible: true, defaultCollapsed: true }))
+    expect(isCollapsed(container)).toBe(false)
+  })
+})
+
 describe('neither set: nothing changes', () => {
   // The column holds exactly what it held before the slots existed: the shell's sider header,
   // the body (the CR's resourceRefId) and the shell's sider footer, in that order.

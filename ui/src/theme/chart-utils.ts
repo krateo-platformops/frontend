@@ -121,3 +121,9 @@ export const withWholeYTicks = (scale: Record<string, unknown>, rows: readonly R
   if (values.length === 0 || !values.every((value) => typeof value === 'number' && Number.isInteger(value))) { return scale }
   return { ...scale, y: { nice: true, tickMethod: wholeTicks } }
 }
+
+/**
+ * Room kept at the right of a chart whose x axis is time (px): a time label is centred on its tick, so the last one
+ * ("7 Dec") ran half beyond the canvas and was cut. Half of a label of that kind.
+ */
+export const LAST_LABEL_ROOM = 24

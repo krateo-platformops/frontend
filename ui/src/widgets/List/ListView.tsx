@@ -8,7 +8,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { highlightText } from '../../components/HighlightedText'
-import { RowActionButton, RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
+import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
@@ -19,7 +19,8 @@ import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
 import { pagerRange } from '../../utils/pagerRange'
 
-import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
+import { cardActionButtons } from './CardActionButtons'
+import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
 import RowSideLink from './RowSideLink'
 
@@ -289,7 +290,7 @@ export const ListView = ({
   const barsStacked = isBarGrid && listWidth > 0 && (1 - BAR_NAME_SHARE) * listWidth - 2 * BAR_GRID_GAP - longestBarLabel < BAR_TRACK_MIN
   let listClassName: string | undefined
   // The vertical gutter is the horizontal one, as `gutterGrid` (the CSS) takes the fixed margin away.
-  const gutterRows = Boolean(grid) && !bordered && typeof grid?.gutter === 'number'
+  const gutterRows = Boolean(grid) && !bordered && !isChips && typeof grid?.gutter === 'number'
   const rowGapGrid = grid && gutterRows ? { ...grid, gutter: [grid.gutter as number, grid.gutter as number] as [number, number] } : grid
   if (isChips) {
     listClassName = styles.chipList
@@ -530,30 +531,13 @@ export const ListView = ({
         // with a kebab. Whole-card click still navigates when the row carries `navigateTo`.
         if (itemTemplate.rowVariant === 'card') {
           const isSpotlit = Boolean(spotlight) && row.primaryText === spotlight
-          // A card action's `label` and `icon` may carry `{path}` placeholders, resolved against the
-          // row like the itemTemplate's own slots, so one template can say "Install" on one card and
-          // "Configure" on another (the Marketplace: an installed chart). A static label has no
-          // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
-          // the button: an empty <button> has no name to announce and nothing to say.
-          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions).flatMap((rowAction, actionIndex) => {
-            const label = interpolate(rowAction.label, item)
-            const icon = interpolate(rowAction.icon, item)
-            if (!label) { return [] }
-            return [(
-              // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
-              // undersized in the card footer; `middle` matches the detail-page action buttons.
-              <RowActionButton
-                defaultType={actionIndex === 0 ? 'primary' : 'default'}
-                iconNode={icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined}
-                key={rowAction.actionId}
-                onFire={() => { void fireRowAction(rowAction.actionId, item) }}
-                rowAction={rowAction}
-                size='middle'
-              >
-                {label}
-              </RowActionButton>
-            )]
-          })
+          const cardVisible = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
+          const cardActions = cardActionButtons(cardVisible, item, (actionId) => { void fireRowAction(actionId, item) })
+          // `rowActionsDisplay: menu`, written by the chart, puts the same actions in a kebab at the end of the footer
+          // (the default row's items, visibility and disabled reasons) in place of the buttons. Unset or `buttons`: the buttons.
+          const cardKebab = itemTemplate.rowActionsDisplay === 'menu' && cardVisible.length > 0
+            ? <RowActionControls display='menu' key='row-actions' onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }} rowActions={cardVisible} />
+            : null
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
           const ctaCue = row.cardCta && navigates
             ? <span className={styles.cardCta}>{row.cardCta}<span className={styles.cardCtaArrow}>→</span></span>
@@ -592,14 +576,14 @@ export const ListView = ({
                 </div>
                 {/* Always render (even when empty) so the 2-line min-height reserves space → equal-height tiles. */}
                 <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div>
-                {(cardActions.length > 0 || provider || ctaCue) && (
+                {(cardActions.length > 0 || provider || ctaCue || cardKebab) && (
                   <div className={styles.cardFoot}>
                     {/* Footer-left: provider/ns. Right group: the "Configure →" cue + any action buttons
                         (arrow points toward the right edge). */}
                     {provider}
                     <div className={styles.cardFootActions}>
                       {ctaCue}
-                      {cardActions}
+                      {itemTemplate.rowActionsDisplay === 'menu' ? cardKebab : cardActions}
                     </div>
                   </div>
                 )}
@@ -664,7 +648,7 @@ export const ListView = ({
         return (
           <AntdList.Item
             actions={rowActionControl ? [rowActionControl] : undefined}
-            className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : ''].filter(Boolean).join(' ') || undefined}
+            className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow].filter(Boolean).join(' ') || undefined}
             extra={
               (row.secondaryText || row.subSecondaryText || row.extraTag || row.link)
                 ? (

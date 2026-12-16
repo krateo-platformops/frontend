@@ -1,4 +1,4 @@
-import { jqText } from '../utils/jq-expression'
+import { displayText } from '../utils/jq-expression'
 
 import { refusalCaseMessage, type RefusalCase } from './refusalCases'
 
@@ -59,9 +59,10 @@ export const refusalNotice = async (
   cases?: readonly RefusalCase[],
 ): Promise<{ description: string; message: string; own: boolean }> => {
   const chosen = (await refusalCaseMessage(cases, httpStatus, evaluate, 'a refused action')) ?? errorMessage
-  let description = scrub(body.message as string)
+  const own = scrub(body.message as string)
+  let description = own
   if (chosen) {
-    description = chosen.startsWith('${') ? jqText(await evaluate(chosen)) : chosen
+    description = chosen.startsWith('${') ? await displayText(() => evaluate(chosen), own) : chosen
   }
 
   return { description, message: refusalTitle(httpStatus, body), own: Boolean(chosen) }

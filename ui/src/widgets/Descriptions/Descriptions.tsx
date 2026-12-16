@@ -3,6 +3,7 @@ import { Descriptions as AntdDescriptions, Typography } from 'antd'
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Descriptions.module.css'
@@ -45,8 +46,22 @@ const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
 const valueClass = ({ valueStyle }: Pick<Shown, 'valueStyle'>): string =>
   (valueStyle === 'text' ? `${styles.fieldValue} ${styles.fieldValueText}` : styles.fieldValue)
 
+/** The least width a column needs to hold a label beside its value without breaking words. */
+const MIN_COLUMN_WIDTH = 240
+
+/**
+ * `column` is the most columns the widget may have. It uses fewer when ITS OWN container is too narrow for them, down
+ * to one: the container's width, not the screen's, because the widget also sits in cards and drawers. Until the
+ * container has been measured (the first paint) it keeps `column`, so a wide container renders as it always did.
+ */
+export const columnsFor = (column: number | undefined, width: number): number | undefined => {
+  if (!column || column <= 1 || width <= 0) { return column }
+  return Math.max(1, Math.min(column, Math.floor(width / MIN_COLUMN_WIDTH)))
+}
+
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
   const { bordered, column, items = [], size, title, variant } = widgetData
+  const { ref: measured, width } = useMeasuredWidth<HTMLDivElement>()
 
   // `variant: form` — render a read-only mirror of the create Form's property layout: each item is
   // a connector-rail field (bold label above a mono value), grouped into SECTIONS by `item.section`
@@ -88,19 +103,21 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
   }
 
   return (
-    <AntdDescriptions
-      bordered={bordered}
-      column={column}
-      items={items.map(({ foldAfter, format, href, label, lines, note, span, value }, index) => ({
-        children: contentOf({ foldAfter, format, href, lines, note, value }),
-        key: String(index),
-        label,
-        span,
-      }))}
-      key={uid}
-      size={size}
-      title={title}
-    />
+    <div ref={measured}>
+      <AntdDescriptions
+        bordered={bordered}
+        column={columnsFor(column, width)}
+        items={items.map(({ foldAfter, format, href, label, lines, note, span, value }, index) => ({
+          children: contentOf({ foldAfter, format, href, lines, note, value }),
+          key: String(index),
+          label,
+          span,
+        }))}
+        key={uid}
+        size={size}
+        title={title}
+      />
+    </div>
   )
 }
 
