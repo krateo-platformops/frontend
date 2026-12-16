@@ -5607,7 +5607,7 @@
   "app.reviews.target-unverified.title": "Target non verificato",
   "app.reviews.target-unverified.body": "Il repository proposto «{repo}» non è stato risolto: {message} Correggi il repository nella finestra della richiesta di modifica se appartiene altrove.",
   "app.reviews.check.kind-not-served": "Kind non servito",
-  "app.reviews.check.kind-check-na": "Controllo del kind non applicabile",
+  "app.reviews.check.kind-check-na": "Kind non applicabile",
   "app.reviews.check.target-unverified": "Target non verificato",
   "app.reviews.check.target-invalid": "Target non valido",
   "app.reviews.superseded.line": "{superseded, plural, =0 {} one {Sostituita: # proposta{inView, select, yes { in questa vista} other {}} rimpiazzata da una più recente per lo stesso rilievo.} other {Sostituite: # proposte{inView, select, yes { in questa vista} other {}} rimpiazzate da una più recente per lo stesso rilievo.}}{both, select, yes { } other {}}{refused, plural, =0 {} one {# record storico Rifiutato non è elencato.} other {# record storici Rifiutati non sono elencati.}}",
