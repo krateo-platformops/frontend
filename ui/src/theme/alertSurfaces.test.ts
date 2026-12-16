@@ -10,7 +10,7 @@ import { color, cssVariables, darkTheme, lightTheme } from './tokens'
  * rgb(185 192 196) and a warning Alert's as an olive, from the two dark text-grade seeds. Light now
  * sets both surfaces from tokens; dark is left to antd, unchanged.
  */
-describe('Alert surfaces — the light theme\'s info, success and warning fills and frames', () => {
+describe('Alert surfaces — the light theme\'s info and warning fills and frames', () => {
   const light = antdTheme.getDesignToken(lightTheme)
   /** The hue, degrees, of a `#rrggbb`. */
   const hue = (hex: string): number => {
