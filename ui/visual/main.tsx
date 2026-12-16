@@ -80,6 +80,7 @@ import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
 import { listChipPill } from './listChipPillFixture'
 import { listGridFit } from './listGridFitFixture'
+import { listIconInline } from './listIconInlineFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
@@ -578,6 +579,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-card-tiles': listCardTiles,
   'list-chip-pill': () => listChipPill(Number(params.get('active') ?? 0)),
   'list-grid-fit': () => listGridFit(Number(params.get('count') ?? 3)),
+  'list-icon-inline': () => listIconInline(Number(params.get('width') ?? 1240), params.get('variant') === 'avatar' ? 'avatar' : 'inline'),
   'list-row-date': listRowDate,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,

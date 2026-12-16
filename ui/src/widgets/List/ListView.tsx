@@ -205,11 +205,11 @@ const BarLabelTooltip = ({ color, label, title }: { color: string; label: string
  * on a page whose headings stop at the title is a skipped level (axe `heading-order`), on every row of
  * every list; a row's name is a label, not a section of the page. Same layout, plain blocks.
  */
-const RowMeta = ({ avatar, description, title }: { avatar?: ReactNode; description?: ReactNode; title?: ReactNode }) => (
+const RowMeta = ({ avatar, description, regular, title }: { avatar?: ReactNode; description?: ReactNode; regular?: boolean; title?: ReactNode }) => (
   <div className={styles.meta}>
     {avatar && <div className={styles.metaAvatar}>{avatar}</div>}
     <div className={styles.metaContent}>
-      {title && <div className={styles.metaTitle}>{title}</div>}
+      {title && <div className={regular ? `${styles.metaTitle} ${styles.metaTitleRegular}` : styles.metaTitle}>{title}</div>}
       {description && <div className={styles.metaDescription}>{description}</div>}
     </div>
   </div>
@@ -412,6 +412,9 @@ export const ListView = ({
         let avatar: ReactNode
         if (itemTemplate.iconVariant === 'dot') {
           avatar = <span className={styles.dot} style={{ backgroundColor: colorCode, boxShadow: `0 0 0 3px ${soft}` }} />
+        } else if (itemTemplate.iconVariant === 'inline' && row.icon) {
+          // The glyph alone, in the row's colour, on the height of the text's first line: a check or a cross before a sentence.
+          avatar = <span className={styles.inlineIcon} style={{ color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
         } else if (itemTemplate.iconVariant === 'tile' && row.icon) {
           avatar = <span className={styles.tile} style={{ backgroundColor: soft, color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
         } else if (row.icon) {
@@ -687,6 +690,7 @@ export const ListView = ({
                 description={row.subPrimaryText && itemTemplate.subPrimaryTextMono
                   ? <span className={styles.refPill}>{row.subPrimaryText}</span>
                   : slotLine(row, 'subPrimaryText', itemTemplate.ellipsis, 'secondary')}
+                regular={itemTemplate.primaryTextStrong === false}
                 title={linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis))}
               />
             )}
