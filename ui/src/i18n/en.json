@@ -3335,7 +3335,7 @@
   "app.dashboard.needs.names": "{names}{more, plural, =0 {} other { and # more}}",
   "app.dashboard.needs.reviews-body": "{decided, plural, one {# proposal} other {# proposals}} decided so far.",
   "app.dashboard.needs.reviews-body-none": "Nothing has been merged or rejected yet.",
-  "app.dashboard.needs.reviews-detail": "{today} new today{hasPr, select, yes { · {pr} more with a change request open} other {}}",
+  "app.dashboard.needs.reviews-detail": "{today} new today{hasPr, select, yes { · {pr} with a change request} other {}}",
   "app.dashboard.needs.reviews-title": "{count, plural, one {# proposal waiting for a decision} other {# proposals waiting for a decision}}",
   "app.dashboard.needs.section": "{source, select, incidents {Incidents} alerts {Alerts} agents {Agents} reviews {Platform review} clusters {Clusters} other {Compositions}}",
   "app.dashboard.needs.state-fault": "Fault",
