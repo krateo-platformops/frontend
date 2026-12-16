@@ -386,13 +386,13 @@
    line: caret, name (ellipsized, the full name on hover), count; a long group name used to wrap and
    push its count onto a line of its own (portal UX review). */
 .paletteGroupHead {
-  font-family: inherit;
   align-items: center;
   background: none;
   border: 0;
   color: var(--gray-color);
   cursor: pointer;
   display: grid;
+  font-family: inherit;
   font-size: var(--krateo-text-caption);
   gap: var(--spacing-xsm);
   grid-template-columns: auto minmax(0, 1fr) auto;

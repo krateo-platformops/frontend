@@ -737,12 +737,12 @@ describe('Selected row — it stands off the elevated surface it sits on', () =>
   const SELECTED_ROW_MIN = 1.2
   ;([['light', color], ['dark', colorDark]] as const).forEach(([mode, palette]) => {
     it(`${mode}: selected row vs elevated surface is >= ${SELECTED_ROW_MIN}:1`, () => {
-      const ratio = contrastRatio(palette.rowSelected, palette.light)
-      expect(ratio, `${mode} ${palette.rowSelected} on ${palette.light} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(SELECTED_ROW_MIN)
+      const ratio = contrastRatio(palette.rowselected, palette.light)
+      expect(ratio, `${mode} ${palette.rowselected} on ${palette.light} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(SELECTED_ROW_MIN)
     })
     it(`${mode}: the row's text keeps AA >= 4.5:1 on the selected row`, () => {
-      expect(contrastRatio(palette.text, palette.rowSelected)).toBeGreaterThanOrEqual(4.5)
-      expect(contrastRatio(palette.gray, palette.rowSelected)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(palette.text, palette.rowselected)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(palette.gray, palette.rowselected)).toBeGreaterThanOrEqual(4.5)
     })
   })
   it('the elevated surface is what antd paints popovers and modals with', () => {

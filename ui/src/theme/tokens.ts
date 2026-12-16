@@ -88,7 +88,7 @@ export const color = {
   // The row a person has selected (the palette) or points at (the account menu's items) on an ELEVATED
   // surface (popover, modal = `light`). `lightgray` is that same colour in dark (#1C1626), so a selection
   // vanished there; this is one step off the elevated surface in both modes. Pinned by tokens.contrast.test.ts.
-  rowSelected: '#EAE6F5',
+  rowselected: '#EAE6F5',
   red: '#B92F2F',
   success: '#00744E',
   successSoft: '#E3FBF2',
@@ -151,7 +151,7 @@ export const colorDark: Record<keyof typeof color, string> = {
   // The row a person has selected (the palette) or points at (the account menu's items) on an ELEVATED
   // surface (popover, modal = `light`). `lightgray` is that same colour in dark (#1C1626), so a selection
   // vanished there; this is one step off the elevated surface in both modes. Pinned by tokens.contrast.test.ts.
-  rowSelected: '#3A3148',
+  rowselected: '#3A3148',
   red: '#FF7A7A',
   success: '#00D690',
   successSoft: '#003323',

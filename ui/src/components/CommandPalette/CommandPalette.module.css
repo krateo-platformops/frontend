@@ -104,13 +104,13 @@
 
 /* One result row: title + optional subtitle on the left, the hit type on the right. */
 .resultRow {
-  font-family: inherit;
   align-items: center;
   background: none;
   border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: flex;
+  font-family: inherit;
   gap: var(--spacing-sm);
   padding: 6px var(--spacing-xs);
   text-align: left;
@@ -118,7 +118,7 @@
 }
 
 .resultActive {
-  background: var(--rowSelected-color);
+  background: var(--rowselected-color);
 
   /* Colour alone is a weak mark (about 1.2:1 against the panel): the 3px primary bar the sidebar's selected entry
      carries says which row Enter opens. */
@@ -173,8 +173,8 @@
 .hintRow {
   color: var(--faint-color);
   display: flex;
-  font-size: var(--krateo-text-caption);
   flex-wrap: wrap;
+  font-size: var(--krateo-text-caption);
   gap: var(--spacing-xs) var(--spacing-md);
   margin-top: var(--spacing-sm);
   padding: 0 var(--spacing-xs);

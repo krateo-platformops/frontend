@@ -27,12 +27,12 @@
       width: 100%;
     }
 
-    /* The row under the pointer or the keyboard stands off the popover in both themes (see --rowSelected-color). */
+    /* The row under the pointer or the keyboard stands off the popover in both themes (see --rowselected-color). */
     :global(.ant-menu-item:hover),
     :global(.ant-menu-item-active),
     :global(.ant-menu-submenu-title:hover),
     :global(.ant-menu-submenu-active > .ant-menu-submenu-title) {
-      background: var(--rowSelected-color);
+      background: var(--rowselected-color);
     }
 
     /* An item that cannot be opened has no arrow: it is marked disabled for a screen reader (aria-disabled,
@@ -173,7 +173,6 @@
 
 /* The sidebar's user block as one button: avatar and name, the whole row clickable. */
 .siderTrigger {
-  font-family: inherit;
   align-items: center;
   background: none;
   border: 0;
@@ -181,6 +180,7 @@
   color: inherit;
   cursor: pointer;
   display: flex;
+  font-family: inherit;
   gap: var(--spacing-sm);
   min-width: 0;
   padding: var(--spacing-xs);
