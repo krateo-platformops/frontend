@@ -92,7 +92,7 @@ describe('previewSentence — whenComplete', () => {
     const sentence = '{mode, select, fixed {Every {minutes} minutes} other {On demand}}'
     expect(previewSentence({ locale: 'en', sentence, values: { mode: 'manual' }, whenComplete: true })).toBe('On demand')
     expect(previewSentence({ locale: 'en', sentence, values: { mode: 'fixed' }, whenComplete: true })).toBeUndefined()
-    expect(previewSentence({ locale: 'en', sentence, values: { mode: 'fixed', minutes: 5 }, whenComplete: true })).toBe('Every 5 minutes')
+    expect(previewSentence({ locale: 'en', sentence, values: { minutes: 5, mode: 'fixed' }, whenComplete: true })).toBe('Every 5 minutes')
   })
 
   it('without it (the default) the sentence shows from the start, as before', () => {
