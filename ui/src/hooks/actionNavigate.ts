@@ -4,7 +4,7 @@
  */
 import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
-import { jqText } from '../utils/jq-expression'
+import { displayText, jqText } from '../utils/jq-expression'
 import { isExternalUrl, isInAppRoute } from '../utils/navigation'
 
 import { interpolateRedirectUrl } from './actionUrls'
@@ -32,6 +32,12 @@ const runNavigateToRowValue = async (key: string, action: WidgetAction & { type:
   if (!action.requireConfirmation || await ctx.confirm()) { await ctx.navigate(destination) }
 }
 
+/** An address that could not be worked out (`/jq` gave no answer): nothing is navigated to, and the person is told. */
+export const refuseJqNavigate = (ctx: ActionContext): void => {
+  ctx.message.destroy()
+  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.title'), placement: 'bottomLeft' })
+}
+
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
   if (action.pathValueKey) { return runNavigateToRowValue(action.pathValueKey, action, runtime, ctx) }
   if (!action.path) {
@@ -53,7 +59,11 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
   // paths (no placeholders / no customPayload) pass through unchanged.
   let updatedUrl = action.path
   if (action.path.startsWith('${')) {
-    updatedUrl = jqText(await ctx.resolveJq(action.path, { widget: runtime.widget }))
+    const { path } = action
+    const resolved = await displayText(() => ctx.resolveJq(path, { widget: runtime.widget }), undefined)
+    // An address that could not be worked out is not navigated to: the person is told, nothing happens.
+    if (resolved === undefined) { return refuseJqNavigate(ctx) }
+    updatedUrl = resolved
   } else if (runtime.customPayload) {
     updatedUrl = interpolateRedirectUrl(runtime.customPayload, action.path) ?? action.path
   }
