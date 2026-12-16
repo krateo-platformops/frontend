@@ -581,15 +581,18 @@ const runRest = async (
     // this same function (its confirmation, its audit record), pressed by a person whoever pressed the
     // action first.
     const undoKey = `undo-${resourceRef.path}`
-    ctx.notification.success({
-      ...undoToastOptions(action, undoKey, () => {
-        ctx.notification.destroy(undoKey)
-        void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: 'Undone.', undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
-      }),
-      description,
-      message: successTitle,
-      placement: 'bottomLeft',
-    })
+    // A read changed nothing, so there is nothing to announce unless the action words it itself.
+    if (isMutatingVerb(verb) || successMessage) {
+      ctx.notification.success({
+        ...undoToastOptions(action, undoKey, () => {
+          ctx.notification.destroy(undoKey)
+          void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: 'Undone.', undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
+        }),
+        description,
+        message: successTitle,
+        placement: 'bottomLeft',
+      })
+    }
     // X5: the outcome is rendered — the span ends OK here. Everything after it (cache
     // invalidation, an onSuccess redirect, the staggered re-invalidations) is the portal catching
     // up with a write the user has already been told about.
