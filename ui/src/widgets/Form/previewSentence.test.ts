@@ -74,3 +74,28 @@ describe('durations in words', () => {
     expect(previewArguments({ every: '5m' }, 'en')).toEqual({ every: '5m', every_duration: '5 minutes' })
   })
 })
+
+describe('previewSentence — whenComplete', () => {
+  const wait = (values: Record<string, unknown>) => previewSentence({ locale: 'en', sentence: SENTENCE, values, whenComplete: true })
+
+  it('says nothing until every field it uses has a value', () => {
+    expect(wait({})).toBeUndefined()
+    expect(wait({ service: 'checkout', threshold: 1 })).toBeUndefined()
+    expect(wait({ service: 'checkout', threshold: 'not a number', window: 'hours' })).toBeUndefined()
+  })
+
+  it('says the whole sentence once none is missing, the same as without it', () => {
+    expect(wait({ service: 'checkout', threshold: 5, window: 'hours' })).toBe('Fires when checkout has more than 5 errors, checked hourly')
+  })
+
+  it('a field only in a branch the message does not choose does not hold it back', () => {
+    const sentence = '{mode, select, fixed {Every {minutes} minutes} other {On demand}}'
+    expect(previewSentence({ locale: 'en', sentence, values: { mode: 'manual' }, whenComplete: true })).toBe('On demand')
+    expect(previewSentence({ locale: 'en', sentence, values: { mode: 'fixed' }, whenComplete: true })).toBeUndefined()
+    expect(previewSentence({ locale: 'en', sentence, values: { mode: 'fixed', minutes: 5 }, whenComplete: true })).toBe('Every 5 minutes')
+  })
+
+  it('without it (the default) the sentence shows from the start, as before', () => {
+    expect(previewSentence({ locale: 'en', sentence: SENTENCE, values: {} })).toBe(`Fires when ${PREVIEW_PLACEHOLDER} has more than ${PREVIEW_PLACEHOLDER}, ${PREVIEW_PLACEHOLDER}`)
+  })
+})

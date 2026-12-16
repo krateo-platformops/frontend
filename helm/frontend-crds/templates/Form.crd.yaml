@@ -1729,6 +1729,9 @@ spec:
                         sentence:
                           description: 'the message, in English: the sentence shown when the catalog has no entry for `catalogKey`, and the only one when there is no `catalogKey`. ICU, e.g. `Fires when {service} has more than {threshold, plural, one {# error} other {# errors}}`'
                           type: string
+                        whenComplete:
+                          description: 'keep the sentence away until every field it uses has a value, instead of showing it with "…" in place of each empty one. Absent or false: the sentence shows from the start, with "…" for what is not typed yet'
+                          type: boolean
                       type: object
                     propertiesToHide:
                       description: top-level schema property names to omit from the schema-driven form
