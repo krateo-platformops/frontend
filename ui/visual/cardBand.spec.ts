@@ -7,11 +7,13 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 
-type Kind = 'rows' | 'cards' | 'table'
+type Kind = 'rows' | 'cards' | 'table' | 'paragraph'
 
 const cell = (valueKey: string, stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey })
 const names = ['alpha', 'beta', 'gamma']
 const widgetOf = (kind: Kind) => {
+  // A body Paragraph (no type, no level): antd's one-sided margin-bottom used to sit under its last line.
+  if (kind === 'paragraph') { return { name: 'Paragraph', widgetData: { allowedResources: [], text: 'gamma: the last line of the card' } } }
   if (kind === 'table') {
     return { name: 'Table', widgetData: { allowedResources: [], columns: [{ title: 'Name', valueKey: 'name' }], dataSource: names.map((name) => [cell('name', name)]) } }
   }
@@ -37,13 +39,13 @@ const open = async (page: Page, kind: Kind, width: number) => {
 const under = (page: Page) => page.getByTestId('card').evaluate((card) => {
   const body = card.querySelector('.ant-card-body')!
   const frame = card.querySelector('.ant-card')!.getBoundingClientRect()
-  const last = [...card.querySelectorAll('tbody tr, .ant-list-item')].filter((element) => element.textContent?.includes('gamma')).pop()!
+  const last = [...card.querySelectorAll('tbody tr, .ant-list-item, .ant-typography')].filter((element) => element.textContent?.includes('gamma')).pop()!
   const style = getComputedStyle(body)
   return { padding: parseFloat(style.paddingBottom), space: frame.bottom - last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card.querySelector('.ant-card')!).borderBottomWidth) }
 })
 
 for (const width of [1240, 390]) {
-  for (const kind of ['rows', 'cards', 'table'] as const) {
+  for (const kind of ['rows', 'cards', 'table', 'paragraph'] as const) {
     test(`${width}px: under the last entry of a ${kind} card there is the card's padding, no more`, async ({ page }) => {
       await open(page, kind, width)
       const got = await under(page)
