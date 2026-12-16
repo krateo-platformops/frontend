@@ -3,10 +3,13 @@
   white-space: pre-line;
 }
 
-/* `margin: 0` for every variant: antd gives a Paragraph a one-sided `margin-bottom: 1em`, and a body Paragraph that ended a Card left
-   that much dead space under its last line, on top of the card's padding. The container's gap spaces its items (a Flex row's
-   `align: center` siblings were centred ~7px off by the same margin, #81 §0.3), so no variant carries a margin of its own. The second
-   class is for specificity: a single CSS-modules class loses to antd's own rule. */
+/* `margin: 0` for every variant. antd gives a Paragraph a one-sided `margin-bottom: 1em`, which did two harms:
+   - in a Flex row with `align: center` siblings (a subtitle beside its action buttons, an eyebrow label beside its chips) the margin
+     box centres the text ~7px above the siblings' true centre (#81 §0.3). The secondary, eyebrow, heading and bold variants were
+     zeroed for this reason, one by one;
+   - a body Paragraph that ended a Card left that much dead space under its last line, on top of the card's padding.
+   The container's gap spaces its items, so no variant carries a margin of its own. The second class is for specificity: a single
+   CSS-modules class loses to antd's own rule. */
 .paragraph:global(.ant-typography) {
   margin: 0;
 }
