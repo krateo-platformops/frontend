@@ -63,7 +63,7 @@ const CommandPalette = () => {
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const inputRef = useRef<InputRef>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const { hits, isEmpty, isFetching } = useSearchTypeahead(open ? term : '')
+  const { hits, isEmpty, isError, isFetching } = useSearchTypeahead(open ? term : '')
   const { menuRoutes } = useRoutesContext()
   const query = term.trim()
 
@@ -249,8 +249,14 @@ const CommandPalette = () => {
                 </div>
               )
             })}
-            {query && !rows.some((row) => row.kind === 'action') && (
-              <div className={styles.noMatches}>{t('app.shell.palette.no-action', { term: query })}</div>
+            {query && !rows.some((row) => row.kind !== 'seeAll') && (
+              <div className={styles.noMatches}>
+                {/* Said for what was searched: pages and actions here, resources over the network. While that
+                    search runs, or after it failed, "no match" would be a claim nobody has checked. */}
+                {isFetching
+                  ? t('app.shell.search.searching')
+                  : <>{t('app.shell.palette.no-action', { term: query })}{isError ? ` ${t('app.shell.palette.search-failed')}` : ''}</>}
+              </div>
             )}
             {ordered.filter((row) => row.kind === 'seeAll').map((row) => renderRow(row))}
           </div>

@@ -118,7 +118,7 @@
 }
 
 .resultActive {
-  background: var(--lightgray-color);
+  background: var(--rowSelected-color);
 }
 
 .resultText {

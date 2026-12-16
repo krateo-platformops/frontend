@@ -27,6 +27,14 @@
       width: 100%;
     }
 
+    /* The row under the pointer or the keyboard stands off the popover in both themes (see --rowSelected-color). */
+    :global(.ant-menu-item:hover),
+    :global(.ant-menu-item-active),
+    :global(.ant-menu-submenu-title:hover),
+    :global(.ant-menu-submenu-active > .ant-menu-submenu-title) {
+      background: var(--rowSelected-color);
+    }
+
     /* An item that cannot be opened has no arrow: it is marked disabled for a screen reader (aria-disabled,
        set by the menu) and says why in the text under its label. */
     :global(.ant-menu-submenu-disabled .ant-menu-submenu-arrow) {

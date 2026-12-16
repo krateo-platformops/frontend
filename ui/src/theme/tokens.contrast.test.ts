@@ -730,3 +730,23 @@ describe('CR colour vocabulary — every name reads as text, in both modes (T7, 
     }
   })
 })
+
+describe('Selected row — it stands off the elevated surface it sits on', () => {
+  // The palette (a modal) and the account menu (a popover) paint `colorBgElevated` = `light`. In dark the old
+  // row colour (`lightgray`) was that same #1C1626, so the keyboard's selection could not be seen.
+  const SELECTED_ROW_MIN = 1.2
+  ;([['light', color], ['dark', colorDark]] as const).forEach(([mode, palette]) => {
+    it(`${mode}: selected row vs elevated surface is >= ${SELECTED_ROW_MIN}:1`, () => {
+      const ratio = contrastRatio(palette.rowSelected, palette.light)
+      expect(ratio, `${mode} ${palette.rowSelected} on ${palette.light} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(SELECTED_ROW_MIN)
+    })
+    it(`${mode}: the row's text keeps AA >= 4.5:1 on the selected row`, () => {
+      expect(contrastRatio(palette.text, palette.rowSelected)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(palette.gray, palette.rowSelected)).toBeGreaterThanOrEqual(4.5)
+    })
+  })
+  it('the elevated surface is what antd paints popovers and modals with', () => {
+    expect(String(lightTheme.token?.colorBgElevated)).toBe(color.light)
+    expect(String(darkTheme.token?.colorBgElevated)).toBe(colorDark.light)
+  })
+})
