@@ -2,6 +2,8 @@ import type { AxiosRequestConfig, Method, AxiosError } from 'axios'
 import axios from 'axios'
 import { useState, useEffect, useCallback } from 'react'
 
+import { t } from '../i18n'
+
 type FetchState<T> = {
   data: T | null
   isLoading: boolean
@@ -51,7 +53,7 @@ function useApiFetch<T>({
       } catch (err) {
         const axiosError = err as AxiosError
         setIsError(true)
-        setError(axiosError.message || 'Unknown error occurred')
+        setError(axiosError.message || t('app.common.error.unknown'))
       } finally {
         setIsLoading(false)
       }

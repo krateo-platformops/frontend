@@ -573,7 +573,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       loading={isActionLoading || posting}
       onDraft={drafts.save}
       submitDisabled={submitBlocked}
-      submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || 'Review →') : undefined}
+      submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
     />
   )
 
