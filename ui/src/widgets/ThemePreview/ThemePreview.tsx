@@ -1,7 +1,9 @@
-import { Button, Card, ConfigProvider, Form, Layout, Menu, Tag, Typography, theme as antdTheme } from 'antd'
+import { Alert, Button, Card, Flex, ConfigProvider, Form, Layout, Menu, Tag, Typography, theme as antdTheme } from 'antd'
 import type { FormInstance } from 'antd'
 
 import { useThemeModeOrLight } from '../../context/ThemeModeContext'
+import { getLocale, t } from '../../i18n'
+import { contrastRatio, opaqueOver } from '../../theme/contrast'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
@@ -11,6 +13,48 @@ import type { ThemePreview as WidgetType } from './ThemePreview.type'
 export type ThemePreviewWidgetData = WidgetType['spec']['widgetData']
 
 const { Sider } = Layout
+
+/** WCAG 2.x AA for normal-size text. */
+const AA_RATIO = 4.5
+
+/**
+ * The text colour on the ground it is read on, as a ratio shown to one decimal and cut down, never up: a
+ * ratio of 4.46 shown as "4.5" beside "below 4.5" would contradict itself. A colour the check cannot read
+ * (a name, a function) leaves the pair out: nothing is said about what is not measured.
+ */
+const ratioOf = (text: string, ground: string): number | undefined => {
+  try {
+    const opaqueGround = opaqueOver(ground, '#ffffff')
+    return Math.floor(contrastRatio(opaqueOver(text, opaqueGround), opaqueGround) * 10) / 10
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `contrastCheck`: what the text colour reads like on the card and on the page, from the values the
+ * Form holds (defaults where it holds none), said under the sample before the theme is saved. A pair
+ * under AA is a warning, not a block: the person may mean it.
+ */
+const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) => {
+  const { theme } = resolveTheme(values, useThemeModeOrLight())
+  // The ratio as the viewer writes numbers ("1,2" in Italian), to one decimal.
+  const oneDecimal = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  const pairs = [
+    { ground: theme.colorBgContainer, pair: t('app.widgets.theme-preview.contrast-card') },
+    { ground: theme.colorBgLayout, pair: t('app.widgets.theme-preview.contrast-page') },
+  ].flatMap(({ ground, pair }) => {
+    const ratio = ratioOf(theme.colorText, ground)
+    return ratio === undefined ? [] : [{ pair, ratio }]
+  })
+  return (
+    <Flex data-testid='theme-contrast' gap={spacing.sm} style={{ marginTop: spacing.sm }} vertical>
+      {pairs.map(({ pair, ratio }) => (ratio >= AA_RATIO
+        ? <Typography.Paragraph key={pair} role='status' type='secondary'>{t('app.widgets.theme-preview.contrast-pass', { pair, ratio: oneDecimal.format(ratio) })}</Typography.Paragraph>
+        : <Alert key={pair} role='status' showIcon title={t('app.widgets.theme-preview.contrast-fail', { pair, ratio: oneDecimal.format(ratio) })} type='warning' />))}
+    </Flex>
+  )
+}
 
 /**
  * The sample's sidebar, in px. It sits in a column that can be as narrow as a quarter of a page with the
@@ -78,10 +122,18 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
   )
 }
 
+/** The sample, and under it the contrast check where the widget asks for it. */
+const Drawn = ({ values, widgetData }: { values: Record<string, unknown> | undefined; widgetData: ThemePreviewWidgetData }) => (
+  <>
+    <Sample values={values} widgetData={widgetData} />
+    {widgetData.contrastCheck ? <Contrast values={values} /> : null}
+  </>
+)
+
 /** Watches the enclosing Form: re-renders on every value it holds changing. */
 const Watching = ({ form, widgetData }: { form: FormInstance; widgetData: ThemePreviewWidgetData }) => {
   const values = Form.useWatch([], form) as Record<string, unknown> | undefined
-  return <Sample values={values} widgetData={widgetData} />
+  return <Drawn values={values} widgetData={widgetData} />
 }
 
 /**
@@ -92,7 +144,7 @@ const Watching = ({ form, widgetData }: { form: FormInstance; widgetData: ThemeP
  */
 const ThemePreview = ({ widgetData }: WidgetProps<ThemePreviewWidgetData>) => {
   const form = Form.useFormInstance() as FormInstance | undefined
-  return form ? <Watching form={form} widgetData={widgetData} /> : <Sample values={undefined} widgetData={widgetData} />
+  return form ? <Watching form={form} widgetData={widgetData} /> : <Drawn values={undefined} widgetData={widgetData} />
 }
 
 export default ThemePreview

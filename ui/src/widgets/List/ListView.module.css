@@ -252,7 +252,17 @@
 
 .barGrid .metaContent {
   flex: 0 1 auto;
+  min-width: 0;
   width: auto;
+}
+
+/* The name cell may shrink below its text: the grid's `fit-content(45%)` name track is sized by the cell's
+   minimum contribution, which for a `nowrap` one-line name (`ellipsis`) is the whole text unless the cell is a
+   scroll container. Without this a name of 40+ characters held its full width, the bars ran past the list's edge
+   and the label column was clipped. */
+.barGrid .meta {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .barGrid .metaTitle {

@@ -115,7 +115,8 @@ describe('BarChart slotField', () => {
     const drawn = draw({ colorField: 's', data: DAYS, group: true, xTimeUnit: 'day' })
     expect(drawn.data).toBe(DAYS)
     expect(Object.keys(columnProps.at(-1)!)).not.toContain('annotations')
-    expect(Object.keys(columnProps.at(-1)!)).not.toContain('interaction')
+    // The only interaction is the theme's tooltip colours: no value filter without slots.
+    expect((columnProps.at(-1)!.interaction as { tooltip: Record<string, unknown> }).tooltip).not.toHaveProperty('filter')
     expect(styleOf(drawn, DAYS[4])).toEqual({})
   })
 })
