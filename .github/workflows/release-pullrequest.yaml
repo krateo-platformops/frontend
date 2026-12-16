@@ -20,7 +20,7 @@ jobs:
   lint-docs:
     uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@2be040f314ed41a61699a6af4b7cc3d401d8845a # 3.10.2
   build:
-    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@2be040f314ed41a61699a6af4b7cc3d401d8845a # 3.10.2
+    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@666eb2206e9ea194252dd4e532c1afe46bf73235 # .github main @ 2026-12-16 (#220: binfmt via mirror.gcr.io); untagged, the next tag carries it
     permissions:
       contents: read
       packages: write
