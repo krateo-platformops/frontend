@@ -4,7 +4,7 @@
  */
 import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
-import { displayText, jqText } from '../utils/jq-expression'
+import { displayText } from '../utils/jq-expression'
 import { isExternalUrl, isInAppRoute } from '../utils/navigation'
 
 import { interpolateRedirectUrl } from './actionUrls'
