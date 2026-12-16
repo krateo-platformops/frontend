@@ -13,7 +13,7 @@ import Steps from './Steps'
  */
 const items = [{ title: 'Blueprint' }, { title: 'Configure' }, { title: 'Review' }]
 const activeTitle = (container: HTMLElement) =>
-  container.querySelector('.ant-steps-item-process .ant-steps-item-title')?.textContent
+  container.querySelector('li[aria-current="step"] > span:nth-child(2)')?.textContent
 
 describe('Steps — follows a Form review (reviewCurrent)', () => {
   // antd's responsive observer reads matchMedia, which jsdom does not implement.

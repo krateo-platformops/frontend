@@ -29,7 +29,7 @@ import { thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
 import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
-import { buildPayloadDetailed, templateJqInput } from './buildPayload'
+import { buildPayloadDetailed, templateBodyOf, templateJqInput } from './buildPayload'
 import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
@@ -70,7 +70,7 @@ export const POST_WRITE_REVALIDATE_DELAYS_MS = [800, 2200]
 export { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 
 // buildPayload moved to ./buildPayload (max-lines); re-exported for its existing importers.
-export { buildPayload, buildPayloadDetailed, templateJqInput } from './buildPayload'
+export { buildPayload, buildPayloadDetailed, templateBodyOf, templateJqInput } from './buildPayload'
 // The three pure URL helpers moved to ./actionUrls, for the same reason; same re-export.
 export { interpolateRedirectUrl, resolveNavigationTarget, updateNameNamespace } from './actionUrls'
 
@@ -255,6 +255,8 @@ const runRest = async (
   // so the label appears in the blast-radius diff the human confirms, rather than being added to
   // the body afterwards. No-op for human-originated writes and for every verb but POST.
   const payload = stampAgentCreated(builtPayload, verb, runtime.origin) as typeof builtPayload
+  // What the success / error / redirect templates read as `.json` (buildPayload.ts templateBodyOf).
+  const templateBody = templateBodyOf(payload, customPayload, runtime.secretPaths)
 
   // W0-2 HITL gate. Every MUTATING verb (POST/PUT/PATCH/DELETE) is ALWAYS gated — the human
   // must confirm the structured BlastRadius (verb+gvr+cluster/ns+object-count+diff) — regardless
@@ -359,7 +361,7 @@ const runRest = async (
     let description = timeoutText
     if (errorMessage) {
       description = errorMessage.startsWith('${')
-        ? await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), timeoutText)
+        ? await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), timeoutText)
         : errorMessage
     }
 
@@ -389,7 +391,7 @@ const runRest = async (
     // as "resolve it, or else give it back". Now that a malformed expression throws, an unguarded
     // plain message would abort the very action it was announcing.
     const loadingMessage = onEventNavigateTo.loadingMessage?.startsWith('${')
-      ? await displayText(() => ctx.resolveJq(onEventNavigateTo.loadingMessage!, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), t('app.common.actions.waiting-redirect'))
+      ? await displayText(() => ctx.resolveJq(onEventNavigateTo.loadingMessage!, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), t('app.common.actions.waiting-redirect'))
       : onEventNavigateTo.loadingMessage || t('app.common.actions.waiting-redirect')
 
     ctx.message.loading(loadingMessage, eventTimeoutSeconds)
@@ -415,7 +417,7 @@ const runRest = async (
           // if it starts with ${ resolve via the JQ endpoint, otherwise use the legacy method
           if (onEventNavigateTo.url.startsWith('${')) {
             // An address that could not be worked out is no address: nothing is navigated to (the notice below says so).
-            return displayText(() => ctx.resolveJq(onEventNavigateTo.url, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)), undefined)
+            return displayText(() => ctx.resolveJq(onEventNavigateTo.url, templateJqInput(templateBody, secretTargets, jsonResponse, { event: eventData }, secrets)), undefined)
           }
 
           if (customPayload) {
@@ -441,7 +443,7 @@ const runRest = async (
         let successDescription = defaultSuccess
         if (successMessage) {
           successDescription = successMessage.startsWith('${')
-            ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, { event: eventData }, secrets)), defaultSuccess)
+            ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, { event: eventData }, secrets)), defaultSuccess)
             : successMessage
         }
 
@@ -523,7 +525,7 @@ const runRest = async (
 
       return
     }
-    const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets))
+    const evaluate = (expression: string) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets))
     const refusal = await refusalNotice(res.status, jsonResponse, scrub, errorMessage, evaluate, action.errorMessageCases)
 
     ctx.message.destroy()
@@ -541,7 +543,7 @@ const runRest = async (
 
   // The write answered 2xx; did it take effect? When not, the person is warned here (actionVerify.ts) in place of the
   // success toast below, and nothing that follows only a success runs. The refetch at the end runs as ever.
-  const verifyFailed = await warnIfNotVerified(action, ctx, held, (expression) => ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+  const verifyFailed = await warnIfNotVerified(action, ctx, held, (expression) => ctx.resolveJq(expression, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)))
 
   if (!verifyFailed) { runtime.onSucceeded?.() }
 
@@ -579,7 +581,7 @@ const runRest = async (
     let description = defaultDescription
     if (successMessage) {
       description = successMessage.startsWith('${')
-        ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), defaultDescription)
+        ? await displayText(() => ctx.resolveJq(successMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), defaultDescription)
         : successMessage
     }
 
@@ -618,9 +620,9 @@ const runRest = async (
 
     // The write is made: an address that could not be worked out is not navigated to, and the person is told.
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
-      ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), undefined)
+      ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), undefined)
       : onSuccessNavigateTo
-    if (onSuccessUrl === undefined) { warnNextPageUnavailable(ctx) }
+    if (onSuccessUrl === undefined) { warnNextPageUnavailable(ctx, isMutatingVerb(verb)) }
 
     if (onSuccessUrl) {
       // SPA navigation — NOT window.location.replace. A hard reload remounted the whole app,

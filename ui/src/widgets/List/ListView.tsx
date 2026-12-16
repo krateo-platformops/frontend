@@ -20,6 +20,7 @@ import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
 import { pagerRange } from '../../utils/pagerRange'
 
 import { cardActionButtons } from './CardActionButtons'
+import fitGrid from './fitGrid'
 import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
 import RowSideLink from './RowSideLink'
@@ -291,7 +292,8 @@ export const ListView = ({
   let listClassName: string | undefined
   // The vertical gutter is the horizontal one, as `gutterGrid` (the CSS) takes the fixed margin away.
   const gutterRows = Boolean(grid) && !bordered && !isChips && typeof grid?.gutter === 'number'
-  const rowGapGrid = grid && gutterRows ? { ...grid, gutter: [grid.gutter as number, grid.gutter as number] as [number, number] } : grid
+  const fittedGrid = fitGrid(grid, Math.min(items.length, pagination?.pageSize ?? items.length))
+  const rowGapGrid = fittedGrid && gutterRows ? { ...fittedGrid, gutter: [fittedGrid.gutter as number, fittedGrid.gutter as number] as [number, number] } : fittedGrid
   if (isChips) {
     listClassName = styles.chipList
   } else if (isStatStrip) {

@@ -4,7 +4,7 @@
 #   ui/scripts/test-nginx.sh [image]      Exit code = wrong answers.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-IMAGE=${1:-$(awk '/^FROM nginxinc/{print $2; exit}' Dockerfile)}
+IMAGE=${1:-$(awk '/^FROM .*nginx-unprivileged/{print $NF; exit}' Dockerfile)}
 W=$(mktemp -d); mkdir -p "$W/app/assets" "$W/app/config" "$W/app/.git"
 echo '<!doctype html>SHELL' > "$W/app/index.html"; echo 'js' > "$W/app/assets/index-abc.js"
 echo '{}' > "$W/app/config/config.json"
