@@ -14,7 +14,7 @@ import { mayRunOnMount } from './mountAction'
 const handleAction = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 vi.mock('../../hooks/useHandleActions', () => ({ useHandleAction: () => ({ handleAction, isActionLoading: false }) }))
 vi.mock('antd/es/app/useApp', () => ({ default: () => ({ notification: { error: vi.fn() } }) }))
-vi.mock('../../components/Agentiko/licence', () => ({ useAgentikoLicensed: () => true, useAgentikoUnreachable: () => false }))
+vi.mock('../../components/Agentiko/licence', () => ({ useAgentikoCreditNote: () => undefined, useAgentikoLicensed: () => true, useAgentikoUnreachable: () => false }))
 vi.mock('../../stepup/useResumeStepUp', () => ({ useResumeStepUp: vi.fn() }))
 
 const { default: Button } = await import('./Button')

@@ -61,7 +61,7 @@ const VisitorLanguageSwitch = () => {
   return (
     <div className={styles.switch}>
       <Select
-        aria-label={t('app.public.language.label')}
+        aria-label={t('app.shell.language-switch.label')}
         onChange={(value: string) => {
           if (!isSupportedLocale(value)) { return }
           rememberVisitorLocale(value)
