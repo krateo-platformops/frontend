@@ -20,7 +20,7 @@ export interface Descriptions {
        */
       bordered?: boolean
       /**
-       * the number of label/value pairs per row (antd Descriptions `column`)
+       * the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`.
        */
       column?: number
       /**

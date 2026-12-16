@@ -142,7 +142,7 @@ spec:
                       description: whether to render cell borders (antd Descriptions `bordered`)
                       type: boolean
                     column:
-                      description: the number of label/value pairs per row (antd Descriptions `column`)
+                      description: the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`.
                       type: integer
                     items:
                       description: the label/value pairs to display
