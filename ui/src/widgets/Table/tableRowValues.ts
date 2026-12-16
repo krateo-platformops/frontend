@@ -9,7 +9,7 @@ type Cell = Row[number]
  * stringValue — which is also what every other kind (tag, bar, icon, conditions) carries. A cell
  * with none (a `widget` cell, an empty one) has no value.
  */
-const cellValue = (cell: Cell): unknown => {
+export const cellValue = (cell: Cell): unknown => {
   const byType: Record<string, unknown> = {
     array: cell.arrayValue,
     boolean: cell.booleanValue,
