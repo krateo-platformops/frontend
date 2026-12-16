@@ -581,10 +581,11 @@
   padding-top: var(--spacing-sm, 8px);
 }
 
+/* The footer's meta line ("Opened 3 hours ago · incident 4 from this alert", "team-a · on prod-us · created 6 Dec"): prose, so the body
+   face at body-sm. Monospace is for code values only; a footer item that is one (a namespace, a name) is set apart by its own field. */
 .cardProvider {
   color: var(--gray-color);
-  font-family: var(--font-mono);
-  font-size: var(--krateo-text-label-sm);
+  font-size: var(--krateo-text-body-sm);
   max-width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -599,14 +600,13 @@
   max-width: 100%;
 }
 
-/* Footer-left navigation cue ("Configure →") on clickable cards — mono amber, the arrow
-   slides on card hover (mockup `.configure` + `.tile:hover .arr`). A hint, not a button. */
+/* Footer-left navigation cue ("Open incident →") on clickable cards — amber, in the body face at body-sm (a link is prose, not code),
+   the arrow slides on card hover (mockup `.configure` + `.tile:hover .arr`). A hint, not a button. */
 .cardCta {
   align-items: center;
   color: var(--primary-color);
   display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: var(--krateo-text-caption);
+  font-size: var(--krateo-text-body-sm);
   font-weight: var(--font-weight-medium);
   gap: var(--spacing-xsm);
   white-space: nowrap;
