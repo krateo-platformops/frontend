@@ -8,12 +8,14 @@
  * Rows without a slot state are drawn exactly as without `slotField`.
  */
 import { getColorCode } from '../../theme/palette'
+import { type ChartWords, seriesWord } from '../../utils/chartLabels'
 import {
   type ChartRow,
   hatchPattern,
   missingRuns,
+  noDataDefault,
   noDataText,
-  SO_FAR,
+  soFarText,
   slotLegendKeys,
   slotOf,
   slotsInOrder,
@@ -35,6 +37,8 @@ export interface LineSlotOptions {
   /** `valueFormat` and `tooltipFields` (lineTooltip): the y value's reading and the extra rows of a point. */
   tooltip?: Pick<TooltipOptions, 'fields' | 'valueFormat'>
   slotField: string
+  /** The CR's words for the series and the "so far" / "No data" marks (utils/chartLabels). */
+  words?: ChartWords
   /** The tooltip title of a whole slot: its full date on a time axis, else the x value as G2 writes it. */
   titleOf: (x: unknown) => unknown
   xField: string
@@ -46,7 +50,9 @@ export interface LineSlotOptions {
 type Mark = Record<string, unknown>
 
 export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptions) => {
-  const { colorField, slotField, titleOf, tooltip: tooltipOptions, xField, xTimeUnit, yField } = options
+  const { colorField, slotField, titleOf, tooltip: tooltipOptions, words, xField, xTimeUnit, yField } = options
+  const soFar = words?.partial ?? soFarText()
+  const noData = words?.missing ?? noDataDefault()
   const seriesOf = (row: ChartRow): string => (colorField ? String(row[colorField]) : '')
   const rowKey = (row: ChartRow): string => `${seriesOf(row)}\u0000${String(xKey(row[xField]))}`
 
@@ -57,7 +63,7 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
   const toMoment = (slot: unknown) => toInstant(slot)
   const runTitle = new Map<unknown, string>()
   runs.forEach((run) => {
-    const text = noDataText(run, { step, toMoment, unit: xTimeUnit })
+    const text = noDataText(run, { missing: noData, step, toMoment, unit: xTimeUnit })
     run.members.forEach((slot) => runTitle.set(xKey(slot), text))
   })
 
@@ -97,7 +103,7 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
       animate: false,
       data: [{ [BAND_END]: run.next ?? run.last, [xField]: run.previous ?? run.first }],
       encode: { x: xField, x1: BAND_END },
-      labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => 'No data' }],
+      labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => noData }],
       style: { fill: hatchPattern(), fillOpacity: 1, lineWidth: 1, stroke: getColorCode('border') },
       type: 'rangeX',
       zIndex: -1,
@@ -124,7 +130,7 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
       animate: false,
       data: [partials[0]],
       encode: { x: xField, y: yField },
-      style: { dx: -6, dy: -9, fill: ink, fontSize: 11, text: SO_FAR, textAlign: 'end', textBaseline: 'bottom' },
+      style: { dx: -6, dy: -9, fill: ink, fontSize: 11, text: soFar, textAlign: 'end', textBaseline: 'bottom' },
       type: 'text',
     })
   }
@@ -133,13 +139,13 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
   // drops a null item); the slot still filling gives its value so far.
   // The extra rows (`tooltipFields`) follow the series' own row, and a slot with no data has none: its tooltip is the
   // band's. The y value reads through `valueFormat` before "so far" is added to it.
-  const extras = extraItems({ colorField, fields: tooltipOptions?.fields }).map((item) => (row: ChartRow) => (slotOf(row, slotField) === 'missing' ? null : item(row)))
+  const extras = extraItems({ colorField, fields: tooltipOptions?.fields, words }).map((item) => (row: ChartRow) => (slotOf(row, slotField) === 'missing' ? null : item(row)))
   const tooltip = {
     items: [(row: ChartRow) => {
       const state = slotOf(row, slotField)
       if (state === 'missing') { return null }
       const value = state === 'partial' ? valueSoFar.get(rowKey(row)) : row[yField]
-      return { name: colorField ? seriesOf(row) : yField, value: slotValue(fromTemplate(value, tooltipOptions?.valueFormat), state) }
+      return { name: colorField ? seriesWord(words, row[colorField]) : yField, value: slotValue(fromTemplate(value, tooltipOptions?.valueFormat), state, soFar) }
     }, ...extras],
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }

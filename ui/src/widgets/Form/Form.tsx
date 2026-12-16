@@ -39,6 +39,7 @@ import { FormNotices } from './FormNotices'
 import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { labelledOptionsProblem } from './labelledOptions'
+import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { setFormReviewing } from './reviewPhase'
@@ -51,6 +52,7 @@ import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
 import { TypedConfirmationInput } from './TypedConfirmationInput'
+import { UnsavedBar } from './UnsavedBar'
 import { useDrawerEdit } from './useDrawerEdit'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
@@ -60,6 +62,7 @@ import { useRefusal } from './useRefusal'
 import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitGate } from './useSubmitGate'
 import { useSubmitPost } from './useSubmitPost'
+import { useUnsavedChanges } from './useUnsavedChanges'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
 
@@ -109,7 +112,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -337,6 +340,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const liveValues = useMemo(() => watchedValues && convertDayjsToISOString(watchedValues), [watchedValues])
   const drawerEdit = useDrawerEdit({ hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
+  const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -599,11 +603,17 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     frameHeader = <FormFrameHeader eyebrow={eyebrow} heading={heading} setSlot={setToolsSlot} subtitle={subtitle} />
   }
 
+  // `preview`: the sentence the form's values say as they are typed (previewSentence.ts).
+  const previewText = preview && !reviewing ? previewSentence({ catalogKey: preview.catalogKey, locale, sentence: preview.sentence, values: liveValues }) : undefined
+
   const formClass = [styles.form, inBrandFrame && styles.signInForm, layout === 'inline' && styles.formInline, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
 
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
+    if (barChanges && !reviewing) {
+      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields() }} submitDisabled={submitBlocked} />
+    }
   }
 
   return (
@@ -699,6 +709,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
           />
         )
         : null}
+
+      {/* What the form's values say, as plain text (`preview`): a status, so a screen reader hears it change. */}
+      {previewText ? <Typography.Paragraph className={styles.preview} data-form-preview role='status'>{previewText}</Typography.Paragraph> : null}
 
       {/* What a `submitPost` response said, inline above the buttons — never a toast. */}
       {submitAlert

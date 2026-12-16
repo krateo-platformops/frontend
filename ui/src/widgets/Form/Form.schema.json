@@ -2177,6 +2177,21 @@
                 }
               }
             },
+            "preview": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "a sentence under the fields that restates what the person is building, re-said as they type: an ICU message (select and plural included) whose arguments are the form's own field names. A nested field `spec.threshold` is the argument `spec_threshold`; only text, numbers and booleans are said. A text that is a duration (`5m`, `1h30m`, `2d`) also gives `<field>_duration`, the same in words in the viewer's language (\"5 minutes\", \"5 minuti\"). A value not yet filled reads as \"…\", never \"undefined\". It is plain text: markup in the message gives no sentence and markup in a value is shown as typed. Absent: no sentence.",
+              "properties": {
+                "sentence": {
+                  "type": "string",
+                  "description": "the message, in English: the sentence shown when the catalog has no entry for `catalogKey`, and the only one when there is no `catalogKey`. ICU, e.g. `Fires when {service} has more than {threshold, plural, one {# error} other {# errors}}`"
+                },
+                "catalogKey": {
+                  "type": "string",
+                  "description": "the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`. The viewer's language is used, else English, else `sentence`. The Form fills it with its values as they change, so it takes no `*Params`"
+                }
+              }
+            },
             "propertiesToHide": {
               "description": "top-level schema property names to omit from the schema-driven form",
               "type": "array",
@@ -2247,6 +2262,10 @@
             },
             "submitDisabled": {
               "description": "when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before.",
+              "type": "boolean"
+            },
+            "unsavedChangesBar": {
+              "description": "when true, the form's action bar is a bar that appears, pinned to the bottom of the window, once a value differs from what the form opened with: it says how many values changed and which, with Discard (puts every value back) and Save (the primary button, labelled by buttonConfig.primary.label; buttonConfig.secondary.label labels Discard). With no change it is not shown. Not used inside a drawer, whose footer already counts changes. Absent or false: the action bar behaves as before.",
               "type": "boolean"
             },
             "submitDisabledWhenPristine": {

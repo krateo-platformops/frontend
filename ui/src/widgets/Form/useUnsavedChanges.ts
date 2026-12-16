@@ -1,0 +1,27 @@
+import type { JSONSchema4 } from 'json-schema'
+import { useMemo } from 'react'
+
+import type { SecretPath } from '../../utils/secretFields'
+
+import { buildChanges, type ChangeModel } from './changeModel'
+import type { OptionRegistry } from './fieldOptions'
+
+interface Input {
+  /** `unsavedChangesBar` is set and the form is not in a drawer (whose footer counts its own) */
+  enabled: boolean
+  hide: readonly string[] | undefined
+  /** what the form opened with */
+  initial: Record<string, unknown>
+  optionLabels: OptionRegistry
+  schema: JSONSchema4 | undefined
+  secretPaths: readonly SecretPath[]
+  /** the live values of the registered fields; the initial ones stand in for a field not yet registered */
+  values: Record<string, unknown> | undefined
+}
+
+/** What differs from what the form opened with (changeModel.ts), for the bar of unsaved changes; null while it is off. */
+export const useUnsavedChanges = ({ enabled, hide, initial, optionLabels, schema, secretPaths, values }: Input): ChangeModel | null =>
+  useMemo(
+    () => (enabled ? buildChanges({ hide, initial, optionLabels, schema, secretPaths, values: { ...initial, ...values } }) : null),
+    [enabled, hide, initial, optionLabels, schema, secretPaths, values],
+  )
