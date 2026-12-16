@@ -105,9 +105,23 @@ export interface Descriptions {
          */
         span?: number
         /**
-         * the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given.
+         * `variant: form` only: how the value is set. `code`, when absent: the monospace the form variant draws every value in (a name, an id, a path). `text`: the plain body font, wrapping at spaces, for a value that is a sentence (a check's result, "Upgrades are blocked until the controller runs"). The default variant draws every value in the body font already, so it ignores this.
+         */
+        valueStyle?: 'code' | 'text'
+        /**
+         * the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given. For a value a RESTAction builds that has words in it ("Fires when …", "Opens incidents: Yes"), write the English sentence here and name its catalog message in `valueKey`, with `valueParams` for its placeholders: the viewer reads it in their language and this literal is the fallback. `valueKey` is read only beside a `value` that is a string.
          */
         value?: string
+        /**
+         * the i18n message key for `value`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `value` is shown, so keep writing it.
+         */
+        valueKey?: string
+        /**
+         * the values for the placeholders of the message `valueKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `valueKey`; if the message needs a value that is not here, `value` is shown.
+         */
+        valueParams?: {
+          [k: string]: number | string
+        }
       })[]
       /**
        * the size of the description list
