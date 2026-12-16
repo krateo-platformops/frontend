@@ -6,14 +6,14 @@
 # Both build stages run on the BUILD platform and cross-compile, so the arm64 leg never runs npm or
 # Go under emulation: the bundle is plain JavaScript and jqcheck is a static Go binary.
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS jqcheck
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/golang:1.26-alpine@sha256:d34389256c71ba781b9caf896befc399bc5327885fe91de8d3edf449a6c04b2c AS jqcheck
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
 COPY builder-gate/jqcheck/ ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/jqcheck .
 
-FROM --platform=$BUILDPLATFORM node:22-alpine AS bundle
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS bundle
 # The release tag (component-image-build passes VERSION to every module), stamped into the envelope.
 ARG VERSION=dev
 WORKDIR /repo/builder-gate
@@ -23,7 +23,7 @@ COPY ui/src /repo/ui/src
 COPY builder-gate/ ./
 RUN GATE_VERSION=$VERSION node build.mjs
 
-FROM node:22-alpine
+FROM mirror.gcr.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 WORKDIR /app
 COPY --from=bundle /repo/builder-gate/dist/server.cjs /repo/builder-gate/dist/cli.cjs ./
 COPY --from=jqcheck /out/jqcheck /usr/local/bin/jqcheck
