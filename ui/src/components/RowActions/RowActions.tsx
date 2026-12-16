@@ -107,21 +107,26 @@ const hasValue = (value: unknown): boolean => (typeof value === 'string' || type
  * The row actions to draw on ONE row: an entry with a `visibleWhenKey` stays only when `read(key)`
  * is the string "true" (fails closed: a missing field, or any other value, hides it); an entry
  * without one always stays. `read` is how the host reads a field of its row: a Table row's cell
- * `stringValue`, a List item's property. The first entry still left is the primary button.
+ * `stringValue`, a List item's property. The first entry still left is the primary button. An action whose target the row cannot
+ * fill is dropped, unless it declares a reason, in which case it stays disabled with that reason.
  */
 export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown, actions?: WidgetActions): RowAction[] =>
   rowActions
     .filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
-    // An action whose target is built from the row is not offered on a row that cannot name its object.
-    .filter((rowAction) => targetFields(findAction(actions, rowAction.actionId)).every((field) => hasValue(read(field.split('.')[0]))))
     // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
-    .map((rowAction) => {
+    .map((rowAction): RowAction => {
       const rowKey = rowAction.disabledReasonKeyField === undefined ? undefined : read(rowAction.disabledReasonKeyField)
       if (typeof rowKey === 'string' && rowKey.trim() !== '') {
         const params = paramsOf(rowAction.disabledReasonParamsField === undefined ? undefined : read(rowAction.disabledReasonParamsField))
         return { ...rowAction, disabled: true, disabledReason: resolveMessage(rowKey.trim(), { literal: rowAction.disabledReason, params }) }
       }
       return rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction
+    })
+    // An action whose target is built from the row cannot be sent on a row that cannot name its object. Where the action says why
+    // (`disabledReason`, or the row's own reason key), it stays, disabled, with that reason; with no reason to give, it is not offered.
+    .flatMap((rowAction): RowAction[] => {
+      if (targetFields(findAction(actions, rowAction.actionId)).every((field) => hasValue(read(field.split('.')[0])))) { return [rowAction] }
+      return rowAction.disabledReason ? [{ ...rowAction, disabled: true }] : []
     })
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */

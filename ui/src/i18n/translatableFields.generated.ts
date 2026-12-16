@@ -62,4 +62,5 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'value',
   'verifyFailedMessage',
   'warning',
+  'who',
 ]
