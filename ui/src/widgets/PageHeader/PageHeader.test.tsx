@@ -40,7 +40,10 @@ const renderHeader = (widgetData: Partial<PageHeaderWidgetData>) => render(
 )
 
 describe('PageHeader', () => {
-  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
 
   it('renders the title as the page heading', () => {
     renderHeader({})
