@@ -1401,6 +1401,7 @@ name of the k8s Custom Resource
 | buttonConfig.primary.labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | buttonConfig.primary.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | buttonConfig.primary.icon | no | icon name for primary button | string |
+| buttonConfig.primary.danger | no | when true, the primary (submit) button is drawn as antd's danger button: for a form whose submit is destructive (Reject, Delete). It marks the button only: it asks nothing and blocks nothing (a typed confirmation, `typedConfirmation`, is the way to ask). Absent or false: the button is drawn as before, danger-styled only by `typedConfirmation` | boolean |
 | buttonConfig.primary.block | no | when true, the primary button spans the whole action bar (antd Button `block`), with any other button stacked above it | boolean |
 | buttonConfig.primary.size | no | antd Button `size` of the primary button | `small` \| `middle` \| `large` |
 | buttonConfig.secondary | no | secondary button configuration | object |
