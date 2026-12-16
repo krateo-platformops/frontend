@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Time slots that are not a whole measurement (approved charts mockup, 2026-11-25; visual audit CHART-1 and
  * CHART-3). A chart's row may say, in the field its `slotField` names, that its slot is:
@@ -94,6 +95,9 @@ export const slotStep = (slots: readonly unknown[]): number | undefined => {
 /** The axis unit a chart's time slots are in: `hour` slots are read to the minute, `day` slots to the day. */
 export type SlotUnit = 'day' | 'hour'
 
+/** The band's "No data" in the viewer's language, for a chart whose CR names no `missingLabel`. */
+export const noDataDefault = (): string => t('app.common.chart-legend.no-data-band')
+
 /**
  * What a run of slots with no data says on hover: "No data · 25 Nov, 09:50 to 10:20", the end being where the
  * last empty slot ends; on a daily axis the days themselves, "No data · 23 Nov to 24 Nov" ("No data · 24 Nov" for
@@ -102,21 +106,22 @@ export type SlotUnit = 'day' | 'hour'
  */
 export const noDataText = (
   run: MissingRun,
-  options: { step?: number; toMoment?: (slot: unknown) => Date | undefined; unit?: SlotUnit },
+  options: { missing?: string; step?: number; toMoment?: (slot: unknown) => Date | undefined; unit?: SlotUnit },
 ): string => {
-  const { step, toMoment, unit } = options
+  const { missing = noDataDefault(), step, toMoment, unit } = options
+  const range = (from: string, to: string): string => t('app.common.chart-legend.range', { from, to })
   const first = toMoment?.(run.first)
   const last = toMoment?.(run.last)
   if (!unit || !first || !last) {
-    return run.first === run.last ? `No data · ${String(run.first)}` : `No data · ${String(run.first)} to ${String(run.last)}`
+    return run.first === run.last ? `${missing} · ${String(run.first)}` : `${missing} · ${range(String(run.first), String(run.last))}`
   }
   if (unit === 'day') {
-    return formatDate(first) === formatDate(last) ? `No data · ${formatDate(first)}` : `No data · ${formatDate(first)} to ${formatDate(last)}`
+    return formatDate(first) === formatDate(last) ? `${missing} · ${formatDate(first)}` : `${missing} · ${range(formatDate(first), formatDate(last))}`
   }
   const lastKey = xKey(run.last)
   const end = step !== undefined && typeof lastKey === 'number' ? toMoment?.(lastKey + step) ?? last : last
   const sameDay = formatDate(first) === formatDate(end)
-  return `No data · ${formatMoment(first)} to ${sameDay ? formatClock(end) : formatMoment(end)}`
+  return `${missing} · ${range(formatMoment(first), sameDay ? formatClock(end) : formatMoment(end))}`
 }
 
 /** A moment from epoch SECONDS (a BarChart's x, kept a number so a band keys one bucket's series together). */
@@ -125,9 +130,12 @@ export const momentOfSeconds = (slot: unknown): Date | undefined => (typeof slot
 /** What the tooltip says after the value of a slot still filling. */
 export const SO_FAR = 'so far'
 
+/** The same words in the viewer's language (the catalog), for a chart whose CR names no `partialLabel`. */
+export const soFarText = (): string => t('app.common.chart-legend.so-far')
+
 /** The tooltip value of a row: its measurement, and "so far" after it when its slot is still filling. */
-export const slotValue = (value: unknown, state: SlotState | undefined): unknown => (
-  state === 'partial' ? `${String(value)} · ${SO_FAR}` : value
+export const slotValue = (value: unknown, state: SlotState | undefined, soFar: string = soFarText()): unknown => (
+  state === 'partial' ? `${String(value)} · ${soFar}` : value
 )
 
 /**

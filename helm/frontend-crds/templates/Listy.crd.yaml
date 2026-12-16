@@ -802,6 +802,12 @@ spec:
                         description:
                           description: 'longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.'
                           type: string
+                        descriptionKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s card body line (`description`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `descriptionParamsField`; the `description` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          type: string
+                        descriptionParamsField:
+                          description: 'optional, with `descriptionKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
                         ellipsis:
                           description: one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)
                           type: boolean
@@ -911,6 +917,12 @@ spec:
                         primaryText:
                           description: '{dot.path} to the row''s main label. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a chip and a statistic tile''s title always are).'
                           type: string
+                        primaryTextKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s main label (`primaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          type: string
+                        primaryTextParamsField:
+                          description: 'optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
                         rowActions:
                           description: per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from widgetData.actions and is fired with the row's data as the action payload (customPayload). Distinct from navigateTo (whole-row click).
                           items:
@@ -984,6 +996,12 @@ spec:
                         secondaryTextAsTag:
                           description: render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text
                           type: boolean
+                        secondaryTextKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s value shown opposite it (`secondaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `secondaryTextParamsField`; the `secondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          type: string
+                        secondaryTextParamsField:
+                          description: 'optional, with `secondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
                         status:
                           description: an at-a-glance status indicator (a Font Awesome glyph) rendered top-right of the `card` rowVariant. Each field is a {dot.path} resolved per item; the raw-value -> glyph/colour mapping is computed server-side (jq in the RESTAction), so the widget stays strongly typed. E.g. a blueprint's CompositionDefinition Ready condition resolved to {readyIcon}/{readyColor}/{readyReason}.
                           properties:
@@ -1000,11 +1018,23 @@ spec:
                         subPrimaryText:
                           description: '{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill).'
                           type: string
+                        subPrimaryTextKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the label (`subPrimaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `subPrimaryTextParamsField`; the `subPrimaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          type: string
                         subPrimaryTextMono:
                           description: render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
                           type: boolean
+                        subPrimaryTextParamsField:
+                          description: 'optional, with `subPrimaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
                         subSecondaryText:
                           description: '{dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.'
+                          type: string
+                        subSecondaryTextKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the value (`subSecondaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `subSecondaryTextParamsField`; the `subSecondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
+                          type: string
+                        subSecondaryTextParamsField:
+                          description: 'optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
                         tileVariant:
                           description: 'statistic rowVariant: the tile''s antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card'

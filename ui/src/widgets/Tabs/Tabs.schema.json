@@ -90,6 +90,10 @@
                     "type": "string",
                     "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
+                  "key": {
+                    "type": "string",
+                    "description": "optional stable name of the tab, the same in every language: the value `?tab=` carries when this tab is open, and what a link's `?tab=` is matched against (case-insensitively), beside the tab's `label` and `resourceRefId`. Without it the address carries the label, which is written in the viewer's language, so a link with an English label opens the first tab in Italian. Choose the English label, in lower case, to keep every link that already names it working."
+                  },
                   "resourceRefId": {
                     "type": "string",
                     "description": "the identifier of the k8s custom resource represented by the tab content"
