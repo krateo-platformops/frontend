@@ -515,11 +515,15 @@
   overflow: hidden;
 }
 
-/* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`. */
+/* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`.
+   It WRAPS: on a card too narrow for the provider text and every action on one line, the actions move
+   to a line of their own (right-aligned, wrapping again for many or long labels), and a provider longer
+   than the card wraps inside it. Nothing is cut at the card's edge. With room, it is the one line it was. */
 .cardFoot {
   align-items: center;
   border-top: 1px solid var(--border-color, rgb(230 237 243 / 10%));
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm, 8px);
   margin-top: auto;
   padding-top: var(--spacing-sm, 8px);
@@ -529,15 +533,18 @@
   color: var(--gray-color);
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cardFootActions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-xs);
+  justify-content: flex-end;
   margin-left: auto;
+  max-width: 100%;
 }
 
 /* Footer-left navigation cue ("Configure →") on clickable cards — mono amber, the arrow
