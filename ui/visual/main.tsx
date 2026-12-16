@@ -67,6 +67,7 @@ import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import { borderlessFrame } from './borderlessFrameFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
 import { descriptionsValueStyle, descriptionsNarrow } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
@@ -555,6 +556,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-cards': architectureCards,
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
+  'borderless-frame': borderlessFrame,
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
   'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
