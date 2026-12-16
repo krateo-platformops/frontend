@@ -4562,6 +4562,7 @@
   "app.service-desk.replies-loading.text": "Reading the replies from Zendesk. They appear here in a moment.",
   "app.service-desk.replies-more.text": "Older replies are in Zendesk.",
   "app.service-desk.replies-none.text": "No replies yet.",
+  "app.service-desk.replies-noreply.text": "Replies from Zendesk’s agents are not open on this request yet, and your account may not open them. Ask an administrator.",
   "app.service-desk.replies-start.done": "Opening the replies from Zendesk. They appear here in a moment.",
   "app.service-desk.replies-start.failed": "The replies could not be opened. Ask an administrator whether replies are turned on for your organisation.",
   "app.service-desk.replies-start.label": "Show replies",

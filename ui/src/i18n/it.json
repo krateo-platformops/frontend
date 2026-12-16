@@ -4562,6 +4562,7 @@
   "app.service-desk.replies-loading.text": "Lettura delle risposte da Zendesk. Compaiono qui tra un momento.",
   "app.service-desk.replies-more.text": "Le risposte più vecchie sono in Zendesk.",
   "app.service-desk.replies-none.text": "Ancora nessuna risposta.",
+  "app.service-desk.replies-noreply.text": "Le risposte degli agenti Zendesk non sono ancora aperte su questa richiesta e il tuo account non può aprirle. Chiedi a un amministratore.",
   "app.service-desk.replies-start.done": "Apertura delle risposte da Zendesk. Compaiono qui tra un momento.",
   "app.service-desk.replies-start.failed": "Non è stato possibile aprire le risposte. Chiedi a un amministratore se le risposte sono attive per la tua organizzazione.",
   "app.service-desk.replies-start.label": "Mostra le risposte",
