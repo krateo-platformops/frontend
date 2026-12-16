@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { jqText } from '../utils/jq-expression'
+import { displayText } from '../utils/jq-expression'
 
 import type { ActionContext } from './useHandleActions'
 
@@ -48,8 +48,9 @@ export const warnIfNotVerified = async (
 ): Promise<boolean> => {
   if (action.verify === undefined || await verifyPassed(action.verify, render)) { return false }
   const { verifyFailedMessage: custom } = action
-  let description = t('app.common.actions.verify-failed')
-  if (custom) { description = custom.startsWith('${') ? jqText(await render(custom)) : custom }
+  const generic = t('app.common.actions.verify-failed')
+  let description = generic
+  if (custom) { description = custom.startsWith('${') ? await displayText(() => render(custom), generic) : custom }
   ctx.message.destroy()
   ctx.notification.warning({ description, message: t('app.common.actions.warning-title'), placement: 'bottomLeft' })
   held.span?.failed('the write was accepted but did not take effect')

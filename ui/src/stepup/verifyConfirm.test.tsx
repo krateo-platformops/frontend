@@ -90,7 +90,7 @@ describe('the action dialog, verifying in place', () => {
   })
   afterEach(cleanup)
 
-  it('says Verify in place of Approve, with the action\'s own title and body and "Nothing has been sent yet"', async () => {
+  it('says Verify in place of Approve, with the action’s own title and body and "Nothing has been sent yet"', async () => {
     const { host, state, text } = makeHost()
     void run(host)
     await settled()
@@ -121,7 +121,7 @@ describe('the action dialog, verifying in place', () => {
     expect(hoisted.open).toHaveBeenCalledWith(OFFER, 'gold', 'https://authn.example.com', undefined, false)
     expect(state.closed).toBe(false)
     expect(state.props.okText).toBe('Bring the window back')
-    expect(text()).toContain('Finish verifying in the window that opened. This dialog continues when you\'re done.')
+    expect(text()).toContain('Finish verifying in the window that opened. This dialog continues when you’re done.')
 
     click('ok')
     expect(session.focus).toHaveBeenCalledTimes(1)
@@ -130,7 +130,7 @@ describe('the action dialog, verifying in place', () => {
     void result
   })
 
-  it('success: back on the confirm step with the Verified line and the action\'s own button; ONE click on it resolves true', async () => {
+  it('success: back on the confirm step with the Verified line and the action’s own button; ONE click on it resolves true', async () => {
     const { finish, session } = fakeSession()
     hoisted.open.mockReturnValue(session)
     const { click, host, state, text } = makeHost()
@@ -208,7 +208,7 @@ describe('the action dialog, verifying in place', () => {
     expect(text()).toContain('The verification could not be completed. Try again.')
   })
 
-  it('a Stale answer is ONE redo: Verify again opens the window marked as the redo, and the redo\'s own Stale is the administrator\'s (existing "not configured" dialog, no more Verify)', async () => {
+  it('a Stale answer is ONE redo: Verify again opens the window marked as the redo, and the redo’s own Stale is the administrator’s (existing "not configured" dialog, no more Verify)', async () => {
     const one = fakeSession()
     const two = fakeSession()
     hoisted.open.mockReturnValueOnce(one.session).mockReturnValueOnce(two.session)
@@ -250,7 +250,7 @@ describe('the action dialog, verifying in place', () => {
     const { click, host, state, text } = makeHost()
     void run(host)
     await settled()
-    expect(state.props.title).toBe('Couldn\'t reach the sign-in service')
+    expect(state.props.title).toBe('Couldn’t reach the sign-in service')
     expect(text()).toContain('Check your connection and try again. Nothing was sent.')
     expect(state.props.okText).toBe('Try again')
 
@@ -268,7 +268,7 @@ describe('the action dialog, verifying in place', () => {
     expect(getStepUpNotice()?.kind).toBe('not-configured')
   })
 
-  it('a refusal that is the account\'s limit goes to the existing notice and closes the dialog', async () => {
+  it('a refusal that is the account’s limit goes to the existing notice and closes the dialog', async () => {
     const { finish, session } = fakeSession()
     hoisted.open.mockReturnValue(session)
     const { click, host, state } = makeHost()
@@ -281,7 +281,7 @@ describe('the action dialog, verifying in place', () => {
     expect(getStepUpNotice()?.kind).toBe('cannot-reach')
   })
 
-  it('a BLOCKED window falls back to today\'s redirect: the trip is started with the action to reopen, the dialog closes', async () => {
+  it('a BLOCKED window falls back to today’s redirect: the trip is started with the action to reopen, the dialog closes', async () => {
     hoisted.open.mockReturnValue(null)
     const { click, host, state } = makeHost()
     const result = run(host)

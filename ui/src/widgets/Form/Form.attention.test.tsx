@@ -164,10 +164,10 @@ describe('screen 07: when the cluster refuses fields', () => {
 
 describe('screen 07: any other failure of the submit is inline, above the action bar', () => {
   const failures: Array<[string, ActionFailure, string]> = [
-    ['403', { kind: 'http', message: 'User "ada" cannot create resource "postgresclusters" in API group "g" in the namespace "team-payments"', reason: 'Forbidden', status: 403 }, 'You can\'t create postgresclusters in team-payments'],
-    ['409', { kind: 'http', message: 'already exists', reason: 'AlreadyExists', status: 409 }, 'This conflicts with what\'s already there'],
+    ['403', { kind: 'http', message: 'User "ada" cannot create resource "postgresclusters" in API group "g" in the namespace "team-payments"', reason: 'Forbidden', status: 403 }, 'You can’t create postgresclusters in team-payments'],
+    ['409', { kind: 'http', message: 'already exists', reason: 'AlreadyExists', status: 409 }, 'This conflicts with what’s already there'],
     ['500', { kind: 'http', message: 'boom', reason: 'InternalError', status: 500 }, 'The cluster had a problem'],
-    ['network', { kind: 'network', message: 'Failed to fetch', reason: 'TypeError', timeout: false }, 'Couldn\'t reach the server'],
+    ['network', { kind: 'network', message: 'Failed to fetch', reason: 'TypeError', timeout: false }, 'Couldn’t reach the server'],
   ]
   const valid = () => widgetData({ initialValues: { account: { owner: 'ada', team: 'core' }, storage: { size: '1Gi' } } })
 

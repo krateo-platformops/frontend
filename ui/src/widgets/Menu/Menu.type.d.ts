@@ -113,6 +113,10 @@ export interface Menu {
          */
         linkOnly?: boolean
         /**
+         * a count drawn as a badge beside the entry's label (a page's krateo.io/nav-badge, passed through by the navigation RESTAction): how many things wait for the viewer on that page. Absent, 0 or negative draws no badge; above 99 it reads 99+. The badge is part of the entry's accessible name
+         */
+        badge?: number
+        /**
          * sidebar section the entry belongs to (a page's krateo.io/nav-group). Consecutive entries with the same group render under one heading with this name; an entry without one has no heading
          */
         group?: string

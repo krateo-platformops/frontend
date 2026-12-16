@@ -31,3 +31,43 @@
 .list:global(.ant-list) :global(.ant-list-item) :global(.ant-list-item-meta) {
   align-items: center;
 }
+
+/* A group heading in the drawer: Warnings, then Other. */
+.groupLabel {
+  color: var(--faint-color);
+  font-size: var(--krateo-text-caption);
+  padding: var(--spacing-sm) 0 var(--spacing-xs);
+}
+
+/* Happened since the person last looked. A dot, with its meaning in the accessible name. */
+.newDot {
+  background: var(--primary-color);
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 8px;
+  width: 8px;
+}
+
+/* Under the row: why a click did nothing. */
+.cannotOpen {
+  color: var(--faint-color);
+  display: block;
+  font-size: var(--krateo-text-caption);
+  margin-top: var(--spacing-xxs);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.footerActions {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.cap {
+  font-size: var(--krateo-text-caption);
+}

@@ -1,7 +1,9 @@
 import type { JSONSchema4 } from 'json-schema'
 
+import { isSecretSchemaNode } from '../../utils/secretFields'
+
 import { ROW } from './fieldDependencies'
-import { fieldInputOf, takesFieldInput } from './fieldInputs'
+import { fieldInputOf, passwordInputOf, takesFieldInput } from './fieldInputs'
 import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LAYOUT_KEY, LIST_ROWS_KEY, OPTIONS_KEY, REQUIRED_MESSAGE_KEY, ROW_TITLE_KEY, SUGGESTIONS_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
 
 /**
@@ -257,11 +259,11 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
     const field = at(typeof entry.name === 'string' ? entry.name.replace(/\.items$/, '') : entry.name)
     const node = field?.type === 'array' && field.items && !Array.isArray(field.items) ? field.items : field
     if (node?.type !== 'string' || Array.isArray(node.oneOf) || !Array.isArray(node.enum) || !node.enum.every((value) => typeof value === 'string')) { continue }
-    const labels = new Map(entries(entry.options).flatMap((option) => (text(option.value) && text(option.label) ? [[text(option.value)!, { description: text(option.description), label: text(option.label)! }] as const] : [])))
+    const labels = new Map(entries(entry.options).flatMap((option) => (text(option.value) && text(option.label) ? [[text(option.value)!, { description: text(option.description), label: text(option.label)!, warning: text(option.warning) }] as const] : [])))
     if (labels.size === 0) { continue }
     node.oneOf = (node.enum).map((value) => {
       const named = labels.get(value)
-      return { const: value, title: named?.label ?? value, ...(named?.description ? { description: named.description } : {}) }
+      return { const: value, title: named?.label ?? value, ...(named?.description ? { description: named.description } : {}), ...(named?.warning ? { warning: named.warning } : {}) }
     })
   }
 
@@ -272,10 +274,16 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
     node[TEXTAREA_KEY] = typeof entry.rows === 'number' ? { rows: entry.rows } : {}
   }
 
-  // A field's input: a string-valued leaf that is not a secret. Any other entry is skipped.
+  // A field's input: a string-valued leaf that is not a secret takes its placeholder, type and typing
+  // attributes; a secret takes `generate` and `confirm` and nothing else. Any other entry is skipped.
   for (const entry of entries(config.fieldInputs)) {
     const node = at(entry.name)
-    const input = node && takesFieldInput(node) ? fieldInputOf(entry) : undefined
+    let input: object | undefined
+    if (node && isSecretSchemaNode(node)) {
+      input = passwordInputOf(entry)
+    } else if (node && takesFieldInput(node)) {
+      input = fieldInputOf(entry)
+    }
     if (node && input) { node[INPUT_KEY] = input }
   }
 

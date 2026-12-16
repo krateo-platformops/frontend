@@ -245,7 +245,7 @@ describe('a microphone that cannot work is shown disabled, and says why', () => 
         makeAvailable()
         mockConfig.api = {}
       },
-      hint: 'Dictation isn\'t set up on this platform. Ask an administrator to configure it.',
+      hint: 'Dictation isn’t set up on this platform. Ask an administrator to configure it.',
       label: 'Dictate — not set up',
       reason: 'not configured (no transcription URL, even over HTTPS)',
     },
@@ -257,7 +257,7 @@ describe('a microphone that cannot work is shown disabled, and says why', () => 
     },
     {
       arrange: makeUnsupported,
-      hint: 'This browser can\'t record audio. Try a current version of Chrome, Edge, Firefox or Safari.',
+      hint: 'This browser can’t record audio. Try a current version of Chrome, Edge, Firefox or Safari.',
       label: 'Dictate — not supported here',
       reason: 'the browser cannot record',
     },

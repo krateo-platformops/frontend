@@ -23,3 +23,11 @@
 .card {
   margin-top: var(--spacing-lg);
 }
+
+.hint {
+  font-size: var(--krateo-text-body-sm);
+}
+
+.signOut {
+  margin-top: var(--spacing-md);
+}

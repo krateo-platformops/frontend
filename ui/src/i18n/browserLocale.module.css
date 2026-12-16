@@ -1,0 +1,7 @@
+/* The visitor's language choice: in the page's top corner, above the card, out of the card's own layout. */
+.switch {
+  inset-block-start: var(--spacing-md);
+  inset-inline-end: var(--spacing-md);
+  position: fixed;
+  z-index: 10;
+}

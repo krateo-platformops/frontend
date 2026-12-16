@@ -85,14 +85,14 @@ afterEach(async () => {
 })
 
 describe('enabled', () => {
-  it('is one more row with the language in force as its value, then a divider, then Profile and Logout', async () => {
+  it('sits after Profile with the language in force as its value, then the theme row; Sign out is a button below, apart', async () => {
     renderMenu()
     await openAccountMenu()
     expect(languageTitle().textContent).toContain('English')
     expect(languageTitle().getAttribute('aria-disabled')).not.toBe('true')
     const order = [...document.querySelectorAll('.ant-menu > li, .ant-menu > .ant-menu-submenu')]
       .map((element) => (element.classList.contains('ant-menu-item-divider') ? '---' : (element.textContent ?? '').replace(/\s+/g, ' ').trim()))
-    expect(order).toEqual(['LanguageEnglish', '---', 'Profile', 'Logout'])
+    expect(order).toEqual(['Profile', 'LanguageEnglish', 'Switch to dark mode'])
   })
 
   it('lists English and Italiano each in its own language, with the check on the one in force', async () => {
@@ -173,7 +173,7 @@ describe('disabled: no per-person store on this platform', () => {
   it('says it in English with the English default, and never opens', async () => {
     renderMenu()
     await openAccountMenu()
-    expect(within(languageTitle()).getByText("Personal settings aren't enabled on this platform")).toBeTruthy()
+    expect(within(languageTitle()).getByText('Personal settings aren’t enabled on this platform')).toBeTruthy()
     fireEvent.mouseEnter(languageTitle())
     fireEvent.click(languageTitle())
     expect(document.querySelector('.ant-menu-submenu-open')).toBeNull()
@@ -183,14 +183,14 @@ describe('disabled: no per-person store on this platform', () => {
 })
 
 describe('narrow', () => {
-  it('goes inline below `sm` and sits after Notifications and the theme row', async () => {
+  it('goes inline below `sm` and sits after Notifications, Profile', async () => {
     renderMenu({ withPageUtilities: true })
     await openAccountMenu()
     expect(document.querySelector('.ant-menu-inline')).not.toBeNull()
     expect(document.querySelector('.ant-menu-vertical')).toBeNull()
     const order = [...document.querySelectorAll('.ant-menu > li, .ant-menu > .ant-menu-submenu')]
       .map((element) => (element.classList.contains('ant-menu-item-divider') ? '---' : (element.textContent ?? '').replace(/\s+/g, ' ').trim()))
-    expect(order).toEqual(['Notifications', 'Switch to dark mode', 'LanguageEnglish', '---', 'Profile', 'Logout'])
+    expect(order).toEqual(['Notifications', 'Profile', 'LanguageEnglish', 'Switch to dark mode'])
   })
 
   it('is a vertical menu with a flyout on a wide screen', async () => {

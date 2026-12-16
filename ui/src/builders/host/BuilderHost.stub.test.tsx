@@ -238,7 +238,7 @@ describe('a stub Builder, end to end in the builder host', () => {
       expect(builderRoutes().map((route) => route.path)).toEqual([crossed.spec.route])
       render(<AntdApp><BuilderHost builder={crossed} /></AntdApp>)
       expect(screen.getByText('The Stub Builder cannot be shown by this frontend.')).toBeTruthy()
-      expect(screen.getAllByText(/draws controller drafts, and this Builder's draft kind is "blueprint"/)).toHaveLength(3)
+      expect(screen.getAllByText(/draws controller drafts, and this Builder’s draft kind is "blueprint"/)).toHaveLength(3)
     } finally {
       back()
     }
@@ -283,7 +283,7 @@ describe('a stub Builder, end to end in the builder host', () => {
     const back = swapBuildersForTest([crossed])
     try {
       mountAtRoute()
-      expect(screen.getByText(/The inspector plugin "object-tree" draws page drafts, and this Builder's draft kind is "blueprint"/)).toBeTruthy()
+      expect(screen.getByText(/The inspector plugin "object-tree" draws page drafts, and this Builder’s draft kind is "blueprint"/)).toBeTruthy()
     } finally {
       back()
     }

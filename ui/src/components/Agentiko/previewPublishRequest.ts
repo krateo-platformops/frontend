@@ -19,6 +19,8 @@
  * publish cancelled at either gate, or refused before them, emits no confirmation — only a result.
  */
 
+import type { PublishStatusClaim } from './builderPublishStatus'
+
 export const AGENTIKO_PUBLISH_REQUEST_EVENT = 'agentikoPublishRequest'
 export const AGENTIKO_PUBLISH_CONFIRMED_EVENT = 'agentikoPublishConfirmed'
 export const AGENTIKO_PUBLISH_RESULT_EVENT = 'agentikoPublishResult'
@@ -36,6 +38,8 @@ export interface PublishResultDetail {
   denial: string | null
   /** The SCM change-request URL, when the publish produced one. */
   deepLink: string | null
+  /** Where the publish's objects are, when it was dispatched — what lets the change request be read afterwards. */
+  claim?: Pick<PublishStatusClaim, 'namespace' | 'publishName'>
 }
 
 export const emitPublishRequest = (detail: PublishRequestDetail): void => {

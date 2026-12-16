@@ -18,6 +18,8 @@ type AuthMethodsProps = {
    * forms sit one level under that.
    */
   headingLevel?: 2 | 3
+  /** The account signing back in; every credential form then shows it read-only (LoginForm). */
+  fixedUsername?: string
 }
 
 /**
@@ -48,7 +50,7 @@ const credentialHeading = (method: AuthModeType, t: ReturnType<typeof useTransla
     : strategyLabel(method.graphics) || t('app.auth.login-form.ldap-sign-in')
 )
 
-const AuthMethods = ({ alert, headingLevel = 2, isLoading, methods, onCredentialSubmit }: AuthMethodsProps) => {
+const AuthMethods = ({ alert, fixedUsername, headingLevel = 2, isLoading, methods, onCredentialSubmit }: AuthMethodsProps) => {
   const { t } = useTranslation()
   // The first credential form takes the cursor (#652); a social method before it has no field to fill.
   const firstCredentialIndex = methods.findIndex(({ kind }) => isCredentialKind(kind))
@@ -69,6 +71,7 @@ const AuthMethods = ({ alert, headingLevel = 2, isLoading, methods, onCredential
               <LoginForm
                 alert={alert && isSameStrategy(alert.method, method) ? alert : undefined}
                 autoFocus={index === firstCredentialIndex}
+                fixedUsername={fixedUsername}
                 heading={stacked ? { level: headingLevel, text: credentialHeading(method, t) } : undefined}
                 isLoading={isLoading}
                 method={method}
