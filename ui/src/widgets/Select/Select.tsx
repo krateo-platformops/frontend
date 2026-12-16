@@ -75,7 +75,7 @@ const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; va
  */
 const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   const { tRich } = useTranslation()
-  const { allowClear, defaultValue, disabled, label, mode, name, options, panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
+  const { allowClear, defaultValue, disabled, label, mode, name, options = [], panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
   const counted = options?.some(hasCount) ?? false
   const antdOptions = toAntdOptions(options)
   // Only a Select whose options carry counts gets an optionRender; the rest keep antd's own.

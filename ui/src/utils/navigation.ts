@@ -10,6 +10,15 @@ export const isExternalUrl = (path: string | undefined | null): boolean =>
   /^https?:\/\//i.test((path ?? '').trim())
 
 /**
+ * A path that stays inside the app: it starts with a single `/`. `//host/x` is protocol-relative (it leaves
+ * the app) and a `javascript:` / `data:` value is no route at all, so neither is one.
+ */
+export const isInAppRoute = (path: string | undefined | null): boolean => {
+  const target = (path ?? '').trim()
+  return target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')
+}
+
+/**
  * GLOBAL scope params — query keys that belong to the app CHROME, not to a page.
  *
  * The header's project switcher (widgets/Select with `queryParam: projects`) keeps its selection
