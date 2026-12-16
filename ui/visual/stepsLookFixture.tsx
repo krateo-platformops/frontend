@@ -132,7 +132,7 @@ export const stepsWidget = (width: number) => (
           { description: 'A resource is not ready. Run this to see why.', resourceRefId: 'fix', title: 'How to fix' },
           { title: 'Ready' },
         ],
-      } as unknown as StepsWidgetData}
+      }}
     />
   </div>
 )

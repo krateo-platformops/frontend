@@ -22,11 +22,12 @@ const open = async (page: Page, width: number) => {
 for (const width of [1240, 390]) {
   test(`the widget in a step is as wide as the step, ${width}px`, async ({ page }) => {
     await open(page, width)
-    const edges = await page.getByTestId('steps').locator('ol > li').nth(1).evaluate((step) => {
-      const stack = step.querySelector('[class*="descriptionStack"]')!
-      const widget = stack.lastElementChild as HTMLElement
-      return { step: step.getBoundingClientRect().right, widget: widget.getBoundingClientRect().right }
-    })
+    const edges = await page.getByTestId('steps').locator('ol > li').nth(1)
+      .evaluate((step) => {
+        const stack = step.querySelector('[class*="descriptionStack"]')!
+        const widget = stack.lastElementChild as HTMLElement
+        return { step: step.getBoundingClientRect().right, widget: widget.getBoundingClientRect().right }
+      })
     expect(Math.abs(edges.widget - edges.step), 'the gap at the right of the widget').toBeLessThanOrEqual(1)
     await expect(page.getByTestId('steps')).toHaveScreenshot(`steps-widget-${width}.png`)
   })
