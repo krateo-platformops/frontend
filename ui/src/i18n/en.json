@@ -2808,7 +2808,7 @@
   "app.compositions.view.full-list": "Full list",
   "app.compositions.view.summary": "Summary",
   "app.compositions.card.cluster-down-reason": "{cluster} is unreachable. This status may be out of date.",
-  "app.compositions.card.foot": "{namespace}{placement, select, none {} down { · on {cluster} (Down)} other { · on {cluster} ({label})}}{state, select, created { · created {at}} failed { · Not ready since {at}} degraded { · Degraded since {at}} drift { · Drift since {at}} paused { · Paused since {at}} other { · Unknown since {at}}}{coverage, select, none {} other { · {coverage} children evaluated}}",
+  "app.compositions.card.foot": "{namespace}{placement, select, none {} down { · on {cluster} (Down)} placed { · on {cluster} ({label})} other { · on {cluster}}}{state, select, created { · created {at}} failed { · Not ready since {at}} degraded { · Degraded since {at}} drift { · Drift since {at}} paused { · Paused since {at}} other { · Unknown since {at}}}{coverage, select, none {} other { · {coverage} children evaluated}}",
   "app.controller.canvas.aria": "Resources canvas — drop a resource group here to map it as a Kind",
   "app.controller.canvas.card-aria": "{kind} — {verbs}{hasConflicts, select, yes {; {conflicts} to choose} other {}}",
   "app.controller.canvas.choose": " · {verbs}: choose",

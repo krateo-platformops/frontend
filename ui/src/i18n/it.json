@@ -2808,7 +2808,7 @@
   "app.compositions.view.full-list": "Elenco completo",
   "app.compositions.view.summary": "Riepilogo",
   "app.compositions.card.cluster-down-reason": "{cluster} è irraggiungibile. Questo stato potrebbe non essere aggiornato.",
-  "app.compositions.card.foot": "{namespace}{placement, select, none {} down { · su {cluster} (giù)} other { · su {cluster} ({label})}}{state, select, created { · creata {at}} failed { · Non pronta da {at}} degraded { · Degradata da {at}} drift { · Drift da {at}} paused { · In pausa da {at}} other { · Sconosciuta da {at}}}{coverage, select, none {} other { · {coverage} figli valutati}}",
+  "app.compositions.card.foot": "{namespace}{placement, select, none {} down { · su {cluster} (giù)} placed { · su {cluster} ({label})} other { · su {cluster}}}{state, select, created { · creata {at}} failed { · Non pronta da {at}} degraded { · Degradata da {at}} drift { · Drift da {at}} paused { · In pausa da {at}} other { · Sconosciuta da {at}}}{coverage, select, none {} other { · {coverage} figli valutati}}",
   "app.controller.canvas.aria": "Canvas delle risorse: rilascia qui un gruppo di risorse per mapparlo come Kind",
   "app.controller.canvas.card-aria": "{kind}: {verbs}{hasConflicts, select, yes {; {conflicts} da scegliere} other {}}",
   "app.controller.canvas.choose": " · {verbs}: scegli",
