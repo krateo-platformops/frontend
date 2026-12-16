@@ -3,15 +3,40 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Input, Modal } from 'antd'
 import type { InputRef } from 'antd'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { useRoutesContext } from '../../context/RoutesContext'
 import { useTranslation } from '../../i18n'
+import { nowMs } from '../../utils/clock'
+import { formatAgo } from '../../utils/dateFormat'
+import { signOut } from '../../utils/logout'
 import { carryScopeParams } from '../../utils/navigation'
 
 import styles from './CommandPalette.module.css'
-import type { SearchHit } from './useSearchTypeahead'
-import { useSearchTypeahead } from './useSearchTypeahead'
+import type { PaletteKind, PaletteRow } from './paletteModel'
+import { actionRowsOf, iconOf, matching, pageRowsOf, recentRows, rememberRecent, resourceRowsOf } from './paletteModel'
+import { TYPEAHEAD_MAX_RESULTS, useSearchTypeahead } from './useSearchTypeahead'
+
+/** The sections, in the order they are listed. A row's kind decides its section. */
+const SECTION_ORDER: PaletteKind[] = ['page', 'recent', 'resource', 'action']
+/** The resource types the search names, in the words the search page uses; any other type shows as sent. */
+const RESOURCE_TYPE_KEY: Record<string, 'app.shell.palette.type.blueprint' | 'app.shell.palette.type.cluster' | 'app.shell.palette.type.composition' | 'app.shell.palette.type.incident'> = {
+  blueprint: 'app.shell.palette.type.blueprint',
+  cluster: 'app.shell.palette.type.cluster',
+  composition: 'app.shell.palette.type.composition',
+  incident: 'app.shell.palette.type.incident',
+}
+/** Before typing, the first few pages: the list stays short enough to show Recent and Actions without
+ * scrolling. Typing searches all of them. */
+const EMPTY_PAGES_SHOWN = 4
+const SECTION_KEY = {
+  action: 'app.shell.palette.section.action',
+  page: 'app.shell.palette.section.page',
+  recent: 'app.shell.palette.section.recent',
+  resource: 'app.shell.palette.section.resource',
+  seeAll: 'app.shell.search.results-aria',
+} as const satisfies Record<PaletteKind, string>
 
 // ⌘ on Mac, Ctrl elsewhere — for the visible hint only; the handler accepts both.
 const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.userAgent)
@@ -37,7 +62,46 @@ const CommandPalette = () => {
   const [term, setTerm] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const inputRef = useRef<InputRef>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const { hits, isEmpty, isFetching } = useSearchTypeahead(open ? term : '')
+  const { menuRoutes } = useRoutesContext()
+  const query = term.trim()
+
+  // What the palette lists. Empty input: the pages the person can open, what they opened lately (kept in
+  // this browser only) and the actions. Typed input: the same kinds filtered by the term, plus the search
+  // results; the "see all" row is always last, so Enter always has somewhere to go.
+  const rows = useMemo((): PaletteRow[] => {
+    if (!open) { return [] }
+    const pages = pageRowsOf(menuRoutes)
+    const actions = actionRowsOf(menuRoutes, { create: t('app.shell.palette.action.create-composition'), signOut: t('app.shell.palette.action.sign-out') })
+    const body = query
+      ? [...matching(pages, query), ...resourceRowsOf(hits), ...matching(actions, query)]
+      : [...pages.slice(0, EMPTY_PAGES_SHOWN), ...recentRows(), ...actions]
+    if (!query) { return body }
+    // The count is the number the person finds on the search page, which keeps a hit they may not open
+    // (with its reason); this list leaves such a hit out, because a row that opens nothing is a dead link.
+    // "exact" is about the search's cap: at the cap there may be more than the typeahead fetched.
+    const exact = hits.length < TYPEAHEAD_MAX_RESULTS
+    const seeAll: PaletteRow = {
+      id: 'see-all',
+      kind: 'seeAll',
+      target: { link: `/search?q=${encodeURIComponent(query)}` },
+      title: hits.length > 0 && exact
+        ? t('app.shell.palette.see-all-count', { count: hits.length, term: query })
+        : t('app.shell.palette.see-all', { term: query }),
+    }
+    return [...body, seeAll]
+  }, [open, menuRoutes, query, hits, t])
+  // Kinds are drawn in section order; the keyboard walks them in the order they are drawn.
+  const ordered = useMemo(
+    () => [...SECTION_ORDER.flatMap((kind) => rows.filter((row) => row.kind === kind)), ...rows.filter((row) => row.kind === 'seeAll')],
+    [rows],
+  )
+
+  // The keyboard walks a list longer than the box: keep the selected row in view.
+  useEffect(() => {
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [selectedIndex])
 
   // Global ⌘K / Ctrl+K toggles the palette from anywhere; preventDefault stops
   // the browser's own address-bar quick-search binding from stealing the combo.
@@ -61,14 +125,18 @@ const CommandPalette = () => {
     setSelectedIndex(-1)
   }
 
-  const goToHit = (hit: SearchHit) => {
-    // A hit without a link (defensive: the RA always emits one) falls back to the
-    // full results page, same as a plain-Enter submit.
-    const query = term.trim()
-    // carryScopeParams: a palette jump is a page change like any other, so the header's
-    // project scope (`?projects=`) must survive it instead of being dropped.
-    if (hit.link) {
-      void navigate(carryScopeParams(hit.link))
+  const choose = (row: PaletteRow) => {
+    if ('action' in row.target) {
+      close()
+      void signOut('/login')
+      return
+    }
+    // A hit without a link (defensive: the RA always emits one) falls back to the full results page.
+    // carryScopeParams: a palette jump is a page change like any other, so the header's project scope
+    // (`?projects=`) must survive it instead of being dropped.
+    if (row.target.link) {
+      rememberRecent(row, nowMs())
+      void navigate(carryScopeParams(row.target.link))
     } else if (query) {
       void navigate(carryScopeParams(`/search?q=${encodeURIComponent(query)}`))
     }
@@ -76,27 +144,60 @@ const CommandPalette = () => {
   }
 
   const submit = () => {
-    // Enter ON a keyboard-selected result opens that result; plain Enter keeps the
-    // original full-page search behavior (also the typeahead-failure fallback).
-    const selected = selectedIndex >= 0 ? hits[selectedIndex] : undefined
+    // Enter ON a keyboard-selected row does what that row does; plain Enter keeps the original
+    // full-page search behavior (also the typeahead-failure fallback).
+    const selected = selectedIndex >= 0 ? ordered[selectedIndex] : undefined
     if (selected) {
-      goToHit(selected)
+      choose(selected)
       return
     }
-    const query = term.trim()
     if (query) { void navigate(carryScopeParams(`/search?q=${encodeURIComponent(query)}`)) }
     close()
   }
 
   const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (hits.length === 0) { return }
+    if (ordered.length === 0) { return }
     if (event.key === 'ArrowDown') {
       event.preventDefault()
-      setSelectedIndex((prev) => (prev + 1) % hits.length)
+      setSelectedIndex((prev) => (prev + 1) % ordered.length)
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      setSelectedIndex((prev) => (prev <= 0 ? hits.length - 1 : prev - 1))
+      setSelectedIndex((prev) => (prev <= 0 ? ordered.length - 1 : prev - 1))
     }
+  }
+
+  const typeWordOf = (row: PaletteRow): string => {
+    if (row.kind === 'page') { return t('app.shell.palette.type.page') }
+    if (row.kind === 'action') { return t('app.shell.palette.type.action') }
+    const known = RESOURCE_TYPE_KEY[row.resourceType?.toLowerCase() ?? '']
+    return known ? t(known) : row.resourceType ?? ''
+  }
+
+  const renderRow = (row: PaletteRow) => {
+    const index = ordered.indexOf(row)
+    const word = typeWordOf(row)
+    const detail = row.kind === 'recent' && row.openedAt !== undefined
+      ? [row.subtitle, t('app.shell.palette.opened', { ago: formatAgo(row.openedAt) })].filter(Boolean).join(' · ')
+      : row.subtitle
+    return (
+      <button
+        aria-selected={index === selectedIndex}
+        className={index === selectedIndex ? `${styles.resultRow} ${styles.resultActive}` : styles.resultRow}
+        key={row.id}
+        onClick={() => choose(row)}
+        onMouseEnter={() => setSelectedIndex(index)}
+        role='option'
+        type='button'
+      >
+        <FontAwesomeIcon aria-hidden className={styles.rowIcon} icon={['fas', iconOf(row)] as IconProp}/>
+        <span className={styles.resultText}>
+          {/* P19: these names are arbitrary-length and the row truncates them: the full value rides on hover. */}
+          <span className={styles.resultTitle} title={row.title}>{row.title}</span>
+          {detail && <span className={styles.resultSubtitle}>{detail}</span>}
+        </span>
+        {word && <span className={styles.resultType}>{word}</span>}
+      </button>
+    )
   }
 
   return (
@@ -130,39 +231,34 @@ const CommandPalette = () => {
           }}
           onKeyDown={onInputKeyDown}
           onPressEnter={submit}
-          placeholder={t('app.shell.search.placeholder')}
+          placeholder={t('app.shell.palette.input-placeholder')}
           prefix={<FontAwesomeIcon className={styles.modalIcon} icon={['fas', 'magnifying-glass'] as IconProp}/>}
           ref={inputRef}
           size='large'
           value={term}
         />
-        {hits.length > 0 && (
-          <div aria-label={t('app.shell.search.results-aria')} className={styles.results} role='listbox'>
-            {hits.map((hit, index) => (
-              <button
-                aria-selected={index === selectedIndex}
-                className={index === selectedIndex ? `${styles.resultRow} ${styles.resultActive}` : styles.resultRow}
-                key={`${hit.link ?? hit.title}-${index}`}
-                onClick={() => goToHit(hit)}
-                onMouseEnter={() => setSelectedIndex(index)}
-                role='option'
-                type='button'
-              >
-                <span className={styles.resultText}>
-                  {/* P19: these names are arbitrary-length and the row truncates them. Six other
-                      surfaces in the app carry the full value on hover; this one did not. */}
-                  <span className={styles.resultTitle} title={hit.title}>{hit.title}</span>
-                  {hit.subtitle && <span className={styles.resultSubtitle}>{hit.subtitle}</span>}
-                </span>
-                {hit.type && <span className={styles.resultType}>{hit.type}</span>}
-              </button>
-            ))}
+        {ordered.length > 0 && (
+          <div aria-label={t('app.shell.search.results-aria')} className={styles.results} ref={listRef} role='listbox'>
+            {SECTION_ORDER.map((kind) => {
+              const section = rows.filter((row) => row.kind === kind)
+              if (section.length === 0) { return null }
+              return (
+                <div aria-labelledby={`palette-${kind}`} key={kind} role='group'>
+                  <div className={styles.sectionLabel} id={`palette-${kind}`}>{t(SECTION_KEY[kind])}</div>
+                  {section.map((row) => renderRow(row))}
+                </div>
+              )
+            })}
+            {query && !rows.some((row) => row.kind === 'action') && (
+              <div className={styles.noMatches}>{t('app.shell.palette.no-action', { term: query })}</div>
+            )}
+            {ordered.filter((row) => row.kind === 'seeAll').map((row) => renderRow(row))}
           </div>
         )}
         {isEmpty && <div className={styles.noMatches}>{t('app.shell.search.no-matches')}</div>}
         <div className={styles.hintRow}>
           <span>{tRich('app.shell.search.hint-enter', { key: <kbd className={styles.kbdInline}>Enter</kbd> })}</span>
-          {hits.length > 0 && <span>{tRich('app.shell.search.hint-select', { key: <kbd className={styles.kbdInline}>↑↓</kbd> })}</span>}
+          {ordered.length > 0 && <span>{tRich('app.shell.search.hint-select', { key: <kbd className={styles.kbdInline}>↑↓</kbd> })}</span>}
           <span>{tRich('app.shell.search.hint-close', { key: <kbd className={styles.kbdInline}>Esc</kbd> })}</span>
           {isFetching && <span className={styles.searching}>{t('app.shell.search.searching')}</span>}
         </div>
