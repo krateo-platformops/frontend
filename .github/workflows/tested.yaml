@@ -36,9 +36,15 @@ permissions:
   contents: read
 
 jobs:
-  tested:
-    name: Tested at this tag
+  # The frontend suite in four shards (the same split as test.yaml: one runner took 15 to 24 minutes), and builder-gate's own suite beside
+  # them. `tested` below is the one job a release waits for and keeps its name.
+  frontend:
+    name: Unit tests — frontend (shard ${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4 @ 2026-11-23
@@ -53,11 +59,37 @@ jobs:
       # `run`, never bare `vitest`: ui/package.json defines "test": "vitest", which starts a WATCH
       # and hangs a CI job until its timeout instead of failing. Same reasoning as test.yaml's header.
       - name: Unit tests — frontend
-        run: npx vitest run --reporter=dot
+        run: npx vitest run --reporter=dot --shard=${{ matrix.shard }}/4
         working-directory: ui
+
+  builder-gate:
+    name: Unit tests — builder-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4 @ 2026-11-23
+        with:
+          node-version: '24'
       - name: Install builder-gate deps
         run: npm ci --no-audit --no-fund
         working-directory: builder-gate
       - name: Unit tests — builder-gate
         run: npx vitest run --reporter=dot
         working-directory: builder-gate
+
+  # What release-tag and release-oci wait for: green only when all four frontend shards and builder-gate's suite ran and passed. It runs
+  # even when one of them failed, and a skipped or cancelled one is red (nothing here has an `if:`, so skipped means something upstream broke).
+  tested:
+    name: Tested at this tag
+    if: always()
+    needs:
+      - frontend
+      - builder-gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every suite ran and passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null

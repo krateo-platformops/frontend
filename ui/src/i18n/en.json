@@ -5555,6 +5555,8 @@
   "app.widgets.form.leave.title-update": "Leave without saving {name}?",
   "app.widgets.form.location": "Name and location",
   "app.widgets.form.location-hint": "What it is called and where it lives.",
+  "app.widgets.form.name-section": "Name",
+  "app.widgets.form.name-section-hint": "What it is called.",
   "app.widgets.form.map-count": "{count} {noun}",
   "app.widgets.form.min": "min {min}",
   "app.widgets.form.mode-both": "The Form widget has two ways to submit — `submitPost` and `actions`/`submitActionId`. Keep one of them.",
