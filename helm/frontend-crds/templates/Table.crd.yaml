@@ -733,6 +733,9 @@ spec:
                           sortKey:
                             description: 'optional: makes this column sort on the SERVER. A header click (ascending, descending, off) writes the URL query `sort=<sortKey>` and `order=asc|desc` (both removed when sorting is turned off), which reach the data source as `extras.sort` and `extras.order`; the RESTAction orders the rows and the pager returns to page 1, so the order holds across every page rather than inside the one on screen. The Table does not sort those rows itself, and the header shows the order the URL names. Without `sortKey` the column keeps the sort it has always had, over the rows on the page; a server sort and a page sort are never active together. One server-sorted order per page: a second Table with `sortKey` on the same page reads the same `sort` and `order`, so the two would sort together.'
                             type: string
+                          timeZoneToggle:
+                            description: 'optional, for a column of time cells (a string cell with a time `format`: moment or date): the header carries a small button that switches the column''s times between the viewer''s own time zone (the default) and UTC, and says which one it shows now. It is a real button, reachable by keyboard, and does not sort the column. The full date on hover and focus follows the zone. Age and ago forms do not depend on the zone and read the same. Unset, no button and the cells are in the viewer''s zone.'
+                            type: boolean
                           title:
                             description: column header label
                             type: string
