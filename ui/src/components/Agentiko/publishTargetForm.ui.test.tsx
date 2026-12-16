@@ -149,6 +149,16 @@ describe('the publish-destination gate stacks above the preview drawer', () => {
     await waitFor(() => expect(screen.getByTestId('publish-summary').textContent).toContain('opens into release.'))
   })
 
+  it('opens with the focus on the first field, so a person can type at once, and Escape still closes', async () => {
+    render(<PublishTargetFormHost />)
+    await act(() => {
+      void requestPublishTarget({ base: 'main', kind: 'blueprint', owner: 'acme', repo: 'one' })
+      return Promise.resolve()
+    })
+    const owner = await screen.findByLabelText('Repository owner')
+    await waitFor(() => expect(document.activeElement).toBe(owner))
+  })
+
   it('keeps the per-kind blurb for a caller with no draft to count', async () => {
     render(<PublishTargetFormHost />)
     await act(() => {

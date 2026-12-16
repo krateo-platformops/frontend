@@ -16,9 +16,13 @@
 }
 
 /* A folded rail's tooltip starts outside the sidebar: on the sidebar's own dark ground its left edge and its
-   arrow vanish in the light theme. */
+   arrow vanish in the light theme; the gap is the pointer. */
 :global(.ant-menu-inline-collapsed-tooltip) {
   padding-inline-start: var(--spacing-md);
+
+  :global(.ant-tooltip-arrow) {
+    display: none;
+  }
 }
 
 .menu {
