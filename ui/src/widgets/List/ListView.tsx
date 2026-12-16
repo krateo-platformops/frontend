@@ -274,6 +274,9 @@ export const ListView = ({
   }, [items, isBarGrid])
   const barsStacked = isBarGrid && listWidth > 0 && (1 - BAR_NAME_SHARE) * listWidth - 2 * BAR_GRID_GAP - longestBarLabel < BAR_TRACK_MIN
   let listClassName: string | undefined
+  // The vertical gutter is the horizontal one, as `gutterGrid` (the CSS) takes the fixed margin away.
+  const gutterRows = Boolean(grid) && !bordered && typeof grid?.gutter === 'number'
+  const rowGapGrid = grid && gutterRows ? { ...grid, gutter: [grid.gutter as number, grid.gutter as number] as [number, number] } : grid
   if (isChips) {
     listClassName = styles.chipList
   } else if (isStatStrip) {
@@ -283,6 +286,10 @@ export const ListView = ({
     // padding is for rows, and inside a grid column it narrowed every card by 32px and left the
     // tiles touching the header line (UX review round 3). borderedGrid spaces them evenly.
     listClassName = styles.borderedGrid
+  } else if (gutterRows) {
+    // A grid that is not bordered spaces its rows by the same `gutter` as its columns: antd's own
+    // row spacing is a fixed margin under each item, so the gutter only ever set the columns.
+    listClassName = styles.gutterGrid
   } else if (isBarGrid) {
     listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
@@ -333,7 +340,7 @@ export const ListView = ({
         // focus and Enter like one — rather than a sentence that only looks like it goes there.
         ? <Typography.Link href={footerNavigateTo} onClick={(event) => { event.preventDefault(); navigateOrExternal(navigate, footerNavigateTo) }}>{footer}</Typography.Link>
         : footer}
-      grid={grid}
+      grid={rowGapGrid}
       header={header}
       itemLayout={itemLayout}
       loading={loading}
