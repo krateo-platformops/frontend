@@ -36,6 +36,8 @@ export type ArchitectureException = NonNullable<FlowChartNodeData['exception']>
 
 /** What an edge needs to know about the node it points into. */
 export interface ArchitectureEdgeData {
+  /** Every reference this edge stands for says it is inferred: drawn dashed, and named in the legend. */
+  inferred?: boolean
   withheld: boolean
 }
 
@@ -475,16 +477,19 @@ export const toArchitectureGraphData = (data: FlowChartData): {
   const edges = new Map<string, GraphEdge<ArchitectureEdgeData>>()
   for (const { data: node, id: target } of nodes) {
     const withheld = architectureState(node.state) === 'withheld'
-    for (const { uid: source } of node.parentRefs ?? []) {
+    for (const { inferred, uid: source } of node.parentRefs ?? []) {
       if (typeof source === 'string' && source !== target && byId.has(source)) {
         const id = `${source}→${target}`
-        edges.set(id, edges.get(id) ?? { data: { withheld }, id, source, target })
+        const known = edges.get(id)
+        // The same dependency declared once and inferred once is a declared one: inferred only when every reference says so.
+        const allInferred = inferred === true && (known === undefined || known.data?.inferred === true)
+        edges.set(id, { data: { inferred: allInferred || undefined, withheld }, id, source, target })
       }
     }
   }
   return { edges: [...edges.values()], nodes }
 }
 
-/** Dashed into a withheld node, solid otherwise. No label, and no colour: those are the tokens'. */
+/** Dashed into a withheld node or when inferred, solid otherwise. No label, and no colour: those are the tokens'. */
 export const architectureEdgeAppearance = (edge: GraphEdge<ArchitectureEdgeData>): EdgeAppearance =>
-  ({ dashed: edge.data?.withheld === true })
+  ({ dashed: edge.data?.withheld === true || edge.data?.inferred === true })

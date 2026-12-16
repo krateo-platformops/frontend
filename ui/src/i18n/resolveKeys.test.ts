@@ -259,7 +259,7 @@ describe('resolveMessageKeys: the sibling `<field>Locales` rule', () => {
   })
 
   it('leaves a field that is not translatable alone', () => {
-    const tree2 = { valueLocales: { en: 'x' } }
+    const tree2 = { variantLocales: { en: 'x' } }
     expect(resolveMessageKeys(tree2)).toBe(tree2)
   })
 
@@ -313,5 +313,41 @@ describe('resolveMessageKeys: a Table cell tooltip', () => {
     const out = resolveMessageKeys({ dataSource: [[{ tooltip: 'lit', tooltipKey: 'a.cellTip', tooltipParams: { who: 'an admin' }, valueKey: 'a' }, { tooltip: 'plain', valueKey: 'b' }]] })
     expect(out.dataSource[0][0]).toEqual({ tooltip: 'Waiting for an admin', valueKey: 'a' })
     expect(out.dataSource[0][1]).toEqual({ tooltip: 'plain', valueKey: 'b' })
+  })
+})
+
+describe('resolveMessageKeys: a Descriptions item\'s `valueKey` and `valueParams`', () => {
+  const items = [
+    { label: 'Fires when', value: 'Fires when errors exceed 5', valueKey: 'item.fires', valueParams: { count: 5 } },
+    { label: 'Name', value: 'plain text' },
+  ]
+
+  beforeEach(async () => {
+    i18n.addResources('en', BUNDLE, { 'item.fires': 'Fires when errors exceed {count}' })
+    i18n.addResources('it', BUNDLE, { 'item.fires': 'Scatta quando gli errori superano {count}' })
+    await setLocale('en')
+  })
+
+  afterEach(async () => {
+    i18n.removeResourceBundle('en', BUNDLE)
+    i18n.removeResourceBundle('it', BUNDLE)
+    await setLocale('en')
+  })
+
+  it('translates a keyed value, fills its params and drops the key and the params', async () => {
+    await setLocale('it')
+    const out = resolveMessageKeys({ items }).items
+    expect(out.map((item) => item.value)).toEqual(['Scatta quando gli errori superano 5', 'plain text'])
+    expect(JSON.stringify(out)).not.toMatch(/valueKey|valueParams/)
+  })
+
+  it('a Table column keeps its `valueKey` data path, with no `value` beside it', () => {
+    const column = { title: 'Name', valueKey: 'metadata.name' }
+    expect(resolveMessageKeys({ columns: [column] }).columns[0]).toBe(column)
+  })
+
+  it('a `valueKey` beside a `value` that is not a string is left alone', () => {
+    const odd = { value: { nested: true }, valueKey: 'a.title' }
+    expect(resolveMessageKeys({ x: odd }).x).toBe(odd)
   })
 })
