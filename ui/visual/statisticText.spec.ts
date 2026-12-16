@@ -41,3 +41,11 @@ for (const mode of ['light', 'dark'] as const) {
     expect(first.lines, 'a short phrase breaks between its words').toBeLessThanOrEqual(2)
   })
 }
+
+for (const [lang, text] of [['en', '1,495'], ['it', '1.495']] as const) {
+  test(`a figure from 1,000 up reads ${text} in ${lang}, at 390`, async ({ page }) => {
+    await page.setViewportSize({ height: 600, width: 390 })
+    await page.goto(`/visual/index.html?fixture=statistic-text&lang=${lang}`)
+    await expect(page.getByTestId('number').locator('.ant-statistic-content')).toHaveText(text)
+  })
+}

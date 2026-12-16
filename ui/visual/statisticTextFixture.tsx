@@ -1,3 +1,4 @@
+import { setLocale } from '../src/i18n'
 import StatisticWidget from '../src/widgets/Statistic/Statistic'
 
 /**
@@ -11,12 +12,15 @@ const tile = (testId: string, title: string, value: number | string) => (
   </div>
 )
 
-export const statisticText = () => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 342 }}>
-    <div style={{ display: 'flex', gap: 8 }}>
-      {tile('text-a', 'Stato', 'In esecuzione')}
-      {tile('text-b', 'Salute', '4 su 4 in salute')}
+export const statisticText = (lang: 'en' | 'it') => {
+  void setLocale(lang)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 342 }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {tile('text-a', 'Stato', 'In esecuzione')}
+        {tile('text-b', 'Salute', '4 su 4 in salute')}
+      </div>
+      <div style={{ display: 'flex' }}>{tile('number', 'Composizioni', 1495)}</div>
     </div>
-    <div style={{ display: 'flex' }}>{tile('number', 'Composizioni', 1495)}</div>
-  </div>
-)
+  )
+}
