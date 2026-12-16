@@ -20,7 +20,7 @@ export interface Steps {
        */
       allowedResources?: string[]
       /**
-       * the index of the current step (0-based)
+       * the index of the current step (0-based). Items whose own `status` is `wait` on every step give a list with nothing now
        */
       current?: number
       /**
@@ -50,7 +50,7 @@ export interface Steps {
          */
         titleKey?: string
         /**
-         * a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase
+         * a text that replaces `Step N` above the title (a time, say), followed by `who` and the state as usual
          */
         eyebrow?: string
         /**
@@ -92,7 +92,7 @@ export interface Steps {
          */
         subTitleKey?: string
         /**
-         * the status of this step
+         * the status of this step: `finish` (green bar and a tick), `process` (now), `error` (failed, red bar) or `wait` (not started). Wins over what `current` says; `wait` on every item gives a list with no step now.
          */
         status?: 'wait' | 'process' | 'finish' | 'error'
         /**
@@ -109,7 +109,7 @@ export interface Steps {
           format?: 'ago' | 'age' | 'moment' | 'date'
         }
         /**
-         * a font awesome icon name for the step (eg: `fa-user`)
+         * a font awesome icon name for the step. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
          */
         icon?: string
         /**
@@ -139,31 +139,49 @@ export interface Steps {
            */
           navigateTo: string
         }
+        /**
+         * who acts in this step ("You", "The platform"), written between the step's number and its state: `Step 2 · You · Now`. Left out when the page does not say. The widget writes the number, "Now", the tick and "Failed" itself, in the viewer's language.
+         */
+        who?: string
+        /**
+         * the i18n message key for `who`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `who` is shown, so keep writing it.
+         */
+        whoKey?: string
+        /**
+         * the values for the placeholders of the message `whoKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `whoKey`; if the message needs a value that is not here, `who` is shown.
+         */
+        whoParams?: {
+          [k: string]: number | string
+        }
       }[]
       /**
-       * the layout orientation of the steps (antd Steps `orientation`)
+       * the direction of the steps: `horizontal` (across) or `vertical` (down, the bar on the left). Unset, the widget decides from the room its own container has: across when every step fits, down when it does not or when a step carries details of more than a line (a message, a script, a log). `vertical` is always down; `horizontal` is across while there is room, and a container too narrow for it does what `narrow` says.
        */
       orientation?: 'horizontal' | 'vertical'
       /**
-       * the size of the steps
+       * the size of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       size?: 'default' | 'small'
       /**
-       * the status of the current step
+       * the status of the current step (`error` marks it failed)
        */
       status?: 'wait' | 'process' | 'finish' | 'error'
       /**
-       * where the title is placed relative to the step icon (antd Steps `titlePlacement`)
+       * where the title is placed. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       titlePlacement?: 'horizontal' | 'vertical'
       /**
-       * the visual type of the steps
+       * the visual type of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       type?: 'default' | 'navigation' | 'inline'
       /**
-       * Krateo's own look, not an antd prop. `bars`: the steps as columns in one panel, each under a bar coloured by its state (done, current, still to come), with a `Step N` eyebrow (`eyebrow` when set) marked ✓ when done. The wizard header of Create composition. Unset, antd's Steps renders and `orientation`, `size`, `titlePlacement`, `type` and `icon` apply; with `bars` they do not.
+       * Krateo's own look, not an antd prop. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       variant?: 'bars'
+      /**
+       * what a container too narrow for the steps across does (the widget's own container is measured, not the screen). `down` (default): the steps go down the page; when none of them has a description, a time, a link or a widget, they are one line of thin bars with `Step 1 of 3 · title` under it. `current`: one line of thin bars and the text of the current step only (a wizard on a phone). A list with no step now always goes down.
+       */
+      narrow?: 'down' | 'current'
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

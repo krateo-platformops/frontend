@@ -205,7 +205,7 @@ spec:
                           - yamlviewers
                       type: array
                     current:
-                      description: the index of the current step (0-based)
+                      description: the index of the current step (0-based). Items whose own `status` is `wait` on every step give a list with nothing now
                       type: integer
                     items:
                       description: the steps to display
@@ -223,7 +223,7 @@ spec:
                             description: 'the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.'
                             type: object
                           eyebrow:
-                            description: a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase
+                            description: a text that replaces `Step N` above the title (a time, say), followed by `who` and the state as usual
                             type: string
                           eyebrowKey:
                             description: the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `eyebrow` is shown, so keep writing it.
@@ -234,7 +234,7 @@ spec:
                             description: 'the values for the placeholders of the message `eyebrowKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `eyebrowKey`; if the message needs a value that is not here, `eyebrow` is shown.'
                             type: object
                           icon:
-                            description: 'a font awesome icon name for the step (eg: `fa-user`)'
+                            description: a font awesome icon name for the step. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
                             type: string
                           link:
                             description: 'a link drawn under this step''s description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable.'
@@ -261,7 +261,7 @@ spec:
                             description: optional id of a widget to render inline below this step's description (e.g. an action button for the active step)
                             type: string
                           status:
-                            description: the status of this step
+                            description: 'the status of this step: `finish` (green bar and a tick), `process` (now), `error` (failed, red bar) or `wait` (not started). Wins over what `current` says; `wait` on every item gives a list with no step now.'
                             enum:
                               - wait
                               - process
@@ -307,12 +307,29 @@ spec:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
                             type: object
+                          who:
+                            description: 'who acts in this step ("You", "The platform"), written between the step''s number and its state: `Step 2 · You · Now`. Left out when the page does not say. The widget writes the number, "Now", the tick and "Failed" itself, in the viewer''s language.'
+                            type: string
+                          whoKey:
+                            description: the i18n message key for `who`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `who` is shown, so keep writing it.
+                            type: string
+                          whoParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `whoKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `whoKey`; if the message needs a value that is not here, `who` is shown.'
+                            type: object
                         required:
                           - title
                         type: object
                       type: array
+                    narrow:
+                      description: 'what a container too narrow for the steps across does (the widget''s own container is measured, not the screen). `down` (default): the steps go down the page; when none of them has a description, a time, a link or a widget, they are one line of thin bars with `Step 1 of 3 · title` under it. `current`: one line of thin bars and the text of the current step only (a wizard on a phone). A list with no step now always goes down.'
+                      enum:
+                        - down
+                        - current
+                      type: string
                     orientation:
-                      description: the layout orientation of the steps (antd Steps `orientation`)
+                      description: 'the direction of the steps: `horizontal` (across) or `vertical` (down, the bar on the left). Unset, the widget decides from the room its own container has: across when every step fits, down when it does not or when a step carries details of more than a line (a message, a script, a log). `vertical` is always down; `horizontal` is across while there is room, and a container too narrow for it does what `narrow` says.'
                       enum:
                         - horizontal
                         - vertical
@@ -324,13 +341,13 @@ spec:
                       description: 'the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard''s header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes.'
                       type: integer
                     size:
-                      description: the size of the steps
+                      description: the size of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
                       enum:
                         - default
                         - small
                       type: string
                     status:
-                      description: the status of the current step
+                      description: the status of the current step (`error` marks it failed)
                       enum:
                         - wait
                         - process
@@ -338,20 +355,20 @@ spec:
                         - error
                       type: string
                     titlePlacement:
-                      description: where the title is placed relative to the step icon (antd Steps `titlePlacement`)
+                      description: where the title is placed. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
                       enum:
                         - horizontal
                         - vertical
                       type: string
                     type:
-                      description: the visual type of the steps
+                      description: the visual type of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
                       enum:
                         - default
                         - navigation
                         - inline
                       type: string
                     variant:
-                      description: 'Krateo''s own look, not an antd prop. `bars`: the steps as columns in one panel, each under a bar coloured by its state (done, current, still to come), with a `Step N` eyebrow (`eyebrow` when set) marked ✓ when done. The wizard header of Create composition. Unset, antd''s Steps renders and `orientation`, `size`, `titlePlacement`, `type` and `icon` apply; with `bars` they do not.'
+                      description: Krateo's own look, not an antd prop. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
                       enum:
                         - bars
                       type: string

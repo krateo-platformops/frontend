@@ -347,7 +347,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const formId = useId()
 
   // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
-  useReportFormPhases(formId, { result: !!formResult, reviewing })
+  useReportFormPhases(formId, { result: !!formResult, resultFailed: formResult?.status === 'warning' || formResult?.status === 'error', reviewing })
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)

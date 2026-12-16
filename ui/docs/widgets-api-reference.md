@@ -2571,14 +2571,14 @@ Steps displays a sequence of numbered steps that guide the user through a proces
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
-| current | no | the index of the current step (0-based) | integer |
+| current | no | the index of the current step (0-based). Items whose own `status` is `wait` on every step give a list with nothing now | integer |
 | resultCurrent | no | the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit: `submitPost.results`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the outcome ("Check your inbox" is step 2). A Result wins over a Review. Unset, `current` never changes. | integer |
 | reviewCurrent | no | the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes. | integer |
 | items | yes | the steps to display | array |
 | items[].title | yes | the title of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq. | string |
 | items[].titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
 | items[].titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
-| items[].eyebrow | no | a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase | string |
+| items[].eyebrow | no | a text that replaces `Step N` above the title (a time, say), followed by `who` and the state as usual | string |
 | items[].eyebrowParams | no | the values for the placeholders of the message `eyebrowKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `eyebrowKey`; if the message needs a value that is not here, `eyebrow` is shown. | object |
 | items[].eyebrowKey | no | the i18n message key for `eyebrow`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `eyebrow` is shown, so keep writing it. | string |
 | items[].description | no | the description of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq. | string |
@@ -2587,23 +2587,27 @@ Steps displays a sequence of numbered steps that guide the user through a proces
 | items[].subTitle | no | the subtitle of the step | string |
 | items[].subTitleParams | no | the values for the placeholders of the message `subTitleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `subTitleKey`; if the message needs a value that is not here, `subTitle` is shown. | object |
 | items[].subTitleKey | no | the i18n message key for `subTitle`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `subTitle` is shown, so keep writing it. | string |
-| items[].status | no | the status of this step | `wait` \| `process` \| `finish` \| `error` |
+| items[].status | no | the status of this step: `finish` (green bar and a tick), `process` (now), `error` (failed, red bar) or `wait` (not started). Wins over what `current` says; `wait` on every item gives a list with no step now. | `wait` \| `process` \| `finish` \| `error` |
 | items[].time | no | a time written after the step's description, in the viewer's time zone, with the full date on hover and focus: `Last heard` + `3 minutes ago`. The browser writes it, so it stays true while the page is open; never a time formatted in jq (it is in UTC, and snowplow caches the rendered text with `now` frozen). With no description it stands alone. | object |
 | items[].time.value | yes | the instant, an ISO 8601 timestamp (`2026-11-04T10:10:27Z`). One that does not parse is written as it is. | string |
 | items[].time.format | no | how it reads: `ago` ("3 weeks ago", the default), `age` ("3 weeks"), `moment` ("4 Nov, 11:10") or `date` ("4 Nov"). | `ago` \| `age` \| `moment` \| `date` |
-| items[].icon | no | a font awesome icon name for the step (eg: `fa-user`) | string |
+| items[].icon | no | a font awesome icon name for the step. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars). | string |
 | items[].resourceRefId | no | optional id of a widget to render inline below this step's description (e.g. an action button for the active step) | string |
 | items[].link | no | a link drawn under this step's description, to another page: on a finished step of a wizard, the way back to it (e.g. "Change blueprint" on step 1 of Create composition). An SPA navigation; the step itself stays unclickable. | object |
 | items[].link.label | yes | the link's text | string |
 | items[].link.labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | items[].link.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | items[].link.navigateTo | yes | the portal path the link opens, e.g. /compositions/new | string |
-| orientation | no | the layout orientation of the steps (antd Steps `orientation`) | `horizontal` \| `vertical` |
-| size | no | the size of the steps | `default` \| `small` |
-| status | no | the status of the current step | `wait` \| `process` \| `finish` \| `error` |
-| titlePlacement | no | where the title is placed relative to the step icon (antd Steps `titlePlacement`) | `horizontal` \| `vertical` |
-| type | no | the visual type of the steps | `default` \| `navigation` \| `inline` |
-| variant | no | Krateo's own look, not an antd prop. `bars`: the steps as columns in one panel, each under a bar coloured by its state (done, current, still to come), with a `Step N` eyebrow (`eyebrow` when set) marked ✓ when done. The wizard header of Create composition. Unset, antd's Steps renders and `orientation`, `size`, `titlePlacement`, `type` and `icon` apply; with `bars` they do not. | `bars` |
+| items[].who | no | who acts in this step ("You", "The platform"), written between the step's number and its state: `Step 2 · You · Now`. Left out when the page does not say. The widget writes the number, "Now", the tick and "Failed" itself, in the viewer's language. | string |
+| items[].whoKey | no | the i18n message key for `who`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `who` is shown, so keep writing it. | string |
+| items[].whoParams | no | the values for the placeholders of the message `whoKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `whoKey`; if the message needs a value that is not here, `who` is shown. | object |
+| orientation | no | the direction of the steps: `horizontal` (across) or `vertical` (down, the bar on the left). Unset, the widget decides from the room its own container has: across when every step fits, down when it does not or when a step carries details of more than a line (a message, a script, a log). `vertical` is always down; `horizontal` is across while there is room, and a container too narrow for it does what `narrow` says. | `horizontal` \| `vertical` |
+| size | no | the size of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars). | `default` \| `small` |
+| status | no | the status of the current step (`error` marks it failed) | `wait` \| `process` \| `finish` \| `error` |
+| titlePlacement | no | where the title is placed. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars). | `horizontal` \| `vertical` |
+| type | no | the visual type of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars). | `default` \| `navigation` \| `inline` |
+| variant | no | Krateo's own look, not an antd prop. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars). | `bars` |
+| narrow | no | what a container too narrow for the steps across does (the widget's own container is measured, not the screen). `down` (default): the steps go down the page; when none of them has a description, a time, a link or a widget, they are one line of thin bars with `Step 1 of 3 · title` under it. `current`: one line of thin bars and the text of the current step only (a wizard on a phone). A list with no step now always goes down. | `down` \| `current` |
 
 
 [Examples](../src/examples/widgets/Steps/Steps.example.yaml)
