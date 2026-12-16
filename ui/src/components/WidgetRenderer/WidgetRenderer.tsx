@@ -8,12 +8,14 @@ import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
+import { usePublicSource } from '../../hooks/usePublicSource'
 import { useTimeSwitches } from '../../hooks/useTimeSwitches'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
 import { useLocale, useTranslation } from '../../i18n'
 import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
+import { applyPublicSource, hiddenBySource, sourcePathOf } from '../../utils/publicSource'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
 import ForbiddenPage from '../ErrorState/ForbiddenPage'
@@ -168,11 +170,21 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // comes back when it carries no key, so a widget that has not adopted keys is unchanged.
   const locale = useLocale()
   const { t } = useTranslation()
+  // A widget's `publicSource` (utils/publicSource): a small public JSON read here, whose fields fill the widget's
+  // `{source:<field>}` text params BEFORE the keys resolve, and which may hide the widget (`visibleWhenSource`).
+  const rawData = typeof widget?.status === 'object' ? widget.status.widgetData : undefined
+  const publicSource = usePublicSource(sourcePathOf(rawData))
   const resolvedWidget = useMemo(
-    // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
-    () => (widget ? resolveWidgetKeys(widget, `${widget.kind} @ ${widgetEndpoint}`) : widget),
+    () => {
+      if (!widget) { return widget }
+      const sourced = typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource) !== widget.status.widgetData
+        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource) } }
+        : widget
+      // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
+      return resolveWidgetKeys(sourced, `${widget.kind} @ ${widgetEndpoint}`)
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [widget, widgetEndpoint, locale],
+    [widget, widgetEndpoint, locale, publicSource],
   )
   // THE ONE PLACE A WIDGET'S TIME SWITCHES ARE WRITTEN (utils/timeSwitch). `{until:<ISO>|…}`, `{from:<ISO>|…}`,
   // `{count:…}` and an entry's `showFrom` / `showUntil` are decided from the page's clock, here, AFTER the
@@ -321,6 +333,8 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     // a piece; say that.
     return invisible ? null : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
   }
+
+  if (hiddenBySource(rawData, publicSource)) { return null }
 
   const { code, kind, message, status } = widget
 
