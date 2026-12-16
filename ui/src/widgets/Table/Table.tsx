@@ -142,7 +142,7 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bordered, columns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
   // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
@@ -725,7 +725,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // `hideWhenEmpty` (which List has) is deliberately NOT added here.
       locale={{ emptyText: <WidgetEmpty description={emptyText || t('app.widgets.table.no-rows')} /> }}
       onChange={hasServerSort ? onSortChange : undefined}
-      onRow={rowNavigateTo || rowSelectedKey
+      onRow={rowNavigateTo || rowSelectedKey || rowClickActionId
         ? (row) => {
           // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and
           // announced: aria-selected is not allowed on role=button, which a row that navigates is, so that row says
@@ -733,8 +733,12 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           const selected = Boolean(rowSelectedKey) && row.find((cell) => cell.valueKey === rowSelectedKey)?.stringValue === 'true'
           const path = rowNavigateTo ? buildRowPath(row) : undefined
           const mark = selected ? { className: styles.selectedRow } : {}
-          if (!path) { return selected ? { ...mark, 'aria-selected': true } : {} }
-          const go = () => navigateOrExternal(navigate, path)
+          // `rowClickActionId`: the row fires that action with its values (a drawer, a modal) instead of going to
+          // `rowNavigateTo`. It only exists where the action dispatcher is mounted (a Table with such an id).
+          const go = rowClickActionId && fireRowAction
+            ? () => { void fireRowAction(rowClickActionId, tableRowValues(row)) }
+            : path && (() => navigateOrExternal(navigate, path))
+          if (!go) { return selected ? { ...mark, 'aria-selected': true } : {} }
           // a11y: a clickable row must be keyboard-operable — focusable (tabIndex),
           // announced as an actionable control (role=button), and activated by Enter/Space
           // (matching native button semantics). Previously mouse-click only.
@@ -803,7 +807,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
 }
 
 /**
- * A Table with `rowActions` needs the action dispatcher (useHandleAction: the query client, the app
+ * A Table with `rowActions` or a `rowClickActionId` needs the action dispatcher (useHandleAction: the query client, the app
  * context, the router's routes). Only such a Table mounts it, so one without `rowActions` renders
  * exactly the tree it always has and needs nothing it did not need before.
  */
@@ -816,7 +820,7 @@ const TableWithRowActions = (props: WidgetProps<TableWidgetData>) => {
 }
 
 const Table = (props: WidgetProps<TableWidgetData>) => (
-  props.widgetData.rowActions?.length ? <TableWithRowActions {...props} /> : <TableView {...props} />
+  props.widgetData.rowActions?.length || props.widgetData.rowClickActionId ? <TableWithRowActions {...props} /> : <TableView {...props} />
 )
 
 export default Table

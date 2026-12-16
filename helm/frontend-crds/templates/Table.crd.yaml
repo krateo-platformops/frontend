@@ -1005,6 +1005,14 @@ spec:
                           icon:
                             description: optional Font Awesome icon name for the menu item
                             type: string
+                          inline:
+                            description: 'optional: draw this action as a visible text link beside the row''s kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.'
+                            type: boolean
+                          intent:
+                            description: 'optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action.'
+                            enum:
+                              - agentiko
+                            type: string
                           label:
                             description: menu item label
                             type: string
@@ -1035,6 +1043,9 @@ spec:
                       enum:
                         - menu
                         - buttons
+                      type: string
+                    rowClickActionId:
+                      description: 'optional: the id of an action in `actions` that a click on a row fires, with that row''s values as its payload (a drawer that opens the record, a modal), and so does Enter or Space on the focused row. The row is then a keyboard-reachable control (role button, a tab stop). The `rowActions` cell keeps its own clicks and keys and never reaches the row. With `rowNavigateTo` also set, this wins. An id that `actions` does not define is reported when the row is clicked. Unset, a row does what it did.'
                       type: string
                     rowNavigateTo:
                       description: optional route path to navigate to on row click; `{valueKey}` placeholders are filled from that row's cells (e.g. /compositions/{ns}/{name})
