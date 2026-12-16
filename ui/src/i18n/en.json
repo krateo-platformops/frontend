@@ -6306,5 +6306,6 @@
   "app.settings.user-created.next-no-rights": "Giving them access needs a permission you don’t have. Ask an administrator.",
   "app.settings.user-created.forbidden-ask": "You can’t read users, so this page can’t show more. Ask an administrator to give them access.",
   "app.builders.step.open-change-request": "Open change request",
-  "app.builders.step.see-why": "See why"
+  "app.builders.step.see-why": "See why",
+  "app.showback.nav.cost-showback": "Cost showback"
 }
