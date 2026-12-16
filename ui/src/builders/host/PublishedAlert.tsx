@@ -1,11 +1,10 @@
 /**
  * The answer to the person's Publish, drawn above the builder: a refusal in its words, or "Published"
- * with the change request's link and the ONE step after it (nextStepAfterMerge) — said as "once the
- * change request merges", because the frontend cannot see the merge.
+ * with the change request's link and what happens next (nextStepAfterMerge) — said as "once the change
+ * request merges". The publish status does not report the merge, so no link to the next page is offered yet.
  */
 import { Alert, Button } from 'antd'
 import { useContext } from 'react'
-import { Link } from 'react-router'
 
 import { RoutesContext } from '../../context/RoutesContext'
 import { t } from '../../i18n'
@@ -29,11 +28,7 @@ export const PublishedAlert = ({ draftKind, onClose, published }: { draftKind: s
         : null}
       closable
       description={nextStep ? (
-        <span data-testid='builder-next-step'>
-          {t(nextStep.message)}
-          {' '}
-          <Link to={nextStep.route}>{t(nextStep.action)}</Link>
-        </span>
+        <span data-testid='builder-next-step'>{t(nextStep.message)}</span>
       ) : undefined}
       onClose={onClose}
       showIcon

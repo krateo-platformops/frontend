@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { RoutesContext, type RoutesContextType } from '../../context/RoutesContext'
 
-import PublishedAlert from './PublishedAlert'
+import PublishedAlert, { type PublishedAnswer } from './PublishedAlert'
 
 beforeAll(() => {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -14,9 +14,9 @@ beforeAll(() => {
 })
 afterEach(cleanup)
 
-const landed = { deepLink: 'https://git.example.com/acme/demo/compare/main...builder/demo', denial: null }
+const landed: PublishedAnswer = { deepLink: 'https://git.example.com/acme/demo/compare/main...builder/demo', denial: null }
 
-const draw = (paths: string[] | null, draftKind = 'blueprint', published = landed) => render(
+const draw = (paths: string[] | null, draftKind = 'blueprint', published: PublishedAnswer = landed) => render(
   <MemoryRouter>
     {paths === null
       ? <PublishedAlert draftKind={draftKind} onClose={() => undefined} published={published} />
@@ -28,19 +28,20 @@ const draw = (paths: string[] | null, draftKind = 'blueprint', published = lande
   </MemoryRouter>,
 )
 
-describe('PublishedAlert — the one step after a publish', () => {
-  it('links to onboarding, said as "once the change request merges", when the person can open it', () => {
+describe('PublishedAlert — what happens after a publish', () => {
+  it('says onboarding comes once the change request merges, when the person can open it, and offers no link yet', () => {
     draw(['/blueprints', '/blueprints/onboard'])
     const step = screen.getByTestId('builder-next-step')
-    expect(step.textContent).toContain('Once the change request merges')
-    expect(screen.getByRole('link', { name: 'Onboard' }).getAttribute('href')).toBe('/blueprints/onboard')
+    expect(step.textContent).toBe('Once the change request merges, onboard the blueprint to approve it here.')
+    expect(step.querySelector('a')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Onboard' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Open change request' })).toBeTruthy()
   })
 
-  it('links to Blueprints when onboarding is not in their navigation', () => {
+  it('says the blueprint appears on Blueprints when onboarding is not in their navigation', () => {
     draw(['/blueprints'])
-    expect(screen.getByRole('link', { name: 'Open Blueprints' }).getAttribute('href')).toBe('/blueprints')
-    expect(screen.queryByRole('link', { name: 'Onboard' })).toBeNull()
+    expect(screen.getByTestId('builder-next-step').textContent).toContain('appears on Blueprints')
+    expect(screen.queryByRole('link', { name: 'Open Blueprints' })).toBeNull()
   })
 
   it('names no step when neither page is theirs to open, or with no routes at all', () => {

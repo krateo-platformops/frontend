@@ -24,15 +24,15 @@ const TITLES: Record<ReadinessCriterion, AppMessageKey> = {
 }
 
 const SENTENCES: Record<string, AppMessageKey> = {
-  'outcome:met': 'app.blueprint.readiness.outcome.met',
-  'outcome:no-architecture': 'app.blueprint.readiness.outcome.no-architecture',
-  'outcome:single': 'app.blueprint.readiness.outcome.single',
-  'outcome:unwired': 'app.blueprint.readiness.outcome.unwired',
   'contract:absent': 'app.blueprint.readiness.contract.absent',
   'contract:legacy': 'app.blueprint.readiness.contract.legacy',
   'contract:met': 'app.blueprint.readiness.contract.met',
   'contract:missing': 'app.blueprint.readiness.contract.missing',
   'contract:version': 'app.blueprint.readiness.contract.version',
+  'outcome:met': 'app.blueprint.readiness.outcome.met',
+  'outcome:no-architecture': 'app.blueprint.readiness.outcome.no-architecture',
+  'outcome:single': 'app.blueprint.readiness.outcome.single',
+  'outcome:unwired': 'app.blueprint.readiness.outcome.unwired',
   'prerequisites:met': 'app.blueprint.readiness.prerequisites.met',
   'prerequisites:missing': 'app.blueprint.readiness.prerequisites.missing',
   'prerequisites:no-architecture': 'app.blueprint.readiness.prerequisites.no-architecture',

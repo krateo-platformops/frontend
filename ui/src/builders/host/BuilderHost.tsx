@@ -55,10 +55,10 @@ import { draftNoun } from '../draftNoun'
 import { builderRefusals, resolvePlugin } from '../pluginRegistry'
 
 import BuilderGuide from './BuilderGuide'
-import PublishedAlert from './PublishedAlert'
 import { FRAME_STYLES } from './frames'
 import { heldModeOf } from './heldMode'
 import type { CanvasPlugin, HostDraft, SlotPlugin, Workbench, WorkbenchPlugin } from './hostTypes'
+import PublishedAlert from './PublishedAlert'
 import { resolveWorkbench } from './workbenches'
 
 const NOTHING: Record<string, string> = {}
