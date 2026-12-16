@@ -3506,6 +3506,7 @@
   "app.dashboard.needs.view-summary": "Summary",
   "app.dashboard.needs.agents-gaps-body-one": "Gateway: {gap, select, unroutedNoAllow {not routed · no Allow rule} unrouted {not routed} noAllow {no Allow rule} noCall {calls not allowed} noCard {agent card refused} other {}}.{hasNa, select, yes { Also {na, plural, one {# tool server} other {# tool servers}} NotAccepted.} other {}}",
   "app.dashboard.needs.agents-gaps-body-many": "Gateway: {name1} {gap1, select, unroutedNoAllow {not routed · no Allow rule} unrouted {not routed} noAllow {no Allow rule} noCall {calls not allowed} noCard {agent card refused} other {}}; {name2} {gap2, select, unroutedNoAllow {not routed · no Allow rule} unrouted {not routed} noAllow {no Allow rule} noCall {calls not allowed} noCard {agent card refused} other {}}{hasThird, select, yes {; {name3} {gap3, select, unroutedNoAllow {not routed · no Allow rule} unrouted {not routed} noAllow {no Allow rule} noCall {calls not allowed} noCard {agent card refused} other {}}} other {}}.{hasNa, select, yes { Also {na, plural, one {# tool server} other {# tool servers}} NotAccepted.} other {}}",
+  "app.dashboard.needs.calm": "Nothing needs you right now.",
   "app.dashboard.onboarding.header": "Welcome to Krateo — what do you want to build?",
   "app.dashboard.onboarding.start": "Start",
   "app.dashboard.pinned.manage": "Manage pins",
