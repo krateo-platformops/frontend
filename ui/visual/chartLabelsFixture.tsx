@@ -61,7 +61,7 @@ const card = (lang: Lang): LineChartWidgetData => {
 export const chartLabels = (kind: string, width: number, lang: Lang) => {
   const data = {
     card: card(lang),
-    gap: slotted(lang, [5, 6, 7, 6, 8, 7, 9, 8, 7, 9, 8, 7, 6, 8, 9, 7, 8, 6, 7, 8, 9, 7, 8, 6], { 12: 'missing', 23: 'partial' }),
+    gap: slotted(lang, Array.from({ length: 40 }, (_, index) => 5 + ((index * 7) % 5)), { 20: 'missing', 39: 'partial' }),
     'so-far': slotted(lang, [3, 4, 5, 4, 6, 7, 9], { 6: 'partial' }),
     whole: whole(),
   }[kind] as LineChartWidgetData
