@@ -11,6 +11,11 @@ html, body, #root {
 body {
   background-color: var(--background-color);
   font-family: var(--font-family, Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+
+  /* No ligatures, anywhere: code and identifiers are read character by character, and JetBrains Mono (and
+     Inter's contextual forms) would draw `->` as an arrow, `=>` as ⇒, `!=` as ≠ and `www` joined. An arrow the
+     text means is the character itself (→), which this leaves alone. Inherited, so portals and popups follow. */
+  font-variant-ligatures: none;
 }
 
 /* Stat value: tight, tabular numerals so columns of telemetry align. A stat is data, so it is in the
