@@ -61,11 +61,11 @@ export const viewerDisplayName = ({ displayName, username }: { displayName?: str
   return undefined
 }
 
-/** The token and the separator that introduces it (", {displayName}", "— {displayName}"), or the token and
- * what follows it when it opens the text. With no name there is no word to put there, and any word would
+/** The token with the separator and spaces before it (", {displayName}", " {displayName}", "— {displayName}"), or,
+ * when it opens the text, with the separator and spaces after it. With no name there is no word to put there, and any word would
  * be in one language ("there" read "Benvenuto, there"), so the clause is dropped and the sentence
  * ends where the name would have begun. */
-const NAMELESS = /\s*[,;:\u2013\u2014-]\s*\{displayName\}|\{displayName\}\s*[,;:\u2013\u2014-]?\s*/g
+const NAMELESS = /^\{displayName\}\s*[,;:\u2013\u2014-]?\s*|\s*[,;:\u2013\u2014-]?\s*\{displayName\}/g
 
 /** Replace client-side tokens ({greeting}, {localTimeOfDay}, {displayName}) in a widget text string. A
  * non-string input is returned unchanged; a token-free string reads neither clock nor localStorage
