@@ -1433,6 +1433,7 @@ name of the k8s Custom Resource
 | buttonConfig.secondary.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | buttonConfig.secondary.icon | no | icon name for secondary button | string |
 | buttonConfig.secondary.navigateTo | no | when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form | string |
+| buttonConfig.secondary.closesDialog | no | when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual. | boolean |
 | buttonConfig.secondary.hidden | no | when true, the secondary button (Reset, or the Cancel of `navigateTo`) is not shown | boolean |
 | buttonConfig.draft | no | draft button configuration — only rendered when widgetData.draftActionId is also set; clicking it persists the current (un-validated) field values via that action | object |
 | buttonConfig.draft.label | no | text label for draft button | string |

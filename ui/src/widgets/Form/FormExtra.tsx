@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { t } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
+import { closeModal } from '../Modal/Modal'
+import { useModalContext } from '../Modal/ModalContext'
 
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
@@ -50,6 +52,17 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
   // takes the DISMISS role (C26): the neutral default outline, as a Reset is (a Reset clears unsaved
   // input on the spot; it neither leaves nor deletes anything stored).
   const secondaryNav = buttonConfig?.secondary?.navigateTo
+  // `secondary.closesDialog`: in a Modal the secondary is a Cancel that closes it (the same dismiss role, and the same Cancel text as the
+  // drawer's). Outside a Modal the flag says nothing and the button resets as it does.
+  const { insideModal } = useModalContext()
+  const closesDialog = Boolean(buttonConfig?.secondary?.closesDialog) && insideModal
+  const dismisses = Boolean(secondaryNav) || closesDialog
+  let onDismiss: (() => void) | undefined
+  if (closesDialog) {
+    onDismiss = () => { closeModal() }
+  } else if (secondaryNav) {
+    onDismiss = () => { void navigate(carryScopeParams(secondaryNav)) }
+  }
   const primaryConfig = buttonConfig?.primary
   const draft = onDraft
     ? (
@@ -68,15 +81,15 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
     ? null
     : (
       <Button
-        {...(secondaryNav ? dismissButtonProps : {})}
+        {...(dismisses ? dismissButtonProps : {})}
         disabled={disabled}
         form={form}
-        htmlType={secondaryNav ? 'button' : 'reset'}
+        htmlType={dismisses ? 'button' : 'reset'}
         icon={buttonConfig?.secondary?.icon ? <FontAwesomeIcon icon={buttonConfig?.secondary?.icon as IconProp} /> : undefined}
-        onClick={secondaryNav ? () => { void navigate(carryScopeParams(secondaryNav)) } : undefined}
+        onClick={onDismiss}
         type='default'
       >
-        {buttonConfig?.secondary?.label || t('app.widgets.form.reset')}
+        {buttonConfig?.secondary?.label || t(closesDialog ? 'app.widgets.form.drawer-cancel' : 'app.widgets.form.reset')}
       </Button>
     )
   const primary = (
