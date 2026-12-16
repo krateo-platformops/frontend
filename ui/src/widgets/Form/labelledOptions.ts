@@ -20,7 +20,7 @@ import { getLocale } from '../../i18n/locale'
  * `format: "iso3166-alpha2"`, below); any other `oneOf` (a union of
  * object shapes, say) is left as it always was.
  */
-export interface LabelledOption { label: string; value: string; description?: string }
+export interface LabelledOption { label: string; value: string; description?: string; disabled?: boolean; warning?: string }
 
 /** The `format` a string field declares to say its values are ISO 3166-1 alpha-2 country codes. */
 export const COUNTRY_CODE_FORMAT = 'iso3166-alpha2'
