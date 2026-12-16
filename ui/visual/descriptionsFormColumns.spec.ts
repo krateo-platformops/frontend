@@ -19,12 +19,13 @@ for (const { columns, expected, width } of cases) {
     await page.waitForTimeout(300)
 
     const got = await page.evaluate(() => {
+      const base = document.querySelector('section')!.parentElement!.getBoundingClientRect().left
       const sections = [...document.querySelectorAll('section')].map((section) => {
         const fields = [...section.querySelectorAll<HTMLElement>('[class*="field_"]')].filter((el) => !el.className.includes('fieldLabel') && !el.className.includes('fieldValue'))
         return {
           lefts: new Set(fields.map((el) => Math.round(el.getBoundingClientRect().left))).size,
           rail: fields.map((el) => getComputedStyle(el).borderLeftWidth),
-          right: Math.max(...fields.map((el) => el.getBoundingClientRect().right)),
+          right: Math.max(...fields.map((el) => el.getBoundingClientRect().right)) - base,
         }
       })
       return sections
