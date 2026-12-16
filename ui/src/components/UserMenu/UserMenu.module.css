@@ -201,7 +201,11 @@
   white-space: nowrap;
 }
 
-/* The collapsed icon rail has room for the avatar only. */
+/* The collapsed icon rail has room for the avatar only, on the icons' axis. */
 :global(.ant-layout-sider-collapsed) .siderName {
   display: none;
+}
+
+:global(.ant-layout-sider-collapsed) .siderTrigger {
+  justify-content: center;
 }

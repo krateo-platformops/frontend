@@ -154,6 +154,11 @@
   width: 100%;
 }
 
+/* In the folded rail the mark is centred, whole, on the icons' axis. */
+:global(.ant-layout-sider-collapsed) .brandLink {
+  justify-content: center;
+}
+
 /* A page that ignores the header's scope: the picker dims and cannot be used; its reason is text beside it. */
 .scopeIgnored {
   align-items: center;

@@ -43,7 +43,7 @@ vi.stubGlobal('ResizeObserver', class {
 
 afterEach(cleanup)
 
-type Item = { badge?: number; label: string; order: number; path: string }
+type Item = { badge?: number; icon?: string; label: string; order: number; path: string }
 
 const renderNav = (items: Item[]) => render(
   <Menu resourcesRefs={{ items: [] }} uid='nav' widgetData={{ allowedResources: ['flexes'], items, mode: 'inline' }} />
@@ -54,6 +54,19 @@ describe('the count badge', () => {
     const { container } = renderNav([{ badge: 3, label: 'Access requests', order: 1, path: '/access-requests' }])
     expect(container.querySelector('.ant-badge-count')?.textContent).toBe('3')
     expect(screen.getByRole('menuitem').textContent).toContain('3 waiting')
+  })
+
+  it('marks the icon with a dot for the folded rail, and puts the count in the tooltip text', () => {
+    const { container } = renderNav([{ badge: 3, icon: 'fa-bell', label: 'Access requests', order: 1, path: '/access-requests' }])
+    // The dot is the folded rail's mark (Menu.module.css draws it only there); it is decoration, the name carries the number.
+    expect(container.querySelector('.ant-menu-item-icon [aria-hidden="true"]:not(svg)')).not.toBeNull()
+    expect(screen.getByRole('menuitem').getAttribute('title')).toBe('Access requests, 3 waiting')
+  })
+
+  it('draws no dot and no title for an entry without a count', () => {
+    const { container } = renderNav([{ icon: 'fa-bell', label: 'Alerts', order: 1, path: '/alerts' }])
+    expect(container.querySelector('.ant-menu-item-icon span[aria-hidden="true"]')).toBeNull()
+    expect(screen.getByRole('menuitem').getAttribute('title')).toBeNull()
   })
 
   it('caps the drawn count at 99+', () => {
