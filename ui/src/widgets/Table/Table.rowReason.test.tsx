@@ -9,7 +9,7 @@ import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { i18n } from '../../i18n'
+import { i18n, setLocale } from '../../i18n'
 
 vi.stubGlobal('ResizeObserver', class {
   disconnect = vi.fn()
@@ -60,7 +60,11 @@ const renderTable = (extra: Partial<TableWidgetData> = {}) => render(
 const rows = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('tbody tr.ant-table-row')]
 const install = (tableRow: HTMLElement) => tableRow.querySelector<HTMLButtonElement>('button')!
 
-beforeEach(() => { i18n.addResources('en', 'translation', { 'test.reason.crd': 'Needs the {crd} CRD', 'test.reason.ns': 'Needs the namespace' }) })
+beforeEach(async () => {
+  i18n.addResources('en', 'translation', { 'test.reason.crd': 'Needs the {crd} CRD', 'test.reason.ns': 'Needs the namespace' })
+  i18n.addResources('it', 'translation', { 'test.reason.crd': 'Serve il CRD {crd}', 'test.reason.ns': 'Serve il namespace' })
+  await setLocale('en')
+})
 afterEach(() => {
   cleanup()
   handleActionSpy.mockClear()
@@ -80,6 +84,18 @@ describe('Table rowActions disabledReasonKeyField', () => {
     act(() => { fireEvent.mouseLeave(install(needsCrd).parentElement!) })
     act(() => { fireEvent.mouseEnter(install(needsNs).parentElement!) })
     expect((await screen.findAllByText('Needs the namespace')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Not available')).toBeNull()
+  })
+
+  it('in Italian the tooltip of a disabled row reads that row\'s Italian reason, filled from its params', async () => {
+    await setLocale('it')
+    const { container } = renderTable()
+    const [, needsCrd, needsNs] = rows(container)
+    act(() => { fireEvent.mouseEnter(install(needsCrd).parentElement!) })
+    expect((await screen.findAllByText('Serve il CRD Postgres')).length).toBeGreaterThan(0)
+    act(() => { fireEvent.mouseLeave(install(needsCrd).parentElement!) })
+    act(() => { fireEvent.mouseEnter(install(needsNs).parentElement!) })
+    expect((await screen.findAllByText('Serve il namespace')).length).toBeGreaterThan(0)
     expect(screen.queryByText('Not available')).toBeNull()
   })
 

@@ -3,10 +3,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Steps as AntdSteps } from 'antd'
 import { Link } from 'react-router'
 
+import TimeText from '../../components/TimeText/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
+import { useAnyFormResult } from '../Form/resultPhase'
 import { useAnyFormReviewing } from '../Form/reviewPhase'
 
 import styles from './Steps.module.css'
@@ -17,26 +20,33 @@ export type StepsWidgetData = WidgetType['spec']['widgetData']
 type StepStatus = NonNullable<StepsWidgetData['items'][number]['status']>
 
 const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>) => {
-  const { current, items = [], orientation, reviewCurrent, size, status, titlePlacement, type, variant } = widgetData
+  const { current, items = [], orientation, resultCurrent, reviewCurrent, size, status, titlePlacement, type, variant } = widgetData
   // A wizard whose last step is a Form's Review: while that review shows, the header says so.
   const formReviewing = useAnyFormReviewing()
-  const active = formReviewing && reviewCurrent !== undefined ? reviewCurrent : (current ?? 0)
+  // A wizard whose Form ended in a Result ("Check your inbox"): the header says which step that is. The Result wins over the Review.
+  const formResult = useAnyFormResult()
+  const followed = [formResult ? resultCurrent : undefined, formReviewing ? reviewCurrent : undefined].find((step) => step !== undefined)
+  const active = followed ?? current ?? 0
 
   // What goes under a step's title: its description, its link (a finished wizard step's way back,
   // "Change blueprint"), and an inline widget. The step itself stays unclickable, so only the
   // words that say what happens navigate.
   const body = (
-    { description, link, resourceRefId }: StepsWidgetData['items'][number],
+    { description, link, resourceRefId, time }: StepsWidgetData['items'][number],
     index: number,
   ) => {
+    // The description, then the time after it: "Last heard 3 minutes ago".
+    const text = time
+      ? <span>{withTimeTokens(description)}{description && ' '}<TimeText form={time.format ?? 'ago'} value={time.value} /></span>
+      : withTimeTokens(description)
     const endpoint = resourceRefId ? getEndpointUrl(resourceRefId, resourcesRefs) : undefined
     const linkNode = link
       ? <Link className={styles.link} to={link.navigateTo}>{link.label}</Link>
       : undefined
-    if (!endpoint && !linkNode) { return description }
+    if (!endpoint && !linkNode) { return text }
     return (
       <span className={styles.descriptionStack}>
-        {description && <span>{description}</span>}
+        {text}
         {linkNode}
         {endpoint && <WidgetRenderer key={`${uid}-step-${index}`} widgetEndpoint={endpoint} />}
       </span>
@@ -68,10 +78,10 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
                 {state === 'finish' && <span aria-label={t('app.widgets.steps.done')}> ✓</span>}
               </span>
               <span className={styles.barTitle}>
-                {item.title}
+                {withTimeTokens(item.title)}
                 {item.subTitle && <span className={styles.barSubTitle}>{item.subTitle}</span>}
               </span>
-              {(item.description || item.link || item.resourceRefId) && (
+              {(item.description || item.time || item.link || item.resourceRefId) && (
                 <span className={styles.barDescription}>{body(item, index)}</span>
               )}
             </li>
@@ -98,10 +108,10 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
             ? (
               <span className={styles.titleStack}>
                 <span className={styles.eyebrow}>{eyebrow}</span>
-                <span>{title}</span>
+                <span>{withTimeTokens(title)}</span>
               </span>
             )
-            : title,
+            : withTimeTokens(title),
         }
       })}
       key={uid}
