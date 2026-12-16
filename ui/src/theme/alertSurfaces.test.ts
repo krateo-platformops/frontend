@@ -10,7 +10,7 @@ import { color, cssVariables, darkTheme, lightTheme } from './tokens'
  * rgb(185 192 196) and a warning Alert's as an olive, from the two dark text-grade seeds. Light now
  * sets both surfaces from tokens; dark is left to antd, unchanged.
  */
-describe('Alert surfaces — the light theme\'s info and warning fills and frames', () => {
+describe('Alert surfaces — the light theme\'s info, success and warning fills and frames', () => {
   const light = antdTheme.getDesignToken(lightTheme)
   /** The hue, degrees, of a `#rrggbb`. */
   const hue = (hex: string): number => {
@@ -44,7 +44,17 @@ describe('Alert surfaces — the light theme\'s info and warning fills and frame
     expect(contrastRatio(light.colorWarningBorder, color.panelbg)).toBeGreaterThan(contrastRatio(light.colorWarningBg, color.panelbg))
   })
 
-  it.each(['Info', 'Warning'] as const)('%s: the text an Alert sets on its fill is AA (>= 4.5:1), its icon >= 3:1', (kind) => {
+  it('success is the success token\'s own subtle fill and border, not antd\'s dull grey-green', () => {
+    cssVariables('light')
+    const css = (name: string) => document.documentElement.style.getPropertyValue(name).trim().toUpperCase()
+    expect(light.colorSuccessBg.toUpperCase()).toBe(css('--krateo-color-status-success-subtle'))
+    expect(light.colorSuccessBorder.toUpperCase()).toBe(css('--krateo-color-status-success-border'))
+    expect(contrastRatio(light.colorSuccessBorder, color.panelbg)).toBeGreaterThan(contrastRatio(light.colorSuccessBg, color.panelbg))
+    // Green, not the grey antd derived from the dark seed: the fill's hue is the success token's.
+    expect(Math.abs(hue(light.colorSuccessBg) - hue(color.success))).toBeLessThan(20)
+  })
+
+  it.each(['Info', 'Success', 'Warning'] as const)('%s: the text an Alert sets on its fill is AA (>= 4.5:1), its icon >= 3:1', (kind) => {
     const fill = light[`color${kind}Bg`]
     expect(contrastRatio(light.colorText, fill)).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(light.colorTextHeading, fill)).toBeGreaterThanOrEqual(4.5)
@@ -52,7 +62,7 @@ describe('Alert surfaces — the light theme\'s info and warning fills and frame
   })
 
   it('the dark theme sets neither: its surfaces are antd\'s derivation, as before', () => {
-    for (const key of ['colorInfoBg', 'colorInfoBorder', 'colorWarningBg', 'colorWarningBorder'] as const) {
+    for (const key of ['colorInfoBg', 'colorInfoBorder', 'colorSuccessBg', 'colorSuccessBorder', 'colorWarningBg', 'colorWarningBorder'] as const) {
       expect(darkTheme.token?.[key]).toBeUndefined()
     }
   })
