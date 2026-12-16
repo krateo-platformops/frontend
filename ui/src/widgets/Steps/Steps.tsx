@@ -1,40 +1,59 @@
-import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Steps as AntdSteps } from 'antd'
+import { useRef } from 'react'
 import { Link } from 'react-router'
 
 import TimeText from '../../components/TimeText/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { getEndpointUrl } from '../../utils/utils'
-import { useAnyFormResult } from '../Form/resultPhase'
+import { useFormResultPhase } from '../Form/resultPhase'
 import { useAnyFormReviewing } from '../Form/reviewPhase'
 
+import { hasDetails, type StepItem, stepLayout, type StepLayout, type StepState, stepStates } from './stepLayout'
 import styles from './Steps.module.css'
 import type { Steps as WidgetType } from './Steps.type'
 
 export type StepsWidgetData = WidgetType['spec']['widgetData']
 
-type StepStatus = NonNullable<StepsWidgetData['items'][number]['status']>
+/**
+ * The text above a step's title: `Step N · who · Now`, `Step N ✓`, `Step N · Failed`. The words are the catalog's, in
+ * the viewer's language. "Who" is written only when the page gives it; a page's own text (a time, say) replaces `Step N`.
+ */
+const eyebrowOf = (item: StepItem, index: number, state: StepState): string => {
+  const number = index + 1
+  const now = state === 'process'
+  const word = (now && t('app.widgets.steps.now')) || (state === 'error' && t('app.widgets.steps.failed')) || undefined
+  if (!item.eyebrow && !item.who) {
+    if (now) { return t('app.widgets.steps.step-n-now', { n: number }) }
+    return state === 'error' ? t('app.widgets.steps.step-n-failed', { n: number }) : t('app.widgets.steps.step-n', { n: number })
+  }
+  return [item.eyebrow ?? t('app.widgets.steps.step-n', { n: number }), item.who, word].filter(Boolean).join(' · ')
+}
 
 const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>) => {
-  const { current, items = [], orientation, resultCurrent, reviewCurrent, size, status, titlePlacement, type, variant } = widgetData
+  const { current, items = [], narrow, orientation, resultCurrent, reviewCurrent, status } = widgetData
+  const { ref, width } = useMeasuredWidth<HTMLDivElement>()
   // A wizard whose last step is a Form's Review: while that review shows, the header says so.
   const formReviewing = useAnyFormReviewing()
-  // A wizard whose Form ended in a Result ("Check your inbox"): the header says which step that is. The Result wins over the Review.
-  const formResult = useAnyFormResult()
-  const followed = [formResult ? resultCurrent : undefined, formReviewing ? reviewCurrent : undefined].find((step) => step !== undefined)
+  // A wizard whose Form ended in a Result ("Check your inbox"): the header says which step that is. A Result that
+  // is a warning or an error never moves the trail: the current step stays and is marked failed.
+  const resultPhase = useFormResultPhase()
+  const failed = resultPhase === 'failed' && resultCurrent !== undefined
+  const followed = [resultPhase === 'ok' ? resultCurrent : undefined, formReviewing ? reviewCurrent : undefined].find((step) => step !== undefined)
   const active = followed ?? current ?? 0
+
+  const states = stepStates({ active, failed, items, status })
+  // The layout drawn last time, so the limit between across and down has a margin and does not flip (stepLayout).
+  const drawn = useRef<StepLayout | undefined>(undefined)
+  const layout = stepLayout({ hasNow: states.includes('process') || states.includes('error'), items, narrow, orientation, previous: drawn.current, width })
+  drawn.current = layout
 
   // What goes under a step's title: its description, its link (a finished wizard step's way back,
   // "Change blueprint"), and an inline widget. The step itself stays unclickable, so only the
   // words that say what happens navigate.
-  const body = (
-    { description, link, resourceRefId, time }: StepsWidgetData['items'][number],
-    index: number,
-  ) => {
+  const body = ({ description, link, resourceRefId, time }: StepItem, index: number) => {
     // The description, then the time after it: "Last heard 3 minutes ago".
     const text = time
       ? <span>{withTimeTokens(description)}{description && ' '}<TimeText form={time.format ?? 'ago'} value={time.value} /></span>
@@ -53,74 +72,63 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
     )
   }
 
-  if (variant === 'bars') {
-    // The same rule antd follows: before `current` is done, `current` is the step in progress
-    // (or the widget's `status`), after it is still to come; an item's own `status` wins.
-    const stateOf = (index: number, own?: StepStatus): StepStatus => {
-      if (own) { return own }
-      if (index < active) { return 'finish' }
-      if (index === active) { return status ?? 'process' }
-      return 'wait'
-    }
-    return (
-      <ol aria-label={t('app.widgets.steps.aria-label')} className={styles.bars} key={uid}>
-        {items.map((item, index) => {
-          const state = stateOf(index, item.status)
-          return (
+  const label = t('app.widgets.steps.aria-label')
+  // The widget draws no frame of its own: it sits in whatever card the page gives it.
+  const wrap = (children: React.ReactNode) => <div ref={ref}>{children}</div>
+
+  if (layout === 'compact') {
+    // One line of thin bars and the current step only: its number out of all, its title, and what it carries.
+    const at = Math.max(0, states.findIndex((state) => state === 'process' || state === 'error'))
+    const item = items[at]
+    return wrap(
+      <div className={styles.compact} key={uid}>
+        <ol aria-label={label} className={styles.thin}>
+          {items.map((own, index) => (
             <li
-              aria-current={state === 'process' ? 'step' : undefined}
-              className={`${styles.bar} ${styles[`bar-${state}`]}`}
-              data-status={state}
+              aria-current={index === at ? 'step' : undefined}
+              className={`${styles.thinBar} ${styles[`bar-${states[index]}`]}`}
+              data-status={states[index]}
               key={`${uid}-bar-${index}`}
             >
-              <span className={styles.barEyebrow}>
-                {item.eyebrow ?? t('app.widgets.steps.step-n', { n: index + 1 })}
-                {state === 'finish' && <span aria-label={t('app.widgets.steps.done')}> ✓</span>}
-              </span>
-              <span className={styles.barTitle}>
-                {withTimeTokens(item.title)}
-                {item.subTitle && <span className={styles.barSubTitle}>{item.subTitle}</span>}
-              </span>
-              {(item.description || item.time || item.link || item.resourceRefId) && (
-                <span className={styles.barDescription}>{body(item, index)}</span>
-              )}
+              <span className={styles.srOnly}>{eyebrowOf(own, index, states[index])}: {withTimeTokens(own.title)}</span>
             </li>
-          )
-        })}
-      </ol>
+          ))}
+        </ol>
+        {item && (
+          <p className={`${styles.compactText} ${styles[`bar-${states[at]}`]}`}>
+            <span className={styles.barEyebrow}>{t('app.widgets.steps.step-n-of', { n: at + 1, total: items.length })}{states[at] === 'error' && ` · ${t('app.widgets.steps.failed')}`}</span>
+            <span className={styles.barTitle}>{withTimeTokens(item.title)}{item.subTitle && <span className={styles.barSubTitle}>{item.subTitle}</span>}</span>
+            {hasDetails(item) && <span className={styles.barDescription}>{body(item, at)}</span>}
+          </p>
+        )}
+      </div>,
     )
   }
 
-  return (
-    <AntdSteps
-      className={styles.steps}
-      current={active}
-      items={items.map((item, index) => {
-        const { eyebrow, icon, status: itemStatus, subTitle, title } = item
-        return {
-          description: body(item, index),
-          icon: icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined,
-          status: itemStatus,
-          subTitle,
-          // A per-item "eyebrow" (e.g. "Step 1") renders mono/uppercase ABOVE the title — antd
-          // Steps has no above-title slot, so compose the title node ourselves when set.
-          title: eyebrow
-            ? (
-              <span className={styles.titleStack}>
-                <span className={styles.eyebrow}>{eyebrow}</span>
-                <span>{withTimeTokens(title)}</span>
-              </span>
-            )
-            : withTimeTokens(title),
-        }
+  return wrap(
+    <ol aria-label={label} className={`${styles.bars} ${styles[layout]}`} key={uid} style={layout === 'across' ? { gridTemplateColumns: `repeat(${Math.max(1, items.length)}, minmax(0, 1fr))` } : undefined}>
+      {items.map((item, index) => {
+        const state = states[index]
+        return (
+          <li
+            aria-current={state === 'process' || state === 'error' ? 'step' : undefined}
+            className={`${styles.bar} ${styles[`bar-${state}`]}`}
+            data-status={state}
+            key={`${uid}-bar-${index}`}
+          >
+            <span className={styles.barEyebrow}>
+              {eyebrowOf(item, index, state)}
+              {state === 'finish' && <span aria-label={t('app.widgets.steps.done')}> ✓</span>}
+            </span>
+            <span className={styles.barTitle}>
+              {withTimeTokens(item.title)}
+              {item.subTitle && <span className={styles.barSubTitle}>{item.subTitle}</span>}
+            </span>
+            {hasDetails(item) && <span className={styles.barDescription}>{body(item, index)}</span>}
+          </li>
+        )
       })}
-      key={uid}
-      orientation={orientation}
-      size={size}
-      status={status}
-      titlePlacement={titlePlacement}
-      type={type}
-    />
+    </ol>,
   )
 }
 
