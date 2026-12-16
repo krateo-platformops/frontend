@@ -388,6 +388,16 @@
   overflow-wrap: anywhere;
 }
 
+/* What the extra slot holds (a legend, a text or badge, a button, the tooltip icon): more than one of them (`extraParts`, set by Card.tsx: a bare text is no element to count here) sit on one line,
+   centred, with a gap between each, so a count and the button beside it no longer touch; they wrap at phone width. A slot
+   holding one thing is left as it was (a flex container would move it by a pixel). */
+.panel :global(.ant-card-extra).extraParts {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
 @media (width <= 575px) {
   /* A widget in the extra (a Button) does not shrink, and the title does: left alone, the title was
      cut to "ZENDESK REQUES…" to keep both on one line. Its own row, the title is read in full. */

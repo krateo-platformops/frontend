@@ -120,3 +120,28 @@ describe('an ordinary list of objects is unchanged by the same schema without th
     expect(document.getElementById('sections_0_id')).not.toBeNull()
   })
 })
+
+describe('fixed rows that show one plain field', () => {
+  const ONE: JSONSchema4 = {
+    properties: { sections: { items: { properties: { id: { type: 'string' }, label: { type: 'string' }, visible: { title: 'Show', type: 'boolean' } }, type: 'object' }, title: 'Sections', type: 'array' } },
+    type: 'object',
+  }
+  const mountOne = (entry: Record<string, unknown>) => {
+    const schema = applyFieldConfig(structuredClone(ONE), { objectFields: [{ displayField: 'label', path: 'sections', ...entry }] })!
+    render(<Harness onFinish={vi.fn()} schema={schema} />)
+  }
+
+  it('are not folded at three rows, with the field in each row header and no empty strip', () => {
+    mountOne({ fixedRows: true, hiddenFields: ['id', 'label'] })
+    expect(screen.getAllByRole('switch')).toHaveLength(3)
+    expect(screen.getByText('Stat cards')).toBeTruthy()
+    // no fold toggle: the row has nothing under its header
+    expect(document.querySelectorAll('button[aria-expanded]')).toHaveLength(0)
+    expect(document.querySelectorAll('.ant-card-body')).toHaveLength(0)
+  })
+
+  it('CONTROL: with a second visible field the rows keep their fold', () => {
+    mountOne({ fixedRows: true, hiddenFields: ['id'] })
+    expect(document.querySelectorAll('button[aria-expanded]')).toHaveLength(3)
+  })
+})

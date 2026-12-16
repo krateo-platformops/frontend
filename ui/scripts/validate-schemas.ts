@@ -66,6 +66,9 @@ const canonicalWatch = stable({ items: watchFragment.items, type: watchFragment.
 const colorFragment = JSON.parse(await readFile('src/schemas/color.schema.json', 'utf-8')) as Record<string, unknown>
 const canonicalColor = stable({ enum: colorFragment.enum, type: colorFragment.type })
 
+// Single source of truth for the two public-source fields every widget accepts; widgets copy them verbatim.
+const publicSourceFragment = JSON.parse(await readFile('src/schemas/publicSource.schema.json', 'utf-8')) as { properties: Record<string, unknown> }
+
 // Colour enums that are deliberately NOT the palette: Button `color` takes antd's own presets,
 // paired with `variant` (documented in its schema). Keyed `<Kind>:<path>`.
 const NOT_PALETTE_COLORS = new Set(['Button:widgetData.color'])
@@ -127,6 +130,14 @@ await Promise.all(
             'widgetData.watch drifted from the canonical watch fragment '
             + '(src/schemas/watch.schema.json). Re-sync it to the fragment verbatim.'
           )
+        }
+
+        // Drift guard: `publicSource` / `visibleWhenSource` on widgetData copy the canonical fragment verbatim.
+        const dataProps = (schema as JSONSchema).properties?.spec?.properties?.widgetData?.properties as Record<string, unknown> | undefined
+        for (const [name, canonical] of Object.entries(publicSourceFragment.properties)) {
+          if (dataProps && stable(dataProps[name]) !== stable(canonical)) {
+            throw new Error(`widgetData.${name} drifted from the canonical fragment (src/schemas/publicSource.schema.json). Copy it verbatim.`)
+          }
         }
       }
 
