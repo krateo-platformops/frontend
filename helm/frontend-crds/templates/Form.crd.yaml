@@ -559,6 +559,9 @@ spec:
                                 description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action''s own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op''s)'
                                 items:
                                   properties:
+                                    fanOutPath:
+                                      description: 'name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array''s order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action''s own top-level fanOutPath, which stays exclusive with ops'
+                                      type: string
                                     payload:
                                       description: static payload sent with this op's request
                                       type: object
@@ -685,6 +688,20 @@ spec:
                                     type: array
                                 required:
                                   - restore
+                                type: object
+                              verify:
+                                description: 'makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.'
+                                type: string
+                              verifyFailedMessage:
+                                description: 'what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression.'
+                                type: string
+                              verifyFailedMessageKey:
+                                description: the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it.
+                                type: string
+                              verifyFailedMessageParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown.'
                                 type: object
                             required:
                               - headers
@@ -1063,10 +1080,11 @@ spec:
                                             pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                             type: string
                                           kind:
-                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                            description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                             enum:
                                               - button
                                               - link
+                                              - reopen
                                             type: string
                                           label:
                                             description: the button's or the link's text
@@ -1091,7 +1109,6 @@ spec:
                                             description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                             type: object
                                         required:
-                                          - href
                                           - kind
                                           - label
                                         type: object
@@ -1222,10 +1239,11 @@ spec:
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                           enum:
                                             - button
                                             - link
+                                            - reopen
                                           type: string
                                         label:
                                           description: the button's or the link's text
@@ -1250,7 +1268,6 @@ spec:
                                           description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                           type: object
                                       required:
-                                        - href
                                         - kind
                                         - label
                                       type: object
@@ -1474,6 +1491,17 @@ spec:
                           - fields
                         type: object
                       type: array
+                    footerNotice:
+                      description: 'a line of secondary text under the action bar, outside the pinned strip: what the buttons will do or what happens after (e.g. "We never share your email."). Plain text. Absent: nothing under the buttons'
+                      type: string
+                    footerNoticeKey:
+                      description: the i18n message key for `footerNotice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footerNotice` is shown, so keep writing it.
+                      type: string
+                    footerNoticeParams:
+                      additionalProperties:
+                        x-kubernetes-int-or-string: true
+                      description: 'the values for the placeholders of the message `footerNoticeKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerNoticeKey`; if the message needs a value that is not here, `footerNotice` is shown.'
+                      type: object
                     hasFeedback:
                       description: 'which fields of a schema form show antd''s validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included'
                       enum:
@@ -1523,6 +1551,31 @@ spec:
                       description: 'notices shown above the fields of a schema form, after `notice`: each an Alert with a title, optional paragraphs, and optional details text in a collapsed Details section (e.g. the blueprint form''s note that its inputs were inferred from the chart''s default values, with the provider''s condition message as the details)'
                       items:
                         properties:
+                          checklist:
+                            description: steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs
+                            items:
+                              properties:
+                                done:
+                                  description: the step is done (a check mark); absent or false, it is still to do (an empty circle)
+                                  type: boolean
+                                text:
+                                  description: the step
+                                  type: string
+                                textKey:
+                                  description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                  type: string
+                                textParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                                  type: object
+                              required:
+                                - text
+                              type: object
+                            type: array
+                          code:
+                            description: 'a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed'
+                            type: string
                           description:
                             description: paragraphs under the title, in order
                             items:
@@ -1539,6 +1592,25 @@ spec:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `detailsKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsKey`; if the message needs a value that is not here, `details` is shown.'
                             type: object
+                          paragraphs:
+                            description: 'paragraphs under the title, after `description`''s, each translatable (`description` is a list of plain strings, which cannot carry a catalog key): use this where the notice is shown in more than one language'
+                            items:
+                              properties:
+                                text:
+                                  description: the paragraph
+                                  type: string
+                                textKey:
+                                  description: the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+                                  type: string
+                                textParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
+                                  type: object
+                              required:
+                                - text
+                              type: object
+                            type: array
                           title:
                             description: the notice's one-line title
                             type: string
@@ -1584,6 +1656,51 @@ spec:
                         required:
                           - displayField
                           - path
+                        type: object
+                      type: array
+                    optionLabels:
+                      description: 'the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value''s label in the viewer''s language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. The field may also be an array whose `items` carry the `enum` (a multi-select): the items are labelled the same way. Typically for a value the portal injects (a target named `hub` that reads "This platform (hub)")'
+                      items:
+                        properties:
+                          name:
+                            description: the dotted path of the field
+                            type: string
+                          options:
+                            items:
+                              properties:
+                                description:
+                                  description: what choosing it means, under the label where the control has room for it (radio cards)
+                                  type: string
+                                descriptionKey:
+                                  description: the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+                                  type: string
+                                descriptionParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.'
+                                  type: object
+                                label:
+                                  description: what the person reads for that value
+                                  type: string
+                                labelKey:
+                                  description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                  type: string
+                                labelParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                  type: object
+                                value:
+                                  description: the value, exactly as the `enum` lists it
+                                  type: string
+                              required:
+                                - label
+                                - value
+                              type: object
+                            type: array
+                        required:
+                          - name
+                          - options
                         type: object
                       type: array
                     preview:
@@ -1789,10 +1906,11 @@ spec:
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                         enum:
                                           - button
                                           - link
+                                          - reopen
                                         type: string
                                       label:
                                         description: the button's or the link's text
@@ -1817,7 +1935,6 @@ spec:
                                         description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                         type: object
                                     required:
-                                      - href
                                       - kind
                                       - label
                                     type: object
@@ -1885,10 +2002,11 @@ spec:
                                         pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                         type: string
                                       kind:
-                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                        description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                         enum:
                                           - button
                                           - link
+                                          - reopen
                                         type: string
                                       label:
                                         description: the button's or the link's text
@@ -1913,7 +2031,6 @@ spec:
                                         description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                         type: object
                                     required:
-                                      - href
                                       - kind
                                       - label
                                     type: object
@@ -2058,10 +2175,11 @@ spec:
                                           pattern: ^(https?://|mailto:|/([^/\\\s\x00-\x1f\x7f]|$))[^\s\x00-\x1f\x7f]*$
                                           type: string
                                         kind:
-                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`'
+                                          description: '`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`'
                                           enum:
                                             - button
                                             - link
+                                            - reopen
                                           type: string
                                         label:
                                           description: the button's or the link's text
@@ -2086,7 +2204,6 @@ spec:
                                           description: 'the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.'
                                           type: object
                                       required:
-                                        - href
                                         - kind
                                         - label
                                       type: object
@@ -2259,6 +2376,19 @@ spec:
                           description: exactly what must be typed, e.g. the name of the cluster being retired
                           minLength: 1
                           type: string
+                        when:
+                          description: 'makes the confirmation ask only for some choices: it applies while the form''s `field` holds `equals` (compared as text), e.g. only when the Group chosen is Administrator. While it does not apply the primary button is not danger-styled, no text is asked and nothing blocks the submit. Absent: it always applies'
+                          properties:
+                            equals:
+                              description: the value of that field for which the confirmation applies
+                              type: string
+                            field:
+                              description: the name of the form field to read
+                              type: string
+                          required:
+                            - equals
+                            - field
+                          type: object
                       required:
                         - prompt
                         - text

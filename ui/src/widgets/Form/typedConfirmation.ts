@@ -4,7 +4,21 @@
  * is not submitted, drafted or reviewed. The primary button stays disabled until the typed text is
  * exactly `text` (as typed: case and spaces count).
  */
-export interface TypedConfirmation { prompt?: string; promptKey?: string; text?: string }
+export interface TypedConfirmation {
+  prompt?: string
+  promptKey?: string
+  text?: string
+  /** it applies only while the form's `field` holds `equals` (as text); absent, it always applies */
+  when?: { equals: string; field: string }
+}
+
+/** The confirmation as it stands for these form values: itself while its `when` holds (or has none), else none. */
+export const confirmationFor = (confirmation: TypedConfirmation | undefined, values: Record<string, unknown> | undefined): TypedConfirmation | undefined => {
+  const { when } = confirmation ?? {}
+  if (!when) { return confirmation }
+  const held = values?.[when.field]
+  return (typeof held === 'string' || typeof held === 'number' || typeof held === 'boolean') && String(held) === when.equals ? confirmation : undefined
+}
 
 const active = (confirmation: TypedConfirmation | undefined): confirmation is TypedConfirmation & { text: string } => !!confirmation?.text
 

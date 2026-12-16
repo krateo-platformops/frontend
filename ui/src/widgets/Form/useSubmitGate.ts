@@ -2,7 +2,17 @@ import { Form as AntdForm } from 'antd'
 import type { FormInstance } from 'antd'
 import { useMemo, useState } from 'react'
 
-import { isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
+import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
+
+interface SubmitGate {
+  blockedByTyping: boolean
+  /** the typed confirmation that applies now (its `when` holds), if any */
+  confirmation: TypedConfirmation | undefined
+  setTyped: (text: string) => void
+  submitBlocked: boolean
+  submitDanger: boolean
+  typed: string
+}
 
 interface Gate {
   effectiveInitialValues: Record<string, unknown>
@@ -23,12 +33,12 @@ interface Gate {
  * "some field has a DEFINED value that differs from its initial": an absent/undefined value is
  * treated as unchanged (still pristine), which keeps the button disabled until a real change.
  *
- * `typedConfirmation` keeps it disabled until what is typed in its own input (`typed`, state held
+ * `typedConfirmation` (while its `when` holds) keeps it disabled until what is typed in its own input (`typed`, state held
  * here, never a form value) is exactly the text, and makes the button danger-styled
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
  */
-export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, primaryDanger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
+export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, primaryDanger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
   const [typed, setTyped] = useState('')
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
@@ -39,6 +49,15 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, prim
     })
     return !dirty
   }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
-  const blockedByTyping = typedBlocked(typedConfirmation, typed)
-  return { blockedByTyping, setTyped, submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping, submitDanger: primaryDanger === true || isTypedConfirmation(typedConfirmation), typed }
+  // A confirmation with a `when` asks only while the field it names holds the value it names.
+  const confirmation = confirmationFor(typedConfirmation, watchedValues)
+  const blockedByTyping = typedBlocked(confirmation, typed)
+  return {
+    blockedByTyping,
+    confirmation,
+    setTyped,
+    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping,
+    submitDanger: primaryDanger === true || isTypedConfirmation(confirmation),
+    typed,
+  }
 }

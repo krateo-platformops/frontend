@@ -232,3 +232,78 @@ describe('dispatchAction — W3-2 ops (one submit → N DISTINCT writes via the 
     expect(ctx.notification.error).toHaveBeenCalled()
   })
 })
+
+// A user and its access grants: one DELETE of the user, and one DELETE per grant of a list whose length
+// the CR cannot know. The user's op is first; the grants' op names the array field it expands over.
+const deleteRef = (id: string, resource: string) => ({ allowed: true, id, path: `/call?apiVersion=v1&resource=${resource}`, payload: {}, verb: 'DELETE' as const })
+const userAndGrants = (): RestAction => ({
+  headers: [],
+  id: 'a2',
+  ops: [
+    { payloadToOverride: [{ name: 'metadata.name', value: '${ .json.user }' }], resourceRefId: 'delete-user' },
+    { fanOutPath: 'grants', payloadToOverride: [{ name: 'metadata.name', value: '${ .json.grants }' }, { name: 'metadata.namespace', value: '${ .json.user }' }], resourceRefId: 'delete-grant' },
+  ],
+  resourceRefId: 'delete-user',
+  type: 'rest',
+})
+const grantsJq = () => vi.fn((expr: string, vals: Record<string, unknown>): Promise<string> => {
+  const json = vals.json as { grants: string; user: string }
+  return Promise.resolve(expr.includes('.json.grants') ? json.grants : json.user)
+})
+
+describe('dispatchAction: an op with fanOutPath expands over an array of the submitted values', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('one write for the user and one per grant, behind ONE confirm that lists every one', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const confirm = vi.fn(() => Promise.resolve(true))
+    await dispatchAction(userAndGrants(), { customPayload: { grants: ['g-a', 'g-b', 'g-c'], user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, makeCtx({ confirm, resolveJq: grantsJq() }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    const [[asked]] = confirm.mock.calls as unknown as Array<[{ count?: number; ops?: unknown[] }]>
+    expect(asked.count ?? asked.ops?.length).toBe(4)
+    const urls = fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])
+    expect(urls).toEqual([
+      'http://sp/call?apiVersion=v1&resource=users&name=alice',
+      'http://sp/call?apiVersion=v1&resource=rolebindings&name=g-a&namespace=alice',
+      'http://sp/call?apiVersion=v1&resource=rolebindings&name=g-b&namespace=alice',
+      'http://sp/call?apiVersion=v1&resource=rolebindings&name=g-c&namespace=alice',
+    ])
+  })
+
+  it('a user with NO grants is just the user: an empty array adds no write', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    await dispatchAction(userAndGrants(), { customPayload: { grants: [], user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, makeCtx({ resolveJq: grantsJq() }))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops at the first refusal and says so: the writes after it are never sent', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(fakeResponse(true, '{}'))
+      .mockResolvedValueOnce(fakeResponse(false, '{"message":"forbidden","status":403}'))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx({ resolveJq: grantsJq() })
+    await dispatchAction(userAndGrants(), { customPayload: { grants: ['g-a', 'g-b'], user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, ctx)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(ctx.notification.error).toHaveBeenCalled()
+  })
+
+  it('CONTROL: a fanOutPath that names no array dispatches NOTHING', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const ctx = makeCtx({ resolveJq: grantsJq() })
+    await dispatchAction(userAndGrants(), { customPayload: { grants: 'g-a', user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, ctx)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(ctx.notification.error).toHaveBeenCalled()
+  })
+
+  it('CONTROL: an op without fanOutPath is one write, as before', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(fakeResponse(true, '{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    const action = userAndGrants()
+    delete action.ops?.[1].fanOutPath
+    await dispatchAction(action, { customPayload: { grants: ['g-a', 'g-b'], user: 'alice' }, resourcesRefs: refs([deleteRef('delete-user', 'users'), deleteRef('delete-grant', 'rolebindings')]) }, makeCtx({ resolveJq: grantsJq() }))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})

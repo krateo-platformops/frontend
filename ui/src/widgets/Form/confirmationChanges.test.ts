@@ -20,6 +20,29 @@ describe('changeText', () => {
   })
 })
 
+describe('changeText: a list reads as words', () => {
+  it('joins text and numbers in order, and names an object by its name', () => {
+    expect(changeText(['acme', 'globex'])).toBe('acme, globex')
+    expect(changeText([1, 2, 3])).toBe('1, 2, 3')
+    expect(changeText([{ name: 'acme', namespace: 'a' }, { title: 'Globex' }, { id: 7 }])).toBe('acme, Globex, 7')
+  })
+
+  it('leaves out empty items, and an empty list is nothing', () => {
+    expect(changeText(['a', '', null, '  ', 'b'])).toBe('a, b')
+    expect(changeText([])).toBe('')
+  })
+
+  it('CONTROL: an object in a list with no name is its JSON, and a plain object is still its JSON', () => {
+    expect(changeText([{ x: 1 }])).toBe('{"x":1}')
+    expect(changeText({ a: 1 })).toBe('{"a":1}')
+  })
+
+  it('two lists that differ only in a hidden field read alike, so it is no change', () => {
+    const resolved = withResolvedChanges(action([{ label: 'Tenants', name: 'tenants' }]), { tenants: [{ name: 'a', uid: '1' }] }, { tenants: [{ name: 'a', uid: '2' }] })
+    expect(resolved.confirmation?.changes).toEqual([])
+  })
+})
+
 describe('withResolvedChanges', () => {
   const entries = [{ label: 'Primary colour', name: 'token.colorPrimary' }, { label: 'Font size', name: 'token.fontSize' }]
 

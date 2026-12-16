@@ -559,6 +559,9 @@ spec:
                                 description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action''s own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op''s)'
                                 items:
                                   properties:
+                                    fanOutPath:
+                                      description: 'name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array''s order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action''s own top-level fanOutPath, which stays exclusive with ops'
+                                      type: string
                                     payload:
                                       description: static payload sent with this op's request
                                       type: object
@@ -686,6 +689,20 @@ spec:
                                 required:
                                   - restore
                                 type: object
+                              verify:
+                                description: 'makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.'
+                                type: string
+                              verifyFailedMessage:
+                                description: 'what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression.'
+                                type: string
+                              verifyFailedMessageKey:
+                                description: the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it.
+                                type: string
+                              verifyFailedMessageParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown.'
+                                type: object
                             required:
                               - headers
                               - id
@@ -761,6 +778,9 @@ spec:
                           sortKey:
                             description: 'optional: makes this column sort on the SERVER. A header click (ascending, descending, off) writes the URL query `sort=<sortKey>` and `order=asc|desc` (both removed when sorting is turned off), which reach the data source as `extras.sort` and `extras.order`; the RESTAction orders the rows and the pager returns to page 1, so the order holds across every page rather than inside the one on screen. The Table does not sort those rows itself, and the header shows the order the URL names. Without `sortKey` the column keeps the sort it has always had, over the rows on the page; a server sort and a page sort are never active together. One server-sorted order per page: a second Table with `sortKey` on the same page reads the same `sort` and `order`, so the two would sort together.'
                             type: string
+                          timeZoneToggle:
+                            description: 'optional, for a column of time cells (a string cell with a time `format`: moment or date): the header carries a small button that switches the column''s times between the viewer''s own time zone (the default) and UTC, and says which one it shows now. It is a real button, reachable by keyboard, and does not sort the column. The full date on hover and focus follows the zone. Age and ago forms do not depend on the zone and read the same. Unset, no button and the cells are in the viewer''s zone.'
+                            type: boolean
                           title:
                             description: column header label
                             type: string
@@ -1029,6 +1049,14 @@ spec:
                           icon:
                             description: optional Font Awesome icon name for the menu item
                             type: string
+                          inline:
+                            description: 'optional: draw this action as a visible text link beside the row''s kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.'
+                            type: boolean
+                          intent:
+                            description: 'optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action.'
+                            enum:
+                              - agentiko
+                            type: string
                           label:
                             description: menu item label
                             type: string
@@ -1059,6 +1087,9 @@ spec:
                       enum:
                         - menu
                         - buttons
+                      type: string
+                    rowClickActionId:
+                      description: 'optional: the id of an action in `actions` that a click on a row fires, with that row''s values as its payload (a drawer that opens the record, a modal), and so does Enter or Space on the focused row. The row is then a keyboard-reachable control (role button, a tab stop). The `rowActions` cell keeps its own clicks and keys and never reaches the row. With `rowNavigateTo` also set, this wins. An id that `actions` does not define is reported when the row is clicked. Unset, a row does what it did.'
                       type: string
                     rowNavigateTo:
                       description: optional route path to navigate to on row click; `{valueKey}` placeholders are filled from that row's cells (e.g. /compositions/{ns}/{name})

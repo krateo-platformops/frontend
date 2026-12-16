@@ -422,6 +422,10 @@
                               "type": "string",
                               "description": "the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base"
                             },
+                            "fanOutPath": {
+                              "type": "string",
+                              "description": "name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops"
+                            },
                             "payload": {
                               "type": "object",
                               "additionalProperties": true,
@@ -470,6 +474,29 @@
                       "successMessageKey": {
                         "type": "string",
                         "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+                      },
+                      "verify": {
+                        "type": "string",
+                        "description": "makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text \"true\" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`."
+                      },
+                      "verifyFailedMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression."
+                      },
+                      "verifyFailedMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it."
+                      },
+                      "verifyFailedMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown."
                       },
                       "confirmAgentOnly": {
                         "type": "boolean",
@@ -1624,17 +1651,17 @@
                                 "additionalProperties": false,
                                 "required": [
                                   "kind",
-                                  "label",
-                                  "href"
+                                  "label"
                                 ],
                                 "properties": {
                                   "kind": {
                                     "type": "string",
                                     "enum": [
                                       "button",
-                                      "link"
+                                      "link",
+                                      "reopen"
                                     ],
-                                    "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                    "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                                   },
                                   "label": {
                                     "x-krateo-translatable": true,
@@ -1845,17 +1872,17 @@
                               "additionalProperties": false,
                               "required": [
                                 "kind",
-                                "label",
-                                "href"
+                                "label"
                               ],
                               "properties": {
                                 "kind": {
                                   "type": "string",
                                   "enum": [
                                     "button",
-                                    "link"
+                                    "link",
+                                    "reopen"
                                   ],
-                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                                 },
                                 "label": {
                                   "x-krateo-translatable": true,
@@ -2075,6 +2102,25 @@
                 }
               }
             },
+            "footerNotice": {
+              "x-krateo-translatable": true,
+              "type": "string",
+              "description": "a line of secondary text under the action bar, outside the pinned strip: what the buttons will do or what happens after (e.g. \"We never share your email.\"). Plain text. Absent: nothing under the buttons"
+            },
+            "footerNoticeKey": {
+              "type": "string",
+              "description": "the i18n message key for `footerNotice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footerNotice` is shown, so keep writing it."
+            },
+            "footerNoticeParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `footerNoticeKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerNoticeKey`; if the message needs a value that is not here, `footerNotice` is shown."
+            },
             "hasFeedback": {
               "description": "which fields of a schema form show antd's validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included",
               "type": "string",
@@ -2156,6 +2202,78 @@
                     "description": "paragraphs under the title, in order",
                     "items": {
                       "type": "string"
+                    }
+                  },
+                  "paragraphs": {
+                    "type": "array",
+                    "description": "paragraphs under the title, after `description`'s, each translatable (`description` is a list of plain strings, which cannot carry a catalog key): use this where the notice is shown in more than one language",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "text"
+                      ],
+                      "properties": {
+                        "text": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "the paragraph"
+                        },
+                        "textKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                        },
+                        "textParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
+                        }
+                      }
+                    }
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed"
+                  },
+                  "checklist": {
+                    "type": "array",
+                    "description": "steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "text"
+                      ],
+                      "properties": {
+                        "text": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "the step"
+                        },
+                        "textKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                        },
+                        "textParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
+                        },
+                        "done": {
+                          "type": "boolean",
+                          "description": "the step is done (a check mark); absent or false, it is still to do (an empty circle)"
+                        }
+                      }
                     }
                   },
                   "details": {
@@ -2256,6 +2374,79 @@
                 "catalogKey": {
                   "type": "string",
                   "description": "the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`. The viewer's language is used, else English, else `sentence`. The Form fills it with its values as they change, so it takes no `*Params`"
+                }
+              }
+            },
+            "optionLabels": {
+              "type": "array",
+              "description": "the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value's label in the viewer's language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. The field may also be an array whose `items` carry the `enum` (a multi-select): the items are labelled the same way. Typically for a value the portal injects (a target named `hub` that reads \"This platform (hub)\")",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "options"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "the dotted path of the field"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "the value, exactly as the `enum` lists it"
+                        },
+                        "label": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "what the person reads for that value"
+                        },
+                        "labelKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                        },
+                        "labelParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                        },
+                        "description": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "what choosing it means, under the label where the control has room for it (radio cards)"
+                        },
+                        "descriptionKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
+                        },
+                        "descriptionParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `descriptionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown."
+                        }
+                      }
+                    }
+                  }
                 }
               }
             },
@@ -2381,6 +2572,25 @@
                   "type": "string",
                   "minLength": 1,
                   "description": "exactly what must be typed, e.g. the name of the cluster being retired"
+                },
+                "when": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "field",
+                    "equals"
+                  ],
+                  "description": "makes the confirmation ask only for some choices: it applies while the form's `field` holds `equals` (compared as text), e.g. only when the Group chosen is Administrator. While it does not apply the primary button is not danger-styled, no text is asked and nothing blocks the submit. Absent: it always applies",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "description": "the name of the form field to read"
+                    },
+                    "equals": {
+                      "type": "string",
+                      "description": "the value of that field for which the confirmation applies"
+                    }
+                  }
                 }
               }
             },
@@ -2490,17 +2700,17 @@
                             "additionalProperties": false,
                             "required": [
                               "kind",
-                              "label",
-                              "href"
+                              "label"
                             ],
                             "properties": {
                               "kind": {
                                 "type": "string",
                                 "enum": [
                                   "button",
-                                  "link"
+                                  "link",
+                                  "reopen"
                                 ],
-                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                               },
                               "label": {
                                 "x-krateo-translatable": true,
@@ -2661,17 +2871,17 @@
                               "additionalProperties": false,
                               "required": [
                                 "kind",
-                                "label",
-                                "href"
+                                "label"
                               ],
                               "properties": {
                                 "kind": {
                                   "type": "string",
                                   "enum": [
                                     "button",
-                                    "link"
+                                    "link",
+                                    "reopen"
                                   ],
-                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                                 },
                                 "label": {
                                   "x-krateo-translatable": true,
@@ -2930,17 +3140,17 @@
                             "additionalProperties": false,
                             "required": [
                               "kind",
-                              "label",
-                              "href"
+                              "label"
                             ],
                             "properties": {
                               "kind": {
                                 "type": "string",
                                 "enum": [
                                   "button",
-                                  "link"
+                                  "link",
+                                  "reopen"
                                 ],
-                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                               },
                               "label": {
                                 "x-krateo-translatable": true,
