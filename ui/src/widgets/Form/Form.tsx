@@ -338,9 +338,13 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
-  // `preserve`: the whole store, a list's hiddenFields included (they are not registered, but they ride with their row).
-  const watchedValues = AntdForm.useWatch([], { form, preserve: true }) as Record<string, unknown> | undefined
-  const liveValues = useMemo(() => watchedValues && convertDayjsToISOString(watchedValues), [watchedValues])
+  // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
+  // with their row). What it counts is what a submit sends: the registered values completed with those fields.
+  const storeValues = AntdForm.useWatch([], { form, preserve: true }) as Record<string, unknown> | undefined
+  const liveValues = useMemo(
+    () => storeValues && convertDayjsToISOString(withHiddenFields(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema)),
+    [storeValues, form, jsonSchema],
+  )
   const drawerEdit = useDrawerEdit({ hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
   const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })

@@ -74,7 +74,7 @@ export const ObjectListRow = ({ children, fixed, flat, index, label, listPath, m
             )}
             size='small'
             title={flat ? (
-              <span className={styles.listRowToggle} style={{ cursor: 'default' }}>
+              <span className={`${styles.listRowToggle} ${styles.listRowStatic}`}>
                 {shownName ? <span>{shownName}</span> : null}
                 {title ? <span className={styles.listRowName}>{title}</span> : null}
               </span>

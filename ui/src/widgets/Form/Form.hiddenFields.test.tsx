@@ -133,3 +133,63 @@ describe('Form in a drawer: a list with hidden fields', () => {
     ])
   })
 })
+
+describe('Form in a drawer: one definition of what is sent', () => {
+  it('removing a row in the middle leaves the other rows their own ids and labels', async () => {
+    renderForm(widgetData({ objectFields: [{ displayField: 'label', hiddenFields: ['id', 'label'], path: 'sections' }], reviewBeforeSubmit: false }))
+    fireEvent.click(screen.getAllByLabelText(/^Remove/)[1])
+    fireEvent.click(screen.getByRole('button', { name: /Save|Submit|Confirm|Create/ }))
+    await waitFor(() => { expect(state.handleAction).toHaveBeenCalledTimes(1) })
+    expect(sent().sections).toEqual([
+      { id: 'stats', label: 'Stat cards', visible: true },
+      { id: 'needs', label: 'Needs you', visible: false },
+    ])
+  })
+
+  it('a field hidden by its condition is not counted: the count is what will be sent', async () => {
+    const schema = { properties: { kind: { title: 'Kind', type: 'string' }, note: { title: 'Note', type: 'string' } }, type: 'object' }
+    renderForm({
+      actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] },
+      displayingDependencies: [{ dependsOn: { conditionType: 'value', name: 'kind', value: { stringValue: 'show', type: 'string' } }, name: 'note' }],
+      initialValues: { kind: 'show', note: 'first' },
+      schema,
+      submitActionId: 'submit',
+    })
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'second' } })
+    await waitFor(() => { expect(said()).toBe('1 unsaved change') })
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'hide' } })
+    await waitFor(() => { expect(screen.queryByLabelText('Note')).toBeNull() })
+    await waitFor(() => { expect(said()).toBe('1 unsaved change') })
+  })
+
+  it('a list inside the rows of another list keeps its hidden fields too', async () => {
+    const nested = {
+      properties: {
+        groups: {
+          items: {
+            properties: {
+              items: { items: { properties: { id: { type: 'string' }, on: { title: 'On', type: 'boolean' } }, type: 'object' }, title: 'Items', type: 'array' },
+              name: { title: 'Group', type: 'string' },
+            },
+            type: 'object',
+          },
+          title: 'Groups',
+          type: 'array',
+        },
+      },
+      type: 'object',
+    }
+    renderForm({
+      actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] },
+      initialValues: { groups: [{ items: [{ id: 'a1', on: true }, { id: 'a2', on: false }], name: 'A' }] },
+      objectFields: [{ fixedRows: true, hiddenFields: ['id'], path: 'groups.items' }],
+      reviewBeforeSubmit: false,
+      schema: nested,
+      submitActionId: 'submit',
+    } as unknown as FormWidgetData)
+    fireEvent.click(screen.getAllByRole('switch')[1])
+    fireEvent.click(screen.getByRole('button', { name: /Save|Submit|Confirm|Create/ }))
+    await waitFor(() => { expect(state.handleAction).toHaveBeenCalledTimes(1) })
+    expect((state.handleAction.mock.calls[0] as unknown[])[2]).toEqual({ groups: [{ items: [{ id: 'a1', on: true }, { id: 'a2', on: true }], name: 'A' }] })
+  })
+})
