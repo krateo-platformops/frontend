@@ -102,7 +102,7 @@ describe('a restored draft', () => {
     const { container } = mount(widgetData())
     const notice = container.querySelector('[data-form-restored-draft]')
     expect(notice?.textContent).toContain('Restored your draft from today, ')
-    expect(notice?.textContent).toContain("It’s saved in this browser only.")
+    expect(notice?.textContent).toContain('It’s saved in this browser only.')
     expect(input(container, 'name').value).toBe('orders-db')
   })
 
@@ -165,7 +165,7 @@ describe('leaving a form that holds changes', () => {
     fireEvent.click(screen.getByText('Cancel'))
     await waitFor(() => { expect(dialog()).not.toBeNull() })
     expect(screen.getByText('Leave without creating orders-db?')).toBeTruthy()
-    expect(dialog()?.textContent).toContain("You’ve changed 2 values.")
+    expect(dialog()?.textContent).toContain('You’ve changed 2 values.')
     fireEvent.click(screen.getByText('Keep editing'))
     await waitFor(() => { expect(dialog()).toBeNull() })
     expect(router.state.location.pathname).toBe('/new')
