@@ -1,22 +1,20 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { MenuProps } from 'antd'
-import { App, Badge, Menu, Popover, Typography } from 'antd'
+import { Badge, Button, Divider, Menu, Popover, Typography } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { useConfigContext } from '../../context/ConfigContext'
 import { useThemeMode } from '../../context/ThemeModeContext'
-import { isSupportedLocale, setLocale, useLocale, useTranslation } from '../../i18n'
+import { useTranslation } from '../../i18n'
 import { LANGUAGE_NAMES, LANGUAGE_ORDER } from '../../i18n/languageNames'
-import { usePersonalLocale } from '../../i18n/usePersonalLocale'
 import type { AuthResponseType } from '../../pages/Login/Login.types'
 import { displayGroups } from '../../utils/displayGroups'
 import { initialsOf } from '../../utils/initialsOf'
-import { signOut } from '../../utils/logout'
 import { useNotifications } from '../Notifications/NotificationsContext'
 import UserAvatar from '../UserAvatar'
 
+import { useAccountActions } from './useAccountActions'
 import styles from './UserMenu.module.css'
 
 interface Props {
@@ -27,7 +25,6 @@ interface Props {
 
 const UserMenu = ({ withPageUtilities = false }: Props) => {
   const { t } = useTranslation()
-  const { refetch } = useConfigContext()
   const { mode, toggle } = useThemeMode()
   const { notifications, setOpen: setNotificationsOpen } = useNotifications()
   // Controlled so the trigger can announce its state via aria-expanded. antd's Popover is
@@ -35,12 +32,10 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
   const [open, setOpen] = useState(false)
   // The language in force, and whether this person has a store to keep a choice in. `available` is the
   // dashboard's own answer to the same read (no per-person ConfigMap or Role: disabled, never hidden).
-  const locale = useLocale()
-  const { available: languageAvailable, save: saveLocale } = usePersonalLocale()
-  const { message } = App.useApp()
+  const { chooseLanguage, languageAvailable, locale, onSignOut } = useAccountActions()
 
   const userData = JSON.parse(localStorage.getItem('K_user') || '{}') as AuthResponseType
-  const { avatarURL, displayName, username } = userData.user || {}
+  const { avatarURL, displayName, email, username } = (userData.user || {}) as { avatarURL?: string; displayName?: string; email?: string; username?: string }
   // `avatarURL || undefined` at each Avatar: a user without a photo can arrive as `avatarURL: ""`
   // (authn's basic user type has no omitempty on it), and antd takes any string as an image
   // source, rendering an empty <img> instead of the initials.
@@ -56,11 +51,6 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
   // no separate "role" field, so surface the actual groups instead of a fabricated label.
   const groups = displayGroups(userData.groups).join(' · ')
 
-  // Shared with /logout and the session-expired prompt (src/utils/logout.ts signOut): wipes the
-  // client session and ends the identity provider's session. config.json is refetched after the
-  // wipe so the post-redirect bootstrap starts clean.
-  const onLogout = () => signOut('/login', async () => { await refetch() })
-
   // The bell's warning dot travels with it (Notifications.tsx NotificationsBell).
   const hasWarning = (notifications ?? []).some(ev => ev.type === 'Warning')
   const pageUtilities: MenuProps['items'] = withPageUtilities
@@ -71,28 +61,8 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
         label: hasWarning ? <Badge dot offset={[6, 0]} status='warning'>{t('app.shell.user-menu.notifications')}</Badge> : t('app.shell.user-menu.notifications'),
         onClick: () => { setOpen(false); setNotificationsOpen(true) },
       },
-      {
-        icon: <FontAwesomeIcon icon={['fas', 'circle-half-stroke'] as IconProp} />,
-        key: 'theme',
-        label: mode === 'dark' ? t('app.shell.user-menu.switch-to-light') : t('app.shell.user-menu.switch-to-dark'),
-        onClick: toggle,
-      },
     ]
     : []
-
-  // The new language applies only AFTER the write to the person's own ConfigMap has landed. If it
-  // fails the check stays where it was and the person is told it was not saved: the portal never
-  // shows a language it could not keep. No reload: setLocale re-renders what depends on it in place.
-  const chooseLanguage = async (key: string) => {
-    if (!isSupportedLocale(key) || key === locale) { return }
-    try {
-      await saveLocale(key)
-      await setLocale(key)
-    } catch (error) {
-      console.error('language: not saved', error)
-      void message.error(t('app.shell.user-menu.language-not-saved'))
-    }
-  }
 
   // Each language in its own language, never translated. `selectedKeys` (below) puts the check on the
   // one in force. Without the per-person store the item is DISABLED, never hidden, and says why in
@@ -123,19 +93,18 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
     ),
   }
 
+  // Identity, then what a person sets for themselves, then the one way out (below, apart from the list).
+  const themeItem: NonNullable<MenuProps['items']>[number] = {
+    icon: <FontAwesomeIcon icon={['fas', 'circle-half-stroke'] as IconProp} />,
+    key: 'theme',
+    label: mode === 'dark' ? t('app.shell.user-menu.switch-to-light') : t('app.shell.user-menu.switch-to-dark'),
+    onClick: toggle,
+  }
   const items: MenuProps['items'] = [
     ...pageUtilities,
+    { key: 'profile', label: <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link> },
     languageItem,
-    { key: 'language-divider', type: 'divider' },
-    {
-      key: '1',
-      label: <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link>,
-    },
-    {
-      key: '2',
-      label: <Link to=''>{t('app.shell.user-menu.logout')}</Link>,
-      onClick: () => { void onLogout() },
-    },
+    themeItem,
   ]
 
   return (
@@ -152,6 +121,7 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
 
             <div className={styles.details}>
               <Typography.Text className={styles.fullname}>{fullName}</Typography.Text>
+              {email ? <Typography.Text className={styles.email}>{email}</Typography.Text> : null}
               {groups && <Typography.Text className={styles.role}>{groups}</Typography.Text>}
             </div>
           </div>
@@ -165,6 +135,8 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
             selectable={false}
             selectedKeys={[locale]}
           />
+          <Divider className={styles.divider} />
+          <Button block className={styles.signOut} onClick={() => { void onSignOut() }}>{t('app.shell.user-menu.sign-out')}</Button>
         </section>
       }
       onOpenChange={setOpen}

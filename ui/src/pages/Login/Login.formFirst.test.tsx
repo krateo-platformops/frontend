@@ -55,7 +55,12 @@ const renderLogin = async () => {
 }
 
 /** The page's own paragraphs, in order — the heading's line, the pitch, the request-access line. */
-const paragraphs = (container: HTMLElement) => [...container.querySelectorAll('main p')].map((paragraph) => paragraph.textContent)
+const paragraphs = (container: HTMLElement) => [...container.querySelectorAll('main p')]
+  .map((paragraph) => paragraph.textContent)
+  .filter((text) => text !== FORGOT_PASSWORD)
+
+/** Said under the form, whichever branding is set: no self-service reset exists, so it says who can help. */
+const FORGOT_PASSWORD = 'Forgotten your password? Ask your platform administrator.'
 
 beforeAll(() => {
   // antd's responsive observer (Form's grid) needs matchMedia; jsdom has none.
@@ -79,6 +84,13 @@ afterEach(() => {
 })
 
 describe('the sign-in card by default', () => {
+  it('says who to ask about a forgotten password, and draws no reset link', async () => {
+    const { container } = await renderLogin()
+
+    expect(screen.getByText(FORGOT_PASSWORD)).toBeTruthy()
+    expect(container.querySelector('a[href*="reset"]')).toBeNull()
+  })
+
   it('has a heading and the product line, and no marketing copy at all', async () => {
     const { container } = await renderLogin()
 
@@ -103,11 +115,11 @@ describe('the sign-in card by default', () => {
     expect(paragraphs(container)).toEqual(['to Krateo PlatformOps', 'Acme platform. Ask the platform team. Fast · Safe'])
   })
 
-  it('offers "Request an account" only when login.requestAccountUrl is set', async () => {
+  it('offers "Request access" only when login.requestAccountUrl is set', async () => {
     branding.login = { requestAccountUrl: 'https://example.com/access' }
     await renderLogin()
 
-    expect(screen.getByRole('link', { name: 'Request an account' }).getAttribute('href')).toBe('https://example.com/access')
+    expect(screen.getByRole('link', { name: 'Request access' }).getAttribute('href')).toBe('https://example.com/access')
   })
 })
 

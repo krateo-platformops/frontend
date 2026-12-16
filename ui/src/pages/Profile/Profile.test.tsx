@@ -3,8 +3,17 @@
  * The profile page (portal design-system audit, 2026-12, P25): it opened on a bare Card with no h1, a 200px
  * empty grey circle where the header shows "AA", and an empty mailto link for a user with no address.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const signOut = vi.hoisted(() => vi.fn())
+const chooseLanguage = vi.hoisted(() => vi.fn())
+const setMode = vi.hoisted(() => vi.fn())
+const account = vi.hoisted(() => ({ languageAvailable: true }))
+vi.mock('../../components/UserMenu/useAccountActions', () => ({
+  useAccountActions: () => ({ chooseLanguage, languageAvailable: account.languageAvailable, locale: 'en', onSignOut: signOut }),
+}))
+vi.mock('../../context/ThemeModeContext', () => ({ useThemeMode: () => ({ mode: 'light', setMode, toggle: vi.fn() }) }))
 
 import Profile from './Profile'
 
@@ -45,5 +54,25 @@ describe('Profile', () => {
     signIn({ email: '' })
     render(<Profile />)
     expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('has Preferences with the language and the theme, and one Sign out button', () => {
+    signIn({})
+    render(<Profile />)
+    expect(screen.getByText('Preferences')).toBeTruthy()
+    fireEvent.click(screen.getByText('Italiano'))
+    expect(chooseLanguage).toHaveBeenCalledWith('it')
+    fireEvent.click(screen.getByText('Dark'))
+    expect(setMode).toHaveBeenCalledWith('dark')
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why the language cannot be changed instead of hiding it', () => {
+    account.languageAvailable = false
+    signIn({})
+    render(<Profile />)
+    expect(screen.getByText("Personal settings aren't enabled on this platform")).toBeTruthy()
+    account.languageAvailable = true
   })
 })
