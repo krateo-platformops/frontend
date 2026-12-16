@@ -19,7 +19,7 @@
 /* eslint-disable no-template-curly-in-string -- the ${…} jq DSL is the subject under test */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { JqExpressionError, resolveJqExpression } from './jq-expression'
+import { JqEvaluationError, JqExpressionError, resolveJqExpression } from './jq-expression'
 
 vi.mock('./getAccessToken', () => ({ getAccessToken: () => 'tok' }))
 
@@ -77,16 +77,14 @@ describe('an expression that is NOT one throws, rather than becoming payload con
     await expect(resolve(long)).rejects.toThrow(/…/)
   })
 
-  it('a WELL-WRAPPED but jq-invalid expression still never yields its own source text', async () => {
+  it('a WELL-WRAPPED but jq-invalid expression is a failure, never its own source text and never an empty value', async () => {
     // The wrapper check cannot judge the jq inside it, and should not try: `${ .json as $f | { a: `
     // trims to something that legitimately starts `${` and ends `}`. So this one reaches /jq and
-    // /jq rejects it. What matters for portal#226 is what comes back — NOT the expression. The
-    // transport-failure path still returns '' (deliberately unchanged: a failed display template
-    // should not abort an action that already succeeded), and '' is not a payload-poisoning value.
+    // /jq rejects it. portal#226: what comes back must NOT be the expression. It is not an empty
+    // string either: a '' here let a write go out with an empty value where the result belonged,
+    // so it throws, and the action that was building its body stops (JqEvaluationError).
     fetchMock.mockImplementationOnce(() => Promise.resolve({ json: () => Promise.resolve(null), ok: false, status: 400, statusText: 'Bad Request' } as unknown as Response))
-    const resolved = await resolve('${ .json as $f | { name: $f.a }')
-    expect(resolved).toBe('')
-    expect(resolved).not.toContain('${')
+    await expect(resolve('${ .json as $f | { name: $f.a }')).rejects.toThrow(JqEvaluationError)
   })
 })
 
