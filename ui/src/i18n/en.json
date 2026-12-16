@@ -4968,7 +4968,7 @@
   "app.settings.user-fields.avatar-title": "Avatar URL",
   "app.settings.user-fields.display-name-description": "Shown in the portal header and on the Users list.",
   "app.settings.user-fields.display-name-title": "Display name",
-  "app.settings.user-fields.group-description": "Groups decide what this person can do. 'devs' can create compositions where that group is allowed to. 'admins' is a full cluster administrator (bound to ClusterRole cluster-admin): choose it only for someone who should administer the whole cluster.",
+  "app.settings.user-fields.group-description": "Groups decide what this person can do. “devs” can create compositions where that group is allowed to. “admins” is a full cluster administrator (bound to ClusterRole cluster-admin): choose it only for someone who should administer the whole cluster.",
   "app.settings.user-fields.group-title": "Group",
   "app.settings.user-fields.password-description": "Stored securely with the account. Give the person a way to change it; the portal has no self-service password reset.",
   "app.settings.user-fields.password-title": "Password",
@@ -5969,6 +5969,7 @@
   "app.settings.user-created.give-access-denied": "Giving access needs permission to create roles and role bindings, which you don’t have.",
   "app.settings.user-created.give-access-unchecked": "We couldn’t check whether you may give access.",
   "app.settings.user-created.next-no-rights": "Giving them access needs a permission you don’t have. Ask an administrator.",
+  "app.settings.user-created.forbidden-ask": "You can’t read users, so this page can’t show more. Ask an administrator to give them access.",
   "app.builders.step.open-change-request": "Open change request",
   "app.builders.step.see-why": "See why"
 }

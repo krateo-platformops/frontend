@@ -5969,6 +5969,7 @@
   "app.settings.user-created.give-access-denied": "Per assegnare un accesso serve il permesso di creare ruoli e associazioni di ruolo, che non hai.",
   "app.settings.user-created.give-access-unchecked": "Non è stato possibile verificare se puoi assegnare un accesso.",
   "app.settings.user-created.next-no-rights": "Per assegnare un accesso serve un permesso che non hai. Chiedi a un amministratore.",
+  "app.settings.user-created.forbidden-ask": "Non puoi leggere gli utenti, quindi questa pagina non può mostrare altro. Chiedi a un amministratore di assegnare un accesso.",
   "app.builders.step.open-change-request": "Apri la change request",
   "app.builders.step.see-why": "Vedi perché"
 }
