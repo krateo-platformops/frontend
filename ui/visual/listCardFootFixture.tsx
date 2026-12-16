@@ -85,3 +85,21 @@ export const listRowNarrow = () => (
     {narrowRow('row-wide', 760)}
   </Space>
 )
+
+/**
+ * `?fixture=list-row-date`: a default row whose text is long (several lines) with a date at its right (a ticket's replies).
+ * listRowDate.spec.ts: a gap between the text and the date, and the date on the text's first line.
+ */
+const replyRows = [
+  { name: 'Support', text: 'We rotated the pull secret on the cluster and re-queued the composition. The authn-crd composition now reconciles, but the children stay pending until the new secret is mounted by the controller, which happens on its next restart. Please retry the composition after the restart and tell us if the children are still pending after ten minutes.', when: '2 days ago' },
+  { name: 'You', text: 'Retrying now.', when: '3 days ago' },
+]
+export const listRowDate = () => (
+  <div data-testid='replies' style={{ width: 760 }}>
+    <ListView
+      itemTemplate={{ primaryText: '{name}', secondaryText: '{when}', subPrimaryText: '{text}' }}
+      items={replyRows}
+      rowKey='name'
+    />
+  </div>
+)
