@@ -912,6 +912,19 @@ spec:
                         highlight:
                           description: 'statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile''s border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight'
                           type: string
+                        highlightSlots:
+                          description: 'which text slots `highlightTerm` marks. Absent: `primaryText` only, so a type pill or a status word in another slot is not marked.'
+                          items:
+                            enum:
+                              - primaryText
+                              - secondaryText
+                              - subPrimaryText
+                              - subSecondaryText
+                            type: string
+                          type: array
+                        highlightTerm:
+                          description: 'a term to emphasise in the row''s text: each case-insensitive occurrence in the slots `highlightSlots` names (`primaryText` when absent) is drawn marked (a tint behind it, a weight heavier). A `{path}` template resolved against the item like the slots, so it can name a field the data source copied from the page''s URL extras (`{q}`), or a literal. Text stays text: the term is compared as plain text (no pattern, no markup), so characters like `.*` or `<` match only themselves, and nothing from the data is read as HTML. A slot holding a time token is not marked.'
+                          type: string
                         icon:
                           description: '{dot.path} to an icon name, or a literal name, shown at the row leading edge.'
                           type: string
