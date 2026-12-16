@@ -337,8 +337,11 @@ export const ListView = ({
     }
     place(true)
     if (typeof ResizeObserver === 'undefined') { return undefined }
+    // The pill is the active chip's box, so it follows every chip, not only the row's frame: a chip changes width after the first
+    // measurement (the web font arrives, the count is wider, the selected chip is bold) and moves the ones after it.
     const observer = new ResizeObserver(() => { place(false) })
     observer.observe(frame)
+    frame.querySelectorAll('.ant-list-item').forEach((chip) => { observer.observe(chip) })
     return () => { observer.disconnect() }
   }, [items, slidingPill])
 
