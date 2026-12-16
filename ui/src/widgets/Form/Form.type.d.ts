@@ -747,6 +747,10 @@ export interface Form {
            */
           navigateTo?: string
           /**
+           * when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual.
+           */
+          closesDialog?: boolean
+          /**
            * when true, the secondary button (Reset, or the Cancel of `navigateTo`) is not shown
            */
           hidden?: boolean
