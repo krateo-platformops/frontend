@@ -84,7 +84,10 @@ describe('an expression that is NOT one throws, rather than becoming payload con
     // string either: a '' here let a write go out with an empty value where the result belonged,
     // so it throws, and the action that was building its body stops (JqEvaluationError).
     fetchMock.mockImplementationOnce(() => Promise.resolve({ json: () => Promise.resolve(null), ok: false, status: 400, statusText: 'Bad Request' } as unknown as Response))
-    await expect(resolve('${ .json as $f | { name: $f.a }')).rejects.toThrow(JqEvaluationError)
+    const failure = await resolve('${ .json as $f | { name: $f.a }').catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(JqEvaluationError)
+    // portal#226: the failure does not carry the expression's source into anything that is sent.
+    expect((failure as Error).message).not.toContain('${')
   })
 })
 
