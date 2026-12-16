@@ -4076,6 +4076,7 @@
   "app.observability.traces.user-label": "User (AI calls)",
   "app.observability.view.full-list": "Full list",
   "app.observability.view.summary": "Summary",
+  "app.observability.view.aria": "Observability view",
   "app.page.bind.columns": "Columns",
   "app.page.bind.columns-help": "Column heading to what it reads, as JSON. A field path like .metadata.name, or an expression — [.spec.containers[].name] | join(\", \"). If it does not resolve, the preview shows what the server said.",
   "app.page.bind.columns-invalid": "columns is not valid JSON",

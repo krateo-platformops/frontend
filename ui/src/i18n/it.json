@@ -4076,6 +4076,7 @@
   "app.observability.traces.user-label": "Utente (chiamate AI)",
   "app.observability.view.full-list": "Elenco completo",
   "app.observability.view.summary": "Riepilogo",
+  "app.observability.view.aria": "Vista osservabilità",
   "app.page.bind.columns": "Colonne",
   "app.page.bind.columns-help": "Dall’intestazione della colonna a ciò che legge, come JSON. Un percorso di campo come .metadata.name, oppure un’espressione: [.spec.containers[].name] | join(\", \"). Se non si risolve, l’anteprima mostra ciò che ha risposto il server.",
   "app.page.bind.columns-invalid": "columns non è un JSON valido",
