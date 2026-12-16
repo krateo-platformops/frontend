@@ -111,6 +111,18 @@ describe('a password field given generate and confirm', () => {
     expect(JSON.parse(body)).toEqual({ email: 'jane@example.com', password: 'correct-horse-battery' })
   })
 
+  it('Reset (Discard changes) empties both fields together, never one', async () => {
+    const { container } = renderForm({ ...withPassword({ confirm: true }), unsavedChangesBar: true })
+    const [first, second] = [...container.querySelectorAll<HTMLInputElement>('input[type=password]')]
+    fireEvent.change(first, { target: { value: 'correct-horse-battery' } })
+    fireEvent.change(second, { target: { value: 'correct-horse-battery' } })
+    expect(first.value).toBe('correct-horse-battery')
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }))
+    const now = () => [...container.querySelectorAll<HTMLInputElement>('input[type=password]')].map((each) => each.value)
+    await waitFor(() => { expect(now()).toEqual(['', '']) })
+    expect(screen.queryByText('The two passwords do not match.')).toBeNull()
+  })
+
   it('Generate fills both fields with a 20-character password from the crypto source and shows it', () => {
     const random = vi.spyOn(crypto, 'getRandomValues')
     const { container } = renderForm(withPassword({ confirm: true, generate: true }))
