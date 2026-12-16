@@ -59,7 +59,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {petId} stands for it"
+    "reason": "the get path’s {petId} stands for it"
    },
    {
     "field": "name",
@@ -161,7 +161,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {petId} stands for it"
+    "reason": "the get path’s {petId} stands for it"
    },
    {
     "field": "name",
@@ -270,7 +270,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {petId} stands for it"
+    "reason": "the get path’s {petId} stands for it"
    },
    {
     "field": "name",
@@ -401,7 +401,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {petId} stands for it"
+    "reason": "the get path’s {petId} stands for it"
    },
    {
     "field": "name",
@@ -523,7 +523,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {petId} stands for it"
+    "reason": "the get path’s {petId} stands for it"
    },
    {
     "field": "name",
@@ -645,7 +645,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {petId} stands for it"
+    "reason": "the get path’s {petId} stands for it"
    },
    {
     "field": "name",
@@ -1126,7 +1126,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {orderId} stands for it"
+    "reason": "the get path’s {orderId} stands for it"
    },
    {
     "field": "petId",
@@ -1210,7 +1210,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {orderId} stands for it"
+    "reason": "the get path’s {orderId} stands for it"
    },
    {
     "field": "petId",
@@ -1287,7 +1287,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {orderId} stands for it"
+    "reason": "the get path’s {orderId} stands for it"
    },
    {
     "field": "petId",
@@ -1373,7 +1373,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {orderId} stands for it"
+    "reason": "the get path’s {orderId} stands for it"
    },
    {
     "field": "petId",
@@ -1457,7 +1457,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {orderId} stands for it"
+    "reason": "the get path’s {orderId} stands for it"
    },
    {
     "field": "petId",
@@ -1541,7 +1541,7 @@
   "identifierCandidates": [
    {
     "field": "id",
-    "reason": "the get path's {orderId} stands for it"
+    "reason": "the get path’s {orderId} stands for it"
    },
    {
     "field": "petId",
