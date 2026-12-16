@@ -119,7 +119,7 @@ const submit = () => { fireEvent.submit(document.querySelector('form') as HTMLFo
 describe('Form — an options source that is down', () => {
   it('a closed field with fallback: manual takes a typed value, and submits it', async () => {
     renderForm()
-    await waitFor(() => { expect(note('Region')).toBe("Couldn't load region options: the list answered 500. You can type one instead.Retry") })
+    await waitFor(() => { expect(note('Region')).toBe('Couldn’t load region options: the list answered 500. You can type one instead.Retry') })
     fireEvent.change(document.querySelector('input#region') as HTMLInputElement, { target: { value: 'eu-custom' } })
     fireEvent.change(document.querySelector('input#port') as HTMLInputElement, { target: { value: '8443' } })
     submit()
@@ -145,13 +145,13 @@ describe('Form — an options source that is down', () => {
 
   it('without the fallback a closed field stays closed', async () => {
     renderForm()
-    await waitFor(() => { expect(note('Strict')).toBe("Couldn't load strict options: the list answered 500. You can type one instead.Retry·Type it") })
+    await waitFor(() => { expect(note('Strict')).toBe('Couldn’t load strict options: the list answered 500. You can type one instead.Retry·Type it') })
     expect(fieldItem('Strict').querySelector('.ant-select')).toBeTruthy()
   })
 
   it('an open field says it still takes typed text', async () => {
     renderForm()
-    await waitFor(() => { expect(note('City')).toContain("Couldn't load city options: the list answered 500. You can type one instead.") })
+    await waitFor(() => { expect(note('City')).toContain('Couldn’t load city options: the list answered 500. You can type one instead.') })
   })
 
   it('an unknown fallback is a misconfiguration', () => {

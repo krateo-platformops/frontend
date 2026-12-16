@@ -26,7 +26,7 @@ beforeAll(() => {
 })
 afterEach(() => { cleanup() })
 
-const NOTE = 'Personalization isn\'t enabled on this installation'
+const NOTE = 'Personalization isn’t enabled on this installation'
 
 const renderButton = (data: Partial<ButtonWidgetData>) => {
   const widgetData: ButtonWidgetData = {
@@ -79,7 +79,7 @@ describe('Button disabledReason', () => {
     expect(screen.queryByText(NOTE)).toBeNull()
   })
 
-  it('names the reason as the stop\'s description for a screen reader, once it shows', async () => {
+  it('names the reason as the stop’s description for a screen reader, once it shows', async () => {
     const { container } = renderButton({ disabled: true, disabledReason: REASON })
     const stop = container.querySelector('button')!.parentElement!
     act(() => { fireEvent.focus(stop) })

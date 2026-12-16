@@ -115,3 +115,21 @@ describe('the resolver and a reserved param name', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 })
+
+/**
+ * (B14c) The same for English: `can’t`, `Krateo’s`, never `can't` between letters. A text that appears on screen in one
+ * language and not the other with a different apostrophe reads as two products. The one exception is the controller
+ * diagnostics (`app.controller.diag.*`): their English is pinned byte for byte by the tests that replaced it
+ * (diagnosticLeaf, diagnosticMapping, controllerRound2; check-test-literals), so a character change there is a
+ * reviewed change to those tests, not a catalog tidy-up.
+ */
+const PINNED_ENGLISH = 'app.controller.diag.'
+
+describe('the English catalog apostrophes', () => {
+  it('writes apostrophes with ’, never a straight one between letters', () => {
+    const straight = Object.entries(en as Record<string, string>)
+      .filter(([key, message]) => !key.startsWith(PINNED_ENGLISH) && ELISION.test(message))
+      .map(([key]) => key)
+    expect(straight).toEqual([])
+  })
+})

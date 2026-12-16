@@ -48,7 +48,7 @@ describe('ForbiddenPage', () => {
 
   it('says whose account and which page, in one sentence, with a title that is not a code', () => {
     renderAt('/audit', routes)
-    expect(screen.getByText("This page isn't available to you")).toBeTruthy()
+    expect(screen.getByText('This page isn’t available to you')).toBeTruthy()
     expect(document.body.textContent).toContain('Your account (alex) is not allowed to read Audit.')
   })
 

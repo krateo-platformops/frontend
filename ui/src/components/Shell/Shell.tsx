@@ -1,12 +1,13 @@
-import { Avatar, Grid } from 'antd'
-import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Grid } from 'antd'
+import { useEffect, useId } from 'react'
+import { Link, Outlet, useLocation } from 'react-router'
 
 import { isBuilderPath } from '../../builders/builderRegistry'
 import { noteBuilderVisit } from '../../builders/builderVisit'
 import { ensureBuildersLoaded } from '../../builders/clusterBuilders'
 import { ChromeSlotProvider } from '../../context/ChromeSlotContext'
 import { useConfigContext } from '../../context/ConfigContext'
+import { PageScopeProvider, usePageScopeIgnored } from '../../context/PageScopeContext'
 import { useRoutesContext } from '../../context/RoutesContext'
 import { WidgetScopeProvider } from '../../context/WidgetScopeContext'
 import { documentTitleOf, useDocumentTitle } from '../../hooks/useDocumentTitle'
@@ -16,6 +17,7 @@ import { LocaleBoot } from '../../i18n/LocaleBoot'
 import { useDocumentLoadSpan } from '../../otel/useDocumentLoadSpan'
 import StepUpNoticeHost from '../../stepup/StepUpNoticeHost'
 import { SignedInTransportProvider } from '../../transport/signedInTransport'
+import { carryScopeParams } from '../../utils/navigation'
 import Drawer from '../../widgets/Drawer'
 import Modal from '../../widgets/Modal'
 import { AgentikoProvider, AgentikoShell, AgentikoToggle } from '../Agentiko'
@@ -37,9 +39,12 @@ import { ShellSlotsProvider, useHeaderContextEndpoint } from './ShellSlots'
  * the Layout's resolved resourcesRefs, nothing built in code. It sits in the header, and below `md`
  * at the top of the navigation drawer instead (R1: the phone header has no room). */
 const HeaderContext = () => {
+  const { t } = useTranslation()
   const headerContext = useHeaderContextEndpoint()
+  const scopeIgnored = usePageScopeIgnored()
+  const reasonId = useId()
   if (!headerContext) { return null }
-  return (
+  const picker = (
     // snowplow#777: chrome is mounted ABOVE the outlet, so react-router hands it the child route's
     // params and the page's query — which header-context, tenant-chip and project-select all declare
     // nothing for and read nothing from. Scoping the tree to 'chrome' stops them entering its extras
@@ -50,6 +55,16 @@ const HeaderContext = () => {
         <WidgetRenderer key='header-context' widgetEndpoint={headerContext} />
       </ChromeSlotProvider>
     </WidgetScopeProvider>
+  )
+  // A page that ignores the scope (`krateo.io/scope-ignored`): the picker stays in place but cannot be used
+  // (`inert`: no focus, no clicks, out of the accessibility tree), and the reason is plain text beside it, so
+  // nobody changes a selection that this page would not honour.
+  if (!scopeIgnored) { return picker }
+  return (
+    <div aria-describedby={reasonId} className={styles.scopeIgnored} data-testid='header-scope-ignored' role='group'>
+      <div aria-disabled className={styles.scopeIgnoredPicker} inert>{picker}</div>
+      <span className={styles.scopeIgnoredReason} id={reasonId}>{t('app.shell.scope.ignored')}</span>
+    </div>
   )
 }
 
@@ -78,27 +93,14 @@ export const HeaderChrome = () => {
   )
 }
 
-/** Bottom-of-Sider block: the user (avatar + name from the token) above a subtle
- * build/version marker. The version is `package.json`'s `version` and the build is the
- * git short-SHA, both inlined at build time (vite.config.ts `define`) — nothing hardcoded. */
-export const SiderFooter = () => {
-  const { t } = useTranslation()
-  const { user } = JSON.parse(localStorage.getItem('K_user') || '{}') as { user?: { avatarURL?: string; displayName?: string; username?: string } }
-  const name = user?.displayName || user?.username || ''
-  const build = t('app.shell.sider-footer.build', { build: __APP_BUILD__, version: __APP_VERSION__ })
-  // An empty avatarURL (a user without a photo) is no image: antd would render an empty <img> for it.
-  return (
-    <div className={styles.siderFooter}>
-      <div className={styles.siderUser}>
-        <Avatar size={30} src={user?.avatarURL || undefined}>{name.slice(0, 1).toUpperCase()}</Avatar>
-        <span className={styles.siderFooterName}>{name}</span>
-      </div>
-      <div className={styles.siderBuild} title={build}>
-        {build}
-      </div>
-    </div>
-  )
-}
+/** Bottom-of-Sider block: the user (avatar + name from the token) as one button that opens the account menu,
+ * which also carries the build marker (version and git short-SHA, inlined at build time by vite.config.ts
+ * `define`; nothing hardcoded). A block that looked like a control and did nothing is gone. */
+export const SiderFooter = () => (
+  <div className={styles.siderFooter}>
+    <UserMenu variant='sider' />
+  </div>
+)
 
 /**
  * The persistent app shell, as a React Router layout route. The visible chrome is
@@ -111,7 +113,10 @@ export const SiderFooter = () => {
  */
 export const ShellRoute = () => {
   const { config } = useConfigContext()
+  const { t } = useTranslation()
   const { menuRoutes, routes } = useRoutesContext()
+  // `/` opens the navigation's first page, so the brand mark names that page by its sidebar label.
+  const home = menuRoutes[0]?.title?.trim()
   const { pathname } = useLocation()
   // The browser-tab title of every page the shell serves (hooks/useDocumentTitle).
   useDocumentTitle(documentTitleOf(pathname, menuRoutes))
@@ -146,52 +151,58 @@ export const ShellRoute = () => {
     // everything outside it — a public page, above all — falls through to the anonymous default
     // and cannot reach the token. It also holds the telemetry credential while the shell is up.
     <SignedInTransportProvider>
-      {/* THE LANGUAGE, before the first paint (i18n/LocaleBoot): the person's read starts now, alongside the
+      <PageScopeProvider>
+        {/* THE LANGUAGE, before the first paint (i18n/LocaleBoot): the person's read starts now, alongside the
           shell's first widget fetch (everything below is mounted at once), and what is below is not shown
           until `setLocale` has run, so no flash of another language. Below the provider: the read is made
           with the session's bearer. */}
-      <LocaleBoot>
-        {/* The SSE firehose into the live-refresh registry (dormant: LIVE_REFRESH_FIREHOSE_ENABLED).
+        <LocaleBoot>
+          {/* The SSE firehose into the live-refresh registry (dormant: LIVE_REFRESH_FIREHOSE_ENABLED).
           Here, below the provider, because it streams with the session's bearer. */}
-        <LiveRefreshFirehose />
-        <ShellSlotsProvider value={{
-        // The routed page owns the route's inputs again (see the 'chrome' scope on the shell below).
-          content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
-          header: <HeaderChrome />,
-          routeKey: pathname,
-          siderFooter: <SiderFooter />,
-          // R1: below `md` the Sider is the navigation drawer, and the header-context moves to its top.
-          siderHeader: narrow ? <div className={styles.siderScope}><HeaderContext /></div> : undefined,
-        }}
-        >
-          <NotificationsProvider>
-            <AgentikoProvider>
-              <AgentikoShell>
-                {/* The INIT Layout and everything it draws around the page (sider, nav, theme, header)
+          <LiveRefreshFirehose />
+          <ShellSlotsProvider value={{
+            // The routed page owns the route's inputs again (see the 'chrome' scope on the shell below).
+            content: <><Breadcrumb className={styles.contentCrumb} /><WidgetScopeProvider scope='page'><Outlet /></WidgetScopeProvider></>,
+            header: <HeaderChrome />,
+            routeKey: pathname,
+            // The brand mark in the sidebar links home, in-app (no reload), named like the 404 page's button.
+            siderBrand: (brand) => (
+              <Link aria-label={home ? t('app.auth.not-found.go-to', { page: home }) : t('app.auth.not-found.go-to-first')} className={styles.brandLink} to={carryScopeParams('/')}>{brand}</Link>
+            ),
+            siderFooter: <SiderFooter />,
+            // R1: below `md` the Sider is the navigation drawer, and the header-context moves to its top.
+            siderHeader: narrow ? <div className={styles.siderScope}><HeaderContext /></div> : undefined,
+          }}
+          >
+            <NotificationsProvider>
+              <AgentikoProvider>
+                <AgentikoShell>
+                  {/* The INIT Layout and everything it draws around the page (sider, nav, theme, header)
                   is chrome, mounted at the root layout, which owns no route inputs (snowplow#777).
                   In the default 'page' scope its extras carried the page's params and query, so a
                   scope change (`?projects=`) or a navigation between routes with different params
                   re-keyed it: the whole shell dropped to <WidgetLoading/> and remounted, header,
                   picker and focus included. Only the routed content (the `content` slot above)
                   is page. */}
-                <WidgetScopeProvider scope='chrome'>
-                  {/* The route map, read in parallel with INIT rather than after the sider renders. */}
-                  <NavRoutesPrefetch />
-                  <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
-                </WidgetScopeProvider>
-              </AgentikoShell>
-              <Drawer />
-              <Modal />
-              <SessionResumeModal />
-              <LeaveGuard />
-              <StepUpNoticeHost />
-              {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
+                  <WidgetScopeProvider scope='chrome'>
+                    {/* The route map, read in parallel with INIT rather than after the sider renders. */}
+                    <NavRoutesPrefetch />
+                    <WidgetRenderer key='shell' widgetEndpoint={config!.api.INIT} />
+                  </WidgetScopeProvider>
+                </AgentikoShell>
+                <Drawer />
+                <Modal />
+                <SessionResumeModal />
+                <LeaveGuard />
+                <StepUpNoticeHost />
+                {/* Rendered here (not in the header chrome) so the server-driven Layout widget's
                 remounts never tear it down — the header only carries the bell. */}
-              <NotificationsDrawer />
-            </AgentikoProvider>
-          </NotificationsProvider>
-        </ShellSlotsProvider>
-      </LocaleBoot>
+                <NotificationsDrawer />
+              </AgentikoProvider>
+            </NotificationsProvider>
+          </ShellSlotsProvider>
+        </LocaleBoot>
+      </PageScopeProvider>
     </SignedInTransportProvider>
   )
 }

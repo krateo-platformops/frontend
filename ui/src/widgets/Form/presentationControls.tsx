@@ -1,11 +1,12 @@
-import { Input, Select } from 'antd'
+import { Input, Select, type SelectProps } from 'antd'
 import type { JSONSchema4 } from 'json-schema'
 
 import { t } from '../../i18n'
 
 import { inputOf, textInputProps, typingProps } from './fieldInputs'
 import { TEXTAREA_KEY } from './fieldKeys'
-import { labelledOptionsOf } from './labelledOptions'
+import styles from './Form.module.css'
+import { type LabelledOption, labelledOptionsOf } from './labelledOptions'
 
 /** A `textareas` entry on a field (written by fieldConfig.ts): its rows, when the CR gives them. */
 export const textareaOf = (node: JSONSchema4): { rows?: number } | undefined => {
@@ -22,6 +23,22 @@ export const selectPlaceholderFor = (node: JSONSchema4): string => inputOf(node)
 export const textInputFor = (node: JSONSchema4): React.ReactNode => <Input {...textInputProps(node)} />
 
 /**
+ * A labelled Select whose options can carry a `warning` (`optionLabels`): the warning of the chosen option
+ * is said under the field, in the warning colour, as a radio card says it on its card. The Form.Item hands
+ * it `value` and `onChange`; the rest goes to the Select.
+ */
+const WarningSelect = ({ options, ...rest }: Omit<SelectProps, 'options'> & { options: LabelledOption[] }): React.ReactNode => {
+  const chosen: unknown = rest.value
+  const warning = options.find((option) => option.value === chosen)?.warning
+  return (
+    <>
+      <Select {...rest} options={options} />
+      {warning ? <span className={styles.optionWarning} role='status'>{warning}</span> : null}
+    </>
+  )
+}
+
+/**
  * The control a field gets from an opt-in presentation, or undefined to fall through to the
  * schema's own (SchemaFields `controlFor`):
  *
@@ -36,7 +53,8 @@ export const presentationControlFor = (node: JSONSchema4): React.ReactNode => {
   const { placeholder } = inputOf(node)
   const labelled = labelledOptionsOf(node)
   if (labelled) {
-    return <Select allowClear optionFilterProp='label' options={labelled} placeholder={selectPlaceholderFor(node)} showSearch style={{ width: '100%' }} />
+    const Control = labelled.some((option) => option.warning) ? WarningSelect : Select
+    return <Control allowClear optionFilterProp='label' options={labelled} placeholder={selectPlaceholderFor(node)} showSearch style={{ width: '100%' }} />
   }
   const textarea = textareaOf(node)
   if (textarea) {

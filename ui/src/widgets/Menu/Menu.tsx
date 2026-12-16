@@ -1,12 +1,13 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Menu as AntdMenu, type MenuRef } from 'antd'
+import { Badge, Menu as AntdMenu, type MenuRef } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
 import { type FocusEvent, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { useConfigContext } from '../../context/ConfigContext'
 import { createRoute, useRoutesContext } from '../../context/RoutesContext'
+import { useTranslation } from '../../i18n'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 import { carryScopeParams, navigateOrExternal } from '../../utils/navigation'
@@ -26,7 +27,14 @@ export type MenuWidgetData = WidgetType['spec']['widgetData']
  * divider, stay at the top level and end the run, so a nav whose items carry no groups renders
  * exactly as it did before groups existed.
  */
-const toMenuItems = (entries: NavEntry[], explained: string | undefined, explain: (key: string | undefined, target?: Element) => void): ItemType[] => {
+const BADGE_CEILING = 99
+
+const toMenuItems = (
+  entries: NavEntry[],
+  explained: string | undefined,
+  explain: (key: string | undefined, target?: Element) => void,
+  badgeName: (count: number) => string,
+): ItemType[] => {
   const items: ItemType[] = []
   let run: { children: ItemType[]; name: string } | undefined
   for (const entry of entries) {
@@ -35,14 +43,28 @@ const toMenuItems = (entries: NavEntry[], explained: string | undefined, explain
       items.push({ key: entry.key, type: 'divider' })
       continue
     }
-    const { failure } = entry
+    const { badge, failure } = entry
+    const label = badge ? (
+      <span className={styles.navLabel}>
+        <span>{entry.label}</span>
+        {/* The count is part of the row's name for a screen reader; the drawn badge is decoration. */}
+        <span className={styles.srOnly}>{badgeName(badge)}</span>
+        <Badge aria-hidden className={styles.navBadge} count={badge} overflowCount={BADGE_CEILING} />
+      </span>
+    ) : entry.label
+    const glyph = entry.iconName ? <FontAwesomeIcon icon={entry.iconName as IconProp} /> : undefined
+    // In the folded icon rail the label (and its count) has no room: the count rides on the icon's corner instead,
+    // drawn only there (Menu.module.css). The row's accessible name and its tooltip carry the number.
+    const icon = glyph && badge ? <span className={styles.iconWithCount}>{glyph}<span aria-hidden className={styles.countDot} /></span> : glyph
     const item: ItemType = {
       // Our own anchor for the label, so the Agentiko tour can spotlight this row without
       // reading antd's class names (navAnchor.ts).
       ...navItemProps(entry.label),
-      icon: entry.iconName ? <FontAwesomeIcon icon={entry.iconName as IconProp} /> : undefined,
+      icon,
       key: entry.key,
-      label: entry.label,
+      label,
+      // The folded rail's tooltip names the entry; with a count it says the count too.
+      ...(badge && entry.label ? { title: `${entry.label}, ${badgeName(badge)}` } : {}),
       // An entry snowplow could not check: marked, and explained on hover or focus of its row.
       ...(failure && {
         icon: <FailedNavIcon failure={failure} iconName={entry.iconName} />,
@@ -107,7 +129,11 @@ export function Menu({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData 
     }
   }, [landing, location.pathname, menuRoutes, navigate])
 
-  const menuItems: ItemType[] = useMemo(() => toMenuItems(entries, explained, explain), [entries, explained, explain])
+  const { t } = useTranslation()
+  const menuItems: ItemType[] = useMemo(
+    () => toMenuItems(entries, explained, explain, (count) => t('app.shell.nav.badge', { count })),
+    [entries, explained, explain, t],
+  )
 
   // Highlight the nav item whose path is the longest prefix of the current route, so
   // child routes (e.g. /compositions/:namespace, /compositions/:namespace/:name, the

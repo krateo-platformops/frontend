@@ -784,6 +784,10 @@ export interface Button {
        * the id of the action to be executed when the button is clicked
        */
       clickActionId: string
+      /**
+       * the id of a READ action (a GET) that runs once, when the button first appears on the page, without a click (fetching something the page should know, for example). A write never runs on mount, with `confirmAgentOnly` or anything else: a page is reached by a link, and a link must not be able to change the cluster. An action that is not a GET, that sets `requireConfirmation`, or whose ref cannot be resolved is not run and is logged. A button with this field and no `label` and no `icon` draws nothing. `clickActionId` is still required: give it the same id
+       */
+      mountActionId?: string
     }
     /**
      * The resources this widget references by id. Each entry is resolved server-side and its endpoint handed to the widget; entries the caller may not read are removed before the widget renders, so a denied reference reads as absence rather than as an error.

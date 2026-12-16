@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { pluralCache, resolvePlural } from './Notifications'
+import { openEventPage } from './notificationsModel'
 
 vi.mock('../../utils/getAccessToken', () => ({ getAccessToken: () => 'tok' }))
 
@@ -58,5 +59,28 @@ describe('resolvePlural — the notification deep-link plural', () => {
   it('falls back when fetch throws outright', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     expect(await resolvePlural(BASE, 'g/v1', 'Composition')).toBe('compositions')
+  })
+})
+
+describe('openEventPage — a click on a row whose page stopped being openable', () => {
+  const run = (canOpen: boolean) => {
+    const navigate = vi.fn()
+    const warn = vi.fn()
+    const opened = openEventPage({ canOpen: () => canOpen, navigate, url: '/compositions/x', warn })
+    return { navigate, opened, warn }
+  }
+
+  it('opens the page when the navigation still has it', () => {
+    const { navigate, opened, warn } = run(true)
+    expect(opened).toBe(true)
+    expect(navigate).toHaveBeenCalledWith('/compositions/x')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('opens nothing and warns when it does not', () => {
+    const { navigate, opened, warn } = run(false)
+    expect(opened).toBe(false)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 })

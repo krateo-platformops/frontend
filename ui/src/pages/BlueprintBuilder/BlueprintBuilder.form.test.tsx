@@ -45,7 +45,7 @@ describe('BlueprintBuilder — the form editor (screen 10)', () => {
     expect(marked[2]).toContain('"default": { "authMethod": "basic" }')
     const box = schemaPane().querySelector('[data-problem-box="properties.credentials.default"]')
     expect(box?.querySelector('strong')?.textContent).toBe('credentials.default')
-    expect(box?.textContent).toContain(' — a populated object default breaks Krateo\'s CRD generation: the CompositionDefinition would wedge at Ready=False. Keep the object default empty and put the values on the scalars inside it.')
+    expect(box?.textContent).toContain(' — a populated object default breaks Krateo’s CRD generation: the CompositionDefinition would wedge at Ready=False. Keep the object default empty and put the values on the scalars inside it.')
     expect(within(schemaPane()).getByRole('button', { name: 'Fix it for me' })).toBeTruthy()
   })
 
@@ -98,7 +98,7 @@ describe('BlueprintBuilder — the form editor (screen 10)', () => {
     expect(dialog.getByRole('group', { name: 'Add a field' }).textContent).toContain('String')
     act(() => { fireEvent.change(dialog.getByLabelText('Field name'), { target: { value: 'name' } }) })
     act(() => { dialog.getByRole('button', { name: 'Add field' }).click() })
-    expect(dialog.getByRole('alert').textContent).toBe('"name" is reserved — the create form always asks for the composition\'s name and namespace itself.')
+    expect(dialog.getByRole('alert').textContent).toBe('"name" is reserved — the create form always asks for the composition’s name and namespace itself.')
     expect(edits.seen).toEqual([])
     act(() => { fireEvent.change(dialog.getByLabelText('Field name'), { target: { value: 'region' } }) })
     act(() => { dialog.getByRole('button', { name: 'Add field' }).click() })
@@ -153,7 +153,7 @@ describe('BlueprintBuilder — the form editor (screen 10)', () => {
     expect(schemaPane().querySelector('[data-problem-box="properties.credentials.default"]')).toBeTruthy()
   })
 
-  it('Apply is pinned to the bytes the edit began from: another writer\'s schema is never overwritten', () => {
+  it('Apply is pinned to the bytes the edit began from: another writer’s schema is never overwritten', () => {
     const provider = mountWithProvider()
     act(() => { provider.store.set({ ...seededChart(), 'values.schema.json': MOCKUP_10_FIXED }, 'blueprint') })
     act(() => { within(screen.getByLabelText('Inspector')).getByRole('button', { name: 'Open form editor' }).click() })
