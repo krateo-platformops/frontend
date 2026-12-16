@@ -3262,7 +3262,7 @@
   "app.dashboard.needs.compositions-notready-title": "{count, plural, one {# composition non pronta} other {# composition non pronte}}",
   "app.dashboard.needs.compositions-reason": "Motivo Ready: {reason}.",
   "app.dashboard.needs.cta-agents": "Apri gli agenti",
-  "app.dashboard.needs.cta-alerts": "{count, plural, one {Apri # allarme} other {Apri # allarmi}}",
+  "app.dashboard.needs.cta-alerts": "{count, plural, one {Apri # alert} other {Apri # alert}}",
   "app.dashboard.needs.cta-compositions": "{count, plural, one {Apri composizione} other {Apri # composizioni}}",
   "app.dashboard.needs.cta-incidents": "{count, plural, one {Apri # incidente} other {Apri # incidenti}}",
   "app.dashboard.needs.cta-open": "Apri",
