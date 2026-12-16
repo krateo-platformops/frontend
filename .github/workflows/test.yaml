@@ -27,8 +27,17 @@ permissions:
   contents: read
 
 jobs:
+  # The unit suite, split over four machines: `vitest run --shard=i/4` hands each machine a quarter of the test FILES (vitest's own cut,
+  # by file path). One runner took 15 to 24 minutes. The shards are independent
+  # (no shared state, nothing built), so none waits for another; `fail-fast: false` lets every shard finish and report, and a red shard
+  # does not hide a second one. Nothing may be lost by the cut: `test-result` below reads this job's result, which is `success` only when
+  # all four legs passed.
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: ui
@@ -45,13 +54,29 @@ jobs:
       - name: Install ui deps
         run: npm ci --no-audit --no-fund
       # `run`, never bare `vitest` — see the header.
-      - name: Unit tests
-        run: npx vitest run --reporter=dot
+      - name: Unit tests (shard ${{ matrix.shard }} of 4)
+        run: npx vitest run --reporter=dot --shard=${{ matrix.shard }}/4
 
-      # The builder derives what it knows about widget kinds — which hold children, what each
-      # REQUIRES, the skeleton to create one — from helm/frontend-crds at build time, and commits
-      # the result. This re-derives and diffs, so a CRD gaining a required field fails a pull
-      # request instead of an apiserver rejection at publish, which is where it used to surface.
+  # The generator checks, once: they do not depend on the unit tests, and a check run on every shard would be the same answer four times.
+  #
+  # The builder derives what it knows about widget kinds — which hold children, what each
+  # REQUIRES, the skeleton to create one — from helm/frontend-crds at build time, and commits
+  # the result. This re-derives and diffs, so a CRD gaining a required field fails a pull
+  # request instead of an apiserver rejection at publish, which is where it used to surface.
+  generated:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4 @ 2026-11-23
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install ui deps
+        run: npm ci --no-audit --no-fund
       - name: Widget kinds in step with the CRDs
         run: npx tsx scripts/gen-widget-kinds.ts --check
 
@@ -135,12 +160,13 @@ jobs:
 
   # The ONE required check for this workflow (merge queue ruleset): it needs every other job here, runs
   # even when one of them fails or is cancelled, and is red unless each finished `success` or `skipped`
-  # (a job skipped by its own `if:` is a pass). Its log lists every job's result, so a red run names the
+  # (a job skipped by its own `if:` is a pass), except `test` (the four unit shards) and `generated`, which must be `success`. Its log lists every job's result, so a red run names the
   # job. Add a job to this workflow and it MUST be added to `needs:` below: scripts/lint-result-jobs.py fails otherwise.
   test-result:
     if: always()
     needs:
       - test
+      - generated
       - test-literals
       - nginx
       - e2e
@@ -152,3 +178,6 @@ jobs:
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
+          # The unit shards and the generator checks have no `if:` of their own, so "skipped" or "cancelled" for them is never a pass:
+          # `test` is one result for the four shards (success only when every leg succeeded), and each must have actually run.
+          echo "$NEEDS" | jq -e '.test.result == "success" and .generated.result == "success"' > /dev/null

@@ -76,6 +76,22 @@ const LITERAL_REQUIRED: ReadonlySet<string> = new Set(['value'])
 
 const DEFAULT_NAMES: ReadonlySet<string> = new Set(TRANSLATABLE_FIELD_NAMES)
 
+/**
+ * The text a field had BEFORE its `fooKey` replaced it, kept off to the side. Resolving writes the
+ * viewer's language into `foo`, so a widget that has to decide something from the stable word (the
+ * status glyph of a pill is chosen by the Kubernetes token "Ready", not by "Pronta") reads the
+ * literal here instead of guessing from translated text. Keyed by the resolved object, so no field is
+ * added to the widget's data and a tree that carries no key has no entry.
+ */
+const LITERALS = new WeakMap<object, Map<string, unknown>>()
+
+/** The literal beside `field`'s message key before it was resolved; the value itself when it was never keyed. */
+export const literalOf = (node: unknown, field: string): unknown => {
+  if (typeof node !== 'object' || node === null) { return undefined }
+  const literals = LITERALS.get(node)
+  return literals?.has(field) ? literals.get(field) : (node as Record<string, unknown>)[field]
+}
+
 export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: ReadonlySet<string> = DEFAULT_NAMES): T => {
   const isMessageKeyField = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
     if (!name.endsWith(SUFFIX) || name.length === SUFFIX.length) { return false }
@@ -131,6 +147,7 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
 
     let changed = keyed.size > 0 || localized.size > 0
     const next: Record<string, unknown> = {}
+    if (keyed.size > 0) { LITERALS.set(next, new Map([...keyed.keys()].map((field) => [field, node[field]]))) }
     for (const [name, value] of Object.entries(node)) {
       if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isLocalesOf(name, value, node)) { continue }
       if (localized.has(name)) {

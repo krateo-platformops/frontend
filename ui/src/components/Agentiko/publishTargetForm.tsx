@@ -231,7 +231,8 @@ export const PublishTargetFormHost = () => {
   }
 
   return (
-    <Modal cancelButtonProps={dismissButtonProps}
+    <Modal afterOpenChange={(opened) => { if (opened) { (form.getFieldInstance('owner') as { focus?: () => void } | undefined)?.focus?.() } }}
+      cancelButtonProps={dismissButtonProps}
       cancelText={t('app.agentiko.publish.cancel')}
       // ESC CLOSES THIS DIALOG; A STRAY CLICK DOES NOT (frontend#279, kept).
       //

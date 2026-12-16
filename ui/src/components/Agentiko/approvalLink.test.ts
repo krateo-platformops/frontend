@@ -73,7 +73,7 @@ describe('loadLinkedApproval', () => {
     expect(await loadLinkedApproval(BASE, 'ctx-1', RAIL, {})).toEqual({ kind: 'nothing-pending' })
   })
 
-  it("another agent's session is refused before its tasks are read: an approve sent there could never land", async () => {
+  it('another agent’s session is refused before its tasks are read: an approve sent there could never land', async () => {
     const calls = serve({ [`${BASE}/ctx-1`]: session('krateo_system__NS__k8s_agent') })
     expect(await loadLinkedApproval(BASE, 'ctx-1', RAIL, {})).toEqual({ agent: 'krateo-system/k8s-agent', kind: 'other-agent' })
     expect(calls).toEqual([`${BASE}/ctx-1`])
@@ -104,7 +104,7 @@ describe('whose session it is', () => {
     expect(isRailAgent('krateo_system__NS__k8s_agent', 'agentiko', 'krateo-system')).toBe(false)
   })
 
-  it("the rail's namespace comes from its gateway endpoint, when it names one", () => {
+  it('the rail’s namespace comes from its gateway endpoint, when it names one', () => {
     expect(railNamespaceOf('https://gw.example/api/a2a/krateo-system/agentiko')).toBe('krateo-system')
     expect(railNamespaceOf('https://gw.example/api/a2a/krateo-system/agentiko/')).toBe('krateo-system')
     expect(railNamespaceOf('https://agentiko.example')).toBeUndefined()
@@ -114,7 +114,7 @@ describe('whose session it is', () => {
 describe('what the rail says when a link opens no decision', () => {
   it('names each outcome, never a blank', () => {
     expect(linkedApprovalNotice({ kind: 'nothing-pending' })).toContain('already decided')
-    expect(linkedApprovalNotice({ kind: 'not-found' })).toContain("doesn't open a conversation of yours")
+    expect(linkedApprovalNotice({ kind: 'not-found' })).toContain('doesn’t open a conversation of yours')
     expect(linkedApprovalNotice({ agent: 'krateo-system/k8s-agent', kind: 'other-agent' })).toContain('krateo-system/k8s-agent')
     expect(linkedApprovalNotice({ kind: 'error', status: 502 })).toContain('HTTP 502')
     expect(linkedApprovalNotice({ kind: 'error' })).not.toContain('HTTP')
