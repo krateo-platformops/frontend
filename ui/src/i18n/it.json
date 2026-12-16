@@ -3713,7 +3713,7 @@
   "app.incidents.severity.high": "Alta",
   "app.incidents.severity.low": "Bassa",
   "app.incidents.severity.medium": "Media",
-  "app.incidents.severity.unset": "Non indicata",
+  "app.incidents.severity.unset": "Non impostata",
   "app.incidents.state.all": "Tutti",
   "app.incidents.state.analyzing": "In analisi",
   "app.incidents.state.closed": "Chiusi",
