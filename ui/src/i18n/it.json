@@ -3665,6 +3665,7 @@
   "app.incidents.cards.trend": "Aperti vs risolti",
   "app.incidents.cards.opened-ago": "Aperto {when}",
   "app.incidents.cards.opened-nth": "Aperto {when} · {n, selectordinal, other {#°}} da questo alert",
+  "app.incidents.cards.opened-number": "Aperto {when} · incidente {n} di questo alert",
   "app.incidents.chart.opened": "Aperti",
   "app.incidents.chart.resolved": "Risolti",
   "app.incidents.chart.days": "giorni",
