@@ -325,6 +325,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | drafts.label | yes | the label in English, an ICU message with `{count}`, e.g. `Your drafts ({count})`: shown when the catalog has no entry for `catalogKey` | string |
 | drafts.catalogKey | no | the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`; the viewer's language, else English, else `label` | string |
 | clickActionId | yes | the id of the action to be executed when the button is clicked | string |
+| mountActionId | no | the id of a READ action (a GET) that runs once, when the button first appears on the page, without a click (fetching something the page should know, for example). A write never runs on mount, with `confirmAgentOnly` or anything else: a page is reached by a link, and a link must not be able to change the cluster. An action that is not a GET, that sets `requireConfirmation`, or whose ref cannot be resolved is not run and is logged. A button with this field and no `label` and no `icon` draws nothing. `clickActionId` is still required: give it the same id | string |
 
 
 [Examples](../src/examples/widgets/Button/Button.example.yaml)
