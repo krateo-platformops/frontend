@@ -28,6 +28,14 @@ describe('the inline alert of a failed submit', () => {
     expect(screen.getByText('etcdserver: request timed out')).toBeTruthy()
   })
 
+  it('puts what the form says on its own line, so a server answer with no final stop does not run into it', () => {
+    show({ kind: 'http', message: 'admission webhook denied the request: the blueprint is not published', reason: 'Invalid', status: 422 })
+    const lines = [...screen.getByRole('alert').querySelectorAll('p')].map((line) => line.textContent)
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).not.toContain('Your values are kept.')
+    expect(lines[1]).toBe('Your values are kept. Try again.')
+  })
+
   it('403 names what was refused and where, and does not say to try again', () => {
     show({ kind: 'http', message: 'User "ada" cannot create resource "postgresclusters" in API group "g" in the namespace "team-payments"', reason: 'Forbidden', status: 403 })
     const alert = screen.getByRole('alert')

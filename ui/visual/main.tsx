@@ -69,6 +69,7 @@ import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { cardBand } from './cardBandFixture'
+import { submitFailure } from './failureFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
 import { chartLabels } from './chartLabelsFixture'
 import { descriptionsNarrow, descriptionsValueStyle } from './descriptionsFixture'
@@ -588,6 +589,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
+  'submit-failure': () => submitFailure(Number(params.get('width') ?? 1240)),
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
@@ -608,7 +610,7 @@ const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
 
 // The fixtures that write catalog words and dates follow `lang`.
-if ((fixture === 'steps-look' || fixture === 'chart-labels') && params.get('lang') === 'it') { await setLocale('it') }
+if ((fixture === 'steps-look' || fixture === 'chart-labels' || fixture === 'submit-failure') && params.get('lang') === 'it') { await setLocale('it') }
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 
