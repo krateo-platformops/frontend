@@ -2984,7 +2984,7 @@
   "app.compositions.state.attention": "Needs attention",
   "app.compositions.state.degraded": "Degraded",
   "app.compositions.state.drift": "Drift",
-  "app.compositions.state.failed": "NotReady",
+  "app.compositions.state.failed": "Not ready",
   "app.compositions.state.healthy": "Ready",
   "app.compositions.state.paused": "Paused",
   "app.compositions.state.pending": "Pending",
