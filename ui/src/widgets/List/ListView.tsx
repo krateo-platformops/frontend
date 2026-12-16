@@ -289,7 +289,7 @@ export const ListView = ({
   const barsStacked = isBarGrid && listWidth > 0 && (1 - BAR_NAME_SHARE) * listWidth - 2 * BAR_GRID_GAP - longestBarLabel < BAR_TRACK_MIN
   let listClassName: string | undefined
   // The vertical gutter is the horizontal one, as `gutterGrid` (the CSS) takes the fixed margin away.
-  const gutterRows = Boolean(grid) && !bordered && typeof grid?.gutter === 'number'
+  const gutterRows = Boolean(grid) && !bordered && !isChips && typeof grid?.gutter === 'number'
   const rowGapGrid = grid && gutterRows ? { ...grid, gutter: [grid.gutter as number, grid.gutter as number] as [number, number] } : grid
   if (isChips) {
     listClassName = styles.chipList
