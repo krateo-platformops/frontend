@@ -2979,6 +2979,7 @@
   "app.compositions.rollout.time-started": "Started {age} ago",
   "app.compositions.rollout.time-running-since": "Running since {since}",
   "app.compositions.rollout.last-change-failed": "The last change failed",
+  "app.compositions.rollout.stage-getting-ready": "Getting ready",
   "app.compositions.scope.chip-all": "Everything",
   "app.compositions.scope.chip-platform": "Platform",
   "app.compositions.scope.chip-workloads": "My workloads",

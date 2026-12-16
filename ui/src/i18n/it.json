@@ -2979,6 +2979,7 @@
   "app.compositions.rollout.time-started": "Avviata {age} fa",
   "app.compositions.rollout.time-running-since": "In esecuzione dal {since}",
   "app.compositions.rollout.last-change-failed": "L’ultima modifica non è riuscita",
+  "app.compositions.rollout.stage-getting-ready": "In preparazione",
   "app.compositions.scope.chip-all": "Tutto",
   "app.compositions.scope.chip-platform": "Platform",
   "app.compositions.scope.chip-workloads": "I miei workload",
