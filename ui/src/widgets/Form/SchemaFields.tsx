@@ -18,7 +18,7 @@ import { useAdvancedPanels } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
-import { inputOf } from './fieldInputs'
+import { inputOf, passwordInputOfNode } from './fieldInputs'
 import { CHECK_KEY, HELP_KEY, LIST_ROWS_KEY, ROW_TITLE_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
 import { layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
@@ -38,6 +38,7 @@ import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
 import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
+import { SecretPasswordItem } from './SecretPasswordItem'
 import { hasConditionalRequired, isGroup } from './sections'
 import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
@@ -616,6 +617,9 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   if (why) { item.extra = <p className={styles.revealedWhy}>{why}</p> }
   // `fieldHelp` under the input, and `fieldChecks` as it is typed: both opt-in (fieldCheck.tsx).
   const checked = helpAndCheck(item, node, path.join('.'), scope)
+  // A password given `generate` and/or `confirm`: a Generate button and a second field (SecretPasswordItem.tsx).
+  const password = isSecretSchemaNode(node) ? passwordInputOfNode(node) : {}
+  if (password.confirm || password.generate) { return <SecretPasswordItem {...password} isRequired={isRequired} item={item} key={path.join('.')} path={path} /> }
   if (checked) { return checked }
   // Feedback came with being required because, when it was added, only required fields had
   // rules. `hasFeedback: rules` gives it to an optional field with a rule of its own (a pattern,
