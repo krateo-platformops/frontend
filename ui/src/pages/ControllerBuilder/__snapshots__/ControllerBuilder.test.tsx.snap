@@ -68,62 +68,36 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
@@ -1119,62 +1093,36 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
@@ -1772,62 +1720,36 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_empty_2dde71">
@@ -1923,62 +1845,36 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
@@ -2604,62 +2500,36 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
           <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
             "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
