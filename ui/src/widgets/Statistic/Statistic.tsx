@@ -10,6 +10,11 @@ import type { Statistic as WidgetType } from './Statistic.type'
 export type StatisticWidgetData = WidgetType['spec']['widgetData']
 
 // The time left, "54:12", or "1:04:12" from an hour up. antd's Timer redraws it every second.
+// antd draws a value as a number only when it is one (its own test, antd/es/statistic/Number.js); anything else it prints as the
+// text it is. A text value gets its own, smaller size (Statistic.module.css `.textValue`) so a word fits its tile.
+const NUMERIC = /^(-?)(\d*)(\.(\d+))?$/
+const isTextValue = (value: unknown): boolean => typeof value === 'string' && value !== '-' && !NUMERIC.test(value)
+
 const countdownFormat = (endsAt: number) => (endsAt - Date.now() >= 3_600_000 ? 'H:mm:ss' : 'mm:ss')
 
 const Statistic = ({ uid, widgetData: { countdownTo, format, ...widgetData } }: WidgetProps<StatisticWidgetData>) => {
@@ -39,7 +44,7 @@ const Statistic = ({ uid, widgetData: { countdownTo, format, ...widgetData } }: 
   if (!isMissing) {
     // `format`: the value is an ISO time, written in its form in the browser (utils/dateFormat), full date on hover.
     const time = format && toInstant(widgetData.value) ? { formatter: () => <TimeText form={format} value={widgetData.value} /> } : {}
-    return <AntdStatistic className={styles.statistic} key={uid} {...widgetData} {...time} />
+    return <AntdStatistic className={isTextValue(widgetData.value) ? `${styles.statistic} ${styles.textValue}` : styles.statistic} key={uid} {...widgetData} {...time} />
   }
 
   return (

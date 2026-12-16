@@ -76,6 +76,7 @@ import { listBarEllipsis } from './listBarEllipsisFixture'
 import { listCardFoot, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
 import { listStatStrip } from './listStatStripFixture'
+import { statisticText } from './statisticTextFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
@@ -575,6 +576,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
+  'statistic-text': statisticText,
   'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),

@@ -94,3 +94,21 @@ describe('Statistic `countdownTo` (S10, 2026-12-02)', () => {
     expect(renderStat({ countdownTo: '2026-12-02T15:00:30Z' }).textContent).toBe('00:30')
   })
 })
+
+describe('Statistic widget — a text value takes the text size, a number keeps the numeral', () => {
+  const rootOf = (data: Partial<StatisticWidgetData>) => renderStat(data).closest('.ant-statistic') as HTMLElement
+
+  it.each(['In esecuzione', '4 su 4 in salute', '3 / 4', '99.9 %'])('"%s" is text', (value) => {
+    cleanup()
+    expect(rootOf({ value }).className).toMatch(/textValue/)
+  })
+
+  it.each([42, 0, -3, 1.5, '42', '1495', '-7', '12.50', '-'])('%s is a number, as antd reads it', (value) => {
+    cleanup()
+    expect(rootOf({ value }).className).not.toMatch(/textValue/)
+  })
+
+  it('the missing marker is not text', () => {
+    expect(rootOf({ value: '' }).className).not.toMatch(/textValue/)
+  })
+})
