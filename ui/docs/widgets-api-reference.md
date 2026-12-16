@@ -41,6 +41,14 @@ Alert displays an inline contextual message
 | detailsKey | no | the i18n message key for `details`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `details` is shown, so keep writing it. | string |
 | actions | no | buttons drawn inside the alert, at its end: each entry names a widget (a Button) in spec.resourcesRefs, so its action, its confirmation and its denied state are the Button's own. An entry the caller may not use draws nothing. Omit it for no buttons. | array |
 | actions[].resourceRefId | yes | Handle of the Button to render here, matching an `id` in spec.resourcesRefs. | string |
+| detailsLabel | no | the text of the button that opens `detailsItems`. Omit it for "Details". | string |
+| detailsLabelKey | no | the i18n message key for `detailsLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detailsLabel` is shown, so keep writing it. | string |
+| detailsLabelParams | no | the values for the placeholders of the message `detailsLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsLabelKey`; if the message needs a value that is not here, `detailsLabel` is shown. | object |
+| detailsItems | no | a "Details" disclosure under the text, holding a list: closed until opened, reached and toggled by keyboard. Each item is a line of text, and a link when it has an `href`. Use it for the long tail a sentence points at (the resources that have no health signal) and not for the sentence itself. Omit it for no disclosure. | array |
+| detailsItems[].text | yes | the item's text | string |
+| detailsItems[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
+| detailsItems[].textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
+| detailsItems[].href | no | where the item goes: a path of this portal opens in the same tab through the router; anything else opens in a new tab. Omit it for plain text. | string |
 | rows | no | short lines drawn inside the alert's box under the description, as a compact list, one per entry; plain text. The widget has no length limit of its own, the page decides how many to send. Omit it for no list. | array |
 | rowItems | no | the same lines as `rows`, each as an object so its text can be a catalog message: `text` is the line (the English fallback), `textKey` the i18n message key for it and `textParams` the values for its placeholders. Drawn in the same list, after any `rows`, with the same `rowsMonospace` and `rowsFold`. Omit it to use `rows`. | array |
 | rowItems[].text | yes | the line, plain text | string |
@@ -2073,6 +2081,14 @@ Paragraph is a simple component used to display a block of text
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| detailsLabel | no | the text of the button that opens `detailsItems`. Omit it for "Details". | string |
+| detailsLabelKey | no | the i18n message key for `detailsLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detailsLabel` is shown, so keep writing it. | string |
+| detailsLabelParams | no | the values for the placeholders of the message `detailsLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsLabelKey`; if the message needs a value that is not here, `detailsLabel` is shown. | object |
+| detailsItems | no | a "Details" disclosure under the text, holding a list: closed until opened, reached and toggled by keyboard. Each item is a line of text, and a link when it has an `href`. Use it for the long tail a sentence points at (the resources that have no health signal) and not for the sentence itself. Omit it for no disclosure. | array |
+| detailsItems[].text | yes | the item's text | string |
+| detailsItems[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
+| detailsItems[].textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
+| detailsItems[].href | no | where the item goes: a path of this portal opens in the same tab through the router; anything else opens in a new tab. Omit it for plain text. | string |
 | text | yes | the content of the paragraph (the antd Typography children, as text). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
 | textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
 | textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
