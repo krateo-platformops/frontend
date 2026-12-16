@@ -29,6 +29,9 @@ vi.stubGlobal('matchMedia', (query: string) => ({
 vi.mock('../../components/FiltesProvider/FiltersProvider', () => ({
   useFilter: () => ({ getFilteredData: (data: unknown) => data }),
 }))
+vi.mock('../../hooks/useHandleActions', () => ({
+  useHandleAction: () => ({ handleAction: vi.fn(), isActionLoading: false }),
+}))
 vi.mock('../../utils/getAccessToken', () => ({ getAccessToken: () => 'tok' }))
 
 import Table from './Table'
@@ -36,8 +39,9 @@ import type { TableWidgetData } from './Table'
 
 const cell = (valueKey: string, stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey })
 
-const widgetData = (columns: unknown, exportable?: boolean) => ({
+const widgetData = (columns: unknown, exportable?: boolean, withRowActions = false) => ({
   columns,
+  ...(withRowActions ? { actions: { navigate: [{ id: 'open', path: '/open', type: 'navigate' }] }, rowActions: [{ actionId: 'open', label: 'Open' }] } : {}),
   ...(exportable === undefined ? {} : { exportable }),
   // One cell per column: a row shorter than `columns` makes antd's renderer read an undefined
   // cell, which the widget reports as "Table rendering error" and is a fixture bug, not a case.
@@ -68,12 +72,12 @@ const stubFetch = (reply: { status?: number; body?: BodyInit; headers?: Record<s
   })
 }
 
-const renderTable = (options: { columns?: unknown; exportable?: boolean; withUrl?: boolean } = {}) => {
-  const { columns = TWO_COLUMNS, exportable, withUrl = true } = options
+const renderTable = (options: { columns?: unknown; exportable?: boolean; withRowActions?: boolean; withUrl?: boolean } = {}) => {
+  const { columns = TWO_COLUMNS, exportable, withRowActions, withUrl = true } = options
   return render(
     <MemoryRouter>
       <App>
-        <Table exportRequestFor={withUrl ? exportRequestFor : undefined} resourcesRefs={{ items: [] }} uid='t1' widgetData={widgetData(columns, exportable)} />
+        <Table exportRequestFor={withUrl ? exportRequestFor : undefined} resourcesRefs={{ items: [] }} uid='t1' widgetData={widgetData(columns, exportable, withRowActions)} />
       </App>
     </MemoryRouter>,
   )
@@ -234,6 +238,15 @@ describe('Table export control — placement', () => {
     expect(headerCells[0].contains(button)).toBe(false)
     // Nothing is drawn before the table: it is the first thing in the widget.
     expect(container.querySelector('.ant-table-wrapper')?.previousElementSibling).toBeNull()
+  })
+
+  it('with a rowActions column, sits in THAT column\'s header, above the row controls', () => {
+    const { container } = renderTable({ withRowActions: true })
+    const button = screen.getByRole('button', { name: /export/i })
+    const headerCells = [...container.querySelectorAll('thead th')]
+    expect(headerCells[headerCells.length - 1].contains(button)).toBe(true)
+    expect(headerCells[headerCells.length - 2].contains(button)).toBe(false)
+    expect(container.querySelectorAll('thead button')).toHaveLength(1)
   })
 
   it('with no column to export, or exportable false, the header carries no control', () => {
