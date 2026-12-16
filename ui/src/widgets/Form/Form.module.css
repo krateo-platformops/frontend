@@ -988,6 +988,11 @@
   text-align: left;
 }
 
+/* A row with nothing to fold: the same header, not a button. */
+.listRowStatic {
+  cursor: default;
+}
+
 .listRowTitle {
   color: var(--gray-color);
   font-weight: 400;
