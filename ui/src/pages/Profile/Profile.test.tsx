@@ -72,7 +72,7 @@ describe('Profile', () => {
     account.languageAvailable = false
     signIn({})
     render(<Profile />)
-    expect(screen.getByText("Personal settings aren't enabled on this platform")).toBeTruthy()
+    expect(screen.getByText("Personal settings aren’t enabled on this platform")).toBeTruthy()
     account.languageAvailable = true
   })
 })
