@@ -119,4 +119,31 @@ describe('Table rowActions disabledReasonKeyField', () => {
     const { container } = renderTable({ rowActions: [{ actionId: 'install', label: 'Install' }] })
     expect(rows(container).map((tableRow) => install(tableRow).disabled)).toEqual([false, false, false, false])
   })
+
+  describe('an action whose target the row cannot fill', () => {
+    // eslint-disable-next-line no-template-curly-in-string -- the target placeholder under test
+    const target = { apiVersion: 'v1', name: '${name}', resource: 'webapps' }
+    const withTarget = (rowAction: Record<string, unknown>) => ({
+      actions: { rest: [{ id: 'install', resourceRefId: 'install-ref', target, type: 'rest' }] },
+      dataSource: [[cell('name', 'shop')], [cell('name', '')]],
+      rowActions: [{ actionId: 'install', label: 'Install', ...rowAction }],
+    }) as Partial<TableWidgetData>
+
+    it('with a reason it is drawn disabled on the row that cannot name its object, enabled on the other', () => {
+      const { container } = renderTable(withTarget({ disabledReason: 'This row names no object' }))
+      expect(rows(container).map((tableRow) => install(tableRow).disabled)).toEqual([false, true])
+    })
+
+    it('a row where nothing is allowed still shows its menu', async () => {
+      const { container } = renderTable({ ...withTarget({ disabledReason: 'This row names no object' }), rowActionsDisplay: 'menu' })
+      const menu = rows(container)[1].querySelector('button')!
+      fireEvent.click(menu)
+      expect((await screen.findByText('This row names no object')).closest('li')!.className).toContain('ant-dropdown-menu-item-disabled')
+    })
+
+    it('without a reason it is not offered there, as before', () => {
+      const { container } = renderTable(withTarget({}))
+      expect(rows(container).map((tableRow) => tableRow.querySelector('button'))).toEqual([expect.anything(), null])
+    })
+  })
 })
