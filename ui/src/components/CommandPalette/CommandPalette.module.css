@@ -119,6 +119,10 @@
 
 .resultActive {
   background: var(--rowSelected-color);
+
+  /* Colour alone is a weak mark (about 1.2:1 against the panel): the 3px primary bar the sidebar's selected entry
+     carries says which row Enter opens. */
+  box-shadow: inset 3px 0 0 var(--primary-color);
 }
 
 .resultText {
