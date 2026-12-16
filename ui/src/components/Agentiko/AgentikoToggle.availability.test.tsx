@@ -2,12 +2,12 @@
 /**
  * The header toggle against the states of the agent. Unlicensed: locked, live. Licensed and reachable: live.
  * Licensed while the first probe is out: live (no flash of disabled). Licensed and UNREACHABLE: `aria-disabled`
- * and inert, but still focusable, and its reason shows on focus, not only on hover.
+ * but still focusable, with its reason as text on it (named by its description, so a keyboard and a screen reader have it), and a click opens the rail.
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-const state = { checking: false, licensed: true, open: false, reachable: true, streaming: false }
+const state: Record<string, unknown> = { availability: undefined, checking: false, licensed: true, open: false, reachable: true, streaming: false }
 const toggle = vi.fn()
 vi.mock('./AgentikoProvider', () => ({ useAgentiko: () => ({ ...state, toggle }) }))
 
@@ -23,10 +23,8 @@ beforeAll(() => {
 afterEach(() => {
   cleanup()
   toggle.mockClear()
-  Object.assign(state, { checking: false, licensed: true, open: false, reachable: true, streaming: false })
+  Object.assign(state, { availability: undefined, checking: false, licensed: true, open: false, reachable: true, streaming: false })
 })
-
-const REASON = 'Agentiko isn’t available right now'
 
 describe('AgentikoToggle availability', () => {
   it('unlicensed: locked and live', () => {
@@ -53,16 +51,27 @@ describe('AgentikoToggle availability', () => {
     expect(toggle).toHaveBeenCalledTimes(1)
   })
 
-  it('unreachable: aria-disabled and inert, but focusable (not `disabled`), with the reason', async () => {
-    Object.assign(state, { reachable: false })
+  it('unreachable: aria-disabled but focusable (not `disabled`), its reason is text on it that its description names, and a click opens the rail', () => {
+    Object.assign(state, { availability: { cause: 'unreachable' }, reachable: false })
     render(<AgentikoToggle />)
     const button = screen.getByRole('button', { name: /Agentiko/ })
     expect(button.getAttribute('aria-disabled')).toBe('true')
     expect(button.hasAttribute('disabled')).toBe(false)
+    const described = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+    expect(described?.textContent).toBe('Not reachable')
     fireEvent.click(button)
-    expect(toggle).not.toHaveBeenCalled()
-    // that focus (not only hover) opens the reason is the browser's to show: e2e/agentikoUnreachable.spec.ts
-    act(() => { fireEvent.mouseEnter(button) })
-    expect(await screen.findByText(REASON)).toBeTruthy()
+    expect(toggle).toHaveBeenCalledTimes(1)
+  })
+
+  it('unreachable because the agent refused this user: the reason says so', () => {
+    Object.assign(state, { availability: { cause: 'not-permitted' }, reachable: false })
+    render(<AgentikoToggle />)
+    const button = screen.getByRole('button', { name: /Agentiko/ })
+    expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Not permitted')
+  })
+
+  it('live states name no reason', () => {
+    render(<AgentikoToggle />)
+    expect(screen.getByRole('button', { name: /Agentiko/ }).hasAttribute('aria-describedby')).toBe(false)
   })
 })

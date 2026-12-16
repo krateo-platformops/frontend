@@ -5,25 +5,31 @@ import useApp from 'antd/es/app/useApp'
 
 import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
-import { useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
+import { useAgentikoCreditNote, useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { t } from '../../i18n'
+import { t, useLocale } from '../../i18n'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { previewSentence } from '../Form/previewSentence'
 
 import styles from './Button.module.css'
 import type { Button as WidgetType } from './Button.type'
+import { useDraftCount } from './draftCount'
 
 export type ButtonWidgetData = WidgetType['spec']['widgetData']
 
 const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ButtonWidgetData>) => {
-  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, disabledReason, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
+  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, disabledReason, drafts, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
 
+  // `drafts`: the label says how many drafts the named form keeps in this browser, and the button is not there at 0.
+  const draftCount = useDraftCount(drafts?.owner)
+  const locale = useLocale()
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
+  const creditNote = useAgentikoCreditNote()
   const { handleAction, isActionLoading } = useHandleAction()
 
   const action = Object.values(actions)
@@ -78,6 +84,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const isPrompt = isAgentiko && type === 'default'
   // Licensed but the probe answered that it cannot be driven: disabled, with the reason a keyboard can reach (below).
   const isUnreachable = isAgentiko && licensed && unreachable
+  // Licensed and reachable, but the tenant's LLM credit is suspended: drawn locked the same way, with the credit notice's words as its reason.
+  const isCreditLocked = isAgentiko && licensed && !unreachable && creditNote !== undefined
   const roleProps = () => {
     if (intent === 'dismiss') { return { ...dismissButtonProps, danger: false, type: 'default' as const } }
     if (isLocked) { return { danger: false, type: 'default' as const } }
@@ -93,12 +101,14 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
     return <FontAwesomeIcon icon={icon as IconProp} style={iconColor ? { color: getColorCode(iconColor) } : undefined} />
   }
 
+  if (drafts && draftCount === 0) { return null }
+
   const button = (
     <AntdButton
       aria-label={computedAriaLabel}
       block={block}
       {...roleProps()}
-      disabled={disabled || isUnreachable}
+      disabled={disabled || isUnreachable || isCreditLocked}
       ghost={isAgentiko ? false : ghost}
       icon={iconNode()}
       key={uid}
@@ -107,7 +117,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       shape={shape || 'default'}
       size={size || 'middle'}
     >
-      {label}
+      {drafts ? previewSentence({ catalogKey: drafts.catalogKey, locale, sentence: drafts.label, values: { count: draftCount } }) ?? label : label}
     </AntdButton>
   )
 
@@ -118,11 +128,13 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
   // one already), and antd names the note as the wrapper's description while it shows. The note opens on
   // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
-  const note = isUnreachable ? t('app.agentiko.availability.unavailable-now') : (disabled && disabledReason) || tooltip
+  let note = (disabled && disabledReason) || tooltip
+  if (isCreditLocked) { note = creditNote }
+  if (isUnreachable) { note = t('app.agentiko.availability.unavailable-now') }
   if (note) {
     return (
       <Tooltip title={note} trigger={['hover', 'focus']}>
-        <span className={styles.noted} tabIndex={disabled || isUnreachable ? 0 : undefined}>{shown}</span>
+        <span className={styles.noted} tabIndex={disabled || isUnreachable || isCreditLocked ? 0 : undefined}>{shown}</span>
       </Tooltip>
     )
   }

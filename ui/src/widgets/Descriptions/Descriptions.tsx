@@ -2,6 +2,7 @@ import { Descriptions as AntdDescriptions, Typography } from 'antd'
 
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Descriptions.module.css'
@@ -14,14 +15,16 @@ type Item = DescriptionsWidgetData['items'][number]
 
 /**
  * An item's value: in its time form when the item has a `format` (utils/dateFormat, full date on hover
- * and focus), and a link when it has an `href` (components/AppLink: in-app via the router).
+ * and focus), its time tokens written as times when it has none, and a link when it has an `href` (components/AppLink: in-app via the router).
  */
 const valueOf = ({ format, href, value }: Pick<Item, 'format' | 'href' | 'value'>) => {
-  const text = format ? <TimeText form={format} value={value} /> : value
+  // With no `format`, a time token inside the text ({moment:<ISO>}, {ago:…}, as Paragraph and Alert read them) is written as the
+  // time, in the viewer's language; text without one is the string it was.
+  const text = format ? <TimeText form={format} value={value} /> : withTimeTokens(value)
   return href ? <DataLink href={href}>{text}</DataLink> : text
 }
 
-type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value'>
+type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value' | 'valueStyle'>
 
 /**
  * What an item shows. `lines` replaces `value` when present (a list of lines, folded past `foldAfter`);
@@ -38,8 +41,12 @@ const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
   )
 }
 
+/** The form variant's value box: monospace, or the body font for an item whose `valueStyle` is `text`. */
+const valueClass = ({ valueStyle }: Pick<Shown, 'valueStyle'>): string =>
+  (valueStyle === 'text' ? `${styles.fieldValue} ${styles.fieldValueText}` : styles.fieldValue)
+
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
-  const { bordered, column, items, size, title, variant } = widgetData
+  const { bordered, column, items = [], size, title, variant } = widgetData
 
   // `variant: form` — render a read-only mirror of the create Form's property layout: each item is
   // a connector-rail field (bold label above a mono value), grouped into SECTIONS by `item.section`
@@ -54,7 +61,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
         groups[section] = []
         order.push(section)
       }
-      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value })
+      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value, valueStyle: item.valueStyle })
     })
     // The ungrouped top section ('') always leads (mirrors the Form's "Top-level values" first),
     // then the named sections in first-seen order.
@@ -70,8 +77,8 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
                 <span className={styles.fieldLabel}>{property.label}</span>
                 {property.lines
                   // A list is block content: a <div>, since a <ul> is not valid inside a <span>.
-                  ? <div className={styles.fieldValue}>{contentOf(property)}</div>
-                  : <span className={styles.fieldValue}>{property.value ? contentOf(property) : '—'}</span>}
+                  ? <div className={valueClass(property)}>{contentOf(property)}</div>
+                  : <span className={valueClass(property)}>{property.value ? contentOf(property) : '—'}</span>}
               </div>
             ))}
           </section>

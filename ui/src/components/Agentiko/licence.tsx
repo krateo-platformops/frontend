@@ -17,6 +17,9 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { agentikoConfig } from '../../context/agentikoConfig'
 import type { Config } from '../../context/ConfigContext'
 
+import type { CreditPhase, LlmCredit } from './llmCredit'
+import { useAgentikoCredit } from './useAgentikoCredit'
+
 export const AgentikoLicenceContext = createContext<boolean | null>(null)
 
 export const useAgentikoLicensed = (): boolean => useContext(AgentikoLicenceContext) ?? true
@@ -31,6 +34,20 @@ export const useAgentikoLicensed = (): boolean => useContext(AgentikoLicenceCont
 export const AgentikoUnreachableContext = createContext(false)
 
 export const useAgentikoUnreachable = (): boolean => useContext(AgentikoUnreachableContext)
+
+/**
+ * Why a licensed, reachable agent still cannot take a turn: the tenant's LLM credit is suspended. The words the rail's credit
+ * notice uses ("Credit used up. …"), or undefined while it is not. Read ONCE at app level (AgentikoProvider) and drawn on every
+ * agent entry point exactly like the unreachable lock; outside a provider it is undefined, so a widget on its own keeps its look.
+ */
+export const AgentikoCreditNoteContext = createContext<string | undefined>(undefined)
+
+/** The credit state AgentikoAccess read, for the rail; null outside a provider, where the rail reads it itself. */
+export const AgentikoCreditStateContext = createContext<{ credit: LlmCredit; phase: CreditPhase } | null>(null)
+
+export const useAgentikoCreditState = (): { credit: LlmCredit; phase: CreditPhase } | null => useContext(AgentikoCreditStateContext)
+
+export const useAgentikoCreditNote = (): string | undefined => useContext(AgentikoCreditNoteContext)
 
 /**
  * The licence as config.json states it: an agent endpoint is configured and `AGENTIKO_AVAILABLE` is not
@@ -51,8 +68,18 @@ export const AGENTIKO_LICENCE_URL = 'https://agentiko.eu/'
  * `unreachable` is false while the first probe is still out (`checking`): nothing has failed, so no control is drawn
  * disabled on every page load.
  */
-export const AgentikoAccess = ({ checking, children, licensed, reachable }: { checking: boolean; children: ReactNode; licensed: boolean; reachable: boolean }) => (
-  <AgentikoLicenceContext.Provider value={licensed}>
-    <AgentikoUnreachableContext.Provider value={licensed && !reachable && !checking}>{children}</AgentikoUnreachableContext.Provider>
-  </AgentikoLicenceContext.Provider>
-)
+export const AgentikoAccess = ({ checking, children, licensed, open = false, reachable }: { checking: boolean; children: ReactNode; licensed: boolean; open?: boolean; reachable: boolean }) => {
+  // The tenant's LLM credit, read ONCE for the whole app: the rail holds Send on it (it takes it from this context, not a second read),
+  // and every entry point outside the rail is drawn locked with its reason while it is suspended.
+  const { note, state } = useAgentikoCredit({ licensed, open })
+
+  return (
+    <AgentikoLicenceContext.Provider value={licensed}>
+      <AgentikoUnreachableContext.Provider value={licensed && !reachable && !checking}>
+        <AgentikoCreditNoteContext.Provider value={licensed ? note : undefined}>
+          <AgentikoCreditStateContext.Provider value={state}>{children}</AgentikoCreditStateContext.Provider>
+        </AgentikoCreditNoteContext.Provider>
+      </AgentikoUnreachableContext.Provider>
+    </AgentikoLicenceContext.Provider>
+  )
+}

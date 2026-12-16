@@ -36,6 +36,10 @@ export interface ThemePreview {
        */
       brandKey?: string
       /**
+       * when true, a line under the sample says how readable the Form's text colour is on its card and page background colours (WCAG contrast ratio, AA asks for 4.5 : 1), and warns when either falls below it, so an unreadable theme is seen before it is saved. A colour that is not a hex or rgb value is left out of the check. Absent or false: the sample is drawn alone.
+       */
+      contrastCheck?: boolean
+      /**
        * the labels of the sample sidebar's menu items, in order
        */
       menuItems?: string[]
