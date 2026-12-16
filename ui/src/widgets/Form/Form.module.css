@@ -993,6 +993,47 @@
   cursor: default;
 }
 
+/* The header's right side is centred on the title, as the title is on it (antd leaves it at the top of the header). */
+.listRowExtra.listRowExtra {
+  align-items: center;
+  display: flex;
+}
+
+/* The one field of such a row sits in the header, its label beside it and not above it. */
+.listRowFlatField {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.listRowFlatField.listRowFlatField :global(.ant-form-item) {
+  /* `.field` sets its own bottom margin with !important, so this must too. */
+  margin-bottom: 0 !important; /* stylelint-disable-line declaration-no-important */
+}
+
+/* antd gives the label and the control a full-width column each (labelCol 24): here they sit side by side at their own width.
+   The class is doubled to outrank antd's own vertical-layout rules (CSS modules lose to them at one class). */
+.listRowFlatField.listRowFlatField :global(.ant-form-item .ant-form-item-row) {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--spacing-xs);
+}
+
+.listRowFlatField.listRowFlatField :global(.ant-form-item .ant-form-item-row > .ant-col) {
+  flex: 0 0 auto;
+  max-width: none;
+  width: auto;
+}
+
+.listRowFlatField.listRowFlatField :global(.ant-form-item .ant-form-item-label) {
+  line-height: 1;
+  padding: 0;
+}
+
+.listRowFlatField.listRowFlatField :global(.ant-form-item .ant-form-item-label > label) {
+  height: auto;
+}
+
 .listRowTitle {
   color: var(--gray-color);
   font-weight: 400;
