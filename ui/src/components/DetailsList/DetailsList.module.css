@@ -1,0 +1,35 @@
+/* The disclosure's button and its list (DetailsList.tsx): the button keeps the line's own size, the list is
+   compact, and a long item wraps instead of widening its slot. */
+.details {
+  display: grid;
+  gap: var(--spacing-xsm);
+  justify-items: start;
+}
+
+.toggle {
+  font-size: inherit;
+  height: auto;
+  padding: 0;
+}
+
+.chevron,
+.chevronOpen {
+  font-size: var(--krateo-text-label-xs);
+  transition: transform 0.2s;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.list {
+  display: grid;
+  gap: var(--spacing-xxs);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding-inline-start: var(--spacing-md);
+}
+
+.list[hidden] {
+  display: none;
+}

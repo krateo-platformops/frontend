@@ -69,6 +69,7 @@ import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { cardHeader } from './cardHeaderFixture'
 import { descriptionsValueStyle } from './descriptionsFixture'
+import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
@@ -576,6 +577,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-names': architectureNames,
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'descriptions-value-style': descriptionsValueStyle,
+  'disabled-button': disabledButton,
   'failed-parts': failedParts,
   'focus-ring': focusRing,
   'form-guide-lines': formGuideLines,

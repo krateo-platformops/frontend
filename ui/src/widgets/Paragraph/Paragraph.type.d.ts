@@ -16,6 +16,43 @@ export interface Paragraph {
      */
     widgetData: {
       /**
+       * the text of the button that opens `detailsItems`. Omit it for "Details".
+       */
+      detailsLabel?: string
+      /**
+       * the i18n message key for `detailsLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detailsLabel` is shown, so keep writing it.
+       */
+      detailsLabelKey?: string
+      /**
+       * the values for the placeholders of the message `detailsLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsLabelKey`; if the message needs a value that is not here, `detailsLabel` is shown.
+       */
+      detailsLabelParams?: {
+        [k: string]: number | string
+      }
+      /**
+       * a "Details" disclosure under the text, holding a list: closed until opened, reached and toggled by keyboard. Each item is a line of text, and a link when it has an `href`. Use it for the long tail a sentence points at (the resources that have no health signal) and not for the sentence itself. Omit it for no disclosure.
+       */
+      detailsItems?: {
+        /**
+         * the item's text
+         */
+        text: string
+        /**
+         * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+         */
+        textKey?: string
+        /**
+         * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+         */
+        textParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * where the item goes: a path of this portal opens in the same tab through the router; anything else opens in a new tab. Omit it for plain text.
+         */
+        href?: string
+      }[]
+      /**
        * the content of the paragraph (the antd Typography children, as text). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache.
        */
       text: string
