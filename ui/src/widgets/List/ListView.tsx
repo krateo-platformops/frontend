@@ -533,6 +533,14 @@ export const ListView = ({
               </RowActionButton>
             )]
           })
+          // `rowActionsDisplay: menu`, written by the chart, puts the same actions in a kebab at the end of the footer
+          // (the default row's items, visibility and disabled reasons) in place of the buttons. Unset or `buttons`: the buttons.
+          const cardMenuActions = itemTemplate.rowActionsDisplay === 'menu'
+            ? visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
+            : []
+          const cardKebab = cardMenuActions.length > 0
+            ? <RowActionControls display='menu' key='row-actions' onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }} rowActions={cardMenuActions} />
+            : null
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
           const ctaCue = row.cardCta && navigates
             ? <span className={styles.cardCta}>{row.cardCta}<span className={styles.cardCtaArrow}>→</span></span>
@@ -571,14 +579,14 @@ export const ListView = ({
                 </div>
                 {/* Always render (even when empty) so the 2-line min-height reserves space → equal-height tiles. */}
                 <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div>
-                {(cardActions.length > 0 || provider || ctaCue) && (
+                {(cardActions.length > 0 || provider || ctaCue || cardKebab) && (
                   <div className={styles.cardFoot}>
                     {/* Footer-left: provider/ns. Right group: the "Configure →" cue + any action buttons
                         (arrow points toward the right edge). */}
                     {provider}
                     <div className={styles.cardFootActions}>
                       {ctaCue}
-                      {cardActions}
+                      {itemTemplate.rowActionsDisplay === 'menu' ? cardKebab : cardActions}
                     </div>
                   </div>
                 )}
@@ -643,7 +651,7 @@ export const ListView = ({
         return (
           <AntdList.Item
             actions={rowActionControl ? [rowActionControl] : undefined}
-            className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : ''].filter(Boolean).join(' ') || undefined}
+            className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow].filter(Boolean).join(' ') || undefined}
             extra={
               (row.secondaryText || row.subSecondaryText || row.extraTag || row.link)
                 ? (

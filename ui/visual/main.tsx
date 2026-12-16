@@ -73,7 +73,7 @@ import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
-import { listCardFoot } from './listCardFootFixture'
+import { listCardFoot, listRowNarrow, listStatWideValue } from './listCardFootFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
@@ -562,7 +562,9 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
   'list-card-foot': listCardFoot,
   'list-card-tiles': listCardTiles,
+  'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
+  'list-stat-wide-value': listStatWideValue,
   login,
   'nav-menu': navMenu,
   'page-header': () => pageHeader('Turn an OpenAPI document into Kubernetes kinds: which operations each kind maps, how it is identified, and the credentials it calls with.'),

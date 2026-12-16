@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 const geometry = (page: Page, testId: string) => page.getByTestId(testId).evaluate((root) => {
   const card = root.querySelector('.ant-card')!.getBoundingClientRect()
-  const foot = root.querySelector('[class*="cardFoot"]')!
+  const foot = root.querySelector('[class*="_cardFoot_"]')!
   const provider = foot.querySelector('[class*="cardProvider"]')!
   const buttons = [...foot.querySelectorAll('button')].map((node) => node.getBoundingClientRect())
   const text = provider.getBoundingClientRect()
@@ -52,4 +52,14 @@ test('wide: the footer is one line, the actions on the provider line', async ({ 
   expect(geo.buttonsInside).toBe(true)
   expect(new Set(geo.buttonTops).size, 'the three actions share one line').toBe(1)
   expect(Math.abs(geo.buttonTops[0] - geo.providerTop), 'and it is the provider line').toBeLessThan(16)
+})
+
+test('rowActionsDisplay: menu draws one kebab at the end of the footer, in place of the buttons', async ({ page }) => {
+  const foot = page.getByTestId('menu').locator('[class*="_cardFoot_"]')
+  await expect(foot.locator('button')).toHaveCount(1)
+  const kebab = foot.getByRole('button')
+  await expect(kebab).toHaveClass(/ant-dropdown-trigger/)
+  const [card, box] = [await page.getByTestId('menu').locator('.ant-card').boundingBox(), await kebab.boundingBox()]
+  expect(box!.x + box!.width, 'inside the card, at its end').toBeLessThanOrEqual(card!.x + card!.width)
+  expect(box!.x, 'at its end').toBeGreaterThan(card!.x + card!.width / 2)
 })

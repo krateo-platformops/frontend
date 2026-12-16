@@ -133,6 +133,31 @@
   max-width: 100%;
 }
 
+/* A default row (title and description, then the provider text, time and pill on its right, then the kebab) in a row too
+   narrow for both: the row's own text keeps at least 60% of the row, and the right-hand part goes on a line below it,
+   at the row's width and wrapping, instead of squeezing the text to a word a line. The row's own width decides (flex wrap),
+   not the window's, so it holds in a narrow column of a wide page. With room, the row is the one line it was. */
+.wrapRow {
+  flex-wrap: wrap;
+}
+
+.wrapRow > .meta {
+  flex: 1 1 60%;
+  min-width: 0;
+}
+
+.wrapRow > .extra {
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wrapRow > .extra > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .metaAvatar {
   margin-inline-end: var(--spacing-sm);
 }
@@ -650,6 +675,12 @@
   color: var(--text-color);
   font-size: var(--krateo-text-body);
   font-weight: var(--font-weight-bold);
+}
+
+/* A value wider than its tile (a phrase, "In esecuzione", at the 31px numeral) wraps inside the tile and does not pass its edge. */
+.statCard :global(.ant-statistic .ant-statistic-content) {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .statCaption {

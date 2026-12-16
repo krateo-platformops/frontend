@@ -462,7 +462,7 @@ export interface Listy {
           intent?: 'agentiko'
         }[]
         /**
-         * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons.
+         * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant renders buttons, unless a chart writes menu: then the card draws the kebab (the same items, visibility and disabled reasons) at the end of its footer, after the cue.
          */
         rowActionsDisplay?: 'menu' | 'buttons'
       }

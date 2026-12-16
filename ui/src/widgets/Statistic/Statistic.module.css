@@ -15,7 +15,10 @@
     padding-bottom: var(--spacing-xxs);
   }
 
+  /* A value wider than the widget (a phrase at the big numeral's size) wraps inside it. */
   :global(.ant-statistic-content) {
     line-height: 1.1;
+      overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
