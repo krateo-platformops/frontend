@@ -40,6 +40,14 @@ export interface BarSpec {
   /** Optional trailing `{path}` label (e.g. the % text or `7/7`). */
   label?: string
   /**
+   * The name of a field of each item that holds a catalog message KEY for the label, so a count the data builds ("5 · 3 need attention")
+   * reads in the viewer's language. A non-empty string there makes the bar show that message, filled from `labelParamsField`;
+   * `label` is the text shown where the catalog has no entry for the key and where the item has no key.
+   */
+  labelKeyField?: string
+  /** With `labelKeyField`: the name of a field of each item holding the ICU values of that message (an object, or the JSON text of one). */
+  labelParamsField?: string
+  /**
    * `{path}` tooltip text on the label, shown on hover or focus (e.g. why a rail row reads
    * "No signal"). Same shape as `status.tooltip` on the card variant. Empty → no tooltip.
    */
@@ -323,13 +331,14 @@ const paramsOf = (value: unknown): MessageParams | undefined => {
  * A slot's words from the item's own catalog key (`<slot>KeyField`), or `undefined` where the item has none. The
  * template's own text is the literal: shown where the catalog has no entry for the key.
  */
-const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined => {
-  const keyField = template[`${slot}KeyField`]
+const keyedFields = (keyField: string | undefined, paramsField: string | undefined, item: unknown, literal: string): string | undefined => {
   const key = keyField === undefined ? undefined : resolvePath(item, keyField)
   if (typeof key !== 'string' || key.trim() === '') { return undefined }
-  const paramsField = template[`${slot}ParamsField`]
   return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
 }
+
+const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined =>
+  keyedFields(template[`${slot}KeyField`], template[`${slot}ParamsField`], item, literal)
 
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
   const value = interpolate(template[slot], item)
@@ -367,7 +376,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   bar: template.bar
     ? {
       color: resolveColor(template.bar.color, item),
-      label: interpolate(template.bar.label, item),
+      label: keyedFields(template.bar.labelKeyField, template.bar.labelParamsField, item, interpolate(template.bar.label, item)) ?? interpolate(template.bar.label, item),
       percent: Math.max(0, Math.min(100, Number(interpolate(template.bar.percent, item)) || 0)),
       tooltip: interpolate(template.bar.tooltip, item),
       variant: template.bar.variant ?? 'line',
