@@ -1294,7 +1294,7 @@ export interface Form {
         textKey?: string
       }[]
       /**
-       * a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored
+       * a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean or a number is ignored, and so is a secret field's, except for `generate` and `confirm`, which apply to a secret field only
        */
       fieldInputs?: {
         /**
@@ -1362,6 +1362,14 @@ export interface Form {
          * the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it.
          */
         placeholderKey?: string
+        /**
+         * for a password field (a secret: `format: password` or `writeOnly`) only: a Generate button beside the field fills it with a random 20-character password (no characters that are easily misread) from the browser's crypto source and shows it, so it can be read out before it is hidden again. The password stays a secret of the form. Ignored for any other field
+         */
+        generate?: boolean
+        /**
+         * for a password field (a secret: `format: password` or `writeOnly`) only: a second field, "Confirm password", under the first. The two must match before the form submits; what is typed in the second is never a value of the form, so it is not submitted, saved in a draft or shown in the review. A generated password fills both. Ignored for any other field
+         */
+        confirm?: boolean
         /**
          * the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt
          */
@@ -1601,6 +1609,20 @@ export interface Form {
            * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
            */
           descriptionParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * what choosing it puts at risk, in the warning colour: on its card where the choice is radio cards, under the field while it is the chosen option in a Select
+           */
+          warning?: string
+          /**
+           * the i18n message key for `warning`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `warning` is shown, so keep writing it.
+           */
+          warningKey?: string
+          /**
+           * the values for the placeholders of the message `warningKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `warningKey`; if the message needs a value that is not here, `warning` is shown.
+           */
+          warningParams?: {
             [k: string]: number | string
           }
         }[]
