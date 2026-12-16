@@ -363,26 +363,36 @@
 }
 
 
-/* Phone (575px and under): a header whose title and `extra` do not fit on one line wraps the extra
-   under the title instead of printing it over the title. antd's head wrapper is a no-wrap flex row;
-   the extra has no width of its own. That holds for a pinned action (`hasExtraAction`) too: above
-   this width it is placed beside the title, here it is a row of its own (the block above). */
-@media (width <= 575px) {
-  .panel :global(.ant-card-head-wrapper) {
-    flex-wrap: wrap;
-    row-gap: var(--spacing-xs);
-  }
+/* A header whose title and `extra` do not both fit on one line wraps the extra under the title, at every width: the
+   title keeps its place and is read in full (a longer Italian title was cut to "THROUGHPUT DI RICONCILI…" to make
+   room for the extra). antd's head wrapper is a no-wrap flex row and its title is `flex: 1` (a basis of 0, so the
+   row never looks too full); the title takes the width its text needs instead, and the extra, which has no width
+   of its own, goes to a row of its own when the two do not fit. A title longer than the card alone still ends in an
+   ellipsis, as it always has. A pinned action (`hasExtraAction`) is placed beside the title above the phone width
+   and gets a row of its own below it (the block below). */
+.panel :global(.ant-card-head-wrapper) {
+  flex-wrap: wrap;
+  row-gap: var(--spacing-xs);
+}
 
+.panel :global(.ant-card-head-title) {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.panel :global(.ant-card-extra) {
+  /* Content-sized and at the trailing edge: the title no longer grows to push it there. */
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 575px) {
   /* A widget in the extra (a Button) does not shrink, and the title does: left alone, the title was
      cut to "ZENDESK REQUES…" to keep both on one line. Its own row, the title is read in full. */
   .panel.hasExtraAction :global(.ant-card-head-title) {
     flex-basis: 100%;
-  }
-
-  .panel :global(.ant-card-extra) {
-    margin-inline-start: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
   }
 }
 

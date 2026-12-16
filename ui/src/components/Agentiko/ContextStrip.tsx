@@ -1,7 +1,7 @@
 /**
  * The rail's context strip: what Agentiko sees with each message, and the switch that hides it
  * (issue #972). It renders the envelope `collect()` just built, so it shows exactly what the next
- * turn carries: the page while sharing, "not sharing this page" while the eye is off.
+ * turn carries: the page while sharing, "Agentiko cannot see this page" while the eye is off.
  *
  * The whole strip is the button, not the 12 px eye. Its visible text stays its accessible name;
  * `aria-pressed` carries the state and the title says what a click does.
@@ -45,11 +45,14 @@ export const ContextStrip = ({ context }: { context: PageContextEnvelope }) => {
       type='button'
     >
       {shared ? <EyeIcon className={styles.apCtxIcon} /> : <EyeOffIcon className={styles.apCtxIcon} />}
-      {shared
-        ? tRich('app.agentiko.rail.context.seeing', { focus: <b>{name}</b>, widgets: context.widgets.length })
-        : t('app.agentiko.rail.context.hidden')}
-      {shared && status ? t('app.agentiko.rail.context.item', { value: status }) : null}
-      {username ? t('app.agentiko.rail.context.item', { value: username }) : null}
+      {/* ONE inline text flow beside the icon: the strip is a flex row, so bare text and the <b> would each become a column. */}
+      <span className={styles.apCtxText}>
+        {shared
+          ? tRich('app.agentiko.rail.context.sees', { focus: <b>{name}</b>, widgets: context.widgets.length })
+          : t('app.agentiko.rail.context.not-seen')}
+        {shared && status ? t('app.agentiko.rail.context.item', { value: status }) : null}
+        {username ? t('app.agentiko.rail.context.item', { value: username }) : null}
+      </span>
     </button>
   )
 }
