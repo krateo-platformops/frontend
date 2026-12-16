@@ -129,7 +129,10 @@ export const templateBodyOf = (
   customPayload: Record<string, unknown> | undefined,
   secretPaths: readonly SecretPath[] = [],
 ): Payload => {
-  if (!customPayload || typeof payload !== 'object' || Array.isArray(payload)) { return payload }
+  if (!customPayload) { return payload }
+  // No body at all (undefined or null) is an empty one: the values still stand.
+  if (payload === undefined || payload === null) { return omitSecretPaths(customPayload, secretPaths) }
+  if (typeof payload !== 'object' || Array.isArray(payload)) { return payload }
   return { ...omitSecretPaths(customPayload, secretPaths), ...payload }
 }
 
