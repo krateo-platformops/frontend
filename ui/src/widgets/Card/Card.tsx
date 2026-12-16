@@ -252,10 +252,13 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     </div>
   )
 
+  // How many things the header's extra slot holds: with more than one they get a gap between them (Card.module.css `.extraParts`).
+  const extraPartCount = [legend && legend.length > 0, extra, extraEndpoint, tooltip].filter(Boolean).length
+
   const card = (
     <AntdCard
       className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''} ${extraEndpoint ? styles.hasExtraAction : ''}`, frameClasses].filter(Boolean).join(' ')}
-      classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, header: styles.header, title: styles.title }}
+      classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, extra: extraPartCount > 1 ? styles.extraParts : undefined, header: styles.header, title: styles.title }}
       cover={coverNode}
       // `anchorId` makes this panel an in-page scroll target: a `[…](#anchorId)` link (e.g. from a
       // summary/table-of-contents Markdown widget) scrolls here. scroll-margin-top clears the sticky
