@@ -304,7 +304,8 @@ export const ListView = ({
   } else if (gutterRows) {
     // A grid that is not bordered spaces its rows by the same `gutter` as its columns: antd's own
     // row spacing is a fixed margin under each item, so the gutter only ever set the columns.
-    listClassName = styles.gutterGrid
+    // With a `header`, the first row also keeps the gutter under the header's line (.headedGrid).
+    listClassName = header ? `${styles.gutterGrid} ${styles.headedGrid}` : styles.gutterGrid
   } else if (isBarGrid) {
     listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
@@ -544,7 +545,7 @@ export const ListView = ({
             : null
           const provider = row.subSecondaryText ? <span className={styles.cardProvider}>{slotNode(row, 'subSecondaryText')}</span> : null
           return (
-            <AntdList.Item key={`${rowKey}-${index}`}>
+            <AntdList.Item className={styles.cardItem} key={`${rowKey}-${index}`}>
               <Card
                 className={`${styles.tileCard} ${navigates ? styles.clickable : ''} ${isSpotlit ? styles.spotlight : ''}`}
                 hoverable={navigates}
@@ -574,8 +575,8 @@ export const ListView = ({
                     </Tooltip>
                   )}
                 </div>
-                {/* Always render (even when empty) so the 2-line min-height reserves space → equal-height tiles. */}
-                <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div>
+                {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
+                {row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
                 {(cardActions.length > 0 || provider || ctaCue || cardKebab) && (
                   <div className={styles.cardFoot}>
                     {/* Footer-left: provider/ns. Right group: the "Configure →" cue + any action buttons
@@ -690,6 +691,7 @@ export const ListView = ({
       }}
       size={size}
       split={isChips ? false : split}
+      style={header && gutterRows ? ({ '--list-gutter': `${(rowGapGrid?.gutter as [number, number])[0]}px` } as CSSProperties) : undefined}
     />
   )
   if (!slidingPill) { return list }

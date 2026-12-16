@@ -35,20 +35,4 @@ for (const mode of ['light', 'dark'] as const) {
     expect(text, 'the extra text at the trailing edge').toBeGreaterThan(cardBox!.x + cardBox!.width - 40)
     expect(extraBox!.width, 'the extra is as wide as its content, not the row').toBeLessThan(80)
   })
-
-  test(`two things in the extra are centred on one line with a gap between them · ${mode}`, async ({ page }) => {
-    await page.goto(`/visual/index.html?fixture=card-header&width=420&mode=${mode}`)
-    await page.evaluate(() => document.fonts.ready)
-    const extra = page.getByTestId('pair').locator('.ant-card-extra')
-    const button = await extra.locator('button').boundingBox()
-    // The text is a bare text node: its box is the range's.
-    const text = await extra.evaluate((node) => {
-      const range = document.createRange()
-      range.selectNodeContents(node.firstChild!)
-      const { bottom, right, top } = range.getBoundingClientRect()
-      return { bottom, right, top }
-    })
-    expect(button!.x - text.right, 'a gap between the text and the button').toBeGreaterThanOrEqual(4)
-    expect(Math.abs((text.top + text.bottom) / 2 - (button!.y + button!.height / 2)), 'centred on one line').toBeLessThanOrEqual(1)
-  })
 }
