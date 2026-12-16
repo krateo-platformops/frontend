@@ -4,6 +4,16 @@ import { useMemo, useState } from 'react'
 
 import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
 
+interface SubmitGate {
+  blockedByTyping: boolean
+  /** the typed confirmation that applies now (its `when` holds), if any */
+  confirmation: TypedConfirmation | undefined
+  setTyped: (text: string) => void
+  submitBlocked: boolean
+  submitDanger: boolean
+  typed: string
+}
+
 interface Gate {
   effectiveInitialValues: Record<string, unknown>
   /** `buttonConfig.primary.danger`: the submit is destructive whatever else is set */
@@ -28,7 +38,7 @@ interface Gate {
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
  */
-export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, primaryDanger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; confirmation: TypedConfirmation | undefined; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
+export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, primaryDanger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
   const [typed, setTyped] = useState('')
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
@@ -42,5 +52,12 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, prim
   // A confirmation with a `when` asks only while the field it names holds the value it names.
   const confirmation = confirmationFor(typedConfirmation, watchedValues)
   const blockedByTyping = typedBlocked(confirmation, typed)
-  return { blockedByTyping, confirmation, setTyped, submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping, submitDanger: primaryDanger === true || isTypedConfirmation(confirmation), typed }
+  return {
+    blockedByTyping,
+    confirmation,
+    setTyped,
+    submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping,
+    submitDanger: primaryDanger === true || isTypedConfirmation(confirmation),
+    typed,
+  }
 }
