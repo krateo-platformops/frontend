@@ -1692,7 +1692,7 @@ export interface Form {
         default?: string
       }
       /**
-       * when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before.
+       * when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. While it is true a `typedConfirmation` is not asked (nothing typed could unblock the button); it is asked again, with nothing typed, as soon as the submit is allowed. (`submitDisabledWhenPristine` is different: editing unblocks it, so the confirmation stays.) Templatable through widgetDataTemplate. Absent or false: the button behaves as before.
        */
       submitDisabled?: boolean
       /**
@@ -1713,7 +1713,7 @@ export interface Form {
        */
       submitDisabledWhenPristine?: boolean
       /**
-       * a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.
+       * a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. While `submitDisabled` is true the input is not drawn (the button stays disabled and danger-styled); it is drawn again, empty, once the submit is allowed. Absent: the button behaves as before.
        */
       typedConfirmation?: {
         /**
