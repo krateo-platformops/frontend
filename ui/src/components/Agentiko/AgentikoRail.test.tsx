@@ -242,7 +242,7 @@ describe('AgentikoRail — unusable agent', () => {
 
     // the starter prompts are not offered at all: a dead chip beside a panel that says why is noise
     expect(queryByText('Show me around')).toBeNull()
-    expect(queryByText("What’s on this page?")).toBeNull()
+    expect(queryByText('What’s on this page?')).toBeNull()
     // and Send
     expect((getByLabelText('Send') as HTMLButtonElement).disabled).toBe(true)
     // a disabled button swallows pointer events, so the toggle's tooltip cannot reach anyone in

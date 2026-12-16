@@ -101,7 +101,7 @@ test('a hard load of /public/<slug> renders the page outside the shell, with no 
 test('a 401 on the root says public pages are off here, with a plain Sign in link', async ({ page }) => {
   const requests = await openWithStoredSession(page, '/public/demo', { 'page-demo': 401 })
 
-  await expect(page.getByText("Public pages aren’t enabled on this installation")).toBeVisible()
+  await expect(page.getByText('Public pages aren’t enabled on this installation')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
   expect(new URL(page.url()).pathname).toBe('/public/demo')
   await expectNoCredential(requests)
