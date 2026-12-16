@@ -23,6 +23,12 @@
  *                         together. Above a page drawer because it is the surface you are working
  *                         IN while the page sits behind it.
  *
+ *   TOOLTIP (1020)        A chart's tooltip. It is mounted on `body` (hooks/useChartTooltip), outside the chart's own
+ *                         stacking context, and G2 gives it z-index 8: under the page's fixed corner controls
+ *                         (the visitor's language select, z-index 10), so a tooltip that rested at the corner of
+ *                         the page was cut by them, and under every drawer. It follows the pointer, so it is above
+ *                         the surfaces a chart can be in and below the chrome that is asked for (notifications).
+ *
  *   NOTIFICATIONS (1050)  Transient, user-invoked chrome. Above the working surfaces on purpose:
  *                         clicking the bell must always produce a drawer you can see, whatever
  *                         else is open. This is the one ordering that CHANGES behaviour — it and
@@ -51,6 +57,8 @@ export const LAYER = {
   DRAWER: 1000,
   /** Agentiko preview — the mask-less side-by-side working surface. */
   PREVIEW: 1010,
+  /** A chart's tooltip, which follows the pointer over whatever it is in: the page's fixed corner controls, a drawer, the preview. */
+  TOOLTIP: 1020,
   /** Notifications — transient chrome; the bell must always reach the front. */
   NOTIFICATIONS: 1050,
   /** The question asked before a form's unsaved changes are lost: over the drawer it can be asked from. */
