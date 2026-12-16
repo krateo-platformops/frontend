@@ -74,6 +74,7 @@ import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
 import { listCardFoot, listRowNarrow } from './listCardFootFixture'
+import { listCardNoText } from './listCardNoTextFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
@@ -562,6 +563,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'graph-zoom': () => <GraphZoomFixture />,
   'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
   'list-card-foot': listCardFoot,
+  'list-card-no-text': listCardNoText,
   'list-card-tiles': listCardTiles,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
