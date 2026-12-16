@@ -128,12 +128,11 @@
     margin-top: 0;
   }
 
-  /* The count on a folded entry: the badge on the icon's corner (the number is also in the tooltip and the name). */
+  /* The count on a folded entry: the badge above the icon's top corner (the number is also in the tooltip and the name). Not beside the
+     icon: the rail has only a few pixels right of it, so a two-digit count or 99+ cannot sit at its side without covering its head, and
+     going outwards would leave the rail. Raised, it overlaps the icon by a couple of pixels and any width stays inside the rail. */
   &:global(.ant-menu-inline-collapsed) .iconBadge {
     display: block;
-    /* Above the icon's top corner, not beside it: the rail has only a few pixels right of the icon, so a two-digit count or 99+ cannot sit at its side
-       without covering its head, and going outwards would leave the rail. Raised, it overlaps the icon by a couple of pixels and any width stays
-       inside the rail (the count is also in the tooltip and the accessible name). */
     inset-block-start: calc(-1 * (var(--spacing-sm) + var(--spacing-xs)));
     inset-inline-end: calc(-1 * var(--spacing-xs));
     position: absolute;
