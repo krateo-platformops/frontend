@@ -14,7 +14,7 @@ import type { ActionContext } from './useHandleActions'
  * very silence `verify` exists to end.
  */
 export const verifyPassed = async (verify: string, render: (expression: string) => Promise<unknown>): Promise<boolean> => {
-  if (!verify.startsWith('${')) { return false }
+  if (!verify.trim().startsWith('${')) { return false }
   try {
     return (await render(verify)) === true
   } catch (error) {
