@@ -80,7 +80,7 @@ const CHARTS = [
   { chart: 'builders-page', english: 'Compose a blueprint', italian: 'Componi un blueprint', key: 'app.builders.blueprint.compose' },
   { chart: 'clusters-page', english: 'Register cluster', italian: 'Registra cluster', key: 'app.clusters.action.register' },
   { chart: 'marketplace-page', english: 'Ask Agentiko →', italian: 'Chiedi ad Agentiko →', key: 'app.marketplace.action.ask-agentiko' },
-  { chart: 'portal', english: 'Create composition', italian: 'Crea composizione', key: 'app.portal.action.create-composition' },
+  { chart: 'portal', english: 'Create composition', italian: 'Crea composition', key: 'app.portal.action.create-composition' },
 ] as const
 
 describe.each(CHARTS)('the $chart button label follows the person\'s language', ({ english, italian, key }) => {
