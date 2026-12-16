@@ -429,6 +429,14 @@ export interface Collapse {
           disabledReasonParams?: {
             [k: string]: number | string
           }
+          /**
+           * optional: the name of a field of the row that holds a catalog message KEY for that row's reason (e.g. `notReadyReasonKey`), so each row says its own why in the viewer's language. On a row where the field is a non-empty string the action is drawn disabled and shows that message, filled with the values of `disabledReasonParamsField`, in place of `disabledReason`; `disabledReason` is still the text shown where the catalog has no entry for the key. An empty or missing field leaves the action enabled (or disabled by `disabledWhenKey`, with `disabledReason`). Unset, every row uses `disabledReason`.
+           */
+          disabledReasonKeyField?: string
+          /**
+           * optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one (a Table cell's `stringValue`), e.g. `{"crd": "redis"}`. Unset, the message is filled with no values.
+           */
+          disabledReasonParamsField?: string
         }[]
         /**
          * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons.
