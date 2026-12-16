@@ -303,6 +303,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -563,6 +564,7 @@ Card is a container to display information
 | widgetActions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | widgetActions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | widgetActions.navigate[].path | no | the identifier of the route to navigate to | string |
+| widgetActions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | widgetActions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | widgetActions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | widgetActions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -890,6 +892,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -1354,6 +1357,7 @@ name of the k8s Custom Resource
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -2182,6 +2186,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -3089,6 +3094,7 @@ Table displays structured data with customizable columns and pagination
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |

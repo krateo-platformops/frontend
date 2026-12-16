@@ -2278,6 +2278,8 @@
   "app.common.actions.headers-format": "Headers are not in the key: value format",
   "app.common.actions.missing-ref": "The widget definition does not include a resource reference for resource (ID: {id})",
   "app.common.actions.navigate.no-path": "A navigate action must specify a `path` (the route to navigate to).",
+  "app.common.actions.navigate.row-value-missing": "This row has no address to open.",
+  "app.common.actions.navigate.row-value-refused": "This row's address is not a web page (http or https) or a page of this portal, so it was not opened.",
   "app.common.actions.ops.empty": "A multi-op action requires a non-empty `ops` array.",
   "app.common.actions.ops.exclusive-fan-out": "A multi-op action (`ops`) cannot also set `fanOutPath` — they are mutually exclusive.",
   "app.common.actions.ops.missing-ref": "The widget definition does not include a resource reference for op (ID: {id}).",
