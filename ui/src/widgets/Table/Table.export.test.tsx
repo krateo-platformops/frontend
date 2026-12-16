@@ -248,3 +248,15 @@ describe('Table export control — placement', () => {
     expect(lastHeader.getAttribute('aria-sort')).not.toBe('ascending')
   })
 })
+
+describe('Table export control — name', () => {
+  it('the icon has an accessible name in words and a tooltip with the same text, and the menu names the formats', async () => {
+    renderTable()
+    const button = screen.getByRole('button', { name: 'Export' })
+    fireEvent.mouseEnter(button)
+    expect((await screen.findAllByText('Export')).length).toBeGreaterThan(0)
+    fireEvent.click(button)
+    const labels = await Promise.all(['CSV', 'JSON', 'PDF'].map((format) => screen.findByText(format)))
+    expect(labels).toHaveLength(3)
+  })
+})

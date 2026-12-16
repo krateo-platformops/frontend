@@ -14,7 +14,7 @@
  */
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Button, Dropdown, notification } from 'antd'
+import { Button, Dropdown, notification, Tooltip } from 'antd'
 import { useState } from 'react'
 
 import { useTranslation } from '../../i18n'
@@ -90,13 +90,15 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
       }}
       trigger={['click']}
     >
-      <Button
-        aria-label={t('app.widgets.table.export')}
-        icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />}
-        loading={running !== null}
-        size='small'
-        type='text'
-      />
+      <Tooltip title={t('app.widgets.table.export')}>
+        <Button
+          aria-label={t('app.widgets.table.export')}
+          icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />}
+          loading={running !== null}
+          size='small'
+          type='text'
+        />
+      </Tooltip>
     </Dropdown>
   )
 }
