@@ -15,10 +15,12 @@ const startsWith = (path: Array<string | number>, prefix: Array<string | number>
  * that collapses to that title. Collapsed, its fields stay mounted — they validate and submit —
  * and a row holding a validation error opens itself, so an error is never hidden.
  */
-export const ObjectListRow = ({ children, fixed, index, label, listPath, move, onRemove, removable, startCollapsed, titleKey }: {
+export const ObjectListRow = ({ children, fixed, flat, index, label, listPath, move, onRemove, removable, startCollapsed, titleKey }: {
   children: React.ReactNode
   /** a row of a fixed list is named by its title alone, with no number and no Remove */
   fixed?: boolean
+  /** the row's one field sits in its header: nothing folds, so there is no toggle and no body */
+  flat?: boolean
   index: number
   label: string
   listPath: FieldPath
@@ -49,8 +51,10 @@ export const ObjectListRow = ({ children, fixed, index, label, listPath, move, o
         const open = !collapsed || hasError
         return (
           <Card
+            classNames={{ extra: styles.listRowExtra }}
             extra={(
               <Space size='small'>
+                {flat ? <span className={styles.listRowFlatField}>{children}</span> : null}
                 {move ? (
                   <>
                     <Button aria-label={t('app.widgets.form.move-up', { name: title ?? name })} disabled={index === 0} icon={<ArrowUpOutlined />} onClick={move.up} size='small' type='text' />
@@ -70,7 +74,12 @@ export const ObjectListRow = ({ children, fixed, index, label, listPath, move, o
               </Space>
             )}
             size='small'
-            title={(
+            title={flat ? (
+              <span className={`${styles.listRowToggle} ${styles.listRowStatic}`}>
+                {shownName ? <span>{shownName}</span> : null}
+                {title ? <span className={styles.listRowName}>{title}</span> : null}
+              </span>
+            ) : (
               <button
                 aria-expanded={open}
                 className={styles.listRowToggle}
@@ -83,7 +92,7 @@ export const ObjectListRow = ({ children, fixed, index, label, listPath, move, o
               </button>
             )}
           >
-            <div style={open ? undefined : { display: 'none' }}>{children}</div>
+            {flat ? null : <div style={open ? undefined : { display: 'none' }}>{children}</div>}
           </Card>
         )
       }}

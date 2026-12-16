@@ -150,7 +150,7 @@ describe('Form in a drawer: Jump to', () => {
     await waitFor(() => {
       const dropdown = document.getElementById(listId)?.closest('.ant-select-dropdown')
       const options = [...(dropdown?.querySelectorAll('.ant-select-item-option') ?? [])].map((option) => option.textContent)
-      expect(options).toEqual(['Name and location', 'General', 'Storage1 changed'])
+      expect(options).toEqual(['Name', 'General', 'Storage1 changed'])
     })
   })
 

@@ -61,6 +61,10 @@ describe('the selectors fire on the text they exist for', () => {
     ['propExpression', "<Button aria-label={'Close the draft'} />"],
     ['propObject', "{ message: 'Upload failed' }"],
     ['propObject', `{ title: \`Saved ${DOLLAR}{count} items\` }`],
+    ['fallbackSentence', "label || 'Review the draft'"],
+    ['fallbackSentence', "error?.message || 'The request did not complete'"],
+    ['fallbackSentence', "title ?? 'Nothing to show here'"],
+    ['fallbackSentence', "label || 'Review →'"],
   ] as const)('%s: %s', async (name, code) => {
     expect(Object.keys(UI_TEXT_SELECTORS)).toContain(name)
     expect(await reports(`const x = ${code}`)).not.toEqual([])
@@ -92,8 +96,18 @@ describe('the selectors fire on the text they exist for', () => {
     "notification.error({ message: t('app.a.b.c') })",
     "message.error(t('app.a.b.c'))",
     "notification.info({ placement: 'bottomLeft' })",
+    "label || t('app.a.b.c')",
+    "kind || 'Pod'",
+    "name || 'default'",
+    "path || 'app.shell.x.y'",
+    'a || b',
   ])('does not flag %s', async (code) => {
     expect(await reports(`const x = ${code}`)).toEqual([])
+  })
+
+  it('flags a fallback sentence in a .ts file, which no JSX selector would see', async () => {
+    expect(await reportsInTs("export const x = (e) => e.message || 'Unknown error occurred'")).not.toEqual([])
+    expect(await reportsInTs("export const x = (e) => e.message || t('app.common.error.unknown')")).toEqual([])
   })
 
   it('does not flag an object property in a .ts file that is not a toast (an agent-facing answer is not UI: see uiText.js)', async () => {
