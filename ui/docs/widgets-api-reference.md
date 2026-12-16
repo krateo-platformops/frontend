@@ -23,6 +23,14 @@ Alert displays an inline contextual message
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | title | yes | the alert title. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
 | titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
@@ -74,6 +82,14 @@ Badge shows a small count or status dot
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | count | no | the number shown in the badge | integer |
 | text | no | the text shown next to a status dot | string |
 | textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
@@ -95,6 +111,14 @@ BarChart wraps the @ant-design/charts Column component (AntV G2 — vertical bar
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | data | yes | chart data records (G2 `data`) | array |
 | xField | yes | field mapped to the category axis (G2 `xField`) | string |
 | yField | yes | field mapped to the value axis (G2 `yField`) | string |
@@ -146,6 +170,14 @@ Breadcrumb wraps the Ant Design Breadcrumb component: an ordered list of crumbs,
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | items | yes | antd Breadcrumb `items` | array |
 | items[].title | yes | crumb label (antd Breadcrumb ItemType.title) | string |
 | items[].titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
@@ -166,6 +198,14 @@ Button represents an interactive component which, when clicked, triggers a speci
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | actions | yes | the actions of the widget | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
 | actions.rest[].id | yes | unique identifier for the action | string |
@@ -268,6 +308,7 @@ Button represents an interactive component which, when clicked, triggers a speci
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -340,6 +381,14 @@ name of the k8s Custom Resource
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | alignment | no | the alignment of the element inside the ButtonGroup. Default is 'left' | `center` \| `left` \| `right` |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | size | no | antd Space size — spacing between items | `small` \| `middle` \| `large` |
@@ -361,6 +410,14 @@ Card is a container to display information
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | afterCard | no | children of the card (by `resourceRefId`, among `items`) that render just after the card instead of in its body, in `items` order — one placement, so the reading order is the body, then these. The card and these form a column that takes `centered` and `maxWidth`. On a `brand` + `centered` + `maxWidth` card, at 480px and under the column is one surface the screen's height and these are its last row (inside the card's surface, as the sign-in card's "Need access?" line); on any other card they render after the card at every width. An entry naming no item is ignored | array |
 | afterCard[].resourceRefId | yes | the resourceRefId of one of the card's `items` | string |
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
@@ -518,6 +575,7 @@ Card is a container to display information
 | widgetActions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | widgetActions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | widgetActions.navigate[].path | no | the identifier of the route to navigate to | string |
+| widgetActions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | widgetActions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | widgetActions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | widgetActions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -560,6 +618,14 @@ Checkbox is a form-control widget wrapping Ant Design Checkbox.Group (multi-sele
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -587,6 +653,14 @@ Col is a layout component that arranges its children in a vertical stack, aligni
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | items | yes | the items of the column | array |
 | items[].resourceRefId | yes | the identifier of the k8s Custom Resource that should be represented, usually a widget | string |
@@ -616,6 +690,14 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | items | yes | antd Collapse `items`: the panels, in order. | array |
 | items[].key | no | antd Collapse item `key`: unique among the panels; what defaultActiveKey names. Absent, the panel's resourceRefId, else its position ("0", "1", ...). | string |
@@ -828,6 +910,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -870,6 +953,14 @@ ColorPicker is a form-control widget wrapping Ant Design ColorPicker. It renders
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -897,6 +988,14 @@ DatePicker is a form-control widget wrapping Ant Design DatePicker. It renders i
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -924,8 +1023,16 @@ Descriptions displays multiple read-only label/value pairs in a definition list 
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | bordered | no | whether to render cell borders (antd Descriptions `bordered`) | boolean |
-| column | no | the number of label/value pairs per row (antd Descriptions `column`) | integer |
+| column | no | the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`. | integer |
 | items | yes | the label/value pairs to display | array |
 | items[].foldAfter | no | with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold. | integer |
 | items[].format | no | when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago, in a sentence ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came. | `age` \| `ago` \| `moment` \| `date` |
@@ -964,6 +1071,14 @@ Divider separates content with a horizontal rule and optional label
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | label | no | optional text shown on the divider | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
@@ -984,6 +1099,14 @@ name of the k8s Custom Resource
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | ariaLabel | yes | What the trigger is called for a screen reader and in its tooltip, for example "More actions". Required: the trigger is an icon with no visible text unless `label` is set. | string |
 | ariaLabelParams | no | the values for the placeholders of the message `ariaLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `ariaLabelKey`; if the message needs a value that is not here, `ariaLabel` is shown. | object |
@@ -1006,6 +1129,14 @@ Widget kind. Always Filters.
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | items | yes | resourceRefIds of form-control widgets (Input/Select/Switch/DatePicker/…) composed as filter fields. Each control's `name` is the dotted data path it filters; the match strategy is inferred from the value type. | array |
 | items[].resourceRefId | yes | the identifier of the form-control widget to render as a filter field | string |
@@ -1024,6 +1155,14 @@ name of the k8s Custom Resource
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | vertical | no | antd Flex vertical (column direction) | boolean |
 | justify | no | antd Flex justify (CSS justify-content) | `flex-start` \| `flex-end` \| `center` \| `space-between` \| `space-around` \| `space-evenly` |
@@ -1055,6 +1194,14 @@ FlowChart represents a Kubernetes composition as a directed graph. Each node rep
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | data | yes | list of kubernetes resources and their relationships to render as nodes in the flow chart | array |
 | data[].date | no | optional date value to be shown in the node, formatted as ISO 8601 string | string |
 | data[].detail | no | architecture variant: the one line under the name, such as the readiness field and its value, a count, or what the node waits for | string |
@@ -1123,6 +1270,14 @@ name of the k8s Custom Resource
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | actions | no | the actions of the widget | object |
 | actions.rest | no | rest api call actions triggered by the widget | array |
 | actions.rest[].id | yes | unique identifier for the action | string |
@@ -1225,6 +1380,7 @@ name of the k8s Custom Resource
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -1406,13 +1562,15 @@ name of the k8s Custom Resource
 | fieldHelp[].text | yes | the help text | string |
 | fieldHelp[].textParams | no | the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown. | object |
 | fieldHelp[].textKey | no | the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it. | string |
-| fieldInputs | no | a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored | array |
+| fieldInputs | no | a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of "Select…"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean or a number is ignored, and so is a secret field's, except for `generate` and `confirm`, which apply to a secret field only | array |
 | fieldInputs[].autoCapitalize | no | the input's `autocapitalize` attribute: how a phone's keyboard capitalises what is typed. `none` for a username or a code | `none` \| `sentences` \| `words` \| `characters` |
 | fieldInputs[].autoComplete | no | the input's `autocomplete` attribute: one autofill field name of the HTML standard (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill), or `on` / `off`. Credential and payment tokens are not offered: a secret field has its own | `off` \| `on` \| `name` \| `honorific-prefix` \| `given-name` \| `additional-name` \| `family-name` \| `honorific-suffix` \| `nickname` \| `username` \| `organization-title` \| `organization` \| `street-address` \| `address-line1` \| `address-line2` \| `address-line3` \| `address-level4` \| `address-level3` \| `address-level2` \| `address-level1` \| `country` \| `country-name` \| `postal-code` \| `language` \| `bday` \| `bday-day` \| `bday-month` \| `bday-year` \| `sex` \| `url` \| `photo` \| `email` \| `impp` \| `tel` \| `tel-country-code` \| `tel-national` \| `tel-area-code` \| `tel-local` \| `tel-extension` |
 | fieldInputs[].name | yes | the dotted path of a field | string |
 | fieldInputs[].placeholder | no | the text the empty control shows | string |
 | fieldInputs[].placeholderParams | no | the values for the placeholders of the message `placeholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `placeholderKey`; if the message needs a value that is not here, `placeholder` is shown. | object |
 | fieldInputs[].placeholderKey | no | the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it. | string |
+| fieldInputs[].generate | no | for a password field (a secret: `format: password` or `writeOnly`) only: a Generate button beside the field fills it with a random 20-character password (no characters that are easily misread) from the browser's crypto source and shows it, so it can be read out before it is hidden again. The password stays a secret of the form. Ignored for any other field | boolean |
+| fieldInputs[].confirm | no | for a password field (a secret: `format: password` or `writeOnly`) only: a second field, "Confirm password", under the first. The two must match before the form submits; what is typed in the second is never a value of the form, so it is not submitted, saved in a draft or shown in the review. A generated password fills both. Ignored for any other field | boolean |
 | fieldInputs[].spellCheck | no | the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt | boolean |
 | fieldInputs[].type | no | the text Input's HTML type: the keyboard a phone shows and what the browser offers to fill. The form's own rules still validate the value: with a `type`, the form turns off the browser's constraint validation (`novalidate`), so its errors show under the field like every other | `text` \| `email` \| `tel` \| `url` |
 | fieldLayout | no | rows that override how the form pairs its fields. Short sibling fields (a string, a number, a boolean or a short list of options, with a brief title and description) share a row automatically, two to a row, name beside namespace and CPU beside memory; a text area, a list, a map and an object always take the full width. Each entry is one row: `fields` lists dotted paths, two or three fields to put side by side, or one to keep alone on a full-width row. A row sits where its first field stands in the schema and brings its other fields to it; a field belongs to the first entry that names it; the fields of a row must be siblings in the same required or optional part of their object. A name that is no field is ignored. Without `fieldLayout` the automatic pairing applies | array |
@@ -1467,6 +1625,9 @@ name of the k8s Custom Resource
 | optionLabels[].options[].description | no | what choosing it means, under the label where the control has room for it (radio cards) | string |
 | optionLabels[].options[].descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
 | optionLabels[].options[].descriptionParams | no | the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown. | object |
+| optionLabels[].options[].warning | no | what choosing it puts at risk, in the warning colour: on its card where the choice is radio cards, under the field while it is the chosen option in a Select | string |
+| optionLabels[].options[].warningKey | no | the i18n message key for `warning`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `warning` is shown, so keep writing it. | string |
+| optionLabels[].options[].warningParams | no | the values for the placeholders of the message `warningKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `warningKey`; if the message needs a value that is not here, `warning` is shown. | object |
 | propertiesToHide | no | top-level schema property names to omit from the schema-driven form | array |
 | requiredMark | no | antd Form requiredMark. `optional`: required fields carry no mark and every other field reads "(optional)"; in a schema form the optional fields then render in place, in schema order, instead of in the "Advanced" collapse. Absent: required fields are marked with an asterisk. `hidden`: no field carries a mark, required or not (antd `requiredMark={false}`) | `optional` \| `hidden` |
 | reviewBeforeSubmit | no | when true (inline render only), the primary button validates and reveals an in-place read-only Review of the entered values before the real submit — the form stays mounted so 'Back to edit' preserves every value. Pair with buttonConfig.review / buttonConfig.reviewBack for custom labels. | boolean |
@@ -1478,10 +1639,12 @@ name of the k8s Custom Resource
 | submitActionSelector.field | yes | form field whose current value selects the submit action | string |
 | submitActionSelector.map | yes | map of field-value → action id | object |
 | submitActionSelector.default | no | action id used when the field value is not present in `map` | string |
-| submitDisabled | no | when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before. | boolean |
+| submitDisabled | no | when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. While it is true a `typedConfirmation` is not asked (nothing typed could unblock the button); it is asked again, with nothing typed, as soon as the submit is allowed. (`submitDisabledWhenPristine` is different: editing unblocks it, so the confirmation stays.) Templatable through widgetDataTemplate. Absent or false: the button behaves as before. | boolean |
 | unsavedChangesBar | no | when true, the form's action bar is a bar that appears, pinned to the bottom of the window, once a value differs from what the form opened with: it says how many values changed and which, with Discard (puts every value back) and Save (the primary button, labelled by buttonConfig.primary.label; buttonConfig.secondary.label labels Discard). With no change it is not shown. Not used inside a drawer, whose footer already counts changes. Absent or false: the action bar behaves as before. | boolean |
+| submitCooldown | no | after a submit the server accepts, the primary button stays disabled for `seconds`, and the action bar says how long is left ("You can send again in 28 seconds."). A refusal with status 429 and a Retry-After header starts the same wait for the seconds it asks, whatever `seconds` says. Client-side only: reloading the page ends it. `seconds` is a number a CR can fill through widgetDataTemplate, so it can come from data (an intake's resend interval). Absent: no cooldown. | object |
+| submitCooldown.seconds | no | how long the button rests after an accepted submit, in seconds. Absent: only a server-asked wait (429 with Retry-After) rests it | integer |
 | submitDisabledWhenPristine | no | when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version. | boolean |
-| typedConfirmation | no | a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before. | object |
+| typedConfirmation | no | a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. While `submitDisabled` is true the input is not drawn (the button stays disabled and danger-styled); it is drawn again, empty, once the submit is allowed. Absent: the button behaves as before. | object |
 | typedConfirmation.prompt | yes | the label of the confirmation input, e.g. "Type the cluster name to confirm" | string |
 | typedConfirmation.promptParams | no | the values for the placeholders of the message `promptKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `promptKey`; if the message needs a value that is not here, `prompt` is shown. | object |
 | typedConfirmation.promptKey | no | the i18n message key for `prompt`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `prompt` is shown, so keep writing it. | string |
@@ -1640,6 +1803,14 @@ Image renders the antd Image component (a single image with optional preview/zoo
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | src | yes | the image source URL (antd Image `src`) | string |
 | alt | no | alternative text (antd Image `alt`) | string |
 | altParams | no | the values for the placeholders of the message `altKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `altKey`; if the message needs a value that is not here, `alt` is shown. | object |
@@ -1672,6 +1843,14 @@ Input is a form-control widget wrapping Ant Design Input. It renders inside a Fo
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` (collected on submit) | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -1704,6 +1883,14 @@ InputNumber is a form-control widget wrapping Ant Design InputNumber. It renders
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -1732,6 +1919,14 @@ Layout wraps the Ant Design Layout component: optional Header, Sider, Content an
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | hasSider | no | antd Layout `hasSider` — declares a Sider child so the flex direction is correct on first paint | boolean |
 | header | no | resourceRefId of the widget rendered in antd Layout.Header | string |
 | headerContext | no | resourceRefId of the widget rendered in the header's context slot: beside the shell chrome in the header (a tenant label and project switcher, for example), and at the top of the navigation drawer below the `md` breakpoint, where the header has no room. Only the app shell has a context slot; it is not the antd Layout.Header (that is `header`). Listing the widget in resourcesRefs puts it in the declared tree and has it read with the Layout's other children | string |
@@ -1763,6 +1958,14 @@ LineChart wraps the @ant-design/charts Line component (AntV G2). It mirrors that
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | data | yes | chart data records (G2 `data`) | array |
 | xField | yes | field mapped to the x position (G2 `xField`) | string |
 | yField | yes | field mapped to the y position (G2 `yField`) | string |
@@ -1824,6 +2027,14 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | grid | no | antd List grid layout (ListGridType); presence enables grid mode | object |
 | grid.gutter | no | Spacing between grid columns, in pixels. Mirrors antd List `grid.gutter`. | integer |
 | grid.column | no | Number of columns at the default breakpoint. Mirrors antd List `grid.column`. | integer |
@@ -1886,6 +2097,8 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.linkTextKey | no | the i18n message key for `linkText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `linkText` is shown, so keep writing it. | string |
 | itemTemplate.linkTo | no | {dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text. | string |
 | itemTemplate.subPrimaryTextMono | no | render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text | boolean |
+| itemTemplate.highlightSlots | no | which text slots `highlightTerm` marks. Absent: `primaryText` only, so a type pill or a status word in another slot is not marked. | array |
+| itemTemplate.highlightTerm | no | a term to emphasise in the row's text: each case-insensitive occurrence in the slots `highlightSlots` names (`primaryText` when absent) is drawn marked (a tint behind it, a weight heavier). A `{path}` template resolved against the item like the slots, so it can name a field the data source copied from the page's URL extras (`{q}`), or a literal. Text stays text: the term is compared as plain text (no pattern, no markup), so characters like `.*` or `<` match only themselves, and nothing from the data is read as HTML. A slot holding a time token is not marked. | string |
 | itemTemplate.ellipsis | no | one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis) | boolean |
 | itemTemplate.navigateTo | no | per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route) | string |
 | itemTemplate.health | no | Deprecated, not read since 1.8.182: it fed the page header's worst-child pill, which is gone. Kept so charts that still set it validate | string |
@@ -1928,7 +2141,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.rowActions[].disabledReasonParamsField | no | optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one (a Table cell's `stringValue`), e.g. `{"crd": "redis"}`. Unset, the message is filled with no values. | string |
 | itemTemplate.rowActions[].inline | no | optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before. | boolean |
 | itemTemplate.rowActions[].intent | no | optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action. | `agentiko` |
-| itemTemplate.rowActionsDisplay | no | how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons. | `menu` \| `buttons` |
+| itemTemplate.rowActionsDisplay | no | how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant renders buttons, unless a chart writes menu: then the card draws the kebab (the same items, visibility and disabled reasons) at the end of its footer, after the cue. | `menu` \| `buttons` |
 | sseEndpoint | no | optional SSE endpoint to stream items from (Krateo extension) | string |
 | sseTopic | no | optional SSE subscription topic (Krateo extension) | string |
 | prefix | no | Filters prefix (Krateo extension) | string |
@@ -2035,6 +2248,7 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -2079,6 +2293,14 @@ Markdown receives markdown in string format and renders it gracefully
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | align | no | the alignment of the text: `left`, `center` or `right`. Absent: the alignment it inherits | `left` \| `center` \| `right` |
 | allowCopy | no | displays a copy button on top of the widget to allow copy to clipboard | boolean |
 | allowDownload | no | displays a download button on top of the widget to allow download of the text | boolean |
@@ -2101,6 +2323,14 @@ antd Menu — navigation. `items` are inline nav entries: a `label`+`path` makes
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | mode | no | antd Menu mode (default inline) | `vertical` \| `horizontal` \| `inline` |
 | theme | no | antd Menu theme | `light` \| `dark` |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
@@ -2132,6 +2362,14 @@ name of the k8s Custom Resource
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | title | yes | the page title (H1). The one required field — a page header without a title is not a page header | string |
 | titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
@@ -2175,6 +2413,14 @@ Paragraph is a simple component used to display a block of text
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | detailsLabel | no | the text of the button that opens `detailsItems`. Omit it for "Details". | string |
 | detailsLabelKey | no | the i18n message key for `detailsLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `detailsLabel` is shown, so keep writing it. | string |
 | detailsLabelParams | no | the values for the placeholders of the message `detailsLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `detailsLabelKey`; if the message needs a value that is not here, `detailsLabel` is shown. | object |
@@ -2217,6 +2463,14 @@ PieChart wraps the @ant-design/charts Pie component (AntV G2). It mirrors that l
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | data | yes | chart data records (G2 `data`) | array |
 | angleField | yes | field mapped to the slice value / angle (G2 `angleField`) | string |
 | colorField | yes | field mapped to color / category (G2 `colorField`) | string |
@@ -2254,6 +2508,14 @@ Progress displays the completion status of an operation as a line, circle or das
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | percent | yes | the completion percentage (0-100) | integer |
 | type | no | the visual type of the progress indicator | `line` \| `circle` \| `dashboard` |
 | status | no | the status of the progress indicator | `success` \| `exception` \| `normal` \| `active` |
@@ -2281,6 +2543,14 @@ QRCode renders a scannable QR code for a value
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | value | yes | the encoded value | string |
 | size | no | the size in pixels | integer |
 | bordered | no | whether to draw a border | boolean |
@@ -2298,6 +2568,14 @@ Radio is a form-control widget wrapping Ant Design Radio.Group. It renders insid
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -2334,6 +2612,14 @@ RangePicker wraps Ant Design DatePicker.RangePicker as a standalone URL-bound fi
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | placeholder | no | antd RangePicker `placeholder` ([start, end]) | array |
 | format | no | antd RangePicker `format` (display format) | string |
 | size | no | antd RangePicker `size` | `small` \| `middle` \| `large` |
@@ -2350,6 +2636,14 @@ Result shows the outcome of an operation with a status icon
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | status | no | the result status | `success` \| `error` \| `info` \| `warning` |
 | title | no | the result title | string |
 | titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
@@ -2371,6 +2665,14 @@ name of the k8s Custom Resource
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | alignment | no | vertical alignment of items in the row (antd Row `align`). Default is 'stretch' (columns fill the row height so sibling cards stay equal-height when one wraps); set 'top'/'middle'/'bottom' to opt out | `top` \| `middle` \| `bottom` \| `stretch` |
 | items | yes | the items of the row | array |
@@ -2399,6 +2701,14 @@ Segmented renders an antd Segmented: a row of mutually exclusive choices that sw
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | queryParam | yes | the URL search param the choice is read from and written to (eg: `range` → `?range=6h`). Other params on the URL are kept | string |
 | options | yes | the choices, in order (antd Segmented `options`) | array |
 | options[].value | yes | what is written to `?<queryParam>=` | string |
@@ -2438,6 +2748,14 @@ Select is a form-control widget wrapping Ant Design Select. It renders inside a 
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -2488,6 +2806,14 @@ Slider is a form-control widget wrapping Ant Design Slider. It renders inside a 
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -2511,6 +2837,14 @@ Splitter divides an area into panels side by side (or stacked) that the reader r
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | yes | the resource plurals this container may hold as children. Typed loosely on purpose; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | orientation | no | antd Splitter `orientation`: `horizontal` sets the panels side by side, `vertical` stacks them. Default horizontal. | `horizontal` \| `vertical` |
 | height | no | the splitter's height in pixels. A vertical splitter needs one, since its panels share it; absent, a horizontal splitter is as tall as its tallest panel. | integer |
@@ -2536,6 +2870,14 @@ Statistic highlights a single numeric value
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | title | no | the statistic label | string |
 | titleParams | no | the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown. | object |
 | titleKey | no | the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it. | string |
@@ -2570,6 +2912,14 @@ Steps displays a sequence of numbered steps that guide the user through a proces
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | current | no | the index of the current step (0-based). Items whose own `status` is `wait` on every step give a list with nothing now | integer |
 | resultCurrent | no | the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit: `submitPost.results`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the outcome ("Check your inbox" is step 2). A Result wins over a Review. Unset, `current` never changes. | integer |
@@ -2622,6 +2972,14 @@ Switch is a form-control widget wrapping Ant Design Switch. It renders inside a 
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | name | yes | form field key — antd Form.Item `name` | string |
 | label | no | antd Form.Item `label` | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -2649,6 +3007,14 @@ Table displays structured data with customizable columns and pagination
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | yes | the list of resources that are allowed to be children of this widget or referenced by it | array |
 | columns | yes | configuration of the table's columns | array |
 | columns[].color | no | the color of the value (or the icon) to be represented. These are KRATEO PALETTE names resolved through the shared palette — not antd presets. The same name on a Button takes antd's vocabulary instead and renders a different shade. | `success` \| `warning` \| `error` \| `info` \| `primary` \| `gray` \| `faint` \| `green` \| `orange` \| `red` \| `blue` \| `violet` \| `cyan` \| `magenta` \| `olive` \| `slate` \| `gold` \| `amber` \| `teal` \| `darkBlue` |
@@ -2804,6 +3170,7 @@ Table displays structured data with customizable columns and pagination
 | actions.navigate[].loading | no | Whether this action shows an in-flight indicator while it runs. | object |
 | actions.navigate[].loading.display | yes | Show the in-flight indicator. Set false to run the action without one. | boolean |
 | actions.navigate[].path | no | the identifier of the route to navigate to | string |
+| actions.navigate[].pathValueKey | no | the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set. | string |
 | actions.navigate[].resourceRefId | no | the identifier of the k8s custom resource that should be represented | string |
 | actions.navigate[].requireConfirmation | no | whether user confirmation is required before navigating | boolean |
 | actions.navigate[].type | yes | type of navigation action | `navigate` |
@@ -2852,6 +3219,14 @@ Tabs display a set of tab items for navigation or content grouping
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | type | no | antd Tabs type | `line` \| `card` \| `editable-card` |
 | size | no | antd Tabs size | `small` \| `middle` \| `large` |
 | tabPlacement | no | antd Tabs tabPlacement | `top` \| `end` \| `bottom` \| `start` |
@@ -2880,6 +3255,14 @@ Tag displays a small categorical label
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | label | yes | the tag text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow's cache. | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
@@ -2905,6 +3288,14 @@ Theme applies tenant brand overrides app-wide (Brand v2, issue #49 §7). It rend
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | mode | no | when set, PIN the color mode (overrides the user's light/dark toggle preference for this tenant) | `dark` \| `light` |
 | logo | no | tenant brand logo (used on the login panel; sider brand is chart-driven) | object |
 | logo.url | no | logo image URL | string |
@@ -2939,6 +3330,14 @@ ThemePreview draws a small sample of the portal (a sidebar with menu items, a ca
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | brand | no | the name shown at the top of the sample sidebar | string |
 | brandParams | no | the values for the placeholders of the message `brandKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `brandKey`; if the message needs a value that is not here, `brand` is shown. | object |
 | brandKey | no | the i18n message key for `brand`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `brand` is shown, so keep writing it. | string |
@@ -2971,6 +3370,14 @@ Timeline displays a vertical (or horizontal) sequence of events in chronological
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | allowedResources | no | the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry. | array |
 | items | yes | the timeline nodes, in display order (antd Timeline `items`) | array |
 | items[].title | no | the label on the opposite side of the rail, e.g. a timestamp (antd item `title`, formerly `label`) | string |
@@ -3008,6 +3415,14 @@ Tree renders a hierarchy as an antd Tree: resources and what they own, a catalog
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | items | yes | the nodes, as a flat list. Siblings keep the order they have here. A node whose `parentKey` names no node in the list is shown at the root, so a filtered answer never loses a branch. | array |
 | items[].key | yes | unique among the nodes: what `parentKey`, `defaultExpandedKeys` and `selectedKey` name (antd TreeNode `key`). When two nodes share a key, the first wins | string |
 | items[].parentKey | no | the `key` of the node this one sits under. Unset, the node is a root | string |
@@ -3045,6 +3460,14 @@ Upload lets the user select files and uploads them to a resolved backend endpoin
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | resourceRefId | yes | the id of the resourceRef (in resourcesRefs) describing the upload target endpoint | string |
 | label | no | the label shown on the upload control | string |
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -3081,6 +3504,14 @@ YamlViewer receives a JSON string as input and renders its equivalent YAML repre
 
 | Property | Required | Description | Type |
 |----------|----------|-------------|------|
+| publicSource | no | a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing. | object |
+| publicSource.path | yes | an absolute path of this origin, e.g. `/request-access/api/v1/config` | string |
+| publicSource.fill | no | numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off. | array |
+| publicSource.fill[].forPath | yes | dot-path inside widgetData to write, e.g. `submitCooldown.seconds` | string |
+| publicSource.fill[].source | yes | the field of the source's JSON (a dotted path) whose number goes there | string |
+| visibleWhenSource | no | show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden. | object |
+| visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
+| visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | json | yes | json string to be converted and displayed as yaml | string |
 
 

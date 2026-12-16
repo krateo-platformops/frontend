@@ -72,7 +72,7 @@ describe('the session-expired dialog knows who is signing back in', () => {
     expect(screen.getByText('Your page and what you were doing stay as they are.')).toBeTruthy()
   })
 
-  it('"Not you? Sign out" and the plain "Sign out" are the same hard sign-out, in one word', async () => {
+  it('"Not you? Sign out" is the hard sign-out, in one word', async () => {
     installStrategies([BASIC])
     await open()
     fireEvent.click(await screen.findByRole('button', { name: 'Not you? Sign out' }))
@@ -86,5 +86,32 @@ describe('the session-expired dialog knows who is signing back in', () => {
     expect(await screen.findByText('You will come back to this page.')).toBeTruthy()
     expect(screen.queryByText('Signing in again as this account')).toBeNull()
     expect(screen.getByRole('button', { name: 'Sign out instead' })).toBeTruthy()
+  })
+  const signOutButtons = () => screen.getAllByRole('button').filter((button) => /sign out|log out/i.test(button.textContent ?? ''))
+
+  it('has exactly one way to sign out in each form of the dialog', async () => {
+    installStrategies([BASIC])
+    await open()
+    await screen.findByLabelText('Username')
+    expect(signOutButtons().map((button) => button.textContent)).toEqual(['Not you? Sign out'])
+    cleanup()
+    __resetSessionResume()
+    installStrategies([BASIC, OIDC])
+    await open()
+    await screen.findByLabelText('Username')
+    expect(signOutButtons().map((button) => button.textContent)).toEqual(['Not you? Sign out'])
+    cleanup()
+    __resetSessionResume()
+    installStrategies([OIDC])
+    await open()
+    await screen.findByText('You will come back to this page.')
+    expect(signOutButtons().map((button) => button.textContent)).toEqual(['Sign out instead'])
+  })
+
+  it('keeps the one sign-out when the sign-in methods cannot be read', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
+    await open()
+    await screen.findByText(/Unable to reach the authentication service/)
+    expect(signOutButtons()).toHaveLength(1)
   })
 })

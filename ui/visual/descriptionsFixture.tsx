@@ -1,3 +1,5 @@
+import { Card } from 'antd'
+
 import Descriptions from '../src/widgets/Descriptions/Descriptions'
 
 /**
@@ -19,3 +21,30 @@ export const descriptionsValueStyle = () => (
     <Descriptions resourcesRefs={{ items: [] }} uid='vs' widget={{} as never} widgetData={widgetData as never} />
   </div>
 )
+
+const factItems = {
+  en: [
+    { label: 'Last successful reconciliation', value: 'ok' },
+    { format: 'moment', label: 'Updated on', value: '2026-11-13T10:32:00Z' },
+    { label: 'Name', value: 'orders-api-production-region-western-europe-primary-without-spaces' },
+    { label: 'Environment', span: 2, value: 'Production' },
+    { label: 'State', value: 'Ready' },
+  ],
+  it: [
+    { label: 'Ultima riconciliazione riuscita', value: 'ok' },
+    { format: 'moment', label: 'Aggiornata il', value: '2026-11-13T10:32:00Z' },
+    { label: 'Nome', value: 'ordini-api-produzione-regione-europa-occidentale-primaria-senza-spazi' },
+    { label: 'Ambiente', span: 2, value: 'Produzione' },
+    { label: 'Stato', value: 'Pronta' },
+  ],
+}
+
+/**
+ * `?fixture=descriptions-narrow&width=390[&bordered=1][&card=1][&lang=en]`: a Descriptions with `column: 4` in a container of the
+ * given width (or inside a narrow Card), holding a long Italian label, a date and a name with no spaces.
+ * descriptionsNarrow.spec.ts checks the widget uses fewer columns, and no value breaks letter by letter.
+ */
+export const descriptionsNarrow = (width: number, bordered: boolean, card: boolean, lang: 'en' | 'it') => {
+  const body = <Descriptions resourcesRefs={{ items: [] }} uid='narrow' widget={{} as never} widgetData={{ bordered, column: 4, items: factItems[lang] } as never} />
+  return <div style={{ width }}>{card ? <Card size='small' title='Dettagli'>{body}</Card> : body}</div>
+}

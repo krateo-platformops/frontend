@@ -392,6 +392,7 @@
   color: var(--gray-color);
   cursor: pointer;
   display: grid;
+  font-family: inherit;
   font-size: var(--krateo-text-caption);
   gap: var(--spacing-xsm);
   grid-template-columns: auto minmax(0, 1fr) auto;

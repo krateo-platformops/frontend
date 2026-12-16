@@ -12,6 +12,9 @@
   padding: 0;
   
   .menu {
+    /* The card's own surface, in both themes: the menu otherwise paints the container colour, which in
+       dark is darker than the popover around it. */
+    background: transparent;
     border: none !important; 
     margin: 0;
     max-width: inherit;
@@ -22,6 +25,20 @@
     :global(.ant-menu-item) {
       margin: 0;
       width: 100%;
+    }
+
+    /* The row under the pointer or the keyboard stands off the popover in both themes (see --rowselected-color). */
+    :global(.ant-menu-item:hover),
+    :global(.ant-menu-item-active),
+    :global(.ant-menu-submenu-title:hover),
+    :global(.ant-menu-submenu-active > .ant-menu-submenu-title) {
+      background: var(--rowselected-color);
+    }
+
+    /* An item that cannot be opened has no arrow: it is marked disabled for a screen reader (aria-disabled,
+       set by the menu) and says why in the text under its label. */
+    :global(.ant-menu-submenu-disabled .ant-menu-submenu-arrow) {
+      display: none;
     }
 
     /* The Language item. antd lays a submenu title out as the icon followed by its label inline, and
@@ -163,6 +180,7 @@
   color: inherit;
   cursor: pointer;
   display: flex;
+  font-family: inherit;
   gap: var(--spacing-sm);
   min-width: 0;
   padding: var(--spacing-xs);
@@ -183,7 +201,11 @@
   white-space: nowrap;
 }
 
-/* The collapsed icon rail has room for the avatar only. */
+/* The collapsed icon rail has room for the avatar only, on the icons' axis. */
 :global(.ant-layout-sider-collapsed) .siderName {
   display: none;
+}
+
+:global(.ant-layout-sider-collapsed) .siderTrigger {
+  justify-content: center;
 }

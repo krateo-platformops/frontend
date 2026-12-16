@@ -52,13 +52,19 @@ const toMenuItems = (
         <Badge aria-hidden className={styles.navBadge} count={badge} overflowCount={BADGE_CEILING} />
       </span>
     ) : entry.label
+    const glyph = entry.iconName ? <FontAwesomeIcon icon={entry.iconName as IconProp} /> : undefined
+    // In the folded icon rail the label (and its count) has no room: the count rides on the icon's corner instead,
+    // drawn only there (Menu.module.css). The row's accessible name and its tooltip carry the number.
+    const icon = glyph && badge ? <span className={styles.iconWithCount}>{glyph}<span aria-hidden className={styles.countDot} /></span> : glyph
     const item: ItemType = {
       // Our own anchor for the label, so the Agentiko tour can spotlight this row without
       // reading antd's class names (navAnchor.ts).
       ...navItemProps(entry.label),
-      icon: entry.iconName ? <FontAwesomeIcon icon={entry.iconName as IconProp} /> : undefined,
+      icon,
       key: entry.key,
       label,
+      // The folded rail's tooltip names the entry; with a count it says the count too.
+      ...(badge && entry.label ? { title: `${entry.label}, ${badgeName(badge)}` } : {}),
       // An entry snowplow could not check: marked, and explained on hover or focus of its row.
       ...(failure && {
         icon: <FailedNavIcon failure={failure} iconName={entry.iconName} />,

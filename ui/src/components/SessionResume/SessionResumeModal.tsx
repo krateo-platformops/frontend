@@ -23,7 +23,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, theme } from 'antd'
+import { Alert, Button, Spin, theme } from 'antd'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import logo from '../../assets/images/logo_big.svg'
@@ -200,6 +200,8 @@ const SessionResumeModal = () => {
   const who = displayName || username || ''
   const credentialMethods = (methods ?? []).filter(({ kind }) => kind === 'basic' || kind === 'ldap')
   const inPlace = credentialMethods.length > 0
+  // The name row carries its own "Not you? Sign out": where it is shown the bottom one would be a second way to do the same thing.
+  const nameRowShown = presentation.showAuthForm && inPlace && !!username
   // A modal dialog over the whole app (audit X4 K1): focus moves in, Tab stays in, the app behind
   // is inert, and focus goes back on close. See useModalFocus.
   useModalFocus(open, dialogRef, headingRef, presentation.showAuthForm && methods !== null)
@@ -245,7 +247,9 @@ const SessionResumeModal = () => {
             the same in both themes. Bare on the card it was white on white in light mode. */}
         <BrandBand logoAlt={logoAlt} logoSrc={logoSrc} />
         <div style={{ padding: 'var(--spacing-xl)' }}>
-          <h2 id={headingId} ref={headingRef} style={{ color: token.colorText, marginBottom: 'var(--spacing-sm)', marginTop: 0 }} tabIndex={-1}>
+          {/* The heading takes focus from script so the dialog is announced by name. It is not a stop (tabIndex -1), so
+              a person tabbing never lands on it and no ring is drawn on it; every control keeps its own. */}
+          <h2 id={headingId} ref={headingRef} style={{ color: token.colorText, marginBottom: 'var(--spacing-sm)', marginTop: 0, outline: 'none' }} tabIndex={-1}>
             {presentation.title}
           </h2>
           <p style={{ color: token.colorTextSecondary, marginBottom: 'var(--spacing-lg)', marginTop: 0 }}>
@@ -273,7 +277,7 @@ const SessionResumeModal = () => {
           {submitError && (
             <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
           )}
-          {presentation.showAuthForm && inPlace && username && (
+          {nameRowShown && (
             <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-sm)', marginBottom: 'var(--spacing-md)' }}>
               <UserAvatar name={who} size={32} />
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -281,6 +285,12 @@ const SessionResumeModal = () => {
                 <div style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM }}>{t('app.shell.session-resume.signing-in-as')}</div>
               </div>
               <Button onClick={onLogout} type='link'>{t('app.shell.session-resume.not-you')}</Button>
+            </div>
+          )}
+          {presentation.showAuthForm && methods === null && !strategiesError && (
+            <div aria-live='polite' role='status' style={{ alignItems: 'center', color: token.colorTextSecondary, display: 'flex', gap: 'var(--spacing-sm)' }}>
+              <Spin size='small' />
+              <span>{t('app.shell.session-resume.loading-methods')}</span>
             </div>
           )}
           {presentation.showAuthForm && methods && (
@@ -297,9 +307,11 @@ const SessionResumeModal = () => {
               {inPlace ? t('app.shell.session-resume.kept') : t('app.shell.session-resume.kept-sso')}
             </p>
           )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
-            <Button onClick={onLogout} type='text'>{inPlace || !methods ? t('app.shell.session-resume.log-out') : t('app.shell.session-resume.sign-out-instead')}</Button>
-          </div>
+          {!nameRowShown && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
+              <Button onClick={onLogout} type='text'>{inPlace || !methods ? t('app.shell.session-resume.log-out') : t('app.shell.session-resume.sign-out-instead')}</Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

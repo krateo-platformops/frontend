@@ -125,6 +125,34 @@ describe('CommandPalette — fallback path (typeahead failure must not break the
   })
 })
 
+describe('CommandPalette — a term that matches no page or action', () => {
+  it('says what was searched once the resource search has answered with nothing', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: { dataSource: [] } } }), { status: 200 }))))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    await screen.findByText('No page or action matches “zzz”.')
+  })
+
+  it('says so when the resource search failed, instead of claiming there is no match', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    const fetchMock = vi.fn(() => Promise.reject(new Error('network down')))
+    vi.stubGlobal('fetch', fetchMock)
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    await waitFor(() => { expect(screen.getByText(/The resource search did not work/)).toBeTruthy() })
+  })
+
+  it('does not claim "no match" while the resource search is still running', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    await waitFor(() => { expect(screen.getAllByText('Searching…').length).toBeGreaterThan(0) })
+    expect(screen.queryByText(/No page or action matches/)).toBeNull()
+  })
+})
+
 describe('CommandPalette — before typing', () => {
   const routes = (): AppRoute[] => [
     SEARCH_ROUTE,
@@ -152,7 +180,7 @@ describe('CommandPalette — before typing', () => {
     expect(screen.getAllByRole('option').filter((row) => row.textContent?.endsWith('Page'))).toHaveLength(4)
     fireEvent.change(input, { target: { value: 'fox' } })
     expect(screen.getByRole('option', { name: /Foxtrot/ })).toBeTruthy()
-    expect(screen.getByText('No action matches “fox”.')).toBeTruthy()
+    expect(screen.queryByText(/matches “fox”/)).toBeNull()
   })
 
   it('leaves "Create composition" out when the person cannot open a page to start it from', () => {
@@ -243,6 +271,19 @@ describe('CommandPalette — inline typeahead results', () => {
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigateMock).toHaveBeenCalledWith('/compositions/team-a/payments')
+  })
+
+  it('the first hint says what Enter does: search with no row selected, open with one', async () => {
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    await screen.findByRole('option', { name: /payments/ })
+    expect(screen.getByText('to search')).toBeTruthy()
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(screen.getByText('to open')).toBeTruthy()
+    expect(screen.queryByText('to search')).toBeNull()
   })
 
   it('clicking a hit navigates to its link', async () => {

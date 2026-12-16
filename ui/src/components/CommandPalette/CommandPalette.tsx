@@ -63,7 +63,7 @@ const CommandPalette = () => {
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const inputRef = useRef<InputRef>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const { hits, isEmpty, isFetching } = useSearchTypeahead(open ? term : '')
+  const { hits, isEmpty, isError, isFetching } = useSearchTypeahead(open ? term : '')
   const { menuRoutes } = useRoutesContext()
   const query = term.trim()
 
@@ -249,15 +249,21 @@ const CommandPalette = () => {
                 </div>
               )
             })}
-            {query && !rows.some((row) => row.kind === 'action') && (
-              <div className={styles.noMatches}>{t('app.shell.palette.no-action', { term: query })}</div>
+            {query && !rows.some((row) => row.kind !== 'seeAll') && (
+              <div className={styles.noMatches}>
+                {/* Said for what was searched: pages and actions here, resources over the network. While that
+                    search runs, or after it failed, "no match" would be a claim nobody has checked. */}
+                {isFetching
+                  ? t('app.shell.search.searching')
+                  : <>{t('app.shell.palette.no-action', { term: query })}{isError ? ` ${t('app.shell.palette.search-failed')}` : ''}</>}
+              </div>
             )}
             {ordered.filter((row) => row.kind === 'seeAll').map((row) => renderRow(row))}
           </div>
         )}
         {isEmpty && <div className={styles.noMatches}>{t('app.shell.search.no-matches')}</div>}
         <div className={styles.hintRow}>
-          <span>{tRich('app.shell.search.hint-enter', { key: <kbd className={styles.kbdInline}>Enter</kbd> })}</span>
+          <span>{tRich(selectedIndex >= 0 ? 'app.shell.search.hint-open' : 'app.shell.search.hint-enter', { key: <kbd className={styles.kbdInline}>{t('app.shell.search.key-enter')}</kbd> })}</span>
           {ordered.length > 0 && <span>{tRich('app.shell.search.hint-select', { key: <kbd className={styles.kbdInline}>↑↓</kbd> })}</span>}
           <span>{tRich('app.shell.search.hint-close', { key: <kbd className={styles.kbdInline}>Esc</kbd> })}</span>
           {isFetching && <span className={styles.searching}>{t('app.shell.search.searching')}</span>}

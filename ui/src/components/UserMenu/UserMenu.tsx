@@ -105,7 +105,7 @@ const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
   }
   const items: MenuProps['items'] = [
     ...pageUtilities,
-    { key: 'profile', label: <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link> },
+    { icon: <FontAwesomeIcon icon={['fas', 'user'] as IconProp} />, key: 'profile', label: <Link to='/profile'>{t('app.shell.user-menu.profile')}</Link> },
     languageItem,
     themeItem,
   ]

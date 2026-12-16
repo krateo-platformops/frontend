@@ -72,6 +72,19 @@ describe('the Italian catalog', () => {
     expect(drift).toEqual([])
   })
 
+  // The product noun is untranslated, like Blueprint: "composition" (feminine, invariable: la composition,
+  // le composition). The ordinary Italian word for the same thing split the catalog in two (a header read
+  // "Crea la composition" above "la tua composizione"). A key that really means composing something else
+  // (a chart's composition, a page's) may be listed here with its reason; none does today.
+  const ORDINARY_COMPOSIZIONE = new Set<string>([])
+
+  it('writes the product noun as "composition", never "composizione"', () => {
+    const split = Object.entries(italian)
+      .filter(([key, value]) => /\bcomposizion[ei]\b/i.test(value) && !ORDINARY_COMPOSIZIONE.has(key))
+      .map(([key]) => key)
+    expect(split).toEqual([])
+  })
+
   describe('partial: a key it lacks falls back to English', () => {
     const missing = Object.keys(enCatalog).find((key) => !(key in italian))
 

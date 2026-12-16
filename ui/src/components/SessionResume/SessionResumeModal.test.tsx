@@ -248,7 +248,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
     submitCredentials('jordan', 'pw')
 
-    const alert = await screen.findByText(/We couldn't sign you in/)
+    const alert = await screen.findByText(/We couldn’t sign you in/)
     expect(alert.textContent).not.toMatch(/503|Unauthorized|:/)
     expect(isSessionResumePending()).toBe(true)
   })
@@ -276,5 +276,22 @@ describe('SessionResumeModal — documented fallbacks', () => {
 
     await expect(outcome).resolves.toBe('logout')
     expect(forceLogout).toHaveBeenCalledWith('/login', { force: true })
+  })
+})
+
+describe('SessionResumeModal — while the sign-in methods load', () => {
+  it('says it is checking how to sign in, beside Sign out, until the methods have answered', async () => {
+    const fetchMock = installFetchMock({})
+    let answer: (response: Response) => void = () => undefined
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { answer = resolve }))
+    renderModal()
+    await raiseAndOpen()
+
+    expect(screen.getByRole('status').textContent).toContain('Checking how you can sign in')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+
+    act(() => { answer(new Response(JSON.stringify([BASIC_STRATEGY]), { status: 200 })) })
+    await waitFor(() => { expect(screen.queryByRole('status')).toBeNull() })
+    expect(document.querySelector('[role="dialog"] input')).toBeTruthy()
   })
 })

@@ -133,6 +133,37 @@
   max-width: 100%;
 }
 
+/* A default row (title and description, then the provider text, time and pill on its right, then the kebab) in a row too
+   narrow for both: the row's own text keeps at least 60% of the row, and the right-hand part goes on a line below it,
+   at the row's width and wrapping, instead of squeezing the text to a word a line. The row's own width decides (flex wrap),
+   not the window's, so it holds in a narrow column of a wide page. With room, the row is the one line it was. */
+.wrapRow {
+  flex-wrap: wrap;
+}
+
+/* The row's verbs belong at the end of the title line, not between the text and the line that wraps below it. */
+.wrapRow > :global(.ant-list-item-action) {
+  align-self: flex-start;
+  margin-inline-start: 0;
+}
+
+.wrapRow > .meta {
+  flex: 1 1 60%;
+  min-width: 0;
+}
+
+.wrapRow > .extra {
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wrapRow > .extra > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .metaAvatar {
   margin-inline-end: var(--spacing-sm);
 }
@@ -515,11 +546,15 @@
   overflow: hidden;
 }
 
-/* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`. */
+/* Top-bordered footer: provider (left) + action buttons (right) — mockup `.card-foot`.
+   It WRAPS: on a card too narrow for the provider text and every action on one line, the actions move
+   to a line of their own (right-aligned, wrapping again for many or long labels), and a provider longer
+   than the card wraps inside it. Nothing is cut at the card's edge. With room, it is the one line it was. */
 .cardFoot {
   align-items: center;
   border-top: 1px solid var(--border-color, rgb(230 237 243 / 10%));
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm, 8px);
   margin-top: auto;
   padding-top: var(--spacing-sm, 8px);
@@ -529,15 +564,18 @@
   color: var(--gray-color);
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .cardFootActions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-xs);
+  justify-content: flex-end;
   margin-left: auto;
+  max-width: 100%;
 }
 
 /* Footer-left navigation cue ("Configure →") on clickable cards — mono amber, the arrow
@@ -749,6 +787,13 @@
 .borderedGrid:global(.ant-list-bordered) :global(.ant-list-item) {
   margin-block-end: var(--spacing-md);
   padding-inline: 0;
+}
+
+/* A grid that is not bordered: the rows are spaced by the Row's own gap (the widget's `grid.gutter`, in both
+   directions), so antd's fixed margin under each tile is taken away rather than added to it. A grid with no
+   gutter keeps antd's margin: a bare row gap of 0 would butt its tiles together. */
+.gutterGrid :global(.ant-col) > :global(.ant-list-item) {
+  margin-block-end: 0;
 }
 
 /* The pager (antd List pagination): the range ("1–8 of 48") is one piece, and the pager wraps AROUND it

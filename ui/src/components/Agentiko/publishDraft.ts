@@ -420,5 +420,5 @@ export const runPersonPublish = async (
     // committed (markPublishCommitted), and only then "awaiting merge", with where it went.
     if (held) { void deps.markPublished?.(held, compiled.claim, deepLink) }
   }
-  return { deepLink, denial: null }
+  return { claim: compiled.claim ? { namespace: compiled.claim.namespace, publishName: compiled.claim.publishName } : undefined, deepLink, denial: null }
 }

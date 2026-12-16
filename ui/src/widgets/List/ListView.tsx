@@ -7,7 +7,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import { RowActionButton, RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
+import { highlightText } from '../../components/HighlightedText'
+import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
@@ -18,7 +19,8 @@ import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
 import { pagerRange } from '../../utils/pagerRange'
 
-import { interpolate, resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
+import { cardActionButtons } from './CardActionButtons'
+import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
 import styles from './ListView.module.css'
 import RowSideLink from './RowSideLink'
 
@@ -118,13 +120,26 @@ interface ListViewProps {
 }
 
 /**
+ * A text slot's text: its time tokens written as times (components/TimeText/withTimeTokens) or, when it has none and the
+ * template names a `highlightTerm`, each occurrence of the term marked (components/HighlightedText). A text holding a time
+ * token is not marked: the token is rewritten, so the term would be matched against the markup's source, not what is read.
+ */
+/** The term to mark in a slot: the row's, in the slots `highlightSlots` names. */
+const termFor = (row: ResolvedRow, slot: RowSlot): string | undefined => (row.highlightSlots.includes(slot) ? row.highlightTerm : undefined)
+
+const textNode = (text: string, term: string | undefined): ReactNode => {
+  const node = withTimeTokens(text)
+  return term && typeof node === 'string' ? highlightText(node, term) : node
+}
+
+/**
  * `itemTemplate.ellipsis`: a row's text on one line, the whole of it in a tooltip (P19). A list of
  * incidents titled by their root cause, or of events titled by their message, was a column of
  * 200-character sentences; one line each keeps the list scannable and loses nothing.
  */
-const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?: 'secondary') => {
+const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?: 'secondary', term?: string) => {
   if (!text) { return undefined }
-  const node = withTimeTokens(text)
+  const node = textNode(text, term)
   if (!ellipsis) { return node }
   return <Typography.Text className={styles.oneLine} ellipsis={{ tooltip: node }} type={type}>{node}</Typography.Text>
 }
@@ -136,12 +151,12 @@ const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?:
  */
 const slotNode = (row: ResolvedRow, slot: RowSlot): ReactNode => {
   const time = row.times[slot]
-  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : withTimeTokens(row[slot])
+  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : textNode(row[slot], termFor(row, slot))
 }
 
 /** `oneLine` for a slot: a time is short and carries its own tooltip, so it is never ellipsized. */
 const slotLine = (row: ResolvedRow, slot: RowSlot, ellipsis: boolean | undefined, type?: 'secondary') => (
-  row.times[slot] ? slotNode(row, slot) : oneLine(row[slot], ellipsis, type)
+  row.times[slot] ? slotNode(row, slot) : oneLine(row[slot], ellipsis, type, termFor(row, slot))
 )
 
 /**
@@ -274,6 +289,9 @@ export const ListView = ({
   }, [items, isBarGrid])
   const barsStacked = isBarGrid && listWidth > 0 && (1 - BAR_NAME_SHARE) * listWidth - 2 * BAR_GRID_GAP - longestBarLabel < BAR_TRACK_MIN
   let listClassName: string | undefined
+  // The vertical gutter is the horizontal one, as `gutterGrid` (the CSS) takes the fixed margin away.
+  const gutterRows = Boolean(grid) && !bordered && !isChips && typeof grid?.gutter === 'number'
+  const rowGapGrid = grid && gutterRows ? { ...grid, gutter: [grid.gutter as number, grid.gutter as number] as [number, number] } : grid
   if (isChips) {
     listClassName = styles.chipList
   } else if (isStatStrip) {
@@ -283,6 +301,10 @@ export const ListView = ({
     // padding is for rows, and inside a grid column it narrowed every card by 32px and left the
     // tiles touching the header line (UX review round 3). borderedGrid spaces them evenly.
     listClassName = styles.borderedGrid
+  } else if (gutterRows) {
+    // A grid that is not bordered spaces its rows by the same `gutter` as its columns: antd's own
+    // row spacing is a fixed margin under each item, so the gutter only ever set the columns.
+    listClassName = styles.gutterGrid
   } else if (isBarGrid) {
     listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
@@ -333,7 +355,7 @@ export const ListView = ({
         // focus and Enter like one — rather than a sentence that only looks like it goes there.
         ? <Typography.Link href={footerNavigateTo} onClick={(event) => { event.preventDefault(); navigateOrExternal(navigate, footerNavigateTo) }}>{footer}</Typography.Link>
         : footer}
-      grid={grid}
+      grid={rowGapGrid}
       header={header}
       itemLayout={itemLayout}
       loading={loading}
@@ -509,30 +531,13 @@ export const ListView = ({
         // with a kebab. Whole-card click still navigates when the row carries `navigateTo`.
         if (itemTemplate.rowVariant === 'card') {
           const isSpotlit = Boolean(spotlight) && row.primaryText === spotlight
-          // A card action's `label` and `icon` may carry `{path}` placeholders, resolved against the
-          // row like the itemTemplate's own slots, so one template can say "Install" on one card and
-          // "Configure" on another (the Marketplace: an installed chart). A static label has no
-          // placeholder and resolves to itself. A label that resolves EMPTY leaves that row without
-          // the button: an empty <button> has no name to announce and nothing to say.
-          const cardActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions).flatMap((rowAction, actionIndex) => {
-            const label = interpolate(rowAction.label, item)
-            const icon = interpolate(rowAction.icon, item)
-            if (!label) { return [] }
-            return [(
-              // #81 §0.1: card-row action (e.g. the Blueprints grid "Create") was `small` and read
-              // undersized in the card footer; `middle` matches the detail-page action buttons.
-              <RowActionButton
-                defaultType={actionIndex === 0 ? 'primary' : 'default'}
-                iconNode={icon ? <FontAwesomeIcon icon={icon as IconProp} /> : undefined}
-                key={rowAction.actionId}
-                onFire={() => { void fireRowAction(rowAction.actionId, item) }}
-                rowAction={rowAction}
-                size='middle'
-              >
-                {label}
-              </RowActionButton>
-            )]
-          })
+          const cardVisible = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
+          const cardActions = cardActionButtons(cardVisible, item, (actionId) => { void fireRowAction(actionId, item) })
+          // `rowActionsDisplay: menu`, written by the chart, puts the same actions in a kebab at the end of the footer
+          // (the default row's items, visibility and disabled reasons) in place of the buttons. Unset or `buttons`: the buttons.
+          const cardKebab = itemTemplate.rowActionsDisplay === 'menu' && cardVisible.length > 0
+            ? <RowActionControls display='menu' key='row-actions' onFire={(actionId, danger) => { void fireRowAction(actionId, item, danger) }} rowActions={cardVisible} />
+            : null
           // Footer-left "Configure →" cue for clickable cards (mockup `.configure`); provider/ns moves right.
           const ctaCue = row.cardCta && navigates
             ? <span className={styles.cardCta}>{row.cardCta}<span className={styles.cardCtaArrow}>→</span></span>
@@ -571,14 +576,14 @@ export const ListView = ({
                 </div>
                 {/* Always render (even when empty) so the 2-line min-height reserves space → equal-height tiles. */}
                 <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div>
-                {(cardActions.length > 0 || provider || ctaCue) && (
+                {(cardActions.length > 0 || provider || ctaCue || cardKebab) && (
                   <div className={styles.cardFoot}>
                     {/* Footer-left: provider/ns. Right group: the "Configure →" cue + any action buttons
                         (arrow points toward the right edge). */}
                     {provider}
                     <div className={styles.cardFootActions}>
                       {ctaCue}
-                      {cardActions}
+                      {itemTemplate.rowActionsDisplay === 'menu' ? cardKebab : cardActions}
                     </div>
                   </div>
                 )}
@@ -643,7 +648,7 @@ export const ListView = ({
         return (
           <AntdList.Item
             actions={rowActionControl ? [rowActionControl] : undefined}
-            className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : ''].filter(Boolean).join(' ') || undefined}
+            className={[navigates ? styles.clickable : '', rowButtons ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow].filter(Boolean).join(' ') || undefined}
             extra={
               (row.secondaryText || row.subSecondaryText || row.extraTag || row.link)
                 ? (
