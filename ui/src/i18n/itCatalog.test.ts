@@ -18,6 +18,8 @@ import { resolveMessage } from './resolve'
 
 type Ast = ReturnType<IntlMessageFormat['getAst']>
 
+const kindOfPlural = (pluralType: string | undefined): string => (pluralType === 'ordinal' ? 'ordinal' : 'plural')
+
 /** Every argument in a message, as `name:kind[:branch,branch]`, sorted: the message's structure. */
 const structureOf = (message: string): string[] => {
   const out: string[] = []
@@ -28,8 +30,10 @@ const structureOf = (message: string): string[] => {
       if (type === 0 || type === 7) { continue }
       const { value } = node as { value: string }
       if (type === 5 || type === 6) {
-        const { options } = node as unknown as { options: Record<string, { value: Ast }> }
-        out.push(`${value}:${type === 5 ? 'select' : 'plural'}:${Object.keys(options).sort().join(',')}`)
+        const { options, pluralType } = node as unknown as { options: Record<string, { value: Ast }>; pluralType?: string }
+        const kind = type === 5 ? 'select' : kindOfPlural(pluralType)
+        // A plural and an ordinal ("3 items", "3rd") are different kinds of argument: each language has its own categories for them.
+        out.push(`${value}:${kind}:${Object.keys(options).sort().join(',')}`)
         for (const option of Object.values(options)) { walk(option.value) }
       } else if (type === 8) {
         out.push(`<${value}>`)
@@ -43,9 +47,9 @@ const structureOf = (message: string): string[] => {
   return out.sort()
 }
 
-// Plural branches that only one language has (English: one/other; Italian may add many) are not drift,
-// so compare arguments and kinds, and branches only for select (whose keys are data, not grammar).
-const comparable = (message: string): string[] => structureOf(message).map((entry) => (entry.includes(':plural:') ? entry.replace(/:plural:.*/, ':plural') : entry))
+// Plural and ordinal branches that only one language has (English: one/other, st/nd/rd/th; Italian: other, or one/many)
+// are not drift, so compare arguments and kinds, and branches only for select (whose keys are data, not grammar).
+const comparable = (message: string): string[] => structureOf(message).map((entry) => entry.replace(/:(plural|ordinal):.*/, ':$1'))
 
 const italian = it_ as Record<string, string>
 const enCatalog = en as Record<string, string>
@@ -99,5 +103,21 @@ describe('the Italian catalog', () => {
       if (missing === undefined) { return }
       expect(resolveMessage(missing, { locale: 'it', params: {} })).toBe(resolveMessage(missing, { locale: 'en', params: {} }))
     })
+  })
+})
+
+describe('the structure comparison', () => {
+  const same = (english: string, italianText: string) => JSON.stringify(comparable(english)) === JSON.stringify(comparable(italianText))
+
+  it('lets each language use its own plural and ordinal categories', () => {
+    expect(same('{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} {when}', '{n, selectordinal, other {#°}} {when}')).toBe(true)
+    expect(same('{n, plural, one {# item} other {# items}}', '{n, plural, one {# voce} many {# di voci} other {# voci}}')).toBe(true)
+  })
+
+  it('still catches a missing argument, a renamed one, a changed kind and a changed select branch', () => {
+    expect(same('{n, selectordinal, other {#th}} {when}', '{n, selectordinal, other {#°}}')).toBe(false)
+    expect(same('{n, selectordinal, other {#th}} {when}', '{n, selectordinal, other {#°}} {quando}')).toBe(false)
+    expect(same('{n, selectordinal, other {#th}}', '{n, plural, other {#}}')).toBe(false)
+    expect(same('{s, select, a {A} other {B}}', '{s, select, a {A} c {C} other {B}}')).toBe(false)
   })
 })
