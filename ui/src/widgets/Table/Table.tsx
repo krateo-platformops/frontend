@@ -392,6 +392,19 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // client pager.
   const paginationProp: TablePaginationConfig | false = computeTablePagination({ crPagination: pagination, rowCount, serverPagination })
 
+  // The control is rendered ONLY when there is something to export and a URL to export from. An existing table with no
+  // exportable column keeps the DOM it has always had.
+  //
+  // `exportable: false` switches the control off for a table that shows personal data: no button, no menu (this control is the
+  // only way into an export). Absent or true keeps the behaviour above.
+  //
+  // It sits in the LAST column's header cell (TableResizableHeaderCell), after the title, and not on a line of its own above the
+  // table: a bar holding only the download icon was a whole empty-looking line over every exportable table. A table with a
+  // `rowActions` column puts it in THAT column's header, above the row controls: one column for actions, header and rows.
+  const exportControl = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
+    ? null
+    : <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+
   // `rowActions` (#700): List's own controls, in a trailing column, fired with THIS row's values.
   // The controls stop their click and their Enter/Space from reaching the row (RowActionControls),
   // and the row's onKeyDown takes only keys aimed at the row itself, so `rowNavigateTo` keeps
@@ -409,6 +422,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // The whole cell is outside the row's interaction (fromRowActions), and does not look like part
       // of it either: no pointer cursor over its padding.
       onCell: () => ({ className: styles.actionsCell, onClick: markFromRowActions, onKeyDown: markFromRowActions }),
+      // The export control, when the table has one, sits in this header cell (TableResizableHeaderCell, as for a
+      // data column: a button in the title would also be copied into antd's aria-hidden measuring row).
+      onHeaderCell: exportControl ? () => ({ exportControl }) as HTMLAttributes<HTMLElement> : undefined,
       render: (_: unknown, row: TableRow) => (
         <RowActionControls
           display={actionsDisplay}
@@ -493,9 +509,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         // The time-zone switch is the header CELL's (TableResizableHeaderCell), not part of the title: antd copies a
         // column's title into its hidden, aria-hidden measuring row, and a button there is a focusable control inside
         // a hidden element (axe aria-hidden-focus).
-        onHeaderCell: resizable || timeZoneToggle
+        onHeaderCell: resizable || timeZoneToggle || (exportControl && !actionsColumn.length && index === columns.length - 1)
           ? () => ({
             ...(resizable ? { resize: columnResize(index) } : {}),
+            ...(exportControl && !actionsColumn.length && index === columns.length - 1 ? { exportControl } : {}),
             ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
           }) as HTMLAttributes<HTMLElement>
           : undefined,
@@ -774,23 +791,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     />
   )
 
-  // The control is rendered ONLY when there is something to export and a URL to export from, and
-  // the wrapper only when the control is. An existing table with no exportable column keeps the
-  // DOM it has always had: no element, no extra div, nothing to re-lay-out.
-  //
-  // `exportable: false` switches the control off for a table that shows personal data: no button,
-  // no menu, no wrapper (this control is the only way into an export). Absent or true keeps the
-  // behaviour above.
-  const body = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
-    ? table
-    : (
-      <div className={styles.withExport}>
-        <div className={styles.exportBar}>
-          <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
-        </div>
-        {table}
-      </div>
-    )
+  const body = table
 
   // Only a table with a server-sorted column carries the status line: every other table renders the tree it always has.
   return hasServerSort

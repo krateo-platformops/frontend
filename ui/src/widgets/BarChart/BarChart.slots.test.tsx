@@ -85,11 +85,12 @@ describe('BarChart slotField', () => {
     expect(styleOf(drawn, drawn.data[2])).toEqual({ fillOpacity: 0 })
   })
 
-  it('a hatched "No data" band over the slot, and "so far" over the bars still filling', () => {
+  it('a hatched band over the slot with no word in the plot, and "so far" over the bars still filling', () => {
     const marks = drawDays().annotations ?? []
     const band = marks.find((mark) => mark.type === 'rangeX')!
     expect(Object.values(band.data[0])).toEqual([at(24), at(24)])
-    expect(band.labels?.[0].text()).toBe('No data')
+    // "No data" is the legend's and the tooltip title's; the plot carries no word of it.
+    expect(band.labels ?? []).toEqual([])
     const label = marks.find((mark) => mark.type === 'text')!
     expect([label.style.text, label.data.map((row) => row.x)]).toEqual(['so far', [at(25)]])
   })
