@@ -27,6 +27,7 @@ import styles from './Form.module.css'
 import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
+import { labelledOptionsOf } from './labelledOptions'
 import { MapRowsInput } from './MapRowsInput'
 import { type GridColumn, ObjectGrid } from './ObjectGrid'
 import { ObjectListRow } from './ObjectListRow'
@@ -212,7 +213,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   // e.g. the W3-1 fleet-rollout target-clusters field); checked before the free-text
   // `tags` fallback, which is for open string arrays only.
   if (node.type === 'array' && !Array.isArray(node.items) && Array.isArray(node.items?.enum)) {
-    return <Select allowClear mode='multiple' optionFilterProp='label' options={getOptionsFromEnum(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
+    return <Select allowClear mode='multiple' optionFilterProp='label' options={labelledOptionsOf(node.items)?.map(({ label, value }) => ({ label, value })) ?? getOptionsFromEnum(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
   }
   // Plain strings or numbers: chips, each checked against the item schema (ChipListInput.tsx).
   if (usesChips(node)) {

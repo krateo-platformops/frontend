@@ -4,6 +4,7 @@ import { t, useTranslation } from '../../i18n'
 
 import styles from './Table.module.css'
 import { clampColumnWidth, DEFAULT_COLUMN_WIDTH, KEYBOARD_STEP, KEYBOARD_STEP_LARGE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from './tableColumnResize'
+import TimeZoneToggle from './TimeZoneToggle'
 
 /** What Table hands a header cell (through `onHeaderCell`) so it can be resized. */
 export type ColumnResize = {
@@ -26,7 +27,10 @@ export type ColumnResize = {
   reset: () => void
 }
 
-type Props = ThHTMLAttributes<HTMLTableCellElement> & { resize?: ColumnResize }
+/** What Table hands a header cell (through `onHeaderCell`) for a column with `timeZoneToggle`: its zone now and how to flip it. */
+export type ColumnZone = { onToggle: () => void; utc: boolean }
+
+type Props = ThHTMLAttributes<HTMLTableCellElement> & { resize?: ColumnResize; zone?: ColumnZone }
 
 type Drag = { pointerId: number; startWidth: number; startX: number; width: number }
 
@@ -47,7 +51,7 @@ const stop = (event: SyntheticEvent) => { event.stopPropagation() }
  * A th that antd renders without a `resize` (the scrollbar gutter of a fixed header, a column group)
  * stays exactly the plain th it was.
  */
-const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
+const TableResizableHeaderCell = ({ children, resize, zone, ...props }: Props) => {
   useTranslation()
   const drag = useRef<Drag | null>(null)
   const cell = useRef<HTMLTableCellElement>(null)
@@ -65,7 +69,11 @@ const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
     return () => { observer.disconnect() }
   }, [])
 
-  if (!resize) { return <th {...props}>{children}</th> }
+  // A column with `timeZoneToggle`: the title and its sort control, then the zone switch (a real button, here and not in the
+  // column's title, which antd also copies into its aria-hidden measuring row).
+  const content = zone ? <TimeZoneToggle onToggle={zone.onToggle} utc={zone.utc}>{children}</TimeZoneToggle> : children
+
+  if (!resize) { return <th {...props}>{content}</th> }
 
   const { begin, change, columnKey, label, minWidth, reset, width } = resize
 
@@ -114,7 +122,7 @@ const TableResizableHeaderCell = ({ children, resize, ...props }: Props) => {
 
   return (
     <th {...props} data-column-key={columnKey} ref={cell}>
-      {children}
+      {content}
       {/* A focusable separator is an interactive widget in ARIA 1.2 (the window splitter), with a value
           it moves; jsx-a11y still files `separator` under the non-interactive roles. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}

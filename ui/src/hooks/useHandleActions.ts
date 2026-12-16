@@ -27,6 +27,7 @@ import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
+import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
 import { withoutProvenanceHeader } from './callProvenance'
@@ -207,6 +208,9 @@ const runRest = async (
   const secrets = secretPaths.length > 0 ? secretValuesOf(customPayload, secretPaths) : undefined
   const scrub = <T>(text: T): T => (secrets ? redactSecretValues(text, secrets) : text)
   const { verb } = resourceRef
+
+  // `verify` is refused up front on a shape that cannot be checked (set fabric, fan-out, event navigation); unset, this is a no-op.
+  if (refuseUnsupportedVerify(action, ctx)) { return }
 
   // X5, BOTH SET-FABRIC BRANCHES BELOW ARE UNINSTRUMENTED, deliberately and not silently: one
   // `krateo.form.submit` would have to span N gated writes with N confirms between them, and the
@@ -532,7 +536,11 @@ const runRest = async (
     return
   }
 
-  runtime.onSucceeded?.()
+  // The write answered 2xx; did it take effect? When not, the person is warned here (actionVerify.ts) in place of the
+  // success toast below, and nothing that follows only a success runs. The refetch at the end runs as ever.
+  const verifyFailed = await warnIfNotVerified(action, ctx, held, (expression) => ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
+
+  if (!verifyFailed) { runtime.onSucceeded?.() }
 
   if (jsonResponse.metadata?.uid) {
     resourceUid = jsonResponse.metadata.uid
@@ -543,7 +551,7 @@ const runRest = async (
     pendingEvents.length = 0
   }
 
-  if (!onEventNavigateTo) {
+  if (!onEventNavigateTo && !verifyFailed) {
     closeHost(ctx)
 
     const actionName = (() => {
@@ -598,7 +606,7 @@ const runRest = async (
 
   await ctx.invalidateQueries()
 
-  if (onSuccessNavigateTo) {
+  if (onSuccessNavigateTo && !verifyFailed) {
     closeHost(ctx)
 
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')

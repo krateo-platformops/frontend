@@ -24,7 +24,7 @@
 import { isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { t } from '../i18n'
 import type { WidgetAction } from '../types/Widget'
-import { omitSecretPaths, secretValuesOf } from '../utils/secretFields'
+import { ANY_ITEM, omitSecretPaths, secretValuesOf } from '../utils/secretFields'
 import { getResourceRef } from '../utils/utils'
 
 import { reopenableOf } from './actionStepUp'
@@ -86,18 +86,37 @@ export const runRestOps = async (
     targets.push({ path: ref.path, payloadBase: ref.payload, verb: ref.verb })
   }
 
-  // One WriteOp per entry: the entry's OWN payload/payloadToOverride (not the action's)
-  // build via the existing buildPayload against the SAME submitted values (customPayload).
+  // One WriteOp per entry, and per element of an entry's `fanOutPath` (one write for each, in the array's
+  // order): the entry's OWN payload/payloadToOverride (not the action's) build via the existing buildPayload
+  // against the SAME submitted values (customPayload), the element standing in for the array field.
   const writeOps: WriteOp[] = []
   for (const [index, op] of ops.entries()) {
     const { path: refPath, payloadBase, verb } = targets[index]
     const opAction = { ...action, payload: op.payload, payloadToOverride: op.payloadToOverride }
-    // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
-    const { payload, secretTargets } = await buildPayloadDetailed(opAction, payloadBase, customPayload, ctx.resolveJq, runtime.secretPaths)
-    const name = writeTargetName(verb, payload?.metadata?.name)
-    const namespace = payload?.metadata?.namespace
-    const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
-    writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(secrets ? { secretValues: secrets } : {}) })
+    const field = op.fanOutPath
+    const held: unknown = field ? customPayload?.[field] : undefined
+    if (field && !Array.isArray(held)) {
+      fail(t('app.common.actions.fan-out.empty-field', { field }))
+
+      return
+    }
+    // An array with nothing in it is no write (a user with no grants has none to delete), not an error.
+    const valueSets: Array<Record<string, unknown> | undefined> = field ? (held as unknown[]).map((element) => ({ ...customPayload, [field]: element })) : [customPayload]
+    // The element replaces the array field, so a secret `[field, '*', …]` is, for each write, `[field, …]`.
+    const opSecretPaths = (runtime.secretPaths ?? []).map((path) => (field && path[0] === field && path[1] === ANY_ITEM ? [path[0], ...path.slice(2)] : path))
+    for (const values of valueSets) {
+      // eslint-disable-next-line no-await-in-loop -- payloads build sequentially to keep op order deterministic
+      const { payload, secretTargets } = await buildPayloadDetailed(opAction, payloadBase, values, ctx.resolveJq, opSecretPaths)
+      const name = writeTargetName(verb, payload?.metadata?.name)
+      const namespace = payload?.metadata?.namespace
+      const path = (name ?? namespace) ? updateNameNamespace(refPath, name, namespace) : refPath
+      writeOps.push({ maskTargets: secretTargets, path, payload, verb, ...(secrets ? { secretValues: secrets } : {}) })
+    }
+  }
+  if (writeOps.length === 0) {
+    fail(t('app.common.actions.ops.empty'))
+
+    return
   }
 
   // runRestSet owns the gate, dispatch, set toast, provenance and cache re-invalidation.
