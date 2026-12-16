@@ -23,7 +23,7 @@ import { openModal } from '../widgets/Modal/Modal'
 import type { EventData } from './actionEvents'
 import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
-import { refuseJqNavigate, refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
+import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { thrownNotice } from './actionThrown'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
@@ -575,7 +575,7 @@ const runRest = async (
     // Empty responses (e.g. DELETE 204) carry no metadata — fall back to the request payload's.
     const resourceName = jsonResponse.metadata?.name ?? payload?.metadata?.name
     const resourceNamespace = jsonResponse.metadata?.namespace ?? payload?.metadata?.namespace
-    const defaultDescription = `Successfully ${actionName} ${resourceName} in ${resourceNamespace}`
+    const defaultDescription = t('app.common.actions.written.description', { name: String(resourceName), namespace: String(resourceNamespace), verb: actionName })
     let description = defaultDescription
     if (successMessage) {
       description = successMessage.startsWith('${')
@@ -587,7 +587,7 @@ const runRest = async (
     // OBJECT (no `.message` field), so `jsonResponse.message` is usually undefined, and antd renders
     // a title-less (effectively invisible) toast. Fall back to a verb-aware headline so every widget
     // action reliably shows a titled success toast.
-    const successTitle = scrub(jsonResponse.message) || `Successfully ${actionName}`
+    const successTitle = scrub(jsonResponse.message) || t('app.common.actions.written.title', { verb: actionName })
     // An action that can be taken back says so, and carries the way (undoToast.tsx): Undo sends the same
     // request again with the fields it replaced put back. It is a write of its own, so it goes through
     // this same function (its confirmation, its audit record), pressed by a person whoever pressed the
@@ -596,7 +596,7 @@ const runRest = async (
     ctx.notification.success({
       ...undoToastOptions(action, undoKey, () => {
         ctx.notification.destroy(undoKey)
-        void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: 'Undone.', undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
+        void runRest({ ...action, payload: restoredPayload(action.payload, action.undo?.restore ?? []), payloadToOverride: undefined, successMessage: t('app.common.actions.undone'), undo: undefined }, resourceRef, url, { ...runtime, origin: undefined }, ctx)
       }),
       description,
       message: successTitle,
@@ -617,7 +617,7 @@ const runRest = async (
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
       ? await displayText(() => ctx.resolveJq(onSuccessNavigateTo, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)), undefined)
       : onSuccessNavigateTo
-    if (onSuccessUrl === undefined) { refuseJqNavigate(ctx) }
+    if (onSuccessUrl === undefined) { warnNextPageUnavailable(ctx) }
 
     if (onSuccessUrl) {
       // SPA navigation — NOT window.location.replace. A hard reload remounted the whole app,
