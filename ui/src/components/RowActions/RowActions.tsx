@@ -208,9 +208,13 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   const kebab = menuActions.length > 0 && (
     <Dropdown
       menu={{
-        items: menuActions.map((rowAction) => {
+        items: menuActions.map((rowAction, itemIndex) => {
           const look = agentikoLook(rowAction, licensed, unreachable, t)
           const reason = look.agentiko ? look.reason : rowAction.disabledReason
+          // Consecutive entries that are disabled for the same reason say it once, under the last of them (a menu of three actions that
+          // all wait for one setting reads that sentence once, not three times); the earlier ones keep their greyed label.
+          const next = menuActions[itemIndex + 1]
+          const repeated = Boolean(reason) && !look.agentiko && next?.disabled === true && next.disabledReason === reason && !agentikoLook(next, licensed, unreachable, t).agentiko
           let icon: ReactNode
           if (look.agentiko) {
             icon = look.icon
@@ -223,7 +227,7 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
             disabled: rowAction.disabled || (look.agentiko && look.disabled),
             icon,
             key: rowAction.actionId,
-            label: (rowAction.disabled || look.agentiko) && reason
+            label: (rowAction.disabled || look.agentiko) && reason && !repeated
               ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
               : rowAction.label,
           }
