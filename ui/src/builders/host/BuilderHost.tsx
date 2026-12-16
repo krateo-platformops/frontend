@@ -141,7 +141,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   // The publish in flight, and its answer — shown here: the person who pressed Publish is looking at
   // this page, not at the conversation.
   const [publishing, setPublishing] = useState(false)
-  const [published, setPublished] = useState<{ denial: string | null; deepLink: string | null } | null>(null)
+  const [published, setPublished] = useState<{ claim?: { namespace: string; publishName: string }; denial: string | null; deepLink: string | null } | null>(null)
   const publishId = useRef<string | null>(null)
   // How many steps back are available — read from the history so the control cannot claim one.
   const undoDepth = useSyncExternalStore(draftHistory.subscribe, draftHistory.depth, draftHistory.depth)
@@ -179,13 +179,13 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
   }), [spec.route])
 
   // The answer to OUR publish, ignoring any other surface's.
-  useEffect(() => onPublishResult(({ deepLink, denial, id }) => {
+  useEffect(() => onPublishResult(({ claim, deepLink, denial, id }) => {
     if (publishId.current !== id) {
       return
     }
     publishId.current = null
     setPublishing(false)
-    setPublished({ deepLink, denial })
+    setPublished({ claim, deepLink, denial })
     // A refusal is the outcome, and it is a failure: the person confirmed the write and nothing was
     // published. ERROR status with no status code — the publish is not an HTTP call this surface
     // makes, and the SLI reads "ERROR, no code" as the failure. A denial that came BEFORE the

@@ -356,7 +356,7 @@ export const PublishTargetFormHost = () => {
           {visibility === 'private' ? (
             // A WARNING, NOT HELP TEXT: the publish succeeds and the chart then installs for nobody
             // outside the org, and the package's visibility cannot be changed afterwards.
-            <Alert data-testid='publish-private-warning' showIcon title={t('app.agentiko.publish.visibility.private-warning', { owner: owner || pending?.req.owner || '' })} type='warning' />
+            <Alert data-testid='publish-private-warning' showIcon style={{ marginBottom: spacing.lg }} title={t('app.agentiko.publish.visibility.private-warning', { owner: owner || pending?.req.owner || '' })} type='warning' />
           ) : null}
         </Form>
         {pending?.req.kind === 'blueprint' ? (
