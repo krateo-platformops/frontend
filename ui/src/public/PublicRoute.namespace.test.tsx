@@ -62,7 +62,7 @@ describe('a short public address on a config with no public-pages namespace', ()
   it('is not shared, says the installation names no namespace for public pages, and asks snowplow nothing', async () => {
     openAt('/public/demo', configWith({}))
 
-    expect(await screen.findByText("This page isn't public")).toBeTruthy()
+    expect(await screen.findByText("This page isn’t public")).toBeTruthy()
     // Nothing read at all, so nothing read from FRONTEND_NAMESPACE (krateo-system).
     expect(snowplowUrls()).toEqual([])
     expect(screen.getByText(noPublicNamespace())).toBeTruthy()
@@ -71,7 +71,7 @@ describe('a short public address on a config with no public-pages namespace', ()
   it('treats an empty PUBLIC_NAMESPACE the same way', async () => {
     openAt('/public/demo', configWith({ PUBLIC_NAMESPACE: '' }))
 
-    expect(await screen.findByText("This page isn't public")).toBeTruthy()
+    expect(await screen.findByText("This page isn’t public")).toBeTruthy()
     expect(snowplowUrls()).toEqual([])
     expect(screen.getByText(noPublicNamespace())).toBeTruthy()
   })

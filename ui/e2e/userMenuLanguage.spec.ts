@@ -13,7 +13,7 @@ const SHOTS = process.env.USERMENU_SHOTS
 const api = 'widgets.templates.krateo.io/v1beta1'
 const INIT = `/call?resource=layouts&apiVersion=${api}&name=app-shell&namespace=krateo-system`
 const USER_LOCALE = '/call?resource=restactions&name=user-locale&namespace=krateo-system'
-const REASON = "Personal settings aren't enabled on this platform"
+const REASON = "Personal settings aren’t enabled on this platform"
 
 const shell = {
   apiVersion: api,

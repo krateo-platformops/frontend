@@ -51,7 +51,7 @@ describe('schemaProblemsAt — each lint finding, located', () => {
   it('a combinator is marked, and is not fixable', () => {
     const text = '{\n  "type": "object",\n  "properties": {\n    "src": { "anyOf": [{ "required": ["a"] }, { "required": ["b"] }] }\n  }\n}\n'
     expect(schemaProblemsAt(text)).toEqual([expect.objectContaining({ code: 'CRDGEN-COMBINATOR', endLine: 4, field: 'src.anyOf', fixable: false, startLine: 4 })])
-    expect(schemaProblemsAt(text)[0].message).toMatch(/^src\.anyOf — `anyOf` is valid JSON Schema but breaks Krateo's CRD generation/)
+    expect(schemaProblemsAt(text)[0].message).toMatch(/^src\.anyOf — `anyOf` is valid JSON Schema but breaks Krateo’s CRD generation/)
     expect(fixPopulatedDefault(text, 'properties.src.anyOf').ok).toBe(false)
   })
 

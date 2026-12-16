@@ -173,7 +173,7 @@ describe('disabled: no per-person store on this platform', () => {
   it('says it in English with the English default, and never opens', async () => {
     renderMenu()
     await openAccountMenu()
-    expect(within(languageTitle()).getByText("Personal settings aren't enabled on this platform")).toBeTruthy()
+    expect(within(languageTitle()).getByText("Personal settings aren’t enabled on this platform")).toBeTruthy()
     fireEvent.mouseEnter(languageTitle())
     fireEvent.click(languageTitle())
     expect(document.querySelector('.ant-menu-submenu-open')).toBeNull()

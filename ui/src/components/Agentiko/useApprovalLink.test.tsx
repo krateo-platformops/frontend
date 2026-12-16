@@ -96,7 +96,7 @@ describe('?agentiko=<contextId>', () => {
     const spies = mount('ready')
     await settle()
     expect(spies.setPendingApproval).not.toHaveBeenCalled()
-    expect(spies.messages.map((message) => message.text)).toEqual(["This approval link doesn't open a conversation of yours. It may belong to someone else, or it was removed."])
+    expect(spies.messages.map((message) => message.text)).toEqual(["This approval link doesn’t open a conversation of yours. It may belong to someone else, or it was removed."])
     expect(agentikoConversationStore.getSnapshot().contextId).toBeUndefined()
   })
 

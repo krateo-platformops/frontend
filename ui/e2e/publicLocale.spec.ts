@@ -43,7 +43,7 @@ test.describe('a browser in a language the portal does not have', () => {
   test('reads a public page in English', async ({ page }) => {
     await mockBackend(page)
     await page.goto('/public/demo')
-    await expect(page.getByText("Public pages aren't enabled on this installation")).toBeVisible()
+    await expect(page.getByText("Public pages aren’t enabled on this installation")).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   })
 })
