@@ -15,6 +15,7 @@ import { useScopeExtras } from '../context/WidgetExtrasContext'
 import { useWidgetScope } from '../context/WidgetScopeContext'
 import { useWidgetTransport } from '../transport/widgetTransport'
 import { getUserInfo } from '../utils/getUserInfo'
+import { refEndpoint } from '../utils/refExtras'
 import { markTiming, TIMING_PAGE_ANSWER, TIMING_PAGE_READ_START } from '../utils/userTiming'
 import { getCallReadQuery, getExportEndpoint } from '../utils/utils'
 
@@ -438,7 +439,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // and ScrollPagination is only wired around DataGrid in WidgetRenderer.
 
   const resourcesRefsPaths = typeof queryResult.data?.status === 'object'
-    ? queryResult.data.status.resourcesRefs?.items?.map((item) => item.path) ?? []
+    ? queryResult.data.status.resourcesRefs?.items?.map((item) => refEndpoint(item)) ?? []
     : []
 
   const resourcesRefsFetching = useIsFetching({

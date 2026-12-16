@@ -22,7 +22,8 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { optionalChildRefIds, renderedChildRefIds } from '../components/RefChild/renderedChildren'
 import type { WidgetTransport } from '../transport/widgetTransport'
-import type { Widget } from '../types/Widget'
+import type { ResourceRef, Widget } from '../types/Widget'
+import { refEndpoint } from '../utils/refExtras'
 
 import { fetchWidgetPage, type WidgetRead, widgetQueryKey } from './widgetRequest'
 import { shouldRetryWidgetFetch, widgetFetchRetryDelay } from './widgetRetry'
@@ -57,15 +58,20 @@ export const prefetchableChildEndpoints = (widget: Widget, search: URLSearchPara
   return renderedChildRefIds(widget.kind, status.widgetData, search).flatMap((id) => {
     const ref = refs.find((item) => item.id === id)
     if (!ref || !ref.allowed || ref.error || ref.verb !== 'GET' || !ref.path || PAGED.test(ref.path)) { return [] }
-    return [ref.path]
+    return [refEndpoint(ref)]
   })
+}
+
+const optionalEndpointOf = (refs: readonly ResourceRef[], id: string): string[] => {
+  const found = refs.find((item) => item.id === id)
+  return found ? [refEndpoint(found)] : []
 }
 
 /** The endpoints, among `prefetchableChildEndpoints`, of the children `widget` allows to not exist. */
 const optionalChildEndpoints = (widget: Widget): Set<string> => {
   const status = typeof widget.status === 'object' ? widget.status : undefined
   const refs = status?.resourcesRefs?.items ?? []
-  return new Set(optionalChildRefIds(widget.kind, status?.widgetData).flatMap((id) => refs.find((item) => item.id === id)?.path ?? []))
+  return new Set(optionalChildRefIds(widget.kind, status?.widgetData).flatMap((id) => optionalEndpointOf(refs, id)))
 }
 
 /**

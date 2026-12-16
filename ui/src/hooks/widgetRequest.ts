@@ -15,6 +15,7 @@ import { widgetIdentityOfUrl, withWidgetIdentity } from '../otel/widgetIdentity'
 import type { TransportFetch, WidgetTransport } from '../transport/widgetTransport'
 import type { Widget } from '../types/Widget'
 import { noteServerDate } from '../utils/clock'
+import { foldEmbeddedExtras } from '../utils/refExtras'
 import { SNOWPLOW_CALL_PATH } from '../utils/utils'
 
 import { recordRefreshHeaders } from './refreshSse'
@@ -210,8 +211,10 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
   if (typeof perPage === 'number') {
     requestUrl.searchParams.set('perPage', perPage.toString())
   }
-  if (read.extrasParam && !read.extrasInBody) {
-    requestUrl.searchParams.set('extras', read.extrasParam)
+  // The ref's own extras, when the endpoint carries any, win over the parent's envelope (utils/refExtras).
+  const extrasParam = foldEmbeddedExtras(requestUrl, read.extrasParam)
+  if (extrasParam && !read.extrasInBody) {
+    requestUrl.searchParams.set('extras', extrasParam)
   }
 
   // The span this request becomes (`krateo.widget.fetch`) names the widget it reads — its resource,
@@ -219,7 +222,7 @@ const readWidgetPage = async (read: WidgetRead, { page, perPage }: { page?: numb
   // The deadline's combined `signal` rides on the SAME fetch call, so a deadline abort rejects the
   // fetch and the instrumentation ends the span as it ends any failed fetch.
   const res = await withWidgetIdentity(widgetIdentityOfUrl(requestUrl), () => (read.extrasInBody
-    ? readWithBodyExtras(read.transport.fetch, requestUrl, read.extrasParam, signal)
+    ? readWithBodyExtras(read.transport.fetch, requestUrl, extrasParam, signal)
     : read.transport.fetch(requestUrl.toString(), { signal })))
 
   if (!res.ok) {
