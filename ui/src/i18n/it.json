@@ -5935,11 +5935,13 @@
   "app.settings.user-created.title-missing": "Nessun utente di nome {username}",
   "app.settings.user-created.title-unread": "Impossibile leggere {username}",
   "app.settings.user-created.next": "Passo successivo: assegna un accesso.",
-  "app.settings.user-created.forbidden": "Non hai il permesso di leggere gli utenti, quindi questa pagina non può mostrare altro.",
+  "app.settings.user-created.forbidden": "Non puoi leggere gli utenti, quindi questa pagina non può mostrare altro.",
   "app.settings.user-created.missing": "Questo utente non esiste (potrebbe essere stato eliminato).",
   "app.settings.user-created.unread": "Al momento non è stato possibile leggere l’utente.",
   "app.settings.user-created.give-access": "Assegna accesso",
   "app.settings.user-created.add-another": "Aggiungi un altro utente",
+  "app.settings.user-created.give-access-denied": "Per assegnare un accesso serve il permesso di creare ruoli e associazioni di ruolo, che non hai.",
+  "app.settings.user-created.give-access-unchecked": "Non è stato possibile verificare se puoi assegnare un accesso.",
   "app.builders.step.open-change-request": "Apri la change request",
   "app.builders.step.see-why": "Vedi perché"
 }

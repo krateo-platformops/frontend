@@ -5935,11 +5935,13 @@
   "app.settings.user-created.title-missing": "No user named {username}",
   "app.settings.user-created.title-unread": "Could not read {username}",
   "app.settings.user-created.next": "Next: give them access.",
-  "app.settings.user-created.forbidden": "You are not allowed to read users, so this page cannot show more.",
+  "app.settings.user-created.forbidden": "You can’t read users, so this page can’t show more.",
   "app.settings.user-created.missing": "That user does not exist (it may have been deleted).",
   "app.settings.user-created.unread": "The user could not be read right now.",
   "app.settings.user-created.give-access": "Give access",
   "app.settings.user-created.add-another": "Add another user",
+  "app.settings.user-created.give-access-denied": "Giving access needs permission to create roles and role bindings, which you don’t have.",
+  "app.settings.user-created.give-access-unchecked": "We couldn’t check whether you may give access.",
   "app.builders.step.open-change-request": "Open change request",
   "app.builders.step.see-why": "See why"
 }
