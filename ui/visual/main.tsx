@@ -53,6 +53,7 @@ import StatusPill from '../src/components/StatusPill'
 import { ConfigContext, type Config } from '../src/context/ConfigContext'
 import { RoutesProvider } from '../src/context/RoutesProvider'
 import { ThemeModeProvider } from '../src/context/ThemeModeContext'
+import { setLocale } from '../src/i18n/locale'
 import Login from '../src/pages/Login'
 import type { WidgetProps } from '../src/types/Widget'
 import { V1B } from '../src/widgets/FlowChart/__fixtures__/architecture'
@@ -78,6 +79,7 @@ import { listCardNoText } from './listCardNoTextFixture'
 import { listGridFit } from './listGridFitFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
+import { stepsLegacy, stepsLook } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableExport } from './tableExportFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
@@ -581,6 +583,8 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
+  'steps-legacy': () => stepsLegacy(params),
+  'steps-look': () => stepsLook(params),
   'table-cell-tooltip': tableCellTooltip,
   'table-export': () => tableExport(Number(params.get('width') ?? 1240)),
   'table-row-actions': tableRowActions,
@@ -596,6 +600,9 @@ const widget = Component && example
 const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 // A page fixture fills the viewport, as the app's own `.app` does (App.module.css).
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
+
+// The Steps fixture's words are the catalog's: it follows `lang`.
+if (fixture === 'steps-look' && params.get('lang') === 'it') { await setLocale('it') }
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 
