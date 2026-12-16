@@ -2016,6 +2016,7 @@
   "app.blueprints.detail.update-version-description": "Seleziona la versione a cui aggiornare il blueprint",
   "app.blueprints.detail.compositions-denied": "Non puoi vedere le composition di questo blueprint.",
   "app.blueprints.detail.compositions-unread-retry": "Non è stato possibile elencare le composition. Riprova tra poco.",
+  "app.blueprints.detail.failed-line": "{ctl, select, running {Controller in esecuzione} stopped {Controller non in esecuzione} other {}}{sep}{comps, select, some {{count, plural, one {# composition} other {# composition}}, {notReady, plural, one {# non pronta} other {# non pronte}}} other {}}",
   "app.blueprints.empty.browse": "Sfoglia il Marketplace",
   "app.blueprints.empty.subtitle-admin": "Installane uno dal Marketplace, poi crea qui le composition.",
   "app.blueprints.empty.subtitle-user": "Chiedi a un amministratore di installare un blueprint: comparirà qui.",
