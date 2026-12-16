@@ -1948,7 +1948,7 @@
   "app.blueprints.detail.inputs-column-input": "Input",
   "app.blueprints.detail.inputs-column-required": "Obbligatorio",
   "app.blueprints.detail.inputs-column-type": "Tipo",
-  "app.blueprints.detail.inputs-extra": "{count, plural, one {# input} other {# input}} · {required} obbligatori",
+  "app.blueprints.detail.inputs-extra": "{count, plural, one {# input} other {# input}} · {required, plural, one {# obbligatorio} other {# obbligatori}}",
   "app.blueprints.detail.inputs-title": "Input",
   "app.blueprints.detail.metadata-title": "Metadati",
   "app.blueprints.detail.more-aria": "Altre azioni",
