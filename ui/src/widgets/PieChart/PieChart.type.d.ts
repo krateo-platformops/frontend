@@ -48,6 +48,29 @@ export interface PieChart {
        */
       legendPosition?: 'bottom' | 'right' | 'top' | 'left'
       /**
+       * the text the legend shows for each category, in the viewer's language: the legend otherwise lists the `colorField` values as the data carries them ("Healthy"), which a chart's data cannot translate. A category with no entry is listed as it is. The data and `colorMap` keep naming the category by its own value.
+       */
+      legendLabels?: {
+        /**
+         * the `colorField` value this entry words, as the data carries it
+         */
+        value: string
+        /**
+         * the text the legend shows for it
+         */
+        label: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+      }[]
+      /**
        * per-slice label config passed through to G2 (e.g. {"text":"count","position":"inside"}); omit for no slice labels
        */
       label?: {

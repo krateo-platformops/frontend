@@ -25,6 +25,8 @@ export interface ChangeRow {
   /** what the form opened with, as the Review prints it; undefined when it held none */
   before: string | undefined
   changed: boolean
+  /** the field's own title, without the sections above it */
+  field: string
   /** "Resources · requests · CPU": the titles down to the value */
   label: string
   /** the value's path, to place it in a section */
@@ -96,11 +98,11 @@ export const buildChanges = ({ hide = [], initial, optionLabels, schema, secretP
           if (isRecord(itemOld) || isRecord(itemNext)) {
             walk(itemsNode(child), itemOld, itemNext, [...at, String(index)], [...trail, itemLabel])
           } else {
-            rows.push({ after: show(at, itemsNode(child), itemNext), before: show(at, itemsNode(child), itemOld), changed: !isEqual(itemOld, itemNext), label: [...trail, itemLabel].join(' · '), path: [...at, String(index)] })
+            rows.push({ after: show(at, itemsNode(child), itemNext), before: show(at, itemsNode(child), itemOld), changed: !isEqual(itemOld, itemNext), field: itemLabel, label: [...trail, itemLabel].join(' · '), path: [...at, String(index)] })
           }
         }
       } else {
-        rows.push({ after: show(at, child, next), before: show(at, child, old), changed: !isEqual(old, next), label: [...trail, label].join(' · '), path: at })
+        rows.push({ after: show(at, child, next), before: show(at, child, old), changed: !isEqual(old, next), field: label, label: [...trail, label].join(' · '), path: at })
       }
     }
   }
