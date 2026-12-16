@@ -13,6 +13,7 @@ const cases = [
   { kind: 'whole', width: 560 },
   { kind: 'so-far', width: 560 },
   { kind: 'gap', width: 560 },
+  { kind: 'week', width: 560 },
   { kind: 'card', width: 280 },
 ] as const
 

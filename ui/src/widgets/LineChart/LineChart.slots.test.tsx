@@ -27,6 +27,7 @@ const at = (hour: number, minute = 0) => new Date(2026, 10, 25, hour, minute).ge
 type Row = Record<string, unknown>
 type Mark = { data: Row[]; encode: Record<string, unknown>; style: Record<string, unknown>; type: string }
 interface Drawn {
+  scale?: { y?: { domain?: number[] } }
   annotations?: Mark[]
   data: Row[]
   interaction?: { tooltip: { filter: (item: { value?: unknown }) => boolean } }
@@ -91,6 +92,15 @@ describe('LineChart slotField', () => {
     // The legend names "so far"; the plot carries no word of it, so none sits on the line.
     expect(labelsOf(marks)).toEqual([])
     expect(marks.some((mark) => mark.type === 'text')).toBe(false)
+  })
+
+  it('the scale reads the slot still filling: a chart whose only value is that slot is not drawn off its own plot', () => {
+    const drawn = draw({ data: [{ slot: 'missing', t: at(8), v: 0 }, { slot: 'missing', t: at(9) }, { slot: 'partial', t: at(10), v: 69 }] }) as { scale?: { y?: { domain?: number[] } } }
+    expect(drawn.scale?.y?.domain).toEqual([0, 69])
+    const spread = draw({ data: [{ t: at(8), v: 10 }, { slot: 'partial', t: at(9), v: 40 }, { t: at(7), v: 20 }] }) as { scale?: { y?: { domain?: number[] } } }
+    expect(spread.scale?.y?.domain).toEqual([10, 40])
+    const own = draw({ data: [{ slot: 'partial', t: at(10), v: 69 }], scale: { y: { domain: [0, 100] } } }) as { scale?: { y?: { domain?: number[] } } }
+    expect(own.scale?.y?.domain).toEqual([0, 100])
   })
 
   it('on hover: the band is its run of times, with no value; the slot still filling ends "so far"', () => {

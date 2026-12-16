@@ -182,6 +182,11 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
     : undefined
   const tooltip = slots?.tooltip ?? timeTooltip
   const annotations = slots ? [...(timedAnnotations ?? []), ...slots.marks] : timedAnnotations
+  // The scale reads the values of the slots too (lineSlots `valueDomain`), unless the CR sets its own domain.
+  const slotY = (timeScale as { y?: Record<string, unknown> }).y
+  const drawnScale = slots?.yDomain && !slotY?.domain && slotY?.domainMax === undefined && slotY?.domainMin === undefined
+    ? { ...timeScale, y: { nice: true, ...slotY, domain: slots.yDomain } }
+    : timeScale
 
   const chart = (
     <div className={styles.lineChart} ref={boxRef} style={{ height }}>
@@ -200,7 +205,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           legend={widgetData.legend === false ? false : centeredLegend(words)}
           onReady={onReady}
           point={widgetData.point}
-          scale={timeScale}
+          scale={drawnScale}
           shapeField={widgetData.shapeField}
           stack={widgetData.stack}
           title={widgetData.title}

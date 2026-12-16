@@ -49,6 +49,23 @@ export interface LineSlotOptions {
 /** A G2 mark, as an entry of the Line's `annotations` (drawn with the chart's own scales). */
 type Mark = Record<string, unknown>
 
+/**
+ * The y range of every value the chart shows, the slot still filling's included. The line's own data carries no value
+ * for that slot (the solid line stops before it), and the dashed end and the hollow point are marks of their own, which
+ * G2 does not read the scale from: a chart whose only value is the slot still filling had a scale of nothing, and its
+ * point fell off the plot. One value alone is drawn from zero, as a lone bar would be.
+ */
+export const valueDomain = (rows: readonly ChartRow[], slotField: string, yField: string): [number, number] | undefined => {
+  const values = rows
+    .filter((row) => slotOf(row, slotField) !== 'missing')
+    .map((row) => row[yField])
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  if (values.length === 0) { return undefined }
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  return low === high ? [Math.min(0, low), Math.max(0, high) || 1] : [low, high]
+}
+
 export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptions) => {
   const { colorField, slotField, titleOf, tooltip: tooltipOptions, words, xField, xTimeUnit, yField } = options
   const soFar = words?.partial ?? soFarText()
@@ -146,5 +163,5 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }
 
-  return { data, legend: slotLegendKeys(rows, xField, slotField), marks, tooltip }
+  return { data, legend: slotLegendKeys(rows, xField, slotField), marks, tooltip, yDomain: valueDomain(rows, slotField, yField) }
 }
