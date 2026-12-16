@@ -2967,6 +2967,7 @@
   "app.compositions.upgrade.manual": "This composition is on {installed}; its blueprint now serves {target}. The upgrade policy is Manual, so nothing changes until someone approves it. Approving moves every composition of this blueprint.",
   "app.compositions.upgrade.paused": "This composition is on {installed}; its blueprint now serves {target}. The upgrade policy is Paused, so the controller does not move compositions to it.",
   "app.compositions.upgrade.title": "Update available: {target}",
+  "app.compositions.upgrade.manual-counted": "This composition is on {installed}; its blueprint now serves {target}. The upgrade policy is Manual, so nothing changes until someone approves it. Approving moves every composition of this blueprint: {count, plural, one {this one} other {all # you can see}}, and any you can’t see.",
   "app.compositions.values.changed": "changed",
   "app.compositions.values.column-current": "Current",
   "app.compositions.values.column-default": "Blueprint default",
