@@ -361,3 +361,5 @@
 {"literal": "\"the get path's {petId} stands for it\"", "reason": "Only the apostrophe changed: the controller diagnostics' English now uses the typographic apostrophe"}
 {"literal": ":plural", "reason": "the structure test now tells plural from ordinal by kind, so the expected kind names changed"}
 {"literal": "`cannot update the controller in place: the version its Kinds are served under is locked once published (\"1.0.27\" → \"v1alpha1\"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${CONFIGMAP}'s info.version back to 1.0.27.`", "reason": "Only the apostrophe changed: the controller diagnostics use the typographic apostrophe, as the catalog guard requires."}
+{"literal": "`${value}:${type === 5 ? 'select' : 'plural'}:${Object.keys(options).sort().join(',')}`", "reason": "The structure comparison now tells plural from ordinal by kind, so the expected key format changed."}
+{"literal": ":plural:", "reason": "The structure comparison now tells plural from ordinal by kind, so the expected key format changed."}
