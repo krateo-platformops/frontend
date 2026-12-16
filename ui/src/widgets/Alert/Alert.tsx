@@ -2,6 +2,7 @@ import { RightOutlined } from '@ant-design/icons'
 import { Alert as AntdAlert, Button, Tag } from 'antd'
 import { type ReactNode, useId, useState } from 'react'
 
+import DetailsList from '../../components/DetailsList/DetailsList'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
@@ -96,7 +97,7 @@ const actionsSlot = (actions: AlertWidgetData['actions'], resourcesRefs: WidgetP
 }
 
 const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>) => {
-  const { actions: actionRefs, description: rawDescription, details, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+  const { actions: actionRefs, description: rawDescription, details, detailsItems, detailsLabel, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
   // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones.
   const rows = rowItems?.length ? [...(plainRows ?? []), ...rowItems.map(({ text }) => text)] : plainRows
   const action = actionsSlot(actionRefs, resourcesRefs, uid)
@@ -105,7 +106,7 @@ const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>)
 
   // None of the optional fields set: antd's Alert exactly as before, with nothing wrapped around
   // title or description.
-  if (!tag && !details && !hasRows) {
+  if (!tag && !details && !hasRows && !detailsItems?.length) {
     return <AntdAlert key={uid} {...rest} action={action} description={description} title={withTimeTokens(rest.title)} />
   }
 
@@ -118,13 +119,14 @@ const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>)
     )
     : withTimeTokens(rest.title)
 
-  const body = hasRows || details
+  const body = hasRows || details || detailsItems?.length
     ? (
       <>
         {/* An element, so the CSS `:not(:first-child)` gap below it sees the description (a bare text node is not a child). */}
         {description && <div>{description}</div>}
         {hasRows && <Rows fold={rowsFold} mono={rowsMonospace} rows={rows} />}
         {details && <Details text={details} />}
+        {detailsItems?.length ? <DetailsList items={detailsItems} label={detailsLabel} /> : null}
       </>
     )
     : description
