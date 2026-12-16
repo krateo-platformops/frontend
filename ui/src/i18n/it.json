@@ -5100,6 +5100,8 @@
   "app.widgets.form.draft-full": "Impossibile salvare la bozza: l’archiviazione del browser è piena",
   "app.widgets.form.draft-saved": "Bozza salvata",
   "app.widgets.form.draft.discard": "Elimina bozza",
+  "app.widgets.form.notice-step-done": "Fatto:",
+  "app.widgets.form.notice-step-todo": "Da fare:",
   "app.widgets.form.draft.restored": "Bozza ripristinata da {when}. È salvata solo in questo browser.",
   "app.widgets.form.draft.restored-undated": "Bozza ripristinata. È salvata solo in questo browser.",
   "app.widgets.form.draft.status-saved": "Bozza salvata alle {time}",

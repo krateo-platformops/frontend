@@ -8,15 +8,41 @@ import type { WidgetAction } from '../../types/Widget'
  * and what is being saved, fills `from` and `to` as the person submits, and keeps only the entries
  * whose value changed. The dialog (ActionConfirmation) then draws what it is handed.
  *
- * A value is compared and shown as text: nothing (undefined, null, empty) is the empty string, a
- * string is trimmed, a number or boolean is its text, anything else its JSON.
+ * A value is compared and shown as text (changeText).
  */
 type RestAction = WidgetAction & { type: 'rest' }
 
+/** The words a list item or an object goes by, in the order they are looked for. */
+const NAMING_KEYS = ['name', 'title', 'label', 'displayName', 'id', 'value'] as const
+
+/** One list item as words: text and numbers as they are, an object by its name (else its JSON). */
+const itemText = (item: unknown): string => {
+  if (item === undefined || item === null) { return '' }
+  if (typeof item === 'string') { return item.trim() }
+  if (typeof item === 'number' || typeof item === 'boolean') { return String(item) }
+  if (typeof item === 'object' && !Array.isArray(item)) {
+    const record = item as Record<string, unknown>
+    const named = (candidate: string): boolean => {
+      const field = record[candidate]
+      return (typeof field === 'string' && field.trim() !== '') || typeof field === 'number'
+    }
+    const key = NAMING_KEYS.find(named)
+    if (key) { return String(record[key]).trim() }
+  }
+  return JSON.stringify(item)
+}
+
+/**
+ * A value as the text a person reads: nothing (undefined, null, empty) is the empty string, a string is
+ * trimmed, a number or boolean is its text, a list is its items in order, comma-separated (an object in a
+ * list by its `name`, `title`, `label`, `displayName`, `id` or `value`), anything left
+ * (an object) its JSON.
+ */
 export const changeText = (value: unknown): string => {
   if (value === undefined || value === null) { return '' }
   if (typeof value === 'string') { return value.trim() }
   if (typeof value === 'number' || typeof value === 'boolean') { return String(value) }
+  if (Array.isArray(value)) { return value.map(itemText).filter((text) => text !== '').join(', ') }
   return JSON.stringify(value)
 }
 

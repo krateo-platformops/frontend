@@ -1,6 +1,6 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Button, Form as AntdForm, Result, Space, Spin, Typography } from 'antd'
+import { Alert, Form as AntdForm, Result, Spin, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -35,12 +35,13 @@ import { convertDayjsToISOString, nameOf } from './formDrafts'
 import { FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
-import { FormNotices } from './FormNotices'
+import { FooterNotice, FormNotices } from './FormNotices'
 import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
 import { labelledOptionsProblem } from './labelledOptions'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
+import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { ReviewStep } from './ReviewStep'
 import { ReviewSummary } from './ReviewSummary'
@@ -112,7 +113,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -176,7 +177,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
   // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost)
+  const { alert: submitAlert, checkEnv, posting, reopen, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost)
   // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
   const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
@@ -508,7 +509,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   if (formResult) {
     return (
       <div className={styles.form} data-inside-drawer={insideDrawer}>
-        <FormResult result={formResult} />
+        <FormResult onReopen={reopen} result={formResult} />
       </div>
     )
   }
@@ -552,27 +553,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   let primaryLabel = buttonConfig?.primary?.label || t(reviewVerb === 'update' ? 'app.widgets.form.save' : 'app.widgets.form.create')
   if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
 
+  const sendReview = () => {
+    if (reviewValues) { void onSubmit(reviewValues) }
+  }
   const reviewButtons = (
-    <div className={styles.actionRow}>
-      <div className={styles.actionLeft}>
-        {review
-          ? <Typography.Text className={styles.reviewCounts} data-form-review-counts type='secondary'>{t('app.widgets.form.review-counts', { defaults: review.defaults, set: review.set })}</Typography.Text>
-          : null}
-      </div>
-      <Space>
-        <Button disabled={busy} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
-          {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
-        </Button>
-        <Button
-          htmlType='button'
-          loading={busy}
-          onClick={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
-          type='primary'
-        >
-          {primaryLabel}
-        </Button>
-      </Space>
-    </div>
+    <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
   )
 
   const editButtons = (
@@ -720,6 +705,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
       {/* In a drawer the buttons live in the drawer's footer (portaled), so there is no action bar to draw here. */}
       {footer ? <div className={styles.extra}>{footer}</div> : null}
+      {footer ? <FooterNotice text={footerNotice} /> : null}
       {drawerFooter}
     </div>
   )

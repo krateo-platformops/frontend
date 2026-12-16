@@ -5100,6 +5100,8 @@
   "app.widgets.form.draft-full": "Could not save draft — browser storage is full",
   "app.widgets.form.draft-saved": "Draft saved",
   "app.widgets.form.draft.discard": "Discard draft",
+  "app.widgets.form.notice-step-done": "Done:",
+  "app.widgets.form.notice-step-todo": "To do:",
   "app.widgets.form.draft.restored": "Restored your draft from {when}. It's saved in this browser only.",
   "app.widgets.form.draft.restored-undated": "Restored your draft. It's saved in this browser only.",
   "app.widgets.form.draft.status-saved": "Draft saved {time}",
