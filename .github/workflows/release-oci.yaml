@@ -42,16 +42,18 @@ jobs:
       packages: write
     with:
       chart_version: ${{ github.event.inputs.chart_version || '' }}
-      # A tag push passes '' and the called workflow defaults to the latest tag, which IS the tag being
-      # released. On a dispatch that default is the version being REPLACED, and 3.8.0's gate refuses a real
-      # (non-dry) dispatch that leaves it empty, because helm/frontend/Chart.yaml authors `appVersion: APP_VERSION`.
-      # So a dispatch derives it from the dispatched version, as a tag push does: chart_version, else the
-      # ref ONLY WHEN THAT REF IS A TAG. No separate input to type.
+      # The app version is the image the frontend chart deploys (`appVersion: APP_VERSION`, image tag
+      # empty -> appVersion). A release publishes the image OF ITS OWN TAG, so a tag push passes that tag.
+      # Left empty, the called workflow defaults to the NEWEST tag of the repo, which is the released tag
+      # only while releases publish in order: 1.8.217's charts were packaged after 1.8.218 was tagged and
+      # deployed image 1.8.218.
+      # A dispatch derives it the same way: app_version, else chart_version, else the ref ONLY WHEN THAT
+      # REF IS A TAG. No separate input to type.
       #   The ref_type guard is load-bearing. Unguarded, a dispatch from a BRANCH with both inputs blank
       #   resolves app_version to the branch name (`main`), and that publishes FOR REAL with an appVersion
       #   naming an image tag that does not exist -- strictly worse than being refused. Guarded, the same
       #   dispatch passes '' and reaches 3.8.x's gate, which refuses it with its own message.
-      app_version: ${{ github.event_name == 'workflow_dispatch' && (inputs.app_version || inputs.chart_version || (github.ref_type == 'tag' && github.ref_name) || '') || '' }}
+      app_version: ${{ (github.event_name == 'workflow_dispatch' && (inputs.app_version || inputs.chart_version || (github.ref_type == 'tag' && github.ref_name) || '')) || (github.ref_type == 'tag' && github.ref_name) || '' }}
       # 2.0.0's required input: which krateo-blueprints index channel these charts go to. `none`:
       # frontend, frontend-crds and builder-gate are platform components the installer pins from
       # ghcr.io/krateo-platformops/charts, never blueprints, pages or operators in that index.
