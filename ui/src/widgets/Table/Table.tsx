@@ -601,7 +601,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               if (!conds.length) { return <span>{EMPTY_CELL}</span> }
               return (
                 <div className={styles.conditions}>
-                  {conds.map((cond) => <Tag key={cond.type} style={getTagStyle(cond.color ?? 'gray')}>{cond.type}</Tag>)}
+                  {conds.map((cond, index) => <Tag key={index} style={getTagStyle(cond.color ?? 'gray')}>{cond.type}</Tag>)}
                 </div>
               )
             }

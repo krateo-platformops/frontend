@@ -56,6 +56,16 @@ describe('Table conditions: a pill\'s typeKey', () => {
     expect(screen.queryByText('Ready')).toBeNull()
   })
 
+  it('two pills whose texts come out the same are still two tags', () => {
+    const same = JSON.stringify([
+      { color: 'green', type: 'Ready', typeKey: 'test.cond.ready' },
+      { color: 'red', type: 'Other', typeKey: 'test.cond.ready' },
+    ])
+    const { container } = view(same)
+    expect(container.querySelectorAll('.ant-tag').length).toBe(2)
+    expect(screen.getAllByText('Ready (en)').length).toBe(2)
+  })
+
   it('in Italian', async () => {
     await setLocale('it')
     view(pills)
