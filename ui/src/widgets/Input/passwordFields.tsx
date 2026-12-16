@@ -1,4 +1,4 @@
-import { Button, Form, Input as AntdInput, Space } from 'antd'
+import { Button, Form, type FormItemProps, Input as AntdInput, Space } from 'antd'
 import { useEffect, useId, useState } from 'react'
 
 import { t, useTranslation } from '../../i18n'
@@ -87,8 +87,10 @@ export const usePasswordConfirmation = (name: FieldName | undefined, enabled: bo
 }
 
 /** The second field of a `confirm` password: a nameless Form.Item, so its text is not a value of the Form. */
-export const PasswordConfirmationItem = ({ disabled, mismatch, onChange, size, value }: {
+export const PasswordConfirmationItem = ({ disabled, itemProps, mismatch, onChange, size, value }: {
   disabled?: boolean | undefined
+  /** how the enclosing form lays its fields out (a schema Form stacks the label over the control) */
+  itemProps?: Pick<FormItemProps, 'className' | 'colon' | 'labelCol' | 'wrapperCol'>
   mismatch: boolean
   onChange: (value: string) => void
   size?: 'large' | 'middle' | 'small' | undefined
@@ -97,7 +99,7 @@ export const PasswordConfirmationItem = ({ disabled, mismatch, onChange, size, v
   useTranslation()
   const id = useId()
   return (
-    <Form.Item htmlFor={id} label={t('app.widgets.input.confirm-label')} validateStatus={mismatch ? 'error' : undefined}>
+    <Form.Item {...itemProps} htmlFor={id} label={t('app.widgets.input.confirm-label')} validateStatus={mismatch ? 'error' : undefined}>
       <AntdInput.Password autoComplete='new-password' disabled={disabled} id={id} onChange={(event) => { onChange(event.target.value) }} size={size} value={value} />
     </Form.Item>
   )

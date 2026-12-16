@@ -14,12 +14,14 @@ import type { PasswordInput } from './fieldInputs'
 export const SecretPasswordItem = ({ confirm, generate, item, path }: PasswordInput & { item: FormItemProps; path: FieldName }) => {
   const { confirmValue, mismatch, rule, setConfirmValue } = usePasswordConfirmation(path, confirm === true)
   const rules = [...(item.rules ?? []), ...(rule ? [rule] : [])]
+  // Two siblings, not one wrapper: the form's rows lay their fields out on shared tracks (`.pairRow`), and the
+  // second field takes the next place like any field of the form.
   return (
     <>
       <AntdForm.Item {...item} rules={rules.length ? rules : undefined}>
         {generate ? <GeneratingPassword onGenerate={setConfirmValue} /> : <Input.Password autoComplete='new-password' />}
       </AntdForm.Item>
-      {confirm ? <PasswordConfirmationItem mismatch={mismatch} onChange={setConfirmValue} value={confirmValue} /> : null}
+      {confirm ? <PasswordConfirmationItem itemProps={{ className: item.className, colon: item.colon, labelCol: item.labelCol, wrapperCol: item.wrapperCol }} mismatch={mismatch} onChange={setConfirmValue} value={confirmValue} /> : null}
     </>
   )
 }
