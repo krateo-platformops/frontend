@@ -3647,7 +3647,7 @@
   "app.dashboard.returning.subtitle-needs": "{total, plural, one {# composition} other {# composition}} in {namespaces}. {ready, plural, one {# pronta} other {# pronte}}, {needs, plural, one {# richiede la tua attenzione} other {# richiedono la tua attenzione}}.",
   "app.dashboard.returning.subtitle-progress": "{total, plural, one {# composition} other {# composition}} in {namespaces}. {ready, plural, one {# pronta} other {# pronte}}, {progress, plural, one {# in arrivo} other {# in arrivo}}.",
   "app.dashboard.returning.subtitle-ready": "{total, plural, one {# composition} other {# composition}} in {namespaces}. Tutte pronte.",
-  "app.dashboard.returning.attention-title": "{name} non è pronta.",
+  "app.dashboard.returning.attention-title": "{name} non è pronta",
   "app.dashboard.section-menu.aria-capacity": "Azioni per \"Capacity in use\"",
   "app.dashboard.section-menu.aria-guide": "Azioni per \"Per iniziare\"",
   "app.dashboard.section-menu.aria-health": "Azioni per \"Health of compositions\"",
