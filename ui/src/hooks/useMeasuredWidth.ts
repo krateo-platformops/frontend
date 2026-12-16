@@ -30,7 +30,8 @@ export function useMeasuredWidth<T extends HTMLElement>(onMeasure?: (width: numb
   useEffect(() => { onMeasureRef.current = onMeasure })
 
   useEffect(() => {
-    if (!el) { return }
+    // No observer (a test environment without one): the width stays 0, which callers read as "not measured".
+    if (!el || typeof ResizeObserver === 'undefined') { return }
     const observer = new ResizeObserver((entries) => {
       const measured = entries[0]?.contentRect.width ?? 0
       if (measured > 0) {

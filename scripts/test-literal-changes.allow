@@ -396,3 +396,4 @@
 {"literal": "'progress is the required fields with a value over all of them'", "reason": "the outline's progress count was removed with its display (the count is said once)"}
 {"literal": "'orders-db'", "reason": "literal of the removed progress test (the count is said once)"}
 {"literal": "'team'", "reason": "literal of the removed progress test (the count is said once)"}
+{"literal": "'.ant-steps-item-process .ant-steps-item-title'", "reason": "Steps no longer renders antd's Steps (the bars are the only look): the step in progress is the li with aria-current=\"step\", so the selector that read antd's markup is replaced; the expected titles are unchanged."}
