@@ -3269,6 +3269,8 @@
   "app.incidents.cards.open": "Apri l’incidente",
   "app.incidents.cards.time-to-resolve": "Tempo di risoluzione · a settimana",
   "app.incidents.cards.trend": "Aperti vs risolti",
+  "app.incidents.chart.opened": "Aperti",
+  "app.incidents.chart.resolved": "Risolti",
   "app.incidents.chart.days": "giorni",
   "app.incidents.chart.hours": "ore",
   "app.incidents.chart.incidents": "incidenti",
