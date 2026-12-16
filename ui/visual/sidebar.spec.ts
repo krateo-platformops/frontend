@@ -156,6 +156,52 @@ test.describe('expanded, 1280px', () => {
 })
 
 test.describe('collapsed icon rail, 900px', () => {
+  const COUNTS: Record<string, number> = { Alerts: 250, Incidents: 3, Settings: 12 }
+  const COUNTED = NAV.map((item) => (COUNTS[item.label] ? { ...item, badge: COUNTS[item.label] } : item))
+
+  test('a count rides on the icon as the badge (99+ above 99), ringed with the rail ground; no count, no badge', async ({ page }) => {
+    await openShell(page, 900, 'light', COUNTED)
+    const badges = page.locator('.ant-menu-item-icon .ant-badge-count')
+    await expect(badges).toHaveText(['3', '99+', '12'])
+    const icon = await box(icons(page).nth(NAV.findIndex((item) => item.label === 'Incidents')))
+    const drawn = await box(badges.first())
+    expect(drawn.left + drawn.width / 2, 'over the icon\'s trailing half').toBeGreaterThan(icon.left + icon.width / 2)
+    expect(drawn.bottom, 'above the icon middle').toBeLessThan(icon.top + icon.height / 2 + 2)
+    // However many digits: the icon stays recognisable (the badge covers at most a quarter of its width) and the badge stays inside the rail.
+    const rail = await box(page.locator('.ant-menu').first())
+    const own = await Promise.all([['Incidents', 0], ['Alerts', 1], ['Settings', 2]].map(async ([label, index]) => ({
+      badge: await box(badges.nth(index as number)),
+      icon: await box(icons(page).nth(NAV.findIndex((item) => item.label === label))),
+      label,
+    })))
+    for (const { badge, icon: shown, label } of own) {
+      const overlap = Math.max(0, Math.min(shown.right, badge.right) - Math.max(shown.left, badge.left)) * Math.max(0, Math.min(shown.bottom, badge.bottom) - Math.max(shown.top, badge.top))
+      expect(overlap, `${label}: the badge covers at most a fifth of the icon`).toBeLessThanOrEqual((shown.width * shown.height) / 5)
+      expect(badge.right, `${label}: the badge is inside the rail`).toBeLessThanOrEqual(rail.right)
+      expect(badge.top, `${label}: and below the rail's top`).toBeGreaterThanOrEqual(rail.top)
+    }
+    const ring = await badges.first().evaluate((el) => getComputedStyle(el).boxShadow)
+    // The rail's ground, resolved from the token the stylesheet reads: the ring is that colour (it was antd's container white in the light theme).
+    const ground = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.backgroundColor = 'var(--krateo-nav-gradient-end)'
+      document.body.append(probe)
+      const colour = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return colour
+    })
+    expect(ring.startsWith(ground), `ring ${ring} is the rail ground ${ground}`).toBe(true)
+    expect(ground, 'and that is not white').not.toBe('rgb(255, 255, 255)')
+    expect(await page.locator('.ant-menu-item-icon .ant-badge').count(), 'only the counted entries').toBe(3)
+    await expect(page.getByRole('menuitem', { name: /Incidents/ })).toHaveAttribute('title', 'Incidents, 3 waiting')
+  })
+
+  test('wide, the count is in the row and not on the icon', async ({ page }) => {
+    await openShell(page, 1280, 'light', COUNTED)
+    await expect(page.locator('.ant-menu-title-content .ant-badge-count')).toHaveText(['3', '99+', '12'])
+    await expect(page.locator('.ant-menu-item-icon .ant-badge-count').first()).toBeHidden()
+  })
+
   test('80px wide, the glyph centred in the same 64px band, every icon centred', async ({ page }) => {
     await openShell(page, 900)
     const rail = await box(sider(page))

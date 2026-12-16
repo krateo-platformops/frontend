@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 const items = [{ title: 'Your details' }, { title: 'Check your inbox' }, { title: 'Approved' }]
-const activeTitle = (container: HTMLElement) => container.querySelector('.ant-steps-item-process .ant-steps-item-title')?.textContent
+const activeTitle = (container: HTMLElement) => container.querySelector('li[aria-current="step"] > span:nth-child(2)')?.textContent
 
 describe('Steps resultCurrent', () => {
   it('moves the trail while a Form shows its Result, and back when it does not', () => {

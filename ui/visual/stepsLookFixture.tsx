@@ -1,0 +1,81 @@
+import { Card } from 'antd'
+
+import Steps, { type StepsWidgetData } from '../src/widgets/Steps/Steps'
+
+/**
+ * `?fixture=steps-look&count=3|4|6&width=<px>&lang=en|it&mode=light|dark[&orientation=..][&narrow=current][&now=0][&details=0][&who=0][&card=1]`:
+ * the one look of the Steps widget, in a box of the given width (the widget measures its own container, not the screen).
+ * Long titles and details on purpose: a title that wraps, a step with a message, a failed step among them.
+ */
+const TEXT = {
+  en: [
+    { description: 'Pick one of the blueprints below.', title: 'Choose a blueprint', who: 'You' },
+    { description: 'A short form. Every field says what it does.', title: 'Fill in its values', who: 'You' },
+    { description: 'Usually one to three minutes. You can watch it here.', title: 'Krateo creates the composition and everything it needs', who: 'The platform' },
+    { description: 'Its address and details appear when it is ready.', title: 'Open it', who: 'You' },
+    { description: 'Share the link with the people who need it.', title: 'Share it', who: 'You' },
+    { description: 'Delete it when you no longer need it.', title: 'Clean up', who: 'You' },
+  ],
+  it: [
+    { description: 'Scegli uno dei blueprint qui sotto.', title: 'Scegli un blueprint', who: 'Tu' },
+    { description: 'Un breve modulo. Ogni campo dice a cosa serve.', title: 'Compila i suoi valori', who: 'Tu' },
+    { description: 'Di solito da uno a tre minuti. Puoi seguirla qui.', title: 'Krateo crea la composition e tutto ciò che serve', who: 'La piattaforma' },
+    { description: 'Il suo indirizzo e i suoi dettagli compaiono quando è pronta.', title: 'Aprila', who: 'Tu' },
+    { description: 'Condividi il link con chi ne ha bisogno.', title: 'Condividila', who: 'Tu' },
+    { description: 'Eliminala quando non ti serve più.', title: 'Ripulisci', who: 'Tu' },
+  ],
+}
+
+export const stepsLook = (params: URLSearchParams) => {
+  const lang = params.get('lang') === 'it' ? 'it' : 'en'
+  const count = Number(params.get('count') ?? 4)
+  const withNow = params.get('now') !== '0'
+  const items = TEXT[lang].slice(0, count).map((item, index) => ({
+    ...(params.get('details') === '0' ? { description: undefined } : { description: item.description }),
+    ...(params.get('failed') === '1' && index === 2 ? { status: 'error' as const } : {}),
+    ...(withNow ? {} : { status: 'wait' as const }),
+    title: item.title,
+    ...(params.get('who') === '0' ? {} : { who: item.who }),
+  }))
+  const widgetData = {
+    current: 2,
+    items,
+    ...(params.get('orientation') ? { orientation: params.get('orientation') } : {}),
+    ...(params.get('narrow') ? { narrow: params.get('narrow') } : {}),
+  } as unknown as StepsWidgetData
+  const steps = <Steps resourcesRefs={{ items: [] }} uid='visual-steps-look' widget={{} as never} widgetData={widgetData} />
+  return (
+    <div data-testid='steps' style={{ width: Number(params.get('width') ?? 1240) }}>
+      {params.get('card') === '1' ? <Card>{steps}</Card> : steps}
+    </div>
+  )
+}
+
+/**
+ * `?fixture=steps-legacy&width=<px>`: two charts written before the one look, setting nothing new: the Create composition
+ * header (`variant: bars`, a link and a sub title on the first step) and a plain antd-style Steps (no variant, `current`).
+ * They must look right with no change on their side.
+ */
+export const stepsLegacy = (params: URLSearchParams) => {
+  const wizard = {
+    current: 1,
+    items: [
+      { link: { label: 'Change blueprint', navigateTo: '/compositions/new' }, subTitle: 'v0.4.0', title: 'meetup-site' },
+      { description: 'Set parameters', title: 'Configure' },
+      { description: 'Review & create', title: 'Review' },
+    ],
+    variant: 'bars',
+  }
+  const plain = {
+    current: 1,
+    items: [{ description: 'Pick a blueprint', title: 'Blueprint' }, { description: 'Fill the form', title: 'Configure' }, { title: 'Create' }],
+    size: 'small',
+  }
+  return (
+    <div data-testid='steps' style={{ display: 'flex', flexDirection: 'column', gap: 24, width: Number(params.get('width') ?? 1240) }}>
+      {[wizard, plain].map((data, index) => (
+        <Steps key={index} resourcesRefs={{ items: [] }} uid={`visual-steps-legacy-${index}`} widget={{} as never} widgetData={data as unknown as StepsWidgetData} />
+      ))}
+    </div>
+  )
+}
