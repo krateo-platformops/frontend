@@ -509,7 +509,7 @@ describe('review fixes — the closed bypasses', () => {
     const summary = summarizeController({ ...held, files })
     expect(JSON.stringify(summary)).not.toContain('s3cr3t-value')
     expect(summary?.baseUrl).toBe('(a URL carrying a credential, not shown)')
-    expect(summary?.problems?.some((problem) => /Chart\.yaml: the base URL — The URL's query carries a credential-like parameter \(apikey\)/.test(problem))).toBe(true)
+    expect(summary?.problems?.some((problem) => /Chart\.yaml: the base URL — The URL’s query carries a credential-like parameter \(apikey\)/.test(problem))).toBe(true)
   })
 })
 

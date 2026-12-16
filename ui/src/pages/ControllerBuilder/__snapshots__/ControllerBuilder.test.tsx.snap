@@ -1017,7 +1017,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
             <span class="_eyebrow_61220e">
               "Configuration fields"
             <p class="_fieldText_61220e">
-              "No header or query parameter on this Kind's verbs."
+              "No header or query parameter on this Kind’s verbs."
           <div class="_section_61220e">
             <span class="_eyebrow_61220e">
               "Advanced"
@@ -1708,7 +1708,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "api_key (header)"
                   <span class="_reason_49498e">
-                    "read from the Configuration for delete, not from each Pet — the document's apiKey"
+                    "read from the Configuration for delete, not from each Pet — the document’s apiKey"
           <div class="_section_61220e">
             <span class="_eyebrow_61220e">
               "Advanced"
@@ -2502,7 +2502,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "api_key (header)"
                   <span class="_reason_49498e">
-                    "read from the Configuration for delete, not from each Pet — the document's apiKey"
+                    "read from the Configuration for delete, not from each Pet — the document’s apiKey"
           <div class="_section_61220e">
             <span class="_eyebrow_61220e">
               "Advanced"
