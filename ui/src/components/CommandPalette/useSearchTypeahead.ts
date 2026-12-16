@@ -119,6 +119,8 @@ export type SearchTypeahead = {
   isFetching: boolean
   /** The debounced term settled, the fetch succeeded, and found nothing. */
   isEmpty: boolean
+  /** The resource search itself failed (the pages and actions below are still searched here). */
+  isError: boolean
 }
 
 export const useSearchTypeahead = (term: string): SearchTypeahead => {
@@ -152,6 +154,7 @@ export const useSearchTypeahead = (term: string): SearchTypeahead => {
   return {
     hits,
     isEmpty: enabled && isSuccess && hits.length === 0,
+    isError: enabled && isError,
     isFetching: enabled && isFetching,
   }
 }

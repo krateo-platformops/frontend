@@ -392,6 +392,7 @@
   color: var(--gray-color);
   cursor: pointer;
   display: grid;
+  font-family: inherit;
   font-size: var(--krateo-text-caption);
   gap: var(--spacing-xsm);
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -736,4 +737,56 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-sm);
+}
+
+/* ── Certification readiness (the inspector column's last panel) ───────────────────────────── */
+
+.readinessRow {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.readinessMark {
+  align-items: center;
+  border-radius: var(--radius-lg);
+  display: inline-flex;
+  flex-shrink: 0;
+  height: var(--spacing-md);
+  justify-content: center;
+  width: var(--spacing-md);
+}
+
+.readinessMet {
+  color: var(--green-color);
+}
+
+.readinessUnmet {
+  color: var(--error-color);
+}
+
+.readinessPartial {
+  color: var(--warning-color);
+}
+
+.readinessUnchecked {
+  color: var(--faint-color);
+}
+
+.readinessBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.readinessTitle {
+  color: var(--text-color);
+  font-weight: var(--font-weight-bold);
+}
+
+.readinessFix {
+  align-self: flex-start;
+  height: auto;
+  padding: 0;
 }

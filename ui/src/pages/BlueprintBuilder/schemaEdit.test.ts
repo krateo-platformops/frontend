@@ -35,7 +35,7 @@ describe('schemaProblemsAt — each lint finding, located', () => {
       endLine: 25,
       field: 'credentials.default',
       fixable: true,
-      message: 'credentials.default — a populated object default breaks Krateo\'s CRD generation: the CompositionDefinition would wedge at Ready=False. Keep the object default empty and put the values on the scalars inside it.',
+      message: 'credentials.default — a populated object default breaks Krateo’s CRD generation: the CompositionDefinition would wedge at Ready=False. Keep the object default empty and put the values on the scalars inside it.',
       path: 'properties.credentials.default',
       startLine: 21,
     }])
@@ -150,7 +150,7 @@ describe('addFormField', () => {
   it('refuses a duplicate, a name that is not one, the create form\'s own two names, and a schema it cannot read', () => {
     const text = '{"type":"object","properties":{"region":{"type":"string"}}}'
     expect(addFormField(text, { name: 'region', type: 'string' })).toEqual({ ok: false, reason: '"region" is already a field of this form.' })
-    expect(addFormField(text, { name: 'name', type: 'string' })).toEqual({ ok: false, reason: '"name" is reserved — the create form always asks for the composition\'s name and namespace itself.' })
+    expect(addFormField(text, { name: 'name', type: 'string' })).toEqual({ ok: false, reason: '"name" is reserved — the create form always asks for the composition’s name and namespace itself.' })
     expect(addFormField(text, { name: 'namespace', type: 'string' }).ok).toBe(false)
     for (const bad of ['1st', 'a-b', 'a b', '']) {
       const refused = addFormField(text, { name: bad, type: 'string' })

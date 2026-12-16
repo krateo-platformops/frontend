@@ -108,11 +108,11 @@ describe('R1 — the header at phone widths', () => {
     expect(openNotifications).toHaveBeenCalledWith(true)
   })
 
-  it('1440 px: the account menu does not repeat them', async () => {
+  it('1440 px: the account menu does not repeat the bell, and keeps Theme (it lives there at every width)', async () => {
     renderAt(1440)
     fireEvent.click(header().getByRole('button', { name: /Account menu$/ }))
     await screen.findByRole('menuitem', { name: 'Profile' })
     expect(screen.queryByRole('menuitem', { name: /Notifications/ })).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: 'Switch to dark mode' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Switch to dark mode' })).toBeTruthy()
   })
 })
