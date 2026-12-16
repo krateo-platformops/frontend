@@ -537,7 +537,7 @@ const runRest = async (
 
   // The write answered 2xx; did it take effect? When not, the person is warned here (actionVerify.ts) in place of the
   // success toast below, and nothing that follows only a success runs. The refetch at the end runs as ever.
-  const verifyFailed = await warnIfNotVerified(action, jsonResponse, ctx, held, async (expression) => jqText(await ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets))))
+  const verifyFailed = await warnIfNotVerified(action, ctx, held, (expression) => ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets)))
 
   if (!verifyFailed) { runtime.onSucceeded?.() }
 

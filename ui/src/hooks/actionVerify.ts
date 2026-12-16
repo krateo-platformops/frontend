@@ -1,6 +1,5 @@
-import { isEqual } from 'lodash'
-
 import { t } from '../i18n'
+import { jqText } from '../utils/jq-expression'
 
 import type { ActionContext } from './useHandleActions'
 
@@ -8,34 +7,20 @@ import type { ActionContext } from './useHandleActions'
  * `verify` on a rest action: did the write take effect?
  *
  * A server can answer 2xx and still have ignored part of the request (a CRD that prunes a field it
- * does not know, an admission webhook that drops one). The response carries the object as stored, so
- * the check reads the field the write was meant to set from THAT, and compares it.
- *
- * Exactly one of `equals` and `notEquals` is set. With both, or neither, there is nothing sound to
- * compare, and a check that silently passed would be the very silence `verify` exists to end: it
- * reports `invalid`, which the caller treats as a failed check.
+ * does not know, an admission webhook that drops one). `verify` is ONE `${…}` jq expression over the same
+ * input as `successMessage` (`.response` is what the server answered, `.json` the body sent). The
+ * write took effect only when it evaluates to exactly `true`. Anything else, an expression that does not
+ * evaluate, or text that is not an expression, is a failed check: a check that quietly passed would be the
+ * very silence `verify` exists to end.
  */
-export type ActionVerify = { equals?: unknown; notEquals?: unknown; path: string }
-
-export type VerifyOutcome = 'failed' | 'invalid' | 'ok'
-
-/** The value at a dot path (a number segment picks an array element), and whether there is one. */
-const valueAt = (body: unknown, path: string): { found: boolean; value?: unknown } => {
-  let node: unknown = body
-  for (const key of path.split('.')) {
-    if (typeof node !== 'object' || node === null || !Object.hasOwn(node, key)) { return { found: false } }
-    node = (node as Record<string, unknown>)[key]
+export const verifyPassed = async (verify: string, render: (expression: string) => Promise<unknown>): Promise<boolean> => {
+  if (!verify.startsWith('${')) { return false }
+  try {
+    return (await render(verify)) === true
+  } catch (error) {
+    console.error('[action] the verify expression could not be evaluated, so the write counts as not verified:', error)
+    return false
   }
-  return { found: true, value: node }
-}
-
-export const verifyOutcome = (verify: ActionVerify, body: unknown): VerifyOutcome => {
-  const hasEquals = Object.hasOwn(verify, 'equals')
-  const hasNotEquals = Object.hasOwn(verify, 'notEquals')
-  if (hasEquals === hasNotEquals || verify.path === '') { return 'invalid' }
-  const { found, value } = valueAt(body, verify.path)
-  if (hasEquals) { return found && isEqual(value, verify.equals) ? 'ok' : 'failed' }
-  return !found || !isEqual(value, verify.notEquals) ? 'ok' : 'failed'
 }
 
 /** `verify` checks ONE write's response: a set (`ops`, `fanOutPath`) has N, and an awaited event has none. */
@@ -56,16 +41,15 @@ export const refuseUnsupportedVerify = (action: Parameters<typeof unsupportedWit
  * The warning is the action's `verifyFailedMessage` (a `${…}` jq expression is resolved with `render`); unset, the generic text.
  */
 export const warnIfNotVerified = async (
-  action: { verify?: ActionVerify; verifyFailedMessage?: string },
-  body: unknown,
+  action: { verify?: string; verifyFailedMessage?: string },
   ctx: ActionContext,
   held: { span?: { failed: (reason: string) => void } },
-  render: (expression: string) => Promise<string>,
+  render: (expression: string) => Promise<unknown>,
 ): Promise<boolean> => {
-  if (action.verify === undefined || verifyOutcome(action.verify, body) === 'ok') { return false }
+  if (action.verify === undefined || await verifyPassed(action.verify, render)) { return false }
   const { verifyFailedMessage: custom } = action
   let description = t('app.common.actions.verify-failed')
-  if (custom) { description = custom.startsWith('${') ? await render(custom) : custom }
+  if (custom) { description = custom.startsWith('${') ? jqText(await render(custom)) : custom }
   ctx.message.destroy()
   ctx.notification.warning({ description, message: t('app.common.actions.warning-title'), placement: 'bottomLeft' })
   held.span?.failed('the write was accepted but did not take effect')

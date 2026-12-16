@@ -996,24 +996,8 @@
                         "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
                       },
                       "verify": {
-                        "type": "object",
-                        "description": "makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). After a 2xx, the value at `path` in the response is compared with `equals` (or, with `notEquals`, must differ from it). If the check fails, the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Set exactly one of `equals` and `notEquals`: with both or neither the action cannot verify anything, so it reports the check as failed. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.",
-                        "additionalProperties": false,
-                        "required": [
-                          "path"
-                        ],
-                        "properties": {
-                          "path": {
-                            "type": "string",
-                            "description": "dot path into the response JSON, e.g. `spec.disabled` or `status.conditions.0.status` (a number picks an array element). A path that is missing counts as no value."
-                          },
-                          "equals": {
-                            "description": "the check passes when the value at `path` is deep-equal to this (any JSON). A missing path fails."
-                          },
-                          "notEquals": {
-                            "description": "the check passes when the value at `path` is missing or not deep-equal to this (any JSON): use it where the wanted result is a field being false or removed."
-                          }
-                        }
+                        "type": "string",
+                        "description": "makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`."
                       },
                       "verifyFailedMessage": {
                         "x-krateo-translatable": true,

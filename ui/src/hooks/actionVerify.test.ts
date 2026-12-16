@@ -1,11 +1,15 @@
 /**
  * `verify` on a rest action: a 2xx whose response does not show the change is a warning, not a success.
+ * The jq answer is stubbed: evaluating it is snowplow's job.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { restAction } from './__fixtures__/restAction'
-import { verifyOutcome } from './actionVerify'
 import { type ActionContext, dispatchAction } from './useHandleActions'
+
+// What snowplow's /jq answers, per expression, for the tests below.
+let verdict: () => unknown = () => true
+const resolveJq = (expr: string): Promise<unknown> => (expr.includes('MESSAGE') ? Promise.resolve('Nothing changed') : Promise.resolve().then(verdict))
 
 const makeCtx = (): ActionContext => ({
   apiBaseUrl: 'http://sp',
@@ -22,7 +26,7 @@ const makeCtx = (): ActionContext => ({
   provenanceEnabled: false,
   registerCleanup: vi.fn(),
   reloadRoutes: vi.fn(),
-  resolveJq: vi.fn((expr: string) => Promise.resolve(`jq:${expr}`)),
+  resolveJq: vi.fn(resolveJq),
   setLoading: vi.fn(),
   subscribeSse: vi.fn(() => () => undefined),
   supportsCallProvenance: () => Promise.resolve(false),
@@ -38,51 +42,52 @@ const run = async (action: Record<string, unknown>, onSucceeded = vi.fn()) => {
   return { ctx, onSucceeded }
 }
 
-afterEach(() => { vi.unstubAllGlobals() })
-
-describe('verifyOutcome', () => {
-  it('equals: ok when deep-equal, failed otherwise, failed when the path is missing', () => {
-    expect(verifyOutcome({ equals: true, path: 'spec.disabled' }, { spec: { disabled: true } })).toBe('ok')
-    expect(verifyOutcome({ equals: { a: [1] }, path: 'spec.x' }, { spec: { x: { a: [1] } } })).toBe('ok')
-    expect(verifyOutcome({ equals: true, path: 'spec.disabled' }, { spec: { disabled: false } })).toBe('failed')
-    expect(verifyOutcome({ equals: true, path: 'spec.disabled' }, { spec: {} })).toBe('failed')
-    expect(verifyOutcome({ equals: null, path: 'spec.gone' }, {})).toBe('failed')
-  })
-
-  it('notEquals: ok when missing or different, failed when equal', () => {
-    expect(verifyOutcome({ notEquals: true, path: 'spec.disabled' }, { spec: {} })).toBe('ok')
-    expect(verifyOutcome({ notEquals: true, path: 'spec.disabled' }, { spec: { disabled: false } })).toBe('ok')
-    expect(verifyOutcome({ notEquals: true, path: 'spec.disabled' }, { spec: { disabled: true } })).toBe('failed')
-  })
-
-  it('reads array elements by number and never walks into a non-object', () => {
-    expect(verifyOutcome({ equals: 'True', path: 'status.conditions.0.status' }, { status: { conditions: [{ status: 'True' }] } })).toBe('ok')
-    expect(verifyOutcome({ equals: 1, path: 'a.b' }, { a: 5 })).toBe('failed')
-    expect(verifyOutcome({ notEquals: 1, path: 'a.b' }, { a: 'x' })).toBe('ok')
-  })
-
-  it('exactly one of equals and notEquals: both, or neither, is invalid', () => {
-    expect(verifyOutcome({ equals: 1, notEquals: 2, path: 'a' }, { a: 1 })).toBe('invalid')
-    expect(verifyOutcome({ path: 'a' }, { a: 1 })).toBe('invalid')
-    expect(verifyOutcome({ equals: 1, path: '' }, { a: 1 })).toBe('invalid')
-    // An explicit `equals: undefined` is not a value either way: the key is what counts.
-    expect(verifyOutcome({ equals: undefined, path: 'a' }, {})).toBe('failed')
-  })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
+// eslint-disable-next-line no-template-curly-in-string
+const MESSAGE_EXPR = '${ "MESSAGE" }'
+// eslint-disable-next-line no-template-curly-in-string
+const VERIFY = '${ .response.spec.disabled == true }'
+
+const failing = (): never => {
+  throw new Error('jq: compile error')
+}
+
 describe('a write with verify', () => {
-  it('equal: the success toast, the success follow-ups', async () => {
-    answer(200, { spec: { disabled: true } })
-    const { ctx, onSucceeded } = await run({ onSuccessNavigateTo: '/done', verify: { equals: true, path: 'spec.disabled' } })
+  it('true: the success toast and the success follow-ups', async () => {
+    answer(200, {})
+    verdict = () => true
+    const { ctx, onSucceeded } = await run({ onSuccessNavigateTo: '/done', verify: VERIFY })
     expect(ctx.notification.success).toHaveBeenCalledTimes(1)
     expect(ctx.notification.warning).not.toHaveBeenCalled()
     expect(onSucceeded).toHaveBeenCalled()
     expect(ctx.navigate).toHaveBeenCalledWith('/done')
   })
 
-  it('not equal: a warning with the verifyFailed message, no success toast, no follow-ups, the refetch still runs', async () => {
+  it('the expression sees the response the server answered', async () => {
+    answer(200, { spec: { disabled: true } })
+    verdict = () => true
+    const { ctx } = await run({ verify: VERIFY })
+    const [expression, input] = (ctx.resolveJq as ReturnType<typeof vi.fn>).mock.calls[0] as [string, { response: unknown }]
+    expect(expression).toBe(VERIFY)
+    expect(input.response).toEqual({ spec: { disabled: true } })
+  })
+
+  it.each([
+    ['false', () => false],
+    ['an absent field (null)', () => null],
+    ['a non-boolean', () => 'true'],
+    ['a number', () => 1],
+    ['an expression that fails', failing],
+  ])('%s: a warning with the verifyFailed message, no success toast, no follow-ups, the refetch still runs', async (_name, result) => {
     answer(200, { spec: {} })
-    const { ctx, onSucceeded } = await run({ onSuccessNavigateTo: '/done', verify: { equals: true, path: 'spec.disabled' }, verifyFailedMessage: 'Nothing changed' })
+    verdict = result
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const { ctx, onSucceeded } = await run({ onSuccessNavigateTo: '/done', verify: VERIFY, verifyFailedMessage: MESSAGE_EXPR })
     expect(ctx.notification.warning).toHaveBeenCalledWith(expect.objectContaining({ description: 'Nothing changed' }))
     expect(ctx.notification.success).not.toHaveBeenCalled()
     expect(onSucceeded).not.toHaveBeenCalled()
@@ -90,45 +95,32 @@ describe('a write with verify', () => {
     expect(ctx.invalidateQueries).toHaveBeenCalled()
   })
 
-  it('a path that is missing counts as not equal; with no message, the generic text', async () => {
-    answer(200, { metadata: { name: 'x' } })
-    const { ctx } = await run({ verify: { equals: 'a', path: 'spec.nope' } })
-    expect(ctx.notification.warning).toHaveBeenCalledWith(expect.objectContaining({ description: 'The server accepted the request, but the change did not take effect.' }))
-    expect(ctx.notification.success).not.toHaveBeenCalled()
-  })
-
-  it('a verifyFailed message may be a jq expression, like successMessage', async () => {
+  it('with no message set, the generic text', async () => {
     answer(200, {})
-    // eslint-disable-next-line no-template-curly-in-string
-    const { ctx } = await run({ verify: { equals: 1, path: 'a' }, verifyFailedMessage: '${ .x }' })
-    expect(ctx.notification.warning).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringContaining('jq:') as string }))
+    verdict = () => false
+    const { ctx } = await run({ verify: VERIFY })
+    expect(ctx.notification.warning).toHaveBeenCalledWith(expect.objectContaining({ description: 'The server accepted the request, but the change did not take effect.' }))
   })
 
-  it('notEquals passes when the field is removed', async () => {
-    answer(200, { spec: {} })
-    const { ctx } = await run({ verify: { notEquals: true, path: 'spec.disabled' } })
-    expect(ctx.notification.success).toHaveBeenCalledTimes(1)
-    expect(ctx.notification.warning).not.toHaveBeenCalled()
-  })
-
-  it('both equals and notEquals: the check cannot be made, so it is reported as failed', async () => {
-    answer(200, { a: 1 })
-    const { ctx } = await run({ verify: { equals: 1, notEquals: 2, path: 'a' } })
+  it('text that is not a jq expression never passes', async () => {
+    answer(200, {})
+    const { ctx } = await run({ verify: 'true' })
     expect(ctx.notification.warning).toHaveBeenCalledTimes(1)
     expect(ctx.notification.success).not.toHaveBeenCalled()
   })
 
-  it('no verify: unchanged, the success toast', async () => {
+  it('no verify: unchanged, the success toast, and no expression is evaluated', async () => {
     answer(200, {})
     const { ctx, onSucceeded } = await run({})
     expect(ctx.notification.success).toHaveBeenCalledTimes(1)
     expect(ctx.notification.warning).not.toHaveBeenCalled()
     expect(onSucceeded).toHaveBeenCalled()
+    expect(ctx.resolveJq).not.toHaveBeenCalled()
   })
 
   it('a non-2xx: the error path as ever, verify is not consulted', async () => {
     answer(500, { code: 500, kind: 'Status', message: 'boom', reason: 'InternalError', status: 'Failure' })
-    const { ctx, onSucceeded } = await run({ verify: { equals: true, path: 'spec.disabled' } })
+    const { ctx, onSucceeded } = await run({ verify: VERIFY })
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     expect(ctx.notification.warning).not.toHaveBeenCalled()
     expect(onSucceeded).not.toHaveBeenCalled()
@@ -140,7 +132,7 @@ describe('a write with verify', () => {
     ['onEventNavigateTo', { onEventNavigateTo: { eventReason: 'Ready', url: '/x' } }],
   ])('with %s it is refused before anything is sent', async (_name, extra) => {
     answer(200, {})
-    const { ctx } = await run({ verify: { equals: true, path: 'a' }, ...extra })
+    const { ctx } = await run({ verify: VERIFY, ...extra })
     expect(ctx.notification.error).toHaveBeenCalledTimes(1)
     expect(fetch).not.toHaveBeenCalled()
   })
