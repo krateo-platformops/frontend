@@ -1639,6 +1639,19 @@ export interface Form {
          * exactly what must be typed, e.g. the name of the cluster being retired
          */
         text: string
+        /**
+         * makes the confirmation ask only for some choices: it applies while the form's `field` holds `equals` (compared as text), e.g. only when the Group chosen is Administrator. While it does not apply the primary button is not danger-styled, no text is asked and nothing blocks the submit. Absent: it always applies
+         */
+        when?: {
+          /**
+           * the name of the form field to read
+           */
+          field: string
+          /**
+           * the value of that field for which the confirmation applies
+           */
+          equals: string
+        }
       }
       /**
        * submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
