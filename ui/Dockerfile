@@ -5,7 +5,7 @@
 # (esbuild/rollup native code illegal-instructions under QEMU). Pinning react-build to $BUILDPLATFORM
 # runs the build natively for every target platform — no emulation, and much faster. The final nginx
 # stage below stays per-TARGETPLATFORM (it pulls the correct-arch nginx and just copies the neutral dist).
-FROM --platform=$BUILDPLATFORM node:24.2.0-alpine3.22 as react-build
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:24.2.0-alpine3.22@sha256:7aaba6b13a55a1d78411a1162c1994428ed039c6bbef7b1d9859c25ada1d7cc5 as react-build
 LABEL maintainer "Krateo <contact@krateo.io>"
 
 ARG VERSION
@@ -34,7 +34,7 @@ RUN rm -r dist/config
 # service.port) drives what the container binds — containerPort = service.port = targetPort = probe
 # port all agree. Pin the current STABLE minor (1.30.x; even minor = stable in nginx's scheme) —
 # auto-picks patch releases on rebuild, never jumps minors. (Mainline is 1.31.x.)
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM mirror.gcr.io/nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 LABEL maintainer "Krateo <contact@krateo.io>"
 
 # The build-time filesystem edits (create /app, replace default.conf, install the boot hook) need
