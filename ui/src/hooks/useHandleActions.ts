@@ -209,6 +209,9 @@ const runRest = async (
   const scrub = <T>(text: T): T => (secrets ? redactSecretValues(text, secrets) : text)
   const { verb } = resourceRef
 
+  // `verify` is refused up front on a shape that cannot be checked (set fabric, fan-out, event navigation); unset, this is a no-op.
+  if (refuseUnsupportedVerify(action, ctx)) { return }
+
   // X5, BOTH SET-FABRIC BRANCHES BELOW ARE UNINSTRUMENTED, deliberately and not silently: one
   // `krateo.form.submit` would have to span N gated writes with N confirms between them, and the
   // contract excludes confirm time. Measuring that wrongly is worse than not measuring it, so a
@@ -217,8 +220,6 @@ const runRest = async (
   // W3-2: `ops` routes the whole submit through the set fabric — N DISTINCT writes
   // (each entry resolves its own ref + builds its own payload) as ONE gated set.
   // Checked FIRST so ops×fanOutPath surfaces as runRestOps' mutual-exclusion error.
-  if (refuseUnsupportedVerify(action, ctx)) { return }
-
   if (action.ops) {
     await runRestOps(action, runtime, ctx)
 
