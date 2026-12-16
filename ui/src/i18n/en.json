@@ -5030,7 +5030,7 @@
   "app.settings.registries.change-address": "Change the address",
   "app.settings.registries.add-oci-note": "Only Helm repositories that serve an index.yaml over http or https can be added. OCI registries (oci://) are not supported yet.",
   "app.settings.registries.test-skipped": "Skipped (invalid entries)",
-  "app.settings.registries.section-registry": "Registry",
+  "app.settings.registries.section-registry": "Address and credentials",
   "app.settings.users.change-group": "Change group",
   "app.settings.users.delete": "Delete user",
   "app.settings.users.delete-confirm-grants": "{user} holds {grants} access grants. They are not removed: open Manage access and revoke them, or they apply again if the account is re-created.",
