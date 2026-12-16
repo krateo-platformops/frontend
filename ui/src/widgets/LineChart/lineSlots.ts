@@ -54,7 +54,11 @@ type Mark = Record<string, unknown>
  * for that slot (the solid line stops before it), and the dashed end and the hollow point are marks of their own, which
  * G2 does not read the scale from: a chart whose only value is the slot still filling had a scale of nothing, and its
  * point fell off the plot. One value alone is drawn from zero, as a lone bar would be.
+ * The top has room above the highest value, so its point or line is never half on the plot's edge.
  */
+/** The share of the value range left empty above the highest value. */
+const HEADROOM = 0.12
+
 export const valueDomain = (rows: readonly ChartRow[], slotField: string, yField: string): [number, number] | undefined => {
   const values = rows
     .filter((row) => slotOf(row, slotField) !== 'missing')
@@ -63,7 +67,9 @@ export const valueDomain = (rows: readonly ChartRow[], slotField: string, yField
   if (values.length === 0) { return undefined }
   const low = Math.min(...values)
   const high = Math.max(...values)
-  return low === high ? [Math.min(0, low), Math.max(0, high) || 1] : [low, high]
+  const floor = low === high ? Math.min(0, low) : low
+  const ceiling = low === high ? Math.max(0, high) || 1 : high
+  return [floor, ceiling + (ceiling - floor) * HEADROOM]
 }
 
 export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptions) => {
@@ -113,15 +119,13 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
   })
 
   const colorEncode = colorField ? { color: colorField } : {}
-  const ink = getColorCode('gray')
   const marks: Mark[] = []
   runs.forEach((run) => {
     marks.push({
       animate: false,
       data: [{ [BAND_END]: run.next ?? run.last, [xField]: run.previous ?? run.first }],
       encode: { x: xField, x1: BAND_END },
-      // `overflowHide`: a band too narrow for its text shows none (the legend explains the hatching), never a word cut at the edge.
-      labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => noData, transform: [{ type: 'overflowHide' }] }],
+      // No word in the plot: the legend names the hatching ("No data"), the tooltip gives the run's dates.
       style: { fill: hatchPattern(), fillOpacity: 1, lineWidth: 1, stroke: getColorCode('border') },
       type: 'rangeX',
       zIndex: -1,

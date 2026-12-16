@@ -62,10 +62,10 @@ const card = (lang: Lang): LineChartWidgetData => {
 export const chartLabels = (kind: string, width: number, lang: Lang) => {
   const data = {
     card: card(lang),
-    // Seven weekly slots of which only the last is a value, and it is still filling (the incidents page's "Time to resolve").
-    week: slotted(lang, [0, 0, 0, 0, 0, 0, 69], { 0: 'missing', 1: 'missing', 2: 'missing', 3: 'missing', 4: 'missing', 5: 'missing', 6: 'partial' }),
     gap: slotted(lang, Array.from({ length: 40 }, (_, index) => 5 + ((index * 7) % 5)), { 20: 'missing', 39: 'partial' }),
     'so-far': slotted(lang, [3, 4, 5, 4, 6, 7, 9], { 6: 'partial' }),
+    // Seven weekly slots of which only the last is a value, and it is still filling (the incidents page's "Time to resolve").
+    week: slotted(lang, [0, 0, 0, 0, 0, 0, 69], { 0: 'missing', 1: 'missing', 2: 'missing', 3: 'missing', 4: 'missing', 5: 'missing', 6: 'partial' }),
     whole: whole(),
   }[kind] as LineChartWidgetData
   return (

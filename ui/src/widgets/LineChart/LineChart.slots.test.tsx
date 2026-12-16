@@ -72,13 +72,11 @@ describe('LineChart slotField', () => {
     expect(data[0]).toEqual({ t: new Date(DATA[0].t * 1000), v: 918 })
   })
 
-  it('a hatched band spans the gap, from the last slot with data to the next one, labelled "No data"', () => {
-    const band = draw({ data: DATA }).annotations?.find((mark) => mark.type === 'rangeX') as Mark & { labels: { text: () => string }[] }
+  it('a hatched band spans the gap, from the last slot with data to the next one, with no word in the plot ("No data" is in the legend)', () => {
+    const band = draw({ data: DATA }).annotations?.find((mark) => mark.type === 'rangeX') as Mark & { labels?: unknown[] }
     expect(band.data).toHaveLength(1)
     expect(Object.values(band.data[0]).map((value) => (value as Date).getTime() / 1000).sort()).toEqual([at(9, 40), at(10, 10)])
-    expect(band.labels[0].text()).toBe('No data')
-    // A band too narrow for its text shows none.
-    expect((band.labels[0] as unknown as { transform: { type: string }[] }).transform.map((one) => one.type)).toEqual(['overflowHide'])
+    expect(band.labels ?? []).toEqual([])
     expect((band.style.fill as { image: string }).image).toMatch(/^data:image\/svg\+xml,/)
   })
 
@@ -96,9 +94,12 @@ describe('LineChart slotField', () => {
 
   it('the scale reads the slot still filling: a chart whose only value is that slot is not drawn off its own plot', () => {
     const drawn = draw({ data: [{ slot: 'missing', t: at(8), v: 0 }, { slot: 'missing', t: at(9) }, { slot: 'partial', t: at(10), v: 69 }] }) as { scale?: { y?: { domain?: number[] } } }
-    expect(drawn.scale?.y?.domain).toEqual([0, 69])
+    expect(drawn.scale?.y?.domain?.[0]).toBe(0)
+    // Room above the highest value: its point is not half on the plot's edge.
+    expect(drawn.scale?.y?.domain?.[1]).toBeGreaterThan(69)
     const spread = draw({ data: [{ t: at(8), v: 10 }, { slot: 'partial', t: at(9), v: 40 }, { t: at(7), v: 20 }] }) as { scale?: { y?: { domain?: number[] } } }
-    expect(spread.scale?.y?.domain).toEqual([10, 40])
+    expect(spread.scale?.y?.domain?.[0]).toBe(10)
+    expect(spread.scale?.y?.domain?.[1]).toBeGreaterThan(40)
     const own = draw({ data: [{ slot: 'partial', t: at(10), v: 69 }], scale: { y: { domain: [0, 100] } } }) as { scale?: { y?: { domain?: number[] } } }
     expect(own.scale?.y?.domain).toEqual([0, 100])
   })
