@@ -1,20 +1,15 @@
 import { IntlMessageFormat } from 'intl-messageformat'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import en from './en.json'
 import it_ from './it.json'
-import { RESERVED_PARAM_NAMES } from './reservedParams'
-import { resetMissingKeyWarnings, resolveMessage } from './resolve'
 
 /**
- * TWO WAYS A CATALOG MESSAGE FAILS QUIETLY, and what refuses them here.
+ * A WAY A CATALOG MESSAGE FAILS QUIETLY, and what refuses it here.
  *
  * (B14) A message the ICU parser rejects (`{x, select, not-evaluated {…}}`: a hyphen is not a select option name) does
  * not throw on a screen: the resolver falls to the English or the literal, so one language silently reads as another.
  * Every en and it message is parsed with the parser the app uses (intl-messageformat via i18next-icu).
- *
- * (B12) A placeholder named like one of i18next's own options (`{ns}`, `{lng}`, …) is read as the option and the
- * message shows its raw key. No message may name one.
  */
 type Node = { type: number; value?: string; options?: Record<string, { value: Node[] }>; children?: Node[] }
 
@@ -42,17 +37,6 @@ describe.each(catalogs)('the %s catalog', (locale, catalog) => {
       }
     })
     expect(broken).toEqual([])
-  })
-
-  it('names no i18next option as a placeholder', () => {
-    const clashing = Object.entries(catalog).flatMap(([key, message]) => {
-      try {
-        return argumentNames(parse(message, locale)).filter((name) => RESERVED_PARAM_NAMES.has(name)).map((name) => `${key}: {${name}}`)
-      } catch {
-        return []
-      }
-    })
-    expect(clashing).toEqual([])
   })
 })
 
@@ -83,35 +67,5 @@ describe('the guards can fail (controls)', () => {
     expect(() => parse('{state, select, not-evaluated {Not evaluated} other {Other}}', 'en')).toThrow()
     expect(() => parse('{state, select, ready {Ready} other {Other}', 'en')).toThrow()
     expect(() => parse('{state, select, notEvaluated {Not evaluated} other {Other}}', 'en')).not.toThrow()
-  })
-
-  it('the reserved-name check finds a clashing placeholder, plain, nested or in a tag, and lets count through', () => {
-    expect(argumentNames(parse('Namespace {ns}', 'en')).filter((name) => RESERVED_PARAM_NAMES.has(name))).toEqual(['ns'])
-    expect(argumentNames(parse('{n, plural, one {# in {ns}} other {# in {ns}}}', 'en'))).toContain('ns')
-    expect(argumentNames(parse('<b>{lng}</b>', 'en'))).toContain('lng')
-    expect(argumentNames(parse('{count, plural, one {# kind} other {# kinds}}', 'en')).filter((name) => RESERVED_PARAM_NAMES.has(name))).toEqual([])
-  })
-})
-
-describe('the resolver and a reserved param name', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-    resetMissingKeyWarnings()
-  })
-
-  it('drops the param with ONE warning and shows the literal, never the raw key', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const params = { ns: 'acme' }
-    // A key with an entry that would need {ns} cannot be filled; the literal stands.
-    expect(resolveMessage('app.test.reserved.missing', { literal: 'In acme', locale: 'en', params })).toBe('In acme')
-    expect(resolveMessage('app.test.reserved.missing', { literal: 'In acme', locale: 'en', params })).toBe('In acme')
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(String(warn.mock.calls[0][0])).toContain('"ns"')
-  })
-
-  it('leaves ordinary params alone', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    resolveMessage('app.test.fine', { literal: 'x', locale: 'en', params: { count: 2, name: 'acme' } })
-    expect(warn).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,5 @@
 import { DEFAULT_LOCALE, i18n, type Locale } from './i18n'
 import { getLocale } from './locale'
-import { RESERVED_PARAM_NAMES } from './reservedParams'
 
 export type MessageParams = Record<string, string | number | boolean | Date | null | undefined>
 
@@ -16,36 +15,18 @@ export interface ResolveOptions {
 }
 
 const warned = new Set<string>()
-const reservedWarned = new Set<string>()
 
 /** Test seam: the warning is once per (source, key), and a test needs it again. */
-export const resetMissingKeyWarnings = (): void => {
-  warned.clear()
-  reservedWarned.clear()
-}
+export const resetMissingKeyWarnings = (): void => { warned.clear() }
 
 const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(locale, 'translation', key) === 'string'
 
 /**
- * The params without i18next's own option names (reservedParams.ts): `{ns}` would be read as the namespace option
- * and the message would show as its raw key. They are dropped, with ONE warning per name, so the message falls to its
- * literal for a missing argument (see `fill`) instead of a wrong value; the fix is a different param name.
+ * The values go in `replace`, never beside `lng`: there i18next reads some names as its own options, and a
+ * chart's `{ns}` (a Kubernetes namespace) would send the lookup to a bundle that does not exist.
  */
-const safeParams = (params: MessageParams | undefined, key: string): MessageParams | undefined => {
-  if (!params) { return params }
-  const bad = Object.keys(params).filter((name) => RESERVED_PARAM_NAMES.has(name))
-  if (bad.length === 0) { return params }
-  for (const name of bad) {
-    if (!reservedWarned.has(`${key}|${name}`)) {
-      reservedWarned.add(`${key}|${name}`)
-      console.warn(`i18n: "${key}" was given a param named "${name}", which i18next reads as its own option; it is ignored. Rename the param.`)
-    }
-  }
-  return Object.fromEntries(Object.entries(params).filter(([name]) => !RESERVED_PARAM_NAMES.has(name)))
-}
-
 const format = (locale: Locale, key: string, params: MessageParams | undefined): string =>
-  i18n.t(key, { ...params, lng: locale })
+  i18n.t(key, { lng: locale, replace: params })
 
 /** The argument names an ICU message takes (`{operator}`, `{count, plural, ...}`), in order, each once. */
 const argumentsOf = (template: string): string[] => [...new Set([...template.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]))]
@@ -94,8 +75,7 @@ const fill = (locale: Locale, key: string, params: MessageParams | undefined, so
  * here has a step (the literal) that chain cannot express.
  */
 export const resolveMessage = (key: string, options: ResolveOptions = {}): string => {
-  const { literal, source } = options
-  const params = safeParams(options.params, key)
+  const { literal, params, source } = options
   const locale = options.locale ?? getLocale()
   const judge = params !== undefined || typeof literal === 'string'
 
