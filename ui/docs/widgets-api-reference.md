@@ -2118,6 +2118,8 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.bar.color.map | no | Maps a resolved value to a stroke colour token. | object |
 | itemTemplate.bar.color.default | no | Stroke colour used when the resolved value is absent from the map. | string |
 | itemTemplate.bar.label | no | optional trailing {dot.path} label (e.g. the % text or 7/7) | string |
+| itemTemplate.bar.labelKeyField | no | optional: the name of a field of each item that holds a catalog message KEY for the bar's label, so a count the data builds ("5 · 3 need attention") reads in the viewer's language. Where the item's field is a non-empty string the bar shows that message, filled from `labelParamsField`; `label` is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the label is its template, as before. | string |
+| itemTemplate.bar.labelParamsField | no | optional, with `labelKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`. | string |
 | itemTemplate.bar.tooltip | no | {dot.path} tooltip text shown when the bar's label is hovered or focused (e.g. {rail.reason}). Resolving to empty leaves the label without a tooltip. | string |
 | itemTemplate.bar.variant | no | Bar style: `line` for a standalone progress line, `rail` for the denser reconciliation-rail treatment. | `line` \| `rail` |
 | itemTemplate.formats | no | Per-field rendering applied after each {dot.path} resolves. | object |
