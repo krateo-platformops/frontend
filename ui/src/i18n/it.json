@@ -3595,6 +3595,7 @@
   "app.incidents.fix-step.eyebrow-step": "passo {n}",
   "app.incidents.fix-step.eyebrow-optional": "facoltativo",
   "app.marketplace.action.ask-agentiko": "Chiedi ad Agentiko →",
+  "app.marketplace.action.add-registry": "Aggiungi nuovo registry",
   "app.marketplace.detail.about-appversion": "Versione app",
   "app.marketplace.detail.about-category": "Categoria",
   "app.marketplace.detail.about-digest": "Digest",
