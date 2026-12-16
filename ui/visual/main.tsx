@@ -79,7 +79,7 @@ import { listCardNoText } from './listCardNoTextFixture'
 import { listGridFit } from './listGridFitFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
-import { stepsLegacy, stepsLook } from './stepsLookFixture'
+import { stepsLegacy, stepsLook, stepsWidget } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
@@ -584,6 +584,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
+  'steps-widget': () => stepsWidget(Number(params.get('width') ?? 1240)),
   'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),

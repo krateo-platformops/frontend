@@ -102,3 +102,37 @@ export const stepsLegacy = (params: URLSearchParams) => {
     </div>
   )
 }
+
+/** A resourcesRefs entry for the YamlViewer the spec serves by mock. */
+const fixRef = {
+  allowed: true,
+  apiVersion: 'widgets.templates.krateo.io/v1beta1',
+  id: 'fix',
+  name: 'fix',
+  namespace: 'krateo-system',
+  path: '/call?resource=yamlviewers&apiVersion=widgets.templates.krateo.io/v1beta1&name=fix&namespace=krateo-system',
+  resource: 'yamlviewers',
+  verb: 'GET',
+}
+
+/**
+ * `?fixture=steps-widget&width=<px>`: a step that carries a widget of its own (a code block, "How to fix"), served by
+ * the spec's mock. The widget takes the step's full width, not the width of its own text.
+ */
+export const stepsWidget = (width: number) => (
+  <div data-testid='steps' style={{ width }}>
+    <Steps
+      resourcesRefs={{ items: [fixRef] } as never}
+      uid='visual-steps-widget'
+      widget={{} as never}
+      widgetData={{
+        current: 1,
+        items: [
+          { description: 'The composition was created.', title: 'Created' },
+          { description: 'A resource is not ready. Run this to see why.', resourceRefId: 'fix', title: 'How to fix' },
+          { title: 'Ready' },
+        ],
+      } as unknown as StepsWidgetData}
+    />
+  </div>
+)
