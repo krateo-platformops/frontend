@@ -75,6 +75,7 @@ import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
 import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
+import { listGridFit } from './listGridFitFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
@@ -568,6 +569,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-card-foot': listCardFoot,
   'list-card-no-text': listCardNoText,
   'list-card-tiles': listCardTiles,
+  'list-grid-fit': () => listGridFit(Number(params.get('count') ?? 3)),
   'list-row-date': listRowDate,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
