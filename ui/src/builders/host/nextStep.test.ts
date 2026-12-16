@@ -6,11 +6,11 @@ const nav = (...paths: string[]) => paths.map((path) => ({ path }))
 
 describe('nextStepAfterMerge', () => {
   it('offers onboarding to a person whose navigation has the onboarding page', () => {
-    expect(nextStepAfterMerge('blueprint', nav('/blueprints', '/blueprints/onboard'))).toEqual({ message: 'app.builder.host.next-onboard' })
+    expect(nextStepAfterMerge('blueprint', nav('/blueprints', '/blueprints/onboard'))).toMatchObject({ action: 'app.builder.host.next-onboard-action', message: 'app.builder.host.next-onboard', route: '/blueprints/onboard' })
   })
 
   it('offers Blueprints, where a composition is created, when onboarding is not theirs to open', () => {
-    expect(nextStepAfterMerge('blueprint', nav('/blueprints'))).toEqual({ message: 'app.builder.host.next-create' })
+    expect(nextStepAfterMerge('blueprint', nav('/blueprints'))).toMatchObject({ message: 'app.builder.host.next-create', route: '/blueprints' })
   })
 
   it('never names a page the person cannot open', () => {
