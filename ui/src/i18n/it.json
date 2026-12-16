@@ -5075,6 +5075,7 @@
   "app.shell.errors.not-found.title": "Non troviamo questa pagina",
   "app.shell.errors.render.copy": "Copia i dettagli",
   "app.shell.errors.render.reload": "Ricarica la pagina",
+  "app.shell.nav.badge": "{count} in attesa",
   "app.shell.navigation-notice.dependency": "Navigazione non disponibile",
   "app.shell.navigation-notice.error": "Impossibile caricare la navigazione",
   "app.shell.navigation-notice.forbidden": "Navigazione non disponibile per te",

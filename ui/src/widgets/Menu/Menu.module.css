@@ -107,3 +107,24 @@
     margin-top: 0;
   }
 }
+
+/* An entry's count: the label, then the badge at the row's trailing edge. */
+.navLabel {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+}
+
+.navBadge {
+  flex: none;
+}
+
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

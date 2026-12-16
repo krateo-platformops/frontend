@@ -18,12 +18,15 @@ import { useAccountActions } from './useAccountActions'
 import styles from './UserMenu.module.css'
 
 interface Props {
+  /** `sider`: the trigger is the whole user block at the bottom of the sidebar (avatar, name, what it opens),
+   * a real button, and the menu opens from it. Default `avatar`: the avatar alone, in the header. */
+  variant?: 'avatar' | 'sider'
   /** R1: below `sm` the header has no room for the bell and the theme toggle, so they move in here
    * (HeaderChrome sets this). Same actions, same names, as the header buttons they stand in for. */
   withPageUtilities?: boolean
 }
 
-const UserMenu = ({ withPageUtilities = false }: Props) => {
+const UserMenu = ({ variant = 'avatar', withPageUtilities = false }: Props) => {
   const { t } = useTranslation()
   const { mode, toggle } = useThemeMode()
   const { notifications, setOpen: setNotificationsOpen } = useNotifications()
@@ -137,6 +140,8 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
           />
           <Divider className={styles.divider} />
           <Button block className={styles.signOut} onClick={() => { void onSignOut() }}>{t('app.shell.user-menu.sign-out')}</Button>
+          {/* The build moved here from the sidebar footer: where support asks for it. */}
+          <Typography.Text className={styles.build}>{t('app.shell.sider-footer.build', { build: __APP_BUILD__, version: __APP_VERSION__ })}</Typography.Text>
         </section>
       }
       onOpenChange={setOpen}
@@ -155,10 +160,11 @@ const UserMenu = ({ withPageUtilities = false }: Props) => {
         aria-expanded={open}
         aria-haspopup='menu'
         aria-label={triggerName}
-        className={styles.trigger}
+        className={variant === 'sider' ? styles.siderTrigger : styles.trigger}
         type='button'
       >
-        <UserAvatar name={fullName} src={avatarURL} />
+        <UserAvatar name={fullName} size={variant === 'sider' ? 30 : undefined} src={avatarURL} />
+        {variant === 'sider' ? <span className={styles.siderName}>{fullName}</span> : null}
       </button>
     </Popover>
   )
