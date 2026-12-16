@@ -126,18 +126,20 @@ const WIDGET_TEXT = {
 
 export const stepsWidget = (width: number, lang: 'en' | 'it' = 'en') => (
   <div data-testid='steps' style={{ width }}>
-    <Steps
-      resourcesRefs={{ items: [fixRef] } as never}
-      uid='visual-steps-widget'
-      widget={{} as never}
-      widgetData={{
-        current: 1,
-        items: [
-          { description: WIDGET_TEXT[lang][0], title: WIDGET_TEXT[lang][1] },
-          { description: WIDGET_TEXT[lang][2], resourceRefId: 'fix', title: WIDGET_TEXT[lang][3] },
-          { title: WIDGET_TEXT[lang][4] },
-        ],
-      }}
-    />
+    <Card>
+      <Steps
+        resourcesRefs={{ items: [fixRef] } as never}
+        uid='visual-steps-widget'
+        widget={{} as never}
+        widgetData={{
+          current: 1,
+          items: [
+            { description: WIDGET_TEXT[lang][0], title: WIDGET_TEXT[lang][1] },
+            { description: WIDGET_TEXT[lang][2], resourceRefId: 'fix', title: WIDGET_TEXT[lang][3] },
+            { title: WIDGET_TEXT[lang][4] },
+          ],
+        }}
+      />
+    </Card>
   </div>
 )
