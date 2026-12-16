@@ -39,7 +39,9 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
  * `bodyKey` a form field's request-body name, `parentKey` and `selectedKey` a Tree's: all real fields of
  * existing widgets, and `titleKey` looks exactly like them. What tells them apart is the stem: `<x>Key`
  * is a message key only when `<x>` is the name of a field some schema marks translatable
- * (TRANSLATABLE_FIELD_NAMES, generated from the `x-krateo-translatable` marks). `value`, `body` and
+ * (TRANSLATABLE_FIELD_NAMES, generated from the `x-krateo-translatable` marks). `value` is marked (a Descriptions
+ * item's text) and `valueKey` is also a Table column's data path, so `valueKey` is a message key only beside a string
+ * `value` (LITERAL_REQUIRED): a column has none. `body` and
  * `parent` are not, so those fields are left alone, and a schema check refuses a node where a
  * `<x>Key` that is not generated sits beside a non-translatable `<x>`.
  */
@@ -69,6 +71,9 @@ const localizedOf = (map: Record<string, unknown>): string | undefined => {
   return undefined
 }
 
+/** Translatable fields whose `<x>Key` is a message key only beside a string literal `<x>`, because `<x>Key` is also a real field elsewhere. */
+const LITERAL_REQUIRED: ReadonlySet<string> = new Set(['value'])
+
 const DEFAULT_NAMES: ReadonlySet<string> = new Set(TRANSLATABLE_FIELD_NAMES)
 
 export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: ReadonlySet<string> = DEFAULT_NAMES): T => {
@@ -78,6 +83,8 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     const stem = name.slice(0, -SUFFIX.length)
     if (!translatable.has(stem)) { return false }
     const literal = owner[stem]
+    // `valueKey` is also a Table column's data path, which never sits beside a `value`: only a string `value` makes it a message key.
+    if (LITERAL_REQUIRED.has(stem)) { return typeof literal === 'string' }
     return literal === undefined || typeof literal === 'string'
   }
 

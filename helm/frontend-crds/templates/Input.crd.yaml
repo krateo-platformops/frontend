@@ -141,6 +141,9 @@ spec:
                     allowClear:
                       description: antd Input `allowClear`
                       type: boolean
+                    commitWhileTyping:
+                      description: 'with `queryParam`: commit the search while the person types, 300 ms after the last key, as well as on Enter and the search button (at once) and when the box is emptied (at once), to the same URL parameter, so a list filters live. A pause commits by replacing the history entry, so typing does not fill the Back button. Absent or false: the value is committed only on Enter or the search button, as before.'
+                      type: boolean
                     defaultValue:
                       description: antd Form.Item `initialValue`
                       type: string

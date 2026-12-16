@@ -680,6 +680,23 @@ export interface Button {
        */
       tooltipKey?: string
       /**
+       * makes the button the way back to a form's browser drafts (a form with a Save draft button keeps them in this browser only): its label says how many there are, and it is not drawn while there are none. Clicking runs `clickActionId` as ever, which opens the form, and the form restores its draft. Counted client-side from this browser's storage; storage that cannot be read counts 0. Absent: the button is drawn with `label` as always.
+       */
+      drafts?: {
+        /**
+         * the form's owner (its `initialValues.__owner`): a draft whose key begins with it is counted
+         */
+        owner: string
+        /**
+         * the label in English, an ICU message with `{count}`, e.g. `Your drafts ({count})`: shown when the catalog has no entry for `catalogKey`
+         */
+        label: string
+        /**
+         * the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`; the viewer's language, else English, else `label`
+         */
+        catalogKey?: string
+      }
+      /**
        * the id of the action to be executed when the button is clicked
        */
       clickActionId: string
