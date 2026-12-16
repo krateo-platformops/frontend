@@ -5942,6 +5942,7 @@
   "app.settings.user-created.add-another": "Add another user",
   "app.settings.user-created.give-access-denied": "Giving access needs permission to create roles and role bindings, which you don’t have.",
   "app.settings.user-created.give-access-unchecked": "We couldn’t check whether you may give access.",
+  "app.settings.user-created.next-no-rights": "Giving them access needs a permission you don’t have. Ask an administrator.",
   "app.builders.step.open-change-request": "Open change request",
   "app.builders.step.see-why": "See why"
 }
