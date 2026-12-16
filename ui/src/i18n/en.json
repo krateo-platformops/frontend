@@ -4496,6 +4496,7 @@
   "app.reviews.run-summary.title": "What the review saw",
   "app.reviews.runs.title": "Recent runs",
   "app.reviews.runs.line": "{state, select, failed {{error} · {when} · {took}} active {In progress · {when}} other {{created, plural, one {# proposed} other {# proposed}}{superseded, plural, =0 {} other { · # superseded}}{duplicate, plural, =0 {} one { · # duplicate} other { · # duplicates}} · {when} · {took}}}",
+  "app.reviews.runs.summary": "{state, select, failed {{error} · {when}} active {In progress · {when}} other {{created, plural, one {# proposed} other {# proposed}}{superseded, plural, =0 {} other { · # superseded}}{duplicate, plural, =0 {} one { · # duplicate} other { · # duplicates}} · {when}}}",
   "app.reviews.search.placeholder": "Search proposals · press Enter",
   "app.reviews.state.waiting": "Waiting for a decision",
   "app.reviews.stats.decided-24h": "decided in the last 24 hours",
