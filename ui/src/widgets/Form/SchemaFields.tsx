@@ -477,6 +477,8 @@ interface SchemaFieldsProps {
   namePath?: Array<string | number>
   /** pair short sibling fields on a row (fieldLayout.ts); a list row does not */
   pair?: boolean
+  /** these fields are a whole section card: a card holding one group and nothing else draws the card's heading, not a second one for the group */
+  sectionBody?: boolean
   /**
    * the ABSOLUTE path of the object these fields live in. It differs from `namePath` only inside a
    * list row, whose names antd resolves relative to the list; a field's `dependsOn` and watches
@@ -630,7 +632,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
 export const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
   useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema, yamlProblems: new Map() }), [schema])
 
-const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
+const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath, sectionBody }: SchemaFieldsProps): React.ReactNode => {
   useTranslation()
   const { options: registry } = useContext(FormRefsContext)
   const presentation = useContext(FieldPresentationContext)
@@ -646,6 +648,19 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   // A field a `displayingDependencies` entry hides is not rendered, so it is not validated, submitted or
   // counted under "Advanced" (see visibleWhen.ts).
   const visible = Object.entries(schema.properties).filter(([key]) => !hide.includes(key) && !hiddenNow.includes(key))
+  const [only] = visible
+  if (sectionBody && framed && only && visible.length === 1 && isGroup(only[1])) {
+    const [key, node] = only
+    const own = [...scope, key]
+    const description = typeof node.description === 'string' ? node.description : ''
+    return (
+      <>
+        {description ? <p className={styles.subDesc}>{description}</p> : null}
+        {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
+        <SchemaFields group={required.has(key) ? group : own} hide={hide} namePath={[...namePath, key]} schema={node} scopePath={own} />
+      </>
+    )
+  }
   const requiredEntries = visible.filter(([key]) => required.has(key))
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 

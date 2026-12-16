@@ -584,7 +584,6 @@
   align-items: flex-start;
   display: flex;
   gap: var(--spacing-xl);
-  max-width: 1400px; /* the outline, the gap and the cards: past this the page keeps the rest empty rather than stretch a line of fields */
 }
 
 .secNav {
@@ -688,30 +687,6 @@
 
 .secLeft {
   color: var(--primary-color);
-}
-
-/* How many of the required fields have a value. */
-.secFoot {
-  border-top: 1px solid var(--border-color);
-  color: var(--gray-color);
-  font-size: var(--krateo-text-caption);
-  margin-top: var(--spacing-smd);
-  padding: var(--spacing-smd) var(--spacing-smd) 0;
-}
-
-.secBar {
-  background: color-mix(in srgb, var(--gray-color) 18%, transparent);
-  border-radius: 2px;
-  height: 4px;
-  margin-top: var(--spacing-xs);
-  overflow: hidden;
-}
-
-.secBar > i {
-  background: var(--primary-color);
-  display: block;
-  height: 100%;
-  transition: width 0.2s ease;
 }
 
 .secBody {
@@ -1866,8 +1841,7 @@
 
 /* A form with sections beside a rail, in a container too narrow for both (the framed form, .formFramed):
    the outline stacks above the cards instead of sitting 210px to their left, as a select (.secPhone) that
-   sticks above them, the cards take the full width, and the "N of M required filled" count (.secFoot) goes
-   because the action bar says what is left. A phone is the common case of it, but the rule is the
+   sticks above them, the cards take the full width. A phone is the common case of it, but the rule is the
    container's: a form in a narrow page column (a span-10 Col at 1280 is about 480px) needs it as much.
    The threshold is what the two columns need, from their own sizes (container = the form's width):
      rail 210 (.secNav flex-basis) + gap 32 (spacing-xl) + card border 2 + card padding 2 x 32
@@ -1930,8 +1904,7 @@
     font-size: var(--krateo-text-caption);
   }
 
-  .secNavHead,
-  .secFoot {
+  .secNavHead {
     display: none;
   }
 
