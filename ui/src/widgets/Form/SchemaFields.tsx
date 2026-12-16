@@ -613,7 +613,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   const checked = helpAndCheck(item, node, path.join('.'), scope)
   // A password given `generate` and/or `confirm`: a Generate button and a second field (SecretPasswordItem.tsx).
   const password = isSecretSchemaNode(node) ? passwordInputOfNode(node) : {}
-  if (password.confirm || password.generate) { return <SecretPasswordItem {...password} item={item} key={path.join('.')} path={path} /> }
+  if (password.confirm || password.generate) { return <SecretPasswordItem {...password} isRequired={isRequired} item={item} key={path.join('.')} path={path} /> }
   if (checked) { return checked }
   // Feedback came with being required because, when it was added, only required fields had
   // rules. `hasFeedback: rules` gives it to an optional field with a rule of its own (a pattern,

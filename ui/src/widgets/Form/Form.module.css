@@ -2095,6 +2095,11 @@
   margin-top: var(--spacing-xxs);
 }
 
+/* The second field of a confirmed password, in the first one's `extra`: set off from the input above it. */
+.confirmField {
+  margin-top: var(--spacing-sm);
+}
+
 /* What the chosen option of a Select puts at risk (`optionLabels` `warning`): under the field, as a card says it on its card. */
 .optionWarning {
   color: var(--warning-color);
