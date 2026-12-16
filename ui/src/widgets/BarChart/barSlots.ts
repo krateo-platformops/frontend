@@ -121,5 +121,8 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }
 
-  return { data, legend: slotLegendKeys(rows, xField, slotField), marks, style, tooltip }
+  // The bar still filling carries its own "so far" over it, so the legend adds no entry for it; "no data" has only the
+  // band's hatching and the legend is where that is named.
+  const keys = slotLegendKeys(rows, xField, slotField)
+  return { data, legend: { ...keys, partial: keys.partial && partialSlots.length === 0 }, marks, style, tooltip }
 }

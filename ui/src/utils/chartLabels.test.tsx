@@ -80,14 +80,15 @@ describe('BarChart words', () => {
 })
 
 describe('the default "so far" is the viewer language', () => {
-  it('reads "finora" in Italian when the CR names no partialLabel, over the slot, in the value and in the slot legend', async () => {
+  it('reads "finora" in Italian when the CR names no partialLabel, over the slot, and in the value, with no legend entry of its own', async () => {
     const { setLocale } = await import('../i18n')
     await setLocale('it')
     render(<BarChart resourcesRefs={{ items: [] }} uid='b' widget={{} as never} widgetData={{ data: [{ slot: 'partial', v: 3, x: 'Mon' }], slotField: 'slot', xField: 'x', yField: 'v' }} />)
     const drawn = props.Column.at(-1)!
     expect((drawn.annotations as { style: { text?: string } }[]).find((mark) => mark.style.text)?.style.text).toBe('finora')
     expect(tooltipOf(drawn).items![0]({ slot: 'partial', v: 3, x: 'Mon' }).value).toBe('3 · finora')
-    expect(screen.getByText('finora')).toBeTruthy()
+    // The bar is labelled itself, so the legend under the chart has no entry for it.
+    expect(screen.queryByText('finora')).toBeNull()
     await setLocale('en')
   })
 })
