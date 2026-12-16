@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { setLocale } from '../i18n'
 
-import { DISPLAY_NAME_FALLBACK, DISPLAY_NAME_TOKEN, LOCAL_TIME_OF_DAY_TOKEN, GREETING_TOKEN, localGreeting, localTimeOfDay, resolveLocalTokens, viewerDisplayName } from './localTokens'
+import { DISPLAY_NAME_TOKEN, LOCAL_TIME_OF_DAY_TOKEN, GREETING_TOKEN, localGreeting, localTimeOfDay, resolveLocalTokens, viewerDisplayName } from './localTokens'
 
 /** A Date at a fixed LOCAL hour (minutes/seconds irrelevant to the bucketing). */
 const atHour = (hour: number): Date => new Date(2026, 0, 1, hour, 0, 0)
@@ -52,26 +52,33 @@ describe('resolveLocalTokens', () => {
 
 describe('viewerDisplayName (pure name-or-fallback)', () => {
   it('returns the displayName when it is a non-blank string', () => {
-    expect(viewerDisplayName('Jordan')).toBe('Jordan')
+    expect(viewerDisplayName({ displayName: 'Jordan' })).toBe('Jordan')
   })
 
-  it('falls back to "there" for undefined / empty / whitespace-only', () => {
-    expect(viewerDisplayName(undefined)).toBe(DISPLAY_NAME_FALLBACK)
-    expect(viewerDisplayName('')).toBe(DISPLAY_NAME_FALLBACK)
-    expect(viewerDisplayName('   ')).toBe(DISPLAY_NAME_FALLBACK)
+  it('falls back to the username when the display name is blank', () => {
+    expect(viewerDisplayName({ displayName: '  ', username: 'admin' })).toBe('admin')
+    expect(viewerDisplayName({ username: 'admin' })).toBe('admin')
+  })
+
+  it('has no name when there is neither (and never a word of any language)', () => {
+    expect(viewerDisplayName()).toBeUndefined()
+    expect(viewerDisplayName({ displayName: '', username: ' ' })).toBeUndefined()
   })
 })
 
 // A5 greeting client-render: under api.SNOWPLOW_IDENTITY_INJECTION the frontend stops volunteering
 // identity to snowplow, so the greeting name is resolved in the browser from the login state
 // (localStorage `K_user` via getUserInfo). The node test env has no localStorage → stub getItem.
-const stubUser = (displayName?: string) => {
-  const raw = displayName === undefined ? null : JSON.stringify({ user: { displayName } })
+const stubUser = (displayName?: string, username?: string) => {
+  const raw = displayName === undefined && username === undefined ? null : JSON.stringify({ user: { displayName, username } })
   vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'K_user' ? raw : null) })
 }
 
 describe('resolveLocalTokens — {displayName} (greeting client-render)', () => {
-  afterEach(() => { vi.unstubAllGlobals() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
 
   it('replaces {displayName} with the login name from localStorage', () => {
     stubUser('Jordan')
@@ -80,10 +87,24 @@ describe('resolveLocalTokens — {displayName} (greeting client-render)', () => 
     expect(out).not.toContain(DISPLAY_NAME_TOKEN)
   })
 
-  it('falls back to "Good <bucket>, there" when logged out (matches chart .displayName // "there")', () => {
-    stubUser(undefined)
+  it('greets by username when the user has no display name', () => {
+    stubUser('', 'admin')
     expect(resolveLocalTokens(`Good ${LOCAL_TIME_OF_DAY_TOKEN}, ${DISPLAY_NAME_TOKEN}`))
-      .toMatch(/^Good (morning|afternoon|evening), there$/)
+      .toMatch(/^Good (morning|afternoon|evening), admin$/)
+  })
+
+  it('drops the name clause when there is neither, in English and Italian', async () => {
+    stubUser(undefined)
+    vi.useFakeTimers()
+    vi.setSystemTime(atHour(20))
+    await setLocale('en')
+    expect(resolveLocalTokens(`${GREETING_TOKEN}, ${DISPLAY_NAME_TOKEN}`)).toBe('Good evening')
+    expect(resolveLocalTokens(`Good ${LOCAL_TIME_OF_DAY_TOKEN}, ${DISPLAY_NAME_TOKEN}!`)).toBe('Good evening!')
+    await setLocale('it')
+    expect(resolveLocalTokens(`${GREETING_TOKEN}, ${DISPLAY_NAME_TOKEN}`)).toBe('Buonasera')
+    expect(resolveLocalTokens(`Benvenuto, ${DISPLAY_NAME_TOKEN}`)).toBe('Benvenuto')
+    expect(resolveLocalTokens(`${DISPLAY_NAME_TOKEN}, benvenuto`)).toBe('benvenuto')
+    await setLocale('en')
   })
 })
 

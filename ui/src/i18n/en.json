@@ -5216,6 +5216,7 @@
   "app.widgets.form.revealed-clause": "{field} is {value}",
   "app.widgets.form.revealed-clause-has-value": "{field} has a value",
   "app.widgets.form.review-agentiko": "Agentiko drafted {authored} of {total} values",
+  "app.widgets.form.review-button": "Review →",
   "app.widgets.form.review-all-defaults": "Every value here is a default.",
   "app.widgets.form.review-counts": "{set, plural, one {# value you set} other {# values you set}} · {defaults, plural, one {# default} other {# defaults}}",
   "app.widgets.form.review-default": "default",
