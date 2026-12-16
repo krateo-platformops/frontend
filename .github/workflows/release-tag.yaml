@@ -20,7 +20,7 @@ jobs:
   build:
     needs:
       - tested
-    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@2be040f314ed41a61699a6af4b7cc3d401d8845a # 3.10.2
+    uses: krateo-platformops/.github/.github/workflows/component-image-build.yaml@8057cfba7e08f3cd13063be6c7775b69a44f9b17 # .github main @ 2026-12-16 (#220 binfmt, #222 buildkit via mirror.gcr.io); untagged, the next tag carries it
     permissions:
       contents: read
       packages: write
