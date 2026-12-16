@@ -248,7 +248,7 @@ describe('SessionResumeModal — in-place resume (credential strategies)', () =>
     await waitFor(() => { expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy() })
     submitCredentials('jordan', 'pw')
 
-    const alert = await screen.findByText(/We couldn't sign you in/)
+    const alert = await screen.findByText(/We couldn’t sign you in/)
     expect(alert.textContent).not.toMatch(/503|Unauthorized|:/)
     expect(isSessionResumePending()).toBe(true)
   })

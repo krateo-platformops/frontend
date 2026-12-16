@@ -15,6 +15,12 @@
   display: none;
 }
 
+/* A folded rail's tooltip starts outside the sidebar: on the sidebar's own dark ground its left edge and its
+   arrow vanish in the light theme. */
+:global(.ant-menu-inline-collapsed-tooltip) {
+  padding-inline-start: var(--spacing-md);
+}
+
 .menu {
   background-color: transparent;
   border: 0 !important;

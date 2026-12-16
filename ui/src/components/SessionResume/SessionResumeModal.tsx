@@ -200,6 +200,8 @@ const SessionResumeModal = () => {
   const who = displayName || username || ''
   const credentialMethods = (methods ?? []).filter(({ kind }) => kind === 'basic' || kind === 'ldap')
   const inPlace = credentialMethods.length > 0
+  // The name row carries its own "Not you? Sign out": where it is shown the bottom one would be a second way to do the same thing.
+  const nameRowShown = presentation.showAuthForm && inPlace && !!username
   // A modal dialog over the whole app (audit X4 K1): focus moves in, Tab stays in, the app behind
   // is inert, and focus goes back on close. See useModalFocus.
   useModalFocus(open, dialogRef, headingRef, presentation.showAuthForm && methods !== null)
@@ -275,7 +277,7 @@ const SessionResumeModal = () => {
           {submitError && (
             <Alert message={submitError} showIcon style={{ marginBottom: 'var(--spacing-md)' }} type='error' />
           )}
-          {presentation.showAuthForm && inPlace && username && (
+          {nameRowShown && (
             <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--spacing-sm)', marginBottom: 'var(--spacing-md)' }}>
               <UserAvatar name={who} size={32} />
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -305,9 +307,11 @@ const SessionResumeModal = () => {
               {inPlace ? t('app.shell.session-resume.kept') : t('app.shell.session-resume.kept-sso')}
             </p>
           )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
-            <Button onClick={onLogout} type='text'>{inPlace || !methods ? t('app.shell.session-resume.log-out') : t('app.shell.session-resume.sign-out-instead')}</Button>
-          </div>
+          {!nameRowShown && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--spacing-sm)' }}>
+              <Button onClick={onLogout} type='text'>{inPlace || !methods ? t('app.shell.session-resume.log-out') : t('app.shell.session-resume.sign-out-instead')}</Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
