@@ -3592,7 +3592,7 @@
   "app.dashboard.source.panel-footer": "Conteggiato tra gli elementi che richiedono l’intervento di qualcuno",
   "app.dashboard.source.placeholder": "Tutte",
   "app.dashboard.source.prefix": "Origine",
-  "app.dashboard.strip.detail-incident-alerts": "{count, plural, one {# alert} other {# alert}}",
+  "app.dashboard.strip.detail-incident-alerts": "da {count, plural, one {# alert} other {# alert}}",
   "app.dashboard.strip.detail-not-checked": "non verificato",
   "app.dashboard.strip.detail-of": "su {total}",
   "app.dashboard.strip.detail-of-agents": "su {total, plural, one {# agente} other {# agenti}}",
