@@ -3019,6 +3019,7 @@
   "app.compositions.table.column-type": "Tipo",
   "app.compositions.table.owner-not-recorded": "Non registrato",
   "app.compositions.table.owner-not-recorded-tooltip": "Proprietario non ancora registrato",
+  "app.compositions.table.owner-not-recorded-cell": "Proprietario non ancora registrato",
   "app.compositions.tabs.activity": "Attività",
   "app.compositions.tabs.conditions-metadata": "Condizioni e metadati",
   "app.compositions.tabs.resources": "Risorse",

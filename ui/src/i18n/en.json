@@ -3019,6 +3019,7 @@
   "app.compositions.table.column-type": "Type",
   "app.compositions.table.owner-not-recorded": "Not recorded",
   "app.compositions.table.owner-not-recorded-tooltip": "Owner not recorded yet",
+  "app.compositions.table.owner-not-recorded-cell": "Owner not recorded yet",
   "app.compositions.tabs.activity": "Activity",
   "app.compositions.tabs.conditions-metadata": "Conditions & metadata",
   "app.compositions.tabs.resources": "Resources",
