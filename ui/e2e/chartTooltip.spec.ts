@@ -151,10 +151,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
             const hit = document.elementFromPoint(px, py)
             return !!hit && element.contains(hit)
           })
-          return { clippedBy, inside: rect.left >= 0 && rect.top >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight, onTop, rect: JSON.stringify(rect.toJSON()) }
+          // What lies at each corner, so a failure names it.
+          const hits = [[rect.left + 2, rect.top + 2], [rect.right - 2, rect.top + 2], [rect.left + 2, rect.bottom - 2], [rect.right - 2, rect.bottom - 2]].map(([px, py]) => {
+            const hit = document.elementFromPoint(px, py)
+            return `${px.toFixed(0)},${py.toFixed(0)} ${hit ? `${hit.tagName.toLowerCase()}.${String(hit.className)}` : 'nothing'}`
+          })
+          return { clippedBy, hits, inside: rect.left >= 0 && rect.top >= 0 && rect.right <= window.innerWidth && rect.bottom <= window.innerHeight, onTop, rect: JSON.stringify(rect.toJSON()) }
         })
         expect(probe.inside, `the tooltip is inside the viewport: ${probe.rect}`).toBe(true)
-        expect(probe.onTop, 'the tooltip is on top at each corner').toEqual([true, true, true, true])
+        expect(probe.onTop, `the tooltip is on top at each corner; hit: ${probe.hits.join(' | ')}; tooltip ${probe.rect}`).toEqual([true, true, true, true])
         expect(probe.clippedBy, 'no ancestor clips the tooltip').toEqual([])
         // The tooltip lives on `body`, outside the chart: leaving the page (a client-side route change) must take it away with the chart.
         await page.evaluate(() => {

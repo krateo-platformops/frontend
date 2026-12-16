@@ -6,7 +6,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
+import { axisWithInk, chartScale, getChartCatPalette, LAST_LABEL_ROOM, withWholeYTicks } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -161,10 +161,10 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
 
   // SERIES colours from `colorMap`, else the v2 categorical chart palette, merged into the CR's scale
   // (chartScale, shared with BarChart).
-  const scale = chartScale(widgetData.colorMap, widgetData.scale)
+  const scale = withWholeYTicks(chartScale(widgetData.colorMap, widgetData.scale), widgetData.data, widgetData.yField)
   // A CR's own scale.x or axis.x still wins, as everywhere in this widget.
   const timeScale = xTimeUnit ? { ...scale, x: { type: 'time', ...(scale as { x?: object }).x } } : scale
-  const axis = axisWithInk(widgetData.axis)
+  const axis = axisWithInk(widgetData.axis, height)
   // The CR's words for the series, the x categories and the slot marks (`legendLabels`, `xLabels`, `partialLabel`, `missingLabel`).
   const words = chartWords(widgetData)
   const timeAxis = xTimeUnit || words?.x
@@ -182,6 +182,11 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
     : undefined
   const tooltip = slots?.tooltip ?? timeTooltip
   const annotations = slots ? [...(timedAnnotations ?? []), ...slots.marks] : timedAnnotations
+  // The scale reads the values of the slots too (lineSlots `valueDomain`), unless the CR sets its own domain.
+  const slotY = (timeScale as { y?: Record<string, unknown> }).y
+  const drawnScale = slots?.yDomain && !slotY?.domain && slotY?.domainMax === undefined && slotY?.domainMin === undefined
+    ? { ...timeScale, y: { nice: true, ...slotY, domain: slots.yDomain } }
+    : timeScale
 
   const chart = (
     <div className={styles.lineChart} ref={boxRef} style={{ height }}>
@@ -192,6 +197,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           area={widgetData.area ? brandAreaFill() : undefined}
           autoFit
           axis={timeAxis}
+          {...(xTimeUnit ? { paddingRight: LAST_LABEL_ROOM } : {})}
           colorField={widgetData.colorField}
           data={slots?.data ?? timedData}
           {...(slots || items ? { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss(), filter: hasTooltipValue } } } : { interaction: { tooltip: { ...tooltipMount, ...chartTooltipCss() } } })}
@@ -199,7 +205,7 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
           legend={widgetData.legend === false ? false : centeredLegend(words)}
           onReady={onReady}
           point={widgetData.point}
-          scale={timeScale}
+          scale={drawnScale}
           shapeField={widgetData.shapeField}
           stack={widgetData.stack}
           title={widgetData.title}

@@ -71,6 +71,7 @@ import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 import { cardBand } from './cardBandFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
 import { cardHeaderOnly } from './cardHeaderOnlyFixture'
+import { chartLabels } from './chartLabelsFixture'
 import { descriptionsValueStyle, descriptionsNarrow } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
@@ -83,6 +84,7 @@ import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
+import { tableExport } from './tableExportFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
@@ -563,6 +565,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
   'card-header-only': () => cardHeaderOnly(Number(params.get('width') ?? 1240)),
+  'chart-labels': () => chartLabels(params.get('case') ?? 'whole', Number(params.get('width') ?? 560), params.get('lang') === 'it' ? 'it' : 'en'),
   'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
   'descriptions-value-style': descriptionsValueStyle,
   'disabled-button': disabledButton,
@@ -589,6 +592,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
   'table-cell-tooltip': tableCellTooltip,
+  'table-export': () => tableExport(Number(params.get('width') ?? 1240)),
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
   'table-virtual-alignment': tableVirtualAlignment,
@@ -603,8 +607,8 @@ const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 // A page fixture fills the viewport, as the app's own `.app` does (App.module.css).
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
 
-// The Steps fixture's words are the catalog's: it follows `lang`.
-if (fixture === 'steps-look' && params.get('lang') === 'it') { await setLocale('it') }
+// The fixtures that write catalog words and dates follow `lang`.
+if ((fixture === 'steps-look' || fixture === 'chart-labels') && params.get('lang') === 'it') { await setLocale('it') }
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 
