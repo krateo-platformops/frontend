@@ -20,7 +20,7 @@ afterEach(() => { cleanup() })
 const renderCard = (data: Record<string, unknown>) => render(
   <MemoryRouter>
     <App>
-      <Card resourcesRefs={{ items: [] }} uid='c1' widget={{} as never} widgetData={{ extra: 'Failed', title: 'billing', ...data }} />
+      <Card resourcesRefs={{ items: [] }} uid='c1' widget={{} as never} widgetData={{ extra: 'Failed', items: [], title: 'billing', ...data }} />
     </App>
   </MemoryRouter>,
 ).container

@@ -14,7 +14,7 @@ export const cardHeaderOnly = (width: number) => (
       resourcesRefs={{ items: [ref('actions', 'flexes')] } as never}
       uid='header-only'
       widget={{} as never}
-      widgetData={{ allowedResources: ['flexes'], extra: 'Ready', extraRefId: 'actions', extraStatus: 'success', extraVariant: 'badge', title: 'billing · WebApp · team-a' }}
+      widgetData={{ allowedResources: ['flexes'], extra: 'Ready', extraRefId: 'actions', extraStatus: 'success', extraVariant: 'badge', items: [], title: 'billing · WebApp · team-a' }}
     />
   </div>
 )
