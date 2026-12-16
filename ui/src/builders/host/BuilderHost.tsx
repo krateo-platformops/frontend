@@ -55,6 +55,7 @@ import { draftNoun } from '../draftNoun'
 import { builderRefusals, resolvePlugin } from '../pluginRegistry'
 
 import BuilderGuide from './BuilderGuide'
+import PublishedAlert from './PublishedAlert'
 import { FRAME_STYLES } from './frames'
 import { heldModeOf } from './heldMode'
 import type { CanvasPlugin, HostDraft, SlotPlugin, Workbench, WorkbenchPlugin } from './hostTypes'
@@ -288,18 +289,7 @@ const Mounted = ({ builder, parts }: { builder: Builder; parts: Parts }) => {
       <DismissButton>{t('app.builder.host.close-draft')}</DismissButton>
     </Popconfirm>
   )
-  const publishedAlert = published ? (
-    <Alert
-      action={published.deepLink
-        ? <Button href={published.deepLink} rel='noreferrer' target='_blank' type='link'>{t('app.builder.host.open-change-request')}</Button>
-        : null}
-      closable
-      onClose={() => setPublished(null)}
-      showIcon
-      title={published.denial ?? t('app.builder.host.published')}
-      type={published.denial ? 'warning' : 'success'}
-    />
-  ) : null
+  const publishedAlert = published ? <PublishedAlert draftKind={spec.draftKind} onClose={() => setPublished(null)} published={published} /> : null
 
   const { Component: Palette } = parts.palette
   const { Component: Canvas } = parts.canvas
