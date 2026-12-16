@@ -62,7 +62,6 @@ const paragraphs = (container: HTMLElement) => [...container.querySelectorAll('m
   .map((paragraph) => paragraph.textContent)
   .filter((text) => text !== FORGOT_PASSWORD)
 
-
 beforeAll(() => {
   // antd's responsive observer (Form's grid) needs matchMedia; jsdom has none.
   const noop = () => undefined
