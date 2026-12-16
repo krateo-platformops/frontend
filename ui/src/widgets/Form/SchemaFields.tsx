@@ -322,6 +322,11 @@ export const listRowsOf = (node: JSONSchema4): ListRows => (node[LIST_ROWS_KEY] 
 /** A list of objects with at most this many fields is a grid. */
 const GRID_MAX_COLUMNS = 4
 
+/** A field that is one line wide: a plain string, number or boolean with no rule, help, live check or catalogue of its own. */
+const isPlainScalar = (child: JSONSchema4): boolean => ['string', 'number', 'integer', 'boolean'].includes(String(child.type))
+  && !child[VISIBLE_WHEN_KEY] && !child[TEXTAREA_KEY] && !child[HELP_KEY] && !child[CHECK_KEY]
+  && !getCheckboxSpec(child) && !getFieldOptionsSpec(child)
+
 /**
  * The columns of a list of objects drawn as a grid, or undefined when it keeps its cards: more than
  * four fields; a field that is not a plain scalar, or that needs a row of its own (a text area, a
@@ -335,10 +340,7 @@ export const gridColumnsOf = (node: JSONSchema4): GridColumn[] | undefined => {
   const item = node.items as JSONSchema4
   const required = new Set(Array.isArray(item.required) ? item.required : [])
   const entries = Object.entries(item.properties ?? {}).filter(([key]) => !hiddenFields.includes(key))
-  const plain = (child: JSONSchema4): boolean => ['string', 'number', 'integer', 'boolean'].includes(String(child.type))
-    && !child[VISIBLE_WHEN_KEY] && !child[TEXTAREA_KEY] && !child[HELP_KEY] && !child[CHECK_KEY]
-    && !getCheckboxSpec(child) && !getFieldOptionsSpec(child)
-  if (entries.length === 0 || entries.length > GRID_MAX_COLUMNS || !entries.every(([, child]) => plain(child))) { return undefined }
+  if (entries.length === 0 || entries.length > GRID_MAX_COLUMNS || !entries.every(([, child]) => isPlainScalar(child))) { return undefined }
   return entries.map(([key, child]) => ({ key, label: fieldLabel(key, child), required: required.has(key) }))
 }
 
@@ -435,6 +437,9 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
   const max = typeof node.maxItems === 'number' ? node.maxItems : Infinity
   const min = typeof node.minItems === 'number' ? node.minItems : 0
   const { fixedRows, hiddenFields = [], reorderable } = listRowsOf(node)
+  // Rows that are fixed and show ONE plain field (a switch) have nothing to fold: the field sits in the row's header.
+  const shown = Object.entries(itemSchema.properties ?? {}).filter(([key]) => !hiddenFields.includes(key))
+  const flat = !!fixedRows && shown.length === 1 && isPlainScalar(shown[0][1])
 
   return (
     <AntdForm.List
@@ -445,7 +450,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
         // A list whose order is the person's to set starts with every row open, so what is being
         // ordered is in view; the rest start folded from COLLAPSE_FROM_ROWS rows on.
         if (mountedKeys.current === null) {
-          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS && !reorderable ? fields.map((field) => field.key) : [])
+          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS && !reorderable && !flat ? fields.map((field) => field.key) : [])
         }
         const mounted = mountedKeys.current
         return (
@@ -453,6 +458,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
             {fields.map((field) => (
               <ObjectListRow
                 fixed={fixedRows}
+                flat={flat}
                 index={field.name}
                 key={field.key}
                 label={label}

@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, i18n, type Locale } from './i18n'
 import { getLocale } from './locale'
+import { RESERVED_PARAM_NAMES } from './reservedParams'
 
 export type MessageParams = Record<string, string | number | boolean | Date | null | undefined>
 
@@ -15,11 +16,33 @@ export interface ResolveOptions {
 }
 
 const warned = new Set<string>()
+const reservedWarned = new Set<string>()
 
 /** Test seam: the warning is once per (source, key), and a test needs it again. */
-export const resetMissingKeyWarnings = (): void => { warned.clear() }
+export const resetMissingKeyWarnings = (): void => {
+  warned.clear()
+  reservedWarned.clear()
+}
 
 const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(locale, 'translation', key) === 'string'
+
+/**
+ * The params without i18next's own option names (reservedParams.ts): `{ns}` would be read as the namespace option
+ * and the message would show as its raw key. They are dropped, with ONE warning per name, so the message falls to its
+ * literal for a missing argument (see `fill`) instead of a wrong value; the fix is a different param name.
+ */
+const safeParams = (params: MessageParams | undefined, key: string): MessageParams | undefined => {
+  if (!params) { return params }
+  const bad = Object.keys(params).filter((name) => RESERVED_PARAM_NAMES.has(name))
+  if (bad.length === 0) { return params }
+  for (const name of bad) {
+    if (!reservedWarned.has(`${key}|${name}`)) {
+      reservedWarned.add(`${key}|${name}`)
+      console.warn(`i18n: "${key}" was given a param named "${name}", which i18next reads as its own option; it is ignored. Rename the param.`)
+    }
+  }
+  return Object.fromEntries(Object.entries(params).filter(([name]) => !RESERVED_PARAM_NAMES.has(name)))
+}
 
 const format = (locale: Locale, key: string, params: MessageParams | undefined): string =>
   i18n.t(key, { ...params, lng: locale })
@@ -71,7 +94,8 @@ const fill = (locale: Locale, key: string, params: MessageParams | undefined, so
  * here has a step (the literal) that chain cannot express.
  */
 export const resolveMessage = (key: string, options: ResolveOptions = {}): string => {
-  const { literal, params, source } = options
+  const { literal, source } = options
+  const params = safeParams(options.params, key)
   const locale = options.locale ?? getLocale()
   const judge = params !== undefined || typeof literal === 'string'
 
