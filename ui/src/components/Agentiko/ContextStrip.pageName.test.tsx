@@ -38,4 +38,15 @@ describe('the strip', () => {
     render(<ContextStrip context={context} />)
     expect(screen.getByTestId('agentiko-context-strip').textContent).toContain('Compositions')
   })
+
+  it('reads as ONE inline text flow beside the icon, not as separate flex columns', () => {
+    render(<ContextStrip context={context} />)
+    const strip = screen.getByTestId('agentiko-context-strip')
+    // the strip is a flex row: an icon and one text block, so the name and the words around it wrap together
+    const items = [...strip.children]
+    expect(items).toHaveLength(2)
+    expect(items[1].tagName).toBe('SPAN')
+    expect(items[1].textContent).toContain('Compositions')
+    expect(items[1].querySelector('b')?.textContent).toBe('Compositions')
+  })
 })
