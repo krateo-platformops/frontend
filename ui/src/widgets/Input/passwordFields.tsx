@@ -79,6 +79,12 @@ export const usePasswordConfirmation = (name: FieldName | undefined, enabled: bo
     const field = path ? (JSON.parse(path) as FieldName) : undefined
     if (enabled && field && form?.isFieldTouched(field)) { void form.validateFields([field]).catch(() => undefined) }
   }, [enabled, confirmValue, form, path])
+  // A Reset puts the first field back to untouched and empty: the second goes with it, so the pair is never
+  // left half cleared. Emptying the first by hand leaves it touched, so that keeps what was typed below.
+  useEffect(() => {
+    const field = path ? (JSON.parse(path) as FieldName) : undefined
+    if (enabled && field && (held ?? '') === '' && !form?.isFieldTouched(field)) { setConfirmValue('') }
+  }, [enabled, form, held, path])
   const mismatch = enabled && confirmValue !== '' && confirmValue !== (held ?? '')
   const rule = enabled
     ? { validator: (_: unknown, value: unknown) => ((value ?? '') === confirmValue ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.input.confirm-mismatch')))) }
