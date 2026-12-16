@@ -465,7 +465,7 @@ describe('review fixes — the closed bypasses', () => {
     for (const baseUrl of ['https://alice:s3cr3t-value@petstore.example/api', 'https://petstore.example/api?API_KEY=s3cr3t-value', 'https://petstore.example/api?X-Amz-Signature=s3cr3t-value']) {
       // eslint-disable-next-line no-await-in-loop -- one act() at a time.
       const label = await run({ ...START, baseUrl })
-      expect(label, baseUrl).toMatch(/baseUrl: The URL( carries a user name or password|'s query carries a credential-like parameter)/)
+      expect(label, baseUrl).toMatch(/baseUrl: The URL( carries a user name or password|’s query carries a credential-like parameter)/)
       expect(label).not.toContain('s3cr3t-value')
       expect(JSON.stringify(refusals())).not.toContain('s3cr3t-value')
     }
@@ -509,7 +509,7 @@ describe('review fixes — the closed bypasses', () => {
     const summary = summarizeController({ ...held, files })
     expect(JSON.stringify(summary)).not.toContain('s3cr3t-value')
     expect(summary?.baseUrl).toBe('(a URL carrying a credential, not shown)')
-    expect(summary?.problems?.some((problem) => /Chart\.yaml: the base URL — The URL's query carries a credential-like parameter \(apikey\)/.test(problem))).toBe(true)
+    expect(summary?.problems?.some((problem) => /Chart\.yaml: the base URL — The URL’s query carries a credential-like parameter \(apikey\)/.test(problem))).toBe(true)
   })
 })
 
