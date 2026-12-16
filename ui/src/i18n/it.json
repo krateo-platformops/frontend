@@ -2710,7 +2710,7 @@
   "app.compositions.menu.pause-confirm-title": "Mettere in pausa la riconciliazione di {name}?",
   "app.compositions.menu.resume": "Riprendi",
   "app.compositions.menu.resumed": "Riconciliazione ripresa",
-  "app.compositions.menu.pause-confirm-message-down": "Krateo smette di riconciliare questa composizione finché non la riprendi. Ha effetto quando il cluster torna raggiungibile.",
+  "app.compositions.menu.pause-confirm-message-down": "Krateo smette di riconciliare questa composition finché non la riprendi. Ha effetto quando il cluster torna raggiungibile.",
   "app.compositions.metadata.title": "Metadati",
   "app.compositions.more.open-full-list": "Apri l’elenco completo",
   "app.compositions.more.shown": "{shown} su {total} mostrate",
