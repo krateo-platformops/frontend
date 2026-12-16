@@ -372,6 +372,45 @@
                         "type": "string",
                         "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
                       },
+                      "verify": {
+                        "type": "object",
+                        "description": "makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). After a 2xx, the value at `path` in the response is compared with `equals` (or, with `notEquals`, must differ from it). If the check fails, the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Set exactly one of `equals` and `notEquals`: with both or neither the action cannot verify anything, so it reports the check as failed. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.",
+                        "additionalProperties": false,
+                        "required": [
+                          "path"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "dot path into the response JSON, e.g. `spec.disabled` or `status.conditions.0.status` (a number picks an array element). A path that is missing counts as no value."
+                          },
+                          "equals": {
+                            "description": "the check passes when the value at `path` is deep-equal to this (any JSON). A missing path fails."
+                          },
+                          "notEquals": {
+                            "description": "the check passes when the value at `path` is missing or not deep-equal to this (any JSON): use it where the wanted result is a field being false or removed."
+                          }
+                        }
+                      },
+                      "verifyFailedMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression."
+                      },
+                      "verifyFailedMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it."
+                      },
+                      "verifyFailedMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown."
+                      },
                       "confirmAgentOnly": {
                         "type": "boolean",
                         "description": "for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting."

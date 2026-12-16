@@ -27,6 +27,7 @@ import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
 import { interpolateRedirectUrl, resolveNavigationTarget, resolveWriteTarget } from './actionUrls'
+import { refuseUnsupportedVerify, warnIfNotVerified } from './actionVerify'
 import type { BlastRadius, BlastRadiusSet } from './blastRadius.types'
 import { buildPayloadDetailed, templateJqInput } from './buildPayload'
 import { withoutProvenanceHeader } from './callProvenance'
@@ -216,6 +217,8 @@ const runRest = async (
   // W3-2: `ops` routes the whole submit through the set fabric — N DISTINCT writes
   // (each entry resolves its own ref + builds its own payload) as ONE gated set.
   // Checked FIRST so ops×fanOutPath surfaces as runRestOps' mutual-exclusion error.
+  if (refuseUnsupportedVerify(action, ctx)) { return }
+
   if (action.ops) {
     await runRestOps(action, runtime, ctx)
 
@@ -532,7 +535,11 @@ const runRest = async (
     return
   }
 
-  runtime.onSucceeded?.()
+  // The write answered 2xx; did it take effect? When not, the person is warned here (actionVerify.ts) in place of the
+  // success toast below, and nothing that follows only a success runs. The refetch at the end runs as ever.
+  const verifyFailed = await warnIfNotVerified(action, jsonResponse, ctx, held, async (expression) => jqText(await ctx.resolveJq(expression, templateJqInput(payload, secretTargets, jsonResponse, {}, secrets))))
+
+  if (!verifyFailed) { runtime.onSucceeded?.() }
 
   if (jsonResponse.metadata?.uid) {
     resourceUid = jsonResponse.metadata.uid
@@ -543,7 +550,7 @@ const runRest = async (
     pendingEvents.length = 0
   }
 
-  if (!onEventNavigateTo) {
+  if (!onEventNavigateTo && !verifyFailed) {
     closeHost(ctx)
 
     const actionName = (() => {
@@ -598,7 +605,7 @@ const runRest = async (
 
   await ctx.invalidateQueries()
 
-  if (onSuccessNavigateTo) {
+  if (onSuccessNavigateTo && !verifyFailed) {
     closeHost(ctx)
 
     const onSuccessUrl = onSuccessNavigateTo.startsWith('${')
