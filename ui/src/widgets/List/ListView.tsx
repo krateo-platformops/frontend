@@ -289,8 +289,7 @@ export const ListView = ({
   const barsStacked = isBarGrid && listWidth > 0 && (1 - BAR_NAME_SHARE) * listWidth - 2 * BAR_GRID_GAP - longestBarLabel < BAR_TRACK_MIN
   let listClassName: string | undefined
   // The vertical gutter is the horizontal one, as `gutterGrid` (the CSS) takes the fixed margin away.
-  const gutterRows = Boolean(grid) && !bordered && typeof grid?.gutter === 'number'
-  const rowGapGrid = grid && gutterRows ? { ...grid, gutter: [grid.gutter as number, grid.gutter as number] as [number, number] } : grid
+  const rowGapGrid = grid && !bordered && typeof grid.gutter === 'number' ? { ...grid, gutter: [grid.gutter, grid.gutter] as [number, number] } : grid
   if (isChips) {
     listClassName = styles.chipList
   } else if (isStatStrip) {
@@ -300,10 +299,11 @@ export const ListView = ({
     // padding is for rows, and inside a grid column it narrowed every card by 32px and left the
     // tiles touching the header line (UX review round 3). borderedGrid spaces them evenly.
     listClassName = styles.borderedGrid
-  } else if (gutterRows) {
+  } else if (rowGapGrid !== grid) {
     // A grid that is not bordered spaces its rows by the same `gutter` as its columns: antd's own
     // row spacing is a fixed margin under each item, so the gutter only ever set the columns.
-    listClassName = styles.gutterGrid
+    // With a `header`, the first row also keeps the gutter under the header's line (.headedGrid).
+    listClassName = header ? `${styles.gutterGrid} ${styles.headedGrid}` : styles.gutterGrid
   } else if (isBarGrid) {
     listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
@@ -560,7 +560,7 @@ export const ListView = ({
             : null
           const provider = row.subSecondaryText ? <span className={styles.cardProvider}>{slotNode(row, 'subSecondaryText')}</span> : null
           return (
-            <AntdList.Item key={`${rowKey}-${index}`}>
+            <AntdList.Item className={styles.cardItem} key={`${rowKey}-${index}`}>
               <Card
                 className={`${styles.tileCard} ${navigates ? styles.clickable : ''} ${isSpotlit ? styles.spotlight : ''}`}
                 hoverable={navigates}
@@ -590,8 +590,8 @@ export const ListView = ({
                     </Tooltip>
                   )}
                 </div>
-                {/* Always render (even when empty) so the 2-line min-height reserves space → equal-height tiles. */}
-                <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div>
+                {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
+                {row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
                 {(cardActions.length > 0 || provider || ctaCue) && (
                   <div className={styles.cardFoot}>
                     {/* Footer-left: provider/ns. Right group: the "Configure →" cue + any action buttons
@@ -706,6 +706,7 @@ export const ListView = ({
       }}
       size={size}
       split={isChips ? false : split}
+      style={header && rowGapGrid !== grid ? ({ '--list-gutter': `${(rowGapGrid?.gutter as [number, number])[0]}px` } as CSSProperties) : undefined}
     />
   )
   if (!slidingPill) { return list }
