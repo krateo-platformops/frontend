@@ -16,6 +16,41 @@ export interface Form {
      */
     widgetData: {
       /**
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       */
+      publicSource?: {
+        /**
+         * an absolute path of this origin, e.g. `/request-access/api/v1/config`
+         */
+        path: string
+        /**
+         * numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.
+         */
+        fill?: {
+          /**
+           * dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+           */
+          forPath: string
+          /**
+           * the field of the source's JSON (a dotted path) whose number goes there
+           */
+          source: string
+        }[]
+      }
+      /**
+       * show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+       */
+      visibleWhenSource?: {
+        /**
+         * the field of the source's JSON, as a dotted path
+         */
+        field: string
+        /**
+         * the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+         */
+        equals: boolean | number | string
+      }
+      /**
        * the actions of the widget
        */
       actions?: {
@@ -472,6 +507,10 @@ export interface Form {
            * the identifier of the route to navigate to
            */
           path?: string
+          /**
+           * the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set.
+           */
+          pathValueKey?: string
           /**
            * the identifier of the k8s custom resource that should be represented
            */
@@ -1653,7 +1692,7 @@ export interface Form {
         default?: string
       }
       /**
-       * when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. Absent or false: the button behaves as before.
+       * when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. While it is true a `typedConfirmation` is not asked (nothing typed could unblock the button); it is asked again, with nothing typed, as soon as the submit is allowed. (`submitDisabledWhenPristine` is different: editing unblocks it, so the confirmation stays.) Templatable through widgetDataTemplate. Absent or false: the button behaves as before.
        */
       submitDisabled?: boolean
       /**
@@ -1661,11 +1700,20 @@ export interface Form {
        */
       unsavedChangesBar?: boolean
       /**
+       * after a submit the server accepts, the primary button stays disabled for `seconds`, and the action bar says how long is left ("You can send again in 28 seconds."). A refusal with status 429 and a Retry-After header starts the same wait for the seconds it asks, whatever `seconds` says. Client-side only: reloading the page ends it. `seconds` is a number a CR can fill through widgetDataTemplate, so it can come from data (an intake's resend interval). Absent: no cooldown.
+       */
+      submitCooldown?: {
+        /**
+         * how long the button rests after an accepted submit, in seconds. Absent: only a server-asked wait (429 with Retry-After) rests it
+         */
+        seconds?: number
+      }
+      /**
        * when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.
        */
       submitDisabledWhenPristine?: boolean
       /**
-       * a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.
+       * a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. "Type the cluster name to confirm"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. While `submitDisabled` is true the input is not drawn (the button stays disabled and danger-styled); it is drawn again, empty, once the submit is allowed. Absent: the button behaves as before.
        */
       typedConfirmation?: {
         /**

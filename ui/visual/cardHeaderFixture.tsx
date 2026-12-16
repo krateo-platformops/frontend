@@ -10,10 +10,18 @@ const cardHeaderCase = (name: string, title: string, extra: string, width: numbe
   </div>
 )
 
+/** A header whose extra holds two things: a text and the tooltip's button (the case of a count beside an action). */
+const cardHeaderPair = (width: number) => (
+  <div data-testid='pair' style={{ marginBottom: 16, width }}>
+    <CardWidget resourcesRefs={{ items: [] }} uid='pair' widget={{} as never} widgetData={{ allowedResources: [], extra: '3 di 4 completati', items: [], title: 'Avvio', titleVariant: 'eyebrow', tooltip: 'Che cosa manca' } as never} />
+  </div>
+)
+
 export const cardHeader = (width: number) => (
   <>
     {cardHeaderCase('long', 'Throughput di riconciliazione', '48 di 120 risorse', width)}
     {cardHeaderCase('short', 'Throughput', '48', width)}
+    {cardHeaderPair(width)}
   </>
 )
 
