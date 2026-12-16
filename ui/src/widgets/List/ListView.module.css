@@ -751,6 +751,13 @@
   padding-inline: 0;
 }
 
+/* A grid that is not bordered: the rows are spaced by the Row's own gap (the widget's `grid.gutter`, in both
+   directions), so antd's fixed margin under each tile is taken away rather than added to it. A grid with no
+   gutter keeps antd's margin: a bare row gap of 0 would butt its tiles together. */
+.gutterGrid :global(.ant-col) > :global(.ant-list-item) {
+  margin-block-end: 0;
+}
+
 /* The pager (antd List pagination): the range ("1–8 of 48") is one piece, and the pager wraps AROUND it
    when the box is narrow, not through it: at 390px the range broke across two lines. */
 .pager {
