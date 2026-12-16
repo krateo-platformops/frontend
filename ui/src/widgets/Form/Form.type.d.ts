@@ -251,6 +251,10 @@ export interface Form {
              */
             resourceRefId: string
             /**
+             * name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops
+             */
+            fanOutPath?: string
+            /**
              * static payload sent with this op's request
              */
             payload?: {
@@ -284,6 +288,24 @@ export interface Form {
            * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
            */
           successMessageKey?: string
+          /**
+           * makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.
+           */
+          verify?: string
+          /**
+           * what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression.
+           */
+          verifyFailedMessage?: string
+          /**
+           * the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it.
+           */
+          verifyFailedMessageKey?: string
+          /**
+           * the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown.
+           */
+          verifyFailedMessageParams?: {
+            [k: string]: number | string
+          }
           /**
            * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
            */
@@ -646,6 +668,10 @@ export interface Form {
            * icon name for primary button
            */
           icon?: string
+          /**
+           * when true, the primary (submit) button is drawn as antd's danger button: for a form whose submit is destructive (Reject, Delete). It marks the button only: it asks nothing and blocks nothing (a typed confirmation, `typedConfirmation`, is the way to ask). Absent or false: the button is drawn as before, danger-styled only by `typedConfirmation`
+           */
+          danger?: boolean
           /**
            * when true, the primary button spans the whole action bar (antd Button `block`), with any other button stacked above it
            */
@@ -1059,9 +1085,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1079,7 +1105,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1205,9 +1231,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1225,7 +1251,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1358,6 +1384,20 @@ export interface Form {
         fields: [string] | [string, string] | [string, string, string]
       }[]
       /**
+       * a line of secondary text under the action bar, outside the pinned strip: what the buttons will do or what happens after (e.g. "We never share your email."). Plain text. Absent: nothing under the buttons
+       */
+      footerNotice?: string
+      /**
+       * the i18n message key for `footerNotice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footerNotice` is shown, so keep writing it.
+       */
+      footerNoticeKey?: string
+      /**
+       * the values for the placeholders of the message `footerNoticeKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerNoticeKey`; if the message needs a value that is not here, `footerNotice` is shown.
+       */
+      footerNoticeParams?: {
+        [k: string]: number | string
+      }
+      /**
        * which fields of a schema form show antd's validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included
        */
       hasFeedback?: 'rules' | 'none'
@@ -1404,6 +1444,52 @@ export interface Form {
          * paragraphs under the title, in order
          */
         description?: string[]
+        /**
+         * paragraphs under the title, after `description`'s, each translatable (`description` is a list of plain strings, which cannot carry a catalog key): use this where the notice is shown in more than one language
+         */
+        paragraphs?: {
+          /**
+           * the paragraph
+           */
+          text: string
+          /**
+           * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+           */
+          textKey?: string
+          /**
+           * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+           */
+          textParams?: {
+            [k: string]: number | string
+          }
+        }[]
+        /**
+         * a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed
+         */
+        code?: string
+        /**
+         * steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs
+         */
+        checklist?: {
+          /**
+           * the step
+           */
+          text: string
+          /**
+           * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
+           */
+          textKey?: string
+          /**
+           * the values for the placeholders of the message `textKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown.
+           */
+          textParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the step is done (a check mark); absent or false, it is still to do (an empty circle)
+           */
+          done?: boolean
+        }[]
         /**
          * text shown verbatim, in monospace, when the reader opens Details (e.g. a controller's condition message)
          */
@@ -1476,6 +1562,49 @@ export interface Form {
          */
         catalogKey?: string
       }
+      /**
+       * the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value's label in the viewer's language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. The field may also be an array whose `items` carry the `enum` (a multi-select): the items are labelled the same way. Typically for a value the portal injects (a target named `hub` that reads "This platform (hub)")
+       */
+      optionLabels?: {
+        /**
+         * the dotted path of the field
+         */
+        name: string
+        options: {
+          /**
+           * the value, exactly as the `enum` lists it
+           */
+          value: string
+          /**
+           * what the person reads for that value
+           */
+          label: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * what choosing it means, under the label where the control has room for it (radio cards)
+           */
+          description?: string
+          /**
+           * the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it.
+           */
+          descriptionKey?: string
+          /**
+           * the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown.
+           */
+          descriptionParams?: {
+            [k: string]: number | string
+          }
+        }[]
+      }[]
       /**
        * top-level schema property names to omit from the schema-driven form
        */
@@ -1557,6 +1686,19 @@ export interface Form {
          * exactly what must be typed, e.g. the name of the cluster being retired
          */
         text: string
+        /**
+         * makes the confirmation ask only for some choices: it applies while the form's `field` holds `equals` (compared as text), e.g. only when the Group chosen is Administrator. While it does not apply the primary button is not danger-styled, no text is asked and nothing blocks the submit. Absent: it always applies
+         */
+        when?: {
+          /**
+           * the name of the form field to read
+           */
+          field: string
+          /**
+           * the value of that field for which the confirmation applies
+           */
+          equals: string
+        }
       }
       /**
        * submit by POSTing the form's values as JSON to an allow-listed same-origin path, instead of a snowplow write through `actions`/`submitActionId` (a Form has exactly one of the two). While it is in flight the form is disabled and the primary button loading. Each response is mapped to a `result` (replaces the form), `fieldErrors` or an inline `alert`; when an entry sets several, `result` wins, then `fieldErrors`
@@ -1627,9 +1769,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1647,7 +1789,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1735,9 +1877,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1755,7 +1897,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */
@@ -1916,9 +2058,9 @@ export interface Form {
              */
             extra?: {
               /**
-               * `button`: an antd primary Button; `link`: a plain link, after `text`
+               * `button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. "Use a different email"), taking no `href`
                */
-              kind: 'button' | 'link'
+              kind: 'button' | 'link' | 'reopen'
               /**
                * the button's or the link's text
                */
@@ -1936,7 +2078,7 @@ export interface Form {
               /**
                * an http(s) or mailto URL, or a path on the portal (`/…`, opened inside the app), with no whitespace or control characters; any other drops this action
                */
-              href: string
+              href?: string
               /**
                * plain text before a `link`, e.g. `Already have an account?`
                */

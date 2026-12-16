@@ -21,7 +21,7 @@ export interface ResultSpec {
   title: string
   subtitle?: string
   icon?: string
-  extra?: Array<{ kind: 'button' | 'link'; label: string; href: string; text?: string }>
+  extra?: Array<{ kind: 'button' | 'link' | 'reopen'; label: string; href?: string; text?: string }>
 }
 
 /** The result with every CR string interpolated — plain text, ready to render. */
@@ -34,7 +34,11 @@ export const resolveResult = (spec: ResultSpec, vars: InterpolationVars): Result
 
 const RESULT_STATUSES = new Set(['success', 'info', 'warning', 'error'])
 
-export const FormResult = ({ result }: { result: ResultSpec }): React.ReactNode => {
+/**
+ * `onReopen`: what a `reopen` action does: the form comes back with what the person had entered. Without it
+ * (a result no form can be reopened from) the action is dropped.
+ */
+export const FormResult = ({ onReopen, result }: { onReopen?: (() => void) | undefined; result: ResultSpec }): React.ReactNode => {
   const navigate = useNavigate()
   const go = (href: string) => (event: React.MouseEvent) => {
     if (!href.startsWith('/')) { return }
@@ -42,7 +46,8 @@ export const FormResult = ({ result }: { result: ResultSpec }): React.ReactNode 
     void navigate(href)
   }
   const actions = (result.extra ?? []).flatMap((action, index) => {
-    const href = safeHref(action.href)
+    if (action.kind === 'reopen') { return onReopen ? [<Button key={index} onClick={onReopen}>{action.label}</Button>] : [] }
+    const href = safeHref(action.href ?? '')
     if (!href) { return [] }
     if (action.kind === 'button') {
       return [<Button href={href} key={index} onClick={go(href)} type='primary'>{action.label}</Button>]
