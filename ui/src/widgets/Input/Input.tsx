@@ -1,13 +1,61 @@
-import { Form, Input as AntdInput } from 'antd'
-import { useEffect, useRef, useState } from 'react'
+import { Button, Form, Input as AntdInput, Space } from 'antd'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
+import { t, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 import { useRegisterSecretField } from '../Form/secretFieldsRegistry'
 
+import { generatePassword } from './generatePassword'
 import type { Input as WidgetType } from './Input.type'
 
 export type InputWidgetData = WidgetType['spec']['widgetData']
+
+/**
+ * The password input of a `generate` field: the masked box with a Show toggle, and a Generate button that
+ * fills it with a password and shows it, so the person can read it out before it is hidden again. The Form
+ * hands it `value` and `onChange`, as it does an antd Input.
+ */
+const GeneratingPassword = ({ disabled, id, onChange, onGenerate, placeholder, size, value }: {
+  disabled?: boolean | undefined
+  id?: string
+  onChange?: (value: string) => void
+  /** the password just made, so the field that confirms it can be filled alike */
+  onGenerate: (value: string) => void
+  placeholder?: string | undefined
+  size?: 'large' | 'middle' | 'small' | undefined
+  value?: string
+}) => {
+  useTranslation()
+  const [visible, setVisible] = useState(false)
+  return (
+    <Space.Compact block>
+      <AntdInput.Password
+        autoComplete='new-password'
+        disabled={disabled}
+        id={id}
+        onChange={(event) => { onChange?.(event.target.value) }}
+        placeholder={placeholder}
+        size={size}
+        value={value}
+        visibilityToggle={{ onVisibleChange: setVisible, visible }}
+      />
+      <Button
+        disabled={disabled}
+        htmlType='button'
+        onClick={() => {
+          const made = generatePassword()
+          onChange?.(made)
+          onGenerate(made)
+          setVisible(true)
+        }}
+        size={size}
+      >
+        {t('app.widgets.input.generate')}
+      </Button>
+    </Space.Compact>
+  )
+}
 
 /**
  * Faithful wrapper of antd `Input`. Two modes:
@@ -91,7 +139,7 @@ const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, pla
 }
 
 const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
-  const { allowClear, commitWhileTyping, defaultValue, disabled, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
+  const { allowClear, commitWhileTyping, confirm, defaultValue, disabled, generate, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
   const [searchParams, setSearchParams] = useSearchParams()
   // A password field is a SECRET of the enclosing composable Form: registered so the Form keeps it
   // out of drafts, the review, /jq and the audit (see Form/secretFieldsRegistry.ts), and never
@@ -104,6 +152,18 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
       form.setFieldValue(name, undefined)
     }
   }, [form, isSecret, name])
+
+  // `generate` and `confirm` belong to a password: the confirmation is what the person typed a second
+  // time, kept here and never a value of the Form (so it is not submitted, drafted or reviewed).
+  const offersGenerate = isSecret && generate === true
+  const asksConfirm = isSecret && confirm === true
+  const [confirmValue, setConfirmValue] = useState('')
+  const confirmId = useId()
+  const held = Form.useWatch(name ?? '', form) as unknown
+  useTranslation()
+  useEffect(() => {
+    if (asksConfirm && name && form?.isFieldTouched(name)) { void form.validateFields([name]).catch(() => undefined) }
+  }, [asksConfirm, confirmValue, form, name])
 
   if (queryParam) {
     const committed = searchParams.get(queryParam) ?? ''
@@ -146,14 +206,14 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
     )
   }
 
-  return (
-    <Form.Item
-      initialValue={isSecret ? undefined : defaultValue}
-      key={uid}
-      label={label}
-      name={name}
-      rules={required ? [{ message: `${label ?? name} is required`, required: true }] : undefined}
-    >
+  const mismatch = asksConfirm && confirmValue !== '' && confirmValue !== ((held as string | undefined) ?? '')
+  const rules = [
+    ...(required ? [{ message: `${label ?? name} is required`, required: true }] : []),
+    ...(asksConfirm ? [{ validator: (_: unknown, value: unknown) => ((value ?? '') === confirmValue ? Promise.resolve() : Promise.reject(new Error(t('app.widgets.input.confirm-mismatch')))) }] : []),
+  ]
+  const control = offersGenerate
+    ? <GeneratingPassword disabled={disabled} onGenerate={setConfirmValue} placeholder={placeholder} size={size} />
+    : (
       <AntdInput
         allowClear={allowClear}
         autoComplete={isSecret ? 'new-password' : undefined}
@@ -163,7 +223,27 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
         size={size}
         type={type}
       />
-    </Form.Item>
+    )
+
+  return (
+    <>
+      <Form.Item
+        initialValue={isSecret ? undefined : defaultValue}
+        key={uid}
+        label={label}
+        name={name}
+        rules={rules.length ? rules : undefined}
+      >
+        {control}
+      </Form.Item>
+      {asksConfirm
+        ? (
+          <Form.Item htmlFor={confirmId} label={t('app.widgets.input.confirm-label')} validateStatus={mismatch ? 'error' : undefined}>
+            <AntdInput.Password autoComplete='new-password' disabled={disabled} id={confirmId} onChange={(event) => { setConfirmValue(event.target.value) }} size={size} value={confirmValue} />
+          </Form.Item>
+        )
+        : null}
+    </>
   )
 }
 

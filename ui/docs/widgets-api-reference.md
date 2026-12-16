@@ -1601,6 +1601,8 @@ Input is a form-control widget wrapping Ant Design Input. It renders inside a Fo
 | labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | required | no | add a required validation rule to the field | boolean |
+| generate | no | with `type: password`: a Generate button beside the field fills it with a random 20-character password (no characters that are easily misread) and shows it, so it can be read out before it is hidden again. The password is a secret of the Form as any password field is. Ignored for other types and for a search box (`queryParam`). Absent or false: the field is the plain masked input. | boolean |
+| confirm | no | with `type: password`: a second field, "Confirm password", under the first. The two must match before the Form submits; what is typed in the second is never a value of the Form, so it is not submitted, drafted or shown in a review. A generated password fills both. Ignored for other types and for a search box (`queryParam`). Absent or false: no second field. | boolean |
 | defaultValue | no | antd Form.Item `initialValue` | string |
 | placeholder | no | antd Input `placeholder` | string |
 | placeholderParams | no | the values for the placeholders of the message `placeholderKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `placeholderKey`; if the message needs a value that is not here, `placeholder` is shown. | object |
@@ -2214,6 +2216,12 @@ Radio is a form-control widget wrapping Ant Design Radio.Group. It renders insid
 | options[].label | no | option label (defaults to value) | string |
 | options[].labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | options[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| options[].description | no | what choosing this option means, under its label. Any option with a `description` or a `warning` turns the group into radio cards | string |
+| options[].descriptionKey | no | the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it. | string |
+| options[].descriptionParams | no | the values for the placeholders of the message `descriptionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown. | object |
+| options[].warning | no | what choosing this option puts at risk, under its description, in the warning colour. Any option with a `description` or a `warning` turns the group into radio cards | string |
+| options[].warningKey | no | the i18n message key for `warning`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `warning` is shown, so keep writing it. | string |
+| options[].warningParams | no | the values for the placeholders of the message `warningKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `warningKey`; if the message needs a value that is not here, `warning` is shown. | object |
 | options[].value | yes | option value | string |
 | options[].disabled | no | antd option `disabled` | boolean |
 | optionType | no | antd Radio.Group `optionType` | `default` \| `button` |
