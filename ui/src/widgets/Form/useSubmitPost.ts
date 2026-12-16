@@ -62,5 +62,11 @@ export const useSubmitPost = (form: FormInstance, applyErrors: (errors: readonly
 
   const missingResult = resultForMissingExtras(spec, extras)
 
-  return { alert, checkEnv, posting, result: missingResult ?? result, submit }
+  /** The form back, with the values it holds (the form's own store keeps them while a result stands in for it). */
+  const reopen = () => {
+    setResult(null)
+    setAlert(null)
+  }
+
+  return { alert, checkEnv, posting, reopen, result: missingResult ?? result, submit }
 }
