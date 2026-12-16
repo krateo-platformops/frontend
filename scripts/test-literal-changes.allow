@@ -358,3 +358,6 @@
 {"literal": "'a BLOCKED window falls back to today\\'s redirect: the trip is started with the action to reopen, the dialog closes'", "reason": "Only the apostrophe changed: the text this test expects now uses the typographic apostrophe (the English-apostrophe rule of the i18n batches); the words are the same."}
 {"literal": "'Personalization isn\\'t enabled on this installation'", "reason": "Only the apostrophe changed: the text this test expects now uses the typographic apostrophe (the English-apostrophe rule of the i18n batches); the words are the same."}
 {"literal": "'names the reason as the stop\\'s description for a screen reader, once it shows'", "reason": "Only the apostrophe changed: the text this test expects now uses the typographic apostrophe (the English-apostrophe rule of the i18n batches); the words are the same."}
+{"literal": "the action bar is the sticky bezel with a top hairline", "reason": "the bar draws the hairline and shadow only while it floats over content; the test names that"}
+{"literal": "margin-left: calc(-1 * (2px + var(--spacing-smd)))", "reason": "the same inset is now the custom property --field-inset, so a form with no rail steps back by nothing"}
+{"literal": "margin-left: calc(2px + var(--spacing-smd))", "reason": "the same inset is now the custom property --field-inset"}
