@@ -15,6 +15,9 @@ import type { Payload, RestApiResponse } from '../utils/types'
  * `unknown`, not `string`: /jq returns whatever the expression evaluated to. A whole-object result
  * is a feature — a `payloadToOverride` with `name: spec` sets a map, which three charts rely on.
  */
+/** In an override's literal value: replaced by the moment the action is fired (an ISO 8601 UTC timestamp). */
+export const NOW_TOKEN = '{now}'
+
 type ResolveJq = (expression: string, values: Record<string, unknown>) => Promise<unknown>
 
 /**
@@ -43,12 +46,23 @@ export const buildPayloadDetailed = async (
     if (typeof own === 'string' && own.length > 0) { set(finalPayload, ['metadata', key], own) }
   }
 
+  // `{now}` in a literal override value: the moment of THIS dispatch, written here and not when the page was
+  // built (a rendered widget is cached, so a time in it would be the same on every click). It needs no
+  // form, so it is applied whether or not there are submitted values.
+  const stampedAt = new Date().toISOString()
+  const stamped = (payloadToOverride ?? []).map(({ name, value }) => (
+    typeof value === 'string' && !value.startsWith('${') && value.includes(NOW_TOKEN) ? { name, value: value.split(NOW_TOKEN).join(stampedAt) } : { name, value }
+  ))
+  for (const [index, entry] of stamped.entries()) {
+    if (entry.value !== payloadToOverride?.[index].value) { set(finalPayload, entry.name, entry.value) }
+  }
+
   if (payloadToOverride && payloadToOverride.length > 0 && customPayload) {
     // 3. the values defined in payloadToOverride are interpolated. PLANNED FIRST, all of them,
     //    synchronously: an override that would need a secret field on the server throws here,
     //    before any override has been sent to /jq. A form with no secret fields plans every
     //    `${…}` as the same /jq call with the same data as always (see utils/secretJq.ts).
-    const plans = payloadToOverride.map(({ name, value }) => {
+    const plans = stamped.map(({ name, value }) => {
       if (typeof value !== 'string' || !value.startsWith('${')) {
         return null
       }
@@ -61,7 +75,7 @@ export const buildPayloadDetailed = async (
       return { expression: value, plan }
     })
 
-    const overridePromises = payloadToOverride.map(async ({ name, value }, index) => {
+    const overridePromises = stamped.map(async ({ name, value }, index) => {
       const planned = plans[index]
       if (!planned) {
         return { name, resolvedValue: value }

@@ -464,6 +464,31 @@ spec:
                               errorMessage:
                                 description: a message that will be displayed inside a toast in case of error
                                 type: string
+                              errorMessageCases:
+                                description: 'what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer''s language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action''s `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.'
+                                items:
+                                  properties:
+                                    fallback:
+                                      description: the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`.
+                                      type: string
+                                    key:
+                                      description: the i18n message key of the sentence to show, as `<area>.<widget>.<field>`.
+                                      type: string
+                                    params:
+                                      additionalProperties:
+                                        x-kubernetes-int-or-string: true
+                                      description: the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+                                      type: object
+                                    status:
+                                      description: 'the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.'
+                                      type: string
+                                    when:
+                                      description: a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+                                      type: string
+                                  required:
+                                    - key
+                                  type: object
+                                type: array
                               errorMessageKey:
                                 description: the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it.
                                 type: string
@@ -543,7 +568,7 @@ spec:
                                             description: name of the field to override
                                             type: string
                                           value:
-                                            description: value to use for overriding the field
+                                            description: 'value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.'
                                             type: string
                                         required:
                                           - name
@@ -569,7 +594,7 @@ spec:
                                       description: name of the field to override
                                       type: string
                                     value:
-                                      description: value to use for overriding the field
+                                      description: 'value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.'
                                       type: string
                                   required:
                                     - name
@@ -939,11 +964,17 @@ spec:
                               disabledReasonKey:
                                 description: the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
                                 type: string
+                              disabledReasonKeyField:
+                                description: 'optional: the name of a field of the row that holds a catalog message KEY for that row''s reason (e.g. `notReadyReasonKey`), so each row says its own why in the viewer''s language. On a row where the field is a non-empty string the action is drawn disabled and shows that message, filled with the values of `disabledReasonParamsField`, in place of `disabledReason`; `disabledReason` is still the text shown where the catalog has no entry for the key. An empty or missing field leaves the action enabled (or disabled by `disabledWhenKey`, with `disabledReason`). Unset, every row uses `disabledReason`.'
+                                type: string
                               disabledReasonParams:
                                 additionalProperties:
                                   x-kubernetes-int-or-string: true
                                 description: 'the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.'
                                 type: object
+                              disabledReasonParamsField:
+                                description: 'optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one (a Table cell''s `stringValue`), e.g. `{"crd": "redis"}`. Unset, the message is filled with no values.'
+                                type: string
                               disabledWhenKey:
                                 description: 'optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string "true" the control stays visible but cannot be used, and shows `disabledReason` (on hover and focus for buttons, under the label in the menu). Any other value, or a missing field, leaves it enabled, and the server still decides. Build the field from an access review so a person who may not act sees why. Unset, the action is never disabled.'
                                 type: string
