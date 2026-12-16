@@ -26,6 +26,7 @@ import type { Table as WidgetType } from './Table.type'
 import TableCellTooltip from './TableCellTooltip'
 import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
+import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import TableExportControl from './TableExportControl'
 import { groupedIf } from './tableNumberFormat'
@@ -218,6 +219,13 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         return <TableCellTooltip display='inline' title={tooltip}>{node}</TableCellTooltip>
     }
   }
+
+  // A column with `dimEmpty` draws a cell that holds no value in the muted ink; a column without it is untouched.
+  const dimEmptyCells = (dimEmpty: boolean | undefined, valueKey: string, render: CellRender): CellRender => (
+    dimEmpty
+      ? (value, row) => dimmedIfEmpty(render(value, row), row.find((candidate) => candidate.valueKey === valueKey))
+      : render
+  )
 
   // TODO: check if this works with RESTAction, it should not be displayed
   if (!columns.length) {
@@ -424,7 +432,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, sortKey, timeZoneToggle, title, valueKey, width }, index) => ({
+      columns={[...columns.map(({ color, dimEmpty, minWidth, numberFormat, rulerEnd, rulerStart, sortKey, timeZoneToggle, title, valueKey, width }, index) => ({
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
         // the RAW dataSource values (numeric / kubectl-age / ISO-date / string,
         // sniffed per column) + `align: 'right'` for numeric/age columns. No
@@ -490,7 +498,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
           }) as HTMLAttributes<HTMLElement>
           : undefined,
-        render: withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
+        render: dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
           const cell = row.find((cell) => cell.valueKey === valueKey)
 
           if (!cell) {
@@ -697,9 +705,11 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               console.error('Table rendering error: unknown kind')
               return <span>{EMPTY_CELL}</span>
           }
-        }),
-        // The ruler, or the title (columnHeader); with `timeZoneToggle`, the title and the switch of the column's zone.
-        title: columnHeader({ rulerEnd, rulerStart, title }, truncating),
+        })),
+        // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
+        title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
+          ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))
+          : columnHeader({ rulerEnd, rulerStart, title }, truncating),
         width: resized ? resizedWidth(index) : widths[index] ?? width,
       })), ...actionsColumn]}
       components={TABLE_COMPONENTS}

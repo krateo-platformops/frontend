@@ -86,6 +86,10 @@ export interface Table {
          */
         timeZoneToggle?: boolean
         /**
+         * optional: draw a cell of this column that holds no value (empty, the placeholders "-", "—", "n/a" and "null", an empty list, a `conditions` list with no entry) in the muted ink, and the column's header muted too when no row holds a value in it, so a column of mostly nothing recedes. Gauges, meters, spans, icons and embedded widgets are drawn from other fields and are never dimmed. Unset, every cell is drawn as it is.
+         */
+        dimEmpty?: boolean
+        /**
          * optional, for a column of `span` cells (a waterfall): the label at the start of the bars' scale, e.g. "0". With `rulerEnd`, the header shows the two labels at the ends of the bars' track, as written (not upper-cased), instead of the title; the title stays the column's name for assistive tech. A column with a ruler has no sorter.
          */
         rulerStart?: string
@@ -182,6 +186,16 @@ export interface Table {
          * optional antd Tooltip text for this cell, shown on hover and on keyboard focus, for every cell kind (e.g. a span's OTel StatusMessage on its error tag). When set, it replaces the cell's own full-text-on-hover title, so a cell never shows two tooltips. Omitted or empty, the cell renders exactly as without it.
          */
         tooltip?: string
+        /**
+         * the i18n message key for `tooltip`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tooltip` is shown, so keep writing it.
+         */
+        tooltipKey?: string
+        /**
+         * the values for the placeholders of the message `tooltipKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tooltipKey`; if the message needs a value that is not here, `tooltip` is shown.
+         */
+        tooltipParams?: {
+          [k: string]: number | string
+        }
         /**
          * optional, any cell kind: the cell's content starts this many levels in (16px each), e.g. a span's depth under the span that called it in a trace waterfall. Omitted or 0, the cell is laid out exactly as without it.
          */
