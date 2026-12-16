@@ -53,6 +53,7 @@ import StatusPill from '../src/components/StatusPill'
 import { ConfigContext, type Config } from '../src/context/ConfigContext'
 import { RoutesProvider } from '../src/context/RoutesProvider'
 import { ThemeModeProvider } from '../src/context/ThemeModeContext'
+import { setLocale } from '../src/i18n/locale'
 import Login from '../src/pages/Login'
 import type { WidgetProps } from '../src/types/Widget'
 import { V1B } from '../src/widgets/FlowChart/__fixtures__/architecture'
@@ -67,6 +68,7 @@ import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import { cardBand } from './cardBandFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
 import { descriptionsValueStyle, descriptionsNarrow } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
@@ -78,6 +80,7 @@ import { listCardNoText } from './listCardNoTextFixture'
 import { listGridFit } from './listGridFitFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
+import { stepsLegacy, stepsLook } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
@@ -555,6 +558,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-cards': architectureCards,
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
+  'card-band': () => cardBand(Number(params.get('width') ?? 1240)),
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
   'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
@@ -580,6 +584,8 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
+  'steps-legacy': () => stepsLegacy(params),
+  'steps-look': () => stepsLook(params),
   'table-cell-tooltip': tableCellTooltip,
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
@@ -594,6 +600,9 @@ const widget = Component && example
 const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 // A page fixture fills the viewport, as the app's own `.app` does (App.module.css).
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
+
+// The Steps fixture's words are the catalog's: it follows `lang`.
+if (fixture === 'steps-look' && params.get('lang') === 'it') { await setLocale('it') }
 
 const root = ReactDOM.createRoot(document.getElementById('root')!)
 
