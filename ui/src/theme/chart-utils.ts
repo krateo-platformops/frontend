@@ -54,13 +54,70 @@ export const chartScale = (colorMap: Record<string, string> | undefined, scale: 
 type ChartAxis = Record<string, unknown> & { x: Record<string, unknown>; y: Record<string, unknown> }
 
 /**
+ * The x axis's labels stay horizontal and are thinned until they fit with a gap, the first and the last kept: G2's
+ * default turned them upright in a narrow card (taller than the plot, which was squashed flat) and let neighbours
+ * touch ("13 Dec14 Dec15 Dec"). Under the CR's own `axis.x`, which still wins.
+ */
+const FIT_X_LABELS = { labelAutoHide: { keepHeader: true, keepTail: true, margin: [0, 6, 0, 6] }, labelAutoRotate: false }
+
+/** What a chart keeps for everything but its plot: x labels, legend and padding (px). */
+const BEYOND_PLOT = 90
+/** The width of one character of the axis title (11px type), and its end gaps (px). */
+const TITLE_CHAR = 6.6
+const TITLE_GAP = 12
+
+/**
+ * The y axis title stands upright along the axis, so it needs the plot's height. A title longer than the plot (a
+ * 200px card, "requests" cut at both ends) is left out: the unit is still in the tooltip, and a half word helps nobody.
+ * Only a text title is measured; a CR that gives none, or a `false`, is left as it is.
+ */
+const titleThatFits = (title: unknown, height: number | undefined): unknown => {
+  if (typeof title !== 'string' || !height) { return title }
+  return title.length * TITLE_CHAR + TITLE_GAP > height - BEYOND_PLOT ? false : title
+}
+
+/**
  * Default axis tick/title fill = theme ink (G2's near-black default is invisible on the Petrol void). Merged
  * UNDER the CR's own `axis.x`/`axis.y`, so any explicit per-axis config still wins; preserves any other axis
- * keys the CR set. LineChart and BarChart, one mapping for both.
+ * keys the CR set. LineChart and BarChart, one mapping for both. `height` is the chart's, in px: it decides whether
+ * the y axis title fits.
  */
-export const axisWithInk = (axis: Record<string, unknown> | undefined): ChartAxis => {
+export const axisWithInk = (axis: Record<string, unknown> | undefined, height?: number): ChartAxis => {
   const ink = getColorCode('gray')
   const axisObj = axis ?? {}
-  const merge = (key: 'x' | 'y') => ({ labelFill: ink, titleFill: ink, ...((axisObj[key] as Record<string, unknown> | undefined) ?? {}) })
-  return { ...axisObj, x: merge('x'), y: merge('y') }
+  const merge = (key: 'x' | 'y') => ({ labelFill: ink, titleFill: ink, ...(key === 'x' ? FIT_X_LABELS : {}), ...((axisObj[key] as Record<string, unknown> | undefined) ?? {}) })
+  const y = merge('y')
+  return { ...axisObj, x: merge('x'), y: 'title' in y ? { ...y, title: titleThatFits(y.title, height) } : y }
+}
+
+/**
+ * The tick values of a series of whole numbers: whole numbers too, 1, 2, 5 or 10 times a power of ten apart, never
+ * 0.2 and 0.4 on a count of pages. The axis runs from the lower to the upper tick, so it stays close to the data:
+ * 0 to 1 gives 0 and 1.
+ */
+export const wholeTicks = (min: number, max: number, count = 5): number[] => {
+  const low = Math.floor(min)
+  const high = Math.max(Math.ceil(max), low + 1)
+  const raw = Math.max(1, (high - low) / Math.max(1, count - 1))
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= raw) ?? power * 10
+  const ticks: number[] = []
+  for (let tick = Math.floor(low / step) * step; ; tick += step) {
+    ticks.push(tick)
+    if (tick >= high) { break }
+  }
+  // Only the ticks the axis spans: one below its lower end is drawn over the x labels.
+  const inside = ticks.filter((tick) => tick >= min && tick <= max)
+  return inside.length >= 2 ? inside : ticks
+}
+
+/**
+ * A chart's `scale` with whole-number y ticks when every value of the series is a whole number (a count): the
+ * widget tells by itself, from the data. A CR that sets its own `scale.y` is left alone.
+ */
+export const withWholeYTicks = (scale: Record<string, unknown>, rows: readonly Record<string, unknown>[], yField: string): Record<string, unknown> => {
+  if (scale.y) { return scale }
+  const values = rows.map((row) => row[yField]).filter((value) => value !== null && value !== undefined)
+  if (values.length === 0 || !values.every((value) => typeof value === 'number' && Number.isInteger(value))) { return scale }
+  return { ...scale, y: { nice: true, tickMethod: wholeTicks } }
 }

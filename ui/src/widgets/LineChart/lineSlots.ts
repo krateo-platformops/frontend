@@ -103,7 +103,8 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
       animate: false,
       data: [{ [BAND_END]: run.next ?? run.last, [xField]: run.previous ?? run.first }],
       encode: { x: xField, x1: BAND_END },
-      labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => noData }],
+      // `overflowHide`: a band too narrow for its text shows none (the legend explains the hatching), never a word cut at the edge.
+      labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => noData, transform: [{ type: 'overflowHide' }] }],
       style: { fill: hatchPattern(), fillOpacity: 1, lineWidth: 1, stroke: getColorCode('border') },
       type: 'rangeX',
       zIndex: -1,
@@ -126,12 +127,19 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
       style: { fill: getColorCode('panelbg'), lineWidth: 2 },
       type: 'point',
     })
+    // The words "so far" are the label of an invisible point on the first slot still filling. `exceedAdjust` keeps
+    // them inside the plot, moved down or to the left where they would cross its edge; a point near the top of
+    // the data takes the label at its left at once, and a halo in the card's colour keeps it legible over the line.
+    const top = Math.max(...rows.map((row) => Number(row[yField])).filter(Number.isFinite))
+    const high = Number(partials[0][yField]) >= top * 0.8
     marks.push({
       animate: false,
       data: [partials[0]],
       encode: { x: xField, y: yField },
-      style: { dx: -6, dy: -9, fill: ink, fontSize: 11, text: soFar, textAlign: 'end', textBaseline: 'bottom' },
-      type: 'text',
+      labels: [{ dx: -6, fill: ink, fontSize: 11, lineWidth: 3, position: high ? 'left' : 'top-left', stroke: getColorCode('panelbg'), text: () => soFar, transform: [{ bounds: 'main', type: 'exceedAdjust' }] }],
+      style: { fillOpacity: 0, strokeOpacity: 0 },
+      tooltip: false,
+      type: 'point',
     })
   }
 

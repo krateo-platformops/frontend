@@ -4,7 +4,7 @@ import ChartSlotLegend from '../../components/ChartSlotLegend'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale } from '../../theme/chart-utils'
+import { axisWithInk, chartScale, withWholeYTicks } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -92,8 +92,8 @@ const BarChart = ({ uid, widgetData }: WidgetProps<BarChartWidgetData>) => {
   const { xField, xTimeUnit } = widgetData
   // `colorMap`, `scale` and `axis` as LineChart has them, through the same mapping (chartScale, axisWithInk):
   // series colours from the palette names, the CR's own scale and axis config winning over the defaults.
-  const scale = chartScale(widgetData.colorMap, widgetData.scale)
-  const inkAxis = axisWithInk(widgetData.axis)
+  const scale = withWholeYTicks(chartScale(widgetData.colorMap, widgetData.scale), widgetData.data, widgetData.yField)
+  const inkAxis = axisWithInk(widgetData.axis, widgetData.height)
   const labels = xTimeUnit ? barTimeLabels(widgetData.data.map((row) => (row as Record<string, unknown>)[xField]), xTimeUnit) : undefined
   // A CR's own axis.x.labelFormatter still wins over the time labels, as on LineChart.
   // The CR's words for the series, the x categories and the slot marks (`legendLabels`, `xLabels`, `partialLabel`, `missingLabel`).

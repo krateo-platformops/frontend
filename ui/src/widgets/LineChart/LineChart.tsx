@@ -6,7 +6,7 @@ import { WidgetEmpty } from '../../components/WidgetStates'
 import { useAutoFitChart } from '../../hooks/useAutoFitChart'
 import { useChartTooltip } from '../../hooks/useChartTooltip'
 import { useTranslation } from '../../i18n'
-import { axisWithInk, chartScale, getChartCatPalette } from '../../theme/chart-utils'
+import { axisWithInk, chartScale, getChartCatPalette, withWholeYTicks } from '../../theme/chart-utils'
 import { chartTooltipCss } from '../../theme/chartTooltip'
 import { getColorCode, useDocumentThemeMode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -161,10 +161,10 @@ const LineChart = ({ uid, widgetData }: WidgetProps<LineChartWidgetData>) => {
 
   // SERIES colours from `colorMap`, else the v2 categorical chart palette, merged into the CR's scale
   // (chartScale, shared with BarChart).
-  const scale = chartScale(widgetData.colorMap, widgetData.scale)
+  const scale = withWholeYTicks(chartScale(widgetData.colorMap, widgetData.scale), widgetData.data, widgetData.yField)
   // A CR's own scale.x or axis.x still wins, as everywhere in this widget.
   const timeScale = xTimeUnit ? { ...scale, x: { type: 'time', ...(scale as { x?: object }).x } } : scale
-  const axis = axisWithInk(widgetData.axis)
+  const axis = axisWithInk(widgetData.axis, height)
   // The CR's words for the series, the x categories and the slot marks (`legendLabels`, `xLabels`, `partialLabel`, `missingLabel`).
   const words = chartWords(widgetData)
   const timeAxis = xTimeUnit || words?.x

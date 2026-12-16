@@ -59,6 +59,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+type PointLabel = { position: string; text: () => string; transform: { type: string }[] }
+const labelsOf = (marks: readonly object[]): PointLabel[] => marks
+  .filter((mark) => (mark as { type?: string }).type === 'point' && (mark as { labels?: unknown }).labels)
+  .flatMap((mark) => (mark as unknown as { labels: PointLabel[] }).labels)
+
 describe('LineChart slotField', () => {
   it('the line has no value at a slot with no data, nor at the slot still filling; a measured 0 stays 0', () => {
     const { data } = draw({ data: DATA })
@@ -71,6 +76,8 @@ describe('LineChart slotField', () => {
     expect(band.data).toHaveLength(1)
     expect(Object.values(band.data[0]).map((value) => (value as Date).getTime() / 1000).sort()).toEqual([at(9, 40), at(10, 10)])
     expect(band.labels[0].text()).toBe('No data')
+    // A band too narrow for its text shows none.
+    expect((band.labels[0] as unknown as { transform: { type: string }[] }).transform.map((one) => one.type)).toEqual(['overflowHide'])
     expect((band.style.fill as { image: string }).image).toMatch(/^data:image\/svg\+xml,/)
   })
 
@@ -81,7 +88,15 @@ describe('LineChart slotField', () => {
     expect(dashed.data.map((row) => [(row.t as Date).getTime() / 1000, row.v])).toEqual([[at(10, 30), 0], [at(10, 40), 412]])
     const point = marks.find((mark) => mark.type === 'point')!
     expect([point.encode.shape, point.data.map((row) => row.v)]).toEqual(['hollow', [412]])
-    expect(marks.find((mark) => mark.type === 'text')?.style.text).toBe('so far')
+    const [label] = labelsOf(marks)
+    expect(label.text()).toBe('so far')
+    // Kept inside the plot; above-left of a point that is low in the data.
+    expect(label.transform.map((one) => one.type)).toEqual(['exceedAdjust'])
+    expect(label.position).toBe('top-left')
+    // A point at the top of the data takes its label at its left, so it does not leave the plot.
+    const high = [{ t: at(10), v: 5 }, { slot: 'partial', t: at(11), v: 9 }]
+    const [highLabel] = labelsOf(draw({ data: high }).annotations ?? [])
+    expect(highLabel.position).toBe('left')
   })
 
   it('on hover: the band is its run of times, with no value; the slot still filling ends "so far"', () => {
