@@ -82,6 +82,7 @@ import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
+import { tableExport } from './tableExportFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
@@ -587,6 +588,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
   'table-cell-tooltip': tableCellTooltip,
+  'table-export': () => tableExport(Number(params.get('width') ?? 1240)),
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
   'table-virtual-alignment': tableVirtualAlignment,
