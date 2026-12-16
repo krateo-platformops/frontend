@@ -14,7 +14,7 @@ beforeAll(() => {
 })
 afterEach(cleanup)
 
-const landed = { deepLink: 'https://git.example.com/acme/demo/compare/main...builder/demo', denial: null }
+const landed: { deepLink: string | null; denial: string | null } = { deepLink: 'https://git.example.com/acme/demo/compare/main...builder/demo', denial: null }
 
 const draw = (paths: string[] | null, draftKind = 'blueprint', published = landed) => render(
   <MemoryRouter>

@@ -17,8 +17,8 @@ import { DrawerHeader, drawerCloseProps } from '../DrawerHeader/DrawerHeader'
 import HeaderIconButton from '../HeaderIconButton'
 
 import styles from './Notifications.module.css'
-import { canOpenPath, groupByWarning, isNewSince, readSeenAt, writeSeenAt } from './notificationsModel'
 import { useNotifications } from './NotificationsContext'
+import { canOpenPath, groupByWarning, isNewSince, readSeenAt, writeSeenAt } from './notificationsModel'
 
 const { Text } = Typography
 
@@ -338,7 +338,7 @@ export const NotificationsDrawer = () => {
         ? <Empty description={t('app.shell.notifications.empty-out-of-scope')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
         : <Empty description={t('app.shell.notifications.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
     }
-    const renderGroup = (rows: DedupedEvent[], label: string) => rows.length === 0 ? null : (
+    const renderGroup = (rows: DedupedEvent[], label: string) => (rows.length === 0 ? null : (
       <section aria-label={label} key={label}>
         <div className={styles.groupLabel}>{label}</div>
         <List
@@ -357,7 +357,7 @@ export const NotificationsDrawer = () => {
           split
         />
       </section>
-    )
+    ))
     return (
       <>
         {renderGroup(groups.warnings, t('app.shell.notifications.group-warnings'))}

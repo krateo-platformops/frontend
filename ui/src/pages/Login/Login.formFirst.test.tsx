@@ -54,13 +54,14 @@ const renderLogin = async () => {
   return view
 }
 
+/** Said under the form, whichever branding is set: no self-service reset exists, so it says who can help. */
+const FORGOT_PASSWORD = 'Forgotten your password? Ask your platform administrator.'
+
 /** The page's own paragraphs, in order — the heading's line, the pitch, the request-access line. */
 const paragraphs = (container: HTMLElement) => [...container.querySelectorAll('main p')]
   .map((paragraph) => paragraph.textContent)
   .filter((text) => text !== FORGOT_PASSWORD)
 
-/** Said under the form, whichever branding is set: no self-service reset exists, so it says who can help. */
-const FORGOT_PASSWORD = 'Forgotten your password? Ask your platform administrator.'
 
 beforeAll(() => {
   // antd's responsive observer (Form's grid) needs matchMedia; jsdom has none.

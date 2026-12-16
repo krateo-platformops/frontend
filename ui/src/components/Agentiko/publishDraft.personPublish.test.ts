@@ -29,8 +29,8 @@ vi.mock('./publishTargetForm', async (importOriginal) => {
 
 import { startChart } from '../../pages/BlueprintBuilder/startChart'
 
-import { buildClaimPublish } from './builderClaimPublish'
 import { createBlueprintDraftStore } from './blueprintDraftStore'
+import { buildClaimPublish } from './builderClaimPublish'
 import { runDraftPublish, runPersonPublish, type PersonPublishDeps } from './publishDraft'
 import { askPublishDestination } from './publishTargetForm'
 import type * as PublishTargetFormModule from './publishTargetForm'

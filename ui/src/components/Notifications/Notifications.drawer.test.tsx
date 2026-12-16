@@ -73,14 +73,18 @@ beforeEach(() => {
   harness.notifications = []
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ plural: 'pods' }), { status: 200 }))))
 })
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals() })
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('NotificationsDrawer — new since last looked', () => {
   it('marks rows newer than the last look and counts them in the header', () => {
     localStorage.setItem(SEEN_STORAGE_KEY, String(NOW - 3_600_000))
     harness.notifications = [
-      event({ name: 'a', lastTimestamp: new Date(NOW - 60_000).toISOString() }),
-      event({ name: 'b', lastTimestamp: new Date(NOW - 2 * 3_600_000).toISOString() }),
+      event({ lastTimestamp: new Date(NOW - 60_000).toISOString(), name: 'a' }),
+      event({ lastTimestamp: new Date(NOW - 2 * 3_600_000).toISOString(), name: 'b' }),
     ]
     renderDrawer()
 

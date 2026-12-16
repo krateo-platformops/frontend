@@ -1,4 +1,4 @@
-import { Avatar, Grid } from 'antd'
+import { Grid } from 'antd'
 import { useEffect, useId } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 
