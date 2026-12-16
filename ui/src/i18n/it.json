@@ -2990,6 +2990,8 @@
   "app.compositions.upgrade.paused": "Questa composition è alla versione {installed}; il suo blueprint ora serve la {target}. La policy di aggiornamento è In pausa, quindi il controller non la aggiorna.",
   "app.compositions.upgrade.title": "Aggiornamento disponibile: {target}",
   "app.compositions.upgrade.manual-counted": "Questa composition è alla versione {installed}; il suo blueprint ora serve la {target}. La policy di aggiornamento è Manuale, quindi non cambia nulla finché qualcuno non lo approva. L’approvazione aggiorna tutte le composition di questo blueprint: {count, plural, one {questa} other {tutte le # che puoi vedere}}, e quelle che non vedi.",
+  "app.compositions.upgrade.preparing": "La nuova versione è ancora in preparazione. Potrai approvarla quando il blueprint sarà pronto.",
+  "app.compositions.upgrade.problem": "Il blueprint ha un problema, quindi per ora non si può approvare questo aggiornamento.",
   "app.compositions.values.changed": "modificato",
   "app.compositions.values.column-current": "Attuale",
   "app.compositions.values.column-default": "Default del blueprint",
