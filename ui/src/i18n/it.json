@@ -894,7 +894,7 @@
   "app.agents.server-stat.tools-discovered": "Strumenti rilevati",
   "app.agents.server-stat.unread": "non è stato possibile leggere",
   "app.agents.servers.bindings-detail-title": "Ogni associazione, con i nomi degli strumenti",
-  "app.agents.servers.bindings-subtitle": "Una riga per ogni associazione tra agente e server, con gli strumenti che l’associazione concede e quanti di essi richiedono l’approvazione di una persona prima di essere eseguiti. Bound è ciò che l’agente chiede; Currently served è quanti di quei nomi il server riporta oggi. Associare più strumenti di quelli serviti dal server è normale: un agente può portare entrambe le grafie di uno strumento rinominato tra due versioni del server, e i server di snapshot del bench servono volutamente solo un sottoinsieme in sola lettura. kagent mantiene solo i nomi che il server serve davvero, quindi i nomi in più non costano nulla. Un’associazione che non nomina alcuno strumento riporta \"not specified\": è kagent a decidere cosa concede un insieme senza nomi, quindi questa pagina non lo mostra come vuoto.",
+  "app.agents.servers.bindings-subtitle": "Una riga per ogni associazione agente-server: gli strumenti che concede e quanti richiedono approvazione prima di essere eseguiti.",
   "app.agents.servers.bindings-title": "Chi può chiamare cosa",
   "app.agents.servers.by-state-title": "Per stato",
   "app.agents.servers.consumers-title": "Agenti per server",
@@ -6398,5 +6398,7 @@
   "app.settings.user-created.forbidden-ask": "Non puoi leggere gli utenti, quindi questa pagina non può mostrare altro. Chiedi a un amministratore di assegnare un accesso.",
   "app.builders.step.open-change-request": "Apri la change request",
   "app.builders.step.see-why": "Vedi perché",
-  "app.showback.nav.cost-showback": "Showback dei costi"
+  "app.showback.nav.cost-showback": "Showback dei costi",
+  "app.showback.nav.costs": "Costi",
+  "app.showback.nav.showback": "Showback"
 }

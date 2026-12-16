@@ -894,7 +894,7 @@
   "app.agents.server-stat.tools-discovered": "Tools discovered",
   "app.agents.server-stat.unread": "could not be read",
   "app.agents.servers.bindings-detail-title": "Every binding, with the tool names",
-  "app.agents.servers.bindings-subtitle": "One row per agent-to-server binding, with the tools that binding grants and how many of them need human approval before they run. Bound is what the agent asks for; Currently served is how many of those names the server reports today. Binding more than the server serves is normal: an agent may carry both spellings of a tool that was renamed between server versions, and the bench snapshot servers deliberately serve a read-only subset. kagent keeps only the names the server actually serves, so the extra names cost nothing. A binding that names no tools at all reads \"not specified\": kagent decides what an unnamed set grants, so this page will not print it as none.",
+  "app.agents.servers.bindings-subtitle": "One row per agent-to-server binding: the tools it grants and how many need approval before they run.",
   "app.agents.servers.bindings-title": "Who may call what",
   "app.agents.servers.by-state-title": "By state",
   "app.agents.servers.consumers-title": "Agents per server",
@@ -6398,5 +6398,7 @@
   "app.settings.user-created.forbidden-ask": "You can’t read users, so this page can’t show more. Ask an administrator to give them access.",
   "app.builders.step.open-change-request": "Open change request",
   "app.builders.step.see-why": "See why",
-  "app.showback.nav.cost-showback": "Cost showback"
+  "app.showback.nav.cost-showback": "Cost showback",
+  "app.showback.nav.costs": "Costs",
+  "app.showback.nav.showback": "Showback"
 }
