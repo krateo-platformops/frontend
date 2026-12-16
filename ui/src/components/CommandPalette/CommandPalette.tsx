@@ -257,7 +257,7 @@ const CommandPalette = () => {
         )}
         {isEmpty && <div className={styles.noMatches}>{t('app.shell.search.no-matches')}</div>}
         <div className={styles.hintRow}>
-          <span>{tRich('app.shell.search.hint-enter', { key: <kbd className={styles.kbdInline}>Enter</kbd> })}</span>
+          <span>{tRich(selectedIndex >= 0 ? 'app.shell.search.hint-open' : 'app.shell.search.hint-enter', { key: <kbd className={styles.kbdInline}>{t('app.shell.search.key-enter')}</kbd> })}</span>
           {ordered.length > 0 && <span>{tRich('app.shell.search.hint-select', { key: <kbd className={styles.kbdInline}>↑↓</kbd> })}</span>}
           <span>{tRich('app.shell.search.hint-close', { key: <kbd className={styles.kbdInline}>Esc</kbd> })}</span>
           {isFetching && <span className={styles.searching}>{t('app.shell.search.searching')}</span>}

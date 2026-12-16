@@ -206,7 +206,7 @@ const EventItem = memo(function EventItem({ canOpen, deduped, isNew, onNavigate 
             <Text style={{ fontSize: 'var(--krateo-text-caption)' }} type='secondary'>
               {event.message ?? ''}
             </Text>
-            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.not-available')}</Text>}
+            {unavailable && <Text className={styles.cannotOpen}>{t('app.shell.notifications.row-unavailable')}</Text>}
           </>
         }
         title={

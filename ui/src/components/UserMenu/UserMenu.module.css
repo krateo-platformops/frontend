@@ -12,6 +12,9 @@
   padding: 0;
   
   .menu {
+    /* The card's own surface, in both themes: the menu otherwise paints the container colour, which in
+       dark is darker than the popover around it. */
+    background: transparent;
     border: none !important; 
     margin: 0;
     max-width: inherit;
@@ -22,6 +25,12 @@
     :global(.ant-menu-item) {
       margin: 0;
       width: 100%;
+    }
+
+    /* An item that cannot be opened has no arrow: it is marked disabled for a screen reader (aria-disabled,
+       set by the menu) and says why in the text under its label. */
+    :global(.ant-menu-submenu-disabled .ant-menu-submenu-arrow) {
+      display: none;
     }
 
     /* The Language item. antd lays a submenu title out as the icon followed by its label inline, and
@@ -156,6 +165,7 @@
 
 /* The sidebar's user block as one button: avatar and name, the whole row clickable. */
 .siderTrigger {
+  font-family: inherit;
   align-items: center;
   background: none;
   border: 0;

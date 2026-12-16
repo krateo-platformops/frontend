@@ -104,6 +104,7 @@
 
 /* One result row: title + optional subtitle on the left, the hit type on the right. */
 .resultRow {
+  font-family: inherit;
   align-items: center;
   background: none;
   border: 0;
@@ -169,9 +170,15 @@
   color: var(--faint-color);
   display: flex;
   font-size: var(--krateo-text-caption);
-  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
   margin-top: var(--spacing-sm);
   padding: 0 var(--spacing-xs);
+}
+
+/* A hint is a key and a word: they wrap together, never in the middle. */
+.hintRow > span {
+  white-space: nowrap;
 }
 
 .kbdInline {

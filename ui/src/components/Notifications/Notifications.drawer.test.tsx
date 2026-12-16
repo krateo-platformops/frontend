@@ -148,7 +148,7 @@ describe('NotificationsDrawer — a page that cannot be opened', () => {
     harness.routes = [route('/dashboard')]
     renderDrawer()
 
-    await waitFor(() => { expect(screen.getByText('Not available to you')).toBeTruthy() })
+    await waitFor(() => { expect(screen.getByText('You can’t open this resource')).toBeTruthy() })
     // Not a button, not a tab stop: nothing to click and nothing that does nothing.
     expect(screen.queryByRole('button', { name: /Reasona/ })).toBeNull()
     expect(screen.getByText('message a').closest('.ant-list-item')?.hasAttribute('tabindex')).toBe(false)
@@ -163,7 +163,7 @@ describe('NotificationsDrawer — a page that cannot be opened', () => {
     const row = await screen.findByRole('button', { name: /Reasona/ })
     fireEvent.click(row)
     await waitFor(() => { expect(navigateMock).toHaveBeenCalled() })
-    expect(screen.queryByText('Not available to you')).toBeNull()
+    expect(screen.queryByText('You can’t open this resource')).toBeNull()
     expect(harness.setOpen).toHaveBeenCalledWith(false)
   })
 })

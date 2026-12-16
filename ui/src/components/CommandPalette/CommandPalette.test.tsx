@@ -245,6 +245,19 @@ describe('CommandPalette — inline typeahead results', () => {
     expect(navigateMock).toHaveBeenCalledWith('/compositions/team-a/payments')
   })
 
+  it('the first hint says what Enter does: search with no row selected, open with one', async () => {
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    await screen.findByRole('option', { name: /payments/ })
+    expect(screen.getByText('to search')).toBeTruthy()
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(screen.getByText('to open')).toBeTruthy()
+    expect(screen.queryByText('to search')).toBeNull()
+  })
+
   it('clicking a hit navigates to its link', async () => {
     vi.stubGlobal('fetch', vi.fn(hitsResponse))
 
