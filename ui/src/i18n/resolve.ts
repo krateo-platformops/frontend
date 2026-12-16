@@ -21,8 +21,12 @@ export const resetMissingKeyWarnings = (): void => { warned.clear() }
 
 const has = (locale: Locale, key: string): boolean => typeof i18n.getResource(locale, 'translation', key) === 'string'
 
+/**
+ * The values go in `replace`, never beside `lng`: there i18next reads some names as its own options, and a
+ * chart's `{ns}` (a Kubernetes namespace) would send the lookup to a bundle that does not exist.
+ */
 const format = (locale: Locale, key: string, params: MessageParams | undefined): string =>
-  i18n.t(key, { ...params, lng: locale })
+  i18n.t(key, { lng: locale, replace: params })
 
 /** The argument names an ICU message takes (`{operator}`, `{count, plural, ...}`), in order, each once. */
 const argumentsOf = (template: string): string[] => [...new Set([...template.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]))]
