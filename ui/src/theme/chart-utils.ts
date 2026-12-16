@@ -58,7 +58,9 @@ type ChartAxis = Record<string, unknown> & { x: Record<string, unknown>; y: Reco
  * default turned them upright in a narrow card (taller than the plot, which was squashed flat) and let neighbours
  * touch ("13 Dec14 Dec15 Dec"). Under the CR's own `axis.x`, which still wins.
  */
-const FIT_X_LABELS = { labelAutoHide: { keepHeader: true, keepTail: true, margin: [0, 6, 0, 6] }, labelAutoRotate: false }
+/** The room kept at each side of an x label (px): two neighbours are at least twice this apart, or every other one is left out. */
+const LABEL_GAP = 10
+const FIT_X_LABELS = { labelAutoHide: { keepHeader: true, keepTail: true, margin: [0, LABEL_GAP, 0, LABEL_GAP] }, labelAutoRotate: false }
 
 /** What a chart keeps for everything but its plot: x labels, legend and padding (px). */
 const BEYOND_PLOT = 90
