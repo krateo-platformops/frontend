@@ -82,6 +82,10 @@ export interface Table {
          */
         numberFormat?: 'grouped'
         /**
+         * optional, for a column of time cells (a string cell with a time `format`: moment or date): the header carries a small button that switches the column's times between the viewer's own time zone (the default) and UTC, and says which one it shows now. It is a real button, reachable by keyboard, and does not sort the column. The full date on hover and focus follows the zone. Age and ago forms do not depend on the zone and read the same. Unset, no button and the cells are in the viewer's zone.
+         */
+        timeZoneToggle?: boolean
+        /**
          * optional: draw a cell of this column that holds no value (empty, the placeholders "-", "—", "n/a" and "null", an empty list, a `conditions` list with no entry) in the muted ink, and the column's header muted too when no row holds a value in it, so a column of mostly nothing recedes. Gauges, meters, spans, icons and embedded widgets are drawn from other fields and are never dimmed. Unset, every cell is drawn as it is.
          */
         dimEmpty?: boolean
