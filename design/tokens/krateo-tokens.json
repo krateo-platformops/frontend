@@ -432,6 +432,8 @@
         "colorPrimary": "#9E00FF",
         "colorPrimaryHover": "#8700DB",
         "colorSuccess": "#00744E",
+        "colorSuccessBg": "#E3FBF2",
+        "colorSuccessBorder": "#7DEBC2",
         "colorTextBase": "#141414",
         "colorTextDescription": "#5E5873",
         "colorTextPlaceholder": "#6A6480",

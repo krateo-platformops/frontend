@@ -2283,6 +2283,12 @@
   white-space: nowrap;
 }
 
+/* Why the primary button rests after a submit, counting down, beside the buttons. */
+.cooldown {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-body-sm);
+}
+
 /* The sentence a form's `preview` says under its fields: quiet text, in the flow. */
 .preview {
   color: var(--gray-color);

@@ -25,6 +25,8 @@ export interface AllowlistedPostInit {
   signal?: AbortSignal
 }
 
+export type AllowlistedGet = (path: string, init?: AllowlistedPostInit) => Promise<Response>
+
 export type AllowlistedPost = (path: string, json: unknown, init?: AllowlistedPostInit) => Promise<Response>
 
 /**
@@ -97,6 +99,25 @@ export const createAllowlistedPost = (allowlist: readonly string[]): Allowlisted
     credentials: 'omit',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     method: 'POST',
+    ...(init.signal ? { signal: init.signal } : {}),
+  })
+}
+
+/**
+ * The `get` both transports carry: a plain same-origin JSON GET with no credential, to a path under the SAME
+ * allowlist as `post` (config `PUBLIC_POST_PATHS`), checked the same way. It is how a page reads a small public
+ * JSON (a widget's `publicSource`) without a snowplow call. An empty allowlist refuses every get.
+ */
+export const createAllowlistedGet = (allowlist: readonly string[]): AllowlistedGet => (path, init = {}) => {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const verdict = checkPublicPost(path, allowlist, origin)
+  if (!verdict.ok) {
+    return Promise.reject(new PublicPostRefused(verdict.reason))
+  }
+  return fetch(verdict.url, {
+    credentials: 'omit',
+    headers: { Accept: 'application/json' },
+    method: 'GET',
     ...(init.signal ? { signal: init.signal } : {}),
   })
 }

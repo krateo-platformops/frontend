@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
+import { highlightText } from '../../components/HighlightedText'
 import { RowActionButton, RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
@@ -118,13 +119,26 @@ interface ListViewProps {
 }
 
 /**
+ * A text slot's text: its time tokens written as times (components/TimeText/withTimeTokens) or, when it has none and the
+ * template names a `highlightTerm`, each occurrence of the term marked (components/HighlightedText). A text holding a time
+ * token is not marked: the token is rewritten, so the term would be matched against the markup's source, not what is read.
+ */
+/** The term to mark in a slot: the row's, in the slots `highlightSlots` names. */
+const termFor = (row: ResolvedRow, slot: RowSlot): string | undefined => (row.highlightSlots.includes(slot) ? row.highlightTerm : undefined)
+
+const textNode = (text: string, term: string | undefined): ReactNode => {
+  const node = withTimeTokens(text)
+  return term && typeof node === 'string' ? highlightText(node, term) : node
+}
+
+/**
  * `itemTemplate.ellipsis`: a row's text on one line, the whole of it in a tooltip (P19). A list of
  * incidents titled by their root cause, or of events titled by their message, was a column of
  * 200-character sentences; one line each keeps the list scannable and loses nothing.
  */
-const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?: 'secondary') => {
+const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?: 'secondary', term?: string) => {
   if (!text) { return undefined }
-  const node = withTimeTokens(text)
+  const node = textNode(text, term)
   if (!ellipsis) { return node }
   return <Typography.Text className={styles.oneLine} ellipsis={{ tooltip: node }} type={type}>{node}</Typography.Text>
 }
@@ -136,12 +150,12 @@ const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?:
  */
 const slotNode = (row: ResolvedRow, slot: RowSlot): ReactNode => {
   const time = row.times[slot]
-  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : withTimeTokens(row[slot])
+  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : textNode(row[slot], termFor(row, slot))
 }
 
 /** `oneLine` for a slot: a time is short and carries its own tooltip, so it is never ellipsized. */
 const slotLine = (row: ResolvedRow, slot: RowSlot, ellipsis: boolean | undefined, type?: 'secondary') => (
-  row.times[slot] ? slotNode(row, slot) : oneLine(row[slot], ellipsis, type)
+  row.times[slot] ? slotNode(row, slot) : oneLine(row[slot], ellipsis, type, termFor(row, slot))
 )
 
 /**
@@ -274,6 +288,9 @@ export const ListView = ({
   }, [items, isBarGrid])
   const barsStacked = isBarGrid && listWidth > 0 && (1 - BAR_NAME_SHARE) * listWidth - 2 * BAR_GRID_GAP - longestBarLabel < BAR_TRACK_MIN
   let listClassName: string | undefined
+  // The vertical gutter is the horizontal one, as `gutterGrid` (the CSS) takes the fixed margin away.
+  const gutterRows = Boolean(grid) && !bordered && typeof grid?.gutter === 'number'
+  const rowGapGrid = grid && gutterRows ? { ...grid, gutter: [grid.gutter as number, grid.gutter as number] as [number, number] } : grid
   if (isChips) {
     listClassName = styles.chipList
   } else if (isStatStrip) {
@@ -283,6 +300,10 @@ export const ListView = ({
     // padding is for rows, and inside a grid column it narrowed every card by 32px and left the
     // tiles touching the header line (UX review round 3). borderedGrid spaces them evenly.
     listClassName = styles.borderedGrid
+  } else if (gutterRows) {
+    // A grid that is not bordered spaces its rows by the same `gutter` as its columns: antd's own
+    // row spacing is a fixed margin under each item, so the gutter only ever set the columns.
+    listClassName = styles.gutterGrid
   } else if (isBarGrid) {
     listClassName = barsStacked ? styles.barStacked : styles.barGrid
   }
@@ -333,7 +354,7 @@ export const ListView = ({
         // focus and Enter like one — rather than a sentence that only looks like it goes there.
         ? <Typography.Link href={footerNavigateTo} onClick={(event) => { event.preventDefault(); navigateOrExternal(navigate, footerNavigateTo) }}>{footer}</Typography.Link>
         : footer}
-      grid={grid}
+      grid={rowGapGrid}
       header={header}
       itemLayout={itemLayout}
       loading={loading}

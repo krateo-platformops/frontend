@@ -1,6 +1,6 @@
 import { Form as AntdForm } from 'antd'
 import type { FormInstance } from 'antd'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
 
@@ -33,7 +33,7 @@ interface Gate {
  * "some field has a DEFINED value that differs from its initial": an absent/undefined value is
  * treated as unchanged (still pristine), which keeps the button disabled until a real change.
  *
- * `typedConfirmation` (while its `when` holds) keeps it disabled until what is typed in its own input (`typed`, state held
+ * `typedConfirmation` (while its `when` holds, and not while `submitDisabledByData` blocks the submit) keeps it disabled until what is typed in its own input (`typed`, state held
  * here, never a form value) is exactly the text, and makes the button danger-styled
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
@@ -50,14 +50,22 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, prim
     return !dirty
   }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
   // A confirmation with a `when` asks only while the field it names holds the value it names.
-  const confirmation = confirmationFor(typedConfirmation, watchedValues)
-  const blockedByTyping = typedBlocked(confirmation, typed)
+  const applicable = confirmationFor(typedConfirmation, watchedValues)
+  const blockedByTyping = typedBlocked(applicable, typed)
+  // While the data blocks the submit nothing the person types can unblock it, so the confirmation is not asked
+  // (the button keeps its danger look); when the submit is allowed again it is asked afresh, with nothing typed.
+  // `submitDisabledWhenPristine` is different: editing unblocks it, so the confirmation stays.
+  const blockedByData = submitDisabledByData === true
+  const confirmation = blockedByData ? undefined : applicable
+  useEffect(() => {
+    if (blockedByData) { setTyped('') }
+  }, [blockedByData])
   return {
     blockedByTyping,
     confirmation,
     setTyped,
     submitBlocked: submitPristine || submitDisabledByData === true || blockedByTyping,
-    submitDanger: primaryDanger === true || isTypedConfirmation(confirmation),
+    submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
     typed,
   }
 }
