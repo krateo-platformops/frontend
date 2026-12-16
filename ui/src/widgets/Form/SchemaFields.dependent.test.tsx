@@ -140,7 +140,7 @@ describe('a failed options load', () => {
     failing()
     mount(NAMESPACE)
     const alert = await screen.findByRole('status')
-    expect(alert.textContent).toContain("Couldn't load target namespace options: the list answered 503. You can type one instead.")
+    expect(alert.textContent).toContain("Couldn’t load target namespace options: the list answered 503. You can type one instead.")
     expect(screen.getByText('Retry')).toBeTruthy()
     expect(screen.getByText('Type it')).toBeTruthy()
   })
@@ -148,7 +148,7 @@ describe('a failed options load', () => {
   it('says so plainly when the list did not answer at all', async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError('network')))
     mount(NAMESPACE)
-    expect((await screen.findByRole('status')).textContent).toContain('the list didn\'t answer')
+    expect((await screen.findByRole('status')).textContent).toContain('the list didn’t answer')
   })
 
   it('Retry asks again, and the line goes once the list arrives', async () => {
