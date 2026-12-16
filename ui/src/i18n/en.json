@@ -1948,7 +1948,7 @@
   "app.blueprints.detail.inputs-column-input": "Input",
   "app.blueprints.detail.inputs-column-required": "Required",
   "app.blueprints.detail.inputs-column-type": "Type",
-  "app.blueprints.detail.inputs-extra": "{count, plural, one {# input} other {# inputs}} · {required} required",
+  "app.blueprints.detail.inputs-extra": "{count, plural, one {# input} other {# inputs}} · {required, plural, other {# required}}",
   "app.blueprints.detail.inputs-title": "Inputs",
   "app.blueprints.detail.metadata-title": "Metadata",
   "app.blueprints.detail.more-aria": "More actions",
