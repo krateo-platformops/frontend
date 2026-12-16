@@ -73,7 +73,7 @@ import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
 import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
-import { listCardFoot, listRowNarrow } from './listCardFootFixture'
+import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
@@ -562,6 +562,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-bar-ellipsis': () => listBarEllipsis(Number(params.get('cardwidth') ?? 340)),
   'list-card-foot': listCardFoot,
   'list-card-tiles': listCardTiles,
+  'list-row-date': listRowDate,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
   login,

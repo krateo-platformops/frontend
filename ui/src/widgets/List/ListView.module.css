@@ -136,8 +136,12 @@
 /* A default row (title and description, then the provider text, time and pill on its right, then the kebab) in a row too
    narrow for both: the row's own text keeps at least 60% of the row, and the right-hand part goes on a line below it,
    at the row's width and wrapping, instead of squeezing the text to a word a line. The row's own width decides (flex wrap),
-   not the window's, so it holds in a narrow column of a wide page. With room, the row is the one line it was. */
-.wrapRow {
+   not the window's, so it holds in a narrow column of a wide page. With room, the row is the one line it was.
+   Text and what stands at its right keep a gap of their own (a long text no longer ends against its date), and the right-hand
+   part starts at the text's first line, not in the middle of a text of several lines. */
+.wrapRow.wrapRow {
+  align-items: flex-start;
+  column-gap: var(--spacing-md);
   flex-wrap: wrap;
 }
 
