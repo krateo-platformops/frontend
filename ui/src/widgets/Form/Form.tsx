@@ -42,7 +42,6 @@ import { labelledOptionsProblem } from './labelledOptions'
 import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
-import { setFormReviewing } from './reviewPhase'
 import { ReviewStep } from './ReviewStep'
 import { ReviewSummary } from './ReviewSummary'
 import { SchemaForm } from './SchemaForm'
@@ -59,6 +58,7 @@ import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
 import { useFormLeaveGuard } from './useFormLeaveGuard'
 import { useRefusal } from './useRefusal'
+import { useReportFormPhases } from './useReportFormPhases'
 import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitGate } from './useSubmitGate'
 import { useSubmitPost } from './useSubmitPost'
@@ -345,11 +345,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
 
-  // Tell the page when the Review step is showing, so a wizard Steps can follow it (reviewPhase.ts).
-  useEffect(() => {
-    setFormReviewing(formId, reviewing)
-    return () => { setFormReviewing(formId, false) }
-  }, [formId, reviewing])
+  // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
+  useReportFormPhases(formId, { result: !!formResult, reviewing })
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)

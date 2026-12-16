@@ -17,7 +17,7 @@ describe('refusalNotice', () => {
 
   it('describes with the scrubbed body message by default', async () => {
     const render = vi.fn()
-    expect(await refusalNotice(400, body, scrub, undefined, render)).toEqual({ description: 'denied ***', message: '400 - Bad Request' })
+    expect(await refusalNotice(400, body, scrub, undefined, render)).toEqual({ description: 'denied ***', message: '400 - Bad Request', own: false })
     expect(render).not.toHaveBeenCalled()
   })
 
