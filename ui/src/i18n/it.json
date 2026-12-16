@@ -2172,6 +2172,8 @@
   "app.clusters.edit.notice": "Inserisci i nomi di un Secret esistente. Questa pagina non legge mai il Secret, quindi non può dirti se esiste o se contiene una credenziale utilizzabile; lo dice il prossimo probe, e lo segnala in questa pagina.",
   "app.clusters.edit.save": "Salva le credenziali",
   "app.clusters.edit.success": "Credenziali aggiornate. Il prossimo probe le userà.",
+  "app.clusters.edit.confirm-title": "Cambiare le credenziali di {name}?",
+  "app.clusters.edit.confirm-message": "core-provider costruirà il suo client dal Secret indicato, a partire dal prossimo controllo. Il Secret non viene letto qui, quindi un nome sbagliato compare come diagnosi in questa pagina.",
   "app.clusters.empty.no-permission": "Il tuo ruolo non può registrare un cluster: chiedi a un amministratore di farlo.",
   "app.clusters.empty.steps": "**1. Crea un Secret** che contiene il kubeconfig del cluster, nel namespace in cui lo registrerai.\n\n```\n{command}\n```\n\n**2.** Il cluster esegue Kubernetes {floor} o successivo.\n\n**3.** Registralo. La pagina del cluster mostra il primo controllo.",
   "app.clusters.empty.subtitle": "Tutto viene eseguito su questa piattaforma finché non registri un cluster. Un cluster registrato permette a un blueprint di distribuirvi le sue composition. I cluster che non puoi elencare non sono conteggiati qui.",
