@@ -114,6 +114,10 @@ export interface Paragraph {
        */
       variant?: 'eyebrow'
       /**
+       * the text size. Absent: the body size, whatever the `type` (type changes the colour only). `small` is the smaller size for a note, a hint, a footnote or a "show more" line under the main text
+       */
+      size?: 'small'
+      /**
        * antd Typography strong
        */
       strong?: boolean

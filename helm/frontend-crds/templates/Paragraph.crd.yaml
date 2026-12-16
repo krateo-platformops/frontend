@@ -225,6 +225,11 @@ spec:
                       required:
                         - path
                       type: object
+                    size:
+                      description: 'the text size. Absent: the body size, whatever the `type` (type changes the colour only). `small` is the smaller size for a note, a hint, a footnote or a "show more" line under the main text'
+                      enum:
+                        - small
+                      type: string
                     strong:
                       description: antd Typography strong
                       type: boolean
