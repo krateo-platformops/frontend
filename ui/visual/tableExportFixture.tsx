@@ -1,5 +1,7 @@
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=table-export&width=<n>`: an exportable Table (its download control in the last column's header) in a column of the given width,
  * once plain and once with a row-actions column after the last data column. tableExport.spec.ts measures where the control sits.
@@ -27,3 +29,7 @@ export const tableExport = (width: number) => (
     {table('with-actions', { actions: { navigate: [{ id: 'open', path: '/x', type: 'navigate' }] }, rowActions: [{ actionId: 'open', label: 'Open' }] } as never)}
   </div>
 )
+
+export const fixtures: Fixtures = {
+  'table-export': (params) => tableExport(Number(params.get('width') ?? 1240)),
+}

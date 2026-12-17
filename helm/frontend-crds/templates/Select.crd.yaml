@@ -218,7 +218,7 @@ spec:
                         type: object
                       type: array
                     panelFooter:
-                      description: 'the footnote under the multi-select panel''s Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher''s own footnote, "scope persists across pages via ?<queryParam>="; an empty string draws no footnote.'
+                      description: 'the footnote under the multi-select panel''s Clear / Apply (URL-bound `mode: multiple` only). Absent or empty, the panel draws no footnote: the page author writes the sentence, there is no default.'
                       type: string
                     panelFooterKey:
                       description: the i18n message key for `panelFooter`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `panelFooter` is shown, so keep writing it.

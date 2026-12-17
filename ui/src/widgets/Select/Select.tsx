@@ -3,7 +3,7 @@ import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, 
 import { useSearchParams } from 'react-router'
 
 import { useRegisterPageDefault } from '../../context/PageDefaultsContext'
-import { t, useTranslation } from '../../i18n'
+import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Select.module.css'
@@ -74,7 +74,6 @@ const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; va
  *    → Clear / Apply → `?<queryParam>=` footer.
  */
 const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
-  const { tRich } = useTranslation()
   const { allowClear, defaultValue, disabled, label, mode, name, options = [], panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
   const counted = options?.some(hasCount) ?? false
   const antdOptions = toAntdOptions(options)
@@ -269,10 +268,9 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
       ? (options ?? []).reduce((sum, option) => sum + (hasCount(option) ? option.count : 0), 0)
       : optionValues.length
 
-    // The footnote: the project switcher's own sentence unless the CR says otherwise, and none for
-    // an empty string.
-    let footnote: ReactNode = tRich('app.widgets.select.footnote', { param: <b>{`?${queryParam}=`}</b> })
-    if (panelFooter !== undefined) { footnote = panelFooter || null }
+    // The footnote is the author's `panelFooter` (already resolved from `panelFooterKey`); the
+    // widget writes none of its own.
+    const footnote: ReactNode = panelFooter || null
 
     // the §02 switcher panel, rendered around antd's option `menu`. Its buttons act on click, so
     // Enter / Space work as for any button; their mousedown is prevented only so that a pointer
@@ -303,7 +301,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
               popup via the controlled `open` state. It must NOT rely on a native blur to close — in
               antd 6 an in-popup mousedown re-opens the popup (see the `open` state above), which is
               why the old blur-only Apply silently did nothing. */}
-          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.blueprint.node.clear')}</Button>
+          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.widgets.form.clear')}</Button>
           <Button
             onClick={apply}
             onKeyDown={onPanelButtonKeyDown}

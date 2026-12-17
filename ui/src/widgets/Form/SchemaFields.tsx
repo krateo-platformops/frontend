@@ -157,8 +157,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   const segments = options.framed ? segmentsOf(node) : undefined
   if (segments) { return <SegmentedInput allowClear={options.allowClear} choices={segments} label={labelOfPath(fieldPath, node)} /> }
 
-  // Options that each say what they mean are cards, in the frame: the consequence is read before the choice.
-  const cards = options.framed ? cardsOf(node) : undefined
+  // Options that each say what they mean are cards, framed or not: every option carrying its own description is the author's
+  // explicit signal, and what a choice means does not depend on how many sections the form has (segments, which any short
+  // enum would trigger, stay in the frame).
+  const cards = cardsOf(node)
   if (cards) { return <RadioCardsInput allowClear={options.allowClear} label={labelOfPath(fieldPath, node)} options={cards} /> }
 
   // Labelled `oneOf` options (they win over a plain `enum`) and `textareas` — opt-in presentations.

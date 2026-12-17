@@ -397,3 +397,9 @@
   flex: none;
   line-height: 1;
 }
+
+/* A column that sizes itself to its content (`sizeToContent`): its cells and its header stay on one line, so the width measured
+   from them is what they need. */
+.sizedCell {
+  white-space: nowrap;
+}

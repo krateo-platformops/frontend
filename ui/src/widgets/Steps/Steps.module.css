@@ -86,6 +86,7 @@
 }
 
 .barDescription {
+  display: block;
   font-size: var(--krateo-text-body-sm);
   overflow-wrap: anywhere;
 }
@@ -184,7 +185,7 @@
 /* A step's `link` ("Change blueprint" on a finished wizard step) sits on its own line under the
    description, with the description and any inline widget, one per line. */
 .descriptionStack {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   gap: var(--spacing-xxs);
 }
