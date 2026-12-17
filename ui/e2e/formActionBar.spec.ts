@@ -99,6 +99,16 @@ const scrollTo = (page: Page, where: 'end' | 'middle') => scroller(page).evaluat
   node.scrollTop = at === 'end' ? max : Math.round(max / 2)
 }, where)
 
+/**
+ * Scrolled to the very end, the bar stops floating over anything and drops the padding and frame it wears while it does
+ * (useBarSticks.ts: an IntersectionObserver tells it, a frame later). Where the content ends against it is measured once it has
+ * settled: read before, it is the taller floating bar, and the last row reads as 9px under it.
+ */
+const scrollToEnd = async (page: Page) => {
+  await scrollTo(page, 'end')
+  await expect(bar(page)).not.toHaveClass(/extraSticks/)
+}
+
 const box = async (locator: ReturnType<typeof bar>) => {
   const found = await locator.boundingBox()
   if (!found) { throw new Error('not drawn') }
@@ -115,7 +125,7 @@ test.describe('the action bar, 1512x801', () => {
     const mid = await box(bar(page))
     expect(mid.y + mid.height, 'the bar\'s bottom edge is the window\'s').toBeCloseTo(801, 0)
 
-    await scrollTo(page, 'end')
+    await scrollToEnd(page)
     const end = await box(bar(page))
     const last = await box(page.getByLabel(/^Watch namespaces/).last())
     expect(last.y + last.height, 'the last field ends above the bar').toBeLessThanOrEqual(end.y)
@@ -129,7 +139,7 @@ test.describe('the action bar, 1512x801', () => {
     const mid = await box(bar(page))
     expect(mid.y + mid.height, 'the bar\'s bottom edge is the window\'s').toBeCloseTo(801, 0)
 
-    await scrollTo(page, 'end')
+    await scrollToEnd(page)
     const end = await box(bar(page))
     const sections = page.locator('[data-review-group]')
     const last = await box(sections.last())
