@@ -5,6 +5,7 @@
  * writing `from` / `to` (epoch seconds) and `range=custom`.
  */
 import { cleanup, fireEvent, render } from '@testing-library/react'
+import dayjs from 'dayjs'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -44,7 +45,9 @@ const named = { format: 'YYYY-MM-DD', queryParamFrom: 'costFrom', queryParamTo: 
 
 describe('RangePicker with queryParamFrom and queryParamTo', () => {
   it('shows the window the address holds, written as RFC 3339', () => {
-    const { inputs } = draw(named, '/?costFrom=2026-12-01T12:00:00Z&costTo=2026-12-15T12:00:00Z')
+    // The times are written in the machine's own zone, as the picker writes them, so the test holds in any zone.
+    const [from, to] = [dayjs('2026-12-01').startOf('day').format(), dayjs('2026-12-15').endOf('day').format()]
+    const { inputs } = draw(named, `/?${new URLSearchParams({ costFrom: from, costTo: to })}`)
     expect(inputs.map((input) => input.value)).toEqual(['2026-12-01', '2026-12-15'])
   })
 
