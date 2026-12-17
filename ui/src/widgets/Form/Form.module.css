@@ -1866,17 +1866,14 @@
   position: static;
 }
 
-/* A Form inside a result's `items` (see `.resultItems`): the same in-the-flow bar. */
+/* A Form inside a result's `items` (see `.resultItems`): the same in-the-flow bar. Its last field's margin is taken back by the
+   fields' wrapper, as in every form with a bar (the end of this file). */
 .resultItems .form .extra {
   background: none;
   border-top: 0;
   box-shadow: none;
   padding: 0;
   position: static;
-}
-
-.resultItems .form .secFields > .field:last-child {
-  margin-bottom: 0 !important;
 }
 
 /* A form with sections beside a rail, in a container too narrow for both (the framed form, .formFramed):
