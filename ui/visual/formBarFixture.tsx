@@ -12,10 +12,10 @@ const fields = (count: number) => Object.fromEntries(Array.from({ length: count 
 export const formBar = (fieldCount: number, height: number) => (
   <div data-testid='scroller' style={{ height, overflow: 'auto', width: 560 }}>
     <FormWidget
-      resourcesRefs={{ items: [] }}
+      resourcesRefs={{ items: [{ allowed: true, apiVersion: 'v1', id: 'ref', name: 'x', namespace: 'demo', path: '/call?resource=configmaps&apiVersion=v1&name=x&namespace=demo', resource: 'configmaps', verb: 'POST' }] } as never}
       uid='bar'
       widget={{} as never}
-      widgetData={{ buttonConfig: { primary: { label: 'Save' } }, schema: { properties: fields(fieldCount), type: 'object' }, title: 'Settings' }}
+      widgetData={{ actions: { rest: [{ id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, buttonConfig: { primary: { label: 'Save' } }, schema: { properties: fields(fieldCount), type: 'object' }, submitActionId: 'submit', title: 'Settings' }}
     />
   </div>
 )
