@@ -593,7 +593,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
-  'select-open': selectOpen,
+  'select-open': () => selectOpen(params),
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
