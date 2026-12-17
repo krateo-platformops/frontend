@@ -107,7 +107,7 @@ const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>)
   // None of the optional fields set: antd's Alert exactly as before, with nothing wrapped around
   // title or description.
   if (!tag && !details && !hasRows && !detailsItems?.length) {
-    return <AntdAlert key={uid} {...rest} action={action} description={description} title={withTimeTokens(rest.title)} />
+    return <AntdAlert className={action ? styles.withActions : undefined} key={uid} {...rest} action={action} description={description} title={withTimeTokens(rest.title)} />
   }
 
   const title = tag
@@ -131,7 +131,7 @@ const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>)
     )
     : description
 
-  return <AntdAlert key={uid} {...rest} action={action} description={body} title={title} />
+  return <AntdAlert className={action ? styles.withActions : undefined} key={uid} {...rest} action={action} description={body} title={title} />
 }
 
 export default Alert

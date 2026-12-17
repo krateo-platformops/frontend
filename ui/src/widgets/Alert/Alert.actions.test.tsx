@@ -4,6 +4,9 @@
  * refs; one the caller may not use is absent from the refs and draws nothing; without the field the
  * alert is the same markup as before.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -66,5 +69,16 @@ describe('Alert rowItems', () => {
     const it = renderAlert(data())
     expect([...it.container.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['first', 'Controlla x'])
     await setLocale('en')
+  })
+
+  it('lets the buttons wrap under the text in a narrow box: the alert wraps, and only an alert with buttons', () => {
+    const withButtons = renderAlert({ actions: [{ resourceRefId: 'recheck' }], title: 'T' })
+    expect(withButtons.container.querySelector('.ant-alert')!.className).toMatch(/withActions/)
+    cleanup()
+    const plain = renderAlert({ title: 'T' })
+    expect(plain.container.querySelector('.ant-alert')!.className).not.toMatch(/withActions/)
+    const css = readFileSync(join(__dirname, 'Alert.module.css'), 'utf8')
+    expect(css).toMatch(/\.withActions\s*\{[^}]*flex-wrap:\s*wrap;/)
+    expect(css).toMatch(/\.ant-alert-content\)\s*\{[^}]*flex:\s*1 1 16em;/)
   })
 })
