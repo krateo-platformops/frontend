@@ -1420,6 +1420,7 @@ name of the k8s Custom Resource
 | autocomplete[].minChars | no | with `extra`: the typed text is sent once it has this many characters. Default 2 | integer |
 | autocomplete[].fallback | no | `manual`: a closed field whose options cannot be loaded (the RESTAction fails, or answers an empty list) takes a typed value instead of blocking the form | `manual` |
 | buttonConfig | no | custom labels and icons for form buttons | object |
+| buttonConfig.extraRefIds | no | resourceRefIds of widgets (e.g. Buttons) drawn in the action bar, left of the secondary and primary buttons, in this order. Each one is a nested widget with its own actions, permissions and loading state: the form does not submit for it, and it does not read or pass the form's values (a page that needs the form's state uses extras and routes). Each id is resolved through the form's own `resourcesRefs`; an id that names no ref, or a ref the caller is not allowed to read, is left out, and the bar is then as it would be without it. Use it for a further action beside Submit, such as a read that checks the state again | array |
 | buttonConfig.primary | no | primary button configuration | object |
 | buttonConfig.primary.label | no | text label for primary button | string |
 | buttonConfig.primary.labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
@@ -2441,6 +2442,7 @@ Paragraph is a simple component used to display a block of text
 | level | no | when set, render as an antd Typography.Title heading of this level (h1-h5) instead of a body paragraph | `1` \| `2` \| `3` \| `4` \| `5` |
 | type | no | antd Typography type | `secondary` \| `success` \| `warning` \| `danger` |
 | variant | no | render style variant. eyebrow renders a small uppercase mono section caption (IBM Plex Mono letter-spaced muted) for page-header / panel eyebrows | `eyebrow` |
+| size | no | the text size. Absent: the size the widget has always had (the body size, and the small size of a `type: secondary` line). `small` is the smaller size for a note, a hint, a footnote or a "show more" line under the main text, on any Paragraph | `small` |
 | strong | no | antd Typography strong | boolean |
 | italic | no | antd Typography italic | boolean |
 | underline | no | antd Typography underline | boolean |
