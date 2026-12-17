@@ -5918,7 +5918,6 @@
   "app.widgets.form.optional-values": "{count, plural, one {# valore} other {# valori}}",
   "app.widgets.form.outline-done": "Fatto",
   "app.widgets.form.outline-left": "{count, plural, other {# da compilare}}",
-  "app.widgets.form.outline-progress": "{filled} di {total} campi obbligatori compilati",
   "app.widgets.form.refusal.also": "Rifiutati anche:",
   "app.widgets.form.refusal.details": "Dettagli",
   "app.widgets.form.refusal.more": "e altri {count}",
