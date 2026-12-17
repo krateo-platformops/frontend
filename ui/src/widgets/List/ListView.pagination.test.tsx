@@ -5,7 +5,7 @@
  * of the delivered dataSource; absent keeps the antd default (no pagination) so every existing
  * list is untouched. Facet/search filters shrink the array server-side BEFORE it reaches the
  * widget, so paging must compose with them: antd clamps the current page into the filtered
- * range, and a single-page result hides the pager (hideOnSinglePage — chrome is exception-only).
+ * range, and a single-page result hides the pager (one page renders no pager: chrome is exception-only).
  */
 
 import { cleanup, fireEvent, render } from '@testing-library/react'
@@ -68,10 +68,11 @@ describe('ListView — antd List pagination pass-through (UX-audit #21)', () => 
     expect(container.querySelector('.ant-pagination')).toBeNull()
   })
 
-  it('a single-page result hides the pager (hideOnSinglePage — exception-only chrome)', () => {
+  it('a single-page result renders no pager and no pager container (its margin would sit under the last entry)', () => {
     const { container } = render(view(makeItems(8), { pageSize: 24 }))
     expect(container.querySelectorAll('.ant-list-item')).toHaveLength(8)
     expect(container.querySelector('.ant-pagination')).toBeNull()
+    expect(container.querySelector('.ant-list-pagination')).toBeNull()
   })
 
   it('clamps the current page into range when a facet/search filter shrinks the items', () => {

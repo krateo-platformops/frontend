@@ -33,13 +33,14 @@ export const ScrollPagination = ({
     <>
       {children}
 
-      <div className={styles.loading} ref={ref}>
-        {isFetching && <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' spinning />}
-        {/* <div>isFetching: {isFetching.toString()}</div>
-        <div>isFetchingNextPage: {isFetchingNextPage.toString()}</div>
-        <div>isFetchingResourcesRefs: {isFetchingResourcesRefs.toString()}</div>
-        <div>has more items: {hasNextPage?.toString()}</div> */}
-      </div>
+      {/* The row that watches for the end of the list, and shows the spinner while a page loads. With no page left and
+          nothing loading it holds nothing, and as an empty flex item of the card's body it still cost the body's gap
+          (8px) under the last entry; so it is drawn only while there is something to watch or to show. */}
+      {(hasNextPage || isFetching) && (
+        <div className={styles.loading} ref={ref}>
+          {isFetching && <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' spinning />}
+        </div>
+      )}
     </>
   )
 }

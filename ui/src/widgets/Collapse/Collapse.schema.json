@@ -287,9 +287,10 @@
                   "enum": [
                     "avatar",
                     "tile",
-                    "dot"
+                    "dot",
+                    "inline"
                   ],
-                  "description": "leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo)"
+                  "description": "leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo), inline (the glyph alone, no tile or disc, in the row's color and on the height of the primary text's first line: a check or a cross before a sentence)"
                 },
                 "rowVariant": {
                   "type": "string",
@@ -401,6 +402,10 @@
                 "linkTo": {
                   "type": "string",
                   "description": "{dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text."
+                },
+                "primaryTextStrong": {
+                  "type": "boolean",
+                  "description": "named after antd Typography's `strong`: false draws a default row's primary text at regular weight, for a row that is a sentence (a check or a cross before it) and not a title; unset keeps it bold. A card, chip, tree or statistic row keeps its own type."
                 },
                 "subPrimaryTextMono": {
                   "type": "boolean",

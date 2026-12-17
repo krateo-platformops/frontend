@@ -169,6 +169,14 @@
   white-space: normal;
 }
 
+.inlineIcon {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  font-size: var(--krateo-text-caption);
+  height: calc(1em * var(--ant-line-height));
+}
+
 .metaAvatar {
   margin-inline-end: var(--spacing-sm);
 }
@@ -185,6 +193,12 @@
   font-weight: var(--font-weight-bolder);
   line-height: var(--ant-line-height);
   margin: 0 0 var(--spacing-xs);
+}
+
+/* `primaryTextStrong: false`: a sentence, not a title (the font-weight scale's regular, 400, is its `light`). Declared after
+   `.metaTitle` and on the same element, so the later rule of the same specificity wins. */
+.metaTitleRegular {
+  font-weight: var(--font-weight-light);
 }
 
 .metaDescription {

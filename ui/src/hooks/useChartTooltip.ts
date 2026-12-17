@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 
+import { LAYER } from '../theme/layers'
+
 /**
  * Where G2 draws a chart's tooltip, and keeping it on the screen.
  *
@@ -32,6 +34,9 @@ export const keepTooltipInWindow = (tooltip: HTMLElement): void => {
   const fit = (position: number, size: number, inner: number) => Math.max(MARGIN, Math.min(position, inner - size - MARGIN))
   const left = `${fit(parseFloat(tooltip.style.left) || 0, tooltip.offsetWidth, window.innerWidth)}px`
   const top = `${fit(parseFloat(tooltip.style.top) || 0, tooltip.offsetHeight, window.innerHeight)}px`
+  // Above the page's fixed corner controls and the surfaces a chart can be in (theme/layers TOOLTIP): G2's own z-index is 8.
+  const layer = String(LAYER.TOOLTIP)
+  if (tooltip.style.zIndex !== layer) { tooltip.style.zIndex = layer }
   if (tooltip.style.left !== left) { tooltip.style.left = left }
   if (tooltip.style.top !== top) { tooltip.style.top = top }
 }

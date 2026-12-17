@@ -273,10 +273,6 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                     "Configuration ref"
                                   <span aria-hidden="true" class="_secCount_745dfe">
                                     "1"
-                                <div class="_secFoot_745dfe" data-outline-progress="true">
-                                  "0 of 2 required filled"
-                                  <div aria-hidden="true" class="_secBar_745dfe">
-                                    <i style="width: 0%;">
                               <div class="_secPhone_745dfe">
                                 <div class="ant-select ant-select-outlined _secPhoneSelect_745dfe css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow ant-select-disabled">
                                   <div class="ant-select-content ant-select-content-has-value" title="Name and location">
@@ -348,48 +344,50 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                             <div class="ant-form-item-control-input-content">
                                               <div class="_chips_745dfe">
                                                 <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-borderless _chipInput_745dfe css-var-id1 ant-input-css-var" disabled="" id="id16" placeholder="Type a value, Enter to add" type="text" value="">
-                                    <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                      <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                        <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <label class="ant-form-item-no-colon" for="id17">
-                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
-                                              <span class="_fieldName_745dfe">
-                                                "Status"
-                                        <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <div class="ant-form-item-control-input">
-                                            <div class="ant-form-item-control-input-content">
-                                              <div class="_segmented_745dfe">
-                                                <div aria-label="Status" aria-orientation="horizontal" class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-12q6fii css-var-id1" id="id17" role="radiogroup">
-                                                  <div class="ant-segmented-group">
-                                                    <label class="ant-segmented-item ant-segmented-item-disabled">
-                                                      <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
-                                                      <div class="ant-segmented-item-label" title="available">
-                                                        "available"
-                                                    <label class="ant-segmented-item ant-segmented-item-disabled">
-                                                      <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
-                                                      <div class="ant-segmented-item-label" title="pending">
-                                                        "pending"
-                                                    <label class="ant-segmented-item ant-segmented-item-disabled">
-                                                      <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
-                                                      <div class="ant-segmented-item-label" title="sold">
-                                                        "sold"
+                                    <div class="_aloneRow_745dfe">
+                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <label class="ant-form-item-no-colon" for="id17">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
+                                                <span class="_fieldName_745dfe">
+                                                  "Status"
+                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <div class="ant-form-item-control-input">
+                                              <div class="ant-form-item-control-input-content">
+                                                <div class="_segmented_745dfe">
+                                                  <div aria-label="Status" aria-orientation="horizontal" class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-12q6fii css-var-id1" id="id17" role="radiogroup">
+                                                    <div class="ant-segmented-group">
+                                                      <label class="ant-segmented-item ant-segmented-item-disabled">
+                                                        <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
+                                                        <div class="ant-segmented-item-label" title="available">
+                                                          "available"
+                                                      <label class="ant-segmented-item ant-segmented-item-disabled">
+                                                        <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
+                                                        <div class="ant-segmented-item-label" title="pending">
+                                                          "pending"
+                                                      <label class="ant-segmented-item ant-segmented-item-disabled">
+                                                        <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
+                                                        <div class="ant-segmented-item-label" title="sold">
+                                                          "sold"
                                 <section class="_secCard_745dfe" data-form-section="configurationRef">
                                   <header class="_secHead_745dfe">
                                     <div class="_secTitleRow_745dfe">
                                       <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
                                         "Configuration ref"
                                   <div class="_secFields_745dfe">
-                                    <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                      <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                        <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <label class="ant-form-item-no-colon" for="id18">
-                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
-                                              <span class="_fieldName_745dfe">
-                                                "Name"
-                                        <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <div class="ant-form-item-control-input">
-                                            <div class="ant-form-item-control-input-content">
-                                              <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id18" placeholder="Optional" type="text" value="">
+                                    <div class="_aloneRow_745dfe">
+                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <label class="ant-form-item-no-colon" for="id18">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
+                                                <span class="_fieldName_745dfe">
+                                                  "Name"
+                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <div class="ant-form-item-control-input">
+                                              <div class="ant-form-item-control-input-content">
+                                                <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id18" placeholder="Optional" type="text" value="">
                         <section data-testid="agentiko-form-preview">
                           <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
                             "Store — create form"
@@ -416,10 +414,6 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                     "General"
                                   <span aria-hidden="true" class="_secCount_745dfe">
                                     "1"
-                                <div class="_secFoot_745dfe" data-outline-progress="true">
-                                  "0 of 2 required filled"
-                                  <div aria-hidden="true" class="_secBar_745dfe">
-                                    <i style="width: 0%;">
                               <div class="_secPhone_745dfe">
                                 <div class="ant-select ant-select-outlined _secPhoneSelect_745dfe css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow ant-select-disabled">
                                   <div class="ant-select-content ant-select-content-has-value" title="Name and location">
@@ -479,18 +473,19 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                       <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
                                         "General"
                                   <div class="_secFields_745dfe">
-                                    <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                      <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                        <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <label class="ant-form-item-no-colon" for="id19">
-                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
-                                              <span class="_fieldName_745dfe">
-                                                "Quantity"
-                                        <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <div class="ant-form-item-control-input">
-                                            <div class="ant-form-item-control-input-content">
-                                              <div class="ant-input-number ant-input-number-mode-input css-var-id1 ant-input-number-css-var css-dev-only-do-not-override-12q6fii ant-input-number-outlined ant-input-number-in-form-item ant-input-number-without-controls ant-input-number-disabled" style="width: 100%;">
-                                                <input autocomplete="off" class="ant-input-number-input" disabled="" id="id19" placeholder="Optional" role="spinbutton" step="1" value="">
+                                    <div class="_aloneRow_745dfe">
+                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <label class="ant-form-item-no-colon" for="id19">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
+                                                <span class="_fieldName_745dfe">
+                                                  "Quantity"
+                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <div class="ant-form-item-control-input">
+                                              <div class="ant-form-item-control-input-content">
+                                                <div class="ant-input-number ant-input-number-mode-input css-var-id1 ant-input-number-css-var css-dev-only-do-not-override-12q6fii ant-input-number-outlined ant-input-number-in-form-item ant-input-number-without-controls ant-input-number-disabled" style="width: 100%;">
+                                                  <input autocomplete="off" class="ant-input-number-input" disabled="" id="id19" placeholder="Optional" role="spinbutton" step="1" value="">
                         <section data-testid="agentiko-form-preview">
                           <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
                             "PetConfiguration — create form"
@@ -517,10 +512,6 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                     "General"
                                   <span aria-hidden="true" class="_secCount_745dfe">
                                     "1"
-                                <div class="_secFoot_745dfe" data-outline-progress="true">
-                                  "0 of 2 required filled"
-                                  <div aria-hidden="true" class="_secBar_745dfe">
-                                    <i style="width: 0%;">
                               <div class="_secPhone_745dfe">
                                 <div class="ant-select ant-select-outlined _secPhoneSelect_745dfe css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow ant-select-disabled">
                                   <div class="ant-select-content ant-select-content-has-value" title="Name and location">

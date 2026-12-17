@@ -113,6 +113,11 @@
     padding: var(--spacing-md) var(--spacing-md) var(--spacing-xs);
   }
 
+  /* No body under it: the header closes the card, so it keeps the card's padding below as well. */
+  .header.headerOnly {
+    padding-bottom: var(--spacing-md);
+  }
+
   .title {
     align-items: center;
     display: flex;

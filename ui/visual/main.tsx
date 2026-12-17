@@ -69,7 +69,10 @@ import { getWidgetModule } from '../src/widgets/registry'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { borderlessFrame } from './borderlessFrameFixture'
+import { cardBand } from './cardBandFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
+import { cardHeaderOnly } from './cardHeaderOnlyFixture'
+import { chartLabels } from './chartLabelsFixture'
 import { descriptionsValueStyle, descriptionsNarrow } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
 import { failedParts } from './failedPartsFixture'
@@ -77,11 +80,15 @@ import { formGuideLines } from './formGuideLinesFixture'
 import { listBarEllipsis } from './listBarEllipsisFixture'
 import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
+import { listChipPill } from './listChipPillFixture'
 import { listGridFit } from './listGridFitFixture'
+import { listIconInline } from './listIconInlineFixture'
 import { listStatStrip } from './listStatStripFixture'
+import { selectOpen } from './selectOpenFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
+import { tableExport } from './tableExportFixture'
 import { tableTimeZone } from './tableTimeZoneFixture'
 import { welcomeCards } from './welcomeCardsFixture'
 
@@ -559,8 +566,11 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'architecture-graph': () => <ArchitectureGraphFixture />,
   'architecture-names': architectureNames,
   'borderless-frame': borderlessFrame,
+  'card-band': () => cardBand(Number(params.get('width') ?? 1240)),
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
+  'card-header-only': () => cardHeaderOnly(Number(params.get('width') ?? 1240)),
+  'chart-labels': () => chartLabels(params.get('case') ?? 'whole', Number(params.get('width') ?? 560), params.get('lang') === 'it' ? 'it' : 'en'),
   'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
   'descriptions-value-style': descriptionsValueStyle,
   'disabled-button': disabledButton,
@@ -572,7 +582,9 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-card-foot': listCardFoot,
   'list-card-no-text': listCardNoText,
   'list-card-tiles': listCardTiles,
+  'list-chip-pill': () => listChipPill(Number(params.get('active') ?? 0)),
   'list-grid-fit': () => listGridFit(Number(params.get('count') ?? 3)),
+  'list-icon-inline': () => listIconInline(Number(params.get('width') ?? 1240), params.get('variant') === 'avatar' ? 'avatar' : 'inline'),
   'list-row-date': listRowDate,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,
@@ -583,30 +595,29 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
+  'select-open': selectOpen,
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
   'table-cell-tooltip': tableCellTooltip,
+  'table-export': () => tableExport(Number(params.get('width') ?? 1240)),
   'table-row-actions': tableRowActions,
   'table-time-zone': () => tableTimeZone(Number(params.get('colwidth') ?? 200)),
   'table-virtual-alignment': tableVirtualAlignment,
   'welcome-cards': welcomeCards,
 }
 
-const missing = <pre data-testid='missing'>{`no renderable example ${doc} in ${folder}`}</pre>
 const widget = Component && example
   ? <Component resourcesRefs={example.spec.resourcesRefs ?? { items: [] }} uid={`visual-${folder}-${doc}`} widget={example as never} widgetData={example.spec.widgetData} />
-  : missing
+  : <pre data-testid='missing'>{`no renderable example ${doc} in ${folder}`}</pre>
 const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 // A page fixture fills the viewport, as the app's own `.app` does (App.module.css).
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
 
-// The Steps fixture's words are the catalog's: it follows `lang`.
-if (fixture === 'steps-look' && params.get('lang') === 'it') { await setLocale('it') }
+// The fixtures that write catalog words and dates follow `lang`.
+if ((fixture === 'steps-look' || fixture === 'chart-labels') && params.get('lang') === 'it') { await setLocale('it') }
 
-const root = ReactDOM.createRoot(document.getElementById('root')!)
-
-root.render(
+ReactDOM.createRoot(document.getElementById('root')!).render(
   <ThemeModeProvider>
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ConfigContext.Provider value={{ config, isLoading: false, refetch: (() => Promise.resolve(undefined)) as never }}>
