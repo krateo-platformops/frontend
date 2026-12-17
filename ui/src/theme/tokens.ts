@@ -525,7 +525,8 @@ const buildComponents = (palette: Record<keyof typeof color, string>, mode: Them
   // T2 layout group: Divider and Flex restate what compactAlgorithm already derives (margins 16/8/4,
   // gaps 4/8/16), so the values are ours to move rather than a side effect of the algorithm.
   // titleMarginBottom was 18 (antd's 20, compacted) — off the spacing scale. Nearest step: md.
-  Descriptions: { colonMarginLeft: spacing.xxs, colonMarginRight: spacing.xs, itemPaddingBottom: spacing.sm, itemPaddingEnd: spacing.sm, titleMarginBottom: spacing.md },
+  // colonMarginLeft 0: the label's colon stands against the label ("Watches:"), in English and Italian alike; it was 4, a space before it.
+  Descriptions: { colonMarginLeft: 0, colonMarginRight: spacing.xs, itemPaddingBottom: spacing.sm, itemPaddingEnd: spacing.sm, titleMarginBottom: spacing.md },
   Divider: { margin: spacing.sm, marginLG: spacing.md, textPaddingInline: '1em', verticalMarginInline: spacing.xs },
   Drawer: { paddingLG: spacing.lg },
   // The overflow menu (Dropdown widget): its popup's vertical padding on the spacing scale.
