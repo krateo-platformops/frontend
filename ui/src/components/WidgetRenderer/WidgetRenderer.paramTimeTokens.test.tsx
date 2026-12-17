@@ -103,7 +103,10 @@ describe('WidgetRenderer: a time token as a catalog param', () => {
   it('counts again when the day turns, with the page left open', () => {
     const { getByTestId } = renderProbe()
     expect(getByTestId('probe').textContent).toBe('2 new today')
-    act(() => { vi.setSystemTime(Date.parse('2026-12-03T00:00:01Z')); vi.advanceTimersByTime(24 * 3_600_000) })
+    act(() => {
+      vi.setSystemTime(Date.parse('2026-12-03T00:00:01Z'))
+      vi.advanceTimersByTime(24 * 3_600_000)
+    })
     expect(getByTestId('probe').textContent).toBe('0 new today')
   })
 })
