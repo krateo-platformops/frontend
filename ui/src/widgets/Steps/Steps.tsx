@@ -33,7 +33,7 @@ const eyebrowOf = (item: StepItem, index: number, state: StepState): string => {
 }
 
 const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>) => {
-  const { current, items = [], narrow, orientation, resultCurrent, reviewCurrent, status } = widgetData
+  const { current, items = [], narrow, orientation, percent, resultCurrent, reviewCurrent, status } = widgetData
   const { ref, width } = useMeasuredWidth<HTMLDivElement>()
   // A wizard whose last step is a Form's Review: while that review shows, the header says so.
   const formReviewing = useAnyFormReviewing()
@@ -75,6 +75,46 @@ const Steps = ({ resourcesRefs, uid, widgetData }: WidgetProps<StepsWidgetData>)
   const label = t('app.widgets.steps.aria-label')
   // The widget draws no frame of its own: it sits in whatever card the page gives it.
   const wrap = (children: React.ReactNode) => <div ref={ref}>{children}</div>
+
+  if (layout === 'thin') {
+    // Steps that are only titles: a bar each, the title under it. The state is said in words too (a mark, bold),
+    // never by colour alone, and a screen reader hears it with the share of the step in progress.
+    return wrap(
+      <ol aria-label={label} className={styles.thinRow} key={uid}>
+        {items.map((item, index) => {
+          const state = states[index]
+          const now = state === 'process' || state === 'error'
+          const share = state === 'process' && percent !== undefined ? Math.min(100, Math.max(0, percent)) : undefined
+          const said = {
+            error: t('app.widgets.steps.failed'),
+            finish: t('app.widgets.steps.done'),
+            process: t('app.widgets.steps.now'),
+            wait: t('app.widgets.steps.not-started'),
+          }[state]
+          return (
+            <li
+              aria-current={now ? 'step' : undefined}
+              className={`${styles.thinStep} ${styles[`bar-${state}`]}`}
+              data-status={state}
+              key={`${uid}-thin-${index}`}
+            >
+              <span aria-hidden className={styles.thinTrack}>
+                <span className={styles.thinFill} style={share === undefined ? undefined : { width: `${share}%` }} />
+              </span>
+              <span className={styles.thinTitle}>
+                {state === 'finish' && <span aria-hidden>✓ </span>}
+                {state === 'error' && <span aria-hidden>✗ </span>}
+                {withTimeTokens(item.title)}
+              </span>
+              <span className={styles.srOnly}>
+                {said}{share !== undefined && `, ${t('app.widgets.steps.percent-done', { n: Math.round(share) })}`}
+              </span>
+            </li>
+          )
+        })}
+      </ol>,
+    )
+  }
 
   if (layout === 'compact') {
     // One line of thin bars and the current step only: its number out of all, its title, and what it carries.

@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../hooks/useHandleActions', () => ({
   useHandleAction: () => ({ handleAction: () => Promise.resolve(), isActionLoading: false }),
 }))
+vi.mock('../../components/RefChild', () => ({ default: () => <span data-child /> }))
 
 import Card from './Card'
 import type { CardWidgetData } from './Card'
@@ -22,7 +23,8 @@ import type { CardWidgetData } from './Card'
 afterEach(() => { cleanup() })
 
 const renderCard = (data: Partial<CardWidgetData>) => {
-  const widgetData = { items: [], ...data }
+  // One entry: a Card with none draws no body (Card.emptyBody), and these pin the body's own classes.
+  const widgetData = { items: [{ resourceRefId: 'row' }], ...data }
   const { container } = render(
     <MemoryRouter>
       <App>

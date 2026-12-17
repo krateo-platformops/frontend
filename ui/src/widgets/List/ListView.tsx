@@ -205,11 +205,11 @@ const BarLabelTooltip = ({ color, label, title }: { color: string; label: string
  * on a page whose headings stop at the title is a skipped level (axe `heading-order`), on every row of
  * every list; a row's name is a label, not a section of the page. Same layout, plain blocks.
  */
-const RowMeta = ({ avatar, description, title }: { avatar?: ReactNode; description?: ReactNode; title?: ReactNode }) => (
+const RowMeta = ({ avatar, description, regular, title }: { avatar?: ReactNode; description?: ReactNode; regular?: boolean; title?: ReactNode }) => (
   <div className={styles.meta}>
     {avatar && <div className={styles.metaAvatar}>{avatar}</div>}
     <div className={styles.metaContent}>
-      {title && <div className={styles.metaTitle}>{title}</div>}
+      {title && <div className={regular ? `${styles.metaTitle} ${styles.metaTitleRegular}` : styles.metaTitle}>{title}</div>}
       {description && <div className={styles.metaDescription}>{description}</div>}
     </div>
   </div>
@@ -337,8 +337,11 @@ export const ListView = ({
     }
     place(true)
     if (typeof ResizeObserver === 'undefined') { return undefined }
+    // The pill is the active chip's box, so it follows every chip, not only the row's frame: a chip changes width after the first
+    // measurement (the web font arrives, the count is wider, the selected chip is bold) and moves the ones after it.
     const observer = new ResizeObserver(() => { place(false) })
     observer.observe(frame)
+    frame.querySelectorAll('.ant-list-item').forEach((chip) => { observer.observe(chip) })
     return () => { observer.disconnect() }
   }, [items, slidingPill])
 
@@ -362,13 +365,14 @@ export const ListView = ({
       header={header}
       itemLayout={itemLayout}
       loading={loading}
-      // hideOnSinglePage: when a facet/search filter shrinks the result under one page, a lone
-      // "1" pager is pure noise — chrome is exception-only. showTotal: the pager says how much there
+      // One page is not passed to antd at all: a lone "1" pager is pure noise (chrome is exception-only), and
+      // antd keeps the empty pager's container, with its 16px margin, under the last entry even when it hides the
+      // pager itself. showTotal: the pager says how much there
       // is, "1–8 of 79" (PAG-1). undefined keeps the antd default (no pagination), so existing lists
       // are untouched.
       // A narrow pager (a phone) keeps its range in one piece and shows fewer page buttons: the range
       // text must not wrap ("1–8 of" / "48") nor the buttons squeeze beside it, as in Table's pager.
-      pagination={pagination ? { className: styles.pager, hideOnSinglePage: true, pageSize: pagination.pageSize, position: pagination.position, showLessItems: listWidth > 0 && listWidth < NARROW_PAGER_WIDTH, showTotal: pagerRange } : undefined}
+      pagination={pagination && items.length > pagination.pageSize ? { className: styles.pager, pageSize: pagination.pageSize, position: pagination.position, showLessItems: listWidth > 0 && listWidth < NARROW_PAGER_WIDTH, showTotal: pagerRange } : undefined}
       ref={listRef}
       renderItem={(item, index) => {
         const child = renderChild?.(item, index)
@@ -409,6 +413,9 @@ export const ListView = ({
         let avatar: ReactNode
         if (itemTemplate.iconVariant === 'dot') {
           avatar = <span className={styles.dot} style={{ backgroundColor: colorCode, boxShadow: `0 0 0 3px ${soft}` }} />
+        } else if (itemTemplate.iconVariant === 'inline' && row.icon) {
+          // The glyph alone, in the row's colour, on the height of the text's first line: a check or a cross before a sentence.
+          avatar = <span className={styles.inlineIcon} style={{ color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
         } else if (itemTemplate.iconVariant === 'tile' && row.icon) {
           avatar = <span className={styles.tile} style={{ backgroundColor: soft, color: colorCode }}><FontAwesomeIcon icon={row.icon as IconProp} /></span>
         } else if (row.icon) {
@@ -684,6 +691,7 @@ export const ListView = ({
                 description={row.subPrimaryText && itemTemplate.subPrimaryTextMono
                   ? <span className={styles.refPill}>{row.subPrimaryText}</span>
                   : slotLine(row, 'subPrimaryText', itemTemplate.ellipsis, 'secondary')}
+                regular={itemTemplate.primaryTextStrong === false}
                 title={linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis))}
               />
             )}
