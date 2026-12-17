@@ -2,7 +2,7 @@ import { Alert, Button, Card, Flex, ConfigProvider, Form, Layout, Menu, Tag, Typ
 import type { FormInstance } from 'antd'
 
 import { useThemeModeOrLight } from '../../context/ThemeModeContext'
-import { getLocale, t } from '../../i18n'
+import { getLocale, resolveMessage, t, useLocale } from '../../i18n'
 import { contrastRatio, opaqueOver } from '../../theme/contrast'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
@@ -57,11 +57,29 @@ const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) =
 }
 
 /**
- * The sample's sidebar, in px. It sits in a column that can be as narrow as a quarter of a page with the
+ * The sample's sidebar, in px, at the least. It sits in a column that can be as narrow as a quarter of a page with the
  * Agentiko rail open, so the sidebar leaves the card room to read: at 132 px the card beside it was a few
  * letters wide. antd's menu rows are tightened to match (below).
  */
 const SIDER_WIDTH = 96
+
+/** The most the sidebar grows to hold its labels: past it a label is cut, and the card keeps its room. */
+const SIDER_MAX_WIDTH = 168
+
+/** An average glyph of the portal's face, in em: the labels are measured by their length, as the table columns are. */
+const LABEL_GLYPH_EM = 0.6
+
+/**
+ * The sidebar's width for its labels: as wide as the longest one needs (its text and the menu row's own margin and
+ * padding on both sides), never below SIDER_WIDTH and never past SIDER_MAX_WIDTH. A label in another language is
+ * longer or shorter ("Compositions" and "Composition" are not the same width), and a fixed width cut the longer
+ * ones to "Compo…".
+ */
+export const siderWidthFor = (labels: readonly string[], fontSize: number): number => {
+  const longest = Math.max(0, ...labels.map((label) => label.length))
+  const wanted = Math.ceil(longest * fontSize * LABEL_GLYPH_EM) + 2 * (spacing.xs + spacing.sm)
+  return Math.min(SIDER_MAX_WIDTH, Math.max(SIDER_WIDTH, wanted))
+}
 
 /**
  * The sample, drawn in the values it is given: antd components under a ConfigProvider, nothing of its own.
@@ -72,9 +90,14 @@ const SIDER_WIDTH = 96
  * sit in the page's outline out of order.
  */
 const Sample = ({ values, widgetData }: { values: Record<string, unknown> | undefined; widgetData: ThemePreviewWidgetData }) => {
-  const { body, brand, buttonLabel, heading, menuItems, selectedIndex, tag } = widgetData
+  const { body, brand, buttonLabel, heading, menuItemKeys, menuItems, selectedIndex, tag } = widgetData
   const { mode, theme } = resolveTheme(values, useThemeModeOrLight())
-  const items = (menuItems ?? []).map((label, index) => ({ key: String(index), label }))
+  // The labels in the viewer's language: the catalog's text for the key at the same position, else the label as written.
+  const locale = useLocale()
+  const items = (menuItems ?? []).map((label, index) => {
+    const key = menuItemKeys?.[index]
+    return { key: String(index), label: key ? resolveMessage(key, { literal: label, locale }) : label }
+  })
 
   return (
     <ConfigProvider
@@ -103,13 +126,15 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
         },
       }}
     >
-      <Layout data-testid='theme-preview'>
+      {/* The page's own stylesheet gives every `.ant-layout` the PAGE's background and text colour, so a sample of the other mode
+          (a dark theme on a light page) drew its card and heading in one mode and its ground in another: both are the sample's. */}
+      <Layout data-testid='theme-preview' style={{ background: theme.colorBgLayout, color: theme.colorText }}>
         {/* The one inline style: the sidebar's own gradient, a value the Theme sets. */}
-        <Sider role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={SIDER_WIDTH}>
+        <Sider role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={siderWidthFor(items.map(({ label }) => label), theme.fontSize)}>
           {brand ? <Typography.Text strong style={{ color: theme.itemSelectedColor, display: 'block', padding: `${spacing.smd}px ${spacing.sm}px` }}>{brand}</Typography.Text> : null}
           <Menu items={items} mode='inline' selectedKeys={typeof selectedIndex === 'number' ? [String(selectedIndex)] : []} theme='dark' />
         </Sider>
-        <div style={{ flex: 'auto', minWidth: 0, padding: spacing.smd }}>
+        <div style={{ color: theme.colorText, flex: 'auto', minWidth: 0, padding: spacing.smd }}>
           {heading ? <Typography.Text strong style={{ display: 'block', marginBottom: spacing.sm }}>{heading}</Typography.Text> : null}
           <Card size='small'>
             {body ? <Typography.Paragraph>{body}</Typography.Paragraph> : null}

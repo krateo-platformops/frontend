@@ -1,0 +1,29 @@
+/**
+ * The Theme preview of the Platform tab: the menu labels in the viewer's language (Italian here, by catalog key), the sidebar
+ * wide enough that no label is cut, and the ground and heading in the PREVIEWED mode when the page is in the other one.
+ */
+import { expect, test, type Page } from '@playwright/test'
+
+const labels = (page: Page) => page.locator('.ant-menu-title-content')
+
+test('the menu reads in Italian and no label is cut', async ({ page }) => {
+  await page.goto('/visual/index.html?fixture=theme-preview&width=640&lang=it')
+  await expect(labels(page).first()).toBeVisible()
+  expect(await labels(page).allTextContents()).toEqual(['Dashboard', 'Composition', 'Impostazioni'])
+  const cut = await labels(page).evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth).length)
+  expect(cut).toBe(0)
+})
+
+test('a dark preview on a light page has a dark ground and a light heading', async ({ page }) => {
+  await page.goto('/visual/index.html?fixture=theme-preview&width=640&mode=light&preview=dark')
+  const ground = page.getByTestId('theme-preview')
+  await expect(ground).toBeVisible()
+  const colours = await page.evaluate(() => {
+    const layout = document.querySelector('[data-testid="theme-preview"]')!
+    const heading = [...layout.querySelectorAll('.ant-typography')].find((node) => node.textContent === 'Compositions')!
+    return { ground: getComputedStyle(layout).backgroundColor, heading: getComputedStyle(heading).color }
+  })
+  const brightness = (css: string) => css.match(/\d+/g)!.slice(0, 3).reduce((sum, part) => sum + Number(part), 0) / 3
+  expect(brightness(colours.ground)).toBeLessThan(60)
+  expect(brightness(colours.heading)).toBeGreaterThan(200)
+})
