@@ -83,6 +83,7 @@ import { listChipPill } from './listChipPillFixture'
 import { listGridFit } from './listGridFitFixture'
 import { listIconInline } from './listIconInlineFixture'
 import { listStatStrip } from './listStatStripFixture'
+import { selectOpen } from './selectOpenFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
 import { tableCellTooltip } from './tableCellTooltipFixture'
@@ -592,6 +593,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'primary-button': primaryButton,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
+  'select-open': selectOpen,
   'statistic-text': () => statisticText(params.get('lang') === 'it' ? 'it' : 'en'),
   'steps-legacy': () => stepsLegacy(params),
   'steps-look': () => stepsLook(params),
