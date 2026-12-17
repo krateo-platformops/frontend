@@ -74,9 +74,13 @@ export interface Statistic {
        */
       titleKey?: string
       /**
-       * the statistic value
+       * the statistic value, an integer or a string. A value that is digits is written with the group and decimal separators of the language the page is shown in (1.495 in Italian); anything with a letter in it is text and is written as it came. For a number with decimals use `numberValue`
        */
       value?: number | string
+      /**
+       * the statistic value as a number with decimals (e.g. 99.9845), where `value` takes only an integer or a string. Used in place of `value` when it is set. Written with the group and decimal separators of the language the page is shown in (99,9845 in Italian), and with `precision` decimal places when that is set
+       */
+      numberValue?: number
       /**
        * when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date ("Wed 4 November 2026, 11:10:27 (UTC+1)") on hover and focus: `age` how old ("7 weeks"), `ago` how long ago ("52 minutes ago"), `moment` a point in time ("4 Nov, 11:10"; "10 Sep 2025, 09:30" in another year), `date` the day alone ("4 Nov"). Written in the browser, so it is never stale in snowplow's cache as a jq-computed "5m ago" is. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came.
        */
@@ -86,7 +90,7 @@ export interface Statistic {
        */
       countdownTo?: string
       /**
-       * the number of decimal places
+       * the number of decimal places a numeric `value` or `numberValue` is written with (a missing place is padded with a zero, an extra one cut): 2 writes 99.9845 as 99.98, and 99.9 as 99.90. Absent: the value as it came
        */
       precision?: number
       /**

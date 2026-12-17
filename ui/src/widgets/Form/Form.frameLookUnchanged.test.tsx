@@ -65,7 +65,7 @@ describe('the schema form\'s own look, as today', () => {
     expect(extra).toMatch(/position:\s*sticky;/)
     // The hairline and the shadow are drawn while the bar floats over scrolled content (useBarSticks.ts).
     const floating = css.match(/\.extraSticks\s*\{([^{}]*)\}/)?.[1] ?? ''
-    expect(floating).toMatch(/border-top-color:\s*var\(--border-color\);/)
+    expect(floating).toMatch(/border-top:\s*1px solid var\(--border-color\);/)
     expect(floating).toMatch(/box-shadow:/)
   })
 })
