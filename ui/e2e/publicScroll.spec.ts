@@ -142,20 +142,21 @@ for (const [name, viewport] of [['desktop 1512x857', { height: 857, width: 1512 
 
 test('a refused submit leaves the page where it is when the first invalid field is already in view', async ({ page }) => {
   // Short enough that the page scrolls: the form pairs short fields two to a row (#942), so at 857 high
-  // it no longer overflows and there would be no scroll position to hold.
+  // it no longer overflows and there would be no scroll position to hold. A little scroll, 40px: the page overflows by
+  // little more than 60 here, and the form's own gap above its buttons is no longer doubled.
   await page.setViewportSize({ height: 600, width: 1512 })
   await open(page)
   const main = page.locator('main')
   // Scrolled a little, with the first field (First name) fully inside the screen and not covered:
   // nothing needs to move, so the page must not jump to centre the field (antd `if-needed`).
-  await main.evaluate((element) => { element.scrollTop = 60 })
-  await expect.poll(() => main.evaluate((element) => Math.round(element.scrollTop))).toBe(60)
+  await main.evaluate((element) => { element.scrollTop = 40 })
+  await expect.poll(() => main.evaluate((element) => Math.round(element.scrollTop))).toBe(40)
   expect(await inView(page, page.getByLabel('First name'))).toBe(true)
   await page.getByRole('button', { name: 'Request access' }).click()
   await expect(page.getByText('Enter your first name.')).toBeVisible()
   await page.waitForTimeout(1000)
   const after = await main.evaluate((element) => Math.round(element.scrollTop))
-  expect(Math.abs(after - 60)).toBeLessThanOrEqual(2)
+  expect(Math.abs(after - 40)).toBeLessThanOrEqual(2)
 })
 
 test('the submitted POST carries every field the intake requires, with the typed values', async ({ page }) => {
