@@ -152,3 +152,29 @@ describe('a tree with nothing to decide', () => {
     expect(resolved.value.other).toBe(untouched)
   })
 })
+
+describe('{count:} as a message param (`<field>Params`)', () => {
+  const TOKEN = '{count:today:2026-12-02T08:00:00Z,2026-12-02T09:00:00Z,2026-12-01T09:00:00Z}'
+  const run = (tree: unknown, now = '2026-12-02T11:00:00Z') => resolveTimeSwitches(tree, { now: at(now), timeZone: 'UTC' })
+
+  it('is the NUMBER it counts, so a plural can read it', () => {
+    expect(run({ label: 'x', labelKey: 'k', labelParams: { today: TOKEN } }).value).toEqual({ label: 'x', labelKey: 'k', labelParams: { today: 2 } })
+  })
+
+  it('names the next instant it would be different: the day turning', () => {
+    expect(run({ labelParams: { today: TOKEN } }).nextAt).toBe(at('2026-12-03T00:00:00Z'))
+  })
+
+  it('counts a day with none as the number 0, not the text "0"', () => {
+    expect(run({ labelParams: { today: TOKEN } }, '2026-12-05T11:00:00Z').value).toEqual({ labelParams: { today: 0 } })
+  })
+
+  it('leaves every other param as ever: a token inside text stays text, a plain value is untouched', () => {
+    const value = run({ labelParams: { note: `today: ${TOKEN}`, plain: 'a', n: 3 } }).value as { labelParams: Record<string, unknown> }
+    expect(value.labelParams).toEqual({ n: 3, note: 'today: 2', plain: 'a' })
+  })
+
+  it('applies only to a `<field>Params` object: the same token elsewhere is the text it always was', () => {
+    expect(run({ label: TOKEN, other: { today: TOKEN } }).value).toEqual({ label: '2', other: { today: '2' } })
+  })
+})
