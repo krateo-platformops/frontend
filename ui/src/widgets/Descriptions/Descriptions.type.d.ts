@@ -105,6 +105,16 @@ export interface Descriptions {
              * secondary text under this line
              */
             note?: string
+            /**
+             * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+             */
+            noteKey?: string
+            /**
+             * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+             */
+            noteParams?: {
+              [k: string]: number | string
+            }
           },
           ...{
             /**
@@ -115,12 +125,32 @@ export interface Descriptions {
              * secondary text under this line
              */
             note?: string
+            /**
+             * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+             */
+            noteKey?: string
+            /**
+             * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+             */
+            noteParams?: {
+              [k: string]: number | string
+            }
           }[]
         ]
         /**
          * secondary (muted) text under the whole value of the item
          */
         note?: string
+        /**
+         * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+         */
+        noteKey?: string
+        /**
+         * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+         */
+        noteParams?: {
+          [k: string]: number | string
+        }
         /**
          * (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section
          */
