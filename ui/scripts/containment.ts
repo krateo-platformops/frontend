@@ -38,7 +38,8 @@ export const PURPOSE_BUILT: Readonly<Record<string, readonly string[]>> = {
   Filters: INPUT_WIDGETS,
   // A composable Form lays its fields out: `rows` hold the columns the fields sit in, beside whatever the
   // page draws from the form's live values (the Settings theme form puts a preview beside its fields).
-  Form: [...INPUT_WIDGETS, 'rows', 'uploads'],
+  // A Result a submit answers with (`result.items`) holds the follow-up that belongs to that outcome: a text, a link-bearing Markdown, a Button, or a Form of its own ("get a new link").
+  Form: [...INPUT_WIDGETS, 'rows', 'uploads', 'buttons', 'forms', 'markdowns', 'paragraphs'],
   // `navmenuitems` and `pages` are retired, and stay for the reason above.
   Menu: ['flexes', 'navmenuitems', 'pages'],
   PageHeader: ['buttongroups', 'buttons', 'flexes'],
