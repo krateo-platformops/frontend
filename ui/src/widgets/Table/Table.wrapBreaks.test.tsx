@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /**
- * A wrapped column's text gets break opportunities where an address reads best: after the "@" of an email and after each "." of its
- * domain, so a narrow column breaks "Jane.Doe@ / example.com", not "Jane.Doe@exam / ple.com". The text itself is unchanged (copy,
+ * A wrapped column's text gets break opportunities where an address reads best: after the "@" of an email, so a narrow column breaks "Jane.Doe@ / example.com", not "Jane.Doe@exam / ple.com". The text itself is unchanged (copy,
  * search, sort and export read the same characters), and a column without `wrap` draws what it drew.
  */
 import { cleanup, render } from '@testing-library/react'
@@ -30,24 +29,25 @@ const draw = (value: string, wrap: boolean) => render(
 
 describe('withBreaks', () => {
   it.each([
-    ['Jane.Doe@example.com', ['Jane.Doe@', 'example.', 'com']],
-    ['a.b@mail.corp.example.org', ['a.b@', 'mail.', 'corp.', 'example.', 'org']],
-    ['Jane Doe <jane@example.com>', ['Jane Doe <jane@', 'example.', 'com>']],
-  ])('%s breaks after the @ and each domain dot', (text, parts) => {
+    ['Jane.Doe@example.com', ['Jane.Doe@', 'example.com']],
+    ['a.b@mail.corp.example.org', ['a.b@', 'mail.corp.example.org']],
+    ['Jane Doe <jane@example.com>', ['Jane Doe <jane@', 'example.com>']],
+    ['a@x.org and b@y.org', ['a@', 'x.org and b@', 'y.org']],
+  ])('%s breaks after the @ only', (text, parts) => {
     expect(withBreaks(text)).toEqual(parts)
   })
 
-  it.each(['Read compositions in every namespace', '1.5 GB', 'krateo-system/kafka-topic', 'v1.2.3', '@mention'])('%s has no break added', (text) => {
+  it.each(['Read compositions in every namespace', '1.5 GB', 'krateo-system/kafka-topic', 'v1.2.3', '@mention', 'trailing@'])('%s has no break added', (text) => {
     expect(withBreaks(text)).toEqual([text])
   })
 })
 
 describe('a wrapped cell', () => {
-  it('has a break opportunity after the @ and after the domain dots, and the same text', () => {
+  it('has a break opportunity after the @ only, and the same text', () => {
     const td = draw('Jane.Doe@example.com', true)
     expect(td.textContent).toBe('Jane.Doe@example.com')
-    expect(td.querySelectorAll('wbr')).toHaveLength(2)
-    expect(td.innerHTML).toContain('Jane.Doe@<wbr>example.<wbr>com')
+    expect(td.querySelectorAll('wbr')).toHaveLength(1)
+    expect(td.innerHTML).toContain('Jane.Doe@<wbr>example.com')
   })
 
   it('without wrap the cell is drawn as before', () => {
