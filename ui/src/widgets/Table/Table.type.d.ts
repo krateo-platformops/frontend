@@ -113,6 +113,10 @@ export interface Table {
          */
         fixed?: 'left' | 'right'
         /**
+         * optional: the cells of this column run onto more lines instead of ending in an ellipsis, whatever the table's `fitContent` says, for a column whose text is what the reader needs (a capability name on a phone). The column keeps its `minWidth` and takes its share of the width like any text column; its rows grow in height. With `sizeToContent` the column wraps and is not measured (wrap wins, as a column that wraps has no one natural width); with `fixed` it is pinned as usual; with an ellipsis column beside it that one still truncates. A pill (a tag) keeps its own single line. Not in a long list that draws only the rows on screen, whose rows stay one line high: there the column truncates as before. Unset or false: the column is as before.
+         */
+        wrap?: boolean
+        /**
          * antd Table column minWidth in px. Mirrors antd ColumnType.minWidth. Usually the better lever under fitContent: a fixed width re-creates the overflow it was meant to fix, while a floor keeps a column readable and lets the others flex.
          */
         minWidth?: number

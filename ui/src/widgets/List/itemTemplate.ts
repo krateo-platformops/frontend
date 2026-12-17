@@ -106,6 +106,13 @@ export interface ItemTemplate {
   description?: string
   /** Card-footer call-to-action cue (e.g. "Configure") shown at the footer-left when the `card` is clickable (`navigateTo`) — rendered as mono amber text + a sliding arrow (a navigation hint, NOT a button). */
   cardCta?: string
+  /** `cardCta` from the item's own catalog key: the field holding the key, and the field holding its ICU values (as for the row's text slots). `cardCta` is the fallback. */
+  cardCtaKeyField?: string
+  cardCtaParamsField?: string
+  /** Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same) or `left` (under `subPrimaryText`). */
+  subSecondaryPlacement?: 'left' | 'right'
+  /** `true`: a default row with no actions keeps the width of the widest action set in the list. Unset: it does not. */
+  reserveActionSlot?: boolean
   /** Icon name (font awesome), or a `{path}`. */
   icon?: string
   /** antd Typography's `strong`: `false` draws a default row's primary text at regular weight (a sentence), unset keeps it bold (a title). */
@@ -137,7 +144,8 @@ export interface ItemTemplate {
    * `{path}` template and `color` resolves per item like the row's own. It is drawn only when `text` resolves
    * non-empty, so a row with no state shows one pill, as before.
    */
-  extraTag?: { text?: string; color?: ColorSpec }
+  /** `textKeyField` / `textParamsField`: the item's catalog key for the pill's words, and its ICU values (as for the row's text slots); `text` is the fallback. */
+  extraTag?: { text?: string; textKeyField?: string; textParamsField?: string; color?: ColorSpec }
   /**
    * A link at the row's right-hand end that goes somewhere of its own, apart from the whole-row `navigateTo`
    * ("Open in Marketplace →", a prerequisite's blueprint). `linkText` is the words (`{path}` placeholders
@@ -364,7 +372,8 @@ const resolveTimes = (template: ItemTemplate, item: unknown): ResolvedRow['times
 }
 
 const resolveExtraTag = (template: ItemTemplate, item: unknown): ResolvedRow['extraTag'] => {
-  const text = interpolate(template.extraTag?.text, item)
+  const literal = interpolate(template.extraTag?.text, item)
+  const text = keyedFields(template.extraTag?.textKeyField, template.extraTag?.textParamsField, item, literal) ?? literal
   return text ? { color: resolveColor(template.extraTag?.color, item), text } : undefined
 }
 
@@ -384,7 +393,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
       variant: template.bar.variant ?? 'line',
     }
     : undefined,
-  cardCta: interpolate(template.cardCta, item),
+  cardCta: keyedFields(template.cardCtaKeyField, template.cardCtaParamsField, item, interpolate(template.cardCta, item)) ?? interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
   description: keyedText(template, 'description', item, interpolate(template.description, item)) ?? interpolate(template.description, item),
   extraTag: resolveExtraTag(template, item),

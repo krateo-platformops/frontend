@@ -357,9 +357,11 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
         size={size}
         // #86 §0.2: was a fixed `minWidth: 170` that pinned the switcher to its content width so it
         // couldn't shrink with the header (colliding with the search box at narrow widths). Now a
-        // 170px flex-basis that CAN shrink to 0 (the "All projects" value ellipsises) — matching the
-        // search trigger's responsive behaviour so the whole left cluster yields together.
-        style={{ flex: '0 1 170px', minWidth: 0 }}
+        // 170px width that CAN shrink to 0 (the "All projects" value ellipsises) — matching the
+        // search trigger's responsive behaviour so the whole left cluster yields together. A width,
+        // not a flex-basis: a basis is the parent's main size, so in a column parent it became the
+        // trigger's height.
+        style={{ flex: '0 1 auto', minWidth: 0, width: 170 }}
         tagRender={(props) => (props.value === ALL_SCOPE || summary ? (
           // The "all" value, and a summary: plain text in the control, no pill and nothing to remove.
           <span className={styles.allScope} title={props.value === ALL_SCOPE ? allLabel : undefined}>{props.value === ALL_SCOPE ? allLabel : props.label}</span>
