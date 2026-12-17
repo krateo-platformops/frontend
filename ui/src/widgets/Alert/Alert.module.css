@@ -80,6 +80,21 @@
   gap: var(--spacing-xsm);
 }
 
+/* An alert with buttons (`actions`) is a row of its icon, its text and its buttons. In a box too narrow for all three the text took
+   what the buttons left, a letter wide (a failed Observability tab at 390px, 10,000px tall). The text now keeps a measure of its own
+   and the buttons drop under it, at the alert's end, when the three do not fit. */
+.withActions {
+  flex-wrap: wrap;
+}
+
+.withActions :global(.ant-alert-content) {
+  flex: 1 1 16em;
+}
+
+.withActions :global(.ant-alert-actions) {
+  margin-inline-start: auto;
+}
+
 /* compact (Alert.tsx): the title and the description are one wrapping row in the title slot; the box is antd's one-line
    alert, a little tighter. Each part has a leading dot, and the row is pulled left by the dot's width inside a clipping
    box, so the part that starts a line has its dot cut off: "Title · text" on one line, "Title" over "text" when it wraps. */
