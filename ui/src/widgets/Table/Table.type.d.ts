@@ -113,6 +113,10 @@ export interface Table {
          */
         minWidth?: number
         /**
+         * optional: size the column to its widest content, header included, in the viewer's language, instead of a fixed width that has to fit the widest language (a column of pills is wider in Italian than in English). The cells and the header of the column stay on one line, and the width is MEASURED from them once the texts are in the viewer's language: again when the language changes, when the rows or the columns change. A table that truncates (`fitContent`, or a long list) stays fixed-layout, so an ellipsis column beside it still shortens its text and shares what is left. In a long list that draws only the rows on screen, the width is measured from the header and the rows drawn so far and only grows while scrolling, so the columns do not move as rows come and go; it starts again on a new language, a new set of columns or a new set of rows (a filter, a sort, a page). A column with a `width` of its own keeps it (`width` wins); `minWidth` stays the floor. Unset or false: the column is sized as before.
+         */
+        sizeToContent?: boolean
+        /**
          * optional, for a column of number or integer cells: `grouped` writes each value with the viewer's thousands separators in the portal's active language (88334 reads "88,334" in English and "88.334" in Italian); decimals are not changed. Only the rendering changes: the column still sorts on the numeric value and an export carries the raw number. Unset, a number is shown exactly as sent, as a port (8080), a year (2026) or a replica count should be.
          */
         numberFormat?: 'grouped'
