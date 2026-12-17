@@ -121,6 +121,18 @@ describe('Table sizeToContent', () => {
     expect(width).toBeLessThan(STRETCHED)
   })
 
+  it('sizes an `ago` time cell to what it says, not to the column it stretches to', () => {
+    const when = new Date(Date.now() - 3 * 3_600_000).toISOString()
+    const timeRow = [
+      { kind: 'jsonSchemaType', stringValue: 'alpha', type: 'string', valueKey: 'name' },
+      { format: 'ago', kind: 'jsonSchemaType', stringValue: when, type: 'string', valueKey: 'last' },
+    ] as unknown as Rows[number]
+    const { container } = render(view([timeRow], [{ title: 'Name', valueKey: 'name' }, { sizeToContent: true, title: 'Last', valueKey: 'last' }]))
+    const width = statusWidth(container)
+    expect(width).toBeGreaterThan(0)
+    expect(width).toBeLessThan(STRETCHED)
+  })
+
   it('measures a long header unwrapped, as wide as it is on one line', () => {
     const title = 'Permissions granted through the groups of this user account'
     const { container } = render(view([row('alpha', 'Ok')], baseColumns(true, { title })))
