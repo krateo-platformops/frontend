@@ -2,6 +2,8 @@ import { Card } from 'antd'
 
 import Steps, { type StepsWidgetData } from '../src/widgets/Steps/Steps'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=steps-look&count=3|4|6&width=<px>&lang=en|it&mode=light|dark[&orientation=..][&narrow=current][&now=0][&details=0][&who=0][&card=1][&thin=1[&percent=40][&failed=1][&long=1]]`:
  * the one look of the Steps widget, in a box of the given width (the widget measures its own container, not the screen).
@@ -143,3 +145,10 @@ export const stepsWidget = (width: number, lang: 'en' | 'it' = 'en') => (
     </Card>
   </div>
 )
+export const fixtures: Fixtures = {
+  'steps-legacy': stepsLegacy,
+  'steps-look': stepsLook,
+  'steps-widget': (params) => stepsWidget(Number(params.get('width') ?? 1240), params.get('lang') === 'it' ? 'it' : 'en'),
+}
+
+export const followsLang = ['steps-look', 'steps-widget']
