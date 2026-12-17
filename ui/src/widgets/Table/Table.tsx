@@ -30,12 +30,13 @@ import { conditionPills } from './tableConditions'
 import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import TableExportControl from './TableExportControl'
-import { groupedIf } from './tableNumberFormat'
+import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
+import { breakable } from './tableWrapBreaks'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
 import { useTableServerSort } from './useTableServerSort'
 
@@ -694,7 +695,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                       main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
                     } else {
                       const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
-                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{text}</span>
+                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm ? breakable(text) : text}</span>
                     }
                     if (!secondaryText) { return main }
                     // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
@@ -724,7 +725,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   case 'integer':
                     return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
                   case 'decimal':
-                    return <span style={{ color: resolveTextColor(color) }}>{decimalValue || EMPTY_CELL}</span>
+                    return <span style={{ color: resolveTextColor(color) }}>{decimalValue ? decimalText(numberFormat, decimalValue, locale) : EMPTY_CELL}</span>
                   case 'boolean':
                     return <span style={{ color: resolveTextColor(color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
                   case 'array':

@@ -184,6 +184,11 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `headingKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headingKey`; if the message needs a value that is not here, `heading` is shown.'
                       type: object
+                    menuItemKeys:
+                      description: 'the i18n message keys for `menuItems`, by position: the key at index N names the message for the label at index N, as `<area>.<widget>.<field>`. When the catalog has an entry for it the sample shows that text in the viewer''s language; otherwise the label at the same position in `menuItems` is shown, so keep writing it. An empty entry, or a position past the end of this list, shows the label as written.'
+                      items:
+                        type: string
+                      type: array
                     menuItems:
                       description: the labels of the sample sidebar's menu items, in order
                       items:
