@@ -458,6 +458,10 @@ export interface Table {
              * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
              */
             namespace?: string
+            /**
+             * optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.
+             */
+            subresource?: string
           }
           /**
            * whether user confirmation is required before triggering the action
