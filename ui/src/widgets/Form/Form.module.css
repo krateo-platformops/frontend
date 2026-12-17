@@ -2365,3 +2365,11 @@
   color: var(--gray-color);
   margin: 0;
 }
+
+/* The last field's bottom margin is the space between fields. Above the button bar the form's own gap stands as well, so the two
+   together doubled it: 45px from the last field to the buttons, not the 29 the form's gap and the bar's padding make. A sectioned
+   card keeps its margin (it is inside the card's padding). */
+.form:has(> .extra) :not(.secCard) > .secFields > .field:last-child,
+.form:has(> .extra) :not(.secCard) > .secFields > .pairRow:last-child > .field {
+  margin-bottom: 0 !important;
+}
