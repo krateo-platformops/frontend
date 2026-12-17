@@ -41,6 +41,7 @@ Alert displays an inline contextual message
 | showIcon | no | whether to show the severity icon | boolean |
 | banner | no | render as a full-width banner | boolean |
 | closable | no | whether the alert can be dismissed | boolean |
+| compact | no | a denser alert: tighter padding and a smaller icon, with the description on the title's line, after a dot, when it fits, and under the title when it does not. Unset, the alert is drawn as ever. | boolean |
 | tag | no | a short reason drawn beside the title as a tag in the alert's own type colour, for example `CrashLoopBackOff`. Omit it for no tag. | string |
 | tagParams | no | the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown. | object |
 | tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
@@ -776,6 +777,8 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | itemTemplate.status.icon | no | {dot.path} to the resolved Font Awesome icon name (e.g. {readyIcon}) | string |
 | itemTemplate.status.color | no | {dot.path} to the resolved palette colour (e.g. {readyColor}) | string |
 | itemTemplate.status.tooltip | no | {dot.path} tooltip text shown on hover (e.g. {readyReason}) | string |
+| itemTemplate.status.tooltipKeyField | no | optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key. | string |
+| itemTemplate.status.tooltipParamsField | no | optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`. | string |
 | itemTemplate.bar | no | per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item | object |
 | itemTemplate.bar.percent | no | {dot.path} to a 0-100 number (e.g. {healthPercent}) | string |
 | itemTemplate.bar.color | no | Resolves the bar's stroke colour per item. | object |
@@ -2146,6 +2149,8 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.status.icon | no | {dot.path} to the resolved Font Awesome icon name (e.g. {readyIcon}) | string |
 | itemTemplate.status.color | no | {dot.path} to the resolved palette colour (e.g. {readyColor}) | string |
 | itemTemplate.status.tooltip | no | {dot.path} tooltip text shown on hover (e.g. {readyReason}) | string |
+| itemTemplate.status.tooltipKeyField | no | optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key. | string |
+| itemTemplate.status.tooltipParamsField | no | optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`. | string |
 | itemTemplate.bar | no | per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item | object |
 | itemTemplate.bar.percent | no | {dot.path} to a 0-100 number (e.g. {healthPercent}) | string |
 | itemTemplate.bar.color | no | Resolves the bar's stroke colour per item. | object |

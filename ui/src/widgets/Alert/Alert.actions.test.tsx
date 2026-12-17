@@ -75,6 +75,10 @@ describe('Alert rowItems', () => {
     const withButtons = renderAlert({ actions: [{ resourceRefId: 'recheck' }], title: 'T' })
     expect(withButtons.container.querySelector('.ant-alert')!.className).toMatch(/withActions/)
     cleanup()
+    // The compact alert with buttons wraps the same way, and stays the compact one.
+    const compact = renderAlert({ actions: [{ resourceRefId: 'recheck' }], compact: true, description: 'text', title: 'T' })
+    expect(compact.container.querySelector('.ant-alert')!.className).toMatch(/compact.*withActions|withActions.*compact/)
+    cleanup()
     const plain = renderAlert({ title: 'T' })
     expect(plain.container.querySelector('.ant-alert')!.className).not.toMatch(/withActions/)
     const css = readFileSync(join(__dirname, 'Alert.module.css'), 'utf8')

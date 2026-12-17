@@ -70,6 +70,14 @@ export interface StatusSpec {
   color?: string
   /** `{path}` tooltip text shown on hover (e.g. `{readyReason}`). */
   tooltip?: string
+  /**
+   * The name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2")
+   * reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`;
+   * `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.
+   */
+  tooltipKeyField?: string
+  /** With `tooltipKeyField`: the name of a field of each item holding the ICU values of that message (an object, or the JSON text of one). */
+  tooltipParamsField?: string
 }
 
 export interface ItemTemplate {
@@ -315,12 +323,6 @@ export const resolveHighlight = (template: ItemTemplate, item: unknown): boolean
     : interpolate(template.highlight, item) === 'true'
 )
 
-export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus => ({
-  color: interpolate(spec.color, item) || 'gray',
-  icon: interpolate(spec.icon, item),
-  tooltip: interpolate(spec.tooltip, item),
-})
-
 const ROW_SLOTS: RowSlot[] = ['primaryText', 'secondaryText', 'subPrimaryText', 'subSecondaryText']
 
 /** A slot's resolved value, and the time it names when the template asks for a time form and it is one. */
@@ -345,6 +347,15 @@ const keyedFields = (keyField: string | undefined, paramsField: string | undefin
   const key = keyField === undefined ? undefined : resolvePath(item, keyField)
   if (typeof key !== 'string' || key.trim() === '') { return undefined }
   return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
+}
+
+export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus => {
+  const tooltip = interpolate(spec.tooltip, item)
+  return {
+    color: interpolate(spec.color, item) || 'gray',
+    icon: interpolate(spec.icon, item),
+    tooltip: keyedFields(spec.tooltipKeyField, spec.tooltipParamsField, item, tooltip) ?? tooltip,
+  }
 }
 
 const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined =>
