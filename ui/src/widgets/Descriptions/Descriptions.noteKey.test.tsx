@@ -20,8 +20,8 @@ beforeAll(() => {
   })
 })
 beforeEach(() => {
-  i18n.addResources('en', BUNDLE, { 'test.note.plain': 'Checked just now', 'test.note.count': '{count, plural, one {# composition uses it} other {# compositions use it}}' })
-  i18n.addResources('it', BUNDLE, { 'test.note.plain': 'Verificata proprio ora', 'test.note.count': '{count, plural, one {# composition la usa} other {# composition la usano}}' })
+  i18n.addResources('en', BUNDLE, { 'test.note.count': '{count, plural, one {# composition uses it} other {# compositions use it}}', 'test.note.plain': 'Checked just now' })
+  i18n.addResources('it', BUNDLE, { 'test.note.count': '{count, plural, one {# composition la usa} other {# composition la usano}}', 'test.note.plain': 'Verificata proprio ora' })
 })
 afterEach(async () => {
   cleanup()
