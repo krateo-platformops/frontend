@@ -1775,8 +1775,15 @@
 }
 
 /* The plain "text + link" line of a result's `extra` ("Already have an account? Sign in"). */
-.resultLink {
+.result .resultLink {
   margin-bottom: 0;
+}
+
+/* The Result ends where its last content ends. antd's own bottom padding (and the line above, whose typography margin outranked
+   the rule before) put a band under it, on top of the padding of the card or page the form closes: 76px under "Sign in" in the
+   sign-in card at 1240. The space after is the container's. The top padding stays: it is the room under the card's header. */
+.result :global(.ant-result) {
+  padding-bottom: 0;
 }
 
 /* The Form's own `title`, above its fields; the form's gap spaces it, so antd's margin goes.
