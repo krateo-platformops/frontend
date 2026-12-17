@@ -28,7 +28,8 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
 
     try {
       const parsedJson = JSON.parse(json) as unknown
-      return { error: null, yamlString: dump(parsedJson) }
+      // `dump` ends with a newline: shown, it would be a last empty numbered line (and copied, a stray blank one).
+      return { error: null, yamlString: dump(parsedJson).replace(/\n+$/, '') }
     } catch (error) {
       return {
         error: `Error while parsing JSON data: ${error as string}`,
@@ -76,7 +77,7 @@ const YamlViewer = ({ uid, widgetData }: WidgetProps<YamlViewerWidgetData>) => {
         <SyntaxHighlighter
           language='yaml'
           lineProps={{ style: { display: 'block' } }}
-          showLineNumbers
+          showLineNumbers={yamlString.includes('\n')}
           style={syntaxTheme(mode)}
           wrapLines
           wrapLongLines

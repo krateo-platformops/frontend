@@ -5,6 +5,7 @@
  * - 1240: every step on one row (across), a bar on top of each;
  * - 390: the steps one under the other (down), none wider than the box, the bar on the left;
  * - `narrow=current` and steps with no details: one line of thin bars and only the current step's text;
+ * - steps that are only titles: the thin form (see below);
  * - nothing is now: no step carries aria-current;
  * - the text of a step not started reads at 4.5:1 or better on the page's background.
  */
@@ -57,17 +58,28 @@ for (const lang of ['en', 'it'] as const) {
       await expect(page.getByTestId('steps')).toHaveScreenshot(`steps-look-current-${lang}.png`)
     })
 
-    for (const width of [1240, 390]) {
-      test(`titles only, in a card, ${width}px: no band under the titles`, async ({ page }) => {
-        await open(page, `count=4&width=${width}&lang=${lang}&details=0&who=0&card=1&mode=light`)
-        // The space under the last line of each step: a reserved description slot would show here as a band.
-        const below = await page.getByTestId('steps').locator('ol > li').evaluateAll((items) => items.map((item) => (
-          Math.max(0, item.getBoundingClientRect().bottom - Math.max(...[...item.querySelectorAll('span')].map((one) => one.getBoundingClientRect().bottom)))
-        )))
-        // A step whose title is shorter than the longest in its row is as tall as that one: the tallest hugs its text (a few px of line slack; a description line would add 18 or more).
-        expect(Math.min(...below), 'a band under the titles').toBeLessThanOrEqual(6)
-        await expect(page.getByTestId('steps')).toHaveScreenshot(`steps-look-title-only-card-${width}-${lang}.png`)
-      })
+    // The thin form (steps that are only titles): a 4px bar each in one row, the title under it, the share of the step in
+    // progress filling its bar. Long titles that no longer fit on a phone fall back to the compact form.
+    for (const [name, query] of [['three-percent', 'count=3&percent=40'], ['four-failed-long', 'count=4&long=1&failed=1'], ['four-long', 'count=4&long=1']] as const) {
+      for (const mode of ['light', 'dark']) {
+        for (const width of [1240, 390]) {
+          test(`thin form, ${name}, ${width}px, ${mode}`, async ({ page }) => {
+            await open(page, `${query}&thin=1&width=${width}&lang=${lang}&mode=${mode}`)
+            const thin = await page.getByTestId('steps').locator('ol[class*="thinRow"]').count()
+            if (thin) {
+              const boxes = await page.getByTestId('steps').locator('ol > li').evaluateAll((items) => items.map((item) => ({ clipped: [...item.querySelectorAll('[class*="thinTitle"]')].some((title) => title.scrollWidth > title.clientWidth + 1), height: item.getBoundingClientRect().height, top: item.getBoundingClientRect().top })))
+              expect(new Set(boxes.map((box) => box.top)).size, 'one row').toBe(1)
+              // A bar (4px), the gap and one line of 16px: no reserved height under the title.
+              for (const box of boxes) { expect(box.height).toBeLessThanOrEqual(32) }
+              expect(boxes.some((box) => box.clipped), 'a title cut by an ellipsis').toBe(false)
+            } else {
+              // Titles too long for one row each: the compact form of a phone, never a title cut short.
+              expect(width, 'the thin form must hold at desktop width').toBe(390)
+            }
+            await expect(page.getByTestId('steps')).toHaveScreenshot(`steps-thin-${name}-${width}-${mode}-${lang}.png`)
+          })
+        }
+      }
     }
 
     test('no step is now: nothing is current, nothing says Now', async ({ page }) => {
