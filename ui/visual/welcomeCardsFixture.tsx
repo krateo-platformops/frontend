@@ -1,5 +1,7 @@
 import { ListView } from '../src/widgets/List/ListView'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=welcome-cards`: the dashboard's Welcome block exactly as portal's list.onboarding-empty
  * sends it (bordered, a header, a 4-column grid of card tiles with a "Start" call to action), at the
@@ -34,3 +36,7 @@ export const welcomeCards = () => (
     />
   </div>
 )
+
+export const fixtures: Fixtures = {
+  'welcome-cards': welcomeCards,
+}

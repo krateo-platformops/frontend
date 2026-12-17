@@ -2,6 +2,8 @@ import { Card } from 'antd'
 
 import Descriptions from '../src/widgets/Descriptions/Descriptions'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=descriptions-value-style`: a form-variant Descriptions with code values (the default) and sentence values
  * (`valueStyle: text`), side by side, at a width where a sentence wraps.
@@ -47,4 +49,9 @@ const factItems = {
 export const descriptionsNarrow = (width: number, bordered: boolean, card: boolean, lang: 'en' | 'it') => {
   const body = <Descriptions resourcesRefs={{ items: [] }} uid='narrow' widget={{} as never} widgetData={{ bordered, column: 4, items: factItems[lang] } as never} />
   return <div style={{ width }}>{card ? <Card size='small' title='Dettagli'>{body}</Card> : body}</div>
+}
+
+export const fixtures: Fixtures = {
+  'descriptions-narrow': (params) => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
+  'descriptions-value-style': descriptionsValueStyle,
 }

@@ -1,6 +1,8 @@
 import CardWidget from '../src/widgets/Card/Card'
 import { ListView } from '../src/widgets/List/ListView'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=borderless-frame`: a Listy statistic tile with `tileVariant: borderless`, the same tile outlined (the control), and a Card
  * widget with `variant: borderless`. borderlessFrame.spec.ts reads the frame each one draws.
@@ -20,3 +22,5 @@ export const borderlessFrame = () => (
     </div>
   </>
 )
+
+export const fixtures: Fixtures = { 'borderless-frame': borderlessFrame }

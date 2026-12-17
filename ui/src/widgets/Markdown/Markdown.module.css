@@ -7,6 +7,14 @@
     margin-top: 0;
   }
 
+  /* The box ends where its last element's content ends. A reset's bottom margin on the last paragraph
+     (1em on `p`) sat inside the box, below the text, so a Markdown that closes a card or a column was
+     taller than its text by that margin and the space under it was the card's padding plus the margin.
+     The space between a Markdown and what follows it is its container's gap. */
+  > *:last-child {
+    margin-bottom: 0;
+  }
+
   .actions {
     display: flex;
     gap: var(--spacing-xs);
@@ -102,6 +110,16 @@
    inside the block's top-right, which is why the <pre> carries extra right padding. */
 .codeBlock {
   position: relative;
+}
+
+/* The block's own space above and below (it was an inline style on the <pre>, which no rule could trim): a
+   code block that closes the Markdown ends the box at its last line, as any last element does. */
+.codeBlock > pre {
+  margin: var(--spacing-sm) 0;
+}
+
+.markdown > .codeBlock:last-child > pre {
+  margin-bottom: 0;
 }
 
 .codeBlock .codeBlockCopy {

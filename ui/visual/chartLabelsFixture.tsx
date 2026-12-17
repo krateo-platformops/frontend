@@ -1,6 +1,8 @@
 import BarChart, { type BarChartWidgetData } from '../src/widgets/BarChart/BarChart'
 import LineChart, { type LineChartWidgetData } from '../src/widgets/LineChart/LineChart'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=chart-labels&case=<case>&width=<px>&lang=en|it`: the Line chart where its labels used to give out.
  * - `whole`: a count of pages, 0 or 1 per day ("Published vs merged"), whose axis read 0.2, 0.4, 0.6.
@@ -106,3 +108,9 @@ export const chartLabels = (kind: string, width: number, lang: Lang) => {
     </div>
   )
 }
+
+export const fixtures: Fixtures = {
+  'chart-labels': (params) => chartLabels(params.get('case') ?? 'whole', Number(params.get('width') ?? 560), params.get('lang') === 'it' ? 'it' : 'en'),
+}
+
+export const followsLang = ['chart-labels']
