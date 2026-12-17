@@ -3670,7 +3670,7 @@
   "app.dashboard.needs.names": "{names}{more, plural, =0 {} other { e altri #}}",
   "app.dashboard.needs.reviews-body": "{decided, plural, one {# proposta decisa} other {# proposte decise}} finora.",
   "app.dashboard.needs.reviews-body-none": "Nulla è ancora stato unito o rifiutato.",
-  "app.dashboard.needs.reviews-detail": "{today, plural, one {# nuova oggi} other {# nuove oggi}}{hasPr, select, yes { · {pr} con change request} other {}}",
+  "app.dashboard.needs.reviews-detail": "Nuove oggi: {today}{hasPr, select, yes { · {pr} con change request} other {}}",
   "app.dashboard.needs.reviews-title": "{count, plural, one {# proposta in attesa di decisione} other {# proposte in attesa di decisione}}",
   "app.dashboard.needs.section": "{source, select, incidents {Incidenti} alerts {Alert} agents {Agenti} reviews {Revisione della piattaforma} clusters {Cluster} other {Composition}}",
   "app.dashboard.needs.state-fault": "Guasto",
