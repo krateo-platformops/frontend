@@ -5184,7 +5184,7 @@
   "app.service-desk.request-timeline.saved-at": "{when}",
   "app.service-desk.request-timeline.saved-by": "{when} · da {by}",
   "app.service-desk.request-timeline.status": "{status} in Zendesk",
-  "app.service-desk.request-timeline.status-detail": "Zendesk l’ha modificata l’ultima volta {when}",
+  "app.service-desk.request-timeline.status-detail": "Zendesk l’ha modificata l’ultima volta il {when}",
   "app.service-desk.request-timeline.status-known": "{code, select, new {Nuova su Zendesk} open {Aperta su Zendesk} pending {In attesa su Zendesk} hold {In sospeso su Zendesk} solved {Risolta su Zendesk} closed {Chiusa su Zendesk} other {{status} su Zendesk}}",
   "app.service-desk.request-unreachable.body-none": "Il token Zendesk della tua organizzazione potrebbe essere scaduto. Chiedi a un amministratore. Nulla è ancora arrivato a Zendesk.",
   "app.service-desk.request-unreachable.body-read": "Il token Zendesk della tua organizzazione potrebbe essere scaduto. Chiedi a un amministratore. Lo stato mostrato è l’ultimo letto dal portale e potrebbe non essere aggiornato.",

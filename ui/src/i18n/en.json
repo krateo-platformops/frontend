@@ -5184,7 +5184,7 @@
   "app.service-desk.request-timeline.saved-at": "{when}",
   "app.service-desk.request-timeline.saved-by": "{when} · by {by}",
   "app.service-desk.request-timeline.status": "{status} in Zendesk",
-  "app.service-desk.request-timeline.status-detail": "Zendesk last changed it {when}",
+  "app.service-desk.request-timeline.status-detail": "Zendesk last changed it on {when}",
   "app.service-desk.request-timeline.status-known": "{code, select, new {New in Zendesk} open {Open in Zendesk} pending {Pending in Zendesk} hold {On-hold in Zendesk} solved {Solved in Zendesk} closed {Closed in Zendesk} other {{status} in Zendesk}}",
   "app.service-desk.request-unreachable.body-none": "Your organisation’s Zendesk token may have expired. Ask an administrator. Nothing has reached Zendesk yet.",
   "app.service-desk.request-unreachable.body-read": "Your organisation’s Zendesk token may have expired. Ask an administrator. The status shown is the last one the portal read, and may be out of date.",
