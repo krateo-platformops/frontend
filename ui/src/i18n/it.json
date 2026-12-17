@@ -6215,7 +6215,7 @@
   "app.shared.composition-state.not-synced": "Non allineata",
   "app.shared.composition-state.creating": "In creazione",
   "app.shared.composition-state.deleting": "In eliminazione",
-  "app.shared.operator-text.localized": "`{it}`",
+  "app.shared.operator-text.localized": "{text_it}",
   "app.reviews.admin-request.label": "Copia la richiesta per l’amministratore della piattaforma",
   "app.reviews.admin-request.copied": "Richiesta copiata",
   "app.reviews.docs-link.label": "Leggi la documentazione",
@@ -6616,6 +6616,7 @@
   "app.builders.row.desc-publishing": "Salvataggio dei file in corso.",
   "app.builders.row.desc-review-titled": "{title}. In attesa di revisione.",
   "app.builders.row.desc-review": "In attesa di revisione.",
+  "app.builders.row.meta-draft": "{version, select, none {} other {{version} · }}{files, plural, one {# file} other {# file}} · {origin, select, thread {Conversazione Agentiko} other {Composta a mano}}",
   "app.showback.nav.cost-showback": "Showback dei costi",
   "app.showback.nav.costs": "Costi",
   "app.showback.nav.showback": "Showback"

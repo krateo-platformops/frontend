@@ -6215,7 +6215,7 @@
   "app.shared.composition-state.not-synced": "Not in sync",
   "app.shared.composition-state.creating": "Creating",
   "app.shared.composition-state.deleting": "Deleting",
-  "app.shared.operator-text.localized": "`{en}`",
+  "app.shared.operator-text.localized": "{text}",
   "app.reviews.admin-request.label": "Copy request for your platform admin",
   "app.reviews.admin-request.copied": "Request copied",
   "app.reviews.docs-link.label": "Read the documentation",
@@ -6616,6 +6616,7 @@
   "app.builders.row.desc-publishing": "Committing the files.",
   "app.builders.row.desc-review-titled": "{title}. Waiting for a review.",
   "app.builders.row.desc-review": "Waiting for a review.",
+  "app.builders.row.meta-draft": "{version, select, none {} other {{version} · }}{files, plural, one {# file} other {# files}} · {origin, select, thread {Agentiko thread} other {Composed by hand}}",
   "app.showback.nav.cost-showback": "Cost showback",
   "app.showback.nav.costs": "Costs",
   "app.showback.nav.showback": "Showback"

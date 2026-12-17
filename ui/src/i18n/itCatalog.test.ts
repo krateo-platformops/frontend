@@ -54,17 +54,10 @@ const comparable = (message: string): string[] => structureOf(message).map((entr
 const italian = it_ as Record<string, string>
 const enCatalog = en as Record<string, string>
 
-// A message that shows operator-written text carries it once per language, as two parameters: the Italian entry reads the one the
-// operator wrote in Italian where the English entry reads the default. Both are the same slot, so the Italian name is compared as
-// the English one. Only these messages, only these names.
-const OWN_LANGUAGE_ARGUMENT: Record<string, Record<string, string>> = {
-  'app.dashboard.guide-steps.description': { text_it: 'text' },
-  'app.shared.operator-text.localized': { it: 'en' },
-}
-const comparableIt = (key: string): string[] => {
-  const renames = OWN_LANGUAGE_ARGUMENT[key] ?? {}
-  return comparable(italian[key]).map((entry) => entry.replace(/^[^:]+/, (name) => renames[name] ?? name)).sort()
-}
+// A message that shows operator-written text carries it once per language, as two parameters: `text` (the default) and `text_it`
+// (what the operator wrote in Italian). In the Italian catalog an argument named `<name>_it` is the slot English calls `<name>`, so it is
+// compared as that name. The rule is by name, not by key.
+const comparableIt = (key: string): string[] => comparable(italian[key]).map((entry) => entry.replace(/^([^:<]+)_it(?=:)/, '$1')).sort()
 
 describe('the Italian catalog', () => {
   it('has only keys English has', () => {
