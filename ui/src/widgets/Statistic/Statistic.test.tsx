@@ -133,3 +133,41 @@ describe('Statistic widget — figures are written in the page language', () => 
     expect(renderStat({ value: 'In esecuzione' }).textContent).toBe('In esecuzione')
   })
 })
+
+describe('Statistic widget — numberValue and precision, in the page language', () => {
+  afterEach(async () => { await setLocale('en') })
+
+  it.each([['en', '99.9845'], ['it', '99,9845']] as const)('%s: numberValue 99.9845 reads %s', async (locale, text) => {
+    await setLocale(locale)
+    expect(renderStat({ numberValue: 99.9845 }).textContent).toBe(text)
+  })
+
+  it.each([['en', '99.98'], ['it', '99,98']] as const)('%s: precision 2 cuts it to %s', async (locale, text) => {
+    await setLocale(locale)
+    expect(renderStat({ numberValue: 99.9845, precision: 2 }).textContent).toBe(text)
+  })
+
+  it.each([['en', '99.90'], ['it', '99,90']] as const)('%s: precision 2 pads 99.9 to %s', async (locale, text) => {
+    await setLocale(locale)
+    expect(renderStat({ numberValue: 99.9, precision: 2 }).textContent).toBe(text)
+  })
+
+  it.each([['en', '12,345.5'], ['it', '12.345,5']] as const)('%s: thousands and decimals read %s', async (locale, text) => {
+    await setLocale(locale)
+    expect(renderStat({ numberValue: 12345.5 }).textContent).toBe(text)
+  })
+
+  it('a numberValue of 0 is a real zero, not the missing marker', () => {
+    expect(renderStat({ numberValue: 0 }).textContent).toBe('0')
+  })
+
+  it('numberValue stands in for value when both are set; without it value is as before', () => {
+    expect(renderStat({ numberValue: 7.5, value: 3 }).textContent).toBe('7.5')
+    expect(renderStat({ value: 3 }).textContent).toBe('3')
+  })
+
+  it('the suffix stays beside a decimal value', async () => {
+    await setLocale('it')
+    expect(renderStat({ numberValue: 99.9845, suffix: '%' }).parentElement?.textContent).toContain('99,9845')
+  })
+})

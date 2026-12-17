@@ -14,7 +14,7 @@
  */
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Button, Dropdown, notification } from 'antd'
+import { Button, Dropdown, notification, Tooltip } from 'antd'
 import { useState } from 'react'
 
 import { useTranslation } from '../../i18n'
@@ -43,6 +43,7 @@ interface TableExportControlProps {
 const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: TableExportControlProps) => {
   const { t } = useTranslation()
   const [running, setRunning] = useState<ExportFormat | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   // The export is a read, so it goes through the transport in scope like the table's own read.
   const transport = useWidgetTransport()
 
@@ -88,15 +89,19 @@ const TableExportControl = ({ columns, exportRequestFor, onSessionExpired }: Tab
           onClick: () => { void start(format) },
         })),
       }}
+      onOpenChange={setMenuOpen}
       trigger={['click']}
     >
-      <Button
-        aria-label={t('app.widgets.table.export')}
-        icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />}
-        loading={running !== null}
-        size='small'
-        type='text'
-      />
+      {/* The control sits at the table's right edge: the tip aligns to it, and steps aside while the menu is open. */}
+      <Tooltip open={menuOpen ? false : undefined} placement='topRight' title={t('app.widgets.table.export')}>
+        <Button
+          aria-label={t('app.widgets.table.export')}
+          icon={<FontAwesomeIcon icon={['fas', 'download'] as IconProp} />}
+          loading={running !== null}
+          size='small'
+          type='text'
+        />
+      </Tooltip>
     </Dropdown>
   )
 }

@@ -55,7 +55,7 @@ export interface Descriptions {
        */
       bordered?: boolean
       /**
-       * the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`.
+       * the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`. With `variant: form`, one column keeps the connector rail; two or more make each section a grid of fields, label above value, without the rail.
        */
       column?: number
       /**
@@ -105,6 +105,16 @@ export interface Descriptions {
              * secondary text under this line
              */
             note?: string
+            /**
+             * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+             */
+            noteKey?: string
+            /**
+             * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+             */
+            noteParams?: {
+              [k: string]: number | string
+            }
           },
           ...{
             /**
@@ -115,12 +125,32 @@ export interface Descriptions {
              * secondary text under this line
              */
             note?: string
+            /**
+             * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+             */
+            noteKey?: string
+            /**
+             * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+             */
+            noteParams?: {
+              [k: string]: number | string
+            }
           }[]
         ]
         /**
          * secondary (muted) text under the whole value of the item
          */
         note?: string
+        /**
+         * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+         */
+        noteKey?: string
+        /**
+         * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+         */
+        noteParams?: {
+          [k: string]: number | string
+        }
         /**
          * (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section
          */

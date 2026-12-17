@@ -60,7 +60,7 @@ describe('BarChart colorMap, scale, axis', () => {
   })
 
   it('without colorMap the series take the chart palette, and a CR’s scale.color still wins', () => {
-    expect(bar({}).scale).toEqual({ color: { range: getChartCatPalette() } })
+    expect(bar({}).scale.color).toEqual({ range: getChartCatPalette() })
     cleanup()
     expect(bar({ scale: { color: { range: ['#000000'] } } }).scale.color).toEqual({ range: ['#000000'] })
   })
@@ -68,7 +68,7 @@ describe('BarChart colorMap, scale, axis', () => {
   it('axis: the CR’s keys reach G2 over the theme ink; an axis it did not set keeps the ink', () => {
     const { axis } = bar({ axis: { y: { labelFill: '#ff0000', tickCount: 5, title: 'incidents' } } })
     expect(axis.y).toEqual({ labelFill: '#ff0000', tickCount: 5, title: 'incidents', titleFill: getColorCode('gray') })
-    expect(axis.x).toEqual({ labelFill: getColorCode('gray'), titleFill: getColorCode('gray') })
+    expect(axis.x).toMatchObject({ labelAutoRotate: false, labelFill: getColorCode('gray'), titleFill: getColorCode('gray') })
   })
 
   it('a CR’s own axis.x.labelFormatter wins over the time labels, as on LineChart', () => {

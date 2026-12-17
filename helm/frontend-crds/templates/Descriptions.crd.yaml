@@ -142,7 +142,7 @@ spec:
                       description: whether to render cell borders (antd Descriptions `bordered`)
                       type: boolean
                     column:
-                      description: the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`.
+                      description: 'the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`. With `variant: form`, one column keeps the connector rail; two or more make each section a grid of fields, label above value, without the rail.'
                       type: integer
                     items:
                       description: the label/value pairs to display
@@ -186,6 +186,14 @@ spec:
                                 note:
                                   description: secondary text under this line
                                   type: string
+                                noteKey:
+                                  description: the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+                                  type: string
+                                noteParams:
+                                  additionalProperties:
+                                    x-kubernetes-int-or-string: true
+                                  description: 'the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.'
+                                  type: object
                                 text:
                                   description: the line
                                   type: string
@@ -197,6 +205,14 @@ spec:
                           note:
                             description: secondary (muted) text under the whole value of the item
                             type: string
+                          noteKey:
+                            description: the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+                            type: string
+                          noteParams:
+                            additionalProperties:
+                              x-kubernetes-int-or-string: true
+                            description: 'the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.'
+                            type: object
                           section:
                             description: (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section
                             type: string

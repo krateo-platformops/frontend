@@ -8,6 +8,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { setLocale } from '../../i18n/locale'
 import { formatClock, formatFull } from '../../utils/dateFormat'
 
 import type { LineChartWidgetData } from './LineChart'
@@ -97,6 +98,16 @@ describe('tick labels', () => {
     expect([timeTick(new Date(2026, 10, 23), 'day'), timeTick(new Date(2026, 10, 23, 12), 'day'), timeTick(new Date(2026, 10, 24), 'day')])
       .toEqual(['23 Nov', '', '24 Nov'])
     expect(timeTitle(new Date(2026, 10, 23, 1), 'day')).toBe('Mon 23 November 2026')
+  })
+
+  it('the viewer’s language names the months on the axis: "6 dic", "3 gen 2027" in Italian', async () => {
+    await setLocale('it')
+    try {
+      expect(timeTick(new Date(2026, 11, 6), 'day')).toBe('6 dic')
+      expect(timeTick(new Date(2027, 0, 3), 'day')).toBe('3 gen 2027')
+    } finally {
+      await setLocale('en')
+    }
   })
 
   it('a day in another year carries its year, as text does', () => {

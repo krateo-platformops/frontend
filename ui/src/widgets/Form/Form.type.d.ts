@@ -686,6 +686,10 @@ export interface Form {
        */
       buttonConfig?: {
         /**
+         * resourceRefIds of widgets (e.g. Buttons) drawn in the action bar, left of the secondary and primary buttons, in this order. Each one is a nested widget with its own actions, permissions and loading state: the form does not submit for it, and it does not read or pass the form's values (a page that needs the form's state uses extras and routes). Each id is resolved through the form's own `resourcesRefs`; an id that names no ref, or a ref the caller is not allowed to read, is left out, and the bar is then as it would be without it. Use it for a further action beside Submit, such as a read that checks the state again
+         */
+        extraRefIds?: string[]
+        /**
          * primary button configuration
          */
         primary?: {
@@ -746,6 +750,10 @@ export interface Form {
            * when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form
            */
           navigateTo?: string
+          /**
+           * when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual.
+           */
+          closesDialog?: boolean
           /**
            * when true, the secondary button (Reset, or the Cancel of `navigateTo`) is not shown
            */
@@ -1160,6 +1168,15 @@ export interface Form {
                */
               textKey?: string
             }[]
+            /**
+             * widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was
+             */
+            items?: {
+              /**
+               * the id of the `resourcesRefs` entry for the widget to draw
+               */
+              resourceRefId: string
+            }[]
           }
         }[]
         /**
@@ -1305,6 +1322,15 @@ export interface Form {
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
               textKey?: string
+            }[]
+            /**
+             * widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was
+             */
+            items?: {
+              /**
+               * the id of the `resourcesRefs` entry for the widget to draw
+               */
+              resourceRefId: string
             }[]
           }
         }
@@ -1608,6 +1634,10 @@ export interface Form {
          * the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`. The viewer's language is used, else English, else `sentence`. The Form fills it with its values as they change, so it takes no `*Params`
          */
         catalogKey?: string
+        /**
+         * keep the sentence away until every field it uses has a value, instead of showing it with "…" in place of each empty one. Absent or false: the sentence shows from the start, with "…" for what is not typed yet
+         */
+        whenComplete?: boolean
       }
       /**
        * the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value's label in the viewer's language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. The field may also be an array whose `items` carry the `enum` (a multi-select): the items are labelled the same way. Typically for a value the portal injects (a target named `hub` that reads "This platform (hub)")
@@ -1875,6 +1905,15 @@ export interface Form {
                */
               textKey?: string
             }[]
+            /**
+             * widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was
+             */
+            items?: {
+              /**
+               * the id of the `resourcesRefs` entry for the widget to draw
+               */
+              resourceRefId: string
+            }[]
           }
         }
         /**
@@ -1982,6 +2021,15 @@ export interface Form {
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
               textKey?: string
+            }[]
+            /**
+             * widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was
+             */
+            items?: {
+              /**
+               * the id of the `resourcesRefs` entry for the widget to draw
+               */
+              resourceRefId: string
             }[]
           }
           /**
@@ -2163,6 +2211,15 @@ export interface Form {
                * the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it.
                */
               textKey?: string
+            }[]
+            /**
+             * widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was
+             */
+            items?: {
+              /**
+               * the id of the `resourcesRefs` entry for the widget to draw
+               */
+              resourceRefId: string
             }[]
           }
           /**

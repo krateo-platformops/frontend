@@ -198,13 +198,29 @@ export interface Collapse {
          */
         cardCtaKey?: string
         /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the card's call-to-action cue (`cardCta`), so a cue that differs per row reads in the viewer's language. Where the item's field is a non-empty string the card shows that message, filled from `cardCtaParamsField`; the `cardCta` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the cue is `cardCta` (or the message `cardCtaKey` names), as before.
+         */
+        cardCtaKeyField?: string
+        /**
+         * optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        cardCtaParamsField?: string
+        /**
+         * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
+         */
+        subSecondaryPlacement?: 'left' | 'right'
+        /**
+         * when true, a default row with no actions keeps the width its action slot takes on the row with the widest set of actions in the list (measured from the labels the list draws, so it follows the viewer's language), so the right-hand text of every row ends at the same x. Unset or false, a row with no actions uses the full width, as before.
+         */
+        reserveActionSlot?: boolean
+        /**
          * {dot.path} to an icon name, or a literal name, shown at the row leading edge.
          */
         icon?: string
         /**
-         * leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo)
+         * leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo), inline (the glyph alone, no tile or disc, in the row's color and on the height of the primary text's first line: a check or a cross before a sentence)
          */
-        iconVariant?: 'avatar' | 'tile' | 'dot'
+        iconVariant?: 'avatar' | 'tile' | 'dot' | 'inline'
         /**
          * row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: connector + status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item's active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name "Remove filter: <primaryText>", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows)
          */
@@ -254,13 +270,21 @@ export interface Collapse {
          */
         descriptionParamsField?: string
         /**
-         * a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+         * a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type), and on a card beside its state and kind tags. Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
          */
         extraTag?: {
           /**
            * {dot.path} template for the pill's words, resolved against the item (data, shown as delivered).
            */
           text?: string
+          /**
+           * optional: the name of a field of each item that holds a catalog message KEY for the pill's words, so words the data builds read in the viewer's language. Where the item's field is a non-empty string the pill shows that message, filled from `textParamsField`; `text` is shown where the catalog has no entry for the key, and where the item has no key. Unset, the pill is `text`, as before.
+           */
+          textKeyField?: string
+          /**
+           * optional, with `textKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          textParamsField?: string
           /**
            * the pill's colour, resolved per item like the row's own `color`.
            */
@@ -299,6 +323,10 @@ export interface Collapse {
          * {dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text.
          */
         linkTo?: string
+        /**
+         * named after antd Typography's `strong`: false draws a default row's primary text at regular weight, for a row that is a sentence (a check or a cross before it) and not a title; unset keeps it bold. A card, chip, tree or statistic row keeps its own type.
+         */
+        primaryTextStrong?: boolean
         /**
          * render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
          */

@@ -4,7 +4,7 @@
  *   zero could not be told from no data, and it is never painted in a series colour (a red "Opened" series
  *   never paints a zero). The only place the widget treats 0 specially; it only makes the measurement visible.
  * - with `slotField`, the bar still filling (`partial`) is a faint fill inside a dashed outline, in its series
- *   colour, labelled "so far"; a slot with no data (`missing`) draws no bar but a hatched band labelled "No data".
+ *   colour, labelled "so far"; a slot with no data (`missing`) draws no bar but a hatched band (the legend and the tooltip say "No data", the plot carries no word).
  */
 import { getColorCode } from '../../theme/palette'
 import { type ChartWords, seriesWord } from '../../utils/chartLabels'
@@ -91,7 +91,6 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
     animate: false,
     data: [{ [BAND_END]: run.last, [xField]: run.first }],
     encode: { x: xField, x1: BAND_END },
-    labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => noData }],
     style: { fill: hatchPattern(), fillOpacity: 1, lineWidth: 1, stroke: getColorCode('border') },
     type: 'rangeX',
     zIndex: -1,
@@ -121,5 +120,8 @@ export const barSlotLayers = (rows: readonly ChartRow[], options: BarSlotOptions
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }
 
-  return { data, legend: slotLegendKeys(rows, xField, slotField), marks, style, tooltip }
+  // The bar still filling carries its own "so far" over it, so the legend adds no entry for it; "no data" has only the
+  // band's hatching and the legend is where that is named.
+  const keys = slotLegendKeys(rows, xField, slotField)
+  return { data, legend: { ...keys, partial: keys.partial && partialSlots.length === 0 }, marks, style, tooltip }
 }

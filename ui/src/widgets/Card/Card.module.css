@@ -12,6 +12,12 @@
     cursor: pointer;
   }
 
+  /* `variant: borderless` means no frame: no border and no shadow. antd draws the theme's tertiary shadow around a card that has
+     no border (`.ant-card:not(.ant-card-bordered)`), which outlined a card meant to be invisible. A hoverable card keeps its own. */
+  &:global(.ant-card):not(:global(.ant-card-bordered), :global(.ant-card-hoverable)) {
+    box-shadow: none;
+  }
+
   .actions {
     align-items: flex-end;
     border: none;
@@ -105,6 +111,11 @@
   .header {
     border-bottom: none;
     padding: var(--spacing-md) var(--spacing-md) var(--spacing-xs);
+  }
+
+  /* No body under it: the header closes the card, so it keeps the card's padding below as well. */
+  .header.headerOnly {
+    padding-bottom: var(--spacing-md);
   }
 
   .title {

@@ -169,6 +169,14 @@
   white-space: normal;
 }
 
+.inlineIcon {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  font-size: var(--krateo-text-caption);
+  height: calc(1em * var(--ant-line-height));
+}
+
 .metaAvatar {
   margin-inline-end: var(--spacing-sm);
 }
@@ -187,6 +195,12 @@
   margin: 0 0 var(--spacing-xs);
 }
 
+/* `primaryTextStrong: false`: a sentence, not a title (the font-weight scale's regular, 400, is its `light`). Declared after
+   `.metaTitle` and on the same element, so the later rule of the same specificity wins. */
+.metaTitleRegular {
+  font-weight: var(--font-weight-light);
+}
+
 .metaDescription {
   color: var(--ant-color-text-description);
   font-size: var(--krateo-text-caption);
@@ -202,6 +216,12 @@
 .actionsLast :global(.ant-list-item-action) {
   margin-inline-start: var(--spacing-md);
   order: 1;
+}
+
+/* In a row that wraps, the gap between the text and what stands at its right is the row's own `column-gap`; a margin on top of it
+   would also push the verbs in from the text's left edge once they wrap under it. */
+.wrapRow.actionsLast > :global(.ant-list-item-action) {
+  margin-inline-start: 0;
 }
 
 /* `?spotlight=<name>` highlight — a global-search hit for a not-yet-installed blueprint routes
@@ -738,6 +758,12 @@
   display: contents;
 }
 
+/* `tileVariant: borderless` means no frame: no border and no shadow. antd draws the theme's tertiary shadow around a card with no
+   border (`.ant-card:not(.ant-card-bordered)`), a faint frame on a tile that sits in a Card already. A clickable tile keeps its hover. */
+.statCard:global(.ant-card):not(:global(.ant-card-bordered), :global(.ant-card-hoverable)) {
+  box-shadow: none;
+}
+
 .chipRemove {
   opacity: 0.7;
 }
@@ -849,4 +875,20 @@
   font-size: var(--krateo-text-label-sm);
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
+}
+
+/* `reserveActionSlot`: the WIDTH of the widest action set on a row that has none; not seen, not reachable, and no height, so
+   where the row wraps (a phone) it leaves no empty line under the text. */
+.actionGhost {
+  display: inline-block;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* The slot holding only that width has no height either (antd gives its item a line of its own). */
+.wrapRow > :global(.ant-list-item-action):has(.actionGhost) {
+  height: 0;
+  overflow: hidden;
 }

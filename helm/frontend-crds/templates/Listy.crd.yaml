@@ -830,11 +830,17 @@ spec:
                         cardCtaKey:
                           description: the i18n message key for `cardCta`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `cardCta` is shown, so keep writing it.
                           type: string
+                        cardCtaKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the card''s call-to-action cue (`cardCta`), so a cue that differs per row reads in the viewer''s language. Where the item''s field is a non-empty string the card shows that message, filled from `cardCtaParamsField`; the `cardCta` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the cue is `cardCta` (or the message `cardCtaKey` names), as before.'
+                          type: string
                         cardCtaParams:
                           additionalProperties:
                             x-kubernetes-int-or-string: true
                           description: 'the values for the placeholders of the message `cardCtaKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `cardCtaKey`; if the message needs a value that is not here, `cardCta` is shown.'
                           type: object
+                        cardCtaParamsField:
+                          description: 'optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
                         color:
                           description: Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author.
                           properties:
@@ -863,7 +869,7 @@ spec:
                           description: one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)
                           type: boolean
                         extraTag:
-                          description: a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+                          description: a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type), and on a card beside its state and kind tags. Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
                           properties:
                             color:
                               description: the pill's colour, resolved per item like the row's own `color`.
@@ -882,6 +888,12 @@ spec:
                               type: object
                             text:
                               description: '{dot.path} template for the pill''s words, resolved against the item (data, shown as delivered).'
+                              type: string
+                            textKeyField:
+                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the pill''s words, so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the pill shows that message, filled from `textParamsField`; `text` is shown where the catalog has no entry for the key, and where the item has no key. Unset, the pill is `text`, as before.'
+                              type: string
+                            textParamsField:
+                              description: 'optional, with `textKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                               type: string
                           type: object
                         formats:
@@ -955,11 +967,12 @@ spec:
                           description: '{dot.path} to an icon name, or a literal name, shown at the row leading edge.'
                           type: string
                         iconVariant:
-                          description: 'leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo)'
+                          description: 'leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo), inline (the glyph alone, no tile or disc, in the row''s color and on the height of the primary text''s first line: a check or a cross before a sentence)'
                           enum:
                             - avatar
                             - tile
                             - dot
+                            - inline
                           type: string
                         linkText:
                           description: the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty.
@@ -987,6 +1000,12 @@ spec:
                         primaryTextParamsField:
                           description: 'optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
+                        primaryTextStrong:
+                          description: 'named after antd Typography''s `strong`: false draws a default row''s primary text at regular weight, for a row that is a sentence (a check or a cross before it) and not a title; unset keeps it bold. A card, chip, tree or statistic row keeps its own type.'
+                          type: boolean
+                        reserveActionSlot:
+                          description: when true, a default row with no actions keeps the width its action slot takes on the row with the widest set of actions in the list (measured from the labels the list draws, so it follows the viewer's language), so the right-hand text of every row ends at the same x. Unset or false, a row with no actions uses the full width, as before.
+                          type: boolean
                         rowActions:
                           description: per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from widgetData.actions and is fired with the row's data as the action payload (customPayload). Distinct from navigateTo (whole-row click).
                           items:
@@ -1104,6 +1123,12 @@ spec:
                           type: boolean
                         subPrimaryTextParamsField:
                           description: 'optional, with `subPrimaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
+                        subSecondaryPlacement:
+                          description: 'where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row''s text block; the tag, the link and the actions stay at the end).'
+                          enum:
+                            - left
+                            - right
                           type: string
                         subSecondaryText:
                           description: '{dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.'

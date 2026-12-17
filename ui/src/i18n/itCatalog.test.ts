@@ -54,6 +54,11 @@ const comparable = (message: string): string[] => structureOf(message).map((entr
 const italian = it_ as Record<string, string>
 const enCatalog = en as Record<string, string>
 
+// A message that shows operator-written text carries it once per language, as two parameters: `text` (the default) and `text_it`
+// (what the operator wrote in Italian). In the Italian catalog an argument named `<name>_it` is the slot English calls `<name>`, so it is
+// compared as that name. The rule is by name, not by key.
+const comparableIt = (key: string): string[] => comparable(italian[key]).map((entry) => entry.replace(/^([^:<]+)_it(?=:)/, '$1')).sort()
+
 describe('the Italian catalog', () => {
   it('has only keys English has', () => {
     expect(Object.keys(italian).filter((key) => !(key in enCatalog))).toEqual([])
@@ -71,8 +76,8 @@ describe('the Italian catalog', () => {
   it('keeps every argument, its kind and its select branches exactly as English has them', () => {
     const drift = Object.keys(italian)
       .filter((key) => key in enCatalog)
-      .filter((key) => JSON.stringify(comparable(italian[key])) !== JSON.stringify(comparable(enCatalog[key])))
-      .map((key) => `${key}: en ${JSON.stringify(comparable(enCatalog[key]))} vs it ${JSON.stringify(comparable(italian[key]))}`)
+      .filter((key) => JSON.stringify(comparableIt(key)) !== JSON.stringify(comparable(enCatalog[key])))
+      .map((key) => `${key}: en ${JSON.stringify(comparable(enCatalog[key]))} vs it ${JSON.stringify(comparableIt(key))}`)
     expect(drift).toEqual([])
   })
 

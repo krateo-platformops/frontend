@@ -80,14 +80,15 @@ describe('BarChart words', () => {
 })
 
 describe('the default "so far" is the viewer language', () => {
-  it('reads "finora" in Italian when the CR names no partialLabel, over the slot, in the value and in the slot legend', async () => {
+  it('reads "finora" in Italian when the CR names no partialLabel, over the slot, and in the value, with no legend entry of its own', async () => {
     const { setLocale } = await import('../i18n')
     await setLocale('it')
     render(<BarChart resourcesRefs={{ items: [] }} uid='b' widget={{} as never} widgetData={{ data: [{ slot: 'partial', v: 3, x: 'Mon' }], slotField: 'slot', xField: 'x', yField: 'v' }} />)
     const drawn = props.Column.at(-1)!
     expect((drawn.annotations as { style: { text?: string } }[]).find((mark) => mark.style.text)?.style.text).toBe('finora')
     expect(tooltipOf(drawn).items![0]({ slot: 'partial', v: 3, x: 'Mon' }).value).toBe('3 · finora')
-    expect(screen.getByText('finora')).toBeTruthy()
+    // The bar is labelled itself, so the legend under the chart has no entry for it.
+    expect(screen.queryByText('finora')).toBeNull()
     await setLocale('en')
   })
 })
@@ -99,8 +100,8 @@ describe('the default "No data" is the viewer language', () => {
     const rows = [{ k: 'a', slot: 'whole', v: 1, x: 'Mon' }, { k: 'a', slot: 'missing', v: null, x: 'Tue' }, { k: 'a', slot: 'missing', v: null, x: 'Wed' }, { k: 'a', slot: 'whole', v: 1, x: 'Thu' }]
     render(<LineChart resourcesRefs={{ items: [] }} uid='l' widget={{} as never} widgetData={{ colorField: 'k', data: rows, slotField: 'slot', xField: 'x', yField: 'v' }} />)
     const drawn = props.Line.at(-1)!
-    const texts = (drawn.annotations as { labels?: { text: () => string }[] }[]).flatMap((mark) => mark.labels?.map((label) => label.text()) ?? [])
-    expect(texts).toContain('Nessun dato')
+    // The band carries no word in the plot: "Nessun dato" is the legend's and the tooltip title's.
+    expect((drawn.annotations as { labels?: unknown[] }[]).flatMap((mark) => mark.labels ?? [])).toEqual([])
     // Tue and Wed are literal x values here (no time axis): shown as the data names them.
     expect(tooltipOf(drawn).title!({ x: 'Tue' })).toBe('Nessun dato · da Tue a Wed')
     cleanup()
@@ -128,10 +129,10 @@ describe('LineChart words', () => {
     expect(tooltipOf(drawn).title!({ x: 'Mon' })).toBe('Lun')
   })
 
-  it('words the "so far" mark and the "No data" band', () => {
+  it('writes neither the "so far" mark nor the "No data" band in the plot (the legend words them)', () => {
     const drawn = draw({ data: [{ k: 'Healthy', slot: 'partial', v: 3, x: 'Mon' }, { k: 'Healthy', slot: 'missing', v: null, x: 'Tue' }], missingLabel: 'nessun dato', partialLabel: 'finora', slotField: 'slot' })
     const texts = (drawn.annotations as { labels?: { text: () => string }[]; style?: { text?: string } }[]).flatMap((mark) => [mark.style?.text, ...(mark.labels?.map((label) => label.text()) ?? [])])
-    expect(texts).toEqual(expect.arrayContaining(['finora', 'nessun dato']))
+    expect(texts.filter(Boolean)).toEqual([])
   })
 
   it('without words there is no formatter', () => {

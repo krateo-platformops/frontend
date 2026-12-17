@@ -1009,6 +1009,13 @@
               "type": "object",
               "description": "custom labels and icons for form buttons",
               "properties": {
+                "extraRefIds": {
+                  "type": "array",
+                  "description": "resourceRefIds of widgets (e.g. Buttons) drawn in the action bar, left of the secondary and primary buttons, in this order. Each one is a nested widget with its own actions, permissions and loading state: the form does not submit for it, and it does not read or pass the form's values (a page that needs the form's state uses extras and routes). Each id is resolved through the form's own `resourcesRefs`; an id that names no ref, or a ref the caller is not allowed to read, is left out, and the bar is then as it would be without it. Use it for a further action beside Submit, such as a read that checks the state again",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "primary": {
                   "type": "object",
                   "description": "primary button configuration",
@@ -1086,6 +1093,10 @@
                     "navigateTo": {
                       "type": "string",
                       "description": "when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form"
+                    },
+                    "closesDialog": {
+                      "type": "boolean",
+                      "description": "when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual."
                     },
                     "hidden": {
                       "type": "boolean",
@@ -1708,6 +1719,23 @@
                                   }
                                 }
                               }
+                            },
+                            "items": {
+                              "type": "array",
+                              "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "resourceRefId"
+                                ],
+                                "properties": {
+                                  "resourceRefId": {
+                                    "type": "string",
+                                    "description": "the id of the `resourcesRefs` entry for the widget to draw"
+                                  }
+                                }
+                              }
                             }
                           }
                         }
@@ -1926,6 +1954,23 @@
                                 "textKey": {
                                   "type": "string",
                                   "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                                }
+                              }
+                            }
+                          },
+                          "items": {
+                            "type": "array",
+                            "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "resourceRefId"
+                              ],
+                              "properties": {
+                                "resourceRefId": {
+                                  "type": "string",
+                                  "description": "the id of the `resourcesRefs` entry for the widget to draw"
                                 }
                               }
                             }
@@ -2382,6 +2427,10 @@
                 "catalogKey": {
                   "type": "string",
                   "description": "the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`. The viewer's language is used, else English, else `sentence`. The Form fills it with its values as they change, so it takes no `*Params`"
+                },
+                "whenComplete": {
+                  "type": "boolean",
+                  "description": "keep the sentence away until every field it uses has a value, instead of showing it with \"…\" in place of each empty one. Absent or false: the sentence shows from the start, with \"…\" for what is not typed yet"
                 }
               }
             },
@@ -2784,6 +2833,23 @@
                               }
                             }
                           }
+                        },
+                        "items": {
+                          "type": "array",
+                          "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "resourceRefId"
+                            ],
+                            "properties": {
+                              "resourceRefId": {
+                                "type": "string",
+                                "description": "the id of the `resourcesRefs` entry for the widget to draw"
+                              }
+                            }
+                          }
                         }
                       }
                     }
@@ -2952,6 +3018,23 @@
                                 "textKey": {
                                   "type": "string",
                                   "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                                }
+                              }
+                            }
+                          },
+                          "items": {
+                            "type": "array",
+                            "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "resourceRefId"
+                              ],
+                              "properties": {
+                                "resourceRefId": {
+                                  "type": "string",
+                                  "description": "the id of the `resourcesRefs` entry for the widget to draw"
                                 }
                               }
                             }
@@ -3221,6 +3304,23 @@
                               "textKey": {
                                 "type": "string",
                                 "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                              }
+                            }
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "resourceRefId"
+                            ],
+                            "properties": {
+                              "resourceRefId": {
+                                "type": "string",
+                                "description": "the id of the `resourcesRefs` entry for the widget to draw"
                               }
                             }
                           }
