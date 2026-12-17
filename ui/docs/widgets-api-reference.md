@@ -2659,6 +2659,8 @@ RangePicker wraps Ant Design DatePicker.RangePicker as a standalone URL-bound fi
 | size | no | antd RangePicker `size` | `small` \| `middle` \| `large` |
 | allowClear | no | antd RangePicker `allowClear` | boolean |
 | disabled | no | antd RangePicker `disabled` | boolean |
+| queryParamFrom | no | optional, with `queryParamTo`: the query parameter that holds the start of the window, e.g. `costFrom`. Set both and the picker reads and writes THESE two parameters instead of `from`, `to` and `range`: each is an RFC 3339 time (`2026-12-01T00:00:00+01:00`), the start at the beginning of the first chosen day and the end at the last second of the last, in the viewer's time zone, so a data source reads the window from the page's query. A value that is not a time shows an empty picker; clearing removes the two parameters. Unset, or with only one of the two set, the picker keeps writing `from` and `to` (epoch seconds) and `range=custom`. | string |
+| queryParamTo | no | optional, with `queryParamFrom`: the query parameter that holds the end of the window, e.g. `costTo`. See `queryParamFrom`. | string |
 
 ---
 
