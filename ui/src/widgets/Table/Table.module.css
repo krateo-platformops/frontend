@@ -403,3 +403,9 @@
 .sizedCell {
   white-space: nowrap;
 }
+
+/* A column with `wrap`: the text runs onto more lines in the column's width, a long word breaks rather than leaving the cell. */
+.wrapCell {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

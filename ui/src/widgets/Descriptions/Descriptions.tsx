@@ -1,4 +1,5 @@
 import { Descriptions as AntdDescriptions, Typography } from 'antd'
+import type { CSSProperties } from 'react'
 
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
@@ -82,13 +83,23 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
     // then the named sections in first-seen order.
     const ordered = order.includes('') ? ['', ...order.filter((section) => section !== '')] : order
 
+    // `column` is the most columns, as for the default variant. With one the fields keep their connector rail, one under
+    // another. With more they sit side by side as a grid of fields, label above value, and the rail goes: a rail joins
+    // fields one under another, and means nothing between neighbours.
+    const columns = columnsFor(column, width) ?? 1
+    const grid = columns > 1
+
     return (
-      <div className={styles.formView} key={uid}>
+      <div className={styles.formView} key={uid} ref={measured}>
         {ordered.map((section) => (
-          <section className={styles.section} key={section || '__top'}>
+          <section
+            className={grid ? `${styles.section} ${styles.sectionGrid}` : styles.section}
+            key={section || '__top'}
+            style={grid ? { '--description-columns': columns } as CSSProperties : undefined}
+          >
             {section ? <div className={styles.sectionTitle}>{section}</div> : null}
             {(groups[section] ?? []).map((property, index) => (
-              <div className={styles.field} key={`${section}-${index}`}>
+              <div className={grid ? `${styles.field} ${styles.fieldGrid}` : styles.field} key={`${section}-${index}`}>
                 <span className={styles.fieldLabel}>{property.label}</span>
                 {property.lines
                   // A list is block content: a <div>, since a <ul> is not valid inside a <span>.

@@ -97,7 +97,7 @@ describe('options[].count', () => {
 })
 
 describe('panelFooter', () => {
-  it('replaces the project switcher\'s footnote', async () => {
+  it('draws the author\'s sentence', async () => {
     renderSelect({ ...kindFacet, panelFooter: 'Counts apply the other filters' })
     const panel = await openPanel()
     expect(within(panel).getByText('Counts apply the other filters')).toBeTruthy()
@@ -111,10 +111,11 @@ describe('panelFooter', () => {
     expect(panel.textContent?.endsWith('Apply')).toBe(true)
   })
 
-  it('absent, keeps the switcher\'s own footnote', async () => {
+  it('absent, draws no footnote', async () => {
     renderSelect(kindFacet)
     const panel = await openPanel()
-    expect(panel.textContent).toContain('scope persists across pages via ?kind=')
+    expect(panel.textContent).not.toContain('scope persists')
+    expect(panel.textContent?.endsWith('Apply')).toBe(true)
   })
 })
 

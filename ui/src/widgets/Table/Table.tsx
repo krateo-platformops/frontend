@@ -243,7 +243,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // `sizeToContent`: the column's own width is what its widest cell and its header measure, in the viewer's language
   // (useContentWidths). It enters the layout as the column's px width, so the table stays fixed-layout and the other
   // columns, an ellipsis one among them, share what is left. A column with a `width` of its own keeps it.
-  const sizedKeys = columns.filter(({ sizeToContent, width }) => sizeToContent && width === undefined).map(({ valueKey }) => valueKey)
+  const sizedKeys = columns.filter(({ sizeToContent, width, wrap }) => sizeToContent && width === undefined && !wrap).map(({ valueKey }) => valueKey)
   const contentWidths = useContentWidths({ growOnly: virtual, keys: sizedKeys, locale, padding: cellPadding, rows: dataTable ?? [], table: tableElement })
 
   // TODO: check if this works with RESTAction, it should not be displayed
@@ -457,8 +457,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, timeZoneToggle, title, valueKey, width }, index) => {
-        const sized = Boolean(sizeToContent) && width === undefined
+      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, timeZoneToggle, title, valueKey, width, wrap }, index) => {
+        // `wrap`: the cells run onto more lines instead of an ellipsis; not in a virtual table, whose rows are one line high.
+        const wraps = Boolean(wrap) && !virtual
+        const sized = Boolean(sizeToContent) && width === undefined && !wrap
         const sizedCell = { [SIZE_COLUMN_ATTRIBUTE]: valueKey, className: styles.sizedCell }
         return {
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
@@ -493,7 +495,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           // never taller than the estimate, so the correction can only clamp to 0. A virtual table's
           // columns have fixed widths that fit its container (columnLayout), so a cell that would
           // wrap is cut instead, with the full text on hover.
-          ellipsis: fitContent || virtual ? { showTitle: true } : undefined,
+          ellipsis: (fitContent || virtual) && !wraps ? { showTitle: true } : undefined,
           key: `${uid}-col-${index}`,
           // Per-column sizing, straight through to antd (ColumnType.width / .minWidth). Both optional:
           // undefined leaves antd's own sizing exactly as it was, so no existing table moves.
@@ -521,6 +523,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
             return {
               ...(levels ? { style: { paddingInlineStart: cellInlinePadding + levels * INDENT_STEP } } : {}),
               ...(sized ? sizedCell : {}),
+              ...(wraps ? { className: styles.wrapCell } : {}),
             }
           },
           // The time-zone switch is the header CELL's (TableResizableHeaderCell), not part of the title: antd copies a
