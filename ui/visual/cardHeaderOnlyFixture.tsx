@@ -1,5 +1,7 @@
 import CardWidget from '../src/widgets/Card/Card'
 
+import type { Fixtures } from './harness'
+
 const ref = (id: string, resource: string) => ({ allowed: true, apiVersion: 'widgets.templates.krateo.io/v1beta1', id, name: id, namespace: 'krateo-system', path: `/call?resource=${resource}&name=${id}`, resource, verb: 'GET' })
 
 /**
@@ -18,3 +20,7 @@ export const cardHeaderOnly = (width: number) => (
     />
   </div>
 )
+
+export const fixtures: Fixtures = {
+  'card-header-only': (params) => cardHeaderOnly(Number(params.get('width') ?? 1240)),
+}

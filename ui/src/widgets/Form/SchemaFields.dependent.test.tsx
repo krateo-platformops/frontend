@@ -140,7 +140,7 @@ describe('a failed options load', () => {
     failing()
     mount(NAMESPACE)
     const alert = await screen.findByRole('status')
-    expect(alert.textContent).toContain('Couldn’t load target namespace options: the list answered 503. You can type one instead.')
+    expect(alert.textContent).toContain('Couldn’t load the choices for target namespace: the list answered 503. You can type one instead.')
     expect(screen.getByText('Retry')).toBeTruthy()
     expect(screen.getByText('Type it')).toBeTruthy()
   })
