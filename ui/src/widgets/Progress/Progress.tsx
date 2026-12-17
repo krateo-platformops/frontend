@@ -16,11 +16,13 @@ const Progress = ({ uid, widgetData }: WidgetProps<ProgressWidgetData>) => {
   const locale = useLocale()
   const { description, label, percent, showInfo, size, status, steps, strokeColor, type } = widgetData
   const strokeHex = strokeColor ? getColorCode(strokeColor) : undefined
+  // A finished or failed bar shows antd's check or cross, not text; a `format` of ours would replace it, so it is given only where antd writes the percent.
+  const writesIcon = status === 'exception' || status === 'success' || (percent ?? 0) >= 100
 
   return (
     <div className={styles.progress}>
       <AntdProgress
-        format={percentText(locale)}
+        format={writesIcon ? undefined : percentText(locale)}
         key={uid}
         percent={percent}
         showInfo={showInfo}

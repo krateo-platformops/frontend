@@ -36,4 +36,11 @@ describe('Progress readout in the page language', () => {
     await setLocale('it')
     expect(readout({ percent: 12.5, type: 'circle' })).toBe('12,5%')
   })
+
+  it('a finished bar keeps antd\'s check, and a failed one its cross, with no text', () => {
+    const icon = (widgetData: Partial<ProgressWidgetData>) => render(<Progress resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], ...widgetData } as ProgressWidgetData} />).container
+    expect(icon({ percent: 100, type: 'circle' }).querySelector('.ant-progress-indicator')?.textContent).toBe('')
+    expect(icon({ percent: 100, type: 'circle' }).querySelector('.anticon-check')).not.toBeNull()
+    expect(icon({ percent: 40, status: 'exception' }).querySelector('[class*="anticon-close"]')).not.toBeNull()
+  })
 })
