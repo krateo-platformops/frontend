@@ -776,6 +776,8 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | itemTemplate.status.icon | no | {dot.path} to the resolved Font Awesome icon name (e.g. {readyIcon}) | string |
 | itemTemplate.status.color | no | {dot.path} to the resolved palette colour (e.g. {readyColor}) | string |
 | itemTemplate.status.tooltip | no | {dot.path} tooltip text shown on hover (e.g. {readyReason}) | string |
+| itemTemplate.status.tooltipKeyField | no | optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key. | string |
+| itemTemplate.status.tooltipParamsField | no | optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`. | string |
 | itemTemplate.bar | no | per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item | object |
 | itemTemplate.bar.percent | no | {dot.path} to a 0-100 number (e.g. {healthPercent}) | string |
 | itemTemplate.bar.color | no | Resolves the bar's stroke colour per item. | object |
@@ -2145,6 +2147,8 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.status.icon | no | {dot.path} to the resolved Font Awesome icon name (e.g. {readyIcon}) | string |
 | itemTemplate.status.color | no | {dot.path} to the resolved palette colour (e.g. {readyColor}) | string |
 | itemTemplate.status.tooltip | no | {dot.path} tooltip text shown on hover (e.g. {readyReason}) | string |
+| itemTemplate.status.tooltipKeyField | no | optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key. | string |
+| itemTemplate.status.tooltipParamsField | no | optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`. | string |
 | itemTemplate.bar | no | per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item | object |
 | itemTemplate.bar.percent | no | {dot.path} to a 0-100 number (e.g. {healthPercent}) | string |
 | itemTemplate.bar.color | no | Resolves the bar's stroke colour per item. | object |

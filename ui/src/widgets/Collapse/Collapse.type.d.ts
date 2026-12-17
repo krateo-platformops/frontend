@@ -374,6 +374,14 @@ export interface Collapse {
            * {dot.path} tooltip text shown on hover (e.g. {readyReason})
            */
           tooltip?: string
+          /**
+           * optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.
+           */
+          tooltipKeyField?: string
+          /**
+           * optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          tooltipParamsField?: string
         }
         /**
          * per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item
