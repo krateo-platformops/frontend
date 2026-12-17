@@ -1044,7 +1044,11 @@ Descriptions displays multiple read-only label/value pairs in a definition list 
 | items[].lines | no | the value as a list of lines, one list item each, in the order given. Replaces `value` when present. Each line is plain text: never HTML or markdown, and `{...}` is shown as written. | array |
 | items[].lines[].text | yes | the line | string |
 | items[].lines[].note | no | secondary text under this line | string |
+| items[].lines[].noteKey | no | the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it. | string |
+| items[].lines[].noteParams | no | the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown. | object |
 | items[].note | no | secondary (muted) text under the whole value of the item | string |
+| items[].noteKey | no | the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it. | string |
+| items[].noteParams | no | the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown. | object |
 | items[].section | no | (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section | string |
 | items[].sectionParams | no | the values for the placeholders of the message `sectionKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `sectionKey`; if the message needs a value that is not here, `section` is shown. | object |
 | items[].sectionKey | no | the i18n message key for `section`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `section` is shown, so keep writing it. | string |
