@@ -301,7 +301,7 @@ const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
               popup via the controlled `open` state. It must NOT rely on a native blur to close — in
               antd 6 an in-popup mousedown re-opens the popup (see the `open` state above), which is
               why the old blur-only Apply silently did nothing. */}
-          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.blueprint.node.clear')}</Button>
+          <Button onClick={() => setStaged([])} onKeyDown={onPanelButtonKeyDown} onMouseDown={keepListFocus} ref={clearRef} size='small'>{t('app.widgets.form.clear')}</Button>
           <Button
             onClick={apply}
             onKeyDown={onPanelButtonKeyDown}

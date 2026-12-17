@@ -128,7 +128,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const counts = { namespaces: 0 }
       await openSignedIn(page, counts)
       const line = page.getByRole('status').filter({ hasText: 'Couldn’t load' })
-      await expect(line).toContainText('Couldn’t load target namespace options: the list answered 503. You can type one instead.')
+      await expect(line).toContainText('Couldn’t load the choices for target namespace: the list answered 503. You can type one instead.')
       await shot(page, `namespaces-failed-${scheme}`)
       const before = counts.namespaces
       await line.getByRole('button', { name: 'Retry' }).click()
