@@ -4931,6 +4931,8 @@
   "app.reviews.card.body": "{hasSubject, select, yes {{subject} · } other {}}proposed {ago} · {count, plural, one {# evidence source} other {# evidence sources}}{hasCheck, select, yes { · {check}} other {}}{hasReplaces, select, yes { · replaces {replaces} earlier} other {}}",
   "app.reviews.card.cta": "Open proposal",
   "app.reviews.card.body-checks": "{hasSubject, select, yes {{subject} · } other {}}proposed {ago} · {count, plural, one {# evidence source} other {# evidence sources}}{kindCheck, select, notServed { · Kind not served} na { · Kind check n/a} other {}}{targetCheck, select, unverified { · Target unverified} invalid { · Target invalid} other {}}{hasReplaces, select, yes { · replaces {replaces, plural, one {# earlier} other {# earlier}}} other {}}",
+  "app.reviews.card.body-figures": "proposed {ago} · {count, plural, one {# evidence source} other {# evidence sources}}{hasReplaces, select, yes { · replaces {replaces, plural, one {# earlier} other {# earlier}}} other {}}{hasSubject, select, yes { · {subject}} other {}}",
+  "app.reviews.card.checks": "{kindCheck, select, notServed {Kind not served} na {Kind check n/a} other {}}{kindCheck, select, none {} other {{targetCheck, select, none {} other { · }}}}{targetCheck, select, unverified {Target unverified} invalid {Target invalid} other {}}",
   "app.reviews.columns.checks": "Checks",
   "app.reviews.columns.count": "Count",
   "app.reviews.columns.evidence-sources": "Evidence sources",

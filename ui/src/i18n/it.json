@@ -4931,6 +4931,8 @@
   "app.reviews.card.body": "{hasSubject, select, yes {{subject} · } other {}}proposta {ago} · {count, plural, one {# fonte di prove} other {# fonti di prove}}{hasCheck, select, yes { · {check}} other {}}{hasReplaces, select, yes { · sostituisce {replaces} precedenti} other {}}",
   "app.reviews.card.cta": "Apri la proposta",
   "app.reviews.card.body-checks": "{hasSubject, select, yes {{subject} · } other {}}proposta {ago} · {count, plural, one {# fonte di prove} other {# fonti di prove}}{kindCheck, select, notServed { · Kind non servito} na { · Controllo del kind non applicabile} other {}}{targetCheck, select, unverified { · Target non verificato} invalid { · Target non valido} other {}}{hasReplaces, select, yes { · sostituisce {replaces, plural, one {# precedente} other {# precedenti}}} other {}}",
+  "app.reviews.card.body-figures": "proposta {ago} · {count, plural, one {# fonte di prove} other {# fonti di prove}}{hasReplaces, select, yes { · sostituisce {replaces, plural, one {# precedente} other {# precedenti}}} other {}}{hasSubject, select, yes { · {subject}} other {}}",
+  "app.reviews.card.checks": "{kindCheck, select, notServed {Kind non servito} na {Controllo del kind non applicabile} other {}}{kindCheck, select, none {} other {{targetCheck, select, none {} other { · }}}}{targetCheck, select, unverified {Target non verificato} invalid {Target non valido} other {}}",
   "app.reviews.columns.checks": "Controlli",
   "app.reviews.columns.count": "Numero",
   "app.reviews.columns.evidence-sources": "Fonti delle evidenze",
