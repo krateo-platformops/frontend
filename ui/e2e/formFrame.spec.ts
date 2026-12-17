@@ -161,11 +161,11 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(titles).toEqual(['Name and location', 'General', 'Database', 'Storage', 'Resources', 'PostgreSQL'])
         await expect(card(page, 'Resources')).toBeAttached()
 
-        // The outline: state per section, and the progress under it.
+        // The outline: state per section. The required count is said once, on the bar.
         const outline = page.getByRole('navigation', { name: 'Sections' })
         if (width > 575) {
           await expect(outline.getByRole('button', { name: /^Name and location/ })).toHaveAttribute('aria-current', 'true')
-          await expect(outline.locator('[data-outline-progress]')).toHaveText('2 of 4 required filled')
+          await expect(outline.locator('[data-outline-progress]')).toHaveCount(0)
         } else {
           // Phone: the select says where you are, and its options say where each section stands.
           await expect(page.getByRole('combobox', { name: 'Sections' })).toBeVisible()
