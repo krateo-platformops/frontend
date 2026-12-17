@@ -21,8 +21,39 @@ const contentWidth = (cell: Element, stopBefore?: Element | null): number => {
 }
 
 /**
+ * Each cell's content at its INTRINSIC width, in px. A cell's own laid-out box is not that: a block-level child (a list of tags, a
+ * time element) fills the column it is in, so reading it back returns the width the column already has and the column never shrinks;
+ * and a header that has already wrapped reads as narrow as its wrapped lines. So, for the one synchronous read, each cell is told
+ * not to wrap and each element it holds to be `max-content` wide, which is what the content needs and no more, in the table's own
+ * styles (a copy outside the table would lose them), and every style is put back before anything paints. Only `style` attributes
+ * change, which the table's DOM watcher (child list) does not see.
+ */
+const intrinsicWidths = (cells: Element[]): number[] => {
+  const undo: Array<() => void> = []
+  for (const cell of cells) {
+    if (!(cell instanceof HTMLElement)) { continue }
+    const wrap = cell.style.whiteSpace
+    cell.style.whiteSpace = 'nowrap'
+    undo.push(() => { cell.style.whiteSpace = wrap })
+    for (const child of cell.children) {
+      if (!(child instanceof HTMLElement)) { continue }
+      const { maxWidth, width } = child.style
+      child.style.width = 'max-content'
+      child.style.maxWidth = 'none'
+      undo.push(() => {
+        child.style.width = width
+        child.style.maxWidth = maxWidth
+      })
+    }
+  }
+  const widths = cells.map((cell) => contentWidth(cell, cell.matches('th') ? cell.querySelector('[role="separator"]') : null))
+  for (const restore of undo) { restore() }
+  return widths
+}
+
+/**
  * The widest content of each marked column, header included, in px: every mounted cell and the header cell, each measured as its
- * content at its natural width (the cells of these columns do not wrap, Table.module.css `.sizedCell`). `padding` is the cell's own
+ * content at its intrinsic width (see intrinsicWidths). `padding` is the cell's own
  * inline padding, added once.
  */
 export const measureContentWidths = (table: HTMLElement | null, keys: string[], padding: number): ContentWidths => {
@@ -30,11 +61,12 @@ export const measureContentWidths = (table: HTMLElement | null, keys: string[], 
   if (!table) { return widths }
   const wanted = new Set(keys)
   const widest: ContentWidths = {}
-  for (const cell of table.querySelectorAll(`[${SIZE_COLUMN_ATTRIBUTE}]`)) {
+  const cells = [...table.querySelectorAll(`[${SIZE_COLUMN_ATTRIBUTE}]`)].filter((cell) => wanted.has(cell.getAttribute(SIZE_COLUMN_ATTRIBUTE) ?? ''))
+  const found = intrinsicWidths(cells)
+  cells.forEach((cell, index) => {
     const key = cell.getAttribute(SIZE_COLUMN_ATTRIBUTE) ?? ''
-    if (!wanted.has(key)) { continue }
-    widest[key] = Math.max(widest[key] ?? 0, contentWidth(cell, cell.matches('th') ? cell.querySelector('[role="separator"]') : null))
-  }
+    widest[key] = Math.max(widest[key] ?? 0, found[index] ?? 0)
+  })
   for (const [key, width] of Object.entries(widest)) {
     if (width > 0) { widths[key] = Math.ceil(width + padding) }
   }
@@ -94,12 +126,18 @@ export const useContentWidths = ({ growOnly, keys, locale, padding, rows, table 
     const element = table.current
     if (!element || !keys.length || typeof MutationObserver === 'undefined') { return undefined }
     let frame = 0
+    let cancelled = false
+    // The fonts arriving change every text's width without changing the DOM: measure again once they are in.
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) { measure() }
+    })
     const observer = new MutationObserver(() => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(measure)
     })
     observer.observe(element, { childList: true, subtree: true })
     return () => {
+      cancelled = true
       observer.disconnect()
       cancelAnimationFrame(frame)
     }
