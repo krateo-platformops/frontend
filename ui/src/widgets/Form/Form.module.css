@@ -1749,14 +1749,24 @@
 }
 
 /* A result's `items` (FormResult.tsx): widgets drawn under its text, in antd's `extra` slot, which centres its
-   content. They read as a form does, from the start edge and the whole width the Result has; the actions that
-   follow them keep antd's own centred row. */
+   content. They sit in a column of the Result's own measure (560px, the width a sign-in or confirm card gives its
+   text), centred under the heading and left-aligned inside it, so they read as part of it and not as a page
+   section run edge to edge. A Form among them is a form in the flow: its action bar is not pinned and has no
+   bezel padding (so its edges are the fields' edges), and the last field's margin leaves the form's own gap
+   to the buttons. Three classes, to outrank `.form .extra` (the same rules as `.signInForm`). */
 .resultItems {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
+  max-width: 560px;
   text-align: start;
   width: 100%;
+}
+
+/* antd gives every child of the `extra` slot an end margin (and none to the last), which would pull a centring
+   `auto` margin to one side. Three classes, to outrank it. */
+.result :global(.ant-result-extra) > .resultItems {
+  margin-inline: auto;
 }
 
 .resultActions {
@@ -1852,6 +1862,19 @@
   box-shadow: none;
   padding: 0;
   position: static;
+}
+
+/* A Form inside a result's `items` (see `.resultItems`): the same in-the-flow bar. */
+.resultItems .form .extra {
+  background: none;
+  border-top: 0;
+  box-shadow: none;
+  padding: 0;
+  position: static;
+}
+
+.resultItems .form .secFields > .field:last-child {
+  margin-bottom: 0 !important;
 }
 
 /* A form with sections beside a rail, in a container too narrow for both (the framed form, .formFramed):
