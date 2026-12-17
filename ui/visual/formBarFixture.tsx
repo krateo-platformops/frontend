@@ -1,0 +1,25 @@
+import FormWidget from '../src/widgets/Form/Form'
+
+import type { Fixtures } from './harness'
+
+const fields = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`field${index}`, { title: `Field ${index + 1}`, type: 'string' }]))
+
+/**
+ * `?fixture=form-bar&fields=3|30[&height=420]`: a Form with that many fields in a box of fixed height that scrolls. With a few
+ * fields nothing scrolls and the action bar is just its buttons; with many, the bar floats over the fields and draws its frame.
+ * formBar.spec.ts reads the bar's `extraSticks` class before and after scrolling.
+ */
+export const formBar = (fieldCount: number, height: number) => (
+  <div data-testid='scroller' style={{ height, overflow: 'auto', width: 560 }}>
+    <FormWidget
+      resourcesRefs={{ items: [] }}
+      uid='bar'
+      widget={{} as never}
+      widgetData={{ buttonConfig: { primary: { label: 'Save' } }, schema: { properties: fields(fieldCount), type: 'object' }, title: 'Settings' }}
+    />
+  </div>
+)
+
+export const fixtures: Fixtures = {
+  'form-bar': (params) => formBar(Number(params.get('fields') ?? 3), Number(params.get('height') ?? 420)),
+}
