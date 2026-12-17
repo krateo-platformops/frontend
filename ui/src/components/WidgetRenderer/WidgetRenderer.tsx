@@ -174,30 +174,34 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // `{source:<field>}` text params BEFORE the keys resolve, and which may hide the widget (`visibleWhenSource`).
   const rawData = typeof widget?.status === 'object' ? widget.status.widgetData : undefined
   const publicSource = usePublicSource(sourcePathOf(rawData))
-  const resolvedWidget = useMemo(
-    () => {
-      if (!widget) { return widget }
-      const sourced = typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource) !== widget.status.widgetData
-        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource) } }
-        : widget
-      // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
-      return resolveWidgetKeys(sourced, `${widget.kind} @ ${widgetEndpoint}`)
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [widget, widgetEndpoint, locale, publicSource],
-  )
   // THE ONE PLACE A WIDGET'S TIME SWITCHES ARE WRITTEN (utils/timeSwitch). `{until:<ISO>|…}`, `{from:<ISO>|…}`,
   // `{count:…}` and an entry's `showFrom` / `showUntil` are decided from the page's clock, here, AFTER the
   // fetch and on the data: the cache keeps the widget as the server wrote it, so a result that was cached
   // an hour ago is right now. Written again at the instant one changes (hooks/useTimeSwitches); the same
-  // widget object comes back when it has none.
-  const dataToTime = resolvedWidget && typeof resolvedWidget.status === 'object' && resolvedWidget.status !== null ? resolvedWidget.status.widgetData : undefined
+  // widget object comes back when it has none. It runs BEFORE the keys resolve, so a `{count:today:…}` handed to a
+  // message as a param reaches it as the number it counts (a `plural` reads that; as text it printed "NaN").
+  const sourcedWidget = useMemo(
+    () => {
+      if (!widget) { return widget }
+      return typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource) !== widget.status.widgetData
+        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource) } }
+        : widget
+    },
+    [widget, publicSource],
+  )
+  const dataToTime = sourcedWidget && typeof sourcedWidget.status === 'object' && sourcedWidget.status !== null ? sourcedWidget.status.widgetData : undefined
   const dataInTime = useTimeSwitches(dataToTime)
   const resolvedInTime = useMemo(
-    () => (!resolvedWidget || dataInTime === dataToTime || typeof resolvedWidget.status !== 'object'
-      ? resolvedWidget
-      : { ...resolvedWidget, status: { ...resolvedWidget.status, widgetData: dataInTime } }),
-    [resolvedWidget, dataInTime, dataToTime],
+    () => {
+      if (!sourcedWidget) { return sourcedWidget }
+      const timed = dataInTime === dataToTime || typeof sourcedWidget.status !== 'object'
+        ? sourcedWidget
+        : { ...sourcedWidget, status: { ...sourcedWidget.status, widgetData: dataInTime } }
+      // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
+      return resolveWidgetKeys(timed, `${sourcedWidget.kind} @ ${widgetEndpoint}`)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sourcedWidget, dataInTime, dataToTime, widgetEndpoint, locale],
   )
   // FailedPart's Try again: re-read this widget, whose status listed the failed child.
   const retryParent = useCallback(() => { void refetch() }, [refetch])
