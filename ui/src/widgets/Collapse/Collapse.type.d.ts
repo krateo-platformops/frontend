@@ -198,6 +198,22 @@ export interface Collapse {
          */
         cardCtaKey?: string
         /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the card's call-to-action cue (`cardCta`), so a cue that differs per row reads in the viewer's language. Where the item's field is a non-empty string the card shows that message, filled from `cardCtaParamsField`; the `cardCta` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the cue is `cardCta` (or the message `cardCtaKey` names), as before.
+         */
+        cardCtaKeyField?: string
+        /**
+         * optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        cardCtaParamsField?: string
+        /**
+         * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
+         */
+        subSecondaryPlacement?: 'left' | 'right'
+        /**
+         * when true, a default row with no actions keeps the width its action slot takes on the row with the widest set of actions in the list (measured from the labels the list draws, so it follows the viewer's language), so the right-hand text of every row ends at the same x. Unset or false, a row with no actions uses the full width, as before.
+         */
+        reserveActionSlot?: boolean
+        /**
          * {dot.path} to an icon name, or a literal name, shown at the row leading edge.
          */
         icon?: string

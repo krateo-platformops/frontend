@@ -864,3 +864,19 @@
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
+
+/* `reserveActionSlot`: the WIDTH of the widest action set on a row that has none; not seen, not reachable, and no height, so
+   where the row wraps (a phone) it leaves no empty line under the text. */
+.actionGhost {
+  display: inline-block;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* The slot holding only that width has no height either (antd gives its item a line of its own). */
+.wrapRow > :global(.ant-list-item-action):has(.actionGhost) {
+  height: 0;
+  overflow: hidden;
+}
