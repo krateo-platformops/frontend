@@ -34,6 +34,7 @@ import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
 import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
+import { idleWhileConfirming } from './idleWhileConfirming'
 import { noSession } from './noSession'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
@@ -660,18 +661,18 @@ const runRest = async (
  * per-type handler (the registry). Side effects come in through `ctx`, so this is
  * unit-testable without React — the hook below is a thin wrapper that builds `ctx`.
  */
-export const dispatchAction = async (declared: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+export const dispatchAction = async (declared: WidgetAction, runtime: ActionRuntime, baseCtx: ActionContext): Promise<void> => {
   // A confirmation written once for every row names the row that was clicked (confirmationRow.ts).
   const action = withRowConfirmation(declared, runtime.customPayload)
-  if (!action) { return refuseUnbuildableGate(ctx.notification) }
+  if (!action) { return refuseUnbuildableGate(baseCtx.notification) }
+  const displaysLoading = 'loading' in action && !!action.loading?.display
+  const ctx = idleWhileConfirming(baseCtx, displaysLoading)
   // X5: the interaction span, once `runRest` is past the gate and has started one. Held in a box
   // rather than returned so the catch below — the dispatcher's existing catch-all for every
   // unhandled throw — is also the span's, whatever path threw. First end wins, so a throw on the
   // tail of an already-reported outcome cannot overwrite it.
   const held: InteractionHeld = {}
-  if ('loading' in action && action.loading?.display) {
-    ctx.setLoading(true)
-  }
+  if (displaysLoading) { ctx.setLoading(true) }
 
   if (action.type === 'navigate' || action.type === 'copy') {
     await (action.type === 'copy' ? runCopy(action, runtime, ctx) : runNavigate(action, runtime, ctx))
