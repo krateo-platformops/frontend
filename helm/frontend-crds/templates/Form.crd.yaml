@@ -715,11 +715,15 @@ spec:
                       items:
                         type: string
                         enum:
+                          - buttons
                           - checkboxes
                           - colorpickers
                           - datepickers
+                          - forms
                           - inputnumbers
                           - inputs
+                          - markdowns
+                          - paragraphs
                           - radios
                           - rangepickers
                           - rows
@@ -1119,6 +1123,17 @@ spec:
                                     icon:
                                       description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
                                       type: string
+                                    items:
+                                      description: 'widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form''s `resourcesRefs` (the way a Card''s `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was'
+                                      items:
+                                        properties:
+                                          resourceRefId:
+                                            description: the id of the `resourcesRefs` entry for the widget to draw
+                                            type: string
+                                        required:
+                                          - resourceRefId
+                                        type: object
+                                      type: array
                                     status:
                                       description: antd Result `status`
                                       enum:
@@ -1278,6 +1293,17 @@ spec:
                                   icon:
                                     description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
                                     type: string
+                                  items:
+                                    description: 'widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form''s `resourcesRefs` (the way a Card''s `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was'
+                                    items:
+                                      properties:
+                                        resourceRefId:
+                                          description: the id of the `resourcesRefs` entry for the widget to draw
+                                          type: string
+                                      required:
+                                        - resourceRefId
+                                      type: object
+                                    type: array
                                   status:
                                     description: antd Result `status`
                                     enum:
@@ -1965,6 +1991,17 @@ spec:
                                 icon:
                                   description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
                                   type: string
+                                items:
+                                  description: 'widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form''s `resourcesRefs` (the way a Card''s `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was'
+                                  items:
+                                    properties:
+                                      resourceRefId:
+                                        description: the id of the `resourcesRefs` entry for the widget to draw
+                                        type: string
+                                    required:
+                                      - resourceRefId
+                                    type: object
+                                  type: array
                                 status:
                                   description: antd Result `status`
                                   enum:
@@ -2061,6 +2098,17 @@ spec:
                                 icon:
                                   description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
                                   type: string
+                                items:
+                                  description: 'widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form''s `resourcesRefs` (the way a Card''s `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was'
+                                  items:
+                                    properties:
+                                      resourceRefId:
+                                        description: the id of the `resourcesRefs` entry for the widget to draw
+                                        type: string
+                                    required:
+                                      - resourceRefId
+                                    type: object
+                                  type: array
                                 status:
                                   description: antd Result `status`
                                   enum:
@@ -2234,6 +2282,17 @@ spec:
                                   icon:
                                     description: an icon name, as buttonConfig takes them (e.g. `fa-envelope`), in place of the status icon
                                     type: string
+                                  items:
+                                    description: 'widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form''s `resourcesRefs` (the way a Card''s `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a "get a new link" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was'
+                                    items:
+                                      properties:
+                                        resourceRefId:
+                                          description: the id of the `resourcesRefs` entry for the widget to draw
+                                          type: string
+                                      required:
+                                        - resourceRefId
+                                      type: object
+                                    type: array
                                   status:
                                     description: antd Result `status`
                                     enum:

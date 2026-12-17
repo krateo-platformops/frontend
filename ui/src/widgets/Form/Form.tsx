@@ -113,7 +113,7 @@ export { ReviewSummary }
  * stays mounted (hidden) so "Back to edit" keeps every value, and the final Review-step
  * button runs the same submit action. Default (flag off) is unchanged.
  */
-const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
+const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
   const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
@@ -522,7 +522,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   if (formResult) {
     return (
       <div className={styles.form} data-inside-drawer={insideDrawer}>
-        <FormResult onReopen={reopen} result={formResult} />
+        <FormResult onReopen={reopen} refs={{ deniedRefIds, failedRefs, resourcesRefs }} result={formResult} />
       </div>
     )
   }

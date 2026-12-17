@@ -1748,6 +1748,21 @@
   line-height: 1;
 }
 
+/* A result's `items` (FormResult.tsx): widgets drawn under its text, in antd's `extra` slot, which centres its
+   content. They read as a form does, from the start edge and the whole width the Result has; the actions that
+   follow them keep antd's own centred row. */
+.resultItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  text-align: start;
+  width: 100%;
+}
+
+.resultActions {
+  margin-top: var(--spacing-md);
+}
+
 /* The plain "text + link" line of a result's `extra` ("Already have an account? Sign in"). */
 .resultLink {
   margin-bottom: 0;
