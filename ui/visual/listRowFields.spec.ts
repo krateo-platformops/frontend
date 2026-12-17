@@ -62,3 +62,30 @@ for (const mode of ['light', 'dark'] as const) {
     })
   }
 }
+
+for (const width of [1240, 390]) {
+  for (const mode of ['light', 'dark'] as const) {
+    test(`${width}px ${mode}: a card's extraTag sits beside its state tag, and wraps to its own line when the card is narrow`, async ({ page }) => {
+      await page.setViewportSize({ height: 600, width: 1440 })
+      await page.goto(`/visual/index.html?fixture=list-card-extra-tag&width=${width}&mode=${mode}`)
+      await page.getByTestId('list').locator('.ant-list-item')
+        .first()
+        .waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      const cards = await page.getByTestId('list').locator('.ant-list-item')
+        .evaluateAll((items) => items.map((item) => {
+          const tags = [...item.querySelectorAll('.ant-tag')].map((tag) => tag.getBoundingClientRect())
+          const card = item.getBoundingClientRect()
+          return { cut: tags.some((tag) => tag.right > card.right + 1), tops: tags.map((tag) => Math.round(tag.top)) }
+        }))
+      expect(cards.map((card) => card.tops.length), 'the pill is drawn where the item has one').toEqual([2, 2, 1])
+      expect(cards.every((card) => !card.cut), 'no pill runs out of its card').toBe(true)
+      const lines = new Set(cards[0].tops).size
+      if (width === 1240) {
+        expect(lines, 'one line at a desktop width').toBe(1)
+      } else {
+        expect(lines, 'its own line at a phone width').toBeGreaterThan(1)
+      }
+    })
+  }
+}

@@ -375,11 +375,19 @@
                 "extraTag": {
                   "type": "object",
                   "additionalProperties": false,
-                  "description": "a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.",
+                  "description": "a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type), and on a card beside its state and kind tags. Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.",
                   "properties": {
                     "text": {
                       "type": "string",
                       "description": "{dot.path} template for the pill's words, resolved against the item (data, shown as delivered)."
+                    },
+                    "textKeyField": {
+                      "type": "string",
+                      "description": "optional: the name of a field of each item that holds a catalog message KEY for the pill's words, so words the data builds read in the viewer's language. Where the item's field is a non-empty string the pill shows that message, filled from `textParamsField`; `text` is shown where the catalog has no entry for the key, and where the item has no key. Unset, the pill is `text`, as before."
+                    },
+                    "textParamsField": {
+                      "type": "string",
+                      "description": "optional, with `textKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{\"count\": 3}`."
                     },
                     "color": {
                       "type": "object",

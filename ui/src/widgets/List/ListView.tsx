@@ -563,12 +563,15 @@ export const ListView = ({
                     {row.navigateTo && row.primaryText
                       ? <RowLink className={styles.cardName} go={go} to={row.navigateTo}>{slotNode(row, 'primaryText')}</RowLink>
                       : <span className={styles.cardName}>{slotNode(row, 'primaryText')}</span>}
-                    {(row.secondaryText || row.subPrimaryText) && (
+                    {(row.secondaryText || row.subPrimaryText || row.extraTag) && (
                       <div className={styles.cardMeta}>
                         {row.secondaryText && (
                           <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
                         )}
                         {row.subPrimaryText && <span className={styles.verBadge}>{clipped(row, 'subPrimaryText')}</span>}
+                        {row.extraTag && (
+                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.extraTag.color)}><span className={styles.clipped} title={row.extraTag.text}>{row.extraTag.text}</span></Tag>
+                        )}
                       </div>
                     )}
                   </div>

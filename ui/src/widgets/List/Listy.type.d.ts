@@ -281,13 +281,21 @@ export interface Listy {
          */
         descriptionParamsField?: string
         /**
-         * a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type). Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+         * a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type), and on a card beside its state and kind tags. Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
          */
         extraTag?: {
           /**
            * {dot.path} template for the pill's words, resolved against the item (data, shown as delivered).
            */
           text?: string
+          /**
+           * optional: the name of a field of each item that holds a catalog message KEY for the pill's words, so words the data builds read in the viewer's language. Where the item's field is a non-empty string the pill shows that message, filled from `textParamsField`; `text` is shown where the catalog has no entry for the key, and where the item has no key. Unset, the pill is `text`, as before.
+           */
+          textKeyField?: string
+          /**
+           * optional, with `textKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          textParamsField?: string
           /**
            * the pill's colour, resolved per item like the row's own `color`.
            */

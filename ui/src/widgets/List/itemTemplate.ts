@@ -144,7 +144,8 @@ export interface ItemTemplate {
    * `{path}` template and `color` resolves per item like the row's own. It is drawn only when `text` resolves
    * non-empty, so a row with no state shows one pill, as before.
    */
-  extraTag?: { text?: string; color?: ColorSpec }
+  /** `textKeyField` / `textParamsField`: the item's catalog key for the pill's words, and its ICU values (as for the row's text slots); `text` is the fallback. */
+  extraTag?: { text?: string; textKeyField?: string; textParamsField?: string; color?: ColorSpec }
   /**
    * A link at the row's right-hand end that goes somewhere of its own, apart from the whole-row `navigateTo`
    * ("Open in Marketplace →", a prerequisite's blueprint). `linkText` is the words (`{path}` placeholders
@@ -371,7 +372,8 @@ const resolveTimes = (template: ItemTemplate, item: unknown): ResolvedRow['times
 }
 
 const resolveExtraTag = (template: ItemTemplate, item: unknown): ResolvedRow['extraTag'] => {
-  const text = interpolate(template.extraTag?.text, item)
+  const literal = interpolate(template.extraTag?.text, item)
+  const text = keyedFields(template.extraTag?.textKeyField, template.extraTag?.textParamsField, item, literal) ?? literal
   return text ? { color: resolveColor(template.extraTag?.color, item), text } : undefined
 }
 

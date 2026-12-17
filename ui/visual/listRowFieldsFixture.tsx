@@ -47,7 +47,30 @@ export const listRowFields = (width: number, lang: 'en' | 'it', placement?: 'lef
 
 const placementOf = (value: string | null) => (value === 'left' || value === 'right' ? value : undefined)
 
+/** `?fixture=list-card-extra-tag&width=<n>`: proposal cards with a state tag, a kind tag and, on some, a second amber pill (`extraTag`). */
+export const listCardExtraTag = (width: number) => (
+  <div data-testid='list' style={{ width }}>
+    <ListView
+      itemTemplate={{
+        color: { value: '{stateColour}' },
+        extraTag: { color: { default: 'amber', value: '{pillColour}' }, text: '{pill}' },
+        primaryText: '{name}',
+        rowVariant: 'card',
+        secondaryText: '{state}',
+        subPrimaryText: '{kind}',
+      }}
+      items={[
+        { kind: 'Documentation', name: 'Doc for chart-inspector', pill: 'Kind check n/a · Target unverified', state: 'Waiting for a decision' },
+        { kind: 'Policy', name: 'Policy', pill: 'Kind not served', state: 'Waiting for a decision' },
+        { kind: 'Widget', name: 'Legacy widget fix', state: 'Waiting for a decision' },
+      ]}
+      rowKey='card-extra-tag'
+    />
+  </div>
+)
+
 export const fixtures: Fixtures = {
+  'list-card-extra-tag': (params) => listCardExtraTag(Number(params.get('width') ?? 1240)),
   'list-row-fields': (params) => listRowFields(
     Number(params.get('width') ?? 1240),
     params.get('lang') === 'it' ? 'it' : 'en',

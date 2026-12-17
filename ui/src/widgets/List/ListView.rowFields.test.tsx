@@ -124,3 +124,38 @@ describe('cardCtaKeyField', () => {
     expect(text).toContain('Open')
   })
 })
+
+describe('extraTag on a card', () => {
+  beforeEach(async () => {
+    i18n.addResources('en', 'translation', { 'test.pill.na': 'Kind check n/a' })
+    i18n.addResources('it', 'translation', { 'test.pill.na': 'Verifica del tipo n/d' })
+    await setLocale('en')
+  })
+  afterEach(cleanup)
+
+  const draw = (extraTag?: NonNullable<ItemTemplate['extraTag']>) => render(
+    <MemoryRouter><App>
+      <ListView
+        itemTemplate={{ extraTag, primaryText: '{name}', rowVariant: 'card', secondaryText: 'Waiting' }}
+        items={[{ key: 'test.pill.na', name: 'a', pill: 'From data' }, { name: 'b' }]}
+        rowKey='pill'
+      />
+    </App></MemoryRouter>,
+  ).container
+  const pills = (container: HTMLElement) => [...container.querySelectorAll('.ant-list-item')].map((card) => [...card.querySelectorAll('.ant-tag')].map((tag) => tag.textContent))
+
+  it('unset: one pill, as before', () => {
+    expect(pills(draw())).toEqual([['Waiting'], ['Waiting']])
+  })
+
+  it('draws the pill beside the state tag, only where its text resolves', () => {
+    expect(pills(draw({ text: '{pill}' }))).toEqual([['Waiting', 'From data'], ['Waiting']])
+  })
+
+  it('reads the item\'s catalog key in the viewer\'s language; the text is the fallback', async () => {
+    expect(pills(draw({ text: '{pill}', textKeyField: 'key' }))).toEqual([['Waiting', 'Kind check n/a'], ['Waiting']])
+    cleanup()
+    await setLocale('it')
+    expect(pills(draw({ text: '{pill}', textKeyField: 'key' }))[0]).toEqual(['Waiting', 'Verifica del tipo n/d'])
+  })
+})
