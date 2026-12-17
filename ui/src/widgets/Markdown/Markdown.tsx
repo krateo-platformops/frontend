@@ -62,7 +62,6 @@ const CodeBlock = ({ children }: { children?: ReactNode }) => {
           borderRadius: '4px',
           fontFamily: 'var(--font-mono)',
           fontSize: 'var(--krateo-text-body-sm)',
-          margin: 'var(--spacing-sm) 0',
           overflowWrap: 'anywhere',
           // Room for the button so a long command never runs underneath it.
           paddingRight: 'calc(var(--spacing-xl) + var(--spacing-smd))',
