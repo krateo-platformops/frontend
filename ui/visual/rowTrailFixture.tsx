@@ -1,5 +1,7 @@
 import RowWidget from '../src/widgets/Row/Row'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=row-trail`: a Row of two columns, each a child widget served by the spec's mock under the ref `child`, then a marker line.
  * rowTrail.spec.ts measures the space the Row leaves under its columns.
@@ -19,3 +21,5 @@ export const rowTrail = () => (
     <div data-testid='after'>after</div>
   </div>
 )
+
+export const fixtures: Fixtures = { 'row-trail': rowTrail }

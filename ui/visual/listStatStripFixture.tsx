@@ -2,6 +2,8 @@ import { Space } from 'antd'
 
 import { ListView } from '../src/widgets/List/ListView'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=list-stat-strip`: the dashboard's stats strip (a List with `rowVariant: statistic`) as
  * the dashboard sends it, at a width where one title wraps and at one where the strip reflows to
@@ -25,3 +27,7 @@ export const listStatStrip = () => (
     {statStrip('reflowed', 520)}
   </Space>
 )
+
+export const fixtures: Fixtures = {
+  'list-stat-strip': listStatStrip,
+}
