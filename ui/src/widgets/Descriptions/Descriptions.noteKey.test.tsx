@@ -57,4 +57,18 @@ describe('Descriptions item noteKey', () => {
     show([{ label: 'B', note: 'Plural fallback', noteKey: 'test.note.count', value: 'y' }])
     expect(screen.getByText('Plural fallback')).toBeTruthy()
   })
+
+  it('does the same for the note under one line of a list', async () => {
+    await setLocale('it')
+    show([{ label: 'Checks',
+      lines: [
+        { note: 'Checked right now', noteKey: 'test.note.plain', text: 'Schema' },
+        { note: '3 compositions use it', noteKey: 'test.note.count', noteParams: { count: 3 }, text: 'Values' },
+        { note: 'Literal line note', text: 'Plain' },
+      ] }])
+    expect(screen.getByText('Verificata proprio ora')).toBeTruthy()
+    expect(screen.getByText('3 composition la usano')).toBeTruthy()
+    expect(screen.getByText('Literal line note')).toBeTruthy()
+    expect(screen.queryByText('Checked right now')).toBeNull()
+  })
 })

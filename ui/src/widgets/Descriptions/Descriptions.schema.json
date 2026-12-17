@@ -153,8 +153,23 @@
                           "description": "the line"
                         },
                         "note": {
+                          "x-krateo-translatable": true,
                           "type": "string",
                           "description": "secondary text under this line"
+                        },
+                        "noteKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it."
+                        },
+                        "noteParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `noteKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown."
                         }
                       }
                     }
@@ -163,6 +178,10 @@
                     "x-krateo-translatable": true,
                     "type": "string",
                     "description": "secondary (muted) text under the whole value of the item"
+                  },
+                  "noteKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it."
                   },
                   "noteParams": {
                     "type": "object",
@@ -173,10 +192,6 @@
                       ]
                     },
                     "description": "the values for the placeholders of the message `noteKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown."
-                  },
-                  "noteKey": {
-                    "type": "string",
-                    "description": "the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it."
                   },
                   "section": {
                     "x-krateo-translatable": true,
