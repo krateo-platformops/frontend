@@ -34,6 +34,7 @@ import { withoutProvenanceHeader } from './callProvenance'
 import { closeHost, useModalHost, type ModalHost } from './closeHost'
 import { refuseUnbuildableGate, withRowConfirmation } from './confirmationRow'
 import { buildConfirmModalProps, confirmWithTimeout, openConfirmModal, type VerifiedAs } from './confirmModalProps'
+import { noSession } from './noSession'
 import { beginWriteProvenance, stampAgentCreated, type WriteOrigin, type WriteProvenance } from './provenance'
 import { handedToForm, type RefusalCause } from './refusalCauses'
 import { refusalNotice, refusalToast } from './refusalToast'
@@ -43,6 +44,7 @@ import { runRestOps } from './runRestOps'
 import { runRestSet, type SetDispatchOptions, type WriteOp, type WriteOpResult } from './runRestSet'
 import { snowplowReadsCallProvenance } from './snowplowCapabilities'
 import type { SseSubscriber } from './sseClient'
+import { addressNow, stillAt } from './successRedirect'
 import { typedNameOf } from './typedName'
 import { restoredPayload, undoToastOptions } from './undoToast'
 import { carriesBody, contentTypeOf, declaresContentType } from './writeContentType'
@@ -200,6 +202,8 @@ const runRest = async (
   held: InteractionHeld = {}
 ): Promise<void> => {
   const { errorMessage, headers = [], onEventNavigateTo, onSuccessNavigateTo, successMessage } = action
+  // The success redirect below is skipped if the person has moved on from here by then (successRedirect.ts).
+  const startedAt = addressNow()
   const { customPayload } = runtime
   // The form's secret fields and — only when it has any — their VALUES, to scrub from everything
   // but the write itself: template inputs, toasts, the audit outcome. Undefined = no secret
@@ -630,7 +634,7 @@ const runRest = async (
       // server was asked for a client-only route. Routes are static conventions now, so no full
       // reload is needed; invalidate first so the destination reflects the just-written object.
       await ctx.invalidateQueries()
-      void ctx.navigate(onSuccessUrl)
+      if (stillAt(startedAt)) { void ctx.navigate(onSuccessUrl) }
     }
     return
   }
@@ -726,11 +730,6 @@ export const dispatchAction = async (declared: WidgetAction, runtime: ActionRunt
   } finally {
     ctx.setLoading(false)
   }
-}
-
-/** The token getter and SSE client of a transport without a session: there are none, and asking is a bug. */
-const noSession = (): never => {
-  throw new Error('No signed-in session: this page reads with the anonymous transport.')
 }
 
 export const useHandleAction = () => {
