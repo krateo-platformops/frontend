@@ -5951,7 +5951,6 @@
   "app.widgets.form.optional-values": "{count, plural, one {# value} other {# values}}",
   "app.widgets.form.outline-done": "Done",
   "app.widgets.form.outline-left": "{count, plural, other {# left}}",
-  "app.widgets.form.outline-progress": "{filled} of {total} required filled",
   "app.widgets.form.refusal.also": "Also refused:",
   "app.widgets.form.refusal.details": "Details",
   "app.widgets.form.refusal.more": "and {count} more",
