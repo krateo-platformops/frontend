@@ -37,11 +37,23 @@ import { VIRTUAL_ROW_THRESHOLD } from './tablePagination'
 type Rows = NonNullable<TableWidgetData['dataSource']>
 
 const CHAR = 7
+const STRETCHED = 283
 
+/**
+ * jsdom has no layout, so the box a Range reports is stood in for: the text it holds at 7px a character, unless the Range holds an
+ * element that has not been told to be `max-content` wide, and then it is the column it fills (STRETCHED): what a laid-out block child
+ * reports, and what the measurement read back before it set the width itself.
+ */
 beforeAll(() => {
   Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
     configurable: true,
-    value(this: Range) { return { bottom: 0, height: 16, left: 0, right: 0, top: 0, width: this.toString().length * CHAR, x: 0, y: 0 } },
+    value(this: Range) {
+      const root = this.commonAncestorContainer
+      const holder = root instanceof HTMLElement ? root : root.parentElement
+      const blocks = [...(holder?.children ?? [])].filter((child): child is HTMLElement => child instanceof HTMLElement && child.getAttribute('role') !== 'separator')
+      const stretched = blocks.some((child) => child.style.width !== 'max-content')
+      return { bottom: 0, height: 16, left: 0, right: 0, top: 0, width: stretched ? STRETCHED : this.toString().length * CHAR, x: 0, y: 0 }
+    },
   })
 })
 afterEach(async () => {
@@ -99,6 +111,28 @@ describe('Table sizeToContent', () => {
   it('counts the header when it is wider than the cells', () => {
     const { container } = render(view([row('alpha', 'Ok')], baseColumns(true, { title: 'Reconciliation status of the composition' })))
     expect(statusWidth(container)).toBeGreaterThanOrEqual('Reconciliation status of the composition'.length * CHAR)
+  })
+
+  it('sizes a block-level cell to what it holds, not to the column it stretches to', () => {
+    // A block child (a tag list, a time element) fills its column: laid out, it reads as the column's own width (STRETCHED here).
+    const { container } = render(view([row('alpha', 'Ok'), row('beta', 'Pending')], baseColumns(true)))
+    const width = statusWidth(container)
+    expect(width).toBeGreaterThanOrEqual('Pending'.length * CHAR)
+    expect(width).toBeLessThan(STRETCHED)
+  })
+
+  it('measures a long header unwrapped, as wide as it is on one line', () => {
+    const title = 'Permissions granted through the groups of this user account'
+    const { container } = render(view([row('alpha', 'Ok')], baseColumns(true, { title })))
+    expect(statusWidth(container)).toBeGreaterThanOrEqual(title.length * CHAR)
+  })
+
+  it('puts every style back after measuring, and never moves the table\'s own cells', () => {
+    const { container } = render(view([row('alpha', 'Pending')], baseColumns(true)))
+    const cell = container.querySelector('[data-size-column="state"]:not(th)') as HTMLElement
+    expect(cell.textContent).toBe('Pending')
+    expect(cell.style.whiteSpace).toBe('')
+    expect(cell.querySelector<HTMLElement>('.ant-tag')?.style.width).toBe('')
   })
 
   it('leaves a column alone when the option is off, and when the column has a width of its own', () => {
