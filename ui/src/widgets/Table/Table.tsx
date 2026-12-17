@@ -36,6 +36,7 @@ import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHea
 import { tableRowValues } from './tableRowValues'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
+import { breakable } from './tableWrapBreaks'
 import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
 import { useTableServerSort } from './useTableServerSort'
 
@@ -694,7 +695,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                       main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
                     } else {
                       const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
-                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{text}</span>
+                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm ? breakable(text) : text}</span>
                     }
                     if (!secondaryText) { return main }
                     // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
