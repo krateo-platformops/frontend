@@ -11,7 +11,7 @@ export const formGap = (fieldCount: number, width: number) => (
       resourcesRefs={{ items: [{ allowed: true, apiVersion: 'v1', id: 'ref', name: 'x', namespace: 'demo', path: '/call?resource=configmaps&apiVersion=v1&name=x&namespace=demo', resource: 'configmaps', verb: 'POST' }] } as never}
       uid='gap'
       widget={{} as never}
-      widgetData={{ actions: { rest: [{ id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, buttonConfig: { primary: { label: 'Save' } }, schema: { properties: fields(fieldCount), type: 'object' }, submitActionId: 'submit', title: 'Settings' }}
+      widgetData={{ actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, buttonConfig: { primary: { label: 'Save' } }, schema: { properties: fields(fieldCount), type: 'object' }, submitActionId: 'submit', title: 'Settings' }}
     />
   </div>
 )
