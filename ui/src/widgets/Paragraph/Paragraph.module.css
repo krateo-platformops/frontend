@@ -20,6 +20,13 @@
   text-decoration: underline;
 }
 
+/* `size: small`: the smaller line for a note, a hint or a footnote, on any Paragraph (the field is additive: a Paragraph without it is
+   drawn as before, and a secondary one keeps the small size its type gives it, below). The compound selector out-specifies antd's
+   own font size. */
+.paragraph.small {
+  font-size: var(--krateo-text-body-sm);
+}
+
 /* Page-header SUBTITLE (#72 §0.1) — every page's one-line subtitle is a `type: secondary`
    Paragraph (no `strong`/`level`). The body size (--krateo-text-body) reads oversized under
    the display H1; the mockup's muted subtitle is a notch down. Scope to the secondary variant

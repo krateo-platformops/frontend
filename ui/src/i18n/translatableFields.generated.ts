@@ -36,6 +36,7 @@ export const TRANSLATABLE_FIELD_NAMES: readonly string[] = [
   'markdown',
   'message',
   'missingLabel',
+  'note',
   'notice',
   'okLabel',
   'panelFooter',

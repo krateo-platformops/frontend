@@ -109,9 +109,17 @@ export interface Table {
          */
         width?: number | string
         /**
+         * optional: pin the column to that edge while the table scrolls sideways (antd's column `fixed`), so the column that names the row stays in view; an edge shadow appears on it, only while columns lie beyond it, as the cue that the table scrolls. It has no effect while the table does not scroll sideways. With `sizeToContent` the column is pinned at its measured width; with `minWidth` and an ellipsis the column keeps its floor and still truncates; in a long list that draws only the rows on screen it works the same. Several columns may be pinned to one edge, and the actions column of `rowActions` stays pinned to the right as before. Unset: the column scrolls with the others.
+         */
+        fixed?: 'left' | 'right'
+        /**
          * antd Table column minWidth in px. Mirrors antd ColumnType.minWidth. Usually the better lever under fitContent: a fixed width re-creates the overflow it was meant to fix, while a floor keeps a column readable and lets the others flex.
          */
         minWidth?: number
+        /**
+         * optional: size the column to its widest content, header included, in the viewer's language, instead of a fixed width that has to fit the widest language (a column of pills is wider in Italian than in English). The cells and the header of the column stay on one line, and the width is MEASURED from them once the texts are in the viewer's language: again when the language changes, when the rows or the columns change. A table that truncates (`fitContent`, or a long list) stays fixed-layout, so an ellipsis column beside it still shortens its text and shares what is left. In a long list that draws only the rows on screen, the width is measured from the header and the rows drawn so far and only grows while scrolling, so the columns do not move as rows come and go; it starts again on a new language, a new set of columns or a new set of rows (a filter, a sort, a page). A column with a `width` of its own keeps it (`width` wins); `minWidth` stays the floor. Unset or false: the column is sized as before.
+         */
+        sizeToContent?: boolean
         /**
          * optional, for a column of number or integer cells: `grouped` writes each value with the viewer's thousands separators in the portal's active language (88334 reads "88,334" in English and "88.334" in Italian); decimals are not changed. Only the rendering changes: the column still sorts on the numeric value and an export carries the raw number. Unset, a whole number is shown exactly as sent, as a port (8080), a year (2026) or a replica count should be. A number WITH decimals, and a `decimal` cell made of digits, always take the viewer's decimal mark (1.5 reads "1,5" in Italian), with every digit kept; `grouped` adds the thousands mark.
          */
