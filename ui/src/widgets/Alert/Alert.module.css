@@ -85,6 +85,7 @@
    box, so the part that starts a line has its dot cut off: "Title · text" on one line, "Title" over "text" when it wraps. */
 .compact {
   --compact-dot: 1.1em;
+
   padding-block: var(--spacing-xsm);
 }
 
