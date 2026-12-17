@@ -7,7 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 
-type Kind = 'rows' | 'cards' | 'table' | 'paragraph'
+type Kind = 'rows' | 'cards' | 'table' | 'paged-rows' | 'paged-cards' | 'paragraph'
 
 const cell = (valueKey: string, stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey })
 const names = ['alpha', 'beta', 'gamma']
@@ -18,9 +18,11 @@ const widgetOf = (kind: Kind) => {
     return { name: 'Table', widgetData: { allowedResources: [], columns: [{ title: 'Name', valueKey: 'name' }], dataSource: names.map((name) => [cell('name', name)]) } }
   }
   const items = names.map((name) => ({ name, note: `${name} note` }))
-  return kind === 'cards'
-    ? { name: 'Listy', widgetData: { allowedResources: [], grid: { column: 3, gutter: 16, xs: 1 }, itemTemplate: { description: '{note}', primaryText: '{name}', rowVariant: 'card' }, items } }
-    : { name: 'Listy', widgetData: { allowedResources: [], itemTemplate: { primaryText: '{name}', secondaryText: '{note}' }, items } }
+  // A paged list that has only one page: the pager is not drawn, and nothing of it may be left under the last entry.
+  const pagination = kind.startsWith('paged') ? { pageSize: 24 } : undefined
+  return kind.endsWith('cards')
+    ? { name: 'Listy', widgetData: { allowedResources: [], grid: { column: 3, gutter: 16, xs: 1 }, itemTemplate: { description: '{note}', primaryText: '{name}', rowVariant: 'card' }, items, pagination } }
+    : { name: 'Listy', widgetData: { allowedResources: [], itemTemplate: { primaryText: '{name}', secondaryText: '{note}' }, items, pagination } }
 }
 
 const open = async (page: Page, kind: Kind, width: number) => {
@@ -45,7 +47,7 @@ const under = (page: Page) => page.getByTestId('card').evaluate((card) => {
 })
 
 for (const width of [1240, 390]) {
-  for (const kind of ['rows', 'cards', 'table', 'paragraph'] as const) {
+  for (const kind of ['rows', 'cards', 'table', 'paged-rows', 'paged-cards', 'paragraph'] as const) {
     test(`${width}px: under the last entry of a ${kind} card there is the card's padding, no more`, async ({ page }) => {
       await open(page, kind, width)
       const got = await under(page)
