@@ -149,8 +149,11 @@ spec:
                         - moment
                         - date
                       type: string
+                    numberValue:
+                      description: the statistic value as a number with decimals (e.g. 99.9845), where `value` takes only an integer or a string. Used in place of `value` when it is set. Written with the group and decimal separators of the language the page is shown in (99,9845 in Italian), and with `precision` decimal places when that is set
+                      type: number
                     precision:
-                      description: the number of decimal places
+                      description: 'the number of decimal places a numeric `value` or `numberValue` is written with (a missing place is padded with a zero, an extra one cut): 2 writes 99.9845 as 99.98, and 99.9 as 99.90. Absent: the value as it came'
                       type: integer
                     prefix:
                       description: text shown before the value
@@ -210,7 +213,7 @@ spec:
                       description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
                       type: object
                     value:
-                      description: the statistic value
+                      description: the statistic value, an integer or a string. A value that is digits is written with the group and decimal separators of the language the page is shown in (1.495 in Italian); anything with a letter in it is text and is written as it came. For a number with decimals use `numberValue`
                       x-kubernetes-int-or-string: true
                     valueStyle:
                       description: antd Statistic `valueStyle` — inline style for the numeral, primarily `color` for a semantic value (e.g. Healthy=cyan, Failed=crimson). Accepts a CSS color incl. theme vars like var(--cyan-color).
