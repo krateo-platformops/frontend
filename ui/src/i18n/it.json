@@ -982,6 +982,7 @@
   "app.agents.status.not-accepted": "Non accettato",
   "app.agents.status.ready-unknown": "Prontezza sconosciuta",
   "app.agents.status.accepted-unknown": "Accettazione sconosciuta",
+  "app.agents.status.words": "{first, select, NotReady {Non pronto} NotAccepted {Non accettato} ReadyUnknown {Prontezza sconosciuta} AcceptedUnknown {Accettazione sconosciuta} other {{first}}}{second, select, none {} NotReady { · Non pronto} NotAccepted { · Non accettato} ReadyUnknown { · Prontezza sconosciuta} AcceptedUnknown { · Accettazione sconosciuta} other { · {second}}}",
   "app.agents.gateway.gap": "{gap, select, unroutedNoAllow {non instradato · nessuna regola Allow} unrouted {non instradato} noAllow {nessuna regola Allow} noCall {chiamate non consentite} noCard {agent card rifiutata} other {}}",
   "app.agents.gateway.foot": "Gateway: {gap, select, unroutedNoAllow {non instradato · nessuna regola Allow} unrouted {non instradato} noAllow {nessuna regola Allow} noCall {chiamate non consentite} noCard {agent card rifiutata} other {}}{hasOwner, select, yes { · proprietario {owner}} other {}}",
   "app.agents.empty.failed": "Non è stato possibile leggere gli agent ({err}), quindi in questa scheda non ne viene contato nessuno.",

@@ -982,6 +982,7 @@
   "app.agents.status.not-accepted": "Not accepted",
   "app.agents.status.ready-unknown": "Readiness unknown",
   "app.agents.status.accepted-unknown": "Acceptance unknown",
+  "app.agents.status.words": "{first, select, NotReady {Not ready} NotAccepted {Not accepted} ReadyUnknown {Readiness unknown} AcceptedUnknown {Acceptance unknown} other {{first}}}{second, select, none {} NotReady { · Not ready} NotAccepted { · Not accepted} ReadyUnknown { · Readiness unknown} AcceptedUnknown { · Acceptance unknown} other { · {second}}}",
   "app.agents.gateway.gap": "{gap, select, unroutedNoAllow {not routed · no Allow rule} unrouted {not routed} noAllow {no Allow rule} noCall {calls not allowed} noCard {agent card refused} other {}}",
   "app.agents.gateway.foot": "Gateway: {gap, select, unroutedNoAllow {not routed · no Allow rule} unrouted {not routed} noAllow {no Allow rule} noCall {calls not allowed} noCard {agent card refused} other {}}{hasOwner, select, yes { · owner {owner}} other {}}",
   "app.agents.empty.failed": "The agents could not be read ({err}), so nothing on this tab counts them.",
