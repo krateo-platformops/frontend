@@ -6391,6 +6391,7 @@
   "app.blueprint-onboarding.value.test-failed-at": "Non superato il {when}",
   "app.blueprint-onboarding.value.test-failed-on": "Non superato, su {digest}",
   "app.blueprint-onboarding.value.test-failed": "Non superato",
+  "app.blueprint-onboarding.value.usage-new-meter": "Nuovo contatore: viene fatturato solo quando il listino lo include.",
   "app.builder.host.next-create-action": "Apri Blueprint",
   "app.builder.host.next-create-merged": "Il blueprint è in Blueprint, da dove crei una composition.",
   "app.builder.host.next-onboard-action": "Registra",

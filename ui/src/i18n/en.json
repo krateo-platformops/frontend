@@ -6391,6 +6391,7 @@
   "app.blueprint-onboarding.value.test-failed-at": "Failed at {when}",
   "app.blueprint-onboarding.value.test-failed-on": "Failed, on {digest}",
   "app.blueprint-onboarding.value.test-failed": "Failed",
+  "app.blueprint-onboarding.value.usage-new-meter": "New meter: it’s billed only once the price list includes it.",
   "app.builder.host.next-create-action": "Open Blueprints",
   "app.builder.host.next-create-merged": "The blueprint is on Blueprints, where you create a composition from it.",
   "app.builder.host.next-onboard-action": "Onboard",
