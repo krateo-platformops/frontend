@@ -109,6 +109,10 @@ export interface Table {
          */
         width?: number | string
         /**
+         * optional: pin the column to that edge while the table scrolls sideways (antd's column `fixed`), so the column that names the row stays in view; an edge shadow appears on it, only while columns lie beyond it, as the cue that the table scrolls. It has no effect while the table does not scroll sideways. With `sizeToContent` the column is pinned at its measured width; with `minWidth` and an ellipsis the column keeps its floor and still truncates; in a long list that draws only the rows on screen it works the same. Several columns may be pinned to one edge, and the actions column of `rowActions` stays pinned to the right as before. Unset: the column scrolls with the others.
+         */
+        fixed?: 'left' | 'right'
+        /**
          * antd Table column minWidth in px. Mirrors antd ColumnType.minWidth. Usually the better lever under fitContent: a fixed width re-creates the overflow it was meant to fix, while a floor keeps a column readable and lets the others flex.
          */
         minWidth?: number

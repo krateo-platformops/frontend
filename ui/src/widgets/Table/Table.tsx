@@ -457,7 +457,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, dimEmpty, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, timeZoneToggle, title, valueKey, width }, index) => {
+      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, timeZoneToggle, title, valueKey, width }, index) => {
         const sized = Boolean(sizeToContent) && width === undefined
         const sizedCell = { [SIZE_COLUMN_ATTRIBUTE]: valueKey, className: styles.sizedCell }
         return {
@@ -507,6 +507,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           // fit the container) or resized below it put every later cell right of its header. Its
           // minWidth is a floor columnLayout already sizes the column to, and `width` is the only one.
           minWidth: virtual ? undefined : minWidth,
+          // `fixed`: pinned to that edge while the table scrolls sideways (antd's own, with the edge shadow as the cue that more
+          // columns lie beyond). It does nothing in a table that does not scroll sideways.
+          ...(fixed ? { fixed } : {}),
           // The resize handle's wiring, read by TableResizableHeaderCell; antd merges it with the
           // sorter's own th props. Cast: onHeaderCell is typed as plain th attributes. Without it
           // (resizableColumns: false) the cell renders a plain th, with no handle.
