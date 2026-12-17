@@ -77,6 +77,20 @@ describe('Form preview', () => {
     await waitFor(() => { expect(sentence()).toBe('Fires when checkout has more than 1 error') })
   })
 
+  it('whenComplete: no sentence until every field it uses has a value, then the whole one', async () => {
+    const sentenceText = 'Fires when {service} has more than {threshold, plural, one {# error} other {# errors}}'
+    render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ preview: { sentence: sentenceText, whenComplete: true } })} />)
+    await screen.findByLabelText('Service')
+    expect(sentence()).toBeUndefined()
+    fireEvent.change(screen.getByLabelText('Service'), { target: { value: 'checkout' } })
+    await waitFor(() => { expect(screen.getByLabelText('Service')).toHaveProperty('value', 'checkout') })
+    expect(sentence()).toBeUndefined()
+    fireEvent.change(screen.getByLabelText('Threshold'), { target: { value: '5' } })
+    await waitFor(() => { expect(sentence()).toBe('Fires when checkout has more than 5 errors') })
+    fireEvent.change(screen.getByLabelText('Service'), { target: { value: '' } })
+    await waitFor(() => { expect(sentence()).toBeUndefined() })
+  })
+
   it('CONTROL: without preview there is no sentence', async () => {
     render(<Form resourcesRefs={{ items: [] }} uid='u' widgetData={widgetData({ preview: undefined })} />)
     fireEvent.change(screen.getByLabelText('Service'), { target: { value: 'checkout' } })

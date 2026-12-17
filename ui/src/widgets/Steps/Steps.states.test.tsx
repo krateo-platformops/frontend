@@ -49,7 +49,7 @@ describe('Steps — the four states, told by words and a tick, not by colour alo
   })
 
   it('without who: Step N · Now, Step N ✓', () => {
-    const { container } = draw({ current: 1, items: [{ title: 'A' }, { title: 'B' }, { title: 'C' }] })
+    const { container } = draw({ current: 1, items: [{ description: 'a', title: 'A' }, { description: 'b', title: 'B' }, { description: 'c', title: 'C' }] })
     expect(eyebrows(container)).toEqual(['Step 1 ✓', 'Step 2 · Now', 'Step 3'])
   })
 
@@ -69,7 +69,7 @@ describe('Steps — no step is now', () => {
 })
 
 describe('Steps — a result that is not a success keeps the step and marks it failed', () => {
-  const widgetData: StepsWidgetData = { current: 1, items: [{ title: 'Your details' }, { title: 'Approval' }, { title: 'Done' }], resultCurrent: 2 }
+  const widgetData: StepsWidgetData = { current: 1, items: [{ description: 'a', title: 'Your details' }, { description: 'b', title: 'Approval' }, { description: 'c', title: 'Done' }], resultCurrent: 2 }
 
   it('a success moves the trail', () => {
     const { container } = draw(widgetData)
@@ -117,11 +117,11 @@ describe('Steps — across or down by the widget’s own container', () => {
   })
 
   it('too narrow, steps with no details: one line of thin bars and "Step 1 of 3 · title"', () => {
-    const { container } = draw({ current: 0, items: [{ title: 'Your details' }, { title: 'Configure' }, { title: 'Review' }] })
+    const { container } = draw({ current: 0, items: [{ title: 'Your personal details and preferences' }, { title: 'Configure the environment' }, { title: 'Review everything and create it' }] })
     resize(300)
     expect(container.querySelectorAll('ol > li')).toHaveLength(3)
     expect(container.textContent).toContain('Step 1 of 3')
-    expect(container.textContent).toContain('Your details')
+    expect(container.textContent).toContain('Your personal details and preferences')
     expect(container.querySelector('li[aria-current="step"]')).not.toBeNull()
   })
 
@@ -169,9 +169,71 @@ describe('Steps — across or down by the widget’s own container', () => {
   })
 })
 
+describe('Steps — the thin form: steps that are only titles', () => {
+  const titles: StepsWidgetData['items'] = [{ title: 'Creating' }, { title: 'Configuring' }, { title: 'Ready' }]
+  const states = (container: HTMLElement) => steps(container).map((li) => li.getAttribute('data-status'))
+
+  it('a bar and a title each, one row, with no Step N line, at any width where the titles fit', () => {
+    const { container } = draw({ current: 1, items: titles })
+    expect(list(container)).toMatch(/thinRow/)
+    expect(states(container)).toEqual(['finish', 'process', 'wait'])
+    expect(container.textContent).not.toContain('Step 1')
+    resize(390)
+    expect(list(container)).toMatch(/thinRow/)
+  })
+
+  it('says the state in words for a screen reader: done, now, failed, not started', () => {
+    const { container } = draw({ current: 1, items: [...titles, { status: 'error', title: 'Failed one' }] })
+    expect(steps(container).map((li) => li.lastElementChild?.textContent)).toEqual(['done', 'Now', 'Not started', 'Failed'])
+    expect(steps(container)[1].getAttribute('aria-current')).toBe('step')
+  })
+
+  it('a tick on a done step, a cross on a failed one, both hidden from a screen reader (the words say it)', () => {
+    const { container } = draw({ current: 1, items: [...titles, { status: 'error', title: 'Failed one' }] })
+    expect(steps(container).map((li) => li.querySelector('[class*="thinTitle"] [aria-hidden]')?.textContent?.trim() ?? '')).toEqual(['✓', '', '', '✗'])
+  })
+
+  it('percent fills the step in progress by that share, and is read as text; without it the bar is full', () => {
+    const { container, rerender } = draw({ current: 1, items: titles, percent: 40 })
+    const fill = (index: number) => steps(container)[index].querySelector<HTMLElement>('[class*="thinFill"]')!
+    expect(fill(1).style.width).toBe('40%')
+    expect(steps(container)[1].lastElementChild?.textContent).toBe('Now, 40% done')
+    expect(fill(0).style.width).toBe('')
+    rerender(<div />)
+    cleanup()
+    const plain = draw({ current: 1, items: titles })
+    expect(plain.container.querySelectorAll<HTMLElement>('[class*="thinFill"]')[1].style.width).toBe('')
+    expect(steps(plain.container)[1].lastElementChild?.textContent).toBe('Now')
+  })
+
+  it('a percent outside 0 to 100 is held to it', () => {
+    const { container } = draw({ current: 0, items: titles, percent: 140 })
+    expect(steps(container)[0].querySelector<HTMLElement>('[class*="thinFill"]')!.style.width).toBe('100%')
+  })
+
+  it('any text of a step (who, eyebrow, description, link, time, widget, subTitle) keeps the other looks', () => {
+    for (const extra of [{ who: 'You' }, { eyebrow: '10:32' }, { description: 'x' }, { subTitle: 'v1' }, { link: { label: 'Back', navigateTo: '/' } }]) {
+      const { container } = draw({ current: 0, items: [{ title: 'A', ...extra }, { title: 'B' }] })
+      expect(list(container), JSON.stringify(extra)).not.toMatch(/thinRow/)
+      cleanup()
+    }
+  })
+
+  it('orientation vertical keeps the steps going down', () => {
+    const { container } = draw({ current: 0, items: titles, orientation: 'vertical' })
+    expect(list(container)).toMatch(/down/)
+  })
+
+  it('titles too long for one row each: the compact form of a phone, as before', () => {
+    const { container } = draw({ current: 0, items: [{ title: 'Your personal details and preferences' }, { title: 'Configure the environment' }, { title: 'Review everything and create it' }] })
+    resize(390)
+    expect(container.textContent).toContain('Step 1 of 3')
+  })
+})
+
 describe('Steps — a released chart’s old fields still validate and draw', () => {
   it('variant, size, type, titlePlacement and icon have no effect: the same bars, no antd Steps', () => {
-    const { container } = draw({ current: 0, items: [{ icon: 'fa-user', title: 'A' }, { title: 'B' }], size: 'small', titlePlacement: 'vertical', type: 'navigation', variant: 'bars' })
+    const { container } = draw({ current: 0, items: [{ description: 'a', icon: 'fa-user', title: 'A' }, { description: 'b', title: 'B' }], size: 'small', titlePlacement: 'vertical', type: 'navigation', variant: 'bars' })
     expect(container.querySelector('.ant-steps')).toBeNull()
     expect(eyebrows(container)).toEqual(['Step 1 · Now', 'Step 2'])
   })

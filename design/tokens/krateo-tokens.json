@@ -219,6 +219,8 @@
         "colorTextTertiary": "#8C86A0",
         "colorWarning": "#FFAA00",
         "controlHeight": 32,
+        "controlItemBgActive": "rgba(158, 0, 255, 0.18)",
+        "controlItemBgActiveHover": "#3A3148",
         "fontFamily": "Inter, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", system-ui, sans-serif",
         "geekblue": "#2FBFE6",
         "motionDurationMid": "0.24s",
@@ -445,6 +447,8 @@
         "colorWarningBorder": "#FFD87F",
         "colorWhite": "#FFFFFF",
         "controlHeight": 32,
+        "controlItemBgActive": "#F4EEFF",
+        "controlItemBgActiveHover": "#EAE6F5",
         "fontFamily": "Inter, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", system-ui, sans-serif",
         "motionDurationMid": "0.24s",
         "motionDurationSlow": "0.4s"

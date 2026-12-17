@@ -5,6 +5,7 @@ import { theme as antdAlgorithms, type ThemeConfig } from 'antd'
 
 import { agentikoBrand, agentikoSemantic } from './agentikoBrand'
 import { contrastRatio, tintOf } from './contrast'
+import { withSelectedEntry } from './selectedEntry'
 import { sidebarNav } from './sidebarNav'
 
 /**
@@ -647,7 +648,7 @@ const textTokens = (palette: Record<keyof typeof color, string>) => ({ colorText
 const lightStatusSurfaces = { colorInfoBg: tintOf(color.info, 0.1, color.panelbg), colorInfoBorder: tintOf(color.info, 0.35, color.panelbg), colorSuccessBg: KRATEO_SEMANTIC_LIGHT['color-status-success-subtle'], colorSuccessBorder: KRATEO_SEMANTIC_LIGHT['color-status-success-border'], colorWarningBg: KRATEO_SEMANTIC_LIGHT['color-status-warning-subtle'], colorWarningBorder: KRATEO_SEMANTIC_LIGHT['color-status-warning-border'] }
 
 /** Light antd theme (brand v2 blue). compactAlgorithm = the instrument-density pass. */
-export const lightTheme: ThemeConfig = {
+export const lightTheme: ThemeConfig = withSelectedEntry({
   algorithm: [antdAlgorithms.defaultAlgorithm, antdAlgorithms.compactAlgorithm],
   token: {
     borderRadius: radius.md,
@@ -677,10 +678,10 @@ export const lightTheme: ThemeConfig = {
     motionDurationSlow: motion.slow,
   },
   components: buildComponents(color, 'light'),
-}
+}, KRATEO_SEMANTIC_LIGHT, color)
 
 /** Dark antd theme (brand v2 blue) — antd dark + compact + Krateo-blue / status overrides. */
-export const darkTheme: ThemeConfig = {
+export const darkTheme: ThemeConfig = withSelectedEntry({
   algorithm: [antdAlgorithms.darkAlgorithm, antdAlgorithms.compactAlgorithm],
   token: {
     borderRadius: radius.md,
@@ -722,7 +723,7 @@ export const darkTheme: ThemeConfig = {
     geekblue: '#2FBFE6',
   },
   components: buildComponents(colorDark, 'dark'),
-}
+}, KRATEO_SEMANTIC_DARK, colorDark)
 
 /** Back-compat alias (was the single light theme). */
 export const antdTheme = lightTheme

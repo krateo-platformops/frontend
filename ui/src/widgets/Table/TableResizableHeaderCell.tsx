@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type SyntheticEvent, type ThHTMLAttributes } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type SyntheticEvent, type ThHTMLAttributes } from 'react'
 
 import { t, useTranslation } from '../../i18n'
 
@@ -30,7 +30,7 @@ export type ColumnResize = {
 /** What Table hands a header cell (through `onHeaderCell`) for a column with `timeZoneToggle`: its zone now and how to flip it. */
 export type ColumnZone = { onToggle: () => void; utc: boolean }
 
-type Props = ThHTMLAttributes<HTMLTableCellElement> & { resize?: ColumnResize; zone?: ColumnZone }
+type Props = ThHTMLAttributes<HTMLTableCellElement> & { exportControl?: ReactNode; resize?: ColumnResize; zone?: ColumnZone }
 
 type Drag = { pointerId: number; startWidth: number; startX: number; width: number }
 
@@ -51,7 +51,7 @@ const stop = (event: SyntheticEvent) => { event.stopPropagation() }
  * A th that antd renders without a `resize` (the scrollbar gutter of a fixed header, a column group)
  * stays exactly the plain th it was.
  */
-const TableResizableHeaderCell = ({ children, resize, zone, ...props }: Props) => {
+const TableResizableHeaderCell = ({ children, exportControl, resize, zone, ...props }: Props) => {
   useTranslation()
   const drag = useRef<Drag | null>(null)
   const cell = useRef<HTMLTableCellElement>(null)
@@ -71,7 +71,17 @@ const TableResizableHeaderCell = ({ children, resize, zone, ...props }: Props) =
 
   // A column with `timeZoneToggle`: the title and its sort control, then the zone switch (a real button, here and not in the
   // column's title, which antd also copies into its aria-hidden measuring row).
-  const content = zone ? <TimeZoneToggle onToggle={zone.onToggle} utc={zone.utc}>{children}</TimeZoneToggle> : children
+  const titled = zone ? <TimeZoneToggle onToggle={zone.onToggle} utc={zone.utc}>{children}</TimeZoneToggle> : children
+  // The table's export control, in the last column's header: after the title, which keeps the room and ellipsizes first. Its click and
+  // Enter/Space stop here, since the th's own click sorts the column.
+  const content = exportControl
+    ? (
+      <div className={styles.exportHeader}>
+        <div className={styles.exportTitle}>{titled}</div>
+        <span className={styles.exportSlot} onClick={stop} onKeyDown={stop} role='presentation'>{exportControl}</span>
+      </div>
+    )
+    : titled
 
   if (!resize) { return <th {...props}>{content}</th> }
 

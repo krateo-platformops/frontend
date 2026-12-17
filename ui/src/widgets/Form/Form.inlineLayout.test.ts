@@ -36,14 +36,14 @@ describe('Form changed tag', () => {
 
 describe('Form fields against the content edge', () => {
   it('step left by the field\'s connector and inset, in a page as in a drawer', () => {
-    expect(rule(':not(.secCard) > .secFields')).toContain('margin-left: calc(-1 * (2px + var(--spacing-smd)))')
+    expect(rule(':not(.secCard) > .secFields')).toContain('margin-left: calc(-1 * var(--field-inset))')
     expect(css).not.toContain("[data-inside-drawer='true'] :not(.secCard) > .secFields")
   })
 
   it('the folds in the wrapper step back, so they stay on the edge', () => {
     const folds = css.split('}').map((block) => block.split('{')).find(([head]) => head?.includes(':not(.secCard) > .secFields > .advanced'))
     expect(folds?.[0]).toContain(':not(.secCard) > .secFields > .optionalFold')
-    expect(folds?.[1]).toContain('margin-left: calc(2px + var(--spacing-smd))')
+    expect(folds?.[1]).toContain('margin-left: var(--field-inset)')
   })
 
   it('an inline form keeps its fields where they are', () => {
