@@ -27,3 +27,19 @@ test('a dark preview on a light page has a dark ground and a light heading', asy
   expect(brightness(colours.ground)).toBeLessThan(60)
   expect(brightness(colours.heading)).toBeGreaterThan(200)
 })
+
+const siderWidth = (page: Page) => page.locator('.ant-layout-sider').evaluate((node) => node.getBoundingClientRect().width)
+
+test('the sidebar is as wide as its longest label up to a cap, and a longer label ends in an ellipsis', async ({ page }) => {
+  await page.goto('/visual/index.html?fixture=theme-preview&width=640')
+  await expect(labels(page).first()).toBeVisible()
+  const fit = await siderWidth(page)
+  expect(fit).toBeGreaterThanOrEqual(96)
+  expect(fit).toBeLessThanOrEqual(168)
+  expect(await labels(page).evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth).length)).toBe(0)
+
+  await page.goto('/visual/index.html?fixture=theme-preview&width=640&long=1')
+  await expect(labels(page).first()).toBeVisible()
+  expect(await siderWidth(page)).toBe(168)
+  expect(await labels(page).evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth).length)).toBeGreaterThan(0)
+})

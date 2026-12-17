@@ -8,6 +8,7 @@ import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
 import { resolveTheme } from './themeDefaults'
+import styles from './ThemePreview.module.css'
 import type { ThemePreview as WidgetType } from './ThemePreview.type'
 
 export type ThemePreviewWidgetData = WidgetType['spec']['widgetData']
@@ -56,30 +57,12 @@ const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) =
   )
 }
 
-/**
- * The sample's sidebar, in px, at the least. It sits in a column that can be as narrow as a quarter of a page with the
- * Agentiko rail open, so the sidebar leaves the card room to read: at 132 px the card beside it was a few
- * letters wide. antd's menu rows are tightened to match (below).
+/*
+ * The sample's sidebar sizes itself from its labels (ThemePreview.module.css `.sider`): as wide as the longest label needs, at
+ * least 96px and at most 168px, past which a label is cut with an ellipsis. The browser measures the real text, so another
+ * language or face needs no allowance here. It sits in a column that can be as narrow as a quarter of a page with the
+ * Agentiko rail open, so the cap leaves the card room to read.
  */
-const SIDER_WIDTH = 96
-
-/** The most the sidebar grows to hold its labels: past it a label is cut, and the card keeps its room. */
-const SIDER_MAX_WIDTH = 168
-
-/** An average glyph of the portal's face, in em: the labels are measured by their length, as the table columns are. */
-const LABEL_GLYPH_EM = 0.6
-
-/**
- * The sidebar's width for its labels: as wide as the longest one needs (its text and the menu row's own margin and
- * padding on both sides), never below SIDER_WIDTH and never past SIDER_MAX_WIDTH. A label in another language is
- * longer or shorter ("Compositions" and "Composition" are not the same width), and a fixed width cut the longer
- * ones to "Compo…".
- */
-export const siderWidthFor = (labels: readonly string[], fontSize: number): number => {
-  const longest = Math.max(0, ...labels.map((label) => label.length))
-  const wanted = Math.ceil(longest * fontSize * LABEL_GLYPH_EM) + 2 * (spacing.xs + spacing.sm)
-  return Math.min(SIDER_MAX_WIDTH, Math.max(SIDER_WIDTH, wanted))
-}
 
 /**
  * The sample, drawn in the values it is given: antd components under a ConfigProvider, nothing of its own.
@@ -130,7 +113,7 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
           (a dark theme on a light page) drew its card and heading in one mode and its ground in another: both are the sample's. */}
       <Layout data-testid='theme-preview' style={{ background: theme.colorBgLayout, color: theme.colorText }}>
         {/* The one inline style: the sidebar's own gradient, a value the Theme sets. */}
-        <Sider role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={siderWidthFor(items.map(({ label }) => label), theme.fontSize)}>
+        <Sider className={styles.sider} role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width='max-content'>
           {brand ? <Typography.Text strong style={{ color: theme.itemSelectedColor, display: 'block', padding: `${spacing.smd}px ${spacing.sm}px` }}>{brand}</Typography.Text> : null}
           <Menu items={items} mode='inline' selectedKeys={typeof selectedIndex === 'number' ? [String(selectedIndex)] : []} theme='dark' />
         </Sider>

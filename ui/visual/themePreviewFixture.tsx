@@ -5,11 +5,11 @@ import ThemePreview from '../src/widgets/ThemePreview/ThemePreview'
 import type { Fixtures } from './harness'
 
 /**
- * `?fixture=theme-preview&width=1240[&lang=it]&mode=dark[&preview=light]`: the Theme preview of the Platform tab as a chart writes it, its menu
+ * `?fixture=theme-preview&width=1240[&lang=it]&mode=dark[&preview=light][&long=1]`: the Theme preview of the Platform tab as a chart writes it, its menu
  * labels given by catalog key with the English words as the fallback. themePreview.spec.ts reads the labels, the menu's width and
  * the heading's and card's colours against the previewed mode.
  */
-export const themePreview = (width: number, previewMode?: 'dark' | 'light') => (
+export const themePreview = (width: number, previewMode?: 'dark' | 'light', longLabel = false) => (
   <div style={{ width }}>
     <Form initialValues={previewMode ? { mode: previewMode } : undefined}>
       <Form.Item hidden name='mode'><Input /></Form.Item>
@@ -22,8 +22,8 @@ export const themePreview = (width: number, previewMode?: 'dark' | 'light') => (
           brand: 'Acme',
           buttonLabel: 'Primary button',
           heading: 'Compositions',
-          menuItemKeys: ['app.dashboard.nav.label', 'app.compositions.header.title', 'app.settings.header.title'],
-          menuItems: ['Dashboard', 'Compositions', 'Settings'],
+          menuItemKeys: ['app.dashboard.nav.label', longLabel ? '' : 'app.compositions.header.title', 'app.settings.header.title'],
+          menuItems: ['Dashboard', longLabel ? 'Compositions of every tenant and namespace' : 'Compositions', 'Settings'],
           selectedIndex: 1,
           tag: 'Ready',
         }}
@@ -35,7 +35,7 @@ export const themePreview = (width: number, previewMode?: 'dark' | 'light') => (
 const modeOf = (value: string | null): 'dark' | 'light' | undefined => (value === 'dark' || value === 'light' ? value : undefined)
 
 export const fixtures: Fixtures = {
-  'theme-preview': (params) => themePreview(Number(params.get('width') ?? 1240), modeOf(params.get('preview'))),
+  'theme-preview': (params) => themePreview(Number(params.get('width') ?? 1240), modeOf(params.get('preview')), params.has('long')),
 }
 
 export const followsLang = ['theme-preview']

@@ -3,6 +3,9 @@
  * ThemePreview on the Platform tab: the menu labels in the viewer's language by catalog key (the English words as the
  * fallback), the sidebar wide enough for them, and the heading and ground in the PREVIEWED mode, not the page's.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { render, screen } from '@testing-library/react'
 import { Form, Input } from 'antd'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -12,7 +15,7 @@ import { i18n, setLocale } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
 
 import { themeDefaults } from './themeDefaults'
-import ThemePreview, { siderWidthFor, type ThemePreviewWidgetData } from './ThemePreview'
+import ThemePreview, { type ThemePreviewWidgetData } from './ThemePreview'
 
 const BUNDLE = 'translation'
 
@@ -81,17 +84,15 @@ describe('ThemePreview menuItemKeys', () => {
 })
 
 describe('ThemePreview sidebar width', () => {
-  it('is as wide as the longest label needs, between the floor and the cap', () => {
-    expect(siderWidthFor(['A', 'B'], 14)).toBe(96)
-    expect(siderWidthFor(['Dashboard', 'Compositions', 'Settings'], 14)).toBeGreaterThan(96)
-    expect(siderWidthFor(['Compositions'], 14)).toBeGreaterThan(siderWidthFor(['Composition'], 14))
-    expect(siderWidthFor(['An extremely long menu label that no sidebar should grow to hold'], 14)).toBe(168)
-  })
-
-  it('is the width the labels ask for in the DOM', () => {
+  it('sizes itself from its labels: its width is max-content, held between a floor and a cap by its class', () => {
     const { container } = render(preview())
     const sider = container.querySelector<HTMLElement>('.ant-layout-sider')!
-    expect(Number.parseInt(sider.style.width, 10)).toBe(siderWidthFor(['Dashboard', 'Compositions', 'Settings'], themeDefaults('light').fontSize))
+    expect(sider.style.width).toBe('max-content')
+    expect(sider.className).toMatch(/sider/)
+    // The bounds are the stylesheet's, read as the other CSS rules of the widgets are.
+    const css = readFileSync(join(__dirname, 'ThemePreview.module.css'), 'utf8')
+    expect(css).toMatch(/min-width:\s*96px/)
+    expect(css).toMatch(/max-width:\s*168px/)
   })
 })
 
