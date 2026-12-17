@@ -5865,7 +5865,7 @@
   "app.widgets.form.chip-whole": "{label} deve essere un numero intero",
   "app.widgets.form.chips-placeholder": "Scrivi un valore, Invio per aggiungere",
   "app.widgets.form.chips-placeholder-number": "Scrivi un numero, Invio per aggiungere",
-  "app.widgets.form.clear": "Cancella",
+  "app.widgets.form.clear": "Deseleziona",
   "app.widgets.form.create": "Crea",
   "app.widgets.form.creating": "Creazione in corso…",
   "app.widgets.form.draft-full": "Impossibile salvare la bozza: l’archiviazione del browser è piena",
