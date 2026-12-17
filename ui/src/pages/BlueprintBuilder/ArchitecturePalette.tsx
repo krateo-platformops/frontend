@@ -181,7 +181,7 @@ export const ArchitecturePalette = ({ chart, dimmed, onDismissRefusal, onFormFie
             {custom.state === 'loading' ? <p className={styles.fieldText}>{t('app.blueprint.palette.listing')}</p> : null}
             {custom.sentence ? <p className={styles.paletteNote}>{custom.sentence}</p> : null}
             {custom.state === 'ok' && !custom.kinds ? <p className={styles.fieldText}>{t('app.blueprint.palette.no-custom')}</p> : null}
-            {/* Provider → group → kind (approved mockup): 137 group rows on krateo-057 became 13 provider
+            {/* Provider → group → kind (approved mockup): 137 group rows on the demo cluster became 13 provider
                 rows. Both levels start closed; a filter opens every provider and group it matches. */}
             {custom.providers.map((provider) => (
               <div className={styles.paletteGroup} key={`provider:${provider.provider}`}>

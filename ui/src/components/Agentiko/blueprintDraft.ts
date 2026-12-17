@@ -571,7 +571,7 @@ const valueBelow = (lines: string[], idx: number, keyColumn: number): boolean =>
  * behind a dependency gate is never rendered by Preview (a `lookup` is nil there), so the chart
  * previews, publishes, releases and installs clean, and the apiserver refuses it only once a
  * composition's gate opens — "spec.template.spec.containers[0].image: Required value", seen on
- * krateo-057 with the Blueprint Builder's end-to-end chart. Said here, where the author can fix it.
+ * the demo cluster with the Blueprint Builder's end-to-end chart. Said here, where the author can fix it.
  */
 const lintEmptyImages = (files: Record<string, string>): Diagnostic[] =>
   Object.keys(files)

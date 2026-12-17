@@ -8,7 +8,7 @@ filling them.
 This is strictly stronger than rule **A1**, which asks that every agent capability *have* a
 UI control. This asks that the UI be the agent's **only** means.
 
-Sourced from a read-only audit of the live agent CRs on `krateo-057`, the frontend write
+Sourced from a read-only audit of the live agent CRs on `the demo cluster`, the frontend write
 paths in `ui/src/components/Agentiko`, both portal charts, and the frontend's write-gate
 implementation, all on 2026-09-15.
 
@@ -60,7 +60,7 @@ sourced from charts in `krateo-agentiko` plus pins in the installer.
 
 The `*-bench` tree is exempt; document it as such rather than silently skipping it.
 
-> **Six ungated write paths now, not four.** The live `installer-agent` on krateo-057 gates
+> **Six ungated write paths now, not four.** The live `installer-agent` on the demo cluster gates
 > only `k8s_patch/apply/label/annotate_resource`; its `helm_upgrade` and `helm_repo_add` sit
 > in `toolNames` with no `requireApproval` entry — the same omission shape as `helm-agent`'s
 > missing block. `hack/lint-agent-tool-gating.py` catches both by name, but **only for charts
@@ -123,7 +123,7 @@ Ordered so that nothing is removed before its replacement exists.
 >
 > - **They are the same tool, renamed.** mcp-clickhouse ≤0.4 served `run_select_query`; **0.5.0
 >   serves `run_query`**. The charts list both only because kagent keeps the names the server
->   actually serves. krateo-057 runs 0.5.0, pinned by digest — so **`run_select_query` does not
+>   actually serves. the demo cluster runs 0.5.0, pinned by digest — so **`run_select_query` does not
 >   exist there**. "Strip `run_query`, keep `run_select_query`" would have left both agents with
 >   *no query tool at all*.
 > - **It is not unrestricted.** Upstream 0.5.0 `run_query` calls `build_query_settings()`, which
@@ -143,7 +143,7 @@ Ordered so that nothing is removed before its replacement exists.
 > **Every mutating Kubernetes and Helm tool is now gone from all six specialist agents.**
 >
 > **The codegen agents are PARKED — owner decision, 2026-09-16.** They are not deployed on
-> krateo-057 (no `Agent` CR) and are **not among the installer's 46 components**, so they are not
+> the demo cluster (no `Agent` CR) and are **not among the installer's 46 components**, so they are not
 > part of this platform today and gating a chart nobody runs buys nothing. The gating commit
 > exists on a local branch in `krateo-agentiko/codegen-agents` and is deliberately **not** being
 > pushed or landed; the finding stands recorded here so it is not rediscovered.
@@ -182,7 +182,7 @@ Ordered so that nothing is removed before its replacement exists.
 > It catches what a structural schema enforces — unknown fields (the widget CRDs are strict),
 > missing required, wrong types, enums — and its description, README and return value all say
 > what it does **not** catch (webhooks, quota, uniqueness, immutability), so a pass is never read
-> as a promise that the apply will succeed. Verified against krateo-057's live schemas, where it
+> as a promise that the apply will succeed. Verified against the demo cluster's live schemas, where it
 > caught a real rejection from this session and surfaced that `spec.widgetData.items` is
 > CRD-required on a Card.
 
@@ -209,7 +209,7 @@ Ordered so that nothing is removed before its replacement exists.
 
 
 > **B7 and B8 were both specified as write surfaces. Measuring the cluster says otherwise.**
-> **Verified on krateo-057, 2026-09-15.**
+> **Verified on the demo cluster, 2026-09-15.**
 >
 > **B7 — a Helm releases page should not exist.** The cluster has 151 release-secret
 > revisions across **49 distinct releases**. 42 of them are CompositionDefinitions, which the
@@ -419,7 +419,7 @@ pin. A CRD roll without the matching image blanks pages.
 `B0` ~~1–2d~~ **cancelled** · `B1` 1w · `B2` 1w · `B3` 1w · **`B4` 3–4w — shipped in 1d**, the
 estimate was inherited from a subagent and wrong (`filesBundle` as a map needs no new widget
 kind) · `B5` 2–3w · `B6` ~~2–3w~~ **shipped** · `B7` ~~2w~~ **cancelled** · `B8` ~~1w~~ **shipped
-read-only** · `B9` 1w · removal + verification on krateo-057 1–2w.
+read-only** · `B9` 1w · removal + verification on the demo cluster 1–2w.
 
 Four of the nine items did not survive contact with the cluster: **B0** rested on two claims the
 code contradicts, **B4** was over-estimated by ~20×, and **B7/B8** were specified as write

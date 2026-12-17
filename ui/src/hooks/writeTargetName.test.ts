@@ -1,7 +1,7 @@
 /**
  * writeTargetName — the empty-string-name case that made `builder: review` unpublishable.
  *
- * The bug these tests pin (frontend#475, measured 2026-10-07 on krateo-057): the Platform
+ * The bug these tests pin (frontend#475, measured 2026-10-07 on the demo cluster): the Platform
  * Review "Open change request" drawer built its claim payload from a server-side template,
  * `metadata.name: (.claimName // "")`. When that jq field resolved to nothing the payload
  * carried an EMPTY STRING, not a missing key — and the write path's guard was

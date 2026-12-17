@@ -39,7 +39,7 @@ const appShell = () => (
  * sees it. Its /strategies (and the sign-in call, for the error state) are served by login.spec.ts.
  * The page fills the viewport, so this fixture is drawn without the case's padding.
  */
-const loginConfig = { ...config, login: { installationName: 'krateo-057', requestAccountUrl: 'https://example.com/request-access' } } as Config
+const loginConfig = { ...config, login: { installationName: 'demo-platform', requestAccountUrl: 'https://example.com/request-access' } } as Config
 const login = () => (
   <ConfigContext.Provider value={{ config: loginConfig, isLoading: false, refetch: (() => Promise.resolve(undefined)) as never }}>
     <Login />

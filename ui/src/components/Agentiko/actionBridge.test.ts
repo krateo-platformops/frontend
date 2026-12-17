@@ -220,7 +220,7 @@ describe('the agent can only drive a control that is actually mounted', () => {
  * a mocked bus would not catch: that NO compose branch returns a success label without first
  * hearing the builder say it applied.
  *
- * This is what shipped broken on krateo-057: the chip read "Added a Card inside page-x", read-only
+ * This is what shipped broken on the demo cluster: the chip read "Added a Card inside page-x", read-only
  * and with no error, over a canvas with no card in it. Restoring fire-and-forget — dropping the
  * `await`, or returning the label without the `applied` check — must fail here.
  */
@@ -376,7 +376,7 @@ describe('selectProposalsToRun', () => {
     expect(selectProposalsToRun([], [])).toEqual([])
   })
 
-  // Observed on krateo-057: "place Pet, omit findby, then preview it" placed, settled — and ended the
+  // Observed on the demo cluster: "place Pet, omit findby, then preview it" placed, settled — and ended the
   // turn with chips, because the preview beside the edits was dropped. It took a second message.
   it('lets a controller run END in its preview, run after every edit', () => {
     const run = selectProposalsToRun([], [at('controllerStart'), at('controllerPlace'), at('controllerMapVerb'), at('previewRestDef')])

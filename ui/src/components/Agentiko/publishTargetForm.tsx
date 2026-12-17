@@ -303,7 +303,7 @@ export const PublishTargetFormHost = () => {
                   when the publish only cloned a destination. builder-publish now renders a github
                   `Repository` (values.yaml `repository.create: true`, `autoInit: true`) and creates it,
                   which is why a brand-new page set no longer needs a repo made by hand first. Verified on
-                  krateo-057: a publish to krateo-blueprints/demo-destination rendered
+                  the demo cluster: a publish to krateo-blueprints/demo-destination rendered
                   `publish-team-health-repo` with `auto_init: true`.
 
                   ONE SENTENCE, SAID ONCE. It used to go on to repeat the blurb above — branch, change

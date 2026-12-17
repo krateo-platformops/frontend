@@ -714,7 +714,7 @@ export const useAgentikoActionBridge = (
     /**
      * THE CHIP REPORTS WHAT HAPPENED, not what was asked for.
      *
-     * These used to emit and immediately return a success label. On krateo-057 that produced
+     * These used to emit and immediately return a success label. On the demo cluster that produced
      * "Added a Card inside page-x", READ-ONLY and with no error, while the canvas had no card —
      * the builder had never applied it and nothing said so. The refusal was not missing, it was
      * discarded: planAdd/planMove compute a precise reason and it died at the bus boundary.

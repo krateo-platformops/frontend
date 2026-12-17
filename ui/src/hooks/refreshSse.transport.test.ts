@@ -5,7 +5,7 @@
  * snowplow#560 — the subscription moves from the URL to a POST body.
  *
  * `GET /refreshes?sub=` carried the whole subscription base64'd in the query string, growing
- * ~361 B per widget. Measured on krateo-057: a 50-widget composition page produced an
+ * ~361 B per widget. Measured on the demo cluster: a 50-widget composition page produced an
  * 18,098-character URL and the ingress answered 431 before snowplow saw it — 0 stream chunks,
  * 6 immediate closes — while a 17-widget page on the same build and persona returned 200 and
  * held its stream open. Live refresh was structurally dead above roughly 22 widgets.

@@ -69,7 +69,7 @@ export interface BuilderPublishClaim {
      * whole seeding step dies:
      *   `failed to set krateo ignore: unable to open .krateoignore:
      *    lstat /tmp/git-provider-clone-<n>/.krateoignore/.krateoignore: not a directory`
-     * Observed on a real publish (krateo-057, git-provider via builder-publish 1.8.31), which left
+     * Observed on a real publish (the demo cluster, git-provider via builder-publish 1.8.31), which left
      * the BuilderPublish stuck at `2 of 2 managed children are not ready` and committed nothing.
      *
      * WHAT THE IGNORE FILE CANNOT DO: keep a file out of the copy. git-provider's `.krateoignore`

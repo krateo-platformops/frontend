@@ -316,7 +316,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
    * registry was retired (2f5554e, #309 step C), so nothing in the SPA passes `defaultPageSize`
    * at all; and `flex.page-compositions` declares `slice {page: 1, perPage: 50}` — the one ref
    * among 41 table CRs that declares one. So `endpointPerPage` is the LIVE branch, for the
-   * compositions table, and `defaultPageSize` is the dormant one. Verified on 057: prewarm keys
+   * compositions table, and `defaultPageSize` is the dormant one. Verified on the demo cluster: prewarm keys
    * (50,1), the browser requests (50,1), L1 hits.
    *
    * The comment is corrected rather than deleted because its wrongness was the point of

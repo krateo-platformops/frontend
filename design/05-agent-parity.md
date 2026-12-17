@@ -508,7 +508,7 @@ silence. Splitting that null into denied-vs-declined is what remains.
 
 The unmounted-control case is the same silent-failure shape as P10’s inert row and A13’s renamed action id, and it is the one most likely to be read as the agent ignoring the request.
 
-> **The mirror case — the agent SAYS it acted and nothing did.** Observed on krateo-057 (1.6.81):
+> **The mirror case — the agent SAYS it acted and nothing did.** Observed on the demo cluster (1.6.81):
 > "I have authored and previewed the pod-sizing-23 page in the live sandbox drawer", with no
 > previewPage ever reaching the frontend. A18 makes the portal say when a verb did not run; it
 > cannot help when no verb arrived at all. The **claim check** closes that: `finalize` compares the
@@ -520,7 +520,7 @@ The unmounted-control case is the same silent-failure shape as P10’s inert row
 > while it is never wrong. Countable as the `krateo.agentiko.claim.unbacked` span.
 >
 > **A refusal described as a success** is the same bug with the evidence in hand. Observed on
-> krateo-057 (1.6.89): the chip "controllerMapVerb — this portal did not run it (GET /pets/{petId}
+> the demo cluster (1.6.89): the chip "controllerMapVerb — this portal did not run it (GET /pets/{petId}
 > is not an operation of the document.)" under "Mapped the get verb for kind Pet to GET
 > /pets/{petId}." The host knows which verbs it refused (`chip.refused`, #440), so a claim whose
 > family's only attempts were refused or skipped gets a notice naming the refusal: "The reply says

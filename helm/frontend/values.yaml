@@ -86,7 +86,7 @@ ingress:
 # is a visible dead-portal window, which is the same failure the probe tolerances below are
 # written to avoid. Requests move it to Burstable and give it a share worth scheduling.
 #
-# Sized from what it actually uses, not from a guess: the live pod on krateo-057 reads 1m CPU and
+# Sized from what it actually uses, not from a guess: the live pod on the demo cluster reads 1m CPU and
 # 7Mi across repeated samples (it serves the built assets and nothing else). The CPU request
 # matches the platform controllers' 50m convention; the memory request is an order of magnitude
 # above the measurement and the limit another two, so the ceiling cannot bite a healthy pod.
@@ -418,7 +418,7 @@ config:
 # highlight over 120 characters, and a requestAccountUrl that is neither an absolute https URL nor
 # a same-origin path starting with '/'.
 # login:
-#   installationName: krateo-057          # "to Krateo PlatformOps · krateo-057"
+#   installationName: demo-platform          # "to Krateo PlatformOps · demo-platform"
 #   requestAccountUrl: /public/request-access # shows "Request access", linked here
 #   logoUrl: https://example.com/logo.svg # a light mark; unset: the bundled Krateo logo
 #   logoAlt: Example Corp

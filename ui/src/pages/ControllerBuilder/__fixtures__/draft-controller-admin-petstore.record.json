@@ -1,5 +1,5 @@
 {
-  "_comment": "The draft.json of the live record draft-controller-admin-petstore on krateo-057 (krateo-preview), read 2026-10-01: a controller PUBLISHED before frontend#405 round 2 \u2014 its lock has no servedVersion, its document says info.version 1.0.27, and its CRD serves v1-0-27.",
+  "_comment": "The draft.json of the live record draft-controller-admin-petstore on the demo cluster (krateo-preview), read 2026-10-01: a controller PUBLISHED before frontend#405 round 2 \u2014 its lock has no servedVersion, its document says info.version 1.0.27, and its CRD serves v1-0-27.",
   "files": {
     "Chart.yaml": "apiVersion: v2\nname: petstore\ndescription: Krateo controller for Swagger Petstore - OpenAPI 3.0, served in petstore.example.io.\ntype: application\nversion: 0.1.0\nannotations:\n  controller.builders.krateo.io/api-group: petstore.example.io\n  controller.builders.krateo.io/base-url: https://petstore3.swagger.io/api/v3\n",
     "values.yaml": "# This controller chart ships its RestDefinitions and the OpenAPI document they read.\n# Nothing is parameterised: every manifest is created in the release namespace.\n{}\n",

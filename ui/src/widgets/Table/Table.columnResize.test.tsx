@@ -56,7 +56,7 @@ const widgetData = (rows = 3): TableWidgetData => ({
   columns: [{ title: 'Name', valueKey: 'name' }, { title: 'Node', valueKey: 'node' }],
   dataSource: Array.from({ length: rows }, (_, index) => [
     { kind: 'jsonSchemaType', stringValue: ['gamma', 'alpha', 'beta'][index % 3], type: 'string', valueKey: 'name' },
-    { kind: 'jsonSchemaType', stringValue: 'gke-krateo-057-default-pool-de5a016d-kdcn', type: 'string', valueKey: 'node' },
+    { kind: 'jsonSchemaType', stringValue: 'gke-demo-default-pool-de5a016d-kdcn', type: 'string', valueKey: 'node' },
   ]),
 }) as unknown as TableWidgetData
 

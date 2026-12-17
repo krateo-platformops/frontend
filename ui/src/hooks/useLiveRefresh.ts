@@ -27,7 +27,7 @@ export const LIVE_REFRESH_FIREHOSE_ENABLED: boolean = false
  * carried `?access_token=` and this one did not, so the two keyed DIFFERENT cells
  * and this opened its own connection with no credential, which sse-proxy answered
  * 401. It passes no `onError`, so it failed in total silence — 45 such 401s in a
- * 7-day window on 057, a stable ~29% of all traffic on the route. The docstring
+ * 7-day window on the demo cluster, a stable ~29% of all traffic on the route. The docstring
  * above has therefore been false since it was written.
  *
  * Taking the token out of the url (installer#395) makes both urls identical, so this

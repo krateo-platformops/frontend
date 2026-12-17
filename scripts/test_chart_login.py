@@ -26,7 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHART = ROOT / "helm" / "frontend"
 
 ALL_KEYS = {
-    "installationName": "krateo-057",
+    "installationName": "demo-platform",
     "requestAccountUrl": "https://example.com/request-access",
     "logoUrl": "https://example.com/logo.svg",
     "logoAlt": "Example Corp",
@@ -162,7 +162,7 @@ class ChartLogin(unittest.TestCase):
         self.assertEqual(self.config({"login": {"highlights": five}})["login"], {"highlights": five})
 
     def test_unknown_and_mistyped_keys_are_rejected(self):
-        self.assert_rejected({"installationname": "krateo-057"}, "a misspelt key")
+        self.assert_rejected({"installationname": "demo-platform"}, "a misspelt key")
         self.assert_rejected({"installationName": 57}, "a number")
 
 

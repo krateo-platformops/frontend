@@ -78,7 +78,7 @@ describe('buildBuilderPublishClaim', () => {
       // the seeding clone dies outright:
       //   failed to set krateo ignore: unable to open .krateoignore:
       //   lstat /tmp/git-provider-clone-<n>/.krateoignore/.krateoignore: not a directory
-      // Observed on krateo-057: the BuilderPublish stuck at "2 of 2 managed children are not ready"
+      // Observed on the demo cluster: the BuilderPublish stuck at "2 of 2 managed children are not ready"
       // and committed nothing at all.
       //
       // What the ignore file does NOT do is keep a file out of the copy — git-provider copies every
