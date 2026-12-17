@@ -32,7 +32,7 @@ import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } fr
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 import { convertDayjsToISOString, nameOf } from './formDrafts'
-import { FormExtra } from './FormExtra'
+import { extraEndpointsOf, FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
 import { FooterNotice, FormNotices } from './FormNotices'
@@ -573,12 +573,16 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
   )
 
+  // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
+  const extraEndpoints = extraEndpointsOf(buttonConfig?.extraRefIds, resourcesRefs, deniedRefIds)
+
   const editButtons = (
     <FormExtra
       attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}<CooldownStatus remaining={cooldown.remaining} /></>}
       buttonConfig={buttonConfig}
       danger={submitDanger}
       disabled={posting || undefined}
+      extraEndpoints={extraEndpoints}
       form={formId}
       loading={isActionLoading || posting}
       onDraft={drafts.save}

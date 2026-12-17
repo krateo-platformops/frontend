@@ -686,6 +686,10 @@ export interface Form {
        */
       buttonConfig?: {
         /**
+         * resourceRefIds of widgets (e.g. Buttons) drawn in the action bar, left of the secondary and primary buttons, in this order. Each one is a nested widget with its own actions, permissions and loading state: the form does not submit for it, and it does not read or pass the form's values (a page that needs the form's state uses extras and routes). Each id is resolved through the form's own `resourcesRefs`; an id that names no ref, or a ref the caller is not allowed to read, is left out, and the bar is then as it would be without it. Use it for a further action beside Submit, such as a read that checks the state again
+         */
+        extraRefIds?: string[]
+        /**
          * primary button configuration
          */
         primary?: {

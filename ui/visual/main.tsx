@@ -83,6 +83,7 @@ import { listChipPill } from './listChipPillFixture'
 import { listGridFit } from './listGridFitFixture'
 import { listIconInline } from './listIconInlineFixture'
 import { listStatStrip } from './listStatStripFixture'
+import { rowTrail } from './rowTrailFixture'
 import { selectOpen } from './selectOpenFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
@@ -591,6 +592,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'page-header': () => pageHeader('Turn an OpenAPI document into Kubernetes kinds: which operations each kind maps, how it is identified, and the credentials it calls with.'),
   'page-header-no-subtitle': () => pageHeader(),
   'primary-button': primaryButton,
+  'row-trail': rowTrail,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
   'select-open': selectOpen,
@@ -605,10 +607,9 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'welcome-cards': welcomeCards,
 }
 
-const missing = <pre data-testid='missing'>{`no renderable example ${doc} in ${folder}`}</pre>
 const widget = Component && example
   ? <Component resourcesRefs={example.spec.resourcesRefs ?? { items: [] }} uid={`visual-${folder}-${doc}`} widget={example as never} widgetData={example.spec.widgetData} />
-  : missing
+  : <pre data-testid='missing'>{`no renderable example ${doc} in ${folder}`}</pre>
 const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 // A page fixture fills the viewport, as the app's own `.app` does (App.module.css).
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
@@ -616,9 +617,7 @@ const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
 // The fixtures that write catalog words and dates follow `lang`.
 if ((fixture === 'steps-look' || fixture === 'chart-labels') && params.get('lang') === 'it') { await setLocale('it') }
 
-const root = ReactDOM.createRoot(document.getElementById('root')!)
-
-root.render(
+ReactDOM.createRoot(document.getElementById('root')!).render(
   <ThemeModeProvider>
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ConfigContext.Provider value={{ config, isLoading: false, refetch: (() => Promise.resolve(undefined)) as never }}>
