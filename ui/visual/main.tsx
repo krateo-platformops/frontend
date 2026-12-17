@@ -70,6 +70,7 @@ import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { cardBand } from './cardBandFixture'
 import { cardHeader, cardHeaderExtra } from './cardHeaderFixture'
+import { cardHeaderOnly } from './cardHeaderOnlyFixture'
 import { chartLabels } from './chartLabelsFixture'
 import { descriptionsFormColumns, descriptionsNarrow, descriptionsValueStyle } from './descriptionsFixture'
 import { disabledButton } from './disabledButtonFixture'
@@ -80,6 +81,7 @@ import { listCardFoot, listRowDate, listRowNarrow } from './listCardFootFixture'
 import { listCardNoText } from './listCardNoTextFixture'
 import { listChipPill } from './listChipPillFixture'
 import { listGridFit } from './listGridFitFixture'
+import { listIconInline } from './listIconInlineFixture'
 import { listStatStrip } from './listStatStripFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
@@ -564,6 +566,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'card-band': () => cardBand(Number(params.get('width') ?? 1240)),
   'card-header': () => cardHeader(Number(params.get('width') ?? 340)),
   'card-header-extra': () => cardHeaderExtra(Number(params.get('width') ?? 340)),
+  'card-header-only': () => cardHeaderOnly(Number(params.get('width') ?? 1240)),
   'chart-labels': () => chartLabels(params.get('case') ?? 'whole', Number(params.get('width') ?? 560), params.get('lang') === 'it' ? 'it' : 'en'),
   'descriptions-form-columns': () => descriptionsFormColumns(Number(params.get('width') ?? 1240), Number(params.get('columns') ?? 2), params.get('lang') === 'en' ? 'en' : 'it'),
   'descriptions-narrow': () => descriptionsNarrow(Number(params.get('width') ?? 390), params.get('bordered') === '1', params.get('card') === '1', params.get('lang') === 'en' ? 'en' : 'it'),
@@ -579,6 +582,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'list-card-tiles': listCardTiles,
   'list-chip-pill': () => listChipPill(Number(params.get('active') ?? 0)),
   'list-grid-fit': () => listGridFit(Number(params.get('count') ?? 3)),
+  'list-icon-inline': () => listIconInline(Number(params.get('width') ?? 1240), params.get('variant') === 'avatar' ? 'avatar' : 'inline'),
   'list-row-date': listRowDate,
   'list-row-narrow': listRowNarrow,
   'list-stat-strip': listStatStrip,

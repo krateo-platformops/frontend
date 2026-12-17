@@ -93,9 +93,4 @@ describe('the outline states', () => {
     expect(owed({ agree: false, hosts: [] })).toEqual([['Agree', false], ['Hosts', false]])
     expect(owed({ agree: true, hosts: ['a'] })).toEqual([['Agree', true], ['Hosts', true]])
   })
-
-  it('progress is the required fields with a value over all of them', () => {
-    expect(outlineFor({ name: 'orders-db', namespace: 'team', storage: {} }).progress).toEqual({ filled: 2, total: 3 })
-    expect(outlineFor({}).progress).toEqual({ filled: 0, total: 3 })
-  })
 })

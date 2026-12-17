@@ -955,11 +955,12 @@ spec:
                           description: '{dot.path} to an icon name, or a literal name, shown at the row leading edge.'
                           type: string
                         iconVariant:
-                          description: 'leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo)'
+                          description: 'leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo), inline (the glyph alone, no tile or disc, in the row''s color and on the height of the primary text''s first line: a check or a cross before a sentence)'
                           enum:
                             - avatar
                             - tile
                             - dot
+                            - inline
                           type: string
                         linkText:
                           description: the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty.
@@ -987,6 +988,9 @@ spec:
                         primaryTextParamsField:
                           description: 'optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
+                        primaryTextStrong:
+                          description: 'named after antd Typography''s `strong`: false draws a default row''s primary text at regular weight, for a row that is a sentence (a check or a cross before it) and not a title; unset keeps it bold. A card, chip, tree or statistic row keeps its own type.'
+                          type: boolean
                         rowActions:
                           description: per-row action controls rendered on each row as a kebab (⋯) menu or as buttons (see rowActionsDisplay); each entry references an action id from widgetData.actions and is fired with the row's data as the action payload (customPayload). Distinct from navigateTo (whole-row click).
                           items:
