@@ -59,8 +59,11 @@ const parseCallQueryTarget = (query: string): ParsedTarget | undefined => {
   }
   const rawName = params.get('name')
   const name = rawName && rawName !== COLLECTION_POST_NAME ? rawName : undefined
+  // A write to a subresource is spelled `resource/sub`, as Kubernetes spells it in an RBAC rule or an admission policy, so the step-up
+  // gate matches a policy on `grants/status`, and one on `grants` (or `*`) does not silently cover it.
+  const subresource = params.get('subresource')
 
-  return { gvr: { group, resource, version }, name, namespace: params.get('namespace') ?? undefined }
+  return { gvr: { group, resource: subresource ? `${resource}/${subresource}` : resource, version }, name, namespace: params.get('namespace') ?? undefined }
 }
 
 /**

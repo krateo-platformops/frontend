@@ -39,6 +39,27 @@ const database = { apiVersion: 'composition.krateo.io/v1-0-3', name: 'orders-db'
 
 afterEach(() => { vi.unstubAllGlobals() })
 
+describe('targetPath subresource', () => {
+  const grants = { apiVersion: 'identity.krateo.io/v1alpha1', name: 'g1', namespace: 'team-a', resource: 'grants' }
+
+  it('without it the path is exactly what it was (nothing is added)', () => {
+    expect(targetPath(target as never, webApp)).toBe('/call?resource=webapps&apiVersion=composition.krateo.io%2Fv1-2-0&name=storefront&namespace=shop')
+    expect(targetPath({ ...target, subresource: '' }, webApp)).toBe(targetPath(target as never, webApp))
+  })
+
+  it('with it the call carries `subresource`, after the object', () => {
+    expect(targetPath({ ...target, subresource: 'status' }, grants)).toBe('/call?resource=grants&apiVersion=identity.krateo.io%2Fv1alpha1&name=g1&namespace=team-a&subresource=status')
+  })
+
+  it.each(['status', 'scale', 'ephemeral-containers', 'v2'])('%s is one path segment, so it is sent', (subresource) => {
+    expect(targetPath({ ...target, subresource }, grants)).toContain(`&subresource=${subresource}`)
+  })
+
+  it.each(['status/x', 'a?b', 'a#b', 'a%2Fb', 'Status', 'a b', '/', '..', 'a.b', '-'])('%s is not one: no path, nothing is sent', (subresource) => {
+    expect(targetPath({ ...target, subresource }, grants)).toBeNull()
+  })
+})
+
 describe('targetPath', () => {
   it('builds the call path from the row, encoding each part', () => {
     expect(targetPath(target as never, webApp)).toBe('/call?resource=webapps&apiVersion=composition.krateo.io%2Fv1-2-0&name=storefront&namespace=shop')
@@ -80,6 +101,21 @@ describe('dispatch of a row action with a target', () => {
     return { ctx, fetchMock }
   }
   const urlOf = (fetchMock: ReturnType<typeof vi.fn>): string => (fetchMock.mock.calls[0] as unknown as [string])[0]
+
+  it('with a subresource the request goes to /call with `subresource=status`; without one the URL is exactly what it was', async () => {
+    const withSub = { ...pause, target: { ...target, subresource: 'status' } } as WidgetAction
+    const send = async (action: WidgetAction) => {
+      const fetchMock = vi.fn(() => Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve('{}') } as unknown as Response))
+      vi.stubGlobal('fetch', fetchMock)
+      await dispatchAction(action, { customPayload: webApp, resourcesRefs: refs }, makeCtx())
+
+      return fetchMock.mock.calls.length === 0 ? undefined : urlOf(fetchMock)
+    }
+    const plain = await send(pause)
+    expect(plain).toBe('http://sp/call?resource=webapps&apiVersion=composition.krateo.io%2Fv1-2-0&name=storefront&namespace=shop')
+    expect(await send(withSub)).toBe(`${plain}&subresource=status`)
+    expect(await send({ ...pause, target: { ...target, subresource: 'a/b' } })).toBeUndefined()
+  })
 
   it('two rows of different kinds each send to their own object, with the ref\'s verb and payload', async () => {
     const first = await run(webApp)
