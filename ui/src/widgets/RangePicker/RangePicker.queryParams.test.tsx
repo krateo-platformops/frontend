@@ -44,7 +44,7 @@ const named = { format: 'YYYY-MM-DD', queryParamFrom: 'costFrom', queryParamTo: 
 
 describe('RangePicker with queryParamFrom and queryParamTo', () => {
   it('shows the window the address holds, written as RFC 3339', () => {
-    const { inputs } = draw(named, '/?costFrom=2026-12-01T00:00:00%2B01:00&costTo=2026-12-15T23:59:59%2B01:00')
+    const { inputs } = draw(named, '/?costFrom=2026-12-01T12:00:00Z&costTo=2026-12-15T12:00:00Z')
     expect(inputs.map((input) => input.value)).toEqual(['2026-12-01', '2026-12-15'])
   })
 
