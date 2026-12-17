@@ -4,6 +4,8 @@ import { ParentRefetchContext } from '../src/context/ParentRefetchContext'
 import type { RefFailure } from '../src/types/Widget'
 import Flex from '../src/widgets/Flex/Flex'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=failed-parts`: a Flex of three slots where snowplow (>= 1.12.75) reported the middle part
  * as failed, once transient (a bare 500: Try again) and once permanent (424 TypeNotInstalled: no
@@ -40,3 +42,7 @@ export const failedParts = () => (
     {row('permanent', PERMANENT)}
   </Space>
 )
+
+export const fixtures: Fixtures = {
+  'failed-parts': failedParts,
+}

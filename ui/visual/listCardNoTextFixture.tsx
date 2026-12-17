@@ -1,5 +1,7 @@
 import { ListView } from '../src/widgets/List/ListView'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=list-card-no-text`: card grids with a header, as the portal's first-visit "Blueprints you can use" is.
  *   mixed    cards with a description of one line, two lines and none: equal heights in the row, the footer at the bottom;
@@ -29,3 +31,7 @@ export const listCardNoText = () => (
     ])}
   </>
 )
+
+export const fixtures: Fixtures = {
+  'list-card-no-text': listCardNoText,
+}

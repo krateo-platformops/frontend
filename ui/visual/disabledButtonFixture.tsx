@@ -3,6 +3,8 @@ import { Button, Space } from 'antd'
 
 import ButtonWidget from '../src/widgets/Button/Button'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=disabled-button`: every disabled Button the widget set draws, primary and default, with and
  * without an icon, as the Button widget (its FontAwesome icon), as the Button widget with a note (a `tooltip`: it rides on a wrapper) and as a plain antd Button
@@ -31,3 +33,7 @@ export const disabledButton = () => (
     ))}
   </Space>
 )
+
+export const fixtures: Fixtures = {
+  'disabled-button': disabledButton,
+}

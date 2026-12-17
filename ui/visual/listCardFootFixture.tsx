@@ -3,6 +3,8 @@ import { Space } from 'antd'
 import type { WidgetActions } from '../src/types/Widget'
 import { ListView } from '../src/widgets/List/ListView'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=list-card-foot`: a card whose footer has a provider line and three actions, at a phone's card
  * width (`narrow`) and at a desktop card's (`wide`), plus a very long provider line. listCardFoot.spec.ts measures
@@ -103,3 +105,9 @@ export const listRowDate = () => (
     />
   </div>
 )
+
+export const fixtures: Fixtures = {
+  'list-card-foot': listCardFoot,
+  'list-row-date': listRowDate,
+  'list-row-narrow': listRowNarrow,
+}

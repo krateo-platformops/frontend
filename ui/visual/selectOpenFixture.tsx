@@ -1,5 +1,7 @@
 import { Dropdown, Select } from 'antd'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=select-open`: an antd Select opened on its selected option (which the keys are also on, as an opened Select starts), and a
  * Dropdown menu with a selected item. selectOpen.spec.ts reads the fill of the selected entry: the design system's selection tint, not antd's
@@ -21,3 +23,7 @@ export const selectOpen = () => (
     </div>
   </div>
 )
+
+export const fixtures: Fixtures = {
+  'select-open': selectOpen,
+}

@@ -1,5 +1,7 @@
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=table-time-zone&colwidth=80`: a Table whose time column has `timeZoneToggle` and a fixed width. The
  * header must lay out at any width: the switch wraps under the title when the column is narrow. tableTimeZone.spec.ts
@@ -24,3 +26,7 @@ export const tableTimeZone = (columnWidth: number) => (
     } as unknown as TableWidgetData}
   />
 )
+
+export const fixtures: Fixtures = {
+  'table-time-zone': (params) => tableTimeZone(Number(params.get('colwidth') ?? 200)),
+}
