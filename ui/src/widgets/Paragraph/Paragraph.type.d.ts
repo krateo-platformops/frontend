@@ -114,7 +114,7 @@ export interface Paragraph {
        */
       variant?: 'eyebrow'
       /**
-       * the text size. Absent: the body size, whatever the `type` (type changes the colour only). `small` is the smaller size for a note, a hint, a footnote or a "show more" line under the main text
+       * the text size. Absent: the size the widget has always had (the body size, and the small size of a `type: secondary` line). `small` is the smaller size for a note, a hint, a footnote or a "show more" line under the main text, on any Paragraph
        */
       size?: 'small'
       /**

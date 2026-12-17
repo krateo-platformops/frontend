@@ -2437,7 +2437,7 @@ Paragraph is a simple component used to display a block of text
 | level | no | when set, render as an antd Typography.Title heading of this level (h1-h5) instead of a body paragraph | `1` \| `2` \| `3` \| `4` \| `5` |
 | type | no | antd Typography type | `secondary` \| `success` \| `warning` \| `danger` |
 | variant | no | render style variant. eyebrow renders a small uppercase mono section caption (IBM Plex Mono letter-spaced muted) for page-header / panel eyebrows | `eyebrow` |
-| size | no | the text size. Absent: the body size, whatever the `type` (type changes the colour only). `small` is the smaller size for a note, a hint, a footnote or a "show more" line under the main text | `small` |
+| size | no | the text size. Absent: the size the widget has always had (the body size, and the small size of a `type: secondary` line). `small` is the smaller size for a note, a hint, a footnote or a "show more" line under the main text, on any Paragraph | `small` |
 | strong | no | antd Typography strong | boolean |
 | italic | no | antd Typography italic | boolean |
 | underline | no | antd Typography underline | boolean |

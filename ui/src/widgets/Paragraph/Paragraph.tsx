@@ -43,7 +43,7 @@ const Paragraph = ({ uid, widgetData }: WidgetProps<ParagraphWidgetData>) => {
   // `variant: eyebrow` is the small uppercase mono section caption: the label in front of a chip
   // group, or the line above a table. Page-header eyebrows no longer exist (the shell breadcrumb
   // carries that line), so every eyebrow left is a body caption and renders.
-  // `size: small` is the one way to a smaller line; `type` changes the colour only.
+  // `size: small` is the smaller line on any Paragraph; a secondary one is small already, by its type.
   const className = [styles.paragraph, variant === 'eyebrow' ? styles.eyebrow : '', size === 'small' ? styles.small : ''].filter(Boolean).join(' ')
 
   // A `level` promotes the text to a Typography.Title (h1-h5); otherwise it

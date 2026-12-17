@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** `type` changes a Paragraph's colour only; the smaller size is its own field: `size: small`. */
+/** `size: small` is the smaller line on any Paragraph; a Paragraph without it is drawn as before (a secondary one is small by its type). */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -14,23 +14,23 @@ afterEach(cleanup)
 const draw = (widgetData: Partial<ParagraphWidgetData>) =>
   render(<Paragraph resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], text: 'A sentence', ...widgetData } as ParagraphWidgetData} />).container.firstElementChild as HTMLElement
 
+const sheet = readFileSync(join(__dirname, 'Paragraph.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
 describe('Paragraph size', () => {
-  it('size small carries the small class', () => {
-    expect(draw({ size: 'small' }).className).toMatch(/small/)
+  it('size small carries the small class, on a plain, a secondary and a warning line', () => {
+    for (const type of [undefined, 'secondary', 'warning'] as const) {
+      expect(draw({ size: 'small', type }).className).toMatch(/small/)
+    }
   })
 
-  it.each([undefined, 'secondary', 'warning', 'danger'] as const)('type %s alone does not make it small', (type) => {
-    expect(draw({ type }).className).not.toMatch(/small/)
+  it('without size no line carries the small class, whatever its type', () => {
+    for (const type of [undefined, 'secondary', 'warning', 'danger'] as const) {
+      expect(draw({ type }).className).not.toMatch(/small/)
+    }
   })
 
-  it('a secondary small line is small, a secondary plain one is not', () => {
-    expect(draw({ size: 'small', type: 'secondary' }).className).toMatch(/small/)
-    expect(draw({ type: 'secondary' }).className).not.toMatch(/small/)
-  })
-
-  it('the stylesheet no longer sizes by type', () => {
-    const sheet = readFileSync(join(__dirname, 'Paragraph.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    const secondary = sheet.match(/\.paragraph:global\(\.ant-typography-secondary\)\s*\{([^}]*)\}/)?.[1] ?? ''
-    expect(secondary).not.toMatch(/font-size/)
+  it('the small class sets the small size, and a secondary line keeps the small size its type gives it', () => {
+    expect(sheet.match(/\.paragraph\.small\s*\{([^}]*)\}/)?.[1]).toMatch(/font-size:\s*var\(--krateo-text-body-sm\)/)
+    expect(sheet.match(/\.paragraph:global\(\.ant-typography-secondary\)\s*\{([^}]*)\}/)?.[1]).toMatch(/font-size:\s*var\(--krateo-text-body-sm\)/)
   })
 })

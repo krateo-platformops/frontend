@@ -9,16 +9,25 @@
   text-decoration: underline;
 }
 
-/* `size: small`: the smaller line for a note, a hint or a footnote. It is the widget's own field and nothing else sets it: `type`
-   changes the colour only, as in antd (a secondary sentence next to grey neighbours used to be forced down to this size, and a card's
-   guidance line had to choose between matching their colour and matching their size). `margin: 0` is kept where a Paragraph sits
-   in a Flex row with `align: center` siblings (#81 §0.3): antd's one-sided `margin-bottom: 1em` centres the box above the buttons'
-   true centre; a secondary line is the one used there. */
+/* `size: small`: the smaller line for a note, a hint or a footnote, on any Paragraph (the field is additive: a Paragraph without it is
+   drawn as before, and a secondary one keeps the small size its type gives it, below). The compound selector out-specifies antd's
+   own font size. */
 .paragraph.small {
   font-size: var(--krateo-text-body-sm);
 }
 
+/* Page-header SUBTITLE (#72 §0.1) — every page's one-line subtitle is a `type: secondary`
+   Paragraph (no `strong`/`level`). The body size (--krateo-text-body) reads oversized under
+   the display H1; the mockup's muted subtitle is a notch down. Scope to the secondary variant
+   (antd adds `.ant-typography-secondary`) so body prose is untouched. antd keeps our single
+   `.paragraph` token, so the compound selector still matches ([[antd-typography-classname-collapse]]).
+   `margin: 0` (#81 §0.3): antd's `Typography.Paragraph` default `margin-bottom: 1em` is one-sided,
+   so when a secondary subtitle shares a `Flex` row with `align: center` siblings (the blueprint-detail
+   subtitle beside its action buttons) the margin box centres ~7px above the buttons' true centre.
+   Zeroing it is the same fix the display titles already got (h1-h5/`strong` above); standalone
+   header subtitles get their spacing from the header layout, not this incidental margin (verified). */
 .paragraph:global(.ant-typography-secondary) {
+  font-size: var(--krateo-text-body-sm);
   margin: 0;
 }
 
