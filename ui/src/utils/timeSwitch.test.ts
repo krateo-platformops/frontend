@@ -170,7 +170,7 @@ describe('{count:} as a message param (`<field>Params`)', () => {
   })
 
   it('leaves every other param as ever: a token inside text stays text, a plain value is untouched', () => {
-    const value = run({ labelParams: { note: `today: ${TOKEN}`, plain: 'a', n: 3 } }).value as { labelParams: Record<string, unknown> }
+    const value = run({ labelParams: { n: 3, note: `today: ${TOKEN}`, plain: 'a' } }).value as { labelParams: Record<string, unknown> }
     expect(value.labelParams).toEqual({ n: 3, note: 'today: 2', plain: 'a' })
   })
 
