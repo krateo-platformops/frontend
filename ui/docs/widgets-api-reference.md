@@ -41,6 +41,7 @@ Alert displays an inline contextual message
 | showIcon | no | whether to show the severity icon | boolean |
 | banner | no | render as a full-width banner | boolean |
 | closable | no | whether the alert can be dismissed | boolean |
+| compact | no | a denser alert: tighter padding and a smaller icon, with the description on the title's line, after a dot, when it fits, and under the title when it does not. Unset, the alert is drawn as ever. | boolean |
 | tag | no | a short reason drawn beside the title as a tag in the alert's own type colour, for example `CrashLoopBackOff`. Omit it for no tag. | string |
 | tagParams | no | the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown. | object |
 | tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
