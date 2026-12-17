@@ -4875,6 +4875,7 @@
   "app.public.resend.sent-title": "If a request is pending, we’ve sent a new link",
   "app.public.resend.title": "Nothing arrived?",
   "app.public.resend.title-new-link": "Get a new link",
+  "app.public.resend.notice-expired": "Check your spam folder for a newer link, or ask for a new one here.",
   "app.public.trail.approval": "Approval",
   "app.public.trail.confirm": "Confirm your email",
   "app.public.trail.details": "Your details",
