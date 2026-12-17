@@ -20,6 +20,7 @@ const read = async (page: Page, query: string, width: number) => {
       const tag = box('.ant-tag')
       const description = item.querySelector('[class*="metaDescription"]')
       return {
+        buttonLeft: item.querySelector('button')?.getBoundingClientRect().left,
         descriptionHasReason: description?.textContent?.includes('OCI') || description?.textContent?.includes('chart non') || false,
         reasonLeft: [...item.querySelectorAll('div, span')].find((node) => node.children.length === 0 && /OCI|chart non/.test(node.textContent ?? ''))?.getBoundingClientRect().left,
         tagRight: tag?.right,
@@ -51,4 +52,13 @@ for (const mode of ['light', 'dark'] as const) {
     const control = await read(page, `mode=${mode}&placement=left`, 1240)
     expect(new Set(control.map((row) => Math.round(row.tagRight ?? 0))).size, 'without it the row with no button ends further right').toBeGreaterThan(1)
   })
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  for (const query of ['', '&placement=left&reserve=1']) {
+    test(`390px ${mode}${query}: actions that wrap under the text start at the text's left edge`, async ({ page }) => {
+      const [first] = await read(page, `mode=${mode}${query}`, 390)
+      expect(Math.abs((first.buttonLeft ?? -1) - (first.versionLeft ?? -2))).toBeLessThanOrEqual(1)
+    })
+  }
 }
