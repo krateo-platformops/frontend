@@ -6126,7 +6126,6 @@
   "app.widgets.options.type-value": "Digita il valore…",
   "app.widgets.options.type-values": "Digita i valori…",
   "app.widgets.select.apply-count": "Applica · {count}",
-  "app.widgets.select.footnote": "l’ambito persiste tra le pagine tramite {param}",
   "app.widgets.steps.aria-label": "Passi",
   "app.widgets.steps.done": "completato",
   "app.widgets.steps.failed": "Non riuscito",
