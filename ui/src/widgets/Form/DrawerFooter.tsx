@@ -7,6 +7,7 @@ import { dismissButtonProps } from '../../components/DismissButton'
 import { t, useTranslation } from '../../i18n'
 import { carryScopeParams } from '../../utils/navigation'
 
+import { cancelDestinationOf } from './cancelNavigation'
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 
@@ -50,8 +51,11 @@ export const DrawerFooter = ({ attention, busy, buttonConfig, changed, danger, d
   const icon = (name: string | undefined) => (name ? <FontAwesomeIcon icon={name as IconProp} /> : undefined)
 
   const leave = () => {
-    if (secondary?.navigateTo) {
-      void navigate(carryScopeParams(secondary.navigateTo))
+    const to = cancelDestinationOf({ navigateBack: secondary?.navigateBack, navigateTo: secondary?.navigateTo })
+    if (to?.kind === 'back') {
+      void navigate(-1)
+    } else if (to) {
+      void navigate(carryScopeParams(to.path))
     } else {
       onCancel()
     }

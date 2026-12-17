@@ -755,6 +755,10 @@ export interface Form {
            */
           navigateTo?: string
           /**
+           * when true, the secondary button is a Cancel that goes back one step in the app's own history, to where the person started (a dashboard, an alert, a blueprint page, the page whose header opened a picker). With no step back inside the app (a deep link from an email or another site, a direct page load) it goes to `navigateTo` instead; with neither it resets the form as it does without this. Opening or closing a drawer or dialog is not a history step.
+           */
+          navigateBack?: boolean
+          /**
            * when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual.
            */
           closesDialog?: boolean

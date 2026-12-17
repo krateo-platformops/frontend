@@ -79,3 +79,53 @@
   flex-wrap: wrap;
   gap: var(--spacing-xsm);
 }
+
+/* compact (Alert.tsx): the title and the description are one wrapping row in the title slot; the box is antd's one-line
+   alert, a little tighter. Each part has a leading dot, and the row is pulled left by the dot's width inside a clipping
+   box, so the part that starts a line has its dot cut off: "Title · text" on one line, "Title" over "text" when it wraps. */
+.compact {
+  --compact-dot: 1.1em;
+
+  padding-block: var(--spacing-xsm);
+}
+
+.compactClip {
+  display: block;
+  overflow: hidden;
+}
+
+.compactRow {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline-start: calc(-1 * var(--compact-dot));
+}
+
+.compactTitle,
+.compactDescription {
+  padding-inline-start: var(--compact-dot);
+  position: relative;
+}
+
+.compactTitle::before,
+.compactDescription::before {
+  content: '·';
+  inset-inline-start: 0;
+  position: absolute;
+  text-align: center;
+  width: var(--compact-dot);
+}
+
+.compactTitle {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  font-weight: 600;
+  gap: var(--spacing-xsm);
+}
+
+.compactDescription {
+  flex: 1 1 auto;
+  font-weight: 400;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -104,6 +104,10 @@ export interface Alert {
        */
       closable?: boolean
       /**
+       * a denser alert: tighter padding and a smaller icon, with the description on the title's line, after a dot, when it fits, and under the title when it does not. Unset, the alert is drawn as ever.
+       */
+      compact?: boolean
+      /**
        * a short reason drawn beside the title as a tag in the alert's own type colour, for example `CrashLoopBackOff`. Omit it for no tag.
        */
       tag?: string

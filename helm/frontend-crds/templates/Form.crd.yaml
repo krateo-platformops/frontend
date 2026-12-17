@@ -881,6 +881,9 @@ spec:
                                 x-kubernetes-int-or-string: true
                               description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
                               type: object
+                            navigateBack:
+                              description: when true, the secondary button is a Cancel that goes back one step in the app's own history, to where the person started (a dashboard, an alert, a blueprint page, the page whose header opened a picker). With no step back inside the app (a deep link from an email or another site, a direct page load) it goes to `navigateTo` instead; with neither it resets the form as it does without this. Opening or closing a drawer or dialog is not a history step.
+                              type: boolean
                             navigateTo:
                               description: when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form
                               type: string

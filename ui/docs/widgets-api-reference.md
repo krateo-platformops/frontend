@@ -41,6 +41,7 @@ Alert displays an inline contextual message
 | showIcon | no | whether to show the severity icon | boolean |
 | banner | no | render as a full-width banner | boolean |
 | closable | no | whether the alert can be dismissed | boolean |
+| compact | no | a denser alert: tighter padding and a smaller icon, with the description on the title's line, after a dot, when it fits, and under the title when it does not. Unset, the alert is drawn as ever. | boolean |
 | tag | no | a short reason drawn beside the title as a tag in the alert's own type colour, for example `CrashLoopBackOff`. Omit it for no tag. | string |
 | tagParams | no | the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown. | object |
 | tagKey | no | the i18n message key for `tag`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `tag` is shown, so keep writing it. | string |
@@ -776,6 +777,8 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | itemTemplate.status.icon | no | {dot.path} to the resolved Font Awesome icon name (e.g. {readyIcon}) | string |
 | itemTemplate.status.color | no | {dot.path} to the resolved palette colour (e.g. {readyColor}) | string |
 | itemTemplate.status.tooltip | no | {dot.path} tooltip text shown on hover (e.g. {readyReason}) | string |
+| itemTemplate.status.tooltipKeyField | no | optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key. | string |
+| itemTemplate.status.tooltipParamsField | no | optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`. | string |
 | itemTemplate.bar | no | per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item | object |
 | itemTemplate.bar.percent | no | {dot.path} to a 0-100 number (e.g. {healthPercent}) | string |
 | itemTemplate.bar.color | no | Resolves the bar's stroke colour per item. | object |
@@ -1449,6 +1452,7 @@ name of the k8s Custom Resource
 | buttonConfig.secondary.labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | buttonConfig.secondary.icon | no | icon name for secondary button | string |
 | buttonConfig.secondary.navigateTo | no | when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form | string |
+| buttonConfig.secondary.navigateBack | no | when true, the secondary button is a Cancel that goes back one step in the app's own history, to where the person started (a dashboard, an alert, a blueprint page, the page whose header opened a picker). With no step back inside the app (a deep link from an email or another site, a direct page load) it goes to `navigateTo` instead; with neither it resets the form as it does without this. Opening or closing a drawer or dialog is not a history step. | boolean |
 | buttonConfig.secondary.closesDialog | no | when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual. | boolean |
 | buttonConfig.secondary.hidden | no | when true, the secondary button (Reset, or the Cancel of `navigateTo`) is not shown | boolean |
 | buttonConfig.draft | no | draft button configuration — only rendered when widgetData.draftActionId is also set; clicking it persists the current (un-validated) field values via that action | object |
@@ -2145,6 +2149,8 @@ Listy renders an array of items, following the Ant Design List API (grid, itemLa
 | itemTemplate.status.icon | no | {dot.path} to the resolved Font Awesome icon name (e.g. {readyIcon}) | string |
 | itemTemplate.status.color | no | {dot.path} to the resolved palette colour (e.g. {readyColor}) | string |
 | itemTemplate.status.tooltip | no | {dot.path} tooltip text shown on hover (e.g. {readyReason}) | string |
+| itemTemplate.status.tooltipKeyField | no | optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key. | string |
+| itemTemplate.status.tooltipParamsField | no | optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`. | string |
 | itemTemplate.bar | no | per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item | object |
 | itemTemplate.bar.percent | no | {dot.path} to a 0-100 number (e.g. {healthPercent}) | string |
 | itemTemplate.bar.color | no | Resolves the bar's stroke colour per item. | object |
