@@ -198,7 +198,7 @@ export interface Select {
        */
       summaryKey?: string
       /**
-       * the footnote under the multi-select panel's Clear / Apply (URL-bound `mode: multiple` only). Absent, the panel keeps the project switcher's own footnote, "scope persists across pages via ?<queryParam>="; an empty string draws no footnote.
+       * the footnote under the multi-select panel's Clear / Apply (URL-bound `mode: multiple` only). Absent or empty, the panel draws no footnote: the page author writes the sentence, there is no default.
        */
       panelFooter?: string
       /**

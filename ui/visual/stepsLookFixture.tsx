@@ -105,9 +105,50 @@ export const stepsLegacy = (params: URLSearchParams) => {
   )
 }
 
+/** A resourcesRefs entry for the Flex (a vertical stack, `align: stretch`) the spec serves by mock, as the incident page's How to fix step has it. */
+const fixRef = {
+  allowed: true,
+  apiVersion: 'widgets.templates.krateo.io/v1beta1',
+  id: 'fix',
+  name: 'fix',
+  namespace: 'krateo-system',
+  path: '/call?resource=flexes&apiVersion=widgets.templates.krateo.io/v1beta1&name=fix&namespace=krateo-system',
+  resource: 'flexes',
+  verb: 'GET',
+}
+
+/**
+ * `?fixture=steps-widget&width=<px>`: a step that carries a widget of its own, served by the spec's mock: as on the incident page,
+ * a vertical Flex (`align: stretch`) holding a Markdown whose fenced shell script is a code block with its own copy control. The widget takes the step's full width, not the width of its own text.
+ */
+const WIDGET_TEXT = {
+  en: ['The composition was created.', 'Created', 'A resource is not ready. Run this to see why.', 'How to fix', 'Ready'],
+  it: ['La composition è stata creata.', 'Creata', 'Una risorsa non è pronta. Esegui questo per vedere perché.', 'Come risolvere', 'Pronta'],
+}
+
+export const stepsWidget = (width: number, lang: 'en' | 'it' = 'en') => (
+  <div data-testid='steps' style={{ width }}>
+    <Card>
+      <Steps
+        resourcesRefs={{ items: [fixRef] } as never}
+        uid='visual-steps-widget'
+        widget={{} as never}
+        widgetData={{
+          current: 1,
+          items: [
+            { description: WIDGET_TEXT[lang][0], title: WIDGET_TEXT[lang][1] },
+            { resourceRefId: 'fix', title: WIDGET_TEXT[lang][3] },
+            { title: WIDGET_TEXT[lang][4] },
+          ],
+        }}
+      />
+    </Card>
+  </div>
+)
 export const fixtures: Fixtures = {
   'steps-legacy': stepsLegacy,
   'steps-look': stepsLook,
+  'steps-widget': (params) => stepsWidget(Number(params.get('width') ?? 1240), params.get('lang') === 'it' ? 'it' : 'en'),
 }
 
-export const followsLang = ['steps-look']
+export const followsLang = ['steps-look', 'steps-widget']

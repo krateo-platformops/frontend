@@ -104,9 +104,12 @@ describe('BarChart slotField', () => {
     expect(drawn.tooltip?.title(DAYS[0])).toBe('Mon 23 November 2026')
   })
 
-  it('the legend names "so far" and "no data" only when drawn', () => {
+  it('the legend names "no data" only when drawn, and not "so far": the bar still filling is labelled itself', () => {
     drawDays()
-    expect(screen.getByRole('list', { name: 'Chart marks' }).textContent).toBe('so farno data')
+    expect(screen.getByRole('list', { name: 'Chart marks' }).textContent).toBe('no data')
+    cleanup()
+    draw({ data: [{ slot: 'partial', x: 'a', y: 1 }], slotField: 'slot' })
+    expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()
     cleanup()
     draw({ data: [{ x: 'a', y: 1 }], slotField: 'slot' })
     expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()

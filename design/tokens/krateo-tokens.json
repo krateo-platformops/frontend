@@ -52,7 +52,7 @@
           "controlHeight": 32
         },
         "Descriptions": {
-          "colonMarginLeft": 2,
+          "colonMarginLeft": 0,
           "colonMarginRight": 4,
           "itemPaddingBottom": 8,
           "itemPaddingEnd": 8,
@@ -276,7 +276,7 @@
           "controlHeight": 32
         },
         "Descriptions": {
-          "colonMarginLeft": 2,
+          "colonMarginLeft": 0,
           "colonMarginRight": 4,
           "itemPaddingBottom": 8,
           "itemPaddingEnd": 8,
