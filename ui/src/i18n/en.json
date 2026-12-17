@@ -5507,6 +5507,7 @@
   "app.shared.reason-blueprint.values-schema-authored-false-inferred-from-values": "To have an authored schema, ship a values.schema.json at the chart’s root.",
   "app.shared.reason-blueprint.values-schema-authored-true-authored": "Nothing to do: the chart ships a values.schema.json and the CRD is generated from it.",
   "app.shared.reason-blueprint.values-schema-authored-unknown-owned-by-another-definition": "See the blueprint the message names: its schema is the one in use.",
+  "app.shared.reason-blueprint.ready-false-composition-crd-too-large": "Shrink the chart’s values.schema.json (the generated CRD carries it in full) so the CRD write stays under the 1,400,000-byte budget below the store’s 1.5 MiB request limit, publish that chart version and point the blueprint at it, or delete the blueprint.",
   "app.shared.reason-cluster.projected-credentials-false-projected-credentials-live": "Remove or retarget the definitions the message lists, or annotate the target core.krateo.io/abandon-projected-credentials with a reason to leave the copies behind.",
   "app.shared.reason-cluster.projected-credentials-true-no-projected-credentials": "Nothing to do: no projected credential Secret is left, so the target can be deleted.",
   "app.shared.reason-cluster.projected-credentials-true-projected-credentials-abandoned": "Nothing required: the target was deleted; the message lists the copies left on it, which an admin can remove by hand.",
