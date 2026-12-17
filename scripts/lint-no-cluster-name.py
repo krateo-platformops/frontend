@@ -16,6 +16,8 @@ import re
 import subprocess
 import sys
 
+# The test-literal allow list quotes the old test titles it lets change, so it must hold the name.
+EXEMPT = {'scripts/lint-no-cluster-name.py', 'scripts/test_no_cluster_name.py', 'scripts/test-literal-changes.allow'}
 NAME = re.compile('krateo' + '-0' + r'\s?57', re.I)
 
 
@@ -27,7 +29,7 @@ def tracked(root):
 def scan(root):
     hits = []
     for rel in tracked(root):
-        if rel == 'scripts/lint-no-cluster-name.py' or rel == 'scripts/test_no_cluster_name.py':
+        if rel in EXEMPT:
             continue
         try:
             with open(os.path.join(root, rel), encoding='utf-8') as handle:
