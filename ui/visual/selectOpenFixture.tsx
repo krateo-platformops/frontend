@@ -2,6 +2,8 @@ import { Dropdown, Select } from 'antd'
 
 import SelectWidget from '../src/widgets/Select/Select'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=select-open`: an antd Select opened on its selected option (which the keys are also on, as an opened Select starts), and a
  * Dropdown menu with a selected item. selectOpen.spec.ts reads the fill of the selected entry: the design system's selection tint, not antd's
@@ -46,5 +48,6 @@ const selectTrigger = (dir: string, width: number) => (
   </div>
 )
 
-/** `?fixture=select-open` is the opened antd Select; with `dir=row|column&width=<n>` it is the multi-select trigger in a flex parent. */
-export const selectOpen = (params: URLSearchParams) => (params.has('dir') ? selectTrigger(params.get('dir') ?? 'row', Number(params.get('width') ?? 600)) : open())
+export const fixtures: Fixtures = {
+  'select-open': (params) => (params.has('dir') ? selectTrigger(params.get('dir') ?? 'row', Number(params.get('width') ?? 600)) : open()),
+}

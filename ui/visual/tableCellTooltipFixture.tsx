@@ -1,5 +1,7 @@
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=table-cell-tooltip`: the trace page's spans table, whose red status tag carries the
  * span's OTel StatusMessage as its cell `tooltip`. tableCellTooltip.spec.ts Tabs to the tag and
@@ -27,3 +29,7 @@ const spansTable = {
 } as TableWidgetData
 
 export const tableCellTooltip = () => <Table resourcesRefs={{ items: [] }} uid='fixture' widget={{} as never} widgetData={spansTable} />
+
+export const fixtures: Fixtures = {
+  'table-cell-tooltip': tableCellTooltip,
+}

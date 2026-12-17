@@ -21,6 +21,8 @@ import { App as AntdApp } from 'antd'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import type * as I18n from '../../i18n'
+
 import Select, { type SelectWidgetData } from './Select'
 import styles from './Select.module.css'
 
@@ -52,6 +54,18 @@ vi.stubGlobal('matchMedia', (query: string) => ({
 }))
 
 afterEach(cleanup)
+
+// Records every message key the widget asks the catalog for, then answers as the real `t` does.
+const requestedKeys = vi.hoisted(() => [] as string[])
+vi.mock('../../i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof I18n>()
+  const real = actual.t as (key: string, ...args: unknown[]) => string
+  const recording = (key: string, ...args: unknown[]): string => {
+    requestedKeys.push(key)
+    return real(key, ...args)
+  }
+  return { ...actual, t: recording }
+})
 
 const widgetData: SelectWidgetData = {
   allowClear: true,
@@ -131,6 +145,14 @@ describe('project switcher (multi/queryParam) — Apply closes the popup', () =>
     await userEvent.click(clearBtn)
     // Still open — the user can keep choosing.
     expect(screen.queryByRole('option', { name: 'alpha' })).not.toBeNull()
+  })
+
+  it('the Clear button asks for app.widgets.form.clear, the key every other clear-a-choice control uses (not the builders\' node-clear key)', async () => {
+    renderSwitcher()
+    await openPopup()
+    expect(screen.getByText('Clear').closest('button')).not.toBeNull()
+    expect(requestedKeys).toContain('app.widgets.form.clear')
+    expect(requestedKeys).not.toContain('app.blueprint.node.clear')
   })
 
   it('staged, not live: Clear does NOT apply on its own — only Apply commits to the URL', async () => {
