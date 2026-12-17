@@ -1,4 +1,7 @@
 .form {
+  /* How far a field's text sits in from its edge: the 2px connector border and the 12px inset (.field). */
+  --field-inset: calc(2px + var(--spacing-smd));
+
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
@@ -9,21 +12,35 @@
      primary to the bottom of the scroll viewport (a raised bezel strip + top hairline) so
      they're always reachable, instead of scrolling away below the fields. */
   .extra {
-    background: var(--panelbg-color);
-    border-top: 1px solid var(--border-color);
+    background: transparent;
+    border-top: 1px solid transparent; /* the hairline's own height, so it appearing moves nothing */
 
     /* Flush with the bottom of the window. A sticky element stops at the edge of its scroll container's
        content box, which is the container's bottom padding short of the window (the shell's content:
        24px, with the page scrolling visibly beneath the bar). The bar takes that padding back. A
        container with none leaves the variable unset and the bar at 0. */
     bottom: calc(-1 * var(--content-padding-bottom, 0px));
-    box-shadow: 0 -4px 10px color-mix(in srgb, var(--text-color) 8%, transparent);
     display: flex;
     gap: var(--spacing-sm);
     justify-content: flex-end;
     padding: var(--spacing-smd) var(--spacing-md);
     position: sticky;
     z-index: 3;
+  }
+
+  /* The hairline and the shadow say "this bar floats over what scrolls beneath it": drawn only while it
+     does (useBarSticks.ts), else the bar is just its buttons. */
+  .extraSticks {
+    background: var(--panelbg-color);
+    border-top-color: var(--border-color);
+    box-shadow: 0 -4px 10px color-mix(in srgb, var(--text-color) 8%, transparent);
+  }
+
+  /* Where the bar would stand with no sticking, with the form's column gap taken back so it adds no height. */
+  .extraSentinel {
+    height: 0;
+    margin-top: calc(-1 * var(--spacing-md));
+    pointer-events: none;
   }
 }
 
@@ -278,8 +295,16 @@
 
 /* A `checkboxes` field: its label is the checkbox's text, often a sentence or two. */
 .checkbox {
+  align-items: flex-start;
   font-size: var(--krateo-text-body-sm);
   line-height: 1.5;
+}
+
+/* The box sits level with the FIRST line of the text, however many lines it runs to: it starts at the top
+   and steps down by half of what the line is taller than the box (the box is 16px). */
+.checkbox > :global(.ant-checkbox) {
+  align-self: flex-start;
+  margin-top: calc((1.5 * var(--krateo-text-body-sm) - 16px) / 2);
 }
 
 /* The consent's link sits inside a sentence: underlined, because colour alone does not mark it as a
@@ -559,7 +584,6 @@
   align-items: flex-start;
   display: flex;
   gap: var(--spacing-xl);
-  max-width: 1040px; /* the outline, the gap and a 720px card: the form is as wide as its card, its sections are not */
 }
 
 .secNav {
@@ -665,36 +689,11 @@
   color: var(--primary-color);
 }
 
-/* How many of the required fields have a value. */
-.secFoot {
-  border-top: 1px solid var(--border-color);
-  color: var(--gray-color);
-  font-size: var(--krateo-text-caption);
-  margin-top: var(--spacing-smd);
-  padding: var(--spacing-smd) var(--spacing-smd) 0;
-}
-
-.secBar {
-  background: color-mix(in srgb, var(--gray-color) 18%, transparent);
-  border-radius: 2px;
-  height: 4px;
-  margin-top: var(--spacing-xs);
-  overflow: hidden;
-}
-
-.secBar > i {
-  background: var(--primary-color);
-  display: block;
-  height: 100%;
-  transition: width 0.2s ease;
-}
-
 .secBody {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--spacing-md);
-  max-width: 720px;
   min-width: 0;
 }
 
@@ -763,6 +762,13 @@
   grid-row: 2;
 }
 
+/* In a wide card (one that holds two comfortable columns) a short field alone on its row is one column wide. */
+@container (width >= 720px) {
+  .aloneRow {
+    max-width: calc((100% - var(--spacing-md)) / 2);
+  }
+}
+
 @container (width < 480px) {
   .pairRow {
     grid-template-columns: minmax(0, 1fr);
@@ -799,12 +805,19 @@
    untouched. The folds in the wrapper (Advanced, the optional settings) are frames, not fields: they
    step back by the same inset and stay on the edge. */
 :not(.secCard) > .secFields {
-  margin-left: calc(-1 * (2px + var(--spacing-smd)));
+  margin-left: calc(-1 * var(--field-inset));
 }
 
 :not(.secCard) > .secFields > .advanced,
 :not(.secCard) > .secFields > .optionalFold {
-  margin-left: calc(2px + var(--spacing-smd));
+  margin-left: var(--field-inset);
+}
+
+/* A form whose fields draw no rail (the sign-in card's, an inline row) has no inset to step back by: its
+   fields are already on the edge its title and button are on. */
+.form.signInForm,
+.form.formInline {
+  --field-inset: 0px;
 }
 
 /* An inline form (`layout: inline`) is as wide as its fields, and its fields stay where they are. A size
@@ -1828,8 +1841,7 @@
 
 /* A form with sections beside a rail, in a container too narrow for both (the framed form, .formFramed):
    the outline stacks above the cards instead of sitting 210px to their left, as a select (.secPhone) that
-   sticks above them, the cards take the full width, and the "N of M required filled" count (.secFoot) goes
-   because the action bar says what is left. A phone is the common case of it, but the rule is the
+   sticks above them, the cards take the full width. A phone is the common case of it, but the rule is the
    container's: a form in a narrow page column (a span-10 Col at 1280 is about 480px) needs it as much.
    The threshold is what the two columns need, from their own sizes (container = the form's width):
      rail 210 (.secNav flex-basis) + gap 32 (spacing-xl) + card border 2 + card padding 2 x 32
@@ -1892,8 +1904,7 @@
     font-size: var(--krateo-text-caption);
   }
 
-  .secNavHead,
-  .secFoot {
+  .secNavHead {
     display: none;
   }
 
