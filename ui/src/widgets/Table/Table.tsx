@@ -745,7 +745,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
             ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))
             : columnHeader({ rulerEnd, rulerStart, title }, truncating),
-          width: resized ? resizedWidth(index) : widths[index] ?? width,
+          // A `sizeToContent` column's measured width is the column's own, also where the layout sizes no column of its kind (the
+          // layout only returns a width for a tag or a numeric column, and leaves any other fixed one to the column's `width`).
+          width: resized ? resizedWidth(index) : widths[index] ?? (sized && contentWidths[valueKey] !== undefined ? Math.max(contentWidths[valueKey], minWidth ?? 0) : width),
         }
       }), ...actionsColumn]}
       components={TABLE_COMPONENTS}

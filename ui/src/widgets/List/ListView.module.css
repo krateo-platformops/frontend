@@ -218,6 +218,12 @@
   order: 1;
 }
 
+/* In a row that wraps, the gap between the text and what stands at its right is the row's own `column-gap`; a margin on top of it
+   would also push the verbs in from the text's left edge once they wrap under it. */
+.wrapRow.actionsLast > :global(.ant-list-item-action) {
+  margin-inline-start: 0;
+}
+
 /* `?spotlight=<name>` highlight — a global-search hit for a not-yet-installed blueprint routes
    to /marketplace?q=…&spotlight=… ; the matched tile gets an amber ring + a brief attention
    pulse (the "mouse-over" cue), settling into a persistent amber ring. */
@@ -869,4 +875,20 @@
   font-size: var(--krateo-text-label-sm);
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
+}
+
+/* `reserveActionSlot`: the WIDTH of the widest action set on a row that has none; not seen, not reachable, and no height, so
+   where the row wraps (a phone) it leaves no empty line under the text. */
+.actionGhost {
+  display: inline-block;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* The slot holding only that width has no height either (antd gives its item a line of its own). */
+.wrapRow > :global(.ant-list-item-action):has(.actionGhost) {
+  height: 0;
+  overflow: hidden;
 }

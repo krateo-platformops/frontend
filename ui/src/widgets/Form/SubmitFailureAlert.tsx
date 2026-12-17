@@ -26,7 +26,10 @@ export const SubmitFailureAlert = ({ failure }: { failure: ActionFailure }): Rea
         data-form-failure={failure.kind === 'http' ? failure.status : failure.kind}
         description={(
           <>
-            <p className={styles.failureAdvice}>{advice} {t('app.widgets.form.failure.kept')}{retry ? ` ${t('app.widgets.form.failure.retry')}` : ''}</p>
+            {/* The advice is the server's own text, passed through as it came and perhaps with no final stop, so the
+                sentences this form adds are a line of their own and never run on from it. */}
+            {advice ? <p className={styles.failureAdvice}>{advice}</p> : null}
+            <p className={styles.failureAdvice}>{t('app.widgets.form.failure.kept')}{retry ? ` ${t('app.widgets.form.failure.retry')}` : ''}</p>
             {raw
               ? <Collapse ghost items={[{ children: <pre className={styles.noticeDetails}>{raw}</pre>, key: 'response', label: detailsLabel }]} size='small' />
               : null}

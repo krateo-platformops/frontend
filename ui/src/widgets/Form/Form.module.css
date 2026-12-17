@@ -36,10 +36,11 @@
     box-shadow: 0 -4px 10px color-mix(in srgb, var(--text-color) 8%, transparent);
   }
 
-  /* Where the bar would stand with no sticking, with the form's column gap taken back so it adds no height. */
+  /* Where the bar would stand with no sticking, with the form's column gap taken back so it adds no height. It has one pixel of
+     area: a point with none is counted outside when it sits exactly on the window's edge, as it does once the last fields are reached. */
   .extraSentinel {
-    height: 0;
-    margin-top: calc(-1 * var(--spacing-md));
+    height: 1px;
+    margin-top: calc(-1 * var(--spacing-md) - 1px);
     pointer-events: none;
   }
 }
