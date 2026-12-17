@@ -33,6 +33,7 @@ const open = () => (
 const selectTrigger = (dir: string, width: number) => (
   <div data-testid='parent' style={{ display: 'flex', flexDirection: dir === 'column' ? 'column' : 'row', width }}>
     <SelectWidget
+      resourcesRefs={{ items: [] }}
       uid='trigger'
       widget={{} as never}
       widgetData={{
