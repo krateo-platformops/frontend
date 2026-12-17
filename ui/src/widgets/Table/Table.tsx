@@ -30,7 +30,7 @@ import { conditionPills } from './tableConditions'
 import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
 import TableExportControl from './TableExportControl'
-import { groupedIf } from './tableNumberFormat'
+import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
@@ -725,7 +725,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                   case 'integer':
                     return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
                   case 'decimal':
-                    return <span style={{ color: resolveTextColor(color) }}>{decimalValue || EMPTY_CELL}</span>
+                    return <span style={{ color: resolveTextColor(color) }}>{decimalValue ? decimalText(numberFormat, decimalValue, locale) : EMPTY_CELL}</span>
                   case 'boolean':
                     return <span style={{ color: resolveTextColor(color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
                   case 'array':

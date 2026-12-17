@@ -42,6 +42,14 @@ describe('Descriptions time tokens in a value', () => {
     expect(container.querySelector('time')?.getAttribute('dateTime')).toBe('2026-12-11T07:30:00.000Z')
   })
 
+  it('a sentence with a token is ONE child of its cell, so it flows as a sentence', () => {
+    // antd lays a cell's children out as flex items: text, <time>, text would be three boxes with space between, not one line.
+    const { container } = view([{ label: 'Decision', value: `Change request opened by ada · {moment:${WHEN}}; decided when it is merged` }])
+    const cell = container.querySelector('.ant-descriptions-item-content')!
+    expect(cell.childNodes).toHaveLength(1)
+    expect(cell.textContent).toBe(`Change request opened by ada · ${formatMoment(WHEN)}; decided when it is merged`)
+  })
+
   it('an {ago:} token reads as how long ago', () => {
     view([{ label: 'Updated', value: '{ago:2026-11-25T14:08:00Z}' }])
     expect(screen.getByText('52 minutes ago').tagName).toBe('TIME')
