@@ -84,6 +84,7 @@ import { listChipPill } from './listChipPillFixture'
 import { listGridFit } from './listGridFitFixture'
 import { listIconInline } from './listIconInlineFixture'
 import { listStatStrip } from './listStatStripFixture'
+import { rowTrail } from './rowTrailFixture'
 import { selectOpen } from './selectOpenFixture'
 import { statisticText } from './statisticTextFixture'
 import { stepsLegacy, stepsLook } from './stepsLookFixture'
@@ -593,6 +594,7 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'page-header': () => pageHeader('Turn an OpenAPI document into Kubernetes kinds: which operations each kind maps, how it is identified, and the credentials it calls with.'),
   'page-header-no-subtitle': () => pageHeader(),
   'primary-button': primaryButton,
+  'row-trail': rowTrail,
   'screen-header': () => screenHeader('Author a page and everything it needs, then publish the whole set as one change request.'),
   'screen-header-no-subtitle': () => screenHeader(),
   'select-open': selectOpen,
