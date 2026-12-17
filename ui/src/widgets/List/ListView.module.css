@@ -752,6 +752,12 @@
   display: contents;
 }
 
+/* `tileVariant: borderless` means no frame: no border and no shadow. antd draws the theme's tertiary shadow around a card with no
+   border (`.ant-card:not(.ant-card-bordered)`), a faint frame on a tile that sits in a Card already. A clickable tile keeps its hover. */
+.statCard:global(.ant-card):not(:global(.ant-card-bordered), :global(.ant-card-hoverable)) {
+  box-shadow: none;
+}
+
 .chipRemove {
   opacity: 0.7;
 }

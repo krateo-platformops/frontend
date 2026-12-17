@@ -68,7 +68,6 @@ const Row = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widgetData }: Widge
               // `size` is the base span; the optional xs/sm/md/lg/xl/xxl overrides let a row reflow
               // responsively (e.g. when the Agentiko rail narrows the content column).
               <AntdColumn
-                className={styles.column}
                 key={`${uid}-col-${index}`}
                 lg={lg}
                 md={md}
