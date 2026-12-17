@@ -64,10 +64,10 @@ for (const mode of ['light', 'dark'] as const) {
 }
 
 for (const width of [1240, 390]) {
-  for (const mode of ['light', 'dark'] as const) {
-    test(`${width}px ${mode}: a card's extraTag sits beside its state tag, and wraps to its own line when the card is narrow`, async ({ page }) => {
+  for (const [mode, lang] of [['light', 'en'], ['dark', 'it']] as const) {
+    test(`${width}px ${mode} ${lang}: a card's extraTag sits beside its state tag, and wraps to its own line when the card is narrow`, async ({ page }) => {
       await page.setViewportSize({ height: 600, width: 1440 })
-      await page.goto(`/visual/index.html?fixture=list-card-extra-tag&width=${width}&mode=${mode}`)
+      await page.goto(`/visual/index.html?fixture=list-card-extra-tag&width=${width}&mode=${mode}&lang=${lang}`)
       await page.getByTestId('list').locator('.ant-list-item')
         .first()
         .waitFor()

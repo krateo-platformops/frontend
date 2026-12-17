@@ -48,7 +48,12 @@ export const listRowFields = (width: number, lang: 'en' | 'it', placement?: 'lef
 const placementOf = (value: string | null) => (value === 'left' || value === 'right' ? value : undefined)
 
 /** `?fixture=list-card-extra-tag&width=<n>`: proposal cards with a state tag, a kind tag and, on some, a second amber pill (`extraTag`). */
-export const listCardExtraTag = (width: number) => (
+const proposal = {
+  en: { doc: 'Doc for chart-inspector', fix: 'Legacy widget fix', na: 'Kind check n/a · Target unverified', notServed: 'Kind not served', wait: 'Waiting for a decision' },
+  it: { doc: 'Doc per chart-inspector', fix: 'Correzione del widget legacy', na: 'Verifica del tipo n/d · Destinazione non verificata', notServed: 'Tipo non servito', wait: 'In attesa di una decisione' },
+}
+
+export const listCardExtraTag = (width: number, lang: 'en' | 'it' = 'en') => (
   <div data-testid='list' style={{ width }}>
     <ListView
       itemTemplate={{
@@ -60,9 +65,9 @@ export const listCardExtraTag = (width: number) => (
         subPrimaryText: '{kind}',
       }}
       items={[
-        { kind: 'Documentation', name: 'Doc for chart-inspector', pill: 'Kind check n/a · Target unverified', state: 'Waiting for a decision' },
-        { kind: 'Policy', name: 'Policy', pill: 'Kind not served', state: 'Waiting for a decision' },
-        { kind: 'Widget', name: 'Legacy widget fix', state: 'Waiting for a decision' },
+        { kind: 'Documentation', name: proposal[lang].doc, pill: proposal[lang].na, state: proposal[lang].wait },
+        { kind: 'Policy', name: 'Policy', pill: proposal[lang].notServed, state: proposal[lang].wait },
+        { kind: 'Widget', name: proposal[lang].fix, state: proposal[lang].wait },
       ]}
       rowKey='card-extra-tag'
     />
@@ -70,7 +75,7 @@ export const listCardExtraTag = (width: number) => (
 )
 
 export const fixtures: Fixtures = {
-  'list-card-extra-tag': (params) => listCardExtraTag(Number(params.get('width') ?? 1240)),
+  'list-card-extra-tag': (params) => listCardExtraTag(Number(params.get('width') ?? 1240), params.get('lang') === 'it' ? 'it' : 'en'),
   'list-row-fields': (params) => listRowFields(
     Number(params.get('width') ?? 1240),
     params.get('lang') === 'it' ? 'it' : 'en',
