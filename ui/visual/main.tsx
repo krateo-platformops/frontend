@@ -607,10 +607,9 @@ const fixtures: Record<string, () => React.ReactNode> = {
   'welcome-cards': welcomeCards,
 }
 
-const missing = <pre data-testid='missing'>{`no renderable example ${doc} in ${folder}`}</pre>
 const widget = Component && example
   ? <Component resourcesRefs={example.spec.resourcesRefs ?? { items: [] }} uid={`visual-${folder}-${doc}`} widget={example as never} widgetData={example.spec.widgetData} />
-  : missing
+  : <pre data-testid='missing'>{`no renderable example ${doc} in ${folder}`}</pre>
 const body = fixture && fixtures[fixture] ? fixtures[fixture]() : widget
 // A page fixture fills the viewport, as the app's own `.app` does (App.module.css).
 const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
@@ -618,9 +617,7 @@ const isPageFixture = !!fixture && PAGE_FIXTURES.has(fixture)
 // The fixtures that write catalog words and dates follow `lang`.
 if ((fixture === 'steps-look' || fixture === 'chart-labels') && params.get('lang') === 'it') { await setLocale('it') }
 
-const root = ReactDOM.createRoot(document.getElementById('root')!)
-
-root.render(
+ReactDOM.createRoot(document.getElementById('root')!).render(
   <ThemeModeProvider>
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ConfigContext.Provider value={{ config, isLoading: false, refetch: (() => Promise.resolve(undefined)) as never }}>
