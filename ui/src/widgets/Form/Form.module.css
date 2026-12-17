@@ -13,7 +13,6 @@
      they're always reachable, instead of scrolling away below the fields. */
   .extra {
     background: transparent;
-    border-top: 1px solid transparent; /* the hairline's own height, so it appearing moves nothing */
 
     /* Flush with the bottom of the window. A sticky element stops at the edge of its scroll container's
        content box, which is the container's bottom padding short of the window (the shell's content:
@@ -23,23 +22,26 @@
     display: flex;
     gap: var(--spacing-sm);
     justify-content: flex-end;
-    padding: var(--spacing-smd) var(--spacing-md);
     position: sticky;
     z-index: 3;
   }
 
-  /* The hairline and the shadow say "this bar floats over what scrolls beneath it": drawn only while it
-     does (useBarSticks.ts), else the bar is just its buttons. */
+  /* The hairline, the panel, the shadow and the padding say "this bar floats over what scrolls beneath it": they
+     are drawn only while it does (useBarSticks.ts). Otherwise the bar is just its buttons, on the fields' own edges
+     and one form gap below them. The padding is above and below only: the bar is as wide as the form, and the buttons
+     keep their right edge when it sticks, so they do not jump sideways. */
   .extraSticks {
     background: var(--panelbg-color);
-    border-top-color: var(--border-color);
+    border-top: 1px solid var(--border-color);
     box-shadow: 0 -4px 10px color-mix(in srgb, var(--text-color) 8%, transparent);
+    padding: var(--spacing-smd) 0;
   }
 
-  /* Where the bar would stand with no sticking, with the form's column gap taken back so it adds no height. */
+  /* Where the bar would stand with no sticking, with the form's column gap taken back so it adds no height. It has one pixel of
+     area: a point with none is counted outside when it sits exactly on the window's edge, as it does once the last fields are reached. */
   .extraSentinel {
-    height: 0;
-    margin-top: calc(-1 * var(--spacing-md));
+    height: 1px;
+    margin-top: calc(-1 * var(--spacing-md) - 1px);
     pointer-events: none;
   }
 }
@@ -2367,9 +2369,9 @@
 }
 
 /* The last field's bottom margin is the space between fields. Above the button bar the form's own gap stands as well, so the two
-   together doubled it: 45px from the last field to the buttons, not the 29 the form's gap and the bar's padding make. A sectioned
-   card keeps its margin (it is inside the card's padding). */
-.form:has(> .extra) :not(.secCard) > .secFields > .field:last-child,
-.form:has(> .extra) :not(.secCard) > .secFields > .pairRow:last-child > .field {
-  margin-bottom: 0 !important;
+   together doubled it (45px from the last field to the buttons, now 16). The wrapper of the fields takes the margin back, whatever
+   the last row is (a field, a pair, one field alone): a field inside a row cannot, as the margin of a paired field sets its row's
+   height. A wrapper that ends in something else (a fold) has no such margin to take back, and a sectioned card keeps its own. */
+.form:has(> .extra) :not(.secCard) > .secFields:has(> :is(.field, .pairRow, .aloneRow):last-child) {
+  margin-bottom: calc(-1 * var(--spacing-md));
 }
