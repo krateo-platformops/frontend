@@ -42,7 +42,7 @@ const Start = () => {
   )
 }
 
-const open = (initial: string, secondary: Record<string, unknown>) => {
+const open = (secondary: Record<string, unknown>) => {
   const router = createBrowserRouter([
     { element: <Start />, path: '/dashboard' },
     { element: <Start />, path: '/alerts' },
@@ -71,7 +71,7 @@ describe('Cancel with navigateBack', () => {
   for (const origin of ['/dashboard', '/alerts']) {
     it(`goes back to ${origin}, where the person started, and not to the fallback`, async () => {
       window.history.replaceState(null, '', origin)
-      open(origin, { navigateBack: true, navigateTo: FALLBACK })
+      open({ navigateBack: true, navigateTo: FALLBACK })
       expect(at()).toBe(origin)
       press('open-form')
       expect(at()).toBe('/form')
@@ -82,7 +82,7 @@ describe('Cancel with navigateBack', () => {
 
   it('from a deep link (the form is the first entry, no state at all): goes to navigateTo', () => {
     window.history.replaceState(null, '', '/form')
-    open('/form', { navigateBack: true, navigateTo: FALLBACK })
+    open({ navigateBack: true, navigateTo: FALLBACK })
     expect(appHistorySteps()).toBe(0)
     cancel()
     expect(at()).toBe('fallback')
@@ -90,7 +90,7 @@ describe('Cancel with navigateBack', () => {
 
   it('from a direct page load (the first entry, idx 0): goes to navigateTo', () => {
     window.history.replaceState({ idx: 0, key: 'default', usr: null }, '', '/form')
-    open('/form', { navigateBack: true, navigateTo: FALLBACK })
+    open({ navigateBack: true, navigateTo: FALLBACK })
     expect(appHistorySteps()).toBe(0)
     cancel()
     expect(at()).toBe('fallback')
@@ -98,13 +98,13 @@ describe('Cancel with navigateBack', () => {
 
   it('with no step back and no navigateTo: the button resets the form, as it does without navigateBack', () => {
     window.history.replaceState(null, '', '/form')
-    open('/form', { navigateBack: true })
+    open({ navigateBack: true })
     expect(screen.getByRole('button', { name: 'Cancel' }).getAttribute('type')).toBe('reset')
   })
 
   it('is absent by default: navigateTo goes to the path even when there is history behind it', () => {
     window.history.replaceState(null, '', '/dashboard')
-    open('/dashboard', { navigateTo: FALLBACK })
+    open({ navigateTo: FALLBACK })
     press('open-form')
     cancel()
     expect(at()).toBe('fallback')
@@ -114,7 +114,7 @@ describe('Cancel with navigateBack', () => {
 describe('what is a history step', () => {
   it('opening and closing a drawer is not one: the step count and the entry are unchanged', () => {
     window.history.replaceState(null, '', '/dashboard')
-    open('/dashboard', {})
+    open({})
     const before = { length: window.history.length, steps: appHistorySteps(), url: window.location.href }
     render(<Drawer />)
     act(() => { openDrawer({ title: 'Create composition', widgetEndpoint: '/call?name=picker' }) })
@@ -125,7 +125,7 @@ describe('what is a history step', () => {
 
   it('a drawer opened over the origin, then the form: Cancel still goes back to the origin', async () => {
     window.history.replaceState(null, '', '/alerts')
-    open('/alerts', { navigateBack: true, navigateTo: FALLBACK })
+    open({ navigateBack: true, navigateTo: FALLBACK })
     render(<Drawer />)
     act(() => { openDrawer({ title: 'Create composition', widgetEndpoint: '/call?name=picker' }) })
     act(() => { closeDrawer() })
