@@ -1,5 +1,5 @@
 import { Descriptions as AntdDescriptions, Typography } from 'antd'
-import type { CSSProperties } from 'react'
+import type { ReactNode, CSSProperties } from 'react'
 
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
@@ -15,14 +15,18 @@ export type DescriptionsWidgetData = WidgetType['spec']['widgetData']
 
 type Item = DescriptionsWidgetData['items'][number]
 
+/** A value's pieces as one node: text stays the string it was, and several nodes (text, <time>, text) go in one inline span. */
+const oneNode = (node: ReactNode): ReactNode => (typeof node === 'string' || node === undefined ? node : <span>{node}</span>)
+
 /**
  * An item's value: in its time form when the item has a `format` (utils/dateFormat, full date on hover
  * and focus), its time tokens written as times when it has none, and a link when it has an `href` (components/AppLink: in-app via the router).
  */
 const valueOf = ({ format, href, value }: Pick<Item, 'format' | 'href' | 'value'>) => {
   // With no `format`, a time token inside the text ({moment:<ISO>}, {ago:…}, as Paragraph and Alert read them) is written as the
-  // time, in the viewer's language; text without one is the string it was.
-  const text = format ? <TimeText form={format} value={value} /> : withTimeTokens(value)
+  // time, in the viewer's language; text without one is the string it was. A sentence with a token is several nodes (text, <time>,
+  // text), and antd lays a cell's children out as flex items, so they go in ONE inline span: they flow as the sentence they are.
+  const text = format ? <TimeText form={format} value={value} /> : oneNode(withTimeTokens(value))
   return href ? <DataLink href={href}>{text}</DataLink> : text
 }
 
