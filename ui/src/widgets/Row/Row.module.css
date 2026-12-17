@@ -37,15 +37,4 @@
   :global(.ant-row > div > [class*='freshnessWrap'] > .ant-card) {
     height: 100%;
   }
-
-  .column {
-    margin-bottom: var(--spacing-lg)
-  }
-
-  /* A column that holds one form field takes no margin of its own: the field's bottom margin and the Row's
-     gutter already space it. The column's 24px on top of both left 56px under a 52px field. */
-  .column:has(> :global(.ant-form-item):only-child),
-  .column:has(> [class*='freshnessWrap'] > :global(.ant-form-item):only-child) {
-    margin-bottom: 0;
-  }
 }
