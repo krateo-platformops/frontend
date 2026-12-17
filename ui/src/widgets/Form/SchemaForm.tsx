@@ -167,7 +167,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const sectionFields = (id: string): React.ReactNode => {
     if (id === LOCATION_SECTION) { return <SchemaFields hide={[...hide, ...others(located)]} noFold schema={schema} /> }
     if (id === GENERAL_SECTION) { return <SchemaFields hide={[...hide, ...groupKeys, ...located]} schema={schema} /> }
-    return <SchemaFields group={rootRequired.includes(id) ? undefined : [id]} hide={hide} namePath={[id]} schema={properties[id]} />
+    return <SchemaFields group={rootRequired.includes(id) ? undefined : [id]} hide={hide} namePath={[id]} schema={properties[id]} sectionBody />
   }
 
   // "Show keys" sits top right of the form's header; a Form with no header slot keeps it above the frame.

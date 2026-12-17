@@ -108,13 +108,15 @@ export interface ItemTemplate {
   cardCta?: string
   /** Icon name (font awesome), or a `{path}`. */
   icon?: string
+  /** antd Typography's `strong`: `false` draws a default row's primary text at regular weight (a sentence), unset keeps it bold (a title). */
+  primaryTextStrong?: boolean
   /**
    * How the leading indicator is presented:
    * - `avatar` (default): solid colored disc + a glyph in the avatar ink (white; dark ink in dark mode);
    * - `tile`: soft-tint rounded square + colored glyph (catalog/list rows);
    * - `dot`: small solid status dot with a soft halo, no glyph (event/status feeds).
    */
-  iconVariant?: 'avatar' | 'tile' | 'dot'
+  iconVariant?: 'avatar' | 'tile' | 'dot' | 'inline'
   /** statistic rowVariant: the tile's antd Card `variant` (default outlined). */
   tileVariant?: 'outlined' | 'borderless'
   /**
