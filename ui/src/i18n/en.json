@@ -998,7 +998,7 @@
   "app.agents.more.all": "{cap} of {total} shown here. Full list has all {total}.",
   "app.agents.more.agents": "{cap} of {total} shown here. Full list has the {agents, plural, one {# agent} other {# agents}}; the tool servers are on the Tool servers tab.",
   "app.agents.filters.chip-kind": "Kind: {raw, select, agent {Agents} server {Tool servers} other {{value}}}",
-  "app.agents.filters.chip-status": "Status: {value}",
+  "app.agents.filters.chip-status": "Status: {raw, select, registered {Registered} awaiting {Awaiting registration} notregistered {Not registered} accepted {Accepted} notaccepted {Not accepted} other {{value}}}",
   "app.agents.filters.chip-owner": "Owner: {value}",
   "app.alerts.cards.by-signal": "By signal",
   "app.alerts.cards.by-state": "By state",

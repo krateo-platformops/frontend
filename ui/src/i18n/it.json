@@ -998,7 +998,7 @@
   "app.agents.more.all": "{cap} di {total} mostrati qui. L’elenco completo li contiene tutti ({total}).",
   "app.agents.more.agents": "{cap} di {total} mostrati qui. L’elenco completo contiene {agents, plural, one {# agent} other {# agent}}; i server di strumenti sono nella scheda Server di strumenti.",
   "app.agents.filters.chip-kind": "Tipo: {raw, select, agent {Agenti} server {Server di strumenti} other {{value}}}",
-  "app.agents.filters.chip-status": "Stato: {value}",
+  "app.agents.filters.chip-status": "Stato: {raw, select, registered {Registrato} awaiting {In attesa di registrazione} notregistered {Non registrato} accepted {Accettato} notaccepted {Non accettato} other {{value}}}",
   "app.agents.filters.chip-owner": "Proprietario: {value}",
   "app.alerts.cards.by-signal": "Per segnale",
   "app.alerts.cards.by-state": "Per stato",
