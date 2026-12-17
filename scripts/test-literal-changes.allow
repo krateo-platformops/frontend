@@ -392,16 +392,13 @@
 {"literal": "`cannot update the controller in place: the version its Kinds are served under is locked once published (\"1.0.27\" → \"v1alpha1\"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${CONFIGMAP}'s info.version back to 1.0.27.`", "reason": "Only the apostrophe changed: the controller diagnostics use the typographic apostrophe, as the catalog guard requires."}
 {"literal": "`${value}:${type === 5 ? 'select' : 'plural'}:${Object.keys(options).sort().join(',')}`", "reason": "The structure comparison now tells plural from ordinal by kind, so the expected key format changed."}
 {"literal": "':plural:'", "reason": "The structure comparison now tells plural from ordinal by kind, so the expected key format changed."}
-<<<<<<< HEAD
 {"literal": "'so farno data'", "reason": "The bar still filling carries its own \"so far\" label, so the legend under the chart no longer repeats it: it names only \"no data\" (the band is hatching with no word of its own in the legend's reach)."}
 {"literal": "'the legend names \"so far\" and \"no data\" only when drawn'", "reason": "The test title now says what the legend names: only \"no data\", since the bar still filling is labelled itself."}
 {"literal": "'reads \"finora\" in Italian when the CR names no partialLabel, over the slot, in the value and in the slot legend'", "reason": "The bar still filling is labelled itself, so the BarChart legend has no entry for it any more: the title no longer promises one, and the test expects none (the word stays over the slot and in the value)."}
-=======
 {"literal": "'1 of 3 required filled'", "reason": "the outline no longer counts the required fields; the action bar beside the button says what is left (the count is said once)"}
 {"literal": "'progress is the required fields with a value over all of them'", "reason": "the outline's progress count was removed with its display (the count is said once)"}
 {"literal": "'orders-db'", "reason": "literal of the removed progress test (the count is said once)"}
 {"literal": "'team'", "reason": "literal of the removed progress test (the count is said once)"}
->>>>>>> origin/main
 {"literal": "'Nessun dato'", "reason": "The chart no longer writes \"No data\" inside the plot (the legend carries the word and the tooltip title names the run), so the test that expected the word over the band now expects none there; the wording itself is unchanged in the legend."}
 {"literal": "'words the \"so far\" mark and the \"No data\" band'", "reason": "The test now covers only the \"so far\" mark over the slot: the \"No data\" band carries no word in the plot any more (the legend names it)."}
 {"literal": "'a hatched band spans the gap, from the last slot with data to the next one, labelled \"No data\"'", "reason": "The chart no longer writes \"No data\" inside the plot (the legend carries the word and the tooltip title names the run), so the test that expected the word over the band now expects none there; the wording itself is unchanged in the legend."}
