@@ -175,6 +175,27 @@ const shown = (entry: Record<string, unknown>, run: Run): boolean => {
   return (!from || run.now >= from.getTime()) && (!until || run.now < until.getTime())
 }
 
+const WHOLE_COUNT_RE = /^\{count:today:([^{}]*)\}$/
+
+/**
+ * The values of a `<field>Params` object (the arguments of the catalog message `<field>Key` names): one that is
+ * ENTIRELY a `{count:today:…}` token is the number it counts, so a `plural` in the message reads it. As text it
+ * reached the message as a string, and `{n, plural, …}` printed "NaN". Any other value is walked as ever.
+ */
+const walkParams = (params: Record<string, unknown>, run: Run, walkValue: (node: unknown, run: Run) => unknown): Record<string, unknown> => {
+  let changed = false
+  const next: Record<string, unknown> = {}
+  Object.entries(params).forEach(([key, value]) => {
+    const counted = typeof value === 'string' ? WHOLE_COUNT_RE.exec(value) : null
+    const resolved = counted ? countToday(counted[1], run) : walkValue(value, run)
+    if (resolved !== value) { changed = true }
+    next[key] = resolved
+  })
+  return changed ? next : params
+}
+
+const PARAMS_SUFFIX = 'Params'
+
 const walk = (node: unknown, run: Run): unknown => {
   if (typeof node === 'string') { return hasTimeSwitches(node) ? resolve(node, run, false) : node }
   if (Array.isArray(node)) {
@@ -195,7 +216,7 @@ const walk = (node: unknown, run: Run): unknown => {
   let changed = false
   const next: Record<string, unknown> = {}
   Object.entries(node).forEach(([key, value]) => {
-    const resolved = walk(value, run)
+    const resolved = key.endsWith(PARAMS_SUFFIX) && isPlainObject(value) ? walkParams(value, run, walk) : walk(value, run)
     if (resolved !== value) { changed = true }
     next[key] = resolved
   })
