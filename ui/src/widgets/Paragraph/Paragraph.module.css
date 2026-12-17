@@ -3,6 +3,17 @@
   white-space: pre-line;
 }
 
+/* `margin: 0` for every variant. antd gives a Paragraph a one-sided `margin-bottom: 1em`, which did two harms:
+   - in a Flex row with `align: center` siblings (a subtitle beside its action buttons, an eyebrow label beside its chips) the margin
+     box centres the text ~7px above the siblings' true centre (#81 §0.3). The secondary, eyebrow, heading and bold variants were
+     zeroed for this reason, one by one;
+   - a body Paragraph that ended a Card left that much dead space under its last line, on top of the card's padding.
+   The container's gap spaces its items, so no variant carries a margin of its own. The second class is for specificity: a single
+   CSS-modules class loses to antd's own rule. */
+.paragraph:global(.ant-typography) {
+  margin: 0;
+}
+
 /* A link in the text (Linkify makes one of every URL) is underlined: colour alone does not mark it
    as a link inside a sentence (WCAG 1.4.1). */
 .paragraph a {
@@ -21,30 +32,22 @@
    the display H1; the mockup's muted subtitle is a notch down. Scope to the secondary variant
    (antd adds `.ant-typography-secondary`) so body prose is untouched. antd keeps our single
    `.paragraph` token, so the compound selector still matches ([[antd-typography-classname-collapse]]).
-   `margin: 0` (#81 §0.3): antd's `Typography.Paragraph` default `margin-bottom: 1em` is one-sided,
-   so when a secondary subtitle shares a `Flex` row with `align: center` siblings (the blueprint-detail
-   subtitle beside its action buttons) the margin box centres ~7px above the buttons' true centre.
-   Zeroing it is the same fix the display titles already got (h1-h5/`strong` above); standalone
-   header subtitles get their spacing from the header layout, not this incidental margin (verified). */
+   Standalone header subtitles get their spacing from the header layout (the margin is zero for every variant, above). */
 .paragraph:global(.ant-typography-secondary) {
   font-size: var(--krateo-text-body-sm);
-  margin: 0;
 }
 
 /* EYEBROW (variant: eyebrow): small mono, uppercase, letter-spaced, muted. A body section caption:
    the label in front of a chip group (/audit's RANGE, NAMESPACE; Observability's TIME RANGE), or
    the line above a table. Same tokens as the Card titleVariant:eyebrow and the shell breadcrumb.
    The compound selector out-specifies antd's .ant-typography colour.
-   `margin: 0`: these labels sit in `align: center` Flex rows beside chips, where antd's one-sided
-   margin-bottom would centre the label above the chips (the subtitle's reason, #81 §0.3). The row's
-   gap spaces it. */
+   These labels sit in `align: center` Flex rows beside chips; the row's gap spaces them. */
 .paragraph.eyebrow {
   color: var(--gray-color);
   font-family: var(--font-mono);
   font-size: var(--krateo-text-label-sm);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.08em;
-  margin: 0;
   text-transform: uppercase;
 }
 
@@ -78,12 +81,4 @@ h5.paragraph {
      Four previous rounds patched the symptom per-component; retiring the second family removes
      the mechanism that produced it. */
   line-height: 1.2;
-  margin: 0;
-}
-
-/* A bold label sits in its container's gap like a heading does, not on antd's one-sided
-   `margin-bottom: 1em` (the subtitle's reason, #81 §0.3). */
-/* stylelint-disable-next-line no-descending-specificity -- fixing this means MOVING a rule, and the cascade decides the outcome — a wrong move changes rendering and the 78 visual shots would not catch it. See #576. */
-.paragraph:has(strong) {
-  margin: 0;
 }

@@ -62,6 +62,17 @@ const open = (extra: Partial<FormWidgetData> = {}) => render(
     widgetData={{ actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] }, schema: SCHEMA, submitActionId: 'submit', ...extra }}
   />,
 )
+/* eslint-disable sort-keys/sort-keys-fix -- the property order is the section and field order */
+const DEPLOY = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' },
+    deploy: { type: 'object', properties: { target: { type: 'object', title: 'Target cluster', properties: { clusterName: { type: 'string', title: 'Cluster name' } } } } },
+    resources: { type: 'object', properties: { requests: { type: 'object', properties: { cpu: { type: 'string' } } }, limits: { type: 'object', properties: { cpu: { type: 'string' } } } } },
+  },
+}
+/* eslint-enable sort-keys/sort-keys-fix */
+
 const outline = () => screen.getByRole('navigation', { name: 'Sections' })
 const item = (name: string) => within(outline()).getByRole('button', { name: new RegExp(`^${name}`) })
 const cards = () => [...document.querySelectorAll<HTMLElement>('[data-form-section]')]
@@ -139,7 +150,20 @@ describe('the outline', () => {
     expect(item('Name and location').textContent).toBe('Name and location2 left')
     fireEvent.change(document.getElementById('name') as HTMLInputElement, { target: { value: 'orders-db' } })
     await waitFor(() => { expect(item('Name and location').textContent).toBe('Name and location1 left') })
-    expect(screen.getByText('1 of 3 required filled')).toBeTruthy()
+    // The count of what is left is said once, in the action bar beside the button; the outline keeps its per-section marks.
+    expect(screen.queryByText(/required filled/)).toBeNull()
+    expect(document.querySelector('[data-outline-progress]')).toBeNull()
+  })
+
+  it('a section holding one group and nothing else draws one heading, not one for the card and one for the group', () => {
+    open({ schema: DEPLOY })
+    const card = document.querySelector('[data-form-section="deploy"]') as HTMLElement
+    expect(card.querySelector('[data-form-section-title]')?.textContent).toBe('Deploy')
+    expect(card.querySelector('h5')).toBeNull()
+    expect(within(card).getByLabelText('Cluster name')).toBeTruthy()
+    // CONTROL: a section with two groups keeps each group's heading
+    const two = document.querySelector('[data-form-section="resources"]') as HTMLElement
+    expect(two.querySelectorAll('h5')).toHaveLength(2)
   })
 
   it('says the errors a failed submit finds, and replaces "left" with them', async () => {
