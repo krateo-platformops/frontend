@@ -264,10 +264,14 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
     </div>
   )
 
+  // A card whose header holds everything (a title, a pill, a button) and that has no entry, icon, left header or footer draws no body:
+  // an empty one still cost its padding, a strip under the header. The header's own padding then closes the card.
+  const hasBody = !!icon || !!headerLeft || !!footer || bodyItems.length > 0
+
   const card = (
     <AntdCard
       className={[`${styles.panel} ${action ? styles.clickable : ''} ${!title && !cover && !footer && !brand && !!items?.length ? styles.statCard : ''}`, frameClasses].filter(Boolean).join(' ')}
-      classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, header: styles.header, title: styles.title }}
+      classNames={{ body: brand ? `${styles.bodyWrapper} ${styles.brandBody}` : styles.bodyWrapper, header: hasBody ? styles.header : `${styles.header} ${styles.headerOnly}`, title: styles.title }}
       cover={coverNode}
       // `anchorId` makes this panel an in-page scroll target: a `[…](#anchorId)` link (e.g. from a
       // summary/table-of-contents Markdown widget) scrolls here. scroll-margin-top clears the sticky
@@ -328,24 +332,26 @@ const Card = ({ deniedRefIds, failedRefs, resourcesRefs, uid, widget, widgetData
           <FontAwesomeIcon icon={resolveFaIcon(icon.name)} />
         </span>
       )}
-      <BrandFrameContext.Provider value={!!brand}>
-        <div className={styles.content}>
-          {headerLeft && panelHeader}
-          {typeof collapsedHeight === 'number' && collapsedHeight > 0
-            ? (
-              <CollapsibleBody
-                collapseLabel={collapseLabel ?? t('app.widgets.card.show-less')}
-                collapsedHeight={collapsedHeight}
-                expandLabel={expandLabel ?? t('app.widgets.card.show-all')}
-                id={`${uid}-body`}
-              >
-                {body}
-              </CollapsibleBody>
-            )
-            : body}
-          {footer && panelFooter}
-        </div>
-      </BrandFrameContext.Provider>
+      {hasBody && (
+        <BrandFrameContext.Provider value={!!brand}>
+          <div className={styles.content}>
+            {headerLeft && panelHeader}
+            {typeof collapsedHeight === 'number' && collapsedHeight > 0
+              ? (
+                <CollapsibleBody
+                  collapseLabel={collapseLabel ?? t('app.widgets.card.show-less')}
+                  collapsedHeight={collapsedHeight}
+                  expandLabel={expandLabel ?? t('app.widgets.card.show-all')}
+                  id={`${uid}-body`}
+                >
+                  {body}
+                </CollapsibleBody>
+              )
+              : body}
+            {footer && panelFooter}
+          </div>
+        </BrandFrameContext.Provider>
+      )}
     </AntdCard>
   )
 

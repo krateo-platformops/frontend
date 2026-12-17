@@ -108,8 +108,6 @@ export interface OutlineItem {
 
 export interface Outline {
   items: OutlineItem[]
-  /** required fields with a value, and all the required fields */
-  progress: { filled: number; total: number }
 }
 
 /**
@@ -132,5 +130,5 @@ export const buildOutline = (sections: ReadonlyArray<{ id: string; label: string
     }
     return { errors: failing, fields: fields.get(id) ?? 0, id, label, left, state }
   })
-  return { items, progress: { filled: required.filter((field) => field.filled).length, total: required.length } }
+  return { items }
 }

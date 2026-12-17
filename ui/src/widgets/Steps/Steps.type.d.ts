@@ -214,9 +214,13 @@ export interface Steps {
        */
       variant?: 'bars'
       /**
-       * what a container too narrow for the steps across does (the widget's own container is measured, not the screen). `down` (default): the steps go down the page; when none of them has a description, a time, a link or a widget, they are one line of thin bars with `Step 1 of 3 · title` under it. `current`: one line of thin bars and the text of the current step only (a wizard on a phone). A list with no step now always goes down.
+       * what a container too narrow for the steps across does (the widget's own container is measured, not the screen). `down` (default): the steps go down the page; when none of them has a description, a time, a link or a widget, they are one line of thin bars with `Step 1 of 3 · title` under it. (Steps that are only titles, with no `who` or `eyebrow` either, are drawn as the thin form at any width where the titles fit: one row of 4px bars, each title under its own.) `current`: one line of thin bars and the text of the current step only (a wizard on a phone). A list with no step now always goes down.
        */
       narrow?: 'down' | 'current'
+      /**
+       * how far the step in progress is, 0 to 100 (antd's `percent`: the progress of the current step). In the thin form (steps that are only titles) its bar fills by that share, and a screen reader hears it as `40% done`; without it the bar of the step in progress is full, in the current colour. The other looks do not draw it.
+       */
+      percent?: number
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

@@ -3,7 +3,7 @@ import { Card } from 'antd'
 import Steps, { type StepsWidgetData } from '../src/widgets/Steps/Steps'
 
 /**
- * `?fixture=steps-look&count=3|4|6&width=<px>&lang=en|it&mode=light|dark[&orientation=..][&narrow=current][&now=0][&details=0][&who=0][&card=1]`:
+ * `?fixture=steps-look&count=3|4|6&width=<px>&lang=en|it&mode=light|dark[&orientation=..][&narrow=current][&now=0][&details=0][&who=0][&card=1][&thin=1[&percent=40][&failed=1][&long=1]]`:
  * the one look of the Steps widget, in a box of the given width (the widget measures its own container, not the screen).
  * Long titles and details on purpose: a title that wraps, a step with a message, a failed step among them.
  */
@@ -26,10 +26,33 @@ const TEXT = {
   ],
 }
 
+/** The thin form: steps that are only titles. `long` takes the longest titles the portal writes in Italian. */
+const THIN = {
+  en: ['Validating', 'Creating the resources', 'Waiting for readiness', 'Ready'],
+  it: ['Validazione', 'Creazione delle risorse', 'In attesa che sia pronta', 'Pronta'],
+}
+const THIN_LONG = {
+  en: ['Validating', 'Creating', 'Waiting', 'Ready'],
+  it: ['Validazione', 'Creazione', 'Attesa', 'Pronta'],
+}
+
 export const stepsLook = (params: URLSearchParams) => {
   const lang = params.get('lang') === 'it' ? 'it' : 'en'
   const count = Number(params.get('count') ?? 4)
   const withNow = params.get('now') !== '0'
+  if (params.get('thin') === '1') {
+    const titles = (params.get('long') === '1' ? THIN : THIN_LONG)[lang].slice(0, count)
+    const widgetData = {
+      current: count - 2,
+      items: titles.map((title, index) => (params.get('failed') === '1' && index === count - 2 ? { status: 'error' as const, title } : { title })),
+      ...(params.get('percent') ? { percent: Number(params.get('percent')) } : {}),
+    } as unknown as StepsWidgetData
+    return (
+      <div data-testid='steps' style={{ width: Number(params.get('width') ?? 1240) }}>
+        <Card><Steps resourcesRefs={{ items: [] }} uid='visual-steps-thin' widget={{} as never} widgetData={widgetData} /></Card>
+      </div>
+    )
+  }
   const items = TEXT[lang].slice(0, count).map((item, index) => ({
     ...(params.get('details') === '0' ? { description: undefined } : { description: item.description }),
     ...(params.get('failed') === '1' && index === 2 ? { status: 'error' as const } : {}),
