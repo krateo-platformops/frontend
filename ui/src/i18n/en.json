@@ -5532,6 +5532,7 @@
   "app.shared.reason-blueprint.ready-false-unavailable-title": "This blueprint can’t be offered: its chart or its controller is temporarily not available",
   "app.shared.reason-blueprint.ready-false-unlisted-title": "This blueprint can’t be offered",
   "app.shared.reason-blueprint.ready-false-values-schema-missing-title": "This blueprint can’t be offered: its chart has no values schema",
+  "app.shared.reason-blueprint.ready-false-composition-crd-too-large": "Shrink the chart’s values.schema.json (the generated CRD carries it in full) so the CRD write stays under the 1,400,000-byte budget below the store’s 1.5 MiB request limit, publish that chart version and point the blueprint at it, or delete the blueprint.",
   "app.shared.reason-cluster.projected-credentials-false-projected-credentials-live": "Remove or retarget the definitions the message lists, or annotate the target core.krateo.io/abandon-projected-credentials with a reason to leave the copies behind.",
   "app.shared.reason-cluster.projected-credentials-true-no-projected-credentials": "Nothing to do: no projected credential Secret is left, so the target can be deleted.",
   "app.shared.reason-cluster.projected-credentials-true-projected-credentials-abandoned": "Nothing required: the target was deleted; the message lists the copies left on it, which an admin can remove by hand.",

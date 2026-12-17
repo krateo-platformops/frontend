@@ -365,13 +365,14 @@ export const ListView = ({
       header={header}
       itemLayout={itemLayout}
       loading={loading}
-      // hideOnSinglePage: when a facet/search filter shrinks the result under one page, a lone
-      // "1" pager is pure noise — chrome is exception-only. showTotal: the pager says how much there
+      // One page is not passed to antd at all: a lone "1" pager is pure noise (chrome is exception-only), and
+      // antd keeps the empty pager's container, with its 16px margin, under the last entry even when it hides the
+      // pager itself. showTotal: the pager says how much there
       // is, "1–8 of 79" (PAG-1). undefined keeps the antd default (no pagination), so existing lists
       // are untouched.
       // A narrow pager (a phone) keeps its range in one piece and shows fewer page buttons: the range
       // text must not wrap ("1–8 of" / "48") nor the buttons squeeze beside it, as in Table's pager.
-      pagination={pagination ? { className: styles.pager, hideOnSinglePage: true, pageSize: pagination.pageSize, position: pagination.position, showLessItems: listWidth > 0 && listWidth < NARROW_PAGER_WIDTH, showTotal: pagerRange } : undefined}
+      pagination={pagination && items.length > pagination.pageSize ? { className: styles.pager, pageSize: pagination.pageSize, position: pagination.position, showLessItems: listWidth > 0 && listWidth < NARROW_PAGER_WIDTH, showTotal: pagerRange } : undefined}
       ref={listRef}
       renderItem={(item, index) => {
         const child = renderChild?.(item, index)
