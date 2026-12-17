@@ -125,6 +125,46 @@ describe('Form: choices that carry meaning', () => {
   })
 })
 
+describe('Form: choices that carry meaning, in a form with one section', () => {
+  // Flat string fields only, none of them a location key (name, namespace…): one section, so the form has no frame (Form.tsx framed = more than one section).
+  const flat = (presetNode: object) => ({
+    properties: { owner: { title: 'Owner', type: 'string' }, preset: presetNode },
+    required: ['owner', 'preset'],
+    type: 'object',
+  })
+  const choiceItem = () => screen.getByText('Capability preset', { selector: '[class*="fieldName"]' }).closest('.ant-form-item') as HTMLElement
+
+  it('draws a fully described labelled oneOf as radio cards without a frame', () => {
+    renderForm(widgetData(flat(preset(3))))
+    expect(document.querySelector('[class*="formFramed"]')).toBeNull()
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    expect(screen.getByText('Means operator.')).toBeTruthy()
+    expect(choiceItem().querySelector('.ant-select')).toBeNull()
+  })
+
+  it('keeps the Select when one option has no description, without a frame', () => {
+    const undescribed = { ...preset(3), oneOf: [{ const: 'viewer', description: 'Reads.', title: 'viewer' }, { const: 'editor', title: 'editor' }] }
+    renderForm(widgetData(flat(undescribed)))
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+    expect(choiceItem().querySelector('.ant-select')).not.toBeNull()
+  })
+
+  it('does not turn a plain enum into segments without a frame (segments stay in the frame)', () => {
+    renderForm(widgetData(flat({ enum: ['a', 'b'], title: 'Capability preset', type: 'string' })))
+    expect(document.querySelector('.ant-segmented')).toBeNull()
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+  })
+
+  it('posts the chosen value like any other choice', async () => {
+    renderForm(widgetData(flat(preset(3)), { initialValues: { owner: 'ada' } }))
+    fireEvent.click(screen.getByLabelText(/operator/))
+    submit()
+    await waitFor(() => { expect(handleAction).toHaveBeenCalled() })
+    expect(handleAction.mock.calls[0][2]).toEqual({ owner: 'ada', preset: 'operator' })
+    handleAction.mockClear()
+  })
+})
+
 describe('Form: typed confirmation', () => {
   const data = () => widgetData(
     { properties: { name: { title: 'Name', type: 'string' } }, type: 'object' },

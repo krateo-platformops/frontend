@@ -3,6 +3,8 @@ import { Space } from 'antd'
 import Form from '../src/widgets/Form/Form'
 import { ListView } from '../src/widgets/List/ListView'
 
+import type { Fixtures } from './harness'
+
 /**
  * `?fixture=form-guide-lines`: a schema Form with top-level fields, one whose title says something else
  * than its key (imagePullSecrets / "Pull secrets": the key shows with "Show keys" on) and two whose title just spells it, up to case and
@@ -43,3 +45,7 @@ export const formGuideLines = () => (
     </div>
   </Space>
 )
+
+export const fixtures: Fixtures = {
+  'form-guide-lines': formGuideLines,
+}

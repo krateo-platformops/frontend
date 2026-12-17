@@ -32,7 +32,7 @@ import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } fr
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 import { convertDayjsToISOString, nameOf } from './formDrafts'
-import { FormExtra } from './FormExtra'
+import { extraEndpointsOf, FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
 import { FooterNotice, FormNotices } from './FormNotices'
@@ -54,6 +54,7 @@ import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
 import { TypedConfirmationInput } from './TypedConfirmationInput'
 import { UnsavedBar } from './UnsavedBar'
+import { useBarSticks } from './useBarSticks'
 import { useDrawerEdit } from './useDrawerEdit'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
@@ -116,6 +117,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   useTranslation()
   const locale = useLocale()
   const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const barSticks = useBarSticks()
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -571,12 +573,16 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
   )
 
+  // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
+  const extraEndpoints = extraEndpointsOf(buttonConfig?.extraRefIds, resourcesRefs, deniedRefIds)
+
   const editButtons = (
     <FormExtra
       attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}<CooldownStatus remaining={cooldown.remaining} /></>}
       buttonConfig={buttonConfig}
       danger={submitDanger}
       disabled={posting || undefined}
+      extraEndpoints={extraEndpoints}
       form={formId}
       loading={isActionLoading || posting}
       onDraft={drafts.save}
@@ -597,7 +603,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   }
 
   // `preview`: the sentence the form's values say as they are typed (previewSentence.ts).
-  const previewText = preview && !reviewing ? previewSentence({ catalogKey: preview.catalogKey, locale, sentence: preview.sentence, values: liveValues }) : undefined
+  const previewText = preview && !reviewing ? previewSentence({ catalogKey: preview.catalogKey, locale, sentence: preview.sentence, values: liveValues, whenComplete: preview.whenComplete }) : undefined
 
   const formClass = [styles.form, inBrandFrame && styles.signInForm, layout === 'inline' && styles.formInline, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
 
@@ -715,7 +721,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {submitFailure.failure ? <SubmitFailureAlert failure={submitFailure.failure} /> : null}
 
       {/* In a drawer the buttons live in the drawer's footer (portaled), so there is no action bar to draw here. */}
-      {footer ? <div className={styles.extra}>{footer}</div> : null}
+      {footer ? <div className={[styles.extra, barSticks.sticks ? styles.extraSticks : ''].filter(Boolean).join(' ')}>{footer}</div> : null}
+      {footer && barSticks.sentinel ? <div aria-hidden className={styles.extraSentinel} ref={barSticks.sentinel} /> : null}
       {footer ? <FooterNotice text={footerNotice} /> : null}
       {drawerFooter}
     </div>
