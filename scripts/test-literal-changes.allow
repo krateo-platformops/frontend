@@ -183,6 +183,25 @@
 {"literal": "'http://gw/api/sessions/s1/tasks'", "reason": "chartCheck reads kagent's event store at /api/sessions/<id>?order=asc instead of the A2A task history at /tasks, which rewrites [] in call args as null"}
 {"literal": "'findCheckedChart'", "reason": "chartCheck is generalised from charts to pages (CHECKED_VERBS: validate_chart and validate_draft), so the chart-only helper and describe names give way to findCheckedDraft/resolveCheck"}
 {"literal": "'resolveChartCheck'", "reason": "chartCheck is generalised from charts to pages (CHECKED_VERBS: validate_chart and validate_draft), so the chart-only helper and describe names give way to findCheckedDraft/resolveCheck"}
+{"literal": "'@container rail (width < 540px)'", "reason": "the section rail now starts at 580px and short fields pair from 560px (Form Rendering Redesign breakpoints)"}
+{"literal": "'10.12.0.0: Pod CIDRs must match ^[0-9.]+/[0-9]+$'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
+{"literal": "'All'", "reason": "the review switch reads Hide defaults / Show defaults instead of Your values / All (Form Rendering Redesign; person-visible text changed on purpose)"}
+{"literal": "'drops the unset line under Your values'", "reason": "the review switch reads Hide defaults / Show defaults instead of Your values / All (Form Rendering Redesign; person-visible text changed on purpose)"}
+{"literal": "'keeps the form swapped for the spinner when there is no review to keep'", "reason": "submitting keeps the form on screen (button loading, fields disabled) instead of swapping it for a spinner (Form Rendering Redesign)"}
+{"literal": "'Name must match ^[a-z0-9-]+$'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
+{"literal": "'offers All and Changed only: the fold holds no required fields'", "reason": "the review switch reads Hide defaults / Show defaults instead of Your values / All (Form Rendering Redesign; person-visible text changed on purpose)"}
+{"literal": "'Pod CIDRs must match ^[0-9.]+/[0-9]+$'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
+{"literal": "'reaches the Your values / All switch, the sections map and every Edit with Tab, and works the Edit with the keyboard'", "reason": "the review switch reads Hide defaults / Show defaults instead of Your values / All (Form Rendering Redesign; person-visible text changed on purpose)"}
+{"literal": "'Repo must match ^[a-z]+$'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
+{"literal": "'Required'", "reason": "Find a setting gains a Required filter when a group holds required fields (Form Rendering Redesign)"}
+{"literal": "'Row 3, Host: Host must match ^[a-z0-9.-]+$'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
+{"literal": "'switches between all the values and the person\\'s own, All first, in a switch that replaces the checkbox'", "reason": "the review switch reads Hide defaults / Show defaults instead of Your values / All (Form Rendering Redesign; person-visible text changed on purpose)"}
+{"literal": "'there is no Required toggle'", "reason": "Find a setting gains a Required filter when a group holds required fields (Form Rendering Redesign)"}
+{"literal": "'while the action runs, the form is swapped for the spinner'", "reason": "submitting keeps the form on screen (button loading, fields disabled) instead of swapping it for a spinner (Form Rendering Redesign)"}
+{"literal": "'xx: Names must match ^a +2 more'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
+{"literal": "'xx: Names must match ^a'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}
+{"literal": "'Your values'", "reason": "the review switch reads Hide defaults / Show defaults instead of Your values / All (Form Rendering Redesign; person-visible text changed on purpose)"}
+{"literal": "'4 fields \u00b7 none set \u2014 defaults from the blueprint apply'", "reason": "the folded-section line no longer names a blueprint: every schema form uses it (the Add new registry form has none), so it says their defaults apply"}
 {"literal": "'../../context/ThemeModeContext'", "reason": "the 404 page no longer draws the theme-dependent logo (the approved design uses a search icon), so its test no longer mocks the theme"}
 {"literal": "'dark'", "reason": "the 404 page no longer draws the theme-dependent logo (the approved design uses a search icon), so its test no longer mocks the theme"}
 {"literal": "'draws the mark without a fixed width attribute, sized by the page\\'s own style'", "reason": "the 404 page no longer draws the logo image; the approved design uses a search icon, so the logo size test has nothing left to assert"}
@@ -440,3 +459,4 @@
 {"literal": "'the shipped CRD admits null, or snowplow refuses the whole header (057, portal 1.8.154: 80 walk failures a day)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
 {"literal": "'to Krateo PlatformOps · krateo-057'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
 {"literal": "'validateRestDefinitionDraft — up to oasgen 0.25 (the live CRD on krateo-057, v0-25-1)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'Slug must match ^a'", "reason": "a format error now says what to write (Form Rendering Redesign) instead of printing the schema's raw regex (person-visible text changed on purpose)"}

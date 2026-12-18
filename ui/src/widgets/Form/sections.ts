@@ -10,8 +10,21 @@ export const GENERAL_SECTION = '__general__'
 /** The synthetic section holding the root's name and namespace, first on every form that has them. */
 export const LOCATION_SECTION = '__location__'
 
-/** The root fields that say what the thing is called and where it lives, in the order they are shown. */
-export const LOCATION_KEYS = ['name', 'namespace'] as const
+/**
+ * The root keys that say what the thing is called, and where it lives. Besides the plain ones, the
+ * portal's composition create form names them `__composition_name__` / `__composition_namespace__`,
+ * fenced so they never collide with a blueprint's own `namespace`. The first of each that a form has
+ * is the one shown, so the composition's own pair wins and a blueprint's `namespace` stays in its section.
+ */
+export const NAME_KEYS = ['__composition_name__', 'name'] as const
+export const NAMESPACE_KEYS = ['__composition_namespace__', 'namespace'] as const
+
+/** What the form creates or saves, said by its own name field (one of `NAME_KEYS`, or `metadata.name`). */
+export const nameIn = (values: Record<string, unknown>): string | undefined => {
+  const meta = values.metadata as { name?: unknown } | undefined
+  const found = [...NAME_KEYS.map((key) => values[key]), meta?.name].find((candidate) => typeof candidate === 'string' && candidate.trim() !== '')
+  return typeof found === 'string' ? found.trim() : undefined
+}
 
 /** An object with declared properties: a section of the form (at the root) or a group (below it). */
 export const isGroup = (node: JSONSchema4): boolean => node.type === 'object' && !!node.properties
@@ -37,8 +50,10 @@ export const locationText = (location: readonly string[]): { label: string; hint
     : { hint: t('app.widgets.form.location-hint'), label: t('app.widgets.form.location') })
 
 /** The root's name and namespace fields that are shown, in order: what "Name and location" holds. */
-export const locationKeys = (properties: Record<string, JSONSchema4>, hide: readonly string[]): string[] =>
-  LOCATION_KEYS.filter((key) => properties[key] && !isGroup(properties[key]) && !hide.includes(key))
+export const locationKeys = (properties: Record<string, JSONSchema4>, hide: readonly string[]): string[] => {
+  const shown = (key: string) => !!properties[key] && !isGroup(properties[key]) && !hide.includes(key)
+  return [NAME_KEYS.find(shown), NAMESPACE_KEYS.find(shown)].filter((key): key is NonNullable<typeof key> => key !== undefined)
+}
 
 /**
  * The sections a schema form is shown in, in the order it shows them: "Name and location" (the root's

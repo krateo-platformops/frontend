@@ -264,6 +264,8 @@ describe('requiredMark: optional', () => {
       type: 'object',
     }
     const { container } = renderWithKeys(widgetData({}, schema))
+    // The portal's name and namespace make a "Name and location" section, so the form is framed: its own "Show keys" decides.
+    fireEvent.click(screen.getByText('Show keys'))
     const name = itemOf(container, '__composition_name__').querySelector('label') as HTMLElement
     expect(name.textContent).toBe('Name *')
     expect(name.querySelector('[aria-hidden="true"]')).toBeNull()
@@ -331,6 +333,8 @@ describe('hasFeedback: rules', () => {
   it('shows the error icon on an optional field whose rule fails', async () => {
     const { container } = renderForm(widgetData({ hasFeedback: 'rules', requiredMark: 'optional' }))
     fireEvent.change(container.querySelector('#phone') as HTMLElement, { target: { value: '0039 333' } })
+    // A format is checked when the field is left (schemaRules.ts).
+    fireEvent.blur(container.querySelector('#phone') as HTMLElement)
     await waitFor(() => { expect(icon(itemOf(container, 'phone'))).toContain('feedback-icon-error') }, { timeout: 10_000 })
   })
 
@@ -358,6 +362,8 @@ describe('hasFeedback: rules', () => {
     const { container } = renderForm(widgetData({ requiredMark: 'optional' }))
     expect(itemOf(container, 'phone').className).not.toContain('ant-form-item-has-feedback')
     fireEvent.change(container.querySelector('#phone') as HTMLElement, { target: { value: '0039 333' } })
+    // A format is checked when the field is left (schemaRules.ts).
+    fireEvent.blur(container.querySelector('#phone') as HTMLElement)
     await waitFor(() => { expect(itemOf(container, 'phone').className).toContain('ant-form-item-has-error') }, { timeout: 10_000 })
     expect(itemOf(container, 'phone').querySelector('.ant-form-item-feedback-icon')).toBeNull()
   })

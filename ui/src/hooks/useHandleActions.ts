@@ -21,7 +21,7 @@ import { closeDrawer, openDrawer } from '../widgets/Drawer/Drawer'
 import { openModal } from '../widgets/Modal/Modal'
 
 import type { EventData } from './actionEvents'
-import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure } from './actionFailure'
+import { type ActionFailure, httpFailure, isTransportError, markTransportError, networkFailure, reportEventTimeout } from './actionFailure'
 import { fetchWithTimeout, parseJsonResponse } from './actionFetch'
 import { refuseMissingRef, runCopy, runNavigate, runOpenDrawer, runOpenModal, warnNextPageUnavailable } from './actionNavigate'
 import { confirmWrite, decideStepUp, stepUpBeforeSend, stepUpOnRefusal } from './actionStepUp'
@@ -362,19 +362,17 @@ const runRest = async (
     const startPath = typeof window === 'undefined' ? '' : window.location.pathname
     let detached = false
 
-    const timeoutText = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
-    let description = timeoutText
-    if (errorMessage) {
-      description = errorMessage.startsWith('${')
-        ? await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), timeoutText)
-        : errorMessage
-    }
+    const waited = t('app.common.actions.event-timeout', { reason: onEventNavigateTo.eventReason })
+    // A jq `errorMessage` that cannot be evaluated says nothing of its own: the timeout's sentence stands.
+    const note = errorMessage?.startsWith('${')
+      ? (await displayText(() => ctx.resolveJq(errorMessage, templateJqInput(templateBody, secretTargets, jsonResponse, {}, secrets)), undefined)) || undefined
+      : errorMessage || undefined
 
     const timeoutId = setTimeout(() => {
       if (!eventReceived) {
         ctx.setLoading(false)
         unsubscribeEvents()
-        ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+        reportEventTimeout({ detached, note, reason: onEventNavigateTo.eventReason, seconds: eventTimeoutSeconds, waited }, runtime.onFailed, (description) => { ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' }) })
         // X5: the outcome the user got is this error. ERROR status and NO status code — the write
         // itself answered 2xx, so a status code here would describe the wrong thing, and the SLI
         // reads "ERROR with no code" as the failure anyway.

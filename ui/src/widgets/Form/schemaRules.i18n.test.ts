@@ -12,7 +12,7 @@ describe('the messages a schema implies, in the viewer\'s language', () => {
   it('English is what it always was', () => {
     expect(requiredMessageFor('name', { title: 'Name' })).toBe('Name is required')
     expect(messages('Port', { maximum: 10, minimum: 1, type: 'integer' })).toEqual(['Port must be at least 1', 'Port must be at most 10', 'Port must be a whole number'])
-    expect(messages('Slug', { maxLength: 8, minLength: 2, pattern: '^a', type: 'string' })).toEqual(['Slug must match ^a', 'Slug must be at least 2 characters', 'Slug must be at most 8 characters'])
+    expect(messages('Slug', { maxLength: 8, minLength: 2, pattern: '^a', type: 'string' })).toEqual(['Use the format this field expects.', 'Slug must be at least 2 characters', 'Slug must be at most 8 characters'])
   })
 
   it('Italian says the same things in Italian', async () => {

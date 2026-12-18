@@ -1,6 +1,4 @@
-import type { IconProp } from '@fortawesome/fontawesome-svg-core'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Alert, Form as AntdForm, Result, Spin, Typography } from 'antd'
+import { Alert, Form as AntdForm, Result, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -9,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { useAgentDraft } from '../../components/Agentiko/agentDraft'
 import { BrandFrameContext } from '../../components/BrandFrame'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import type { ActionFailure } from '../../hooks/actionFailure'
 import { useHandleAction } from '../../hooks/useHandleActions'
 import { resolveMessageKeys, t, useLocale, useTranslation } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
@@ -340,7 +339,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   }, [effectiveInitialValues, form])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, confirmation: activeConfirmation, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, confirmation: activeConfirmation, reviewBlocked, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
   // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
@@ -395,6 +394,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     },
   })
 
+  // A failed submit, the awaited event that did not come among them, is said inline; the wait is over.
+  const onFailed = (failure: ActionFailure) => {
+    setAwaitingEvent(false)
+    return submitFailure.show(failure)
+  }
+
   const onSubmit = async (formValues: Record<string, unknown>) => {
     if (blockedByTyping) { return }
     refused.clear()
@@ -442,7 +447,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     // the form opened with: only the Form knows both.
     // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
     const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
-    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(submitFailure.show), undefined, cooldown.wrapSucceeded(drafts.succeeded))
+    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(onFailed), undefined, cooldown.wrapSucceeded(drafts.succeeded))
     setTyped('')
   }
 
@@ -544,21 +549,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
         onSave={() => { if (reviewValues) { void onSubmit(reviewValues) } }}
         reviewable={!!reviewBeforeSubmit}
         reviewing={reviewing}
-        submitDisabled={submitBlocked || awaitingEvent}
+        saveDisabled={submitBlocked || awaitingEvent}
+        submitDisabled={(reviewBeforeSubmit ? reviewBlocked : submitBlocked) || awaitingEvent}
       />,
       footerSlot,
     )
     : null
-
-  // The Review stays on screen while it is sent: only its primary button goes busy.
-  if (isActionLoading && !reviewing) {
-    return (
-      <div className={styles.loading}>
-        <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} spinning />
-        {drawerFooter}
-      </div>
-    )
-  }
 
   // If the form is inside a Drawer, buttons are already rendered in the Drawer
   const shouldRenderButtonsInsideForm = !insideDrawer
@@ -567,10 +563,10 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
 
   const sendReview = () => {
-    if (reviewValues) { void onSubmit(reviewValues) }
+    if (reviewValues && !submitBlocked) { void onSubmit(reviewValues) }
   }
   const reviewButtons = (
-    <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
+    <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} submitDisabled={submitBlocked} />
   )
 
   // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
@@ -581,12 +577,12 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}<CooldownStatus remaining={cooldown.remaining} /></>}
       buttonConfig={buttonConfig}
       danger={submitDanger}
-      disabled={posting || undefined}
+      disabled={busy || undefined}
       extraEndpoints={extraEndpoints}
       form={formId}
-      loading={isActionLoading || posting}
+      loading={busy}
       onDraft={drafts.save}
-      submitDisabled={submitBlocked}
+      submitDisabled={reviewBeforeSubmit ? reviewBlocked : submitBlocked}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
     />
   )
@@ -631,8 +627,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       {/* Kept mounted (hidden in review) so "Back to edit" preserves every entered value. */}
       <div ref={fieldsRoot} style={reviewing ? { display: 'none' } : undefined}>
         <AntdForm
-          // While a `submitPost` is in flight the fields keep their values and cannot change.
-          disabled={posting || disabled}
+          // While the submit is in flight the form stays on screen, its fields holding what is being sent.
+          disabled={busy || disabled}
           form={form}
           id={formId}
           initialValues={effectiveInitialValues}
@@ -693,6 +689,11 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       {submitDanger && activeConfirmation && !reviewing ? <TypedConfirmationInput action={buttonConfig?.primary?.label || t('app.widgets.form.submit')} confirmation={activeConfirmation} disabled={posting || disabled} onChange={setTyped} value={typed} /> : null}
 
       {reviewing && insideDrawer && reviewChanges ? <ChangeReview model={reviewChanges} /> : null}
+      {/* A form whose data disables the send (submitDisabled) says why on the Review too, where the
+          disabled button is: the notices above the fields are not shown while it reviews. */}
+      {reviewing && !insideDrawer && reviewValues && review && submitDisabledByData === true
+        ? <FormNotices notice={notice} noticeVariant={noticeVariant} notices={notices} />
+        : null}
       {reviewing && !insideDrawer && reviewValues && review
         ? (
           <ReviewStep

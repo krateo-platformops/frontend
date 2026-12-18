@@ -8,6 +8,8 @@ import { refusalWords } from './refusalTitle'
  *
  * `http`: the server answered with a refusal (any status that is not a 2xx). `network`: no answer came,
  * because the connection failed or the request timed out (`timeout`); `reason` is the error's name.
+ * `event`: the write was accepted, but the event the action waits for (`onEventNavigateTo`, its
+ * `reason`) did not come within `seconds`.
  */
 export type ActionFailure =
   | {
@@ -22,6 +24,15 @@ export type ActionFailure =
     status: number
   }
   | { kind: 'network'; message: string; reason: string; timeout: boolean }
+  | {
+    kind: 'event'
+    /** what the wait came to, in the dispatcher's words */
+    message: string
+    /** what the action itself says in its place (`errorMessage`), when the author wrote one */
+    note?: string
+    reason: string
+    seconds: number
+  }
 
 /** Errors thrown by the request itself (no response), as opposed to anything thrown after it. */
 const transportErrors = new WeakSet<object>()
@@ -49,3 +60,17 @@ export const httpFailure = (status: number, body: { message?: string; reason?: u
   reason: refusalWords(status, body),
   status,
 })
+
+/**
+ * An event that did not arrive in time after a write that answered 2xx. A Form still on screen says
+ * it inline, beside its values (`onFailed` returns true); a toast is for every other caller, and for
+ * a Form that has gone (`detached`: it could not show it).
+ */
+export const reportEventTimeout = (
+  event: { detached: boolean; note: string | undefined; reason: string; seconds: number; waited: string },
+  onFailed: ((failure: ActionFailure) => boolean) | undefined,
+  toast: (description: string) => void,
+): void => {
+  const failure: ActionFailure = { kind: 'event', message: event.waited, ...(event.note ? { note: event.note } : {}), reason: event.reason, seconds: event.seconds }
+  if (event.detached || !onFailed?.(failure)) { toast(event.note ?? event.waited) }
+}

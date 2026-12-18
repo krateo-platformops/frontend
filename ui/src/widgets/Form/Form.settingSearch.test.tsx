@@ -2,7 +2,8 @@
 /**
 /**
  * Long flat forms: find a setting (mockup screen 05). A fold of more than 12 optional settings gains a
- * filter over title, key and description with an "All | Changed" toggle; a setting the filter
+ * filter over title, key and description with an "All | Changed" toggle, and "Required" where a group
+ * in it owes fields once used; a setting the filter
  * hides stays mounted, keeps its value and is still sent. The schema is shaped like the AWS RDS one:
  * 3 required fields and the rest flat, snake_case keys, some with a title and some without.
  */
@@ -155,10 +156,38 @@ describe('the Changed toggle', () => {
   })
 })
 
-describe('there is no Required toggle', () => {
-  it('offers All and Changed only: the fold holds no required fields', () => {
+describe('the Required toggle', () => {
+  it('is not offered where no setting can be owed: All and Changed only', () => {
     open(48)
-    expect(screen.queryByText('Required')).toBeNull()
+    expect(screen.queryByText(/^Required/)).toBeNull()
+  })
+
+  it('shows only the groups whose fields become required once used, and counts them', () => {
+    const settings = flat(14)
+    render(
+      <Form
+        resourcesRefs={{ items: [] }}
+        uid='u'
+        widgetData={{
+          actions: { rest: [{ headers: [], id: 'submit', resourceRefId: 'ref', type: 'rest' }] },
+          schema: {
+            properties: {
+              database: { properties: { engine: { type: 'string' }, ...settings, backup: { properties: { bucket: { type: 'string' } }, required: ['bucket'], title: 'Backup', type: 'object' } }, required: ['engine'], type: 'object' },
+              name: { type: 'string' },
+            },
+            required: ['name', 'database'],
+            type: 'object',
+          },
+          submitActionId: 'submit',
+        }}
+      />,
+    )
+    fireEvent.click(document.querySelector('[data-form-section="database"] [class*="optionalFold"] .ant-collapse-header') as HTMLElement)
+    fireEvent.click(screen.getByText('Required · 1'))
+    const onView = (id: string) => !(document.getElementById(id) as HTMLElement).closest('[hidden]')
+    expect(onView('database_backup_bucket')).toBe(true)
+    expect(onView('database_multi_az')).toBe(false)
+    expect(onView('database_setting_number_4')).toBe(false)
   })
 })
 

@@ -44,6 +44,16 @@ export const failureText = (failure: ActionFailure): FailureText => {
       title: t(failure.timeout ? 'app.widgets.form.failure.timeout.title' : 'app.widgets.form.failure.network.title'),
     }
   }
+  if (failure.kind === 'event') {
+    // The write went through; only its confirmation did not come. Sending it again could make it twice.
+    return {
+      advice: failure.note || t('app.widgets.form.failure.event.what', { seconds: failure.seconds }),
+      detailsLabel: t('app.widgets.form.failure.details', { reason: failure.reason }),
+      raw: failure.message,
+      retry: false,
+      title: t('app.widgets.form.failure.event.title'),
+    }
+  }
   const { message, note, reason, status } = failure
   const detailsLabel = t('app.widgets.form.failure.response', { reason, status })
   const raw = message || reason

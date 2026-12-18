@@ -69,7 +69,7 @@ describe('a form with no sections', () => {
     expect([...row.querySelectorAll('input')].map((input) => input.id)).toEqual(['firstName', 'lastName'])
     expect(row.closest('[class*="secFields"]')).not.toBeNull()
     expect(css).toMatch(/\.secFields\s*\{[^}]*container-type:\s*inline-size;/)
-    expect(css).toMatch(/@container \(width < 480px\)\s*\{\s*\.pairRow\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/)
+    expect(css).toMatch(/@container \(width < 560px\)\s*\{\s*\.pairRow\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/)
   })
 })
 

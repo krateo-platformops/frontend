@@ -34,10 +34,11 @@ import { ObjectListRow } from './ObjectListRow'
 import { OptionalFold, RequiredIfUsedTag } from './OptionalFold'
 import { OptionsInput } from './OptionsInput'
 import { presentationControlFor, selectPlaceholderFor, textInputFor } from './presentationControls'
+import { isReadOnlyScalar, readOnlyItem } from './readOnlyField'
 import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
-import { fieldLabel, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
+import { fieldLabel, FORMAT_TRIGGERS, hasFormatChecks, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
 import { SecretListInput } from './SecretListInput'
 import { SecretPasswordItem } from './SecretPasswordItem'
 import { hasConditionalRequired, isGroup } from './sections'
@@ -360,6 +361,7 @@ const GridList = ({ columns, fieldKey, group, isRequired, listPath, name, node }
         name={[row, key]}
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         rules={fieldRules(key, child, requiredKeys.has(key), [...listPath, row, key], undefined, registry)}
+        validateTrigger={hasFormatChecks(child) ? FORMAT_TRIGGERS : undefined}
         valuePropName={child.type === 'boolean' ? 'checked' : undefined}
       >
         {isValidElement(control) ? cloneElement(control as React.ReactElement<Record<string, unknown>>, { 'aria-label': `${fieldLabel(key, child)} ${row + 1}` }) : control}
@@ -497,9 +499,9 @@ interface SchemaFieldsProps {
  */
 /** The rules a field's schema implies, plus a closed option field's "must be listed". */
 const fieldRules = (key: string, node: JSONSchema4, isRequired: boolean, fieldPath: FieldPath, group: FieldPath | undefined, registry?: OptionRegistry, root?: SchemaRoot | null) => {
-  const rules = rulesFor(key, node, isRequired && !group) ?? []
+  const rules = rulesFor(key, node, isRequired && !group, fieldPath) ?? []
   if (isRequired && group) {
-    rules.unshift(requiredInGroup(requiredMessageFor(key, node), group))
+    rules.unshift(requiredInGroup(requiredMessageFor(key, node), group, 'onChange'))
   }
   if (getFieldOptionsSpec(node)?.closed) {
     rules.push(closedOptionRule(fieldLabel(key, node), fieldPath, registry))
@@ -568,6 +570,8 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
     )
   }
 
+  if (isReadOnlyScalar(node)) { return readOnlyItem(key, node, path, marks) }
+
   if (getCheckboxSpec(node)) {
     return checkboxItem(key, node, path, isRequired, group, marks)
   }
@@ -588,6 +592,8 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
     labelCol: { span: 24 },
     name: path,
     rules,
+    // A field with a format check is also checked when it is left (rulesFor).
+    validateTrigger: hasFormatChecks(node) ? FORMAT_TRIGGERS : undefined,
     valuePropName: node.type === 'boolean' ? 'checked' : undefined,
     wrapperCol: { span: 24 },
   }

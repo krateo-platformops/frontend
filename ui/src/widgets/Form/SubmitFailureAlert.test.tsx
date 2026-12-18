@@ -57,4 +57,12 @@ describe('the inline alert of a failed submit', () => {
     expect(screen.getByRole('alert').textContent).toContain('Couldn’t reach the server')
     expect(screen.getByText('Details · TypeError')).toBeTruthy()
   })
+  it('an awaited event that did not come says the values were sent and kept, and not to just try again', () => {
+    show({ kind: 'event', message: 'Timeout waiting for event Ready', reason: 'Ready', seconds: 30 })
+    const alert = screen.getByRole('alert')
+    expect(alert.getAttribute('data-form-failure')).toBe('event')
+    expect(alert.textContent).toContain('Sent, but not confirmed yet')
+    expect(alert.textContent).toContain('Your values are kept.')
+    expect(alert.textContent).not.toContain('Try again.')
+  })
 })
