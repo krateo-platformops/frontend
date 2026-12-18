@@ -152,7 +152,8 @@ describe('R2 — a tablet (768–991 px): the open rail is a sheet over the page
 
   it('focus stays in the sheet: Tab from its last control wraps to its first', () => {
     const { rail } = renderShellAt(900)
-    const focusable = rail().querySelectorAll<HTMLElement>('button:not([disabled]), textarea:not([disabled]), a[href]')
+    // The resize handle leads the tab order: it is a keyboard splitter on the rail's left edge.
+    const focusable = [screen.getByTestId('agentiko-resize-handle'), ...rail().querySelectorAll<HTMLElement>('button:not([disabled]), textarea:not([disabled]), a[href]')]
     act(() => { focusable[focusable.length - 1].focus() })
     fireEvent.keyDown(rail(), { key: 'Tab' })
     expect(document.activeElement).toBe(focusable[0])

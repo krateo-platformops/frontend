@@ -427,6 +427,8 @@
   "app.agentiko.rail.oas.remove": "Remove the OpenAPI attachment",
   "app.agentiko.rail.offline": "offline",
   "app.agentiko.rail.out-of-credit": "out of credit",
+  "app.agentiko.rail.resize": "Resize the Agentiko panel",
+  "app.agentiko.rail.resize-value": "{width} pixels wide",
   "app.agentiko.rail.restore-width": "Restore width",
   "app.agentiko.rail.restored": "Viewing a past conversation. You can read it here; sending a new message continues in a fresh session.",
   "app.agentiko.rail.starter.first-resource": "How do I create my first resource?",

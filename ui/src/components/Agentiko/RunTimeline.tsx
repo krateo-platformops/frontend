@@ -36,6 +36,7 @@ import type { ApprovalPause } from './approval'
 import { deriveSessionsBase, describeArgs, fetchDelegationEvidence, noDelegationSession, serializeEvidence } from './evidence'
 import { CheckIcon, CopyIcon } from './icons'
 import { liveLastAt } from './liveDelegation'
+import { RailLink } from './RailLink'
 import type { RunStep, StepStatus } from './runSteps'
 import { countRun, formatAgo, formatClock, formatDuration, groupSteps, isRunUnfinished, lastEventAt, STALL_MS } from './runSteps'
 import styles from './RunTimeline.module.css'
@@ -147,7 +148,7 @@ const StepBody = ({ now, stalled, step, waitingOnYou }: { now: number; stalled: 
     <div className={styles.step} data-status={step.status} data-testid='agentiko-run-step' data-tone={tone} title={rawTitle(step.entries)}>
       <span className={styles.tx}>
         <span className={styles.srOnly}>{t(STATUS_WORD[tone])}: </span>
-        {single?.url ? <a className={styles.link} href={single.url} rel='noreferrer' target='_blank'>{text}</a> : text}
+        {single?.url ? <RailLink className={styles.link} href={single.url}>{text}</RailLink> : text}
         {step.detail || step.delegation?.request ? (
           <small>
             {step.detail}

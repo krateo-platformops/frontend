@@ -62,6 +62,9 @@ const mount = (overrides: Partial<typeof baseValue> = {}) => {
 
 const chatInput = () => document.querySelector('aside textarea')
 
+/** A thread with something in it: in an empty one there is nothing to start over from. */
+const inThread = { messages: [{ id: 'u1', role: 'user', text: 'Which pods are failing?' }] as AgentikoMessage[] }
+
 beforeAll(() => {
   const noop = () => undefined
   Object.defineProperty(window, 'matchMedia', {
@@ -77,7 +80,7 @@ afterEach(() => {
 describe('new-thread shortcut', () => {
   it('⇧⌘O from the page starts a new thread and focuses the chat composer', async () => {
     const user = userEvent.setup()
-    const newThread = mount()
+    const newThread = mount(inThread)
     await user.click(screen.getByRole('button', { name: 'Page action' }))
 
     await user.keyboard('{Meta>}{Shift>}o{/Shift}{/Meta}')
@@ -87,12 +90,22 @@ describe('new-thread shortcut', () => {
   })
 
   it('Ctrl+Shift+O does the same, and stops the browser binding', () => {
-    const newThread = mount()
+    const newThread = mount(inThread)
 
     const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'O', shiftKey: true })
     window.dispatchEvent(event)
 
     expect(newThread).toHaveBeenCalledTimes(1)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('does nothing in an empty thread, and still stops the browser binding', () => {
+    const newThread = mount()
+
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'O', metaKey: true, shiftKey: true })
+    window.dispatchEvent(event)
+
+    expect(newThread).not.toHaveBeenCalled()
     expect(event.defaultPrevented).toBe(true)
   })
 

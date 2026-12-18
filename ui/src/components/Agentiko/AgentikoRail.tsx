@@ -15,7 +15,7 @@
  */
 
 import { Tag } from 'antd'
-import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { type ClipboardEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import gekoThinking from '../../assets/images/agentiko/geko-thinking.webp'
 import { agentikoConfig } from '../../context/agentikoConfig'
@@ -41,9 +41,10 @@ import { looksLikeOpenApiDocument } from './oasAttachment'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
 import { HistoryColumn } from './RailHistory'
 import { useRailLayout } from './railLayout'
+import { RailResizeHandle } from './RailResizeHandle'
 import { useRailStatusWords } from './railStatusWords'
 import { MessageBubble } from './RailTranscript'
-import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth, RAIL_WIDTH_STORAGE_KEY } from './railWidth'
+import { getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth } from './railWidth'
 import { approvalOutcome, approvalOwnerId } from './runSteps'
 import { useScreenShared } from './screenShareStore'
 import { questionBefore, useAskAgain } from './useAskAgain'
@@ -187,10 +188,16 @@ const AgentikoRail = () => {
   }, [open])
   // ⇧⌘O / Ctrl+Shift+O (keyboardShortcut.ts): a new thread with the cursor in the composer, so the
   // next question can be typed straight away. Only while the live rail is open.
+  // In an empty thread it does nothing, as the button is disabled then (the chord is still taken, so
+  // the browser's own binding does not fire instead).
+  const threadEmpty = messages.length === 0
   const newThreadFromKeyboard = useCallback(() => {
+    if (threadEmpty) {
+      return
+    }
     newThread()
     textareaRef.current?.focus()
-  }, [newThread])
+  }, [newThread, threadEmpty])
   useNewThreadShortcut(licensed && open, newThreadFromKeyboard)
   // R2: the tablet sheet lies over the page, so while it is open everything outside it is inert
   // (utils/focus.ts, as the session-expired surface does). `collapse` hands focus to the header
@@ -230,41 +237,6 @@ const AgentikoRail = () => {
       agentikoSpeakBackStore.cancel()
     }
   }, [open])
-
-  // Drag-to-resize the rail from its left edge. The handle sits at x=0 inside `.apRail` (see
-  // .apResizeHandle), so the rail's right edge — captured once at drag start — stays fixed for
-  // the drag's duration and `anchorRight - clientX` is the new total width directly; the
-  // HISTORY_EXTRA_WIDTH the split view adds is subtracted back out so `railWidth` always holds
-  // just the resizable base (consistent with the CSS-var effect above and RAIL_DEFAULT_WIDTH).
-  const onResizeStart = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    const anchorRight = railRef.current?.getBoundingClientRect().right ?? window.innerWidth
-    const extra = historyOpen ? HISTORY_EXTRA_WIDTH : 0
-    setResizing(true)
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
-
-    const onMove = (moveEvent: PointerEvent) => {
-      const next = clampRailWidth(anchorRight - moveEvent.clientX - extra)
-      // Floor at 200 even when `extra` (the history split) leaves less room than that on a
-      // narrow viewport — a small-but-usable drag range beats railWidth going negative.
-      const viewportMax = Math.max(200, maxDockableWidth(window.innerWidth) - extra)
-      setRailWidth(Math.min(next, viewportMax))
-    }
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-      setResizing(false)
-      setRailWidth((current) => {
-        localStorage.setItem(RAIL_WIDTH_STORAGE_KEY, String(current))
-        return current
-      })
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-  }
 
   // Live page-context snapshot for the "seeing …" strip (real cache, not memory).
   // Cheap (a synchronous map over the widget cache); recomputed each render so it
@@ -385,12 +357,7 @@ const AgentikoRail = () => {
       style={open ? { width: fill ? '100%' : `${dockedWidth}px` } : undefined}
     >
       {open && !fill ? (
-        <div
-          aria-hidden='true'
-          className={styles.apResizeHandle}
-          data-testid='agentiko-resize-handle'
-          onPointerDown={onResizeStart}
-        />
+        <RailResizeHandle historyOpen={historyOpen} railRef={railRef} railWidth={railWidth} setRailWidth={setRailWidth} setResizing={setResizing} viewportWidth={viewportWidth} />
       ) : null}
       <div className={styles.apRailInner}>
         <div className={styles.apHead}>
@@ -414,11 +381,15 @@ const AgentikoRail = () => {
           >
             <HistoryIcon />
           </button>
+          {/* Nothing to leave in an empty thread. aria-disabled, not disabled: it stays focusable, so the
+              tooltip with its shortcut is still reachable. */}
           <button
+            aria-disabled={threadEmpty}
             aria-keyshortcuts={newThreadKeyShortcuts}
             aria-label={t('app.agentiko.rail.new-thread')}
             className={styles.apIc}
-            onClick={newThread}
+            data-testid='agentiko-new-thread'
+            onClick={threadEmpty ? undefined : newThread}
             title={`${t('app.agentiko.rail.new-thread')} (${newThreadShortcutHint})`}
             type='button'
           >
