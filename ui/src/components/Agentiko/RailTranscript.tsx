@@ -7,7 +7,8 @@
  * the width behaviour. Everything here is presentational and prop-driven.
  */
 
-import { default as ReactMarkdown } from 'react-markdown'
+import type { ReactNode } from 'react'
+import { type Components, default as ReactMarkdown } from 'react-markdown'
 import { Link, useInRouterContext } from 'react-router'
 
 import { useTranslation } from '../../i18n'
@@ -16,9 +17,15 @@ import { isRefusedChip } from './actionBridge'
 import styles from './AgentikoRail.module.css'
 import { ClaimNotice } from './ClaimNotice'
 import { CheckIcon, RefusedIcon } from './icons'
+import { RailLink } from './RailLink'
 import type { RunApproval } from './RunTimeline'
 import { RunTimeline } from './RunTimeline'
 import type { AgentikoMessage } from './types'
+
+/** A link the agent writes in its answer goes where the rail's own links go: in-app in this tab, external in a new one. */
+const markdownComponents: Components = {
+  a: ({ children, href }: { children?: ReactNode; href?: string }) => (href ? <RailLink href={href}>{children}</RailLink> : <>{children}</>),
+}
 
 export interface MessageBubbleProps {
   message: AgentikoMessage
@@ -60,7 +67,7 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
           renderInline only handled `code` spans, so everything else (**bold**, `-` lists, `##`) showed
           as RAW markdown characters. react-markdown emits NO raw HTML by default, and sanitizeChatText
           has already stripped any code/YAML blocks the agent shouldn't show. */}
-      <div className={styles.apMd}><ReactMarkdown>{message.text}</ReactMarkdown></div>
+      <div className={styles.apMd}><ReactMarkdown components={markdownComponents}>{message.text}</ReactMarkdown></div>
       {message.actions?.map((action, index) => (
         <div className={styles.apAct} data-outcome={isRefusedChip(action) ? 'refused' : 'applied'} key={`act-${index}`}>
           {/* A refusal never wears the applied check: it would read as success when nothing ran. */}
@@ -68,7 +75,7 @@ export const MessageBubble = ({ approval, approvalOutcome, message, onAskAgain, 
             ? <RefusedIcon className={styles.apActRefused} />
             : <CheckIcon className={styles.apActCheck} />}
           {action.url
-            ? <a className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} rel='noreferrer' target='_blank'>{action.label}</a>
+            ? <RailLink className={`${styles.apEvLink} ${styles.apActLabel}`} href={action.url} plainClassName={styles.apActLabel}>{action.label}</RailLink>
             : <span className={styles.apActLabel}>{withCode(action.label)}</span>}
           {action.navigateTo ? <OpenPageLink route={action.navigateTo} title={action.pageTitle} /> : null}
           {action.readOnly ? <span className={styles.apActRo}>{t('app.agentiko.transcript.read-only')}</span> : null}

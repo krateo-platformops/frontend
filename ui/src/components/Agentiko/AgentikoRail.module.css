@@ -100,7 +100,14 @@
   z-index: 1;
 }
 
+/* The keyboard splitter's focus ring, drawn inside the handle: the rail clips anything outside it. */
+.apResizeHandle:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: -2px;
+}
+
 .apResizeHandle:hover,
+.apResizeHandle:focus-visible,
 .apRail.resizing .apResizeHandle {
   background: color-mix(in srgb, var(--primary-color) 45%, transparent);
 }
@@ -123,6 +130,7 @@
 }
 
 .apResizeHandle:hover::after,
+.apResizeHandle:focus-visible::after,
 .apRail.resizing .apResizeHandle::after {
   background: var(--primary-color);
   opacity: 1;
@@ -336,6 +344,17 @@
 .apIc:hover {
   border-color: var(--border-color);
   color: var(--dark-color);
+}
+
+/* New thread in an empty thread: aria-disabled, so it keeps its focus and its tooltip. */
+.apIc[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.apIc[aria-disabled='true']:hover {
+  border-color: transparent;
+  color: var(--gray-color);
 }
 
 /* Toggled-on state for a header icon button (currently just the history toggle) —

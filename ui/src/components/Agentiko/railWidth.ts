@@ -42,3 +42,18 @@ export const getStoredRailWidth = (): number => {
   const stored = Number(localStorage.getItem(RAIL_WIDTH_STORAGE_KEY))
   return Number.isFinite(stored) && stored > 0 ? clampRailWidth(stored) : RAIL_DEFAULT_WIDTH
 }
+
+/** The range the base width may take on this viewport, with the history split's `extra` beside it:
+ *  the drag's clamps, also the resize handle's aria-valuemin/max. The viewport floor is 200 even when
+ *  `extra` leaves less room than that on a narrow viewport — a small-but-usable range beats a
+ *  negative width. */
+export const railWidthBounds = (viewportWidth: number, extra: number): { max: number; min: number } => {
+  const viewportMax = Math.max(200, maxDockableWidth(viewportWidth) - extra)
+  return { max: Math.min(RAIL_MAX_WIDTH, viewportMax), min: Math.min(RAIL_MIN_WIDTH, viewportMax) }
+}
+
+/** `value` held inside railWidthBounds — what the drag and the arrow keys both set. */
+export const fitRailWidth = (value: number, viewportWidth: number, extra: number): number => {
+  const { max, min } = railWidthBounds(viewportWidth, extra)
+  return Math.min(max, Math.max(min, value))
+}
