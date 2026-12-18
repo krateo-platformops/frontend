@@ -1,7 +1,15 @@
 import { Button, Empty, Result, Skeleton, Typography } from 'antd'
-import type { ReactNode } from 'react'
+import { type ReactNode, useContext, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
+import { RoutesContext } from '../../context/RoutesContext'
 import { type AppMessageKey, useTranslation } from '../../i18n'
+import { isPublicPath } from '../../public/publicPath'
+import { carryScopeParams } from '../../utils/navigation'
+import { buildSupportDetails } from '../../utils/supportDetails'
+import { appHistorySteps } from '../../widgets/Form/cancelNavigation'
+import CopyDetailsButton from '../ErrorState/CopyDetailsButton'
+import errorStyles from '../ErrorState/ErrorState.module.css'
 
 import styles from './WidgetStates.module.css'
 
@@ -70,6 +78,68 @@ export const WidgetTimeout = ({ onRetry, subtitle }: { onRetry?: () => void; sub
 }
 
 /**
+ * What identifies a widget that could not be read: the resource, name and namespace its endpoint names, and the
+ * HTTP status of the answer. The widget's own kind is not known here (its read is what failed), so the
+ * resource as the endpoint names it (`tables`, `compositions`) stands in for it.
+ */
+export interface WidgetIdentity {
+  name?: string | undefined
+  namespace?: string | undefined
+  resource?: string | undefined
+  status?: number | undefined
+}
+
+/** The identity a widget endpoint (`/call?resource=tables&apiVersion=…&name=pods&namespace=krateo-system`) names. */
+export const widgetIdentityOf = (endpoint: string, status?: number): WidgetIdentity => {
+  const query = new URLSearchParams(endpoint.slice(endpoint.indexOf('?') + 1))
+
+  return {
+    name: query.get('name') || undefined,
+    namespace: query.get('namespace') || undefined,
+    resource: query.get('resource') || undefined,
+    status,
+  }
+}
+
+/**
+ * The way out of a widget that answered "no" or "not here", rather than a dead end: Go back (one step in the
+ * app's own history, the way a form's Cancel goes; with no in-app step behind this page, the navigation's first
+ * page, the way Page404 and ForbiddenPage go), and Copy details, the support line (ForbiddenPage's) with what
+ * identifies this widget, for the administrator. No "Request access": where such a request goes is not decided.
+ * On a public page there is no Go back: its target is the signed-in app, which would send a visitor to sign-in.
+ */
+const WidgetWayOut = ({ identity }: { identity?: WidgetIdentity }) => {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // Not `useRoutesContext`: that throws outside RoutesProvider, and a widget's state must never take the page down.
+  const home = useContext(RoutesContext)?.menuRoutes[0]?.title?.trim()
+  const back = appHistorySteps() > 0
+  const { name, namespace, resource, status } = identity ?? {}
+  // Built when the state is shown, so the time in it is when the person met it.
+  const details = useMemo(() => buildSupportDetails({
+    extra: [
+      resource && name ? `${resource}/${name}` : resource ?? name,
+      namespace ? t('app.common.widget-states.way-out.namespace', { namespace }) : undefined,
+      status ? t('app.common.widget-states.way-out.status', { status }) : undefined,
+    ].filter((part): part is string => !!part),
+    path: pathname,
+  }), [name, namespace, pathname, resource, status, t])
+  let leave = t('app.auth.not-found.go-to-first')
+  if (back) {
+    leave = t('app.common.widget-states.way-out.go-back')
+  } else if (home) {
+    leave = t('app.auth.not-found.go-to', { page: home })
+  }
+  return (
+    <div className={errorStyles.actions}>
+      {isPublicPath(pathname) ? null : <Button onClick={() => { void (back ? navigate(-1) : navigate(carryScopeParams('/'))) }} type='primary'>{leave}</Button>}
+      <CopyDetailsButton label={t('app.shell.errors.render.copy')} text={details} />
+    </div>
+  )
+}
+
+/**
  * Distinct, CALM permission state — the server answered, and the answer was "no".
  *
  * A 403 is not a malfunction: the platform scopes reads per user by design, so "you may not see
@@ -78,12 +148,14 @@ export const WidgetTimeout = ({ onRetry, subtitle }: { onRetry?: () => void; sub
  * from a 500 except by an HTTP status buried in a free-text sentence.
  *
  * No Retry: retrying a denial changes nothing, and offering it implies the failure is transient.
+ * Not a dead end either: Go back and Copy details (WidgetWayOut).
  */
-export const WidgetForbidden = ({ subtitle }: { subtitle?: string }) => {
+export const WidgetForbidden = ({ identity, subtitle }: { identity?: WidgetIdentity; subtitle?: string }) => {
   const { t } = useTranslation()
   return (
     <div className={styles.timeout} data-testid='widget-forbidden'>
       <Result
+        extra={<WidgetWayOut identity={identity} />}
         status='info'
         subTitle={subtitle ?? t('app.common.widget-states.forbidden.subtitle')}
         title={t('app.common.widget-states.forbidden.title')}
@@ -94,13 +166,15 @@ export const WidgetForbidden = ({ subtitle }: { subtitle?: string }) => {
 
 /**
  * Distinct NOT-FOUND state. The server answered and the object is not there — a deleted
- * composition, a stale link, a renamed resource. Also not a malfunction, and also not retryable.
+ * composition, a stale link, a renamed resource. Also not a malfunction, and also not retryable;
+ * the same way out as WidgetForbidden.
  */
-export const WidgetNotFound = ({ subtitle }: { subtitle?: string }) => {
+export const WidgetNotFound = ({ identity, subtitle }: { identity?: WidgetIdentity; subtitle?: string }) => {
   const { t } = useTranslation()
   return (
     <div className={styles.timeout} data-testid='widget-notfound'>
       <Result
+        extra={<WidgetWayOut identity={identity} />}
         status='info'
         subTitle={subtitle ?? t('app.common.widget-states.not-found.subtitle')}
         title={t('app.common.widget-states.not-found.title')}
@@ -119,8 +193,8 @@ export const WidgetNotFound = ({ subtitle }: { subtitle?: string }) => {
  * WidgetError: a component that is simply absent from this installation is an expected outcome,
  * not a malfunction, and the red cross misdescribes it exactly as it did for a 403.
  *
- * It DOES offer a button, unlike WidgetForbidden and WidgetNotFound, and the difference is the
- * recovery path rather than the tone. An error answer carries no `/refreshes` arming headers, so
+ * It DOES offer a Check again button, unlike WidgetForbidden and WidgetNotFound (whose way out is
+ * Go back), and the difference is the recovery path rather than the tone. An error answer carries no `/refreshes` arming headers, so
  * a tab sitting on a 424 is never told when the operator finally appears -- it would otherwise
  * clear only on navigation or a reload. And unlike a denial or a deleted object, "install the
  * missing component" is the expected next step here, often taken by the same person with this
