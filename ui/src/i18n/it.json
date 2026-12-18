@@ -2115,6 +2115,7 @@
   "app.blueprints.empty.title": "Nessun blueprint installato",
   "app.blueprints.filter.optional": "Opzionale",
   "app.blueprints.filter.source": "Origine",
+  "app.blueprints.filter.certification": "Certificazione",
   "app.blueprints.fleet.field-chart-description": "Copiato da questo blueprint con la sua politica di aggiornamento e le impostazioni del controller.",
   "app.blueprints.fleet.field-chart-repo": "Repository del chart",
   "app.blueprints.fleet.field-chart-title": "Chart",
