@@ -153,12 +153,12 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await form.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
     })
 
-    test('a form 1000px wide keeps the rail, with its progress', async ({ page }) => {
+    test('a form 1000px wide keeps the rail', async ({ page }) => {
       await open(page, 1000)
       await shot(page, `rail-${scheme}-1000`)
       await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible()
       await expect(page.getByRole('combobox', { name: 'Sections' })).toBeHidden()
-      await expect(page.locator('[data-outline-progress]')).toBeVisible()
+      await expect(page.locator('[data-outline-progress]')).toHaveCount(0)
     })
 
     test('the threshold is 580px: a container of 579 drops the rail, one of 580 keeps it', async ({ page }) => {

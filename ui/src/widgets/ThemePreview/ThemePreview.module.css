@@ -1,0 +1,6 @@
+/* The sample's sidebar: as wide as its longest label (antd sets the inline `width`, `min-width` and `max-width` of a Sider from its
+   `width` prop, here `max-content`), held between 96px and 168px. A label past the cap ends in an ellipsis (antd's menu item). */
+.sider {
+  max-width: 168px !important;
+  min-width: 96px !important;
+}

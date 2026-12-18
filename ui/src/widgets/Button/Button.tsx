@@ -2,33 +2,61 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button as AntdButton, Tooltip } from 'antd'
 import useApp from 'antd/es/app/useApp'
+import { useEffect, useRef } from 'react'
 
 import AgentikoBrandScope from '../../components/Agentiko/AgentikoBrandScope'
 import { AgentikoMark, LockIcon } from '../../components/Agentiko/icons'
-import { useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
+import { useAgentikoCreditNote, useAgentikoLicensed, useAgentikoUnreachable } from '../../components/Agentiko/licence'
 import { dismissButtonProps } from '../../components/DismissButton'
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { t } from '../../i18n'
+import { t, useLocale } from '../../i18n'
 import { useResumeStepUp } from '../../stepup/useResumeStepUp'
 import { getColorCode } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { previewSentence } from '../Form/previewSentence'
 
 import styles from './Button.module.css'
 import type { Button as WidgetType } from './Button.type'
+import { useDraftCount } from './draftCount'
+import { mayRunOnMount } from './mountAction'
 
 export type ButtonWidgetData = WidgetType['spec']['widgetData']
 
 const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: WidgetProps<ButtonWidgetData>) => {
-  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, ghost, icon, iconColor, intent, label, shape, size, tooltip, type, variant } = widgetData
+  const { actions, ariaLabel, block, clickActionId, color, danger, disabled, disabledReason, drafts, ghost, icon, iconColor, intent, label, mountActionId, shape, size, tooltip, type, variant } = widgetData
 
+  // `drafts`: the label says how many drafts the named form keeps in this browser, and the button is not there at 0.
+  const draftCount = useDraftCount(drafts?.owner)
+  const locale = useLocale()
   const { notification } = useApp()
   const licensed = useAgentikoLicensed()
   const unreachable = useAgentikoUnreachable()
+  const creditNote = useAgentikoCreditNote()
   const { handleAction, isActionLoading } = useHandleAction()
 
   const action = Object.values(actions)
     .flat()
     .find(({ id }) => id === clickActionId)
+
+  // `mountActionId`: an action that runs ONCE, when this widget mounts, without a click. It runs only when it
+  // would not ask anything (mountAction.ts); otherwise it is skipped and logged. Once per mount, however many
+  // times the widget re-renders, and not again for a StrictMode double effect.
+  const mountAction = mountActionId ? Object.values(actions).flat().find(({ id }) => id === mountActionId) : undefined
+  const mountRun = useRef({ deniedRefIds, handleAction, mountAction, mountActionId, resourcesRefs, widget })
+  mountRun.current = { deniedRefIds, handleAction, mountAction, mountActionId, resourcesRefs, widget }
+  const mounted = useRef(false)
+  useEffect(() => {
+    const { deniedRefIds: denied, handleAction: run, mountAction: toRun, mountActionId: id, resourcesRefs: refs, widget: owner } = mountRun.current
+    if (!id || mounted.current) { return }
+    mounted.current = true
+    if (!toRun || !mayRunOnMount(toRun, refs)) {
+      console.error(`Button: the mount action "${id}" was not run: it is missing, has no resolvable ref, is not a read (GET), or would ask for a confirmation. A write never runs on mount.`)
+      return
+    }
+    run(toRun, refs, undefined, owner, undefined, denied).catch((error: unknown) => {
+      console.error('Error in the button mount action:', error)
+    })
+  }, [])
 
   const drawsDangerOf = () => Boolean(danger) && intent !== 'dismiss' && intent !== 'agentiko'
 
@@ -78,6 +106,8 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   const isPrompt = isAgentiko && type === 'default'
   // Licensed but the probe answered that it cannot be driven: disabled, with the reason a keyboard can reach (below).
   const isUnreachable = isAgentiko && licensed && unreachable
+  // Licensed and reachable, but the tenant's LLM credit is suspended: drawn locked the same way, with the credit notice's words as its reason.
+  const isCreditLocked = isAgentiko && licensed && !unreachable && creditNote !== undefined
   const roleProps = () => {
     if (intent === 'dismiss') { return { ...dismissButtonProps, danger: false, type: 'default' as const } }
     if (isLocked) { return { danger: false, type: 'default' as const } }
@@ -93,12 +123,16 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
     return <FontAwesomeIcon icon={icon as IconProp} style={iconColor ? { color: getColorCode(iconColor) } : undefined} />
   }
 
+  if (drafts && draftCount === 0) { return null }
+  // A button that has no label and no icon but a mount action draws nothing: it exists to run the action.
+  if (mountActionId && !label && !icon) { return null }
+
   const button = (
     <AntdButton
       aria-label={computedAriaLabel}
       block={block}
       {...roleProps()}
-      disabled={disabled || isUnreachable}
+      disabled={disabled || isUnreachable || isCreditLocked}
       ghost={isAgentiko ? false : ghost}
       icon={iconNode()}
       key={uid}
@@ -107,7 +141,7 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
       shape={shape || 'default'}
       size={size || 'middle'}
     >
-      {label}
+      {drafts ? previewSentence({ catalogKey: drafts.catalogKey, locale, sentence: drafts.label, values: { count: draftCount } }) ?? label : label}
     </AntdButton>
   )
 
@@ -118,11 +152,13 @@ const Button = ({ deniedRefIds, resourcesRefs, uid, widget, widgetData }: Widget
   // rides on a wrapper, which is a tab stop only while the button is disabled (an enabled button is
   // one already), and antd names the note as the wrapper's description while it shows. The note opens on
   // focus as well as on hover (antd's Tooltip opens on hover alone by default), or a keyboard never sees it.
-  const note = isUnreachable ? t('app.agentiko.availability.unavailable-now') : tooltip
+  let note = (disabled && disabledReason) || tooltip
+  if (isCreditLocked) { note = creditNote }
+  if (isUnreachable) { note = t('app.agentiko.availability.unavailable-now') }
   if (note) {
     return (
       <Tooltip title={note} trigger={['hover', 'focus']}>
-        <span className={styles.noted} tabIndex={disabled || isUnreachable ? 0 : undefined}>{shown}</span>
+        <span className={styles.noted} tabIndex={disabled || isUnreachable || isCreditLocked ? 0 : undefined}>{shown}</span>
       </Tooltip>
     )
   }

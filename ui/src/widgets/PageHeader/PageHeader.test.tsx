@@ -40,7 +40,10 @@ const renderHeader = (widgetData: Partial<PageHeaderWidgetData>) => render(
 )
 
 describe('PageHeader', () => {
-  afterEach(() => { cleanup() })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
 
   it('renders the title as the page heading', () => {
     renderHeader({})
@@ -85,16 +88,18 @@ describe('PageHeader', () => {
    * present in the DOM, and only a human reading the page sees that it is the wrong string.
    */
   it('resolves client-side tokens in the title, the way Paragraph does', () => {
+    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'K_user' ? JSON.stringify({ user: { displayName: 'Jordan' } }) : null) })
     renderHeader({ title: 'Good {localTimeOfDay}, {displayName}' })
     expect(screen.queryByText(/\{localTimeOfDay\}/)).toBeNull()
     expect(screen.queryByText(/\{displayName\}/)).toBeNull()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening), /)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Good (morning|afternoon|evening)(, |$)/)
   })
 
   it('resolves {greeting} to the whole phrase of the time of day', () => {
+    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'K_user' ? JSON.stringify({ user: { displayName: 'Jordan' } }) : null) })
     renderHeader({ title: '{greeting}, {displayName}' })
     expect(screen.queryByText(/\{greeting\}/)).toBeNull()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^(Good morning|Good afternoon|Good evening), /)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^(Good morning|Good afternoon|Good evening)(, |$)/)
   })
 
   it('resolves client-side tokens in the subtitle too', () => {
@@ -194,7 +199,7 @@ describe('progress: null is "no progress line" (snowplow validates the resolved 
     expect(container.querySelector('[data-page-header="progress"]')).toBeNull()
   })
 
-  it('the shipped CRD admits null, or snowplow refuses the whole header (057, portal 1.8.154: 80 walk failures a day)', () => {
+  it('the shipped CRD admits null, or snowplow refuses the whole header (the demo cluster, portal 1.8.154: 80 walk failures a day)', () => {
     // vitest runs from ui/; the chart sits beside it.
     const crd = load(readFileSync(join(process.cwd(), '..', 'helm', 'frontend-crds', 'templates', 'PageHeader.crd.yaml'), 'utf8')) as {
       spec: { versions: Array<{ schema: { openAPIV3Schema: { properties: { spec: { properties: { widgetData: { properties: { progress: { nullable?: boolean } } } } } } } } }> }

@@ -2,7 +2,7 @@
  * W4 KOG-BUILDER (FE-K1) — the PURE RestDefinition mapper/validation module.
  *
  * Mirrors the LIVE `restdefinitions.ogen.krateo.io` v1alpha1 CRD (the binding
- * contract, dumped from krateo-057 — oasgen-provider 0.23.0 first, re-read at 0.25 (v0-25-1)):
+ * contract, dumped from the demo cluster — oasgen-provider 0.23.0 first, re-read at 0.25 (v0-25-1)):
  *   - spec.oasPath (required), pattern `configmap://<ns>/<name>/<key>` OR `http(s)://…`
  *     (ns/name `[a-z0-9-]+`, key `[a-zA-Z0-9._-]+`)
  *   - spec.resourceGroup (required, CEL-immutable `self == oldSelf`)

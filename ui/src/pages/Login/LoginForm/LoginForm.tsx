@@ -27,6 +27,11 @@ type LoginType = {
    * which account each is for.
    */
   heading?: { level: 2 | 3; text: string }
+  /**
+   * The account that is signing back in (the session-expired dialog): shown in Username, read-only, so the
+   * password can only be for that person. Without it the field is the person's to type, as on the sign-in page.
+   */
+  fixedUsername?: string
 }
 
 /*
@@ -45,7 +50,7 @@ const loginFormNameOf = ({ kind, name }: AuthModeType): string => (
   name ? `login_${kind}_${name}` : `login_${kind}`
 )
 
-const LoginForm = ({ alert, autoFocus = false, heading, isLoading, method, onSubmit }: LoginType) => {
+const LoginForm = ({ alert, autoFocus = false, fixedUsername, heading, isLoading, method, onSubmit }: LoginType) => {
   const { t } = useTranslation()
   const headingId = useId()
   const Heading = heading ? (`h${heading.level}` as const) : null
@@ -72,6 +77,7 @@ const LoginForm = ({ alert, autoFocus = false, heading, isLoading, method, onSub
       <Form
         disabled={isLoading}
         form={form}
+        initialValues={fixedUsername ? { username: fixedUsername } : undefined}
         layout='vertical'
         name={loginFormNameOf(method)}
         onFinish={onSubmit}
@@ -85,7 +91,7 @@ const LoginForm = ({ alert, autoFocus = false, heading, isLoading, method, onSub
           {/* `username` / `current-password` let a password manager fill the pair, and let the
               browser offer to save it. The form used to set autoComplete='off', which most
               managers ignore anyway and which only made the page harder to use. */}
-          <Input autoComplete='username' autoFocus={autoFocus} size='large' />
+          <Input autoComplete='username' autoFocus={autoFocus && !fixedUsername} readOnly={!!fixedUsername} size='large' />
         </Form.Item>
 
         <Form.Item
@@ -93,18 +99,13 @@ const LoginForm = ({ alert, autoFocus = false, heading, isLoading, method, onSub
           name='password'
           rules={[{ message: t('app.auth.login-form.password-required'), required: true }]}
         >
-          <Input.Password autoComplete='current-password' ref={passwordRef} size='large' />
+          <Input.Password autoComplete='current-password' autoFocus={!!fixedUsername && autoFocus} ref={passwordRef} size='large' />
         </Form.Item>
 
         {alert && (
           <Alert
             className={styles.alert}
-            description={(
-              <>
-                {alert.text}
-                {alert.reason !== null && <> <code className={styles.reason}>{alert.reason}</code></>}
-              </>
-            )}
+            description={alert.text}
             message={alert.title}
             showIcon
             type='error'

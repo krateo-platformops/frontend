@@ -43,6 +43,11 @@ describe('BuilderGuide', () => {
     expect([...order].sort((left, right) => left - right)).toEqual(order)
   })
 
+  it('states the one-draft-per-thread rule under the steps, before a Start is refused', () => {
+    render(<BuilderGuide builderName='portal-builder' guide={guide} />)
+    expect(within(card()!).getByTestId('builder-guide-rule').textContent).toContain('One draft at a time')
+  })
+
   it('draws nothing for a Builder with no guide', () => {
     const { container } = render(<BuilderGuide builderName='portal-builder' />)
     expect(container.innerHTML).toBe('')

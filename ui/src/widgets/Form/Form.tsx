@@ -1,4 +1,4 @@
-import { Alert, Button, Form as AntdForm, Result, Space, Typography } from 'antd'
+import { Alert, Form as AntdForm, Result, Typography } from 'antd'
 import useApp from 'antd/es/app/useApp'
 import type { JSONSchema4 } from 'json-schema'
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -31,16 +31,18 @@ import { antdRequiredMark, type FieldPresentation, FieldPresentationContext } fr
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 import { convertDayjsToISOString, nameOf } from './formDrafts'
-import { FormExtra } from './FormExtra'
+import { extraEndpointsOf, FormExtra } from './FormExtra'
 import { FormFrameHeader } from './FormFrameHeader'
 import { FormHeading } from './FormHeading'
-import { FormNotices } from './FormNotices'
+import { FooterNotice, FormNotices } from './FormNotices'
 import { FormResult } from './FormResult'
 import { ChangeRowsContext, FrameSummaryContext, type FrameSummary, HeaderToolsContext, RequiredLeftContext } from './frameContexts'
+import { withHiddenFields } from './hiddenFields'
 import { labelledOptionsProblem } from './labelledOptions'
+import { previewSentence } from './previewSentence'
 import { RefusalAlert } from './RefusalAlert'
+import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
-import { setFormReviewing } from './reviewPhase'
 import { ReviewStep } from './ReviewStep'
 import { ReviewSummary } from './ReviewSummary'
 import { SchemaForm } from './SchemaForm'
@@ -50,15 +52,20 @@ import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
 import { submitModeProblem } from './submitPost'
 import { TypedConfirmationInput } from './TypedConfirmationInput'
+import { UnsavedBar } from './UnsavedBar'
+import { useBarSticks } from './useBarSticks'
 import { useDrawerEdit } from './useDrawerEdit'
 import { useFieldAttention } from './useFieldAttention'
 import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
 import { useFormLeaveGuard } from './useFormLeaveGuard'
 import { useRefusal } from './useRefusal'
+import { useReportFormPhases } from './useReportFormPhases'
+import { CooldownStatus, useSubmitCooldown } from './useSubmitCooldown'
 import { useSubmitFailure } from './useSubmitFailure'
 import { useSubmitGate } from './useSubmitGate'
 import { useSubmitPost } from './useSubmitPost'
+import { useUnsavedChanges } from './useUnsavedChanges'
 import { fieldlessSchemaMessage, getDefaultsFromSchema, narrowAgentDraft } from './utils'
 import { hiddenPaths, omitPaths } from './visibleWhen'
 
@@ -105,10 +112,11 @@ export { ReviewSummary }
  * stays mounted (hidden) so "Back to edit" keeps every value, and the final Review-step
  * button runs the same submit action. Default (flag off) is unchanged.
  */
-const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
+const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const barSticks = useBarSticks()
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
   // values.schema.json verbatim (e.g. from the per-blueprint jsonschema ConfigMap, which
@@ -133,11 +141,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       }
     }
 
-    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages })
+    return applyFieldConfig(parsed, { autocomplete, checkboxes, dependencies: optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, optionLabels, suggestions, textareas, validationMessages })
   // `locale` is read by no line above: resolveMessageKeys reads the active language itself, outside React, so
   // the memo's only way to know it changed is to depend on it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, suggestions, textareas, validationMessages])
+  }, [locale, schema, stringSchema, autocomplete, checkboxes, optionDependencies, displayingDependencies, fieldChecks, fieldHelp, fieldInputs, fieldLayout, objectFields, optionLabels, suggestions, textareas, validationMessages])
   const presentation = useMemo<FieldPresentation>(() => ({
     hasFeedback: hasFeedback === 'rules' || hasFeedback === 'none' ? hasFeedback : undefined,
     requiredMark: requiredMark === 'optional' || requiredMark === 'hidden' ? requiredMark : undefined,
@@ -170,9 +178,11 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // section navigator and in the action bar, and walked by "Go to next" (useFieldAttention.ts).
   const attention = useFieldAttention({ form, schema: jsonSchema, showFailed: setFailedFields })
 
+  const cooldown = useSubmitCooldown(submitCooldown)
+
   // `submitPost` / `fieldChecks`: the token-less allow-listed post, and what an answer put on
   // screen — a Result instead of the form, an inline Alert above the buttons (useSubmitPost.ts).
-  const { alert: submitAlert, checkEnv, posting, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost)
+  const { alert: submitAlert, checkEnv, posting, reopen, result: formResult, submit: postSubmit } = useSubmitPost(form, attention.applyErrors, submitPost, cooldown.onAnswer)
   // How the last submit ended when it was not accepted and not a refusal of fields: shown inline.
   const submitFailure = useSubmitFailure()
   // A save the apiserver refused with field causes: shown on its fields (useRefusal.ts).
@@ -329,22 +339,25 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   }, [effectiveInitialValues, form])
 
   // What keeps the primary button disabled (one value for both renders: the action bar and the drawer header).
-  const { blockedByTyping, reviewBlocked, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation })
+  const { blockedByTyping, confirmation: activeConfirmation, reviewBlocked, setTyped, submitBlocked, submitDanger, typed } = useSubmitGate(form, { effectiveInitialValues, primaryDanger: buttonConfig?.primary?.danger, submitDisabledByData: submitDisabledByData || cooldown.remaining > 0, submitDisabledWhenPristine, typedConfirmation })
 
   // A form in a drawer: its footer, how many values it changed, and its Review (useDrawerEdit.ts).
-  const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
-  const liveValues = useMemo(() => watchedValues && convertDayjsToISOString(watchedValues), [watchedValues])
+  // `preserve`: it wakes on any change of the store, a list's hiddenFields included (they are not registered, but they ride
+  // with their row). What it counts is what a submit sends: the registered values completed with those fields.
+  const storeValues = AntdForm.useWatch([], { form, preserve: true }) as Record<string, unknown> | undefined
+  const liveValues = useMemo(
+    () => storeValues && convertDayjsToISOString(withHiddenFields(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema)),
+    [storeValues, form, jsonSchema],
+  )
   const drawerEdit = useDrawerEdit({ hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
+  const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
 
-  // Tell the page when the Review step is showing, so a wizard Steps can follow it (reviewPhase.ts).
-  useEffect(() => {
-    setFormReviewing(formId, reviewing)
-    return () => { setFormReviewing(formId, false) }
-  }, [formId, reviewing])
+  // Tell the page when the Review step shows or a Result replaces the form, so a wizard Steps can follow.
+  useReportFormPhases(formId, { result: !!formResult, resultFailed: formResult?.status === 'warning' || formResult?.status === 'error', reviewing })
 
   const allActions = Object.values(actions ?? {}).flat()
   const action = allActions.find(({ id }) => id === submitActionId)
@@ -353,6 +366,8 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   // action is chosen at submit time from the value of the named field (e.g. a "target cluster"
   // Select where "local" posts the blueprint instance and a remote spoke posts a RemoteInstall).
   // Falls back to the selector's `default`, then the static `submitActionId`, then `action`.
+  // A copy action names no resource ref; every other action does.
+  const refIdOf = (candidate?: { id: string }) => (candidate && 'resourceRefId' in candidate ? candidate.resourceRefId : undefined)
   const resolveSubmitAction = (formValues: Record<string, unknown>) => {
     if (submitActionSelector?.field) {
       const rawValue = formValues?.[submitActionSelector.field]
@@ -374,7 +389,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     scope: insideDrawer ? 'drawer' : 'page',
     verb: () => {
       const picked = resolveSubmitAction(drafts.snapshot())
-      const verb = submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === picked?.resourceRefId)?.verb
+      const verb = submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === refIdOf(picked))?.verb
       return reviewVerbOf(verb) === 'update' ? 'update' : 'create'
     },
   })
@@ -432,13 +447,15 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     // the form opened with: only the Form knows both.
     // A drawer's Review has just listed old and new for every value, so the confirmation does not list them again.
     const confirmed = insideDrawer && reviewBeforeSubmit ? withoutListedChanges(effectiveAction) : withResolvedChanges(effectiveAction, effectiveInitialValues, values)
-    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, onFailed, undefined, drafts.succeeded)
+    await handleAction(confirmed, resourcesRefs, values, widget, undefined, deniedRefIds, secretPaths, 'form.submit', refused.onRefused, undefined, cooldown.wrapFailed(onFailed), undefined, cooldown.wrapSucceeded(drafts.succeeded))
     setTyped('')
   }
 
   // On a validated submit: with review-before-submit on and still editing, capture the
   // values and switch to the in-place Review step instead of submitting. Otherwise submit.
-  const onFinish = (formValues: Record<string, unknown>) => {
+  const onFinish = (registered: Record<string, unknown>) => {
+    // The registered fields lack a list's hiddenFields (they ride with a row without being drawn): put them back from the store.
+    const formValues = withHiddenFields(registered, form.getFieldsValue(true) as Record<string, unknown>, jsonSchema)
     if (reviewBeforeSubmit && reviewValues === null) {
       setReviewValues(convertDayjsToISOString(formValues))
 
@@ -450,7 +467,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
 
   // What the write the Review will send is, from the action it will run (or the allow-listed post).
   const reviewAction = reviewValues ? resolveSubmitAction(reviewValues) : undefined
-  const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)?.verb)
+  const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))?.verb)
   const review = useMemo(
     () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
     [reviewValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
@@ -463,7 +480,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   }, [refusedWhileReviewing])
 
   // "Review · <blueprint or kind>": the schema's own title (a blueprint's), else the kind the action writes.
-  const reviewRef = resourcesRefs?.items?.find(({ id }) => id === reviewAction?.resourceRefId)
+  const reviewRef = resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))
   const payloadKind = (reviewRef?.payload as { kind?: unknown } | undefined)?.kind
   let reviewSubject: string | undefined
   if (typeof jsonSchema?.title === 'string' && jsonSchema.title.trim()) {
@@ -510,7 +527,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   if (formResult) {
     return (
       <div className={styles.form} data-inside-drawer={insideDrawer}>
-        <FormResult result={formResult} />
+        <FormResult onReopen={reopen} refs={{ deniedRefIds, failedRefs, resourcesRefs }} result={formResult} />
       </div>
     )
   }
@@ -545,41 +562,28 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
   let primaryLabel = buttonConfig?.primary?.label || t(reviewVerb === 'update' ? 'app.widgets.form.save' : 'app.widgets.form.create')
   if (busy) { primaryLabel = t(reviewVerb === 'update' ? 'app.widgets.form.saving' : 'app.widgets.form.creating') }
 
+  const sendReview = () => {
+    if (reviewValues && !submitBlocked) { void onSubmit(reviewValues) }
+  }
   const reviewButtons = (
-    <div className={styles.actionRow}>
-      <div className={styles.actionLeft}>
-        {review
-          ? <Typography.Text className={styles.reviewCounts} data-form-review-counts type='secondary'>{t('app.widgets.form.review-counts', { defaults: review.defaults, set: review.set })}</Typography.Text>
-          : null}
-      </div>
-      <Space>
-        <Button disabled={busy} htmlType='button' onClick={() => { setReviewValues(null) }} type='default'>
-          {buttonConfig?.reviewBack?.label || t('app.widgets.form.back')}
-        </Button>
-        <Button
-          disabled={submitBlocked}
-          htmlType='button'
-          loading={busy}
-          onClick={() => { if (reviewValues && !submitBlocked) { void onSubmit(reviewValues) } }}
-          type='primary'
-        >
-          {primaryLabel}
-        </Button>
-      </Space>
-    </div>
+    <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} submitDisabled={submitBlocked} />
   )
+
+  // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
+  const extraEndpoints = extraEndpointsOf(buttonConfig?.extraRefIds, resourcesRefs, deniedRefIds)
 
   const editButtons = (
     <FormExtra
-      attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}</>}
+      attention={<><AttentionStatus allFilled={frameSummary.allRequiredFilled} changed={frameSummary.changed} fields={attention.fields} left={requiredLeft} onNext={attention.goToNext} refused={attention.allRefused(refused.standing)} />{drafts.save && drafts.savedAt ? <DraftStatus at={drafts.savedAt} unsaved={drafts.changed > 0} /> : null}<CooldownStatus remaining={cooldown.remaining} /></>}
       buttonConfig={buttonConfig}
       danger={submitDanger}
       disabled={busy || undefined}
+      extraEndpoints={extraEndpoints}
       form={formId}
       loading={busy}
       onDraft={drafts.save}
       submitDisabled={reviewBeforeSubmit ? reviewBlocked : submitBlocked}
-      submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || 'Review →') : undefined}
+      submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
     />
   )
 
@@ -594,11 +598,17 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
     frameHeader = <FormFrameHeader eyebrow={eyebrow} heading={heading} setSlot={setToolsSlot} subtitle={subtitle} />
   }
 
+  // `preview`: the sentence the form's values say as they are typed (previewSentence.ts).
+  const previewText = preview && !reviewing ? previewSentence({ catalogKey: preview.catalogKey, locale, sentence: preview.sentence, values: liveValues, whenComplete: preview.whenComplete }) : undefined
+
   const formClass = [styles.form, inBrandFrame && styles.signInForm, layout === 'inline' && styles.formInline, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
 
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {
     footer = reviewing ? reviewButtons : editButtons
+    if (barChanges && !reviewing) {
+      footer = <UnsavedBar buttonConfig={buttonConfig} changes={barChanges} danger={submitDanger} disabled={posting} form={formId} loading={isActionLoading || posting} onDiscard={() => { form.resetFields() }} submitDisabled={submitBlocked} />
+    }
   }
 
   return (
@@ -676,7 +686,7 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
             )}
         </AntdForm>
       </div>
-      {submitDanger && typedConfirmation && !reviewing ? <TypedConfirmationInput action={buttonConfig?.primary?.label || t('app.widgets.form.submit')} confirmation={typedConfirmation} disabled={posting || disabled} onChange={setTyped} value={typed} /> : null}
+      {submitDanger && activeConfirmation && !reviewing ? <TypedConfirmationInput action={buttonConfig?.primary?.label || t('app.widgets.form.submit')} confirmation={activeConfirmation} disabled={posting || disabled} onChange={setTyped} value={typed} /> : null}
 
       {reviewing && insideDrawer && reviewChanges ? <ChangeReview model={reviewChanges} /> : null}
       {/* A form whose data disables the send (submitDisabled) says why on the Review too, where the
@@ -700,6 +710,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
         )
         : null}
 
+      {/* What the form's values say, as plain text (`preview`): a status, so a screen reader hears it change. */}
+      {previewText ? <Typography.Paragraph className={styles.preview} data-form-preview role='status'>{previewText}</Typography.Paragraph> : null}
+
       {/* What a `submitPost` response said, inline above the buttons — never a toast. */}
       {submitAlert
         ? <Alert description={submitAlert.description} role='alert' showIcon title={submitAlert.title} type={submitAlert.type} />
@@ -709,7 +722,9 @@ const Form = ({ deniedRefIds, resourcesRefs, widget, widgetData }: WidgetProps<F
       {submitFailure.failure ? <SubmitFailureAlert failure={submitFailure.failure} /> : null}
 
       {/* In a drawer the buttons live in the drawer's footer (portaled), so there is no action bar to draw here. */}
-      {footer ? <div className={styles.extra}>{footer}</div> : null}
+      {footer ? <div className={[styles.extra, barSticks.sticks ? styles.extraSticks : ''].filter(Boolean).join(' ')}>{footer}</div> : null}
+      {footer && barSticks.sentinel ? <div aria-hidden className={styles.extraSentinel} ref={barSticks.sentinel} /> : null}
+      {footer ? <FooterNotice text={footerNotice} /> : null}
       {drawerFooter}
     </div>
   )

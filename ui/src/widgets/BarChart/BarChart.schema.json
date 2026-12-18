@@ -25,6 +25,65 @@
           ],
           "description": "@ant-design/charts Column config (AntV G2)",
           "properties": {
+            "publicSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ],
+              "description": "a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "an absolute path of this origin, e.g. `/request-access/api/v1/config`"
+                },
+                "fill": {
+                  "type": "array",
+                  "description": "numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "forPath",
+                      "source"
+                    ],
+                    "properties": {
+                      "forPath": {
+                        "type": "string",
+                        "description": "dot-path inside widgetData to write, e.g. `submitCooldown.seconds`"
+                      },
+                      "source": {
+                        "type": "string",
+                        "description": "the field of the source's JSON (a dotted path) whose number goes there"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "visibleWhenSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "equals",
+                "field"
+              ],
+              "description": "show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "the field of the source's JSON, as a dotted path"
+                },
+                "equals": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "string"
+                  ],
+                  "description": "the value the field must equal, exactly (`true`, `24`, `\"enabled\"`)"
+                }
+              }
+            },
             "data": {
               "type": "array",
               "description": "chart data records (G2 `data`)",
@@ -49,9 +108,121 @@
               ],
               "description": "When set, `xField` values are UNIX epoch SECONDS, one bar per bucket in the order sent, labelled in the VIEWER's time zone as all text is: 'hour' -> the clock ('14:00'), the day named where it changes ('25 Nov', or '25 Nov, 01:00' when the bucket is not at midnight); 'day' -> the day ('24 Nov'; '31 Dec 2025' in another year). The tooltip gives the bar's full date with the zone ('Tue 24 November 2026, 14:00:00 (UTC+1)'). Use this instead of server-side strftime, which is UTC: a chart an hour apart from the text beside it."
             },
+            "legendLabels": {
+              "type": "array",
+              "description": "the text shown for each series (the `colorField` values), in the viewer's language: in the legend and as the series name in the tooltip. A series with no entry is shown as the data names it. The data and `colorMap` keep the raw value.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "the `colorField` value this entry words, as the data carries it"
+                  },
+                  "label": {
+                    "x-krateo-translatable": true,
+                    "type": "string",
+                    "description": "the text shown for it"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                  },
+                  "labelParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                  }
+                }
+              }
+            },
+            "xLabels": {
+              "type": "array",
+              "description": "the text shown for each x category, in the viewer's language: on the axis ticks and as the tooltip title. An x value with no entry is shown as the chart formats it. The data keeps the raw value.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "the data's own value this entry words"
+                  },
+                  "label": {
+                    "x-krateo-translatable": true,
+                    "type": "string",
+                    "description": "the text shown for it"
+                  },
+                  "labelKey": {
+                    "type": "string",
+                    "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                  },
+                  "labelParams": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                  }
+                }
+              }
+            },
+            "partialLabel": {
+              "x-krateo-translatable": true,
+              "description": "the mark of the slot still filling (`slotField` = partial), in the viewer's language: written over the slot and after its tooltip value. Omit it for \"so far\".",
+              "type": "string"
+            },
+            "partialLabelKey": {
+              "type": "string",
+              "description": "the i18n message key for `partialLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `partialLabel` is shown, so keep writing it."
+            },
+            "partialLabelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `partialLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `partialLabelKey`; if the message needs a value that is not here, `partialLabel` is shown."
+            },
+            "missingLabel": {
+              "x-krateo-translatable": true,
+              "description": "the mark of a slot with no data (`slotField` = missing), in the viewer's language: named in the legend under the chart and as the start of the band's tooltip title. Omit it for \"No data\".",
+              "type": "string"
+            },
+            "missingLabelKey": {
+              "type": "string",
+              "description": "the i18n message key for `missingLabel`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `missingLabel` is shown, so keep writing it."
+            },
+            "missingLabelParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `missingLabelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `missingLabelKey`; if the message needs a value that is not here, `missingLabel` is shown."
+            },
             "slotField": {
               "type": "string",
-              "description": "The row field that says a slot is not a whole measurement: `partial` for the slot still filling (the one that holds now), `missing` for a slot where nothing was recorded (send its value as null, never 0). Any other value, or none, is a whole slot. A bar still filling is drawn as a faint fill inside a dashed outline in its series colour, and its hover value ends 'so far'; a slot with no data draws no bar but a hatched band labelled 'No data', whose hover reads 'No data \u00b7 25 Nov, 09:00 to 10:00'. A legend entry 'so far' or 'no data' is added under the chart only when such a slot is drawn. A band is drawn only where every series of the slot has no data. Independently of this field, a measured 0 (in a slot that is not missing) is a 2px hairline on the baseline in the neutral grey, so a zero reads as measured and is never painted in a series colour."
+              "description": "The row field that says a slot is not a whole measurement: `partial` for the slot still filling (the one that holds now), `missing` for a slot where nothing was recorded (send its value as null, never 0). Any other value, or none, is a whole slot. A bar still filling is drawn as a faint fill inside a dashed outline in its series colour, and its hover value ends 'so far'; a slot with no data draws no bar but a hatched band (the legend names it 'no data', the plot carries no word), whose hover reads 'No data \u00b7 25 Nov, 09:00 to 10:00'. A legend entry 'no data' is added under the chart only when such a slot is drawn; the bar still filling carries 'so far' itself, so the legend has no entry for it. A band is drawn only where every series of the slot has no data. Independently of this field, a measured 0 (in a slot that is not missing) is a 2px hairline on the baseline in the neutral grey, so a zero reads as measured and is never painted in a series colour."
             },
             "colorField": {
               "type": "string",

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render tests for the `login` block of helm/frontend: values -> config.json, and the schema's limits.
 
-WHY: the login screen's branding (installation name, "Request an account" link, logo, copy) is read
+WHY: the login screen's branding (installation name, "Request access" link, logo, copy) is read
 from config.json's "login" object (ui/src/context/ConfigContext.tsx), and the chart is the only way an
 install writes that file. These render the real chart with `helm template` and parse the ConfigMap's
 config.json, so they test what a cluster receives rather than the template text:
@@ -26,7 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHART = ROOT / "helm" / "frontend"
 
 ALL_KEYS = {
-    "installationName": "krateo-057",
+    "installationName": "demo-platform",
     "requestAccountUrl": "https://example.com/request-access",
     "logoUrl": "https://example.com/logo.svg",
     "logoAlt": "Example Corp",
@@ -162,7 +162,7 @@ class ChartLogin(unittest.TestCase):
         self.assertEqual(self.config({"login": {"highlights": five}})["login"], {"highlights": five})
 
     def test_unknown_and_mistyped_keys_are_rejected(self):
-        self.assert_rejected({"installationname": "krateo-057"}, "a misspelt key")
+        self.assert_rejected({"installationname": "demo-platform"}, "a misspelt key")
         self.assert_rejected({"installationName": 57}, "a number")
 
 

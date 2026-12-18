@@ -262,14 +262,14 @@ describe('reaching the session trace', () => {
       .rejects.toThrow(/could not reach the session store/i)
   })
 
-  // What krateo-057 actually answered on 2026-11-10 for the rail's session read: `curl -D -` on
+  // What the demo cluster actually answered on 2026-11-10 for the rail's session read: `curl -D -` on
   // https://portal.krateo.dev/api/sessions/<id>/tasks gave `HTTP/2 200`, `server: nginx/1.30.6`,
   // `content-type: text/html` and this page — the portal's own index.html, because the TLS gateway
   // listener had no /api/sessions route and the SPA's catch-all `try_files … /index.html` took it.
   const PORTAL_INDEX = '<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <title>Krateo</title>\n'
 
-  it('calls the session store at the path 057\'s config derives', async () => {
-    // AGENTIKO_API_BASE_URL in 057's frontend-config-vars, verbatim. The rail fetched the right path;
+  it('calls the session store at the path the demo cluster\'s config derives', async () => {
+    // AGENTIKO_API_BASE_URL in the demo cluster's frontend-config-vars, verbatim. The rail fetched the right path;
     // the gateway did not route it (agentgateway-policies). Pinned so a fix there is not chased here.
     const fetchSpy = serve({ data: [] })
     vi.stubGlobal('fetch', fetchSpy)
@@ -279,7 +279,7 @@ describe('reaching the session trace', () => {
     expect(fetchSpy).toHaveBeenCalledWith('https://portal.krateo.dev/api/sessions/sess-9/tasks', { headers: { Authorization: 'Bearer t' } })
   })
 
-  it('says a web page came back instead of data, with the status, when 057\'s answer arrives', async () => {
+  it('says a web page came back instead of data, with the status, when the demo cluster\'s answer arrives', async () => {
     vi.stubGlobal('fetch', serve(PORTAL_INDEX, 200, 'text/html'))
     await expect(fetchDelegationEvidence('https://portal.krateo.dev/api/sessions', delegation('x'), {}))
       .rejects.toThrow('the activity endpoint returned a web page instead of data (HTTP 200, text/html)')

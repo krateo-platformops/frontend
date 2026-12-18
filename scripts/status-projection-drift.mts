@@ -7,7 +7,7 @@
  * already published keeps running the filter it was born with, for as long as it exists.
  *
  * That is not hypothetical. #482 fixed the condition form of `readyWhen`; portal 1.8.69 and frontend
- * 1.8.1 both shipped it and were verified live on krateo-057 — while `event-site`, published
+ * 1.8.1 both shipped it and were verified live on the demo cluster — while `event-site`, published
  * 2026-10-06, went on reporting architectureLevel 0 for resources that were in fact Ready, because
  * its frozen copy still read only the field form. It was found by noticing a status field that had
  * not moved, which is a bad detector: silent, indirect, and one hop from the cause.

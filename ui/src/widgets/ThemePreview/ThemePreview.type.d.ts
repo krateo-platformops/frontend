@@ -22,6 +22,41 @@ export interface ThemePreview {
     }
     widgetData: {
       /**
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       */
+      publicSource?: {
+        /**
+         * an absolute path of this origin, e.g. `/request-access/api/v1/config`
+         */
+        path: string
+        /**
+         * numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.
+         */
+        fill?: {
+          /**
+           * dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+           */
+          forPath: string
+          /**
+           * the field of the source's JSON (a dotted path) whose number goes there
+           */
+          source: string
+        }[]
+      }
+      /**
+       * show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+       */
+      visibleWhenSource?: {
+        /**
+         * the field of the source's JSON, as a dotted path
+         */
+        field: string
+        /**
+         * the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+         */
+        equals: boolean | number | string
+      }
+      /**
        * the name shown at the top of the sample sidebar
        */
       brand?: string
@@ -36,9 +71,17 @@ export interface ThemePreview {
        */
       brandKey?: string
       /**
+       * when true, a line under the sample says how readable the Form's text colour is on its card and page background colours (WCAG contrast ratio, AA asks for 4.5 : 1), and warns when either falls below it, so an unreadable theme is seen before it is saved. A colour that is not a hex or rgb value is left out of the check. Absent or false: the sample is drawn alone.
+       */
+      contrastCheck?: boolean
+      /**
        * the labels of the sample sidebar's menu items, in order
        */
       menuItems?: string[]
+      /**
+       * the i18n message keys for `menuItems`, by position: the key at index N names the message for the label at index N, as `<area>.<widget>.<field>`. When the catalog has an entry for it the sample shows that text in the viewer's language; otherwise the label at the same position in `menuItems` is shown, so keep writing it. An empty entry, or a position past the end of this list, shows the label as written.
+       */
+      menuItemKeys?: string[]
       /**
        * which menu item (0-based) is drawn selected
        */

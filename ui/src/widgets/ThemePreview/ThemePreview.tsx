@@ -1,23 +1,68 @@
-import { Button, Card, ConfigProvider, Form, Layout, Menu, Tag, Typography, theme as antdTheme } from 'antd'
+import { Alert, Button, Card, Flex, ConfigProvider, Form, Layout, Menu, Tag, Typography, theme as antdTheme } from 'antd'
 import type { FormInstance } from 'antd'
 
 import { useThemeModeOrLight } from '../../context/ThemeModeContext'
+import { getLocale, resolveMessage, t, useLocale } from '../../i18n'
+import { contrastRatio, opaqueOver } from '../../theme/contrast'
 import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 
 import { resolveTheme } from './themeDefaults'
+import styles from './ThemePreview.module.css'
 import type { ThemePreview as WidgetType } from './ThemePreview.type'
 
 export type ThemePreviewWidgetData = WidgetType['spec']['widgetData']
 
 const { Sider } = Layout
 
+/** WCAG 2.x AA for normal-size text. */
+const AA_RATIO = 4.5
+
 /**
- * The sample's sidebar, in px. It sits in a column that can be as narrow as a quarter of a page with the
- * Agentiko rail open, so the sidebar leaves the card room to read: at 132 px the card beside it was a few
- * letters wide. antd's menu rows are tightened to match (below).
+ * The text colour on the ground it is read on, as a ratio shown to one decimal and cut down, never up: a
+ * ratio of 4.46 shown as "4.5" beside "below 4.5" would contradict itself. A colour the check cannot read
+ * (a name, a function) leaves the pair out: nothing is said about what is not measured.
  */
-const SIDER_WIDTH = 96
+const ratioOf = (text: string, ground: string): number | undefined => {
+  try {
+    const opaqueGround = opaqueOver(ground, '#ffffff')
+    return Math.floor(contrastRatio(opaqueOver(text, opaqueGround), opaqueGround) * 10) / 10
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `contrastCheck`: what the text colour reads like on the card and on the page, from the values the
+ * Form holds (defaults where it holds none), said under the sample before the theme is saved. A pair
+ * under AA is a warning, not a block: the person may mean it.
+ */
+const Contrast = ({ values }: { values: Record<string, unknown> | undefined }) => {
+  const { theme } = resolveTheme(values, useThemeModeOrLight())
+  // The ratio as the viewer writes numbers ("1,2" in Italian), to one decimal.
+  const oneDecimal = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+  const pairs = [
+    { ground: theme.colorBgContainer, pair: t('app.widgets.theme-preview.contrast-card') },
+    { ground: theme.colorBgLayout, pair: t('app.widgets.theme-preview.contrast-page') },
+  ].flatMap(({ ground, pair }) => {
+    const ratio = ratioOf(theme.colorText, ground)
+    return ratio === undefined ? [] : [{ pair, ratio }]
+  })
+  return (
+    <Flex data-testid='theme-contrast' gap={spacing.sm} style={{ marginTop: spacing.sm }} vertical>
+      {pairs.map(({ pair, ratio }) => (ratio >= AA_RATIO
+        ? <Typography.Paragraph key={pair} role='status' type='secondary'>{t('app.widgets.theme-preview.contrast-pass', { pair, ratio: oneDecimal.format(ratio) })}</Typography.Paragraph>
+        : <Alert key={pair} role='status' showIcon title={t('app.widgets.theme-preview.contrast-fail', { pair, ratio: oneDecimal.format(ratio) })} type='warning' />))}
+    </Flex>
+  )
+}
+
+/*
+ * The sample's sidebar sizes itself from its labels (ThemePreview.module.css `.sider`): as wide as the longest label needs, at
+ * least 96px and at most 168px, past which a label is cut with an ellipsis. The browser measures the real text, so another
+ * language or face needs no allowance here. It sits in a column that can be as narrow as a quarter of a page with the
+ * Agentiko rail open, so the cap leaves the card room to read.
+ */
 
 /**
  * The sample, drawn in the values it is given: antd components under a ConfigProvider, nothing of its own.
@@ -28,9 +73,14 @@ const SIDER_WIDTH = 96
  * sit in the page's outline out of order.
  */
 const Sample = ({ values, widgetData }: { values: Record<string, unknown> | undefined; widgetData: ThemePreviewWidgetData }) => {
-  const { body, brand, buttonLabel, heading, menuItems, selectedIndex, tag } = widgetData
+  const { body, brand, buttonLabel, heading, menuItemKeys, menuItems, selectedIndex, tag } = widgetData
   const { mode, theme } = resolveTheme(values, useThemeModeOrLight())
-  const items = (menuItems ?? []).map((label, index) => ({ key: String(index), label }))
+  // The labels in the viewer's language: the catalog's text for the key at the same position, else the label as written.
+  const locale = useLocale()
+  const items = (menuItems ?? []).map((label, index) => {
+    const key = menuItemKeys?.[index]
+    return { key: String(index), label: key ? resolveMessage(key, { literal: label, locale }) : label }
+  })
 
   return (
     <ConfigProvider
@@ -59,13 +109,15 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
         },
       }}
     >
-      <Layout data-testid='theme-preview'>
+      {/* The page's own stylesheet gives every `.ant-layout` the PAGE's background and text colour, so a sample of the other mode
+          (a dark theme on a light page) drew its card and heading in one mode and its ground in another: both are the sample's. */}
+      <Layout data-testid='theme-preview' style={{ background: theme.colorBgLayout, color: theme.colorText }}>
         {/* The one inline style: the sidebar's own gradient, a value the Theme sets. */}
-        <Sider role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width={SIDER_WIDTH}>
+        <Sider className={styles.sider} role='presentation' style={{ background: `linear-gradient(180deg, ${theme.sidebarStart}, ${theme.sidebarEnd})` }} theme='dark' width='max-content'>
           {brand ? <Typography.Text strong style={{ color: theme.itemSelectedColor, display: 'block', padding: `${spacing.smd}px ${spacing.sm}px` }}>{brand}</Typography.Text> : null}
           <Menu items={items} mode='inline' selectedKeys={typeof selectedIndex === 'number' ? [String(selectedIndex)] : []} theme='dark' />
         </Sider>
-        <div style={{ flex: 'auto', minWidth: 0, padding: spacing.smd }}>
+        <div style={{ color: theme.colorText, flex: 'auto', minWidth: 0, padding: spacing.smd }}>
           {heading ? <Typography.Text strong style={{ display: 'block', marginBottom: spacing.sm }}>{heading}</Typography.Text> : null}
           <Card size='small'>
             {body ? <Typography.Paragraph>{body}</Typography.Paragraph> : null}
@@ -78,10 +130,18 @@ const Sample = ({ values, widgetData }: { values: Record<string, unknown> | unde
   )
 }
 
+/** The sample, and under it the contrast check where the widget asks for it. */
+const Drawn = ({ values, widgetData }: { values: Record<string, unknown> | undefined; widgetData: ThemePreviewWidgetData }) => (
+  <>
+    <Sample values={values} widgetData={widgetData} />
+    {widgetData.contrastCheck ? <Contrast values={values} /> : null}
+  </>
+)
+
 /** Watches the enclosing Form: re-renders on every value it holds changing. */
 const Watching = ({ form, widgetData }: { form: FormInstance; widgetData: ThemePreviewWidgetData }) => {
   const values = Form.useWatch([], form) as Record<string, unknown> | undefined
-  return <Sample values={values} widgetData={widgetData} />
+  return <Drawn values={values} widgetData={widgetData} />
 }
 
 /**
@@ -92,7 +152,7 @@ const Watching = ({ form, widgetData }: { form: FormInstance; widgetData: ThemeP
  */
 const ThemePreview = ({ widgetData }: WidgetProps<ThemePreviewWidgetData>) => {
   const form = Form.useFormInstance() as FormInstance | undefined
-  return form ? <Watching form={form} widgetData={widgetData} /> : <Sample values={undefined} widgetData={widgetData} />
+  return form ? <Watching form={form} widgetData={widgetData} /> : <Drawn values={undefined} widgetData={widgetData} />
 }
 
 export default ThemePreview

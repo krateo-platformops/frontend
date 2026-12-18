@@ -1,9 +1,12 @@
 import { Flex, Tooltip, Typography } from 'antd'
+import { Fragment, type ReactNode } from 'react'
 
+import { DataLink } from '../../components/AppLink/AppLink'
 import StatusPill from '../../components/StatusPill'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
+import { literalOf } from '../../i18n/resolveKeys'
 import type { WidgetProps } from '../../types/Widget'
 import { resolveLocalTokens } from '../../utils/localTokens'
 import { getEndpointUrl } from '../../utils/utils'
@@ -13,6 +16,28 @@ import styles from './PageHeader.module.css'
 import type { PageHeader as WidgetType } from './PageHeader.type'
 
 export type PageHeaderWidgetData = NonNullable<WidgetType['spec']>['widgetData']
+
+type SubtitleLink = NonNullable<PageHeaderWidgetData['subtitleLinks']>[number]
+
+/**
+ * The subtitle with its links in place: each `{<token>}` the text carries, for a token some entry of
+ * `subtitleLinks` names, becomes that link; the text between keeps its time tokens. With no links, or
+ * none of their placeholders in the text, it is exactly what `withTimeTokens` made of it before.
+ */
+const subtitleWithLinks = (text: string, links: readonly SubtitleLink[] | undefined): ReactNode => {
+  const byToken = new Map((links ?? []).map((link) => [link.token, link]))
+  if (byToken.size === 0) { return withTimeTokens(text) }
+
+  const parts = text.split(/(\{[\w-]+\})/)
+  if (!parts.some((part) => byToken.has(part.slice(1, -1)))) { return withTimeTokens(text) }
+
+  return parts.map((part, index) => {
+    const link = /^\{[\w-]+\}$/.test(part) ? byToken.get(part.slice(1, -1)) : undefined
+    return link
+      ? <DataLink href={link.href} key={index}>{link.label}</DataLink>
+      : <Fragment key={index}>{withTimeTokens(part)}</Fragment>
+  })
+}
 
 /**
  * The one page header.
@@ -37,7 +62,7 @@ export type PageHeaderWidgetData = NonNullable<WidgetType['spec']>['widgetData']
  */
 const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWidgetData>) => {
   useTranslation()
-  const { counter, counterLabel, items, note, progress, subtitle, tags, title } = widgetData
+  const { counter, counterLabel, items, note, progress, subtitle, subtitleLinks, tags, title } = widgetData
 
   /*
    * No composed-children pill. Until 2026-12 this header added "resources <worst child>" beside the
@@ -93,12 +118,12 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
               )}
             </Typography.Title>
 
-            {(tags ?? []).map(({ color, label }, index) => (
+            {(tags ?? []).map((tag, index) => (
             // The SAME component the Tag widget draws, not a second pill that happens to agree.
             // Colour resolves through the shared palette, never an antd preset, and the leading
             // status dot comes with it — a header pill and the pill in the table under it must be
             // the same object, or the difference shows up as a 6px circle nobody can explain.
-              <StatusPill color={color} key={`${uid}-tag-${index}`} label={label} />
+              <StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={tag.label} stateLabel={literalOf(tag, 'label')} />
             ))}
 
             {note?.text && (
@@ -110,7 +135,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
             )}
           </Flex>
           {progress && <HeaderProgress progress={progress} />}
-          {resolvedSubtitle && <Typography.Paragraph className={styles.subtitle}>{withTimeTokens(resolvedSubtitle)}</Typography.Paragraph>}
+          {resolvedSubtitle && <Typography.Paragraph className={styles.subtitle}>{subtitleWithLinks(resolvedSubtitle, subtitleLinks)}</Typography.Paragraph>}
         </div>
 
         {actions.length > 0 && (

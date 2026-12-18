@@ -16,11 +16,46 @@ export interface Descriptions {
      */
     widgetData: {
       /**
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       */
+      publicSource?: {
+        /**
+         * an absolute path of this origin, e.g. `/request-access/api/v1/config`
+         */
+        path: string
+        /**
+         * numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.
+         */
+        fill?: {
+          /**
+           * dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+           */
+          forPath: string
+          /**
+           * the field of the source's JSON (a dotted path) whose number goes there
+           */
+          source: string
+        }[]
+      }
+      /**
+       * show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+       */
+      visibleWhenSource?: {
+        /**
+         * the field of the source's JSON, as a dotted path
+         */
+        field: string
+        /**
+         * the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+         */
+        equals: boolean | number | string
+      }
+      /**
        * whether to render cell borders (antd Descriptions `bordered`)
        */
       bordered?: boolean
       /**
-       * the number of label/value pairs per row (antd Descriptions `column`)
+       * the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`. With `variant: form`, one column keeps the connector rail; two or more make each section a grid of fields, label above value, without the rail.
        */
       column?: number
       /**
@@ -70,6 +105,16 @@ export interface Descriptions {
              * secondary text under this line
              */
             note?: string
+            /**
+             * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+             */
+            noteKey?: string
+            /**
+             * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+             */
+            noteParams?: {
+              [k: string]: number | string
+            }
           },
           ...{
             /**
@@ -80,12 +125,32 @@ export interface Descriptions {
              * secondary text under this line
              */
             note?: string
+            /**
+             * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+             */
+            noteKey?: string
+            /**
+             * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+             */
+            noteParams?: {
+              [k: string]: number | string
+            }
           }[]
         ]
         /**
          * secondary (muted) text under the whole value of the item
          */
         note?: string
+        /**
+         * the i18n message key for `note`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `note` is shown, so keep writing it.
+         */
+        noteKey?: string
+        /**
+         * the values for the placeholders of the message `noteKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `noteKey`; if the message needs a value that is not here, `note` is shown.
+         */
+        noteParams?: {
+          [k: string]: number | string
+        }
         /**
          * (variant:form only) the section this property is grouped under — e.g. a nested object's top-level key; empty/absent = the ungrouped top section
          */
@@ -105,9 +170,23 @@ export interface Descriptions {
          */
         span?: number
         /**
-         * the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given.
+         * `variant: form` only: how the value is set. `code`, when absent: the monospace the form variant draws every value in (a name, an id, a path). `text`: the plain body font, wrapping at spaces, for a value that is a sentence (a check's result, "Upgrades are blocked until the controller runs"). The default variant draws every value in the body font already, so it ignores this.
+         */
+        valueStyle?: 'code' | 'text'
+        /**
+         * the value of the item (rendered as the antd Descriptions item children). Required unless `lines` is given. For a value a RESTAction builds that has words in it ("Fires when …", "Opens incidents: Yes"), write the English sentence here and name its catalog message in `valueKey`, with `valueParams` for its placeholders: the viewer reads it in their language and this literal is the fallback. `valueKey` is read only beside a `value` that is a string.
          */
         value?: string
+        /**
+         * the i18n message key for `value`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `value` is shown, so keep writing it.
+         */
+        valueKey?: string
+        /**
+         * the values for the placeholders of the message `valueKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `valueKey`; if the message needs a value that is not here, `value` is shown.
+         */
+        valueParams?: {
+          [k: string]: number | string
+        }
       })[]
       /**
        * the size of the description list

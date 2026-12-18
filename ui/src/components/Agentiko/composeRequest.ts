@@ -18,7 +18,7 @@
  *
  * AND IT ANSWERS. This was fire-and-forget: the bridge emitted a request and returned
  * "Added a Card inside page-x" without ever learning whether the builder accepted it. Observed on
- * krateo-057 — the rail reported that exact success, READ-ONLY and with no error, while the canvas
+ * the demo cluster — the rail reported that exact success, READ-ONLY and with no error, while the canvas
  * had no card and the builder had raised no alert. The agent could not tell, the chip could not
  * tell, and neither could the person reading it.
  *

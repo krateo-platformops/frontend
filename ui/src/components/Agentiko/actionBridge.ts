@@ -188,10 +188,12 @@ const lookupAction = (
 
 /** The verb a real action will fire (from its resolved resourceRef; GET for navigate). */
 const verbOf = (action: WidgetAction, resourcesRefs: ResourcesRefs): string => {
-  const ref = action.resourceRefId
-    ? resourcesRefs.items.find((item) => item.id === action.resourceRefId)
+  // A copy action names no resource ref and writes nothing.
+  const refId = 'resourceRefId' in action ? action.resourceRefId : undefined
+  const ref = refId
+    ? resourcesRefs.items.find((item) => item.id === refId)
     : undefined
-  return ref?.verb ?? (action.type === 'navigate' ? 'GET' : 'POST')
+  return ref?.verb ?? (action.type === 'navigate' || action.type === 'copy' ? 'GET' : 'POST')
 }
 
 export interface PortalActionProposal {
@@ -712,7 +714,7 @@ export const useAgentikoActionBridge = (
     /**
      * THE CHIP REPORTS WHAT HAPPENED, not what was asked for.
      *
-     * These used to emit and immediately return a success label. On krateo-057 that produced
+     * These used to emit and immediately return a success label. On the demo cluster that produced
      * "Added a Card inside page-x", READ-ONLY and with no error, while the canvas had no card —
      * the builder had never applied it and nothing said so. The refusal was not missing, it was
      * discarded: planAdd/planMove compute a precise reason and it died at the bus boundary.

@@ -1,10 +1,9 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 
-import { t } from '../../i18n'
 import { reloadOnceOnStaleChunk } from '../../utils/staleChunkReload'
 
-import { WidgetError } from './WidgetStates'
+import { RenderErrorActions } from './RenderErrorActions'
 
 interface Props {
   children: ReactNode
@@ -70,11 +69,7 @@ class WidgetErrorBoundary extends Component<Props, State> {
   render() {
     const { error } = this.state
     if (error) {
-      return (
-        <WidgetError
-          subtitle={t('app.common.widget-states.render-error', { reason: error.message || t('app.common.widget-states.render-error.unknown') })}
-        />
-      )
+      return <RenderErrorActions error={error} onRetry={() => { this.setState({ error: null }) }} widgetId={this.props.widgetId} />
     }
     return this.props.children
   }

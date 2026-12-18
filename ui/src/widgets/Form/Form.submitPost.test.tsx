@@ -17,6 +17,7 @@ import { type WidgetTransport, WidgetTransportProvider } from '../../transport/w
 
 import { CONFIRM_FORM, INTAKE, REQUEST_FORM } from './checkPostFixtures'
 import Form, { type FormWidgetData } from './Form'
+import { useAnyFormResult } from './resultPhase'
 
 const spies = vi.hoisted(() => ({
   handleAction: { calls: 0 },
@@ -296,12 +297,24 @@ describe('submitPost: the request page', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toMatchObject({ consentProcessing: true, country: 'IT', email: 'jane@example.com' })
   })
 
+  it('tells the page while its Result shows, so a wizard Steps can follow (resultCurrent)', async () => {
+    const Probe = () => <i data-testid='probe'>{String(useAnyFormResult())}</i>
+    reply(202, { status: 'received' })
+    renderForm(REQUEST)
+    render(<Probe />)
+    expect(screen.getByTestId('probe').textContent).toBe('false')
+    submit('Request access')
+    await screen.findByText('Check your inbox')
+    await waitFor(() => { expect(screen.getByTestId('probe').textContent).toBe('true') })
+  })
+
   it('400: each named field gets its own message; an unknown name is ignored', async () => {
     reply(400, { error: 'invalid', fields: ['email', 'company', 'nonsense'] })
     const { container } = renderForm(REQUEST)
     submit('Request access')
     await waitFor(() => { expect(errorUnder(container, 'Email')).toBe('Enter a valid email address, like jane@example.com.') })
-    expect(errorUnder(container, 'Company')).toBe('Enter your company.')
+    // Each field's message lands on its own render: wait for this one too, rather than assume it came with Email's.
+    await waitFor(() => { expect(errorUnder(container, 'Company')).toBe('Enter your company.') })
     expect(container.querySelector('.ant-alert')).toBeNull()
   })
 

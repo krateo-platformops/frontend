@@ -23,7 +23,7 @@ import { AgentDraftProvider } from './agentDraft'
 import type { ApprovalDecision, ApprovalGovernor, ApprovalPause } from './approval'
 import { createApprovalGovernor, summarizeApprovalTools } from './approval'
 import { useAskDeepLink } from './askDeepLink'
-import { askAccessOf, useAgentikoAvailability } from './availability'
+import { askAccessOf, type AvailabilityContext, useAgentikoAvailability } from './availability'
 import type { BlueprintDraftHeld } from './blueprintDraftStore'
 import { createBlueprintGate } from './blueprintGate'
 import { landedPublish, resumePublishTracking, trackPublishStatus } from './builderClaimPublish'
@@ -60,7 +60,7 @@ import { usePreviewDataLoop } from './usePreviewDataLoop'
 import { agentikoSpeakBackStore } from './voice/speak/speakBackStore'
 import { stopVoice } from './voiceWiring'
 
-interface AgentikoContextValue extends ClaimRetryApi {
+interface AgentikoContextValue extends ClaimRetryApi, AvailabilityContext {
   /** Whether Agentiko is CONFIGURED (endpoint present / dev echo) — controls rail + toggle
    * VISIBILITY. The toggle renders whenever this is true, even if the agent is not currently
    * reachable, so the capability stays discoverable. */
@@ -142,7 +142,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // Per-builder publish destinations, resolved from install config (owner/repo slug) → the built-in
   // canonical fallback. Config-driven so an org/repo rename is a values change, not a rebuild.
   const builderTargets = useBuilderTargets(config)
-  const { checking, markUnavailable, reachable } = useAgentikoAvailability({ enabled, endpoint, flagAvailable, useEcho })
+  const { availability, checking, markUnavailable, reachable } = useAgentikoAvailability({ enabled, endpoint, flagAvailable, useEcho })
   // The licence is config's rule (licence.ts, shared with the tab's icon) plus the dev-only echo transport, which counts as an endpoint
   // and is licensed unless the installer's flag says otherwise.
   const licensed = licensedByConfig(config?.api) || (useEcho && flagAvailable)
@@ -902,7 +902,7 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // object ("Diagnose composition X: is it healthy?"), so appending it to whatever conversation
   // happened to be open puts an unrelated transcript above the answer and — worse — sends that
   // transcript along as context, inviting the orchestrator to reason about the previous task.
-  // Observed on 057: clicking Diagnose on a broken composition landed the prompt under a stale
+  // Observed on the demo cluster: clicking Diagnose on a broken composition landed the prompt under a stale
   // page-publish thread, whose half-finished "0/7 committed, 7 pending" output read as the
   // diagnosis having failed.
   //
@@ -919,12 +919,12 @@ export const AgentikoProvider = ({ children }: { children: React.ReactNode }) =>
   // `sessions` is a stable bound-free store method (closes over its own state, no `this`) — passed
   // through directly; it reads the archive lazily each call, re-read on every provider re-render.
   const value = useMemo<AgentikoContextValue>(() => ({
-    approvePending, attachOasDocument, checking, clearOasAttachment, closeTour, collect, denyPending, enabled, licensed, messages, newThread, oasAttachment: oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions: agentikoConversationStore.sessions, setOpen, stop, streaming, switchToThread, toggle, tour, tourOpen,
-  }), [approvePending, attachOasDocument, checking, clearOasAttachment, closeTour, collect, denyPending, enabled, licensed, messages, newThread, oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, stop, streaming, switchToThread, toggle, tour, tourOpen])
+    approvePending, attachOasDocument, availability, checking, clearOasAttachment, closeTour, collect, denyPending, enabled, licensed, messages, newThread, oasAttachment: oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions: agentikoConversationStore.sessions, setOpen, stop, streaming, switchToThread, toggle, tour, tourOpen,
+  }), [approvePending, attachOasDocument, availability, checking, clearOasAttachment, closeTour, collect, denyPending, enabled, licensed, messages, newThread, oasHeld, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, stop, streaming, switchToThread, toggle, tour, tourOpen])
 
   return (
     <AgentikoReactContext.Provider value={value}>
-      <AgentikoAccess checking={checking} licensed={licensed} reachable={reachable}>
+      <AgentikoAccess checking={checking} licensed={licensed} open={open} reachable={reachable}>
         <AgentDraftProvider value={{ draft: agentDraft, nonce: draftNonce }}>
           {children}
           {/* Wave-4 preview surface: the read-only preview verbs (previewBlueprint /

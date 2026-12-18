@@ -4,6 +4,27 @@
  * the row's padding-left), so every icon starts at x = 24 — the same edge as the logo in the Sider's
  * header slot and the group headings below. visual/sidebar.spec.ts measures it in Chromium.
  */
+
+/* An entry's icon with a count: the dot sits on its corner, and shows only in the folded rail. */
+.iconWithCount {
+  display: inline-flex;
+  position: relative;
+}
+
+.iconBadge {
+  display: none;
+}
+
+/* A folded rail's tooltip starts outside the sidebar: on the sidebar's own dark ground its left edge and its
+   arrow vanish in the light theme; the gap is the pointer. */
+:global(.ant-menu-inline-collapsed-tooltip) {
+  padding-inline-start: var(--spacing-md);
+
+  :global(.ant-tooltip-arrow) {
+    display: none;
+  }
+}
+
 .menu {
   background-color: transparent;
   border: 0 !important;
@@ -106,4 +127,43 @@
   &:global(.ant-menu-inline-collapsed) :global(.ant-menu-item-group:not(:first-child)) {
     margin-top: 0;
   }
+
+  /* The count on a folded entry: the badge above the icon's top corner (the number is also in the tooltip and the name). Not beside the
+     icon: the rail has only a few pixels right of it, so a two-digit count or 99+ cannot sit at its side without covering its head, and
+     going outwards would leave the rail. Raised, it overlaps the icon by a couple of pixels and any width stays inside the rail. */
+  &:global(.ant-menu-inline-collapsed) .iconBadge {
+    display: block;
+    inset-block-start: calc(-1 * (var(--spacing-sm) + var(--spacing-xs)));
+    inset-inline-end: calc(-1 * var(--spacing-xs));
+    position: absolute;
+  }
+}
+
+/* An entry's count: the label, then the badge at the row's trailing edge. */
+.navLabel {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: space-between;
+}
+
+.navBadge {
+  flex: none;
+}
+
+/* The badge's ring is the rail's ground (black in both modes), not antd's container white: in the light theme it was a white halo. */
+.navBadge,
+.iconBadge {
+  :global(.ant-badge-count) {
+    box-shadow: 0 0 0 1px var(--krateo-nav-gradient-end);
+  }
+}
+
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

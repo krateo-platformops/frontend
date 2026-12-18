@@ -2,10 +2,13 @@ import { RightOutlined } from '@ant-design/icons'
 import { Alert as AntdAlert, Button, Tag } from 'antd'
 import { type ReactNode, useId, useState } from 'react'
 
+import DetailsList from '../../components/DetailsList/DetailsList'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
+import WidgetRenderer from '../../components/WidgetRenderer'
 import { useTranslation } from '../../i18n'
 import { getTagStyle } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
+import { getEndpointUrl } from '../../utils/utils'
 
 import styles from './Alert.module.css'
 import type { Alert as WidgetType } from './Alert.type'
@@ -80,15 +83,80 @@ const Rows = ({ fold, mono, rows }: { fold?: RowsFold; mono?: boolean; rows: str
 
 // `title` and `description` may carry time tokens ({ago:<ISO>}…, components/TimeText/withTimeTokens), written
 // in the browser in the viewer's zone. Text without one is passed through as the same string.
-const Alert = ({ uid, widgetData }: WidgetProps<AlertWidgetData>) => {
-  const { description: rawDescription, details, rows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+/**
+ * The buttons drawn inside the alert, at its end: each `actions` entry names a widget in
+ * resourcesRefs. One the caller may not use is absent from the refs and draws nothing; with none
+ * left there is no slot at all.
+ */
+const actionsSlot = (actions: AlertWidgetData['actions'], resourcesRefs: WidgetProps<AlertWidgetData>['resourcesRefs'], uid: string): ReactNode => {
+  const buttons = (actions ?? []).flatMap(({ resourceRefId }, index) => {
+    const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
+    return endpoint ? [<WidgetRenderer key={`${uid}-action-${index}`} widgetEndpoint={endpoint} />] : []
+  })
+  return buttons.length > 0 ? <span className={styles.actions}>{buttons}</span> : undefined
+}
+
+interface CompactArgs {
+  action: ReactNode
+  description: ReactNode
+  details: AlertWidgetData['details']
+  detailsItems: AlertWidgetData['detailsItems']
+  hasRows: boolean
+  rest: Omit<AlertWidgetData, 'actions' | 'compact' | 'description' | 'details' | 'detailsItems' | 'detailsLabel' | 'rowItems' | 'rows' | 'rowsFold' | 'rowsMonospace' | 'tag'>
+  rows: string[] | undefined
+  rowsFold: AlertWidgetData['rowsFold']
+  rowsMonospace: AlertWidgetData['rowsMonospace']
+  tag: AlertWidgetData['tag']
+  uid: string
+  widgetData: AlertWidgetData
+}
+
+/**
+ * The compact alert. The title and the description sit in ONE wrapping row inside the title slot. Each part carries a
+ * leading dot, and the row is shifted left by the dot's width inside a clipping box, so the part that starts a line has
+ * its dot clipped away: after the title the description is introduced by a dot, and under it it is not.
+ */
+const compactAlert = ({ action, description, details, detailsItems, hasRows, rest, rows, rowsFold, rowsMonospace, tag, uid, widgetData }: CompactArgs) => {
+  const title = (
+    <span className={styles.compactClip}>
+      <span className={styles.compactRow}>
+        <span className={styles.compactTitle}>
+          {withTimeTokens(rest.title)}
+          {tag && <Tag className={styles.tag} style={getTagStyle(paintedType(widgetData))}>{tag}</Tag>}
+        </span>
+        {description && <span className={styles.compactDescription}>{description}</span>}
+      </span>
+    </span>
+  )
+  const below = hasRows || details || detailsItems?.length
+    ? (
+      <>
+        {hasRows && <Rows fold={rowsFold} mono={rowsMonospace} rows={rows ?? []} />}
+        {details && <Details text={details} />}
+        {detailsItems?.length ? <DetailsList items={detailsItems} label={widgetData.detailsLabel} /> : null}
+      </>
+    )
+    : undefined
+  return <AntdAlert key={uid} {...rest} action={action} className={action ? `${styles.compact} ${styles.withActions}` : styles.compact} description={below} title={title} />
+}
+
+const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>) => {
+  const { actions: actionRefs, compact, description: rawDescription, details, detailsItems, detailsLabel, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+  // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones.
+  const rows = rowItems?.length ? [...(plainRows ?? []), ...rowItems.map(({ text }) => text)] : plainRows
+  const action = actionsSlot(actionRefs, resourcesRefs, uid)
   const description = withTimeTokens(rawDescription)
   const hasRows = rows !== undefined && rows.length > 0
 
+  // `compact`: the title and the description are ONE line of text in the title slot (so antd draws the small, one-line
+  // alert: tighter padding, smaller icon) and the description follows the title after a dot when it fits, or sits under
+  // it when it does not. What is under the description (rows, details) stays in the description slot.
+  if (compact) { return compactAlert({ action, description, details, detailsItems, hasRows, rest, rows, rowsFold, rowsMonospace, tag, uid, widgetData }) }
+
   // None of the optional fields set: antd's Alert exactly as before, with nothing wrapped around
   // title or description.
-  if (!tag && !details && !hasRows) {
-    return <AntdAlert key={uid} {...rest} description={description} title={withTimeTokens(rest.title)} />
+  if (!tag && !details && !hasRows && !detailsItems?.length) {
+    return <AntdAlert className={action ? styles.withActions : undefined} key={uid} {...rest} action={action} description={description} title={withTimeTokens(rest.title)} />
   }
 
   const title = tag
@@ -100,18 +168,19 @@ const Alert = ({ uid, widgetData }: WidgetProps<AlertWidgetData>) => {
     )
     : withTimeTokens(rest.title)
 
-  const body = hasRows || details
+  const body = hasRows || details || detailsItems?.length
     ? (
       <>
         {/* An element, so the CSS `:not(:first-child)` gap below it sees the description (a bare text node is not a child). */}
         {description && <div>{description}</div>}
         {hasRows && <Rows fold={rowsFold} mono={rowsMonospace} rows={rows} />}
         {details && <Details text={details} />}
+        {detailsItems?.length ? <DetailsList items={detailsItems} label={detailsLabel} /> : null}
       </>
     )
     : description
 
-  return <AntdAlert key={uid} {...rest} description={body} title={title} />
+  return <AntdAlert className={action ? styles.withActions : undefined} key={uid} {...rest} action={action} description={body} title={title} />
 }
 
 export default Alert

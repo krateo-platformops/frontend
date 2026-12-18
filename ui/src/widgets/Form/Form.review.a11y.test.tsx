@@ -99,7 +99,7 @@ describe('the Review step, accessibly', () => {
     expect(map).toHaveLength(3)
     // the switch, then the map, then the Edits: each reached in turn (antd's switch takes more than one stop)
     const visited: Element[] = []
-    const edit = screen.getByRole('button', { name: 'Edit Name and location' })
+    const edit = screen.getByRole('button', { name: 'Edit Name' })
     for (let stops = 0; stops < 8 && document.activeElement !== edit; stops += 1) {
       // eslint-disable-next-line no-await-in-loop -- each Tab depends on where the last one landed
       await user.tab()
@@ -107,7 +107,7 @@ describe('the Review step, accessibly', () => {
     }
     expect(map.every((button) => visited.includes(button))).toBe(true)
     // between one section's Edit and the next come that section's own controls (the unset line): bounded, in order
-    for (const name of ['Edit Name and location', 'Edit General', 'Edit Storage']) {
+    for (const name of ['Edit Name', 'Edit General', 'Edit Storage']) {
       const target = screen.getByRole('button', { name })
       for (let stops = 0; stops < 3 && document.activeElement !== target; stops += 1) {
         // eslint-disable-next-line no-await-in-loop -- each Tab depends on where the last one landed

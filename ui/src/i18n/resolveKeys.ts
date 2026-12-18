@@ -39,7 +39,9 @@ import { TRANSLATABLE_FIELD_NAMES } from './translatableFields.generated'
  * `bodyKey` a form field's request-body name, `parentKey` and `selectedKey` a Tree's: all real fields of
  * existing widgets, and `titleKey` looks exactly like them. What tells them apart is the stem: `<x>Key`
  * is a message key only when `<x>` is the name of a field some schema marks translatable
- * (TRANSLATABLE_FIELD_NAMES, generated from the `x-krateo-translatable` marks). `value`, `body` and
+ * (TRANSLATABLE_FIELD_NAMES, generated from the `x-krateo-translatable` marks). `value` is marked (a Descriptions
+ * item's text) and `valueKey` is also a Table column's data path, so `valueKey` is a message key only beside a string
+ * `value` (LITERAL_REQUIRED): a column has none. `body` and
  * `parent` are not, so those fields are left alone, and a schema check refuses a node where a
  * `<x>Key` that is not generated sits beside a non-translatable `<x>`.
  */
@@ -69,7 +71,26 @@ const localizedOf = (map: Record<string, unknown>): string | undefined => {
   return undefined
 }
 
+/** Translatable fields whose `<x>Key` is a message key only beside a string literal `<x>`, because `<x>Key` is also a real field elsewhere. */
+const LITERAL_REQUIRED: ReadonlySet<string> = new Set(['value'])
+
 const DEFAULT_NAMES: ReadonlySet<string> = new Set(TRANSLATABLE_FIELD_NAMES)
+
+/**
+ * The text a field had BEFORE its `fooKey` replaced it, kept off to the side. Resolving writes the
+ * viewer's language into `foo`, so a widget that has to decide something from the stable word (the
+ * status glyph of a pill is chosen by the Kubernetes token "Ready", not by "Pronta") reads the
+ * literal here instead of guessing from translated text. Keyed by the resolved object, so no field is
+ * added to the widget's data and a tree that carries no key has no entry.
+ */
+const LITERALS = new WeakMap<object, Map<string, unknown>>()
+
+/** The literal beside `field`'s message key before it was resolved; the value itself when it was never keyed. */
+export const literalOf = (node: unknown, field: string): unknown => {
+  if (typeof node !== 'object' || node === null) { return undefined }
+  const literals = LITERALS.get(node)
+  return literals?.has(field) ? literals.get(field) : (node as Record<string, unknown>)[field]
+}
 
 export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: ReadonlySet<string> = DEFAULT_NAMES): T => {
   const isMessageKeyField = (name: string, value: unknown, owner: Record<string, unknown>): boolean => {
@@ -78,6 +99,8 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
     const stem = name.slice(0, -SUFFIX.length)
     if (!translatable.has(stem)) { return false }
     const literal = owner[stem]
+    // `valueKey` is also a Table column's data path, which never sits beside a `value`: only a string `value` makes it a message key.
+    if (LITERAL_REQUIRED.has(stem)) { return typeof literal === 'string' }
     return literal === undefined || typeof literal === 'string'
   }
 
@@ -124,6 +147,7 @@ export const resolveMessageKeys = <T>(tree: T, source?: string, translatable: Re
 
     let changed = keyed.size > 0 || localized.size > 0
     const next: Record<string, unknown> = {}
+    if (keyed.size > 0) { LITERALS.set(next, new Map([...keyed.keys()].map((field) => [field, node[field]]))) }
     for (const [name, value] of Object.entries(node)) {
       if (isMessageKeyField(name, value, node) || isParamsOfKey(name, value, node) || isLocalesOf(name, value, node)) { continue }
       if (localized.has(name)) {

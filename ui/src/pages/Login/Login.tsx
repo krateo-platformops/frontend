@@ -79,7 +79,6 @@ const Login = () => {
     setAlert({
       attempt: attempts.current,
       method,
-      reason: cause.reason,
       retype,
       text: retype ? t(WRONG_CREDENTIALS.text) : cause.text,
       title: retype ? t(WRONG_CREDENTIALS.title) : LOGIN_FAILURE_TITLE[cause.action],
@@ -230,7 +229,7 @@ const Login = () => {
             ? <StartSignInAgain onClick={resetLogin} to={{ pathname: location.pathname, search: location.search }} />
             : undefined}
           status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
-          subTitle={pageFailure.reason === null ? pageFailure.text : t('app.auth.login-failure.with-reason', { reason: pageFailure.reason, text: pageFailure.text })}
+          subTitle={pageFailure.text}
           title={LOGIN_FAILURE_TITLE[pageFailure.action]}
         />
       )
@@ -274,6 +273,10 @@ const Login = () => {
           <InstallationLine installationName={installationName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {content}
+          {/* No self-service reset exists, so none is drawn: the line says who can help. Only where a password is typed. */}
+          {methods?.some(({ kind }) => kind === 'basic' || kind === 'ldap') && !pageFailure && (
+            <p className={styles.requestAccount}>{t('app.auth.login.forgot-password')}</p>
+          )}
           {requestAccountUrl && (
             <p className={styles.requestAccount}>
               {tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })}

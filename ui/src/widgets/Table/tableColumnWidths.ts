@@ -323,13 +323,19 @@ export type RowActionsTokens = {
  * buttons already.
  */
 export const rowActionsColumnWidth = (
-  rowActions: readonly { label: string; icon?: string }[],
+  rowActions: readonly { icon?: string; inline?: boolean; label: string }[],
   display: 'menu' | 'buttons' | undefined,
   tokens: RowActionsTokens,
 ): number => {
-  if (display !== 'buttons') { return tokens.kebabWidth + tokens.cellPadding }
-  const buttons = rowActions.reduce((sum, rowAction) => (
+  const widthOf = (actions: readonly { icon?: string; label: string }[]) => actions.reduce((sum, rowAction) => (
     sum + Math.ceil(rowAction.label.length * tokens.buttonFontSize * BUTTON_GLYPH_EM) + tokens.buttonChrome + (rowAction.icon ? tokens.iconWidth : 0)
   ), 0)
-  return buttons + (rowActions.length - 1) * tokens.spaceGap + tokens.cellPadding
+  if (display !== 'buttons') {
+    // The `inline` links beside the kebab (the menu display only); the kebab is there while an action stays in it.
+    const inline = rowActions.filter((rowAction) => rowAction.inline)
+    if (!inline.length) { return tokens.kebabWidth + tokens.cellPadding }
+    const kebab = inline.length < rowActions.length ? tokens.kebabWidth + tokens.spaceGap : 0
+    return widthOf(inline) + (inline.length - 1) * tokens.spaceGap + kebab + tokens.cellPadding
+  }
+  return widthOf(rowActions) + (rowActions.length - 1) * tokens.spaceGap + tokens.cellPadding
 }

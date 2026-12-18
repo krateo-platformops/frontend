@@ -1,11 +1,17 @@
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { App, Button, Dropdown, Space } from 'antd'
+import { App, Button, Dropdown, Space, Typography } from 'antd'
+import type { ReactNode } from 'react'
 
+import { targetFields } from '../../hooks/rowTarget'
 import { useHandleAction } from '../../hooks/useHandleActions'
-import { useTranslation } from '../../i18n'
+import { resolveMessage, useTranslation, type MessageParams } from '../../i18n'
 import { type LiveRows, useResumeStepUp } from '../../stepup/useResumeStepUp'
 import type { ResourcesRefs, Widget, WidgetAction, WidgetActions } from '../../types/Widget'
+import { useAgentikoLicensed, useAgentikoUnreachable } from '../Agentiko/licence'
+
+import styles from './ReasonNote.module.css'
+import RowActionButton, { agentikoLook } from './RowActionButton'
 
 /**
  * `rowActions` — the per-row verbs of a collection widget, shared by List (`itemTemplate.rowActions`)
@@ -44,16 +50,84 @@ export interface RowAction {
    * visibleRowActions). Unset: shown on every row.
    */
   visibleWhenKey?: string
+  /**
+   * The key of a field of the row that decides, row by row, whether this action is drawn disabled: on a
+   * row where that field is the string "true" it stays visible but cannot be used (see visibleRowActions).
+   * Any other value, or no field, leaves it enabled. Unset: never disabled.
+   */
+  disabledWhenKey?: string
+  /** Why the action is disabled on a row, one plain sentence; shown beside the control while it is. */
+  disabledReason?: string
+  /**
+   * The name of a field of the row that holds a catalog message KEY for this row's reason, so each row says
+   * its own why in the viewer's language. On a row where the field is a non-empty string the action is drawn
+   * disabled and shows that message (with `disabledReasonParamsField`'s values), in place of `disabledReason`,
+   * which stays the fallback text where the catalog has no entry. An empty or missing field leaves this out.
+   */
+  disabledReasonKeyField?: string
+  /** The name of a field of the row holding the message's ICU values: an object, or JSON text of one (a Table cell's `stringValue`). */
+  disabledReasonParamsField?: string
+  /**
+   * Draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb
+   * people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read in the
+   * `menu` display only (the `buttons` display already shows every verb); with no other action left the
+   * kebab is not drawn. Unset: the action is a menu item, as before.
+   */
+  inline?: boolean
+  /**
+   * `agentiko`: the entry point to the Agentiko agent, drawn and locked exactly as the Agentiko Button widget is: the
+   * gradient fill and mark (outlined with `type: default`); with the agent unlicensed, outlined with a lock and a
+   * reason, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with
+   * that reason. Point `actionId` at a navigate action to `?ask=<prompt>`. In the kebab it keeps the mark or the lock
+   * beside its label. Unset: an ordinary action.
+   */
+  intent?: 'agentiko'
+  /** Set by visibleRowActions for the row being drawn: this action is disabled on it. */
+  disabled?: boolean
 }
+
+/** The ICU values a row hands a message: an object, or the JSON text of one; anything else is none. */
+const paramsOf = (value: unknown): MessageParams | undefined => {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
+}
+
+export const findAction = (actions: WidgetActions | undefined, actionId: string): WidgetAction | undefined =>
+  (actions ? (Object.values(actions).flat() as WidgetAction[]).find((candidate) => candidate.id === actionId) : undefined)
+const hasValue = (value: unknown): boolean => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') && String(value).trim() !== ''
 
 /**
  * The row actions to draw on ONE row: an entry with a `visibleWhenKey` stays only when `read(key)`
  * is the string "true" (fails closed: a missing field, or any other value, hides it); an entry
  * without one always stays. `read` is how the host reads a field of its row: a Table row's cell
- * `stringValue`, a List item's property. The first entry still left is the primary button.
+ * `stringValue`, a List item's property. The first entry still left is the primary button. An action whose target the row cannot
+ * fill is dropped, unless it declares a reason, in which case it stays disabled with that reason.
  */
-export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown): RowAction[] =>
-  rowActions.filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
+export const visibleRowActions = (rowActions: RowAction[], read: (key: string) => unknown, actions?: WidgetActions): RowAction[] =>
+  rowActions
+    .filter((rowAction) => rowAction.visibleWhenKey === undefined || read(rowAction.visibleWhenKey) === 'true')
+    // A disabled action stays in the row (unlike a hidden one), so the person sees it and why.
+    .map((rowAction): RowAction => {
+      const rowKey = rowAction.disabledReasonKeyField === undefined ? undefined : read(rowAction.disabledReasonKeyField)
+      if (typeof rowKey === 'string' && rowKey.trim() !== '') {
+        const params = paramsOf(rowAction.disabledReasonParamsField === undefined ? undefined : read(rowAction.disabledReasonParamsField))
+        return { ...rowAction, disabled: true, disabledReason: resolveMessage(rowKey.trim(), { literal: rowAction.disabledReason, params }) }
+      }
+      return rowAction.disabledWhenKey !== undefined && read(rowAction.disabledWhenKey) === 'true' ? { ...rowAction, disabled: true } : rowAction
+    })
+    // An action whose target is built from the row cannot be sent on a row that cannot name its object. Where the action says why
+    // (`disabledReason`, or the row's own reason key), it stays, disabled, with that reason; with no reason to give, it is not offered.
+    .flatMap((rowAction): RowAction[] => {
+      if (targetFields(findAction(actions, rowAction.actionId)).every((field) => hasValue(read(field.split('.')[0])))) { return [rowAction] }
+      return rowAction.disabledReason ? [{ ...rowAction, disabled: true }] : []
+    })
 
 /** A row action's button type: its own `type`, else primary for the first and default for the rest. */
 export const rowActionButtonType = (rowAction: RowAction, actionIndex: number): 'primary' | 'default' =>
@@ -117,43 +191,52 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
   size?: 'small' | 'middle'
 }) => {
   const { t } = useTranslation()
+  const licensed = useAgentikoLicensed()
+  const unreachable = useAgentikoUnreachable()
   if (!rowActions.length) { return null }
 
   if (display === 'buttons') {
     return (
       <Space size='small'>
         {rowActions.map((rowAction, actionIndex) => (
-          <Button
-            danger={rowAction.danger}
-            icon={rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined}
-            key={rowAction.actionId}
-            // Neither a click nor the Enter/Space that activates the button may reach the row:
-            // the row's own onKeyDown would navigate and preventDefault the button's click away.
-            onClick={(event) => { event.stopPropagation(); onFire(rowAction.actionId, rowAction.danger) }}
-            onKeyDown={(event) => { event.stopPropagation() }}
-            size={size}
-            type={rowActionButtonType(rowAction, actionIndex)}
-          >
+          <RowActionButton defaultType={actionIndex === 0 ? 'primary' : 'default'} key={rowAction.actionId} onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
             {rowAction.label}
-          </Button>
+          </RowActionButton>
         ))}
       </Space>
     )
   }
 
-  return (
+  const inlineActions = rowActions.filter((rowAction) => rowAction.inline)
+  const menuActions = inlineActions.length ? rowActions.filter((rowAction) => !rowAction.inline) : rowActions
+
+  const kebab = menuActions.length > 0 && (
     <Dropdown
       menu={{
-        items: rowActions.map((rowAction) => ({
-          danger: rowAction.danger,
-          icon: rowAction.icon ? <FontAwesomeIcon icon={rowAction.icon as IconProp} /> : undefined,
-          key: rowAction.actionId,
-          label: rowAction.label,
-        })),
+        items: menuActions.map((rowAction) => {
+          const look = agentikoLook(rowAction, licensed, unreachable, t)
+          const reason = look.agentiko ? look.reason : rowAction.disabledReason
+          let icon: ReactNode
+          if (look.agentiko) {
+            icon = look.icon
+          } else if (rowAction.icon) {
+            icon = <FontAwesomeIcon icon={rowAction.icon as IconProp} />
+          }
+          return {
+            danger: rowAction.danger,
+            // A menu item is not a tab stop while disabled, so its reason is written under the label, where everyone reads it.
+            disabled: rowAction.disabled || (look.agentiko && look.disabled),
+            icon,
+            key: rowAction.actionId,
+            label: (rowAction.disabled || look.agentiko) && reason
+              ? <>{rowAction.label}<Typography.Text className={styles.menuReason} type='secondary'>{reason}</Typography.Text></>
+              : rowAction.label,
+          }
+        }),
         onClick: ({ domEvent, key }) => {
           // Don't let the menu click bubble to the row's navigate onClick.
           domEvent.stopPropagation()
-          onFire(key, rowActions.find((rowAction) => rowAction.actionId === key)?.danger)
+          onFire(key, menuActions.find((rowAction) => rowAction.actionId === key)?.danger)
         },
       }}
       trigger={['click']}
@@ -166,5 +249,19 @@ export const RowActionControls = ({ display, onFire, rowActions, size = 'middle'
         type='text'
       />
     </Dropdown>
+  )
+
+  // No inline action: the kebab alone, the DOM it always had.
+  if (!inlineActions.length) { return kebab || null }
+
+  return (
+    <Space size='small'>
+      {inlineActions.map((rowAction) => (
+        <RowActionButton defaultType='default' key={rowAction.actionId} link onFire={() => { onFire(rowAction.actionId, rowAction.danger) }} rowAction={rowAction} size={size}>
+          {rowAction.label}
+        </RowActionButton>
+      ))}
+      {kebab}
+    </Space>
   )
 }

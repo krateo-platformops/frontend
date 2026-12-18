@@ -16,13 +16,52 @@ export interface Steps {
      */
     widgetData: {
       /**
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       */
+      publicSource?: {
+        /**
+         * an absolute path of this origin, e.g. `/request-access/api/v1/config`
+         */
+        path: string
+        /**
+         * numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.
+         */
+        fill?: {
+          /**
+           * dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+           */
+          forPath: string
+          /**
+           * the field of the source's JSON (a dotted path) whose number goes there
+           */
+          source: string
+        }[]
+      }
+      /**
+       * show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+       */
+      visibleWhenSource?: {
+        /**
+         * the field of the source's JSON, as a dotted path
+         */
+        field: string
+        /**
+         * the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+         */
+        equals: boolean | number | string
+      }
+      /**
        * the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
        */
       allowedResources?: string[]
       /**
-       * the index of the current step (0-based)
+       * the index of the current step (0-based). Items whose own `status` is `wait` on every step give a list with nothing now
        */
       current?: number
+      /**
+       * the step to show as current (0-based) while a Form on the same page shows its Result (the outcome that replaces the form after a submit: `submitPost.results`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the outcome ("Check your inbox" is step 2). A Result wins over a Review. Unset, `current` never changes.
+       */
+      resultCurrent?: number
       /**
        * the step to show as current (0-based) while a Form on the same page shows its Review step (`reviewBeforeSubmit`). Not an antd prop: a wizard's header and its Form are separate widgets, and this is how the header follows the review. Unset, `current` never changes.
        */
@@ -32,7 +71,7 @@ export interface Steps {
        */
       items: {
         /**
-         * the title of the step
+         * the title of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq.
          */
         title: string
         /**
@@ -46,7 +85,7 @@ export interface Steps {
          */
         titleKey?: string
         /**
-         * a short eyebrow label shown ABOVE the title (e.g. `Step 1`) — rendered mono/uppercase
+         * a text that replaces `Step N` above the title (a time, say), followed by `who` and the state as usual
          */
         eyebrow?: string
         /**
@@ -60,7 +99,7 @@ export interface Steps {
          */
         eyebrowKey?: string
         /**
-         * the description of the step
+         * the description of the step. A time in it is a token the browser writes, in the viewer's language and time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}`, `{age:…}` ("4 days"), `{moment:…}` or `{date:…}` ("4 Nov"). Never a time formatted in jq.
          */
         description?: string
         /**
@@ -88,11 +127,24 @@ export interface Steps {
          */
         subTitleKey?: string
         /**
-         * the status of this step
+         * the status of this step: `finish` (green bar and a tick), `process` (now), `error` (failed, red bar) or `wait` (not started). Wins over what `current` says; `wait` on every item gives a list with no step now.
          */
         status?: 'wait' | 'process' | 'finish' | 'error'
         /**
-         * a font awesome icon name for the step (eg: `fa-user`)
+         * a time written after the step's description, in the viewer's time zone, with the full date on hover and focus: `Last heard` + `3 minutes ago`. The browser writes it, so it stays true while the page is open; never a time formatted in jq (it is in UTC, and snowplow caches the rendered text with `now` frozen). With no description it stands alone.
+         */
+        time?: {
+          /**
+           * the instant, an ISO 8601 timestamp (`2026-11-04T10:10:27Z`). One that does not parse is written as it is.
+           */
+          value: string
+          /**
+           * how it reads: `ago` ("3 weeks ago", the default), `age` ("3 weeks"), `moment` ("4 Nov, 11:10") or `date` ("4 Nov").
+           */
+          format?: 'ago' | 'age' | 'moment' | 'date'
+        }
+        /**
+         * a font awesome icon name for the step. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
          */
         icon?: string
         /**
@@ -122,31 +174,53 @@ export interface Steps {
            */
           navigateTo: string
         }
+        /**
+         * who acts in this step ("You", "The platform"), written between the step's number and its state: `Step 2 · You · Now`. Left out when the page does not say. The widget writes the number, "Now", the tick and "Failed" itself, in the viewer's language.
+         */
+        who?: string
+        /**
+         * the i18n message key for `who`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `who` is shown, so keep writing it.
+         */
+        whoKey?: string
+        /**
+         * the values for the placeholders of the message `whoKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `whoKey`; if the message needs a value that is not here, `who` is shown.
+         */
+        whoParams?: {
+          [k: string]: number | string
+        }
       }[]
       /**
-       * the layout orientation of the steps (antd Steps `orientation`)
+       * the direction of the steps: `horizontal` (across) or `vertical` (down, the bar on the left). Unset, the widget decides from the room its own container has: across when every step fits, down when it does not or when a step carries details of more than a line (a message, a script, a log). `vertical` is always down; `horizontal` is across while there is room, and a container too narrow for it does what `narrow` says.
        */
       orientation?: 'horizontal' | 'vertical'
       /**
-       * the size of the steps
+       * the size of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       size?: 'default' | 'small'
       /**
-       * the status of the current step
+       * the status of the current step (`error` marks it failed)
        */
       status?: 'wait' | 'process' | 'finish' | 'error'
       /**
-       * where the title is placed relative to the step icon (antd Steps `titlePlacement`)
+       * where the title is placed. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       titlePlacement?: 'horizontal' | 'vertical'
       /**
-       * the visual type of the steps
+       * the visual type of the steps. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       type?: 'default' | 'navigation' | 'inline'
       /**
-       * Krateo's own look, not an antd prop. `bars`: the steps as columns in one panel, each under a bar coloured by its state (done, current, still to come), with a `Step N` eyebrow (`eyebrow` when set) marked ✓ when done. The wizard header of Create composition. Unset, antd's Steps renders and `orientation`, `size`, `titlePlacement`, `type` and `icon` apply; with `bars` they do not.
+       * Krateo's own look, not an antd prop. Accepted so that released charts keep validating; it has no effect any more (every Steps draws the bars).
        */
       variant?: 'bars'
+      /**
+       * what a container too narrow for the steps across does (the widget's own container is measured, not the screen). `down` (default): the steps go down the page; when none of them has a description, a time, a link or a widget, they are one line of thin bars with `Step 1 of 3 · title` under it. (Steps that are only titles, with no `who` or `eyebrow` either, are drawn as the thin form at any width where the titles fit: one row of 4px bars, each title under its own.) `current`: one line of thin bars and the text of the current step only (a wizard on a phone). A list with no step now always goes down.
+       */
+      narrow?: 'down' | 'current'
+      /**
+       * how far the step in progress is, 0 to 100 (antd's `percent`: the progress of the current step). In the thin form (steps that are only titles) its bar fills by that share, and a screen reader hears it as `40% done`; without it the bar of the step in progress is full, in the current colour. The other looks do not draw it.
+       */
+      percent?: number
     }
     /**
      * Binds this widget to a RESTAction whose response feeds the widgetDataTemplate and resourcesRefsTemplate expressions. Omit it for a widget whose data is entirely static.

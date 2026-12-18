@@ -1,7 +1,10 @@
 import { Descriptions as AntdDescriptions, Typography } from 'antd'
+import type { ReactNode, CSSProperties } from 'react'
 
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Descriptions.module.css'
@@ -12,16 +15,22 @@ export type DescriptionsWidgetData = WidgetType['spec']['widgetData']
 
 type Item = DescriptionsWidgetData['items'][number]
 
+/** A value's pieces as one node: text stays the string it was, and several nodes (text, <time>, text) go in one inline span. */
+const oneNode = (node: ReactNode): ReactNode => (typeof node === 'string' || node === undefined ? node : <span>{node}</span>)
+
 /**
  * An item's value: in its time form when the item has a `format` (utils/dateFormat, full date on hover
- * and focus), and a link when it has an `href` (components/AppLink: in-app via the router).
+ * and focus), its time tokens written as times when it has none, and a link when it has an `href` (components/AppLink: in-app via the router).
  */
 const valueOf = ({ format, href, value }: Pick<Item, 'format' | 'href' | 'value'>) => {
-  const text = format ? <TimeText form={format} value={value} /> : value
+  // With no `format`, a time token inside the text ({moment:<ISO>}, {ago:…}, as Paragraph and Alert read them) is written as the
+  // time, in the viewer's language; text without one is the string it was. A sentence with a token is several nodes (text, <time>,
+  // text), and antd lays a cell's children out as flex items, so they go in ONE inline span: they flow as the sentence they are.
+  const text = format ? <TimeText form={format} value={value} /> : oneNode(withTimeTokens(value))
   return href ? <DataLink href={href}>{text}</DataLink> : text
 }
 
-type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value'>
+type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value' | 'valueStyle'>
 
 /**
  * What an item shows. `lines` replaces `value` when present (a list of lines, folded past `foldAfter`);
@@ -38,8 +47,26 @@ const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
   )
 }
 
+/** The form variant's value box: monospace, or the body font for an item whose `valueStyle` is `text`. */
+const valueClass = ({ valueStyle }: Pick<Shown, 'valueStyle'>): string =>
+  (valueStyle === 'text' ? `${styles.fieldValue} ${styles.fieldValueText}` : styles.fieldValue)
+
+/** The least width a column needs to hold a label beside its value without breaking words. */
+const MIN_COLUMN_WIDTH = 240
+
+/**
+ * `column` is the most columns the widget may have. It uses fewer when ITS OWN container is too narrow for them, down
+ * to one: the container's width, not the screen's, because the widget also sits in cards and drawers. Until the
+ * container has been measured (the first paint) it keeps `column`, so a wide container renders as it always did.
+ */
+export const columnsFor = (column: number | undefined, width: number): number | undefined => {
+  if (!column || column <= 1 || width <= 0) { return column }
+  return Math.max(1, Math.min(column, Math.floor(width / MIN_COLUMN_WIDTH)))
+}
+
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
-  const { bordered, column, items, size, title, variant } = widgetData
+  const { bordered, column, items = [], size, title, variant } = widgetData
+  const { ref: measured, width } = useMeasuredWidth<HTMLDivElement>()
 
   // `variant: form` — render a read-only mirror of the create Form's property layout: each item is
   // a connector-rail field (bold label above a mono value), grouped into SECTIONS by `item.section`
@@ -54,24 +81,34 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
         groups[section] = []
         order.push(section)
       }
-      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value })
+      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value, valueStyle: item.valueStyle })
     })
     // The ungrouped top section ('') always leads (mirrors the Form's "Top-level values" first),
     // then the named sections in first-seen order.
     const ordered = order.includes('') ? ['', ...order.filter((section) => section !== '')] : order
 
+    // `column` is the most columns, as for the default variant. With one the fields keep their connector rail, one under
+    // another. With more they sit side by side as a grid of fields, label above value, and the rail goes: a rail joins
+    // fields one under another, and means nothing between neighbours.
+    const columns = columnsFor(column, width) ?? 1
+    const grid = columns > 1
+
     return (
-      <div className={styles.formView} key={uid}>
+      <div className={styles.formView} key={uid} ref={measured}>
         {ordered.map((section) => (
-          <section className={styles.section} key={section || '__top'}>
+          <section
+            className={grid ? `${styles.section} ${styles.sectionGrid}` : styles.section}
+            key={section || '__top'}
+            style={grid ? { '--description-columns': columns } as CSSProperties : undefined}
+          >
             {section ? <div className={styles.sectionTitle}>{section}</div> : null}
             {(groups[section] ?? []).map((property, index) => (
-              <div className={styles.field} key={`${section}-${index}`}>
+              <div className={grid ? `${styles.field} ${styles.fieldGrid}` : styles.field} key={`${section}-${index}`}>
                 <span className={styles.fieldLabel}>{property.label}</span>
                 {property.lines
                   // A list is block content: a <div>, since a <ul> is not valid inside a <span>.
-                  ? <div className={styles.fieldValue}>{contentOf(property)}</div>
-                  : <span className={styles.fieldValue}>{property.value ? contentOf(property) : '—'}</span>}
+                  ? <div className={valueClass(property)}>{contentOf(property)}</div>
+                  : <span className={valueClass(property)}>{property.value ? contentOf(property) : '—'}</span>}
               </div>
             ))}
           </section>
@@ -81,19 +118,21 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
   }
 
   return (
-    <AntdDescriptions
-      bordered={bordered}
-      column={column}
-      items={items.map(({ foldAfter, format, href, label, lines, note, span, value }, index) => ({
-        children: contentOf({ foldAfter, format, href, lines, note, value }),
-        key: String(index),
-        label,
-        span,
-      }))}
-      key={uid}
-      size={size}
-      title={title}
-    />
+    <div ref={measured}>
+      <AntdDescriptions
+        bordered={bordered}
+        column={columnsFor(column, width)}
+        items={items.map(({ foldAfter, format, href, label, lines, note, span, value }, index) => ({
+          children: contentOf({ foldAfter, format, href, lines, note, value }),
+          key: String(index),
+          label,
+          span,
+        }))}
+        key={uid}
+        size={size}
+        title={title}
+      />
+    </div>
   )
 }
 

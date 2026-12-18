@@ -25,8 +25,8 @@
     (`deployments`) and a kind that container has no use for. What each CR is for stays its own
     declaration, checked against its real children by design rule X5.
   evidence: >-
-    Measured against the published 54-value vocabulary: 326 values on krateo-057, 61 on alpitour,
-    298 on demo and 335 in portal main, none outside it. Per kind, 1402 live objects on krateo-057
+    Measured against the published 54-value vocabulary: 326 values on the demo cluster, 61 on alpitour,
+    298 on demo and 335 in portal main, none outside it. Per kind, 1402 live objects on the demo cluster
     and alpitour, demo, and 619 rendered portal widgets fit these lists: nothing declared falls
     outside them. Card holds 15 child kinds while declaring 7, so children were read as well as
     declarations. Control, because a zero otherwise proves nothing: the same census finds `cards`
@@ -42,7 +42,7 @@
     `allowedResources` removed: a Breadcrumb's `items` are plain data and it resolves no children, so
     a declaration on it could only mislead.
   evidence: >-
-    0 Breadcrumb objects on krateo-057 and on demo, where the CRD is served, and alpitour serves no
+    0 Breadcrumb objects on the demo cluster and on demo, where the CRD is served, and alpitour serves no
     such kind. Control: the same walk finds the field on 93 of 93 Flexes on demo.
 
 - path: "descriptions.widgets.templates.krateo.io/v1beta1.spec.widgetData"
@@ -52,5 +52,5 @@
     `allowedResources` removed: a Descriptions' `items` are label/value pairs and it resolves no
     children, so a declaration on it could only mislead.
   evidence: >-
-    0 of 16 Descriptions on krateo-057 and 0 of 16 on demo set the field, and alpitour serves no such
+    0 of 16 Descriptions on the demo cluster and 0 of 16 on demo set the field, and alpitour serves no such
     kind. Control: the same walk finds the field on 93 of 93 Flexes on demo.

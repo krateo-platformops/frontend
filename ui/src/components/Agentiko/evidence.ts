@@ -306,7 +306,7 @@ const TRACE_FETCH_FAILURES: Record<number, string> = {
  *  calling the fetch at all.
  *
  *  It says only what the rail knows: no id came back. It used to add "no trace exists" and "the
- *  specialist was never reached", and on krateo-057 both were false — core-provider-agent ran, made
+ *  specialist was never reached", and on the demo cluster both were false — core-provider-agent ran, made
  *  five tool calls and was traced in the same trace as the turn, but its A2A reply carried no session
  *  id (no `invoke_agent` span either). A missing id is a missing LINK; what the specialist did is not
  *  visible from here, so the sentence does not guess. */
@@ -347,7 +347,7 @@ export const fetchDelegationEvidence = async (
     throw unreachable(cause)
   }
   // The session store (kagent's controller) serves no HTML: its answers and its own errors are JSON.
-  // So an HTML answer, at ANY status, means something else answered the path. On krateo-057 that was the
+  // So an HTML answer, at ANY status, means something else answered the path. On the demo cluster that was the
   // portal's own nginx: the browser-facing gateway listener had no route for /api/sessions, the
   // request fell through to the SPA's catch-all, and `try_files … /index.html` answered 200
   // text/html. Checked BEFORE the status table, because an HTML 404 from a web server is not "the

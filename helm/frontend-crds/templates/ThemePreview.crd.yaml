@@ -170,6 +170,9 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `buttonLabelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `buttonLabelKey`; if the message needs a value that is not here, `buttonLabel` is shown.'
                       type: object
+                    contrastCheck:
+                      description: 'when true, a line under the sample says how readable the Form''s text colour is on its card and page background colours (WCAG contrast ratio, AA asks for 4.5 : 1), and warns when either falls below it, so an unreadable theme is seen before it is saved. A colour that is not a hex or rgb value is left out of the check. Absent or false: the sample is drawn alone.'
+                      type: boolean
                     heading:
                       description: the sample page's heading
                       type: string
@@ -181,11 +184,40 @@ spec:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `headingKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `headingKey`; if the message needs a value that is not here, `heading` is shown.'
                       type: object
+                    menuItemKeys:
+                      description: 'the i18n message keys for `menuItems`, by position: the key at index N names the message for the label at index N, as `<area>.<widget>.<field>`. When the catalog has an entry for it the sample shows that text in the viewer''s language; otherwise the label at the same position in `menuItems` is shown, so keep writing it. An empty entry, or a position past the end of this list, shows the label as written.'
+                      items:
+                        type: string
+                      type: array
                     menuItems:
                       description: the labels of the sample sidebar's menu items, in order
                       items:
                         type: string
                       type: array
+                    publicSource:
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      properties:
+                        fill:
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          items:
+                            properties:
+                              forPath:
+                                description: dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+                                type: string
+                              source:
+                                description: the field of the source's JSON (a dotted path) whose number goes there
+                                type: string
+                            required:
+                              - forPath
+                              - source
+                            type: object
+                          type: array
+                        path:
+                          description: an absolute path of this origin, e.g. `/request-access/api/v1/config`
+                          type: string
+                      required:
+                        - path
+                      type: object
                     selectedIndex:
                       description: which menu item (0-based) is drawn selected
                       type: integer
@@ -199,6 +231,19 @@ spec:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `tagKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `tagKey`; if the message needs a value that is not here, `tag` is shown.'
+                      type: object
+                    visibleWhenSource:
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      properties:
+                        equals:
+                          description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+                          type: boolean
+                        field:
+                          description: the field of the source's JSON, as a dotted path
+                          type: string
+                      required:
+                        - equals
+                        - field
                       type: object
                   type: object
                 widgetDataTemplate:

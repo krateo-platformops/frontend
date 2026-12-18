@@ -8,7 +8,7 @@
  *   • version = the chart version with dots→dashes, `v`-prefixed (e.g. builder-publish 1.7.17 →
  *               `v1-7-17`) — so it CHANGES on every builder-publish release,
  *   • plural  = `builderpublishes`.
- * Verified live on GKE krateo-057: the served path is
+ * Verified live on GKE the demo cluster: the served path is
  * `/apis/composition.krateo.io/v1-7-17/namespaces/krateo-system/builderpublishes`.
  * A hardcoded GVR would 404 the instant the composition is re-released, so the frontend reads the
  * deployed CompositionDefinition's status and uses whatever version is actually served.

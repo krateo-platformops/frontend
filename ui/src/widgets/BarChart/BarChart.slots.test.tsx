@@ -85,11 +85,12 @@ describe('BarChart slotField', () => {
     expect(styleOf(drawn, drawn.data[2])).toEqual({ fillOpacity: 0 })
   })
 
-  it('a hatched "No data" band over the slot, and "so far" over the bars still filling', () => {
+  it('a hatched band over the slot with no word in the plot, and "so far" over the bars still filling', () => {
     const marks = drawDays().annotations ?? []
     const band = marks.find((mark) => mark.type === 'rangeX')!
     expect(Object.values(band.data[0])).toEqual([at(24), at(24)])
-    expect(band.labels?.[0].text()).toBe('No data')
+    // "No data" is the legend's and the tooltip title's; the plot carries no word of it.
+    expect(band.labels ?? []).toEqual([])
     const label = marks.find((mark) => mark.type === 'text')!
     expect([label.style.text, label.data.map((row) => row.x)]).toEqual(['so far', [at(25)]])
   })
@@ -103,9 +104,12 @@ describe('BarChart slotField', () => {
     expect(drawn.tooltip?.title(DAYS[0])).toBe('Mon 23 November 2026')
   })
 
-  it('the legend names "so far" and "no data" only when drawn', () => {
+  it('the legend names "no data" only when drawn, and not "so far": the bar still filling is labelled itself', () => {
     drawDays()
-    expect(screen.getByRole('list', { name: 'Chart marks' }).textContent).toBe('so farno data')
+    expect(screen.getByRole('list', { name: 'Chart marks' }).textContent).toBe('no data')
+    cleanup()
+    draw({ data: [{ slot: 'partial', x: 'a', y: 1 }], slotField: 'slot' })
+    expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()
     cleanup()
     draw({ data: [{ x: 'a', y: 1 }], slotField: 'slot' })
     expect(screen.queryByRole('list', { name: 'Chart marks' })).toBeNull()
@@ -115,7 +119,8 @@ describe('BarChart slotField', () => {
     const drawn = draw({ colorField: 's', data: DAYS, group: true, xTimeUnit: 'day' })
     expect(drawn.data).toBe(DAYS)
     expect(Object.keys(columnProps.at(-1)!)).not.toContain('annotations')
-    expect(Object.keys(columnProps.at(-1)!)).not.toContain('interaction')
+    // The only interaction is the theme's tooltip colours: no value filter without slots.
+    expect((columnProps.at(-1)!.interaction as { tooltip: Record<string, unknown> }).tooltip).not.toHaveProperty('filter')
     expect(styleOf(drawn, DAYS[4])).toEqual({})
   })
 })

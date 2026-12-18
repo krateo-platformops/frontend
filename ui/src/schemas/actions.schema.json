@@ -20,6 +20,49 @@
             "type": "string",
             "description": "the identifier of the k8s custom resource that should be represented"
           },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "apiVersion",
+              "resource",
+              "name"
+            ],
+            "description": "builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions.",
+            "properties": {
+              "verb": {
+                "type": "string",
+                "enum": [
+                  "POST",
+                  "PUT",
+                  "PATCH",
+                  "DELETE"
+                ],
+                "description": "the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used."
+              },
+              "apiVersion": {
+                "type": "string",
+                "description": "the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)"
+              },
+              "resource": {
+                "type": "string",
+                "description": "the object's plural resource name, e.g. `${resource}`"
+              },
+              "name": {
+                "type": "string",
+                "description": "the object's name, e.g. `${name}`"
+              },
+              "namespace": {
+                "type": "string",
+                "description": "the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object."
+              },
+              "subresource": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "description": "optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did."
+              }
+            }
+          },
           "requireConfirmation": {
             "type": "boolean",
             "description": "whether user confirmation is required before triggering the action"
@@ -250,6 +293,45 @@
             "type": "string",
             "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
           },
+          "errorMessageCases": {
+            "type": "array",
+            "description": "what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`\"409\"`) or a class of them (`\"4xx\"`, `\"5xx\"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "description": "the HTTP status this case answers: `\"409\"`, or a class: `\"4xx\"`, `\"5xx\"`. Omit it to match any status."
+                },
+                "when": {
+                  "type": "string",
+                  "description": "a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone."
+                },
+                "key": {
+                  "type": "string",
+                  "description": "the i18n message key of the sentence to show, as `<area>.<widget>.<field>`."
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "description": "the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives."
+                },
+                "fallback": {
+                  "type": "string",
+                  "description": "the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`."
+                }
+              }
+            }
+          },
           "fanOutPath": {
             "type": "string",
             "description": "name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action"
@@ -267,6 +349,10 @@
                 "resourceRefId": {
                   "type": "string",
                   "description": "the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base"
+                },
+                "fanOutPath": {
+                  "type": "string",
+                  "description": "name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops"
                 },
                 "payload": {
                   "type": "object",
@@ -290,7 +376,7 @@
                       },
                       "value": {
                         "type": "string",
-                        "description": "value to use for overriding the field"
+                        "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
                       }
                     }
                   }
@@ -316,6 +402,29 @@
           "successMessageKey": {
             "type": "string",
             "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+          },
+          "verify": {
+            "type": "string",
+            "description": "makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text \"true\" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`."
+          },
+          "verifyFailedMessage": {
+            "x-krateo-translatable": true,
+            "type": "string",
+            "description": "what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression."
+          },
+          "verifyFailedMessageKey": {
+            "type": "string",
+            "description": "the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it."
+          },
+          "verifyFailedMessageParams": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown."
           },
           "confirmAgentOnly": {
             "type": "boolean",
@@ -460,7 +569,7 @@
                 },
                 "value": {
                   "type": "string",
-                  "description": "value to use for overriding the field"
+                  "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
                 }
               }
             }
@@ -483,8 +592,56 @@
         "required": [
           "headers",
           "id",
+          "type"
+        ]
+      }
+    },
+    "copy": {
+      "type": "array",
+      "description": "copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "unique identifier for the action"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "copy"
+            ],
+            "description": "type of copy action"
+          },
+          "text": {
+            "type": "string",
+            "description": "the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text."
+          },
+          "successMessage": {
+            "x-krateo-translatable": true,
+            "type": "string",
+            "description": "what the toast says once the text is copied. Unset: \"Copied to the clipboard.\""
+          },
+          "successMessageKey": {
+            "type": "string",
+            "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+          },
+          "successMessageParams": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "the values for the placeholders of the message `successMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown."
+          }
+        },
+        "required": [
+          "id",
           "type",
-          "resourceRefId"
+          "text"
         ]
       }
     },
@@ -516,6 +673,10 @@
           "path": {
             "description": "the identifier of the route to navigate to",
             "type": "string"
+          },
+          "pathValueKey": {
+            "type": "string",
+            "description": "the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set."
           },
           "resourceRefId": {
             "type": "string",

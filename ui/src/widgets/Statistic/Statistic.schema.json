@@ -32,6 +32,65 @@
           "additionalProperties": false,
           "type": "object",
           "properties": {
+            "publicSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ],
+              "description": "a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "an absolute path of this origin, e.g. `/request-access/api/v1/config`"
+                },
+                "fill": {
+                  "type": "array",
+                  "description": "numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "forPath",
+                      "source"
+                    ],
+                    "properties": {
+                      "forPath": {
+                        "type": "string",
+                        "description": "dot-path inside widgetData to write, e.g. `submitCooldown.seconds`"
+                      },
+                      "source": {
+                        "type": "string",
+                        "description": "the field of the source's JSON (a dotted path) whose number goes there"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "visibleWhenSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "equals",
+                "field"
+              ],
+              "description": "show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "the field of the source's JSON, as a dotted path"
+                },
+                "equals": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "string"
+                  ],
+                  "description": "the value the field must equal, exactly (`true`, `24`, `\"enabled\"`)"
+                }
+              }
+            },
             "title": {
               "x-krateo-translatable": true,
               "description": "the statistic label",
@@ -52,11 +111,15 @@
               "description": "the i18n message key for `title`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `title` is shown, so keep writing it."
             },
             "value": {
-              "description": "the statistic value",
+              "description": "the statistic value, an integer or a string. A value that is digits is written with the group and decimal separators of the language the page is shown in (1.495 in Italian); anything with a letter in it is text and is written as it came. For a number with decimals use `numberValue`",
               "type": [
                 "integer",
                 "string"
               ]
+            },
+            "numberValue": {
+              "description": "the statistic value as a number with decimals (e.g. 99.9845), where `value` takes only an integer or a string. Used in place of `value` when it is set. Written with the group and decimal separators of the language the page is shown in (99,9845 in Italian), and with `precision` decimal places when that is set",
+              "type": "number"
             },
             "format": {
               "description": "when `value` is an ISO (RFC3339) time, how it is written, in the viewer's time zone with the full date (\"Wed 4 November 2026, 11:10:27 (UTC+1)\") on hover and focus: `age` how old (\"7 weeks\"), `ago` how long ago (\"52 minutes ago\"), `moment` a point in time (\"4 Nov, 11:10\"; \"10 Sep 2025, 09:30\" in another year), `date` the day alone (\"4 Nov\"). Written in the browser, so it is never stale in snowplow's cache as a jq-computed \"5m ago\" is. Send the ISO time, never a pre-formatted one: a value that is not a time is shown as it came. Absent: the value is shown as it came.",
@@ -73,7 +136,7 @@
               "type": "string"
             },
             "precision": {
-              "description": "the number of decimal places",
+              "description": "the number of decimal places a numeric `value` or `numberValue` is written with (a missing place is padded with a zero, an extra one cut): 2 writes 99.9845 as 99.98, and 99.9 as 99.90. Absent: the value as it came",
               "type": "integer"
             },
             "prefix": {

@@ -102,8 +102,6 @@ export type LoginFormAlert = {
   attempt: number
   title: string
   text: string
-  /** authn's cause, shown small for support. Null when there is none. */
-  reason: string | null
   /** authn refused the credentials: clear the password and put the cursor back in it. */
   retype: boolean
 }

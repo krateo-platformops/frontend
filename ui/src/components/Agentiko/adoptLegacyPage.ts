@@ -4,7 +4,7 @@
  * record.
  *
  * WHY. Before records, a page's live preview WAS its only storage: its widget CRs in the sandbox,
- * labelled `krateo.io/purpose=preview-draft`, owned by nobody (229 of them on 057 at the time of
+ * labelled `krateo.io/purpose=preview-draft`, owned by nobody (229 of them on the demo cluster at the time of
  * the plan, 94 of 101 roots person-initiated). The plan's D3 keeps every one of them until a person
  * chooses — "Unowned drafts" lists them, and Adopt is that choice. Adopting turns the set back into
  * the thing the builder holds, `pageDraftFiles(widgets)`, exactly as a Start or a proposed page

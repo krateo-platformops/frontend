@@ -1,7 +1,7 @@
 /**
  * The palette as the pane draws it — rows, groups, counts and the sentences in between. Pure.
  *
- * GROUPED BY API GROUP, because krateo-057 has 123 placeable custom kinds in 29 groups and a flat
+ * GROUPED BY API GROUP, because the demo cluster has 123 placeable custom kinds in 29 groups and a flat
  * list of that is unusable. An operator reads as one entry, labelled by what installed it: the
  * longest dash-bounded prefix its kinds' owners share, so forty KOG RestDefinitions named
  * `github-provider-kog-<thing>` read as `github-provider-kog`.
@@ -10,7 +10,7 @@
  * cannot be one of them; the section counts what it left out, rather than leaving it out silently.
  *
  * THEN BY PROVIDER (portal UX review; 2026-11-21, approved mockup
- * https://claude.ai/artifact/SzL973XFHZSmngUCK7p4Bb): krateo-057 grew to 137 groups, one row each, the
+ * https://claude.ai/artifact/SzL973XFHZSmngUCK7p4Bb): the demo cluster grew to 137 groups, one row each, the
  * reviewer's "quite messy". A provider is the group's registrable domain, its LAST TWO LABELS
  * (`compute.cnrm.cloud.google.com` → `google.com`), computed and never a hand-written name list that
  * could go stale: 137 groups become 13 providers. krateo.io is pinned first (a blueprint author reaches

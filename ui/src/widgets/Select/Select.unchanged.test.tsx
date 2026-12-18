@@ -3,7 +3,7 @@
  * The Select DOM an existing CR gets, pinned. RECORDED ON `main` before `options[].count`, `prefix`
  * and `panelFooter` existed, so adding them is proven to change nothing for a CR that sets none of
  * them: the project switcher (its closed trigger AND its open panel, with the "N ns" master row and
- * the "scope persists across pages" footer), a single URL-bound Select, and a Form control.
+ * footer-less, since the widget writes none), a single URL-bound Select, and a Form control.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { App as AntdApp, Form } from 'antd'

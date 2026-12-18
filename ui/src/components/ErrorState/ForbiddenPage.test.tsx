@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+/**
+ * The page a person's account may not read (FE-D2): one plain sentence naming the account and the page, no
+ * server text as the message, the details an administrator needs, and a way forward that stays in the app.
+ */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { AppRoute } from '../../context/RoutesContext'
+import { setLocale } from '../../i18n'
+
+let mockMenuRoutes: AppRoute[] = []
+vi.mock('../../context/RoutesContext', () => ({ useRoutesContext: () => ({ menuRoutes: mockMenuRoutes }) }))
+vi.stubGlobal('__APP_BUILD__', 'abc1234')
+
+const copied = vi.hoisted(() => vi.fn())
+vi.mock('react-copy-to-clipboard-ts', () => ({
+  CopyToClipboard: ({ children, onCopy, text }: { children: React.ReactElement<{ onClick?: () => void }>; onCopy: () => void; text: string }) => (
+    <span onClick={() => { copied(text); onCopy() }}>{children}</span>
+  ),
+}))
+
+const { default: ForbiddenPage } = await import('./ForbiddenPage')
+
+const Where = () => <span data-testid='where'>{useLocation().pathname}</span>
+const renderAt = (path: string, routes: AppRoute[]) => {
+  mockMenuRoutes = routes
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<ForbiddenPage />} path='/audit' />
+        <Route element={<Where />} path='*' />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => { localStorage.setItem('K_user', JSON.stringify({ groups: ['devs'], user: { username: 'alex' } })) })
+afterEach(async () => {
+  cleanup()
+  localStorage.clear()
+  await setLocale('en')
+})
+
+describe('ForbiddenPage', () => {
+  const routes: AppRoute[] = [{ path: '/dashboard', resourceRefId: '', title: 'Dashboard' }, { path: '/audit', resourceRefId: '', title: 'Audit' }]
+
+  it('says whose account and which page, in one sentence, with a title that is not a code', () => {
+    renderAt('/audit', routes)
+    expect(screen.getByText('This page isn’t available to you')).toBeTruthy()
+    expect(document.body.textContent).toContain('Your account (alex) is not allowed to read Audit.')
+  })
+
+  it('without a title for the page it still says so, without inventing a name', () => {
+    renderAt('/audit', [{ path: '/dashboard', resourceRefId: '' }])
+    expect(document.body.textContent).toContain('is not allowed to read this page')
+  })
+
+  it('shows the details line an administrator needs, and copies exactly it', () => {
+    renderAt('/audit', routes)
+    const line = screen.getByText(/^\/audit · alex · groups: devs · .* UTC · portal build abc1234$/)
+    fireEvent.click(screen.getByRole('button', { name: /Copy details for your administrator/ }))
+    expect(copied).toHaveBeenCalledWith(line.textContent)
+    expect(screen.getByRole('button', { name: /Copied/ })).toBeTruthy()
+  })
+
+  it('goes to the first page inside the app', () => {
+    renderAt('/audit', routes)
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Dashboard' }))
+    expect(screen.getByTestId('where').textContent).toBe('/')
+  })
+
+  it('speaks Italian', async () => {
+    await setLocale('it')
+    renderAt('/audit', routes)
+    expect(screen.getByText('Questa pagina non è disponibile per te')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Copia i dettagli per il tuo amministratore/ })).toBeTruthy()
+  })
+})

@@ -13,6 +13,13 @@
   gap: var(--spacing-smd);
 }
 
+/* `variant: form` with `column` above 1: each section is its own grid of fields. */
+.sectionGrid {
+  display: grid;
+  gap: var(--spacing-smd) var(--spacing-md);
+  grid-template-columns: repeat(var(--description-columns), minmax(0, 1fr));
+}
+
 /* Section header — mono uppercase eyebrow over a hairline (groups a nested object's properties). */
 .sectionTitle {
   border-bottom: 1px solid var(--border-color, rgb(230 237 243 / 10%));
@@ -25,6 +32,11 @@
   text-transform: uppercase;
 }
 
+/* In a grid section the heading spans every column. */
+.sectionGrid > .sectionTitle {
+  grid-column: 1 / -1;
+}
+
 /* Property row — mirrors the Form's `.field`: a left connector rail + a bold label above the value. */
 .field {
   border-left: 2px solid color-mix(in srgb, var(--gray-color) 38%, transparent);
@@ -32,6 +44,12 @@
   flex-direction: column;
   gap: var(--spacing-xs);
   padding-left: var(--spacing-smd);
+}
+
+/* Side by side there is no rail. */
+.fieldGrid {
+  border-left: 0;
+  padding-left: 0;
 }
 
 /* = Form `.fieldName`. */
@@ -49,6 +67,13 @@
   font-size: var(--krateo-text-body-sm);
   line-height: 1.5;
   overflow-wrap: break-word;
+}
+
+/* `valueStyle: text`: a value that is a sentence reads in the body font and wraps at spaces, not as code. */
+.fieldValueText {
+  font-family: var(--font-family);
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
 /* An item's `lines`: a real list reset to plain lines. The text inherits the cell, so in the form

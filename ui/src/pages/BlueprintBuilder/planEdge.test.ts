@@ -96,7 +96,7 @@ describe('planEdge — refusals, each in words', () => {
     const { 'templates/repo.yaml': _gone, ...without } = files
     expect(refusal(planEdge(without, { from: 'repo', op: 'add', to: 'mongodb' }))).toMatchObject({
       code: 'no-template',
-      reason: 'repo\'s template templates/repo.yaml is not in the chart, so there is nothing to gate. Nothing was written.',
+      reason: 'repo’s template templates/repo.yaml is not in the chart, so there is nothing to gate. Nothing was written.',
     })
   })
 })
@@ -120,7 +120,7 @@ describe('planEdge — an accepted edge is the descriptor and the gate, in one p
     expect(graphBlockIn(after[ARCHITECTURE_TEMPLATE_PATH])).toContain('"dependsOn" (list (dict "ref" "repository" "ready" true "all" false "active" true))')
   })
 
-  it('the edge\'s when defaults to the target\'s own', () => {
+  it('the edge’s when defaults to the target’s own', () => {
     const plan = accepted(planEdge(files, { from: 'localresource', op: 'add', to: 'repo' }))
     expect(nodeIn(applyPlan(files, plan), 'localresource').dependsOn).toEqual([{ ref: 'repo', when: '.Values.source.url' }])
     expect(plan.edit['templates/localresource.yaml']).toContain('{{- if not (empty (dig "source" "url" "" ($.Values.AsMap))) -}}')
@@ -167,7 +167,7 @@ describe('planEdge — an accepted edge is the descriptor and the gate, in one p
     expect(nodeIn(bare, 'repository').readyWhen).toBe('.status.default_branch')
   })
 
-  it('a target with no name gets its template\'s — into the descriptor, so the graph block evaluates what the gate looks up', () => {
+  it('a target with no name gets its template’s — into the descriptor, so the graph block evaluates what the gate looks up', () => {
     const unnamed = editDescriptor(files, (nodes) => nodes.map((node) => (node.id === 'repository' ? { ...node, name: undefined } : node)))
     const after = applyPlan(unnamed, planEdge(unnamed, SCREEN_07))
     expect(nodeIn(after, 'repository').name).toBe(placedNameExpression('repository', false))
@@ -178,7 +178,7 @@ describe('planEdge — an accepted edge is the descriptor and the gate, in one p
   })
 })
 
-describe('planReadyWhen — a node\'s own readiness', () => {
+describe('planReadyWhen — a node’s own readiness', () => {
   const files = edgeChart()
   const waited = applyPlan(files, planEdge(files, SCREEN_07))
 
@@ -249,7 +249,7 @@ describe('planSetForEach — ranging a node an edge touches keeps every gate tru
     expect(back['templates/pullrequest.yaml']).toBe(waited['templates/pullrequest.yaml'])
   })
 
-  it('a reshaped template is still refused in placing\'s words', () => {
+  it('a reshaped template is still refused in placing’s words', () => {
     const reshaped = { ...waited, 'templates/localresource.yaml': `${waited['templates/localresource.yaml']}---\napiVersion: v1\nkind: ConfigMap\n` }
     expect(refusal(planSetForEach(reshaped, 'localresource', null))).toMatchObject({
       code: 'for-each',
@@ -266,7 +266,7 @@ describe('legalEdgeTargets', () => {
     expect(legalEdgeTargets(arch, 'pullrequest')).toEqual({ legal: ['repository', 'repo', 'mongodb'], refused: { localresource: 'already a dependency' } })
   })
 
-  it('is O(V+E): over a 50-node chain, each node\'s edges are read a bounded number of times', () => {
+  it('is O(V+E): over a 50-node chain, each node’s edges are read a bounded number of times', () => {
     let reads = 0
     const chain: ResourceNode[] = Array.from({ length: 50 }, (_, idx) => {
       const resource: ResourceNode = { apiVersion: 'v1', class: 'native', id: `n${idx}`, kind: 'ConfigMap', name: `"n${idx}"`, template: `templates/n${idx}.yaml` }

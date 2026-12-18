@@ -3,7 +3,7 @@
 Structured around **who does what**, not around features. Each act is one person's job;
 the architecture is revealed inside the work rather than claimed up front.
 
-Verified **2026-09-15** against `gke_operations-dev-krateo-io_europe-west3-a_krateo-057`
+Verified **2026-09-15** against `<cluster-context>`
 (portal at <https://portal.krateo.dev>), portal chart **1.8.23**, frontend **1.6.13**,
 snowplow **1.12.6**. Where something was exercised end-to-end it says so; where it was only
 read in code or on the cluster, it says that instead.
@@ -42,7 +42,7 @@ Cut Act III to 2:30 and Act V to 2:00 to land on 18 minutes.
 # kubectl that always carries kubeconfig + context. A zsh FUNCTION, not a variable —
 # a variable containing spaces does not word-split in zsh.
 k() { kubectl --kubeconfig ~/.kube/config \
-        --context gke_operations-dev-krateo-io_europe-west3-a_krateo-057 "$@"; }
+        --context <cluster-context> "$@"; }
 
 # Credentials (basic auth is the only strategy: GET /auth/strategies)
 k get secret admin-password    -n krateo-system -o jsonpath='{.data.password}' | base64 -d

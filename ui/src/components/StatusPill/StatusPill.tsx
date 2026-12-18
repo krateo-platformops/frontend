@@ -39,13 +39,19 @@ type StatusPillProps = {
   color?: string
   label?: ReactNode
   style?: CSSProperties
+  /**
+   * The label as the resource wrote it, before it was translated (i18n/resolveKeys `literalOf`). The
+   * state glyph follows the Kubernetes token, which is English, so a pill whose `label` reads "Pronta"
+   * still gets the glyph "Ready" gets. Without it the glyph is chosen from `label`, as before.
+   */
+  stateLabel?: unknown
   // Everything else the Tag CR carries (`variant`, and the `watch` the widget layer adds) is
   // forwarded to antd untouched, exactly as the Tag widget did before this was extracted. Dropping
   // an unrecognised prop here would be a silent behaviour change dressed up as a refactor.
   [key: string]: unknown
 }
 
-const StatusPill = ({ color, label, style, ...rest }: StatusPillProps) => {
+const StatusPill = ({ color, label, stateLabel, style, ...rest }: StatusPillProps) => {
   const palette = color ? getTagStyle(color) : undefined
   const merged = palette ? { ...palette, ...style } : style
 
@@ -58,7 +64,7 @@ const StatusPill = ({ color, label, style, ...rest }: StatusPillProps) => {
   const showMark = !!palette && !!label && !style?.fontSize
   // A Kubernetes state token carries its family's glyph in the dot's place; anything else keeps the
   // dot (stateFamily.ts says which tokens, and why the rest keep it).
-  const family = showMark ? stateFamily(label) : undefined
+  const family = showMark ? stateFamily(stateLabel ?? label) : undefined
   const Glyph = family ? GLYPH[family] : undefined
 
   return (

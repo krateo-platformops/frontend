@@ -11,7 +11,7 @@
  *  - plain Enter (no selection) routes to /search?q=… even when hits are shown.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppRoute } from '../../context/RoutesContext'
@@ -35,6 +35,8 @@ vi.mock('../../context/ConfigContext', () => ({
 vi.mock('../../context/RoutesContext', () => ({
   useRoutesContext: () => ({ menuRoutes: menuRoutesRef.current }),
 }))
+
+vi.mock('../../utils/logout', () => ({ signOut: vi.fn() }))
 
 vi.mock('../../utils/getAccessToken', () => ({
   getAccessToken: () => 'test-token',
@@ -67,7 +69,7 @@ const renderPalette = () => {
 const openPalette = () => {
   renderPalette()
   fireEvent.click(screen.getByRole('button', { name: /^Search resources, blueprints… / }))
-  return screen.getByPlaceholderText('Search resources, blueprints…')
+  return screen.getByPlaceholderText('Search resources, pages, actions…')
 }
 
 beforeAll(() => {
@@ -96,6 +98,7 @@ beforeAll(() => {
 beforeEach(() => {
   menuRoutesRef.current = [SEARCH_ROUTE]
   navigateMock.mockClear()
+  localStorage.clear()
 })
 
 afterEach(() => {
@@ -113,10 +116,147 @@ describe('CommandPalette — fallback path (typeahead failure must not break the
     // Wait out the debounce so the (failing) typeahead request actually fires —
     // proving the failure is swallowed, not merely never triggered.
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    expect(screen.queryByRole('listbox')).toBeNull()
+    // Nothing came back, so no resource rows; the full-search row is still there, and last.
+    expect(screen.queryByText('Resources')).toBeNull()
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([expect.stringContaining('See all results for “payments app”')])
 
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigateMock).toHaveBeenCalledWith('/search?q=payments%20app')
+  })
+})
+
+describe('CommandPalette — a term that matches no page or action', () => {
+  it('says what was searched once the resource search has answered with nothing', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: { dataSource: [] } } }), { status: 200 }))))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    await screen.findByText('No page or action matches “zzz”.')
+  })
+
+  it('says so when the resource search failed, instead of claiming there is no match', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    const fetchMock = vi.fn(() => Promise.reject(new Error('network down')))
+    vi.stubGlobal('fetch', fetchMock)
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    await waitFor(() => { expect(screen.getByText(/The resource search did not work/)).toBeTruthy() })
+  })
+
+  it('does not claim "no match" while the resource search is still running', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    await waitFor(() => { expect(screen.getAllByText('Searching…').length).toBeGreaterThan(0) })
+    expect(screen.queryByText(/No page or action matches/)).toBeNull()
+  })
+})
+
+describe('CommandPalette — before typing', () => {
+  const routes = (): AppRoute[] => [
+    SEARCH_ROUTE,
+    { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' },
+    { path: '/compositions', resourceRefId: 'c', title: 'Compositions' },
+    { path: '/compositions/{namespace}/{name}', resourceRefId: 'cd', title: 'Composition' },
+    { path: '/marketplace', resourceRefId: 'm', title: 'Marketplace' },
+  ]
+
+  it('lists the pages the person can open (no search page, no templated detail), and the actions', () => {
+    menuRoutesRef.current = [...routes(), { path: '/blueprints', resourceRefId: 'b', title: 'Blueprints' }]
+    openPalette()
+
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+      'DashboardPage', 'CompositionsPage', 'MarketplacePage', 'BlueprintsPage', 'Create compositionAction', 'Sign outAction',
+    ])
+    expect(screen.getByRole('group', { name: 'Pages' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Actions' })).toBeTruthy()
+  })
+
+  it('shows only the first four pages before typing, and finds the rest by typing', () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, ...['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((title) => ({ path: `/${title.toLowerCase()}`, resourceRefId: title, title }))]
+    const input = openPalette()
+
+    expect(screen.getAllByRole('option').filter((row) => row.textContent?.endsWith('Page'))).toHaveLength(4)
+    fireEvent.change(input, { target: { value: 'fox' } })
+    expect(screen.getByRole('option', { name: /Foxtrot/ })).toBeTruthy()
+    expect(screen.queryByText(/matches “fox”/)).toBeNull()
+  })
+
+  it('leaves "Create composition" out when the person cannot open a page to start it from', () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/dashboard', resourceRefId: 'd', title: 'Dashboard' }]
+    openPalette()
+
+    expect(screen.queryByRole('option', { name: /Create composition/ })).toBeNull()
+    expect(screen.getByRole('option', { name: /Sign out/ })).toBeTruthy()
+  })
+
+  it('leaves out a hit the person cannot open, but still counts it as the search page does', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE]
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status: { widgetData: { dataSource: [
+      { link: '', subtitle: 'ops', title: 'vault', type: 'composition' }, HIT_ROW,
+    ] } } }), { status: 200 }))))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'p' } })
+    await screen.findByRole('option', { name: /payments/ })
+
+    expect(screen.queryByText('vault')).toBeNull()
+    const rows = screen.getAllByRole('option').map((row) => row.textContent)
+    expect(rows[rows.length - 1]).toBe('See all 2 results for “p”')
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(navigateMock).toHaveBeenCalledWith('/compositions/team-a/payments')
+  })
+
+  it('a page row navigates there, and Sign out signs out', () => {
+    menuRoutesRef.current = routes()
+    openPalette()
+
+    fireEvent.click(screen.getByRole('option', { name: /Compositions/ }))
+    expect(navigateMock).toHaveBeenCalledWith('/compositions')
+  })
+
+  it('remembers the resource opened from a search as Recent, in this browser only', async () => {
+    menuRoutesRef.current = routes()
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    fireEvent.click(await screen.findByRole('option', { name: /payments/ }))
+    expect(navigateMock).toHaveBeenCalledWith('/compositions/team-a/payments')
+
+    cleanup()
+    openPalette()
+    const recent = screen.getByRole('group', { name: 'Recent' })
+    expect(recent.textContent).toContain('payments')
+    expect(recent.textContent).toContain('Opened')
+    expect(localStorage.getItem('krateo-palette-recent')).toContain('/compositions/team-a/payments')
+  })
+})
+
+describe('CommandPalette — typed input', () => {
+  it('filters pages by the term, shows the type word on every row, and puts "See all N results" last', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE, { path: '/audit', resourceRefId: 'a', title: 'Audit' }, { path: '/alerts', resourceRefId: 'l', title: 'Alerts' }]
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'au' } })
+    await screen.findByRole('option', { name: /payments/ })
+
+    const rows = screen.getAllByRole('option').map((row) => row.textContent)
+    expect(rows[0]).toBe('AuditPage')
+    expect(rows).toContain('paymentsteam-aComposition')
+    expect(rows[rows.length - 1]).toBe('See all 1 result for “au”')
+  })
+
+  it('Enter on the see-all row opens the full search', async () => {
+    menuRoutesRef.current = [SEARCH_ROUTE]
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    await screen.findByRole('option', { name: /payments/ })
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(navigateMock).toHaveBeenCalledWith('/search?q=pay')
   })
 })
 
@@ -131,6 +271,19 @@ describe('CommandPalette — inline typeahead results', () => {
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigateMock).toHaveBeenCalledWith('/compositions/team-a/payments')
+  })
+
+  it('the first hint says what Enter does: search with no row selected, open with one', async () => {
+    vi.stubGlobal('fetch', vi.fn(hitsResponse))
+
+    const input = openPalette()
+    fireEvent.change(input, { target: { value: 'pay' } })
+    await screen.findByRole('option', { name: /payments/ })
+    expect(screen.getByText('to search')).toBeTruthy()
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(screen.getByText('to open')).toBeTruthy()
+    expect(screen.queryByText('to search')).toBeNull()
   })
 
   it('clicking a hit navigates to its link', async () => {

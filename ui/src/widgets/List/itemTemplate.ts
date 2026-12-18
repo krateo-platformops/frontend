@@ -1,4 +1,5 @@
 import type { RowAction } from '../../components/RowActions'
+import { resolveMessage, type MessageParams } from '../../i18n'
 import { formatTime, type TimeForm, timeFormOf, toInstant } from '../../utils/dateFormat'
 
 /**
@@ -39,6 +40,14 @@ export interface BarSpec {
   /** Optional trailing `{path}` label (e.g. the % text or `7/7`). */
   label?: string
   /**
+   * The name of a field of each item that holds a catalog message KEY for the label, so a count the data builds ("5 · 3 need attention")
+   * reads in the viewer's language. A non-empty string there makes the bar show that message, filled from `labelParamsField`;
+   * `label` is the text shown where the catalog has no entry for the key and where the item has no key.
+   */
+  labelKeyField?: string
+  /** With `labelKeyField`: the name of a field of each item holding the ICU values of that message (an object, or the JSON text of one). */
+  labelParamsField?: string
+  /**
    * `{path}` tooltip text on the label, shown on hover or focus (e.g. why a rail row reads
    * "No signal"). Same shape as `status.tooltip` on the card variant. Empty → no tooltip.
    */
@@ -61,26 +70,68 @@ export interface StatusSpec {
   color?: string
   /** `{path}` tooltip text shown on hover (e.g. `{readyReason}`). */
   tooltip?: string
+  /**
+   * The name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2")
+   * reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`;
+   * `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.
+   */
+  tooltipKeyField?: string
+  /** With `tooltipKeyField`: the name of a field of each item holding the ICU values of that message (an object, or the JSON text of one). */
+  tooltipParamsField?: string
 }
 
 export interface ItemTemplate {
+  /**
+   * A term to emphasise in the row's text slots (primaryText, secondaryText, subPrimaryText, subSecondaryText): each
+   * case-insensitive occurrence is drawn in a `<mark>`. A `{path}` template resolved against the item, like a slot (so it
+   * can name a field the data source copied from the page's extras), or a literal. Text stays text.
+   */
+  highlightTerm?: string
+  /** Which text slots `highlightTerm` marks. Absent: `primaryText` only, so a type pill or a status word is not marked. */
+  highlightSlots?: RowSlot[]
   primaryText?: string
   secondaryText?: string
   subPrimaryText?: string
   subSecondaryText?: string
+  /**
+   * Per-item catalog messages for the row's words, so text the data builds is in the viewer's language. For each
+   * slot, `<slot>KeyField` names the field of the item that holds a catalog message KEY and `<slot>ParamsField` the
+   * field holding its ICU values (an object, or the JSON text of one). Where the item's key is a non-empty string
+   * the slot shows that message; the slot's own template is the fallback text where the catalog has no entry, and
+   * what is shown where the item has no key. A slot written in a time `format` stays a time.
+   */
+  primaryTextKeyField?: string
+  primaryTextParamsField?: string
+  secondaryTextKeyField?: string
+  secondaryTextParamsField?: string
+  subPrimaryTextKeyField?: string
+  subPrimaryTextParamsField?: string
+  subSecondaryTextKeyField?: string
+  subSecondaryTextParamsField?: string
+  descriptionKeyField?: string
+  descriptionParamsField?: string
   /** Longer body line (2-line clamp) — only rendered by the `card` rowVariant (e.g. a catalog tile description). */
   description?: string
   /** Card-footer call-to-action cue (e.g. "Configure") shown at the footer-left when the `card` is clickable (`navigateTo`) — rendered as mono amber text + a sliding arrow (a navigation hint, NOT a button). */
   cardCta?: string
+  /** `cardCta` from the item's own catalog key: the field holding the key, and the field holding its ICU values (as for the row's text slots). `cardCta` is the fallback. */
+  cardCtaKeyField?: string
+  cardCtaParamsField?: string
+  /** Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same) or `left` (under `subPrimaryText`). */
+  subSecondaryPlacement?: 'left' | 'right'
+  /** `true`: a default row with no actions keeps the width of the widest action set in the list. Unset: it does not. */
+  reserveActionSlot?: boolean
   /** Icon name (font awesome), or a `{path}`. */
   icon?: string
+  /** antd Typography's `strong`: `false` draws a default row's primary text at regular weight (a sentence), unset keeps it bold (a title). */
+  primaryTextStrong?: boolean
   /**
    * How the leading indicator is presented:
    * - `avatar` (default): solid colored disc + a glyph in the avatar ink (white; dark ink in dark mode);
    * - `tile`: soft-tint rounded square + colored glyph (catalog/list rows);
    * - `dot`: small solid status dot with a soft halo, no glyph (event/status feeds).
    */
-  iconVariant?: 'avatar' | 'tile' | 'dot'
+  iconVariant?: 'avatar' | 'tile' | 'dot' | 'inline'
   /** statistic rowVariant: the tile's antd Card `variant` (default outlined). */
   tileVariant?: 'outlined' | 'borderless'
   /**
@@ -96,6 +147,21 @@ export interface ItemTemplate {
    * full date on hover. `relative` is the older name for `age`, `datetime` for `moment`; `text` verbatim.
    */
   formats?: Partial<Record<RowSlot, 'text' | 'age' | 'ago' | 'moment' | 'date' | 'datetime' | 'relative'>>
+  /**
+   * A second pill beside `secondaryText` when that is a tag (a search hit's state beside its type): `text` is a
+   * `{path}` template and `color` resolves per item like the row's own. It is drawn only when `text` resolves
+   * non-empty, so a row with no state shows one pill, as before.
+   */
+  /** `textKeyField` / `textParamsField`: the item's catalog key for the pill's words, and its ICU values (as for the row's text slots); `text` is the fallback. */
+  extraTag?: { text?: string; textKeyField?: string; textParamsField?: string; color?: ColorSpec }
+  /**
+   * A link at the row's right-hand end that goes somewhere of its own, apart from the whole-row `navigateTo`
+   * ("Open in Marketplace →", a prerequisite's blueprint). `linkText` is the words (`{path}` placeholders
+   * resolve against the item), `linkTo` the destination (`{path}` template: an in-app route, or an http(s)
+   * URL that opens in a new tab). Drawn only when both resolve non-empty.
+   */
+  linkText?: string
+  linkTo?: string
   /** Render `secondaryText` as a soft-tint Tag pill (e.g. a category) rather than plain text. */
   secondaryTextAsTag?: boolean
   /** Render `subPrimaryText` as a small mono bordered pill (e.g. an event's involvedObject `Kind/name` ref). */
@@ -163,6 +229,10 @@ export interface ResolvedStatus {
 }
 
 export interface ResolvedRow {
+  /** The resolved `highlightTerm`; empty when the template names none. */
+  highlightTerm: string
+  /** The slots the term is marked in. */
+  highlightSlots: readonly RowSlot[]
   primaryText: string
   secondaryText: string
   subPrimaryText: string
@@ -173,6 +243,10 @@ export interface ResolvedRow {
   color: string
   /** Resolved navigation target (empty string when the row is not clickable). */
   navigateTo: string
+  /** Resolved second pill (absent when the template has no `extraTag` or its text resolves empty). */
+  extraTag?: { text: string; color: string }
+  /** Resolved right-hand link (absent unless both its words and its destination resolve). */
+  link?: { text: string; to: string }
   /** Resolved per-row bar (absent when the template has no `bar`). */
   bar?: ResolvedBar
   /** Resolved status glyph (absent when the template has no `status`). */
@@ -249,17 +323,48 @@ export const resolveHighlight = (template: ItemTemplate, item: unknown): boolean
     : interpolate(template.highlight, item) === 'true'
 )
 
-export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus => ({
-  color: interpolate(spec.color, item) || 'gray',
-  icon: interpolate(spec.icon, item),
-  tooltip: interpolate(spec.tooltip, item),
-})
-
 const ROW_SLOTS: RowSlot[] = ['primaryText', 'secondaryText', 'subPrimaryText', 'subSecondaryText']
 
 /** A slot's resolved value, and the time it names when the template asks for a time form and it is one. */
+/** The ICU values an item hands a message: an object, or the JSON text of one; anything else is none. */
+const paramsOf = (value: unknown): MessageParams | undefined => {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as MessageParams) : undefined
+}
+
+/**
+ * A slot's words from the item's own catalog key (`<slot>KeyField`), or `undefined` where the item has none. The
+ * template's own text is the literal: shown where the catalog has no entry for the key.
+ */
+const keyedFields = (keyField: string | undefined, paramsField: string | undefined, item: unknown, literal: string): string | undefined => {
+  const key = keyField === undefined ? undefined : resolvePath(item, keyField)
+  if (typeof key !== 'string' || key.trim() === '') { return undefined }
+  return resolveMessage(key.trim(), { literal, params: paramsOf(paramsField === undefined ? undefined : resolvePath(item, paramsField)) })
+}
+
+export const resolveStatus = (spec: StatusSpec, item: unknown): ResolvedStatus => {
+  const tooltip = interpolate(spec.tooltip, item)
+  return {
+    color: interpolate(spec.color, item) || 'gray',
+    icon: interpolate(spec.icon, item),
+    tooltip: keyedFields(spec.tooltipKeyField, spec.tooltipParamsField, item, tooltip) ?? tooltip,
+  }
+}
+
+const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: unknown, literal: string): string | undefined =>
+  keyedFields(template[`${slot}KeyField`], template[`${slot}ParamsField`], item, literal)
+
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
   const value = interpolate(template[slot], item)
+  const keyed = keyedText(template, slot, item, value)
+  if (keyed !== undefined) { return { text: keyed } }
   const form = timeFormOf(template.formats?.[slot])
   if (!value || !form || !toInstant(value)) { return { text: value } }
   return { text: formatTime(value, form), time: { form, value } }
@@ -277,20 +382,36 @@ const resolveTimes = (template: ItemTemplate, item: unknown): ResolvedRow['times
   return times
 }
 
+const resolveExtraTag = (template: ItemTemplate, item: unknown): ResolvedRow['extraTag'] => {
+  const literal = interpolate(template.extraTag?.text, item)
+  const text = keyedFields(template.extraTag?.textKeyField, template.extraTag?.textParamsField, item, literal) ?? literal
+  return text ? { color: resolveColor(template.extraTag?.color, item), text } : undefined
+}
+
+const resolveLink = (template: ItemTemplate, item: unknown): ResolvedRow['link'] => {
+  const text = interpolate(template.linkText, item)
+  const to = interpolate(template.linkTo, item).trim()
+  return text && to ? { text, to } : undefined
+}
+
 export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow => ({
   bar: template.bar
     ? {
       color: resolveColor(template.bar.color, item),
-      label: interpolate(template.bar.label, item),
+      label: keyedFields(template.bar.labelKeyField, template.bar.labelParamsField, item, interpolate(template.bar.label, item)) ?? interpolate(template.bar.label, item),
       percent: Math.max(0, Math.min(100, Number(interpolate(template.bar.percent, item)) || 0)),
       tooltip: interpolate(template.bar.tooltip, item),
       variant: template.bar.variant ?? 'line',
     }
     : undefined,
-  cardCta: interpolate(template.cardCta, item),
+  cardCta: keyedFields(template.cardCtaKeyField, template.cardCtaParamsField, item, interpolate(template.cardCta, item)) ?? interpolate(template.cardCta, item),
   color: resolveColor(template.color, item),
-  description: interpolate(template.description, item),
+  description: keyedText(template, 'description', item, interpolate(template.description, item)) ?? interpolate(template.description, item),
+  extraTag: resolveExtraTag(template, item),
+  highlightSlots: template.highlightSlots ?? ['primaryText'],
+  highlightTerm: interpolate(template.highlightTerm, item),
   icon: interpolate(template.icon, item),
+  link: resolveLink(template, item),
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
   secondaryText: resolveSlot(template, 'secondaryText', item),

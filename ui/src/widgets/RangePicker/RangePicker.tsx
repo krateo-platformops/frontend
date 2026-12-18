@@ -17,24 +17,42 @@ export type RangePickerWidgetData = WidgetType['spec']['widgetData']
  * channel the preset range chips use — so a data source (e.g. compositions-list) can
  * time-window server-side. Picking a custom range also stamps `range=custom` so the
  * preset chips de-select and their preset window yields to from/to; clearing removes all
- * three. The value is read back from the URL, so the control reflects deep links and
+ * three. With `queryParamFrom` and `queryParamTo` both set, the window is instead kept in those two
+ * params, as RFC 3339 times, and `from`/`to`/`range` are left alone. The value is read back from the URL, so the control reflects deep links and
  * browser back/forward. Param names are fixed (`from`/`to`/`range`) to match the
  * server-side jq contract — they are behaviour, not configurable antd props.
  */
 const RangePicker = ({ uid, widgetData }: WidgetProps<RangePickerWidgetData>) => {
-  const { allowClear, disabled, format, placeholder, size } = widgetData
+  const { allowClear, disabled, format, placeholder, queryParamFrom, queryParamTo, size } = widgetData
   const [searchParams, setSearchParams] = useSearchParams()
+  // Both names, or neither: one alone cannot hold a window, so the picker keeps its own params.
+  const named = queryParamFrom && queryParamTo ? { from: queryParamFrom, to: queryParamTo } : undefined
 
-  const from = searchParams.get('from')
-  const to = searchParams.get('to')
-  const value: [dayjs.Dayjs, dayjs.Dayjs] | null =
-    from && to ? [dayjs.unix(Number(from)), dayjs.unix(Number(to))] : null
+  let value: [dayjs.Dayjs, dayjs.Dayjs] | null = null
+  if (named) {
+    const start = dayjs(searchParams.get(named.from) ?? '')
+    const end = dayjs(searchParams.get(named.to) ?? '')
+    value = start.isValid() && end.isValid() ? [start, end] : null
+  } else {
+    const from = searchParams.get('from')
+    const to = searchParams.get('to')
+    value = from && to ? [dayjs.unix(Number(from)), dayjs.unix(Number(to))] : null
+  }
 
   const onChange = (dates: [dayjs.Dayjs | null, dayjs.Dayjs | null] | null) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        if (dates?.[0] && dates[1]) {
+        if (named) {
+          if (dates?.[0] && dates[1]) {
+            // `format()` with no pattern is RFC 3339 with the viewer's UTC offset.
+            next.set(named.from, dates[0].startOf('day').format())
+            next.set(named.to, dates[1].endOf('day').format())
+          } else {
+            next.delete(named.from)
+            next.delete(named.to)
+          }
+        } else if (dates?.[0] && dates[1]) {
           next.set('range', 'custom')
           next.set('from', String(dates[0].startOf('day').unix()))
           next.set('to', String(dates[1].endOf('day').unix()))

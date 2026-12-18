@@ -3,7 +3,7 @@
  *
  * A live preview writes widget CRs into the sandbox, and what to remove afterwards is known only to
  * the tab that wrote them (previewSandbox.ts, the teardown session): a reload, a closed tab or a crash
- * loses it, and nothing else removed them. Two such pages, 23 objects, were on krateo-057 for four days.
+ * loses it, and nothing else removed them. Two such pages, 23 objects, were on the demo cluster for four days.
  *
  * The decision (2026-11-24): the author's NEXT VISIT to a builder removes them, as the author,
  * through the audited set fabric every preview uses. Only a preview that

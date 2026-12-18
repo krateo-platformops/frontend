@@ -68,7 +68,8 @@ describe('the sections rail is a container query', () => {
 
   it('a flat form steps left by the field inset (border + padding), in a page as in a drawer, so its fields sit on the edge of its notice and button bar', () => {
     const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => match[1].trim() === ':not(.secCard) > .secFields')
-    expect(found?.[2]).toMatch(/margin-left:\s*calc\(-1 \* \(2px \+ var\(--spacing-smd\)\)\);/)
+    expect(found?.[2]).toMatch(/margin-left:\s*calc\(-1 \* var\(--field-inset\)\);/)
+    expect(css).toMatch(/--field-inset:\s*calc\(2px \+ var\(--spacing-smd\)\);/)
     expect(px(/border-left:\s*(\d+)px/, rule('.field')) + spacing.smd).toBe(14)
     expect(rule('.field')).toMatch(/padding-left:\s*var\(--spacing-smd\);/)
   })

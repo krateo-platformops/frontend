@@ -7,7 +7,7 @@ import { cloneDeep, merge, set, toPath, unset } from 'lodash'
 
 import type { WidgetAction } from '../types/Widget'
 import { pruneEmptyObjects } from '../utils/pruneEmptyObjects'
-import { redactSecretValues, stripSecretMaterial, templateSafeResponse, type SecretPath } from '../utils/secretFields'
+import { omitSecretPaths, redactSecretValues, stripSecretMaterial, templateSafeResponse, type SecretPath } from '../utils/secretFields'
 import { planOverride, referencedSecretFields, runOverridePlan, secretFieldLabel, SecretExpressionError } from '../utils/secretJq'
 import type { Payload, RestApiResponse } from '../utils/types'
 
@@ -15,6 +15,9 @@ import type { Payload, RestApiResponse } from '../utils/types'
  * `unknown`, not `string`: /jq returns whatever the expression evaluated to. A whole-object result
  * is a feature — a `payloadToOverride` with `name: spec` sets a map, which three charts rely on.
  */
+/** In an override's literal value: replaced by the moment the action is fired (an ISO 8601 UTC timestamp). */
+export const NOW_TOKEN = '{now}'
+
 type ResolveJq = (expression: string, values: Record<string, unknown>) => Promise<unknown>
 
 /**
@@ -43,12 +46,23 @@ export const buildPayloadDetailed = async (
     if (typeof own === 'string' && own.length > 0) { set(finalPayload, ['metadata', key], own) }
   }
 
+  // `{now}` in a literal override value: the moment of THIS dispatch, written here and not when the page was
+  // built (a rendered widget is cached, so a time in it would be the same on every click). It needs no
+  // form, so it is applied whether or not there are submitted values.
+  const stampedAt = new Date().toISOString()
+  const stamped = (payloadToOverride ?? []).map(({ name, value }) => (
+    typeof value === 'string' && !value.startsWith('${') && value.includes(NOW_TOKEN) ? { name, value: value.split(NOW_TOKEN).join(stampedAt) } : { name, value }
+  ))
+  for (const [index, entry] of stamped.entries()) {
+    if (entry.value !== payloadToOverride?.[index].value) { set(finalPayload, entry.name, entry.value) }
+  }
+
   if (payloadToOverride && payloadToOverride.length > 0 && customPayload) {
     // 3. the values defined in payloadToOverride are interpolated. PLANNED FIRST, all of them,
     //    synchronously: an override that would need a secret field on the server throws here,
     //    before any override has been sent to /jq. A form with no secret fields plans every
     //    `${…}` as the same /jq call with the same data as always (see utils/secretJq.ts).
-    const plans = payloadToOverride.map(({ name, value }) => {
+    const plans = stamped.map(({ name, value }) => {
       if (typeof value !== 'string' || !value.startsWith('${')) {
         return null
       }
@@ -61,7 +75,7 @@ export const buildPayloadDetailed = async (
       return { expression: value, plan }
     })
 
-    const overridePromises = payloadToOverride.map(async ({ name, value }, index) => {
+    const overridePromises = stamped.map(async ({ name, value }, index) => {
       const planned = plans[index]
       if (!planned) {
         return { name, resolvedValue: value }
@@ -102,6 +116,25 @@ export const buildPayload = async (
   secretPaths: readonly SecretPath[] = []
 ): Promise<Payload> =>
   (await buildPayloadDetailed(action, resourcePayload, customPayload, resolveJq, secretPaths)).payload
+
+/**
+ * What a success / error / navigate template reads as `.json`: the form's submitted values (secret
+ * fields left out) with the built request body over them, the body winning. A write's body is what it
+ * has always been (the values only add the keys the body does not set); a READ builds no body at all,
+ * so without the values `.json.<field>` is empty for the one request that has nothing else to say
+ * about what the person typed. The same input in every path that evaluates a template.
+ */
+export const templateBodyOf = (
+  payload: Payload,
+  customPayload: Record<string, unknown> | undefined,
+  secretPaths: readonly SecretPath[] = [],
+): Payload => {
+  if (!customPayload) { return payload }
+  // No body at all (undefined or null) is an empty one: the values still stand.
+  if (payload === undefined || payload === null) { return omitSecretPaths(customPayload, secretPaths) }
+  if (typeof payload !== 'object' || Array.isArray(payload)) { return payload }
+  return { ...omitSecretPaths(customPayload, secretPaths), ...payload }
+}
 
 /**
  * The jq input for a success / error / navigate template, with no secret in it: the request body

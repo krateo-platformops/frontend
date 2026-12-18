@@ -149,8 +149,11 @@ spec:
                         - moment
                         - date
                       type: string
+                    numberValue:
+                      description: the statistic value as a number with decimals (e.g. 99.9845), where `value` takes only an integer or a string. Used in place of `value` when it is set. Written with the group and decimal separators of the language the page is shown in (99,9845 in Italian), and with `precision` decimal places when that is set
+                      type: number
                     precision:
-                      description: the number of decimal places
+                      description: 'the number of decimal places a numeric `value` or `numberValue` is written with (a missing place is padded with a zero, an extra one cut): 2 writes 99.9845 as 99.98, and 99.9 as 99.90. Absent: the value as it came'
                       type: integer
                     prefix:
                       description: text shown before the value
@@ -162,6 +165,30 @@ spec:
                       additionalProperties:
                         x-kubernetes-int-or-string: true
                       description: 'the values for the placeholders of the message `prefixKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `prefixKey`; if the message needs a value that is not here, `prefix` is shown.'
+                      type: object
+                    publicSource:
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      properties:
+                        fill:
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          items:
+                            properties:
+                              forPath:
+                                description: dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+                                type: string
+                              source:
+                                description: the field of the source's JSON (a dotted path) whose number goes there
+                                type: string
+                            required:
+                              - forPath
+                              - source
+                            type: object
+                          type: array
+                        path:
+                          description: an absolute path of this origin, e.g. `/request-access/api/v1/config`
+                          type: string
+                      required:
+                        - path
                       type: object
                     suffix:
                       description: text shown after the value
@@ -186,7 +213,7 @@ spec:
                       description: 'the values for the placeholders of the message `titleKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `titleKey`; if the message needs a value that is not here, `title` is shown.'
                       type: object
                     value:
-                      description: the statistic value
+                      description: the statistic value, an integer or a string. A value that is digits is written with the group and decimal separators of the language the page is shown in (1.495 in Italian); anything with a letter in it is text and is written as it came. For a number with decimals use `numberValue`
                       x-kubernetes-int-or-string: true
                     valueStyle:
                       description: antd Statistic `valueStyle` — inline style for the numeral, primarily `color` for a semantic value (e.g. Healthy=cyan, Failed=crimson). Accepts a CSS color incl. theme vars like var(--cyan-color).
@@ -194,6 +221,19 @@ spec:
                         color:
                           description: CSS color (hex or var(--token))
                           type: string
+                      type: object
+                    visibleWhenSource:
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      properties:
+                        equals:
+                          description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+                          type: boolean
+                        field:
+                          description: the field of the source's JSON, as a dotted path
+                          type: string
+                      required:
+                        - equals
+                        - field
                       type: object
                     watch:
                       description: 'live-refresh watch: involvedObject(s) this widget is tied to (see src/schemas/watch.schema.json). A matching k8s event refetches the widget.'

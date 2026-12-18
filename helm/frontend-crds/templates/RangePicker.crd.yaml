@@ -152,6 +152,36 @@ spec:
                       items:
                         type: string
                       type: array
+                    publicSource:
+                      description: 'a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget''s text and visibility: `GET <path>` anonymously, only on a path under the installation''s public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.'
+                      properties:
+                        fill:
+                          description: 'numbers from the source written into this widget''s own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source''s number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.'
+                          items:
+                            properties:
+                              forPath:
+                                description: dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+                                type: string
+                              source:
+                                description: the field of the source's JSON (a dotted path) whose number goes there
+                                type: string
+                            required:
+                              - forPath
+                              - source
+                            type: object
+                          type: array
+                        path:
+                          description: an absolute path of this origin, e.g. `/request-access/api/v1/config`
+                          type: string
+                      required:
+                        - path
+                      type: object
+                    queryParamFrom:
+                      description: 'optional, with `queryParamTo`: the query parameter that holds the start of the window, e.g. `costFrom`. Set both and the picker reads and writes THESE two parameters instead of `from`, `to` and `range`: each is an RFC 3339 time (`2026-12-01T00:00:00+01:00`), the start at the beginning of the first chosen day and the end at the last second of the last, in the viewer''s time zone, so a data source reads the window from the page''s query. A value that is not a time shows an empty picker; clearing removes the two parameters. Unset, or with only one of the two set, the picker keeps writing `from` and `to` (epoch seconds) and `range=custom`.'
+                      type: string
+                    queryParamTo:
+                      description: 'optional, with `queryParamFrom`: the query parameter that holds the end of the window, e.g. `costTo`. See `queryParamFrom`.'
+                      type: string
                     size:
                       description: antd RangePicker `size`
                       enum:
@@ -159,6 +189,19 @@ spec:
                         - middle
                         - large
                       type: string
+                    visibleWhenSource:
+                      description: show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+                      properties:
+                        equals:
+                          description: the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+                          type: boolean
+                        field:
+                          description: the field of the source's JSON, as a dotted path
+                          type: string
+                      required:
+                        - equals
+                        - field
+                      type: object
                   type: object
                 widgetDataTemplate:
                   items:

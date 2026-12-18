@@ -27,6 +27,7 @@ import AgentikoBrandScope from './AgentikoBrandScope'
 import AgentikoLockedRail from './AgentikoLockedRail'
 import { useAgentiko } from './AgentikoProvider'
 import styles from './AgentikoRail.module.css'
+import AgentikoStatusPanel from './AgentikoStatusPanel'
 import AgentikoTour from './AgentikoTour'
 import { agentikoComposerDraftStore } from './composerDraftStore'
 import { ContextStrip } from './ContextStrip'
@@ -34,11 +35,13 @@ import { CreditNotice, useCreditWords } from './CreditNotice'
 import { useRailFocusTrap } from './focusTrap'
 import { AgentikoMark, CloseIcon, CollapseIcon, ExpandIcon, HistoryIcon, LinkIcon, PlusIcon, SendIcon, ShrinkIcon, StopIcon } from './icons'
 import { newThreadKeyShortcuts, newThreadShortcutHint, useNewThreadShortcut } from './keyboardShortcut'
+import { useAgentikoCreditState } from './licence'
 import { creditHoldsSend } from './llmCredit'
 import { looksLikeOpenApiDocument } from './oasAttachment'
 import { railOpenerRef, railRef, returnFocusToOpener } from './railFocus'
 import { HistoryColumn } from './RailHistory'
 import { useRailLayout } from './railLayout'
+import { useRailStatusWords } from './railStatusWords'
 import { MessageBubble } from './RailTranscript'
 import { clampRailWidth, getStoredRailWidth, HISTORY_EXTRA_WIDTH, maxDockableWidth, RAIL_WIDTH_STORAGE_KEY } from './railWidth'
 import { approvalOutcome, approvalOwnerId } from './runSteps'
@@ -64,14 +67,19 @@ const STARTER_PROMPTS: AppMessageKey[] = [
 
 const AgentikoRail = () => {
   const { t } = useTranslation()
-  const { approvePending, attachOasDocument, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
+  const { approvePending, attachOasDocument, availability, checking, clearOasAttachment, collect, denyPending, licensed, messages, newThread, oasAttachment, open, pendingApproval, reachable, restored, retryClaims, send, sessionId, sessions, setOpen, stop, streaming, switchToThread } = useAgentiko()
   // The run timeline's stall state: stop the turn and send its question again.
   const askAgain = useAskAgain({ send, stop, streaming })
   // The tenant's LLM credit (llmCredit.ts): while it is suspended Send and the suggested prompts are held, the text box is not.
   const { config } = useConfigContext()
-  const { credit, phase: creditPhase } = useLlmCredit({ enabled: licensed, endpoint: config?.api.TENANT_CREDIT, open, snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL })
+  // The provider reads it once for the whole app; the rail reads it itself only when it was given none (a context built without it).
+  const provided = useAgentikoCreditState()
+  const own = useLlmCredit({ enabled: licensed && !provided, endpoint: config?.api.TENANT_CREDIT, open, snowplowBaseUrl: config?.api.SNOWPLOW_API_BASE_URL })
+  const { credit, phase: creditPhase } = provided ?? own
   const creditWords = useCreditWords(credit, creditPhase)
   const creditHold = creditHoldsSend(creditPhase)
+  const { causeOf, pillWord, starterOff, unavailableWords } = useRailStatusWords({ availability, checking, creditHold, reachable, streaming })
+  const statusShown = !reachable
   const approvalOwner = pendingApproval ? approvalOwnerId(messages) : undefined
   // The install's optional rail label (AGENTIKO_RAIL_BADGE). Blank counts as unset, so the header
   // keeps its live pill unless there is a label to show instead.
@@ -356,6 +364,14 @@ const AgentikoRail = () => {
 
   const lastSuggestions = messages.length ? messages[messages.length - 1].suggestions : undefined
 
+  // The pill is for exceptions only (streaming, offline, out of credit): a permanent "live" told nobody anything.
+  // On a narrow header the word is visually hidden and the pill shows its dot alone (.apLiveWord); the word stays
+  // its text, so the title repeats it for the eye.
+  const livePill = pillWord ? (
+    <span className={`${styles.apLive} ${streaming ? '' : styles.idle}`} title={pillWord}>
+      <span className={styles.apLiveDot} /><span className={styles.apLiveWord}>{pillWord}</span>
+    </span>
+  ) : null
   const dockedWidth = Math.min(railWidth + (historyOpen ? HISTORY_EXTRA_WIDTH : 0), maxDockableWidth(viewportWidth))
 
   return (
@@ -383,13 +399,10 @@ const AgentikoRail = () => {
           {railBadge ? (
             <Tag className={styles.apBadge} title={railBadge}>{railBadge}</Tag>
           ) : (
-            // On a narrow header the word is visually hidden and the pill shows its dot alone
-            // (.apLiveWord); the word stays its text, so the title repeats it for the eye.
-            <span className={`${styles.apLive} ${streaming ? '' : styles.idle}`} title={streaming ? t('app.agentiko.rail.streaming') : t('app.agentiko.rail.live')}>
-              <span className={styles.apLiveDot} /><span className={styles.apLiveWord}>{streaming ? t('app.agentiko.rail.streaming') : t('app.agentiko.rail.live')}</span>
-            </span>
+            livePill
           )}
           <span className={styles.apSpacer} />
+          {/* Three groups, not five loose icons: threads | voice and width | close. */}
           <button
             aria-label={t('app.agentiko.rail.history')}
             aria-pressed={historyOpen}
@@ -411,6 +424,7 @@ const AgentikoRail = () => {
           >
             <PlusIcon />
           </button>
+          <span aria-hidden='true' className={styles.apDivider} />
           <SpeakBackToggle />
           {/* On a phone the rail is always full width, so there is nothing to toggle. */}
           {phone ? null : (
@@ -426,6 +440,7 @@ const AgentikoRail = () => {
               {fullWidth ? <ShrinkIcon /> : <ExpandIcon />}
             </button>
           )}
+          <span aria-hidden='true' className={styles.apDivider} />
           {sheet ? (
             <button aria-label={t('app.agentiko.rail.close')} className={styles.apIc} onClick={collapse} title={t('app.agentiko.rail.close')} type='button'>
               <CloseIcon />
@@ -442,6 +457,8 @@ const AgentikoRail = () => {
           {/* The chat column: transcript + composer share this width, so the composer never
               spans under the history column when the split view is open. */}
           <div className={styles.apChatCol}>
+            {/* Above the scrolling transcript, so the reason is never scrolled out of sight. */}
+            <AgentikoStatusPanel state={availability || !reachable ? { cause: causeOf, checkedAt: availability?.checkedAt, recheck: availability?.recheck ?? (() => undefined), rechecking: availability?.rechecking ?? false, status: availability?.status } : null} />
             <div className={styles.apBody} onScroll={onBodyScroll} ref={bodyRef}>
               {restored ? (
                 <div className={styles.apRestored} data-testid='agentiko-restored-hint'>
@@ -450,7 +467,9 @@ const AgentikoRail = () => {
               ) : null}
               {context ? <ContextStrip context={context} /> : null}
 
-              {messages.length === 0 ? (
+              {/* While the status panel is up it IS the content of an empty rail: the greeting and its starter
+                  prompts would be dead and would overlap it on a short window. */}
+              {messages.length === 0 && !statusShown ? (
                 <div className={styles.apEmpty}>
                   {/* Agentiko's mascot, the gecko (the agent's surfaces, see AgentikoBrandScope).
                       Decorative: the title below already says what this state is. */}
@@ -459,11 +478,12 @@ const AgentikoRail = () => {
                   {t('app.agentiko.rail.empty.text')}
                   <div className={styles.apSuggest}>
                     {STARTER_PROMPTS.map((prompt, index) => (
-                      <button className={styles.apSg} disabled={!reachable || creditHold} key={`starter-${index}`} onClick={() => send(t(prompt))} type='button'>
+                      <button aria-describedby={starterOff ? 'agentiko-starters-off' : undefined} className={styles.apSg} disabled={!reachable || creditHold} key={`starter-${index}`} onClick={() => send(t(prompt))} title={starterOff} type='button'>
                         {t(prompt)}
                       </button>
                     ))}
                   </div>
+                  {starterOff ? <p className={styles.apStartersOff} id='agentiko-starters-off'>{starterOff}</p> : null}
                 </div>
               ) : (
                 messages.map((message, index) => (
@@ -479,7 +499,7 @@ const AgentikoRail = () => {
                 ))
               )}
 
-              {lastSuggestions?.length ? (
+              {lastSuggestions?.length && reachable ? (
                 <div className={styles.apSuggest}>
                   {lastSuggestions.map((suggestion, index) => (
                     <button className={styles.apSg} disabled={!reachable || creditHold} key={`sg-${index}`} onClick={() => send(suggestion)} type='button'>
@@ -491,13 +511,6 @@ const AgentikoRail = () => {
             </div>
 
             <div className={styles.apComposer}>
-              {/* A disabled <button> swallows pointer events, so the toggle's tooltip cannot
-                  reach anyone inside the rail. Dead controls with no stated reason are worse
-                  than an explanation, so the rail says it in text. Same sentence as the
-                  toggle, from one constant. */}
-              {reachable ? null : (
-                <div className={styles.apNote} data-testid='agentiko-unavailable'>{checking ? t('app.agentiko.availability.checking') : t('app.agentiko.availability.unavailable')}</div>
-              )}
               {creditWords ? <CreditNotice words={creditWords} /> : null}
               {oasAttachment ? (
                 <div className={styles.apOas} data-testid='agentiko-oas-attachment'>
@@ -517,7 +530,7 @@ const AgentikoRail = () => {
               {oasError ? <div className={styles.apOasError}>{oasError}</div> : null}
               <SpeakBackStatus />
               <VoiceStatus />
-              <div className={styles.apInput}>
+              <div className={reachable ? styles.apInput : `${styles.apInput} ${styles.apInputOff}`}>
                 <textarea
                   className={styles.apTextarea}
                   disabled={!reachable}
@@ -532,7 +545,7 @@ const AgentikoRail = () => {
                   }}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
-                  placeholder={creditWords?.placeholder ?? t('app.agentiko.rail.chat-input.placeholder')}
+                  placeholder={creditWords?.placeholder ?? unavailableWords ?? t('app.agentiko.rail.chat-input.placeholder')}
                   ref={textareaRef}
                   rows={1}
                   value={draft}
@@ -550,6 +563,10 @@ const AgentikoRail = () => {
                   </button>
                 )}
               </div>
+              {unavailableWords ? (
+                <button className={styles.apNoteLink} onClick={() => { document.getElementById('agentiko-status-panel')?.focus() }} type='button'>{t('app.agentiko.rail.chat-input.why')}</button>
+              ) : null}
+              <div className={styles.apHint}>{t('app.agentiko.rail.chat-input.hint')}</div>
               <div className={styles.apNote}>
                 <LinkIcon className={styles.apNoteIcon} />
                 {t('app.agentiko.rail.chat-input.note', { docked: railLayout === 'dock' ? 'yes' : 'no' })}

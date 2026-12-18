@@ -2,7 +2,7 @@
 /**
  * Review of #434 (frontend#405 round 2) — a controller PUBLISHED BEFORE the served version was pinned.
  *
- * The fixture is the live record draft-controller-admin-petstore on krateo-057: published, its lock
+ * The fixture is the live record draft-controller-admin-petstore on the demo cluster: published, its lock
  * names the Pet RestDefinition's fields but no served version, its document says info.version 1.0.27,
  * and the CRD oasgen generated serves v1-0-27. What these pin:
  *   1. it is NOT pinned to v1alpha1 on Resume — its lock is completed from the held document (1.0.27),
@@ -147,7 +147,7 @@ describe('1 — a controller published before pinning keeps the version it serve
     const edited = { ...held, [CONFIGMAP]: held[CONFIGMAP].replace('"version": "1.0.27"', '"version": "v1alpha1"') }
     store.updateFile(CONFIGMAP, edited[CONFIGMAP])
     expect(versionOf(store.get()?.files ?? {})).toBe('1.0.27')
-    expect(lintControllerDraft(edited, publishedLocks.get()?.locked)).toContain(`cannot update the controller in place: the version its Kinds are served under is locked once published ("1.0.27" → "v1alpha1"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${CONFIGMAP}'s info.version back to 1.0.27.`)
+    expect(lintControllerDraft(edited, publishedLocks.get()?.locked)).toContain(`cannot update the controller in place: the version its Kinds are served under is locked once published ("1.0.27" → "v1alpha1"). oasgen-provider would serve a new version and prune the published one, breaking every manifest written against it — set ${CONFIGMAP}’s info.version back to 1.0.27.`)
   })
 })
 

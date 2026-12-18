@@ -56,7 +56,10 @@ describe('phone layout', () => {
   })
 
   it('wraps a Card header\'s extra under the title', () => {
-    const card = phoneRules('../Card/Card.module.css')
-    expect(card('.panel :global(.ant-card-head-wrapper)')).toMatch(/flex-wrap:\s*wrap;/)
+    // The wrap holds at every width (a header whose title and extra do not fit wraps the extra, on a phone too), so its rule
+    // is outside the phone block: read the stylesheet whole.
+    const css = readFileSync(join(__dirname, '../Card/Card.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => match[1].trim() === '.panel :global(.ant-card-head-wrapper)')
+    expect(rule?.[2]).toMatch(/flex-wrap:\s*wrap;/)
   })
 })

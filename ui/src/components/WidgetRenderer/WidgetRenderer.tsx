@@ -8,14 +8,17 @@ import { ParentRefetchContext } from '../../context/ParentRefetchContext'
 import { RenderChainProvider, inspectChain, useRenderChain } from '../../context/RenderChainContext'
 import { useErrorNotice } from '../../hooks/errorNotice'
 import { isWidgetArmed, isWidgetLiveRefreshEnabled } from '../../hooks/refreshSse'
+import { usePublicSource } from '../../hooks/usePublicSource'
 import { useTimeSwitches } from '../../hooks/useTimeSwitches'
 import { useWidgetQuery } from '../../hooks/useWidgetQuery'
 import { useLocale, useTranslation } from '../../i18n'
 import { resolveWidgetKeys } from '../../i18n/resolveWidget'
 import { useWidgetTransport } from '../../transport/widgetTransport'
 import type { ServerPagination, Widget } from '../../types/Widget'
+import { applyPublicSource, hiddenBySource, sourcePathOf } from '../../utils/publicSource'
 import { markTiming, TIMING_PAGE_DRAWN } from '../../utils/userTiming'
 import { getWidgetModule } from '../../widgets/registry'
+import ForbiddenPage from '../ErrorState/ForbiddenPage'
 import { useFilter } from '../FiltesProvider/FiltersProvider'
 import { FreshnessBadge } from '../FreshnessBadge/FreshnessBadge'
 import { ScrollPagination } from '../Pagination/ScrollPagination'
@@ -127,7 +130,11 @@ const slotFailureKind = (status: number | undefined, timedOut: boolean): SlotFai
   return status === 424 ? 'dependency' : 'error'
 }
 
-const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLoadingChange, optional = false, prefix, widgetEndpoint, wrapper }: WidgetRendererProps) => {
+  // A Menu IS the navigation, wherever it sits: a Sider that wraps it in a container never told it so. A failed
+  // menu is therefore always the one muted line, because the page area explains it once (NavigationUnavailable),
+  // and never a second full card with its own Retry and the server's words.
+  const failureNotice = declaredNotice ?? (new URLSearchParams(widgetEndpoint.slice(widgetEndpoint.indexOf('?') + 1)).get('resource') === 'menus' ? 'navigation' as const : undefined)
   // X6: widgets render widgets, and nothing bounded that. A CR whose resourcesRefs points back at
   // an ancestor — directly or through a cycle — recursed until the browser's stack gave out. The
   // check runs BEFORE the fetch: a cycle should cost zero requests, not a request per turn of it.
@@ -163,24 +170,38 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
   // comes back when it carries no key, so a widget that has not adopted keys is unchanged.
   const locale = useLocale()
   const { t } = useTranslation()
-  const resolvedWidget = useMemo(
-    // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
-    () => (widget ? resolveWidgetKeys(widget, `${widget.kind} @ ${widgetEndpoint}`) : widget),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [widget, widgetEndpoint, locale],
-  )
+  // A widget's `publicSource` (utils/publicSource): a small public JSON read here, whose fields fill the widget's
+  // `{source:<field>}` text params BEFORE the keys resolve, and which may hide the widget (`visibleWhenSource`).
+  const rawData = typeof widget?.status === 'object' ? widget.status.widgetData : undefined
+  const publicSource = usePublicSource(sourcePathOf(rawData))
   // THE ONE PLACE A WIDGET'S TIME SWITCHES ARE WRITTEN (utils/timeSwitch). `{until:<ISO>|…}`, `{from:<ISO>|…}`,
   // `{count:…}` and an entry's `showFrom` / `showUntil` are decided from the page's clock, here, AFTER the
   // fetch and on the data: the cache keeps the widget as the server wrote it, so a result that was cached
   // an hour ago is right now. Written again at the instant one changes (hooks/useTimeSwitches); the same
-  // widget object comes back when it has none.
-  const dataToTime = resolvedWidget && typeof resolvedWidget.status === 'object' && resolvedWidget.status !== null ? resolvedWidget.status.widgetData : undefined
+  // widget object comes back when it has none. It runs BEFORE the keys resolve, so a `{count:today:…}` handed to a
+  // message as a param reaches it as the number it counts (a `plural` reads that; as text it printed "NaN").
+  const sourcedWidget = useMemo(
+    () => {
+      if (!widget) { return widget }
+      return typeof widget.status === 'object' && applyPublicSource(widget.status.widgetData, publicSource) !== widget.status.widgetData
+        ? { ...widget, status: { ...widget.status, widgetData: applyPublicSource(widget.status.widgetData, publicSource) } }
+        : widget
+    },
+    [widget, publicSource],
+  )
+  const dataToTime = sourcedWidget && typeof sourcedWidget.status === 'object' && sourcedWidget.status !== null ? sourcedWidget.status.widgetData : undefined
   const dataInTime = useTimeSwitches(dataToTime)
   const resolvedInTime = useMemo(
-    () => (!resolvedWidget || dataInTime === dataToTime || typeof resolvedWidget.status !== 'object'
-      ? resolvedWidget
-      : { ...resolvedWidget, status: { ...resolvedWidget.status, widgetData: dataInTime } }),
-    [resolvedWidget, dataInTime, dataToTime],
+    () => {
+      if (!sourcedWidget) { return sourcedWidget }
+      const timed = dataInTime === dataToTime || typeof sourcedWidget.status !== 'object'
+        ? sourcedWidget
+        : { ...sourcedWidget, status: { ...sourcedWidget.status, widgetData: dataInTime } }
+      // `locale` is an input the resolver reads through the i18n instance, not through its arguments.
+      return resolveWidgetKeys(timed, `${sourcedWidget.kind} @ ${widgetEndpoint}`)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sourcedWidget, dataInTime, dataToTime, widgetEndpoint, locale],
   )
   // FailedPart's Try again: re-read this widget, whose status listed the failed child.
   const retryParent = useCallback(() => { void refetch() }, [refetch])
@@ -283,6 +304,11 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     // 500 rendered the identical red cross — distinguishable only by an HTTP status buried in a
     // free-text sentence. On a platform that scopes reads per user by design, "you may not see
     // this" is an expected state and must not be dressed as a failure. Neither is retryable.
+    // A page's OWN root that the account may not read is a page-level state, with a way forward and the details an
+    // administrator needs (ErrorState/ForbiddenPage); a widget inside a page keeps the in-place card.
+    if (status === 403 && isPageRoot) {
+      return <ForbiddenPage />
+    }
     if (status === 403) {
       return <WidgetForbidden subtitle={detail} />
     }
@@ -311,6 +337,8 @@ const WidgetRenderer = ({ failureNotice, invisible = false, onLoadingChange, opt
     // a piece; say that.
     return invisible ? null : <WidgetError subtitle={t('app.common.widget-renderer.part-not-loaded')} />
   }
+
+  if (hiddenBySource(rawData, publicSource)) { return null }
 
   const { code, kind, message, status } = widget
 

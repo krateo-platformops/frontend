@@ -87,7 +87,7 @@ describe('buildPayload', () => {
   })
 
   it('prunes empty oneOf handler branches so a probe keeps only its populated handler', async () => {
-    // Live regression (krateo-057): editing the `frontend` composition and Saving emitted every
+    // Live regression (the demo cluster): editing the `frontend` composition and Saving emitted every
     // probe handler variant, the unfilled ones as `{}`, alongside the populated httpGet — which
     // k8s rejects ("may not specify more than 1 handler type" / "exec.command Required"), wedging
     // the reconcile. The built payload must carry ONLY the populated handler.

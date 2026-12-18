@@ -8,12 +8,14 @@
  * Rows without a slot state are drawn exactly as without `slotField`.
  */
 import { getColorCode } from '../../theme/palette'
+import { type ChartWords, seriesWord } from '../../utils/chartLabels'
 import {
   type ChartRow,
   hatchPattern,
   missingRuns,
+  noDataDefault,
   noDataText,
-  SO_FAR,
+  soFarText,
   slotLegendKeys,
   slotOf,
   slotsInOrder,
@@ -35,6 +37,8 @@ export interface LineSlotOptions {
   /** `valueFormat` and `tooltipFields` (lineTooltip): the y value's reading and the extra rows of a point. */
   tooltip?: Pick<TooltipOptions, 'fields' | 'valueFormat'>
   slotField: string
+  /** The CR's words for the series and the "so far" / "No data" marks (utils/chartLabels). */
+  words?: ChartWords
   /** The tooltip title of a whole slot: its full date on a time axis, else the x value as G2 writes it. */
   titleOf: (x: unknown) => unknown
   xField: string
@@ -45,8 +49,33 @@ export interface LineSlotOptions {
 /** A G2 mark, as an entry of the Line's `annotations` (drawn with the chart's own scales). */
 type Mark = Record<string, unknown>
 
+/**
+ * The y range of every value the chart shows, the slot still filling's included. The line's own data carries no value
+ * for that slot (the solid line stops before it), and the dashed end and the hollow point are marks of their own, which
+ * G2 does not read the scale from: a chart whose only value is the slot still filling had a scale of nothing, and its
+ * point fell off the plot. One value alone is drawn from zero, as a lone bar would be.
+ * The top has room above the highest value, so its point or line is never half on the plot's edge.
+ */
+/** The share of the value range left empty above the highest value. */
+const HEADROOM = 0.12
+
+export const valueDomain = (rows: readonly ChartRow[], slotField: string, yField: string): [number, number] | undefined => {
+  const values = rows
+    .filter((row) => slotOf(row, slotField) !== 'missing')
+    .map((row) => row[yField])
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  if (values.length === 0) { return undefined }
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  const floor = low === high ? Math.min(0, low) : low
+  const ceiling = low === high ? Math.max(0, high) || 1 : high
+  return [floor, ceiling + (ceiling - floor) * HEADROOM]
+}
+
 export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptions) => {
-  const { colorField, slotField, titleOf, tooltip: tooltipOptions, xField, xTimeUnit, yField } = options
+  const { colorField, slotField, titleOf, tooltip: tooltipOptions, words, xField, xTimeUnit, yField } = options
+  const soFar = words?.partial ?? soFarText()
+  const noData = words?.missing ?? noDataDefault()
   const seriesOf = (row: ChartRow): string => (colorField ? String(row[colorField]) : '')
   const rowKey = (row: ChartRow): string => `${seriesOf(row)}\u0000${String(xKey(row[xField]))}`
 
@@ -57,7 +86,7 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
   const toMoment = (slot: unknown) => toInstant(slot)
   const runTitle = new Map<unknown, string>()
   runs.forEach((run) => {
-    const text = noDataText(run, { step, toMoment, unit: xTimeUnit })
+    const text = noDataText(run, { missing: noData, step, toMoment, unit: xTimeUnit })
     run.members.forEach((slot) => runTitle.set(xKey(slot), text))
   })
 
@@ -90,14 +119,13 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
   })
 
   const colorEncode = colorField ? { color: colorField } : {}
-  const ink = getColorCode('gray')
   const marks: Mark[] = []
   runs.forEach((run) => {
     marks.push({
       animate: false,
       data: [{ [BAND_END]: run.next ?? run.last, [xField]: run.previous ?? run.first }],
       encode: { x: xField, x1: BAND_END },
-      labels: [{ dy: 14, fill: ink, fontSize: 11, position: 'top', text: () => 'No data' }],
+      // No word in the plot: the legend names the hatching ("No data"), the tooltip gives the run's dates.
       style: { fill: hatchPattern(), fillOpacity: 1, lineWidth: 1, stroke: getColorCode('border') },
       type: 'rangeX',
       zIndex: -1,
@@ -120,29 +148,24 @@ export const lineSlotLayers = (rows: readonly ChartRow[], options: LineSlotOptio
       style: { fill: getColorCode('panelbg'), lineWidth: 2 },
       type: 'point',
     })
-    marks.push({
-      animate: false,
-      data: [partials[0]],
-      encode: { x: xField, y: yField },
-      style: { dx: -6, dy: -9, fill: ink, fontSize: 11, text: SO_FAR, textAlign: 'end', textBaseline: 'bottom' },
-      type: 'text',
-    })
+    // No "so far" label in the plot: the hollow point is the slot still filling, and the legend under the chart says
+    // what it is (it is drawn whenever a slot is partial), so a word on the line would only sit on it.
   }
 
   // On hover: a slot with no data is its run, "No data · …", with no series value under it (the tooltip filter
   // drops a null item); the slot still filling gives its value so far.
   // The extra rows (`tooltipFields`) follow the series' own row, and a slot with no data has none: its tooltip is the
   // band's. The y value reads through `valueFormat` before "so far" is added to it.
-  const extras = extraItems({ colorField, fields: tooltipOptions?.fields }).map((item) => (row: ChartRow) => (slotOf(row, slotField) === 'missing' ? null : item(row)))
+  const extras = extraItems({ colorField, fields: tooltipOptions?.fields, words }).map((item) => (row: ChartRow) => (slotOf(row, slotField) === 'missing' ? null : item(row)))
   const tooltip = {
     items: [(row: ChartRow) => {
       const state = slotOf(row, slotField)
       if (state === 'missing') { return null }
       const value = state === 'partial' ? valueSoFar.get(rowKey(row)) : row[yField]
-      return { name: colorField ? seriesOf(row) : yField, value: slotValue(fromTemplate(value, tooltipOptions?.valueFormat), state) }
+      return { name: colorField ? seriesWord(words, row[colorField]) : yField, value: slotValue(fromTemplate(value, tooltipOptions?.valueFormat), state, soFar) }
     }, ...extras],
     title: (row: ChartRow) => runTitle.get(xKey(row[xField])) ?? titleOf(row[xField]),
   }
 
-  return { data, legend: slotLegendKeys(rows, xField, slotField), marks, tooltip }
+  return { data, legend: slotLegendKeys(rows, xField, slotField), marks, tooltip, yDomain: valueDomain(rows, slotField, yField) }
 }

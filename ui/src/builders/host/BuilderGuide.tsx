@@ -10,7 +10,7 @@
  * - "Hide guide" puts it away for this Builder, in this browser (localStorage, best effort: a storage
  *   that throws or is empty only means the guide shows), and "Show how it gets built" brings it back.
  */
-import { Button, Card } from 'antd'
+import { Button, Card, Typography } from 'antd'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
@@ -69,10 +69,13 @@ export const BuilderGuide = ({ builderName, guide }: { builderName: string; guid
           resourcesRefs={{ items: [] }}
           uid={`${builderName}-guide`}
           widgetData={{
-            items: guide.steps.map((step, index) => ({ ...step, eyebrow: t('app.builder.host.guide-step', { number: index + 1 }) })),
-            orientation: 'horizontal',
+            // A guide cannot know where the reader is: every step is "not started", none is now. The widget
+            // writes the number ("Step 1") and chooses across or down by the room it has.
+            items: guide.steps.map((step) => ({ ...step, status: 'wait' as const })),
           }}
         />
+        {/* The one-draft-per-thread rule, said here instead of after a Start is refused. */}
+        <Typography.Paragraph className={styles.rule} data-testid='builder-guide-rule' type='secondary'>{t('app.builder.host.guide-rule')}</Typography.Paragraph>
       </Card>
     </section>
   )

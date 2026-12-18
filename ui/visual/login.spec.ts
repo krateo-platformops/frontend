@@ -23,18 +23,6 @@ const STRATEGIES = [
   },
 ]
 
-const luminance = (rgb: string): number => {
-  const [red, green, blue] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number).map((channel) => {
-    const unit = channel / 255
-    return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-}
-const contrast = (one: string, other: string): number => {
-  const [light, dark] = [luminance(one), luminance(other)].sort((first, second) => second - first)
-  return (light + 0.05) / (dark + 0.05)
-}
-
 const open = async (page: Page, mode: 'dark' | 'light') => {
   await page.route('**/strategies', (route) => route.fulfill({ body: JSON.stringify(STRATEGIES), contentType: 'application/json' }))
   await page.route('**/basic/login', (route) => route.fulfill({
@@ -62,7 +50,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     // On a phone the brand and the installation stay: inside the viewport, not display:none.
     const logo = await page.getByRole('img', { name: 'Krateo | PlatformOps' }).boundingBox()
-    const installation = await page.getByText('krateo-057', { exact: true }).boundingBox()
+    const installation = await page.getByText('demo-platform', { exact: true }).boundingBox()
     expect(logo, 'the logo is drawn at 400px').not.toBeNull()
     expect(installation, 'the installation name is drawn at 400px').not.toBeNull()
     for (const box of [logo!, installation!]) {
@@ -85,12 +73,9 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(page.getByLabel('Password')).toHaveValue('')
     await expect(page.getByLabel('Password')).toBeFocused()
 
-    // authn's cause is small and quiet, but still text: AA on the Alert as it is painted.
-    const [ink, ground] = await page.getByRole('alert').evaluate((alert) => [
-      getComputedStyle(alert.querySelector('code')!).color,
-      getComputedStyle(alert).backgroundColor,
-    ])
-    expect(contrast(ink, ground), `reason code ${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    // authn's cause code is not shown: it is its vocabulary, not the person's.
+    await expect(page.getByRole('alert').locator('code')).toHaveCount(0)
+    await expect(page.getByRole('alert')).not.toContainText('InvalidCredentials')
 
     await expect(page).toHaveScreenshot(`Login-error-400-${mode}.png`)
   })

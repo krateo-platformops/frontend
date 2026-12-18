@@ -4,12 +4,54 @@
  */
 import { t } from '../i18n'
 import type { ResourceRef, WidgetAction } from '../types/Widget'
-import { jqText } from '../utils/jq-expression'
+import { displayText } from '../utils/jq-expression'
+import { isExternalUrl, isInAppRoute } from '../utils/navigation'
 
 import { interpolateRedirectUrl } from './actionUrls'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 
+export { runCopy } from './actionCopy'
+
+/** One sentence and no navigation: the destination a row names is missing or is not one the app follows. */
+const refuseRowDestination = (ctx: ActionContext, description: string): void => {
+  ctx.setLoading(false)
+  ctx.message.destroy()
+  ctx.notification.error({ description, message: t('app.common.actions.error-title'), placement: 'bottomLeft' })
+}
+
+/**
+ * `pathValueKey`: the destination is the whole value of one field of the row the action was fired from (an external
+ * change-request URL, a route the server built). Only an http(s) URL or an in-app route is followed, so a value from
+ * the data can never be `javascript:` or `data:`; anything else, an empty value, or no row, goes nowhere.
+ */
+const runNavigateToRowValue = async (key: string, action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  const value = runtime.customPayload?.[key]
+  const destination = typeof value === 'string' ? value.trim() : ''
+  if (!destination) { return refuseRowDestination(ctx, t('app.common.actions.navigate.row-value-missing')) }
+  if (!isExternalUrl(destination) && !isInAppRoute(destination)) { return refuseRowDestination(ctx, t('app.common.actions.navigate.row-value-refused')) }
+  if (!action.requireConfirmation || await ctx.confirm()) { await ctx.navigate(destination) }
+}
+
+/** An address that could not be worked out (`/jq` gave no answer): nothing is navigated to, and the person is told. */
+export const refuseJqNavigate = (ctx: ActionContext): void => {
+  ctx.message.destroy()
+  ctx.notification.error({ description: t('app.common.actions.jq-failed.navigate'), message: t('app.common.actions.jq-failed.navigate-title'), placement: 'bottomLeft' })
+}
+
+/**
+ * The request was answered, but the page it was meant to lead to could not be worked out (`/jq` gave no answer).
+ * Not an error and not "nothing was sent": what the person sent was received, so they are told to open the page themselves.
+ */
+export const warnNextPageUnavailable = (ctx: ActionContext, wrote = true): void => {
+  ctx.message.destroy()
+  // A read saved nothing: it does not say "Saved".
+  ctx.notification.warning(wrote
+    ? { description: t('app.common.actions.jq-failed.next-description'), message: t('app.common.actions.jq-failed.next-title'), placement: 'bottomLeft' }
+    : { description: t('app.common.actions.jq-failed.read-description'), message: t('app.common.actions.jq-failed.read-title'), placement: 'bottomLeft' })
+}
+
 export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, runtime: ActionRuntime, ctx: ActionContext): Promise<void> => {
+  if (action.pathValueKey) { return runNavigateToRowValue(action.pathValueKey, action, runtime, ctx) }
   if (!action.path) {
     // Navigation must target a real route via `path`. The legacy resourceRefId →
     // `?widgetEndpoint=` content-swap bypass is removed.
@@ -29,7 +71,11 @@ export const runNavigate = async (action: WidgetAction & { type: 'navigate' }, r
   // paths (no placeholders / no customPayload) pass through unchanged.
   let updatedUrl = action.path
   if (action.path.startsWith('${')) {
-    updatedUrl = jqText(await ctx.resolveJq(action.path, { widget: runtime.widget }))
+    const { path } = action
+    const resolved = await displayText(() => ctx.resolveJq(path, { widget: runtime.widget }), undefined)
+    // An address that could not be worked out is not navigated to: the person is told, nothing happens.
+    if (resolved === undefined) { return refuseJqNavigate(ctx) }
+    updatedUrl = resolved
   } else if (runtime.customPayload) {
     updatedUrl = interpolateRedirectUrl(runtime.customPayload, action.path) ?? action.path
   }
@@ -61,4 +107,30 @@ export const runOpenModal = (action: WidgetAction & { type: 'openModal' }, resou
   ctx.setLoading(false)
   const extras = rowExtras(action.extras, runtime?.customPayload)
   ctx.openModal({ customWidth: action.customWidth, size: action.size, title: action.title, widgetEndpoint: resourceRef.path, ...(extras ? { extras } : {}) })
+}
+
+export const refuseMissingRef = (action: WidgetAction, runtime: ActionRuntime, ctx: ActionContext): void => {
+  ctx.message.destroy()
+  // X2 — a denial is not a defect. The ref may be absent because the author never declared it
+  // (a real authoring error, and the author's to fix) or because RBAC removed it for THIS viewer
+  // (nothing is wrong, and nothing the viewer can fix). Reporting the second as the first blames
+  // the author for the viewer's permissions and sends people hunting a typo that is not there.
+  //
+  // Deliberately says only that the action is not permitted, never which resource was withheld:
+  // naming it would leak the existence of something outside the viewer's scope, which is the
+  // same reason a denied child renders as absence rather than as an announcement. It does name the
+  // ACTION (the widget's own action id, which the viewer's page already carries), so "which button"
+  // is answerable without saying which ref or namespace was withheld.
+  const refId = 'resourceRefId' in action ? action.resourceRefId : undefined
+  const denied = !!refId && !!runtime.deniedRefIds?.includes(refId)
+  ctx.notification[denied ? 'warning' : 'error']({
+    description: denied
+      ? t('app.common.actions.denied.description', { action: action.id })
+      : t('app.common.actions.missing-ref', { id: refId ?? '' }),
+    message: denied ? t('app.common.actions.denied.title') : t('app.common.actions.error-title'),
+    placement: 'bottomLeft',
+  })
+  // The spinner was raised above and nothing downstream will clear it: a missing or denied ref
+  // returns here, before the try/finally that owns setLoading(false).
+  ctx.setLoading(false)
 }

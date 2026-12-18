@@ -9,8 +9,10 @@ import { useNavigate } from 'react-router'
 import { useFilter } from '../../components/FiltesProvider/FiltersProvider'
 import RefChild, { refChildState } from '../../components/RefChild'
 import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
+import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
 import { WidgetEmpty } from '../../components/WidgetStates'
+import { targetFields } from '../../hooks/rowTarget'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useLocale, useTranslation } from '../../i18n'
 import { getColorCode, getTagStyle, resolveTextColor } from '../../theme/palette'
@@ -24,13 +26,20 @@ import type { Table as WidgetType } from './Table.type'
 import TableCellTooltip from './TableCellTooltip'
 import { type ColumnWidths, DEFAULT_COLUMN_WIDTH, readColumnWidths, writeColumnWidths } from './tableColumnResize'
 import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWidths'
+import { conditionPills } from './tableConditions'
+import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
+import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
-import { groupedIf } from './tableNumberFormat'
+import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
+import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
+import { breakable } from './tableWrapBreaks'
+import { SIZE_COLUMN_ATTRIBUTE, useContentWidths } from './useContentWidths'
+import { useTableServerSort } from './useTableServerSort'
 
 export type TableWidgetData = WidgetType['spec']['widgetData']
 type TableRow = NonNullable<TableWidgetData['dataSource']>[number]
@@ -78,6 +87,13 @@ const columnHeader = ({ rulerEnd, rulerStart, title }: { rulerEnd?: string; rule
       </Typography.Text>
     </div>
   )
+}
+
+/** The set with `key` in it when it was not, out of it when it was. */
+const toggled = (set: ReadonlySet<string>, key: string): ReadonlySet<string> => {
+  const next = new Set(set)
+  if (!next.delete(key)) { next.add(key) }
+  return next
 }
 
 /** --krateo-text-label-sm, px: the header's font size. */
@@ -130,9 +146,11 @@ const markFromRowActions = (event: { nativeEvent: Event }) => { fromRowActions.a
 const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, resourcesRefs, serverPagination, uid, widgetData }: WidgetProps<TableWidgetData> & { fireRowAction?: FireRowAction }) => {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { bordered, columns, dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowNavigateTo, rowSelectedKey, size } = widgetData
+  const { bordered, columns = [], dataSource, emptyText, exportable, fitContent, pagination, prefix, resizableColumns, rowActions, rowActionsDisplay, rowClickActionId, rowNavigateTo, rowSelectedKey, size } = widgetData
   const data = dataSource ?? []
   const { getFilteredData } = useFilter()
+  // A header click, the order in force and what a screen reader hears about it (useTableServerSort.ts).
+  const { hasServerSort, onSortChange, pageSort, serverSort, sortAnnouncement } = useTableServerSort({ columns, serverPagination, t })
   const navigate = useNavigate()
   const { token } = theme.useToken()
   // The table's own width, which the text columns of a truncating table share (columnLayout).
@@ -147,6 +165,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // pin and change widths several times before React re-renders.
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>(() => readColumnWidths(uid))
   const columnWidthsRef = useRef(columnWidths)
+  // The columns with `timeZoneToggle` the reader turned to UTC; the others are in the viewer's zone.
+  const [utcColumns, setUtcColumns] = useState<ReadonlySet<string>>(() => new Set())
 
   // Optional row → route navigation. `rowNavigateTo` is a path with `{valueKey}`
   // placeholders filled from that row's cells (e.g. "/compositions/{ns}/{name}").
@@ -204,6 +224,30 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     }
   }
 
+  // A column with `dimEmpty` draws a cell that holds no value in the muted ink; a column without it is untouched.
+  const dimEmptyCells = (dimEmpty: boolean | undefined, valueKey: string, render: CellRender): CellRender => (
+    dimEmpty
+      ? (value, row) => dimmedIfEmpty(render(value, row), row.find((candidate) => candidate.valueKey === valueKey))
+      : render
+  )
+
+  let dataTable: TableWidgetData['dataSource'] = data
+  if (prefix && data?.length > 0) {
+    dataTable = getFilteredData(data, prefix) as TableWidgetData['dataSource']
+  }
+
+  const rowCount = dataTable?.length ?? 0
+
+  const virtual = shouldVirtualize(rowCount)
+  // antd Table cell inline padding: `padding` for large, `paddingXS` for middle and small.
+  const cellInlinePadding = size === 'large' ? token.padding : token.paddingXS
+  const cellPadding = 2 * cellInlinePadding + (bordered ? token.lineWidth : 0)
+  // `sizeToContent`: the column's own width is what its widest cell and its header measure, in the viewer's language
+  // (useContentWidths). It enters the layout as the column's px width, so the table stays fixed-layout and the other
+  // columns, an ellipsis one among them, share what is left. A column with a `width` of its own keeps it.
+  const sizedKeys = columns.filter(({ sizeToContent, width, wrap }) => sizeToContent && width === undefined && !wrap).map(({ valueKey }) => valueKey)
+  const contentWidths = useContentWidths({ growOnly: virtual, keys: sizedKeys, locale, padding: cellPadding, rows: dataTable ?? [], table: tableElement })
+
   // TODO: check if this works with RESTAction, it should not be displayed
   if (!columns.length) {
     return (
@@ -215,18 +259,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     )
   }
 
-  let dataTable: TableWidgetData['dataSource'] = data
-  if (prefix && data?.length > 0) {
-    dataTable = getFilteredData(data, prefix) as TableWidgetData['dataSource']
-  }
-
-  const rowCount = dataTable?.length ?? 0
-
   // Virtualize once the row set is large enough to matter. `virtual` bounds the
   // mounted <tr> nodes to the scroll viewport (VIRTUAL_SCROLL_Y) regardless of
   // dataSource size — the load-bearing fix for the 60K-row `/compositions` wedge.
   // antd requires a fixed numeric `scroll.y` for virtual mode.
-  const virtual = shouldVirtualize(rowCount)
   // `fitContent`: shrink columns to the container instead of the default horizontal scroll — a wide
   // cell then ellipsis-truncates (full text on hover) rather than pushing a scrollbar. Virtual tables
   // need a fixed scroll viewport, so fitContent only takes effect in the non-virtual (small) case.
@@ -253,9 +289,19 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // widths and the body each column's minWidth: on /reviews every cell from the second column on
   // started right of its header, 568px against 534px.
   const truncating = Boolean(fitContent) || virtual
-  // antd Table cell inline padding: `padding` for large, `paddingXS` for middle and small.
-  const cellInlinePadding = size === 'large' ? token.padding : token.paddingXS
-  const cellPadding = 2 * cellInlinePadding + (bordered ? token.lineWidth : 0)
+  // The control is rendered ONLY when there is something to export and a URL to export from. An existing table with no
+  // exportable column keeps the DOM it has always had.
+  //
+  // `exportable: false` switches the control off for a table that shows personal data: no button, no menu (this control is the
+  // only way into an export). Absent or true keeps the behaviour above.
+  //
+  // It sits in the header of the row-actions column when there is one, else in a pinned trailing header cell of its own (tableExportColumn), not
+  // on a line above the table (a bar holding only the download icon was a whole empty-looking line) and not at the end of the last data column,
+  // where it scrolled away with that column.
+  const exportControl = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
+    ? null
+    : <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+
   // `rowActions` (#700) — only when the widget has a way to fire them (the Table wrapper below), so
   // a Table without them lays out, and renders, exactly as it did.
   const actionControls = fireRowAction && rowActions?.length ? rowActions : undefined
@@ -272,8 +318,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // a table whose actions come and go by row (`visibleWhenKey`) needs the widest ROW. Counting all of
   // them made a pinned column of 338px where no row had more than two buttons.
   // Only rows that differ in which actions they show need measuring one by one.
-  const rowActionSets = actionControls && actionControls.some((action) => action.visibleWhenKey !== undefined) && dataTable?.length
-    ? dataTable.map((row) => visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue))
+  const rowActionSets = actionControls && actionControls.some((action) => action.visibleWhenKey !== undefined || action.disabledWhenKey !== undefined || targetFields(findAction(widgetData.actions, action.actionId)).length > 0) && dataTable?.length
+    ? dataTable.map((row) => visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions))
     : [actionControls ?? []]
   const buttonsWidth = Math.max(0, ...rowActionSets.filter((set) => set.length).map((set) => rowActionsColumnWidth(set, 'buttons', actionTokens)))
   // C20 / G3: the identifying column is what lets a reader act on the right row. A pinned column of
@@ -286,9 +332,11 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   if (actionControls) {
     actionsWidth = actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(actionControls, actionsDisplay, actionTokens)
   }
-  // The actions column counts as a fixed-width column, so the text columns share what is left.
-  const layoutColumns = actionsWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: actionsWidth }] : columns
-  const layout = columnLayout(layoutColumns, dataTable ?? [], {
+  // An export control with no row actions gets a pinned trailing cell of its own (tableExportColumn), as the verbs have; its width is the control plus the padding.
+  const exportOnly = Boolean(exportControl) && !actionControls; const trailingWidth = actionsWidth ?? (exportOnly ? token.controlHeightSM + cellPadding : undefined)
+  const layoutColumns = trailingWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: trailingWidth }] : columns
+  const sizedColumns = layoutColumns.map((column) => (contentWidths[column.valueKey] === undefined ? column : { ...column, width: Math.max(contentWidths[column.valueKey], column.minWidth ?? 0) }))
+  const layout = columnLayout(sizedColumns, dataTable ?? [], {
     cellFontSize: token.fontSize,
     cellPadding,
     fontSize: token.fontSizeSM,
@@ -324,7 +372,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const resizable = resizableColumns !== false
   const resized = resizable && columns.some(({ valueKey }) => columnWidths[valueKey] !== undefined)
   const resizedWidth = (index: number): number => columnWidths[columns[index].valueKey] ?? startWidth(index)
-  const resizedScrollX = resized ? columns.reduce((sum, _, index) => sum + resizedWidth(index), actionControls ? actionsWidth ?? 0 : 0) : 0
+  const resizedScrollX = resized ? columns.reduce((sum, _, index) => sum + resizedWidth(index), trailingWidth ?? 0) : 0
 
   const commitColumnWidths = (next: ColumnWidths, persist: boolean) => {
     columnWidthsRef.current = next
@@ -385,11 +433,14 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // The whole cell is outside the row's interaction (fromRowActions), and does not look like part
       // of it either: no pointer cursor over its padding.
       onCell: () => ({ className: styles.actionsCell, onClick: markFromRowActions, onKeyDown: markFromRowActions }),
+      // The export control, when the table has one, sits in this header cell (TableResizableHeaderCell, as for a
+      // data column: a button in the title would also be copied into antd's aria-hidden measuring row).
+      onHeaderCell: exportControl ? () => ({ exportControl }) as HTMLAttributes<HTMLElement> : undefined,
       render: (_: unknown, row: TableRow) => (
         <RowActionControls
           display={actionsDisplay}
           onFire={(actionId, danger) => { void fireRowAction(actionId, tableRowValues(row), danger) }}
-          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue)}
+          rowActions={visibleRowActions(actionControls, (key) => row.find((cell) => cell.valueKey === key)?.stringValue, widgetData.actions)}
           // Small, so a row of buttons is no taller than a row of text (controlHeightSM is within
           // the cell's line). Measured in a browser: middle buttons made every row 49px against
           // 37.7px without them, and a virtual table — whose row estimate is a text row — opened
@@ -406,10 +457,16 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     }]
     : []
 
+  const exportColumn = exportColumnOf(uid, exportControl, exportOnly, truncating || resized ? trailingWidth : undefined)
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, minWidth, numberFormat, rulerEnd, rulerStart, title, valueKey, width }, index) => ({
+      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, timeZoneToggle, title, valueKey, width, wrap }, index) => {
+        // `wrap`: the cells run onto more lines instead of an ellipsis; not in a virtual table, whose rows are one line high.
+        const wraps = Boolean(wrap) && !virtual
+        const sized = Boolean(sizeToContent) && width === undefined && !wrap
+        const sizedCell = { [SIZE_COLUMN_ATTRIBUTE]: valueKey, className: styles.sizedCell }
+        return {
         // UX #13: inferred client-side sorting — an automatic `sorter` comparing
         // the RAW dataSource values (numeric / kubectl-age / ISO-date / string,
         // sniffed per column) + `align: 'right'` for numeric/age columns. No
@@ -417,259 +474,285 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         //
         // A column with a ruler (`rulerStart`/`rulerEnd`, a waterfall) has no sorter: its rows are in the trace's
         // own order, and the sorter's icon would sit at the ruler's end, off the end of the bars' track.
-        ...(rulerStart === undefined && rulerEnd === undefined ? getColumnSortProps(dataTable, valueKey) : {}),
-        // Numbers right-align and text left-aligns, decided by the cells' kind (isNumericColumn), so
-        // one placeholder cell cannot flip a column of numbers to the left.
-        ...(layout.numeric[index] ? { align: 'right' as const } : {}),
-        dataIndex: valueKey,
-        // With fitContent, truncate an overflowing cell (full text on hover) instead of widening the
-        // table — this is what lets the table fit the container without a horizontal scrollbar.
         //
-        // A VIRTUAL table truncates too, because its rows must not grow taller than antd's row
-        // estimate (listItemHeight). The virtual list corrects "scroll jump" by adding
-        // (measured height − estimate) to scrollTop when the first row is measured alone, and a
-        // wrapped pod name made that row ~60px taller: the list opened scrolled down, the first row
-        // half under the header (Portal Builder recordings, krateo-system pods). A one-line row is
-        // never taller than the estimate, so the correction can only clamp to 0. A virtual table's
-        // columns have fixed widths that fit its container (columnLayout), so a cell that would
-        // wrap is cut instead, with the full text on hover.
-        ellipsis: fitContent || virtual ? { showTitle: true } : undefined,
-        key: `${uid}-col-${index}`,
-        // Per-column sizing, straight through to antd (ColumnType.width / .minWidth). Both optional:
-        // undefined leaves antd's own sizing exactly as it was, so no existing table moves.
-        //
-        // minWidth is usually the one you want. Under fitContent the table shrinks to its container,
-        // so a fixed `width` on every column just re-creates the overflow it was meant to fix, while
-        // a floor keeps one column readable and lets the rest flex around it.
-        //
-        // Not in a VIRTUAL table: there antd positions each body cell at the larger of width and
-        // minWidth while the header table draws `width`, so a column squeezed below its minWidth (to
-        // fit the container) or resized below it put every later cell right of its header. Its
-        // minWidth is a floor columnLayout already sizes the column to, and `width` is the only one.
-        minWidth: virtual ? undefined : minWidth,
-        // The resize handle's wiring, read by TableResizableHeaderCell; antd merges it with the
-        // sorter's own th props. Cast: onHeaderCell is typed as plain th attributes. Without it
-        // (resizableColumns: false) the cell renders a plain th, with no handle.
-        // `indent` (any cell kind): the cell's content starts that many levels in, as the td's own inline-start
-        // padding grows, so nothing is wrapped round the content (a truncating table's full-text-on-hover title,
-        // which rc-table reads off the content, still works). A cell without one gets no style at all.
-        onCell: (row: TableRow) => {
-          const levels = cellIndent(row.find((cell) => cell.valueKey === valueKey))
-          return levels ? { style: { paddingInlineStart: cellInlinePadding + levels * INDENT_STEP } } : {}
-        },
-        onHeaderCell: resizable ? () => ({ resize: columnResize(index) }) as HTMLAttributes<HTMLElement> : undefined,
-        render: withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
-          const cell = row.find((cell) => cell.valueKey === valueKey)
+        // A column with a `sortKey` sorts on the SERVER instead: `sorter: true` makes antd draw the control and
+        // report the click, and the rows stay in the order the data source sent. In a table that has any such
+        // column every sortable column is controlled (`sortOrder`), because antd ignores the others otherwise.
+          ...(rulerStart === undefined && rulerEnd === undefined
+            ? {
+              ...(sortKey ? { sorter: true } : getColumnSortProps(dataTable, valueKey)),
+              ...(hasServerSort ? { sortOrder: sortOrderOf({ sortKey, valueKey }, serverSort, pageSort) } : {}),
+            }
+            : {}),
+          // Numbers right-align and text left-aligns, decided by the cells' kind (isNumericColumn), so
+          // one placeholder cell cannot flip a column of numbers to the left.
+          ...(layout.numeric[index] ? { align: 'right' as const } : {}),
+          dataIndex: valueKey,
+          // With fitContent, truncate an overflowing cell (full text on hover) instead of widening the
+          // table — this is what lets the table fit the container without a horizontal scrollbar.
+          //
+          // A VIRTUAL table truncates too, because its rows must not grow taller than antd's row
+          // estimate (listItemHeight). The virtual list corrects "scroll jump" by adding
+          // (measured height − estimate) to scrollTop when the first row is measured alone, and a
+          // wrapped pod name made that row ~60px taller: the list opened scrolled down, the first row
+          // half under the header (Portal Builder recordings, krateo-system pods). A one-line row is
+          // never taller than the estimate, so the correction can only clamp to 0. A virtual table's
+          // columns have fixed widths that fit its container (columnLayout), so a cell that would
+          // wrap is cut instead, with the full text on hover.
+          ellipsis: (fitContent || virtual) && !wraps ? { showTitle: true } : undefined,
+          key: `${uid}-col-${index}`,
+          // Per-column sizing, straight through to antd (ColumnType.width / .minWidth). Both optional:
+          // undefined leaves antd's own sizing exactly as it was, so no existing table moves.
+          //
+          // minWidth is usually the one you want. Under fitContent the table shrinks to its container,
+          // so a fixed `width` on every column just re-creates the overflow it was meant to fix, while
+          // a floor keeps one column readable and lets the rest flex around it.
+          //
+          // Not in a VIRTUAL table: there antd positions each body cell at the larger of width and
+          // minWidth while the header table draws `width`, so a column squeezed below its minWidth (to
+          // fit the container) or resized below it put every later cell right of its header. Its
+          // minWidth is a floor columnLayout already sizes the column to, and `width` is the only one.
+          minWidth: virtual ? undefined : minWidth,
+          // `fixed`: pinned to that edge while the table scrolls sideways (antd's own, with the edge shadow as the cue that more
+          // columns lie beyond). It does nothing in a table that does not scroll sideways.
+          ...(fixed ? { fixed } : {}),
+          // The resize handle's wiring, read by TableResizableHeaderCell; antd merges it with the
+          // sorter's own th props. Cast: onHeaderCell is typed as plain th attributes. Without it
+          // (resizableColumns: false) the cell renders a plain th, with no handle.
+          // `indent` (any cell kind): the cell's content starts that many levels in, as the td's own inline-start
+          // padding grows, so nothing is wrapped round the content (a truncating table's full-text-on-hover title,
+          // which rc-table reads off the content, still works). A cell without one gets no style at all.
+          onCell: (row: TableRow) => {
+            const levels = cellIndent(row.find((cell) => cell.valueKey === valueKey))
+            return {
+              ...(levels ? { style: { paddingInlineStart: cellInlinePadding + levels * INDENT_STEP } } : {}),
+              ...(sized ? sizedCell : {}),
+              ...(wraps ? { className: styles.wrapCell } : {}),
+            }
+          },
+          // The time-zone switch is the header CELL's (TableResizableHeaderCell), not part of the title: antd copies a
+          // column's title into its hidden, aria-hidden measuring row, and a button there is a focusable control inside
+          // a hidden element (axe aria-hidden-focus).
+          onHeaderCell: resizable || timeZoneToggle || sized
+            ? () => ({
+              ...(sized ? sizedCell : {}),
+              ...(resizable ? { resize: columnResize(index) } : {}),
+              ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
+            })
+            : undefined,
+          render: dimEmptyCells(dimEmpty, valueKey, withCellTooltip(valueKey, (_: unknown, row: TableRow) => {
+            const cell = row.find((cell) => cell.valueKey === valueKey)
 
-          if (!cell) {
-            console.error('Table rendering error: cell is undefined')
-            return <span>{EMPTY_CELL}</span>
-          }
-
-          const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
-
-          // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
-          // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
-          const wrapsAsSentence = (text: string | undefined): boolean => !truncating && isSentence(text ?? '')
-
-          switch (kind) {
-            case 'tag':
-            // Per-row colored Tag (e.g. status Healthy/Failed/Pending). The color rides on
-            // the cell so each row can differ. Resolved to the EXACT Petrol hex soft-tint
-            // (not antd's preset palette) so the status pill is cyan/crimson/magenta/amber.
-            //
-            // `.tagCell` + `title` are the backstop for a label the column floor still under-measures:
-            // the tag ellipsizes with its full text on hover, as an antd ellipsis cell does, instead
-            // of being cut mid-word. An explicit `tooltip` replaces that title (withCellTooltip).
-            //
-            // `secondaryText` is the muted second line under the tag (a NotReady tag with its reason), on the
-            // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
-            // truncating table. Without one the cell is the bare tag, exactly as before.
-            {
-              const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
-              if (!secondaryText) { return tag }
-              return (
-                <div className={styles.twoLines}>
-                  <span className={styles.lineMain}>{tag}</span>
-                  <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
-                </div>
-              )
+            if (!cell) {
+              console.error('Table rendering error: cell is undefined')
+              return <span>{EMPTY_CELL}</span>
             }
 
-            case 'bar': {
+            const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
+
+            // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
+            // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
+            const wrapsAsSentence = (text: string | undefined): boolean => !truncating && isSentence(text ?? '')
+
+            switch (kind) {
+              case 'tag':
+              // Per-row colored Tag (e.g. status Healthy/Failed/Pending). The color rides on
+              // the cell so each row can differ. Resolved to the EXACT Petrol hex soft-tint
+              // (not antd's preset palette) so the status pill is cyan/crimson/magenta/amber.
+              //
+              // `.tagCell` + `title` are the backstop for a label the column floor still under-measures:
+              // the tag ellipsizes with its full text on hover, as an antd ellipsis cell does, instead
+              // of being cut mid-word. An explicit `tooltip` replaces that title (withCellTooltip).
+              //
+              // `secondaryText` is the muted second line under the tag (a NotReady tag with its reason), on the
+              // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
+              // truncating table. Without one the cell is the bare tag, exactly as before.
+              {
+                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
+                if (!secondaryText) { return tag }
+                return (
+                  <div className={styles.twoLines}>
+                    <span className={styles.lineMain}>{tag}</span>
+                    <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
+                  </div>
+                )
+              }
+
+              case 'bar': {
               // Reconciliation-rail gauge cell (desired-vs-actual): cyan CONVERGED fill to
               // `stringValue`%, + a state-coloured diagonal HATCH remainder (--rail-rem) + an
               // amber target-tick at 100% (`.railBar`). Mirrors the List `rail` variant.
-              const pct = Number(stringValue)
-              const barColor = getColorCode(cellColor ?? color)
-              return (
-                <div className={styles.railBar} style={{ '--rail-rem': barColor } as CSSProperties}>
-                  <Progress percent={Number.isFinite(pct) ? pct : 0} showInfo={false} size='small' strokeColor={getColorCode('cyan')} />
-                </div>
-              )
-            }
+                const pct = Number(stringValue)
+                const barColor = getColorCode(cellColor ?? color)
+                return (
+                  <div className={styles.railBar} style={{ '--rail-rem': barColor } as CSSProperties}>
+                    <Progress percent={Number.isFinite(pct) ? pct : 0} showInfo={false} size='small' strokeColor={getColorCode('cyan')} />
+                  </div>
+                )
+              }
 
-            case 'meter': {
+              case 'meter': {
               // A quantity against its limit: a plain thin progress bar beneath the written reading. NOT `bar`
               // (the reconciliation gauge, with a hatched remainder and a target tick at 100%): a meter has no
               // goal at the end of it, so it draws neither, and carries colour only where the author flags an
               // exception (the neutral gray otherwise). The reading is the bar's accessible name; antd's Progress
               // brings role=progressbar and aria-valuenow.
-              const pct = Number(stringValue)
-              const value = Number.isFinite(pct) ? percent(pct) : 0
-              const fill = getColorCode(cellColor ?? color ?? 'gray')
-              return (
-                <div className={styles.meter}>
-                  {label ? <span className={styles.meterLabel}>{label}</span> : null}
-                  <Progress aria-label={label || title} percent={value} showInfo={false} size={{ height: 4 }} strokeColor={fill} />
-                </div>
-              )
-            }
+                const pct = Number(stringValue)
+                const value = Number.isFinite(pct) ? percent(pct) : 0
+                const fill = getColorCode(cellColor ?? color ?? 'gray')
+                return (
+                  <div className={styles.meter}>
+                    {label ? <span className={styles.meterLabel}>{label}</span> : null}
+                    <Progress aria-label={label || title} percent={value} showInfo={false} size={{ height: 4 }} strokeColor={fill} />
+                  </div>
+                )
+              }
 
-            case 'span': {
+              case 'span': {
               // A waterfall bar (the trace page's spans): it starts `offsetPercent` of the way along the cell
               // and is `widthPercent` long, never thinner than 2px so a span of a few microseconds still shows,
               // in the cell's colour (the column's, else the neutral grey). `stringValue` (the duration) is
               // written after it, in a fixed-width slot so every row's track lines up. Quarter rules behind
               // the bar read as the column title's scale ("0 … 5.81 s").
-              const offset = percent(offsetPercent)
-              const length = Math.min(percent(widthPercent), 100 - offset)
-              return (
-                <div className={styles.span}>
-                  <div aria-hidden className={styles.spanTrack}>
-                    <span
-                      className={styles.spanBar}
-                      style={{ background: getColorCode(cellColor ?? color ?? 'gray'), insetInlineStart: `min(${offset}%, calc(100% - 2px))`, width: `${length}%` }}
-                    />
+                const offset = percent(offsetPercent)
+                const length = Math.min(percent(widthPercent), 100 - offset)
+                return (
+                  <div className={styles.span}>
+                    <div aria-hidden className={styles.spanTrack}>
+                      <span
+                        className={styles.spanBar}
+                        style={{ background: getColorCode(cellColor ?? color ?? 'gray'), insetInlineStart: `min(${offset}%, calc(100% - 2px))`, width: `${length}%` }}
+                      />
+                    </div>
+                    {stringValue ? <span className={styles.spanValue}>{stringValue}</span> : null}
                   </div>
-                  {stringValue ? <span className={styles.spanValue}>{stringValue}</span> : null}
-                </div>
-              )
-            }
+                )
+              }
 
-            case 'conditions': {
+              case 'conditions': {
               // The row's REAL status.conditions as small pills, each coloured by its own status —
               // replaces a single derived "Healthy/Drift" Tag, so every condition shows honestly.
               // Passed as a JSON string ([{type,status,color}]) in `stringValue` (avoids widening
               // the `arrayValue: string[]` cell type). The per-condition `color` is computed
               // SERVER-SIDE in jq (True=green / False=red / Unknown=gray, never cyan) — same nothing-hardcoded
               // pattern as the sibling `bar` cell's railState colour; the widget never maps
-              // status→colour itself. A CR predating the field degrades gracefully to neutral gray.
-              let conds: { color?: string; status?: string; type?: string }[] = []
-              try {
-                conds = stringValue ? (JSON.parse(stringValue) as { color?: string; status?: string; type?: string }[]) : []
-              } catch {
-                conds = []
+              // status→colour itself. A CR predating the field degrades gracefully to neutral gray. A pill's `type` may
+              // be named by a catalog key (`typeKey`), resolved here because the JSON string is opaque to the tree walk.
+                const conds = conditionPills(stringValue)
+                if (!conds.length) { return <span>{EMPTY_CELL}</span> }
+                return (
+                  <div className={styles.conditions}>
+                    {conds.map((cond, index) => <Tag key={index} style={getTagStyle(cond.color ?? 'gray')}>{cond.type}</Tag>)}
+                  </div>
+                )
               }
-              if (!Array.isArray(conds) || !conds.length) { return <span>{EMPTY_CELL}</span> }
-              return (
-                <div className={styles.conditions}>
-                  {conds.map((cond) => <Tag key={cond.type} style={getTagStyle(cond.color ?? 'gray')}>{cond.type}</Tag>)}
-                </div>
-              )
-            }
 
-            case 'icon':
-              if (stringValue) { return <FontAwesomeIcon color={resolveTextColor(color)} icon={stringValue as IconProp} /> }
-              console.error('Table rendering error: icon value has incorrect format')
-              return <span>{EMPTY_CELL}</span>
+              case 'icon':
+                if (stringValue) { return <FontAwesomeIcon color={resolveTextColor(color)} icon={stringValue as IconProp} /> }
+                console.error('Table rendering error: icon value has incorrect format')
+                return <span>{EMPTY_CELL}</span>
 
-            case 'widget':
+              case 'widget':
               // X4: these used to return the SAME empty mark this file renders at five other call sites
               // for a genuinely empty value, so a broken ref was indistinguishable from no data.
               // RefChild's inline density is a compact marker carrying the id in a tooltip — a full
               // Result here would destroy row height. Denied refs still render as nothing.
-              if (!resourceRefId) {
-                console.error('Table rendering error: widget resourceRefId not found')
-                return <span>{EMPTY_CELL}</span>
-              }
+                if (!resourceRefId) {
+                  console.error('Table rendering error: widget resourceRefId not found')
+                  return <span>{EMPTY_CELL}</span>
+                }
 
-              return (
-                <RefChild
-                  deniedRefIds={deniedRefIds} density='inline'
-                  failedRefs={failedRefs}
-                  label={t('app.widgets.noun.cell')}
-                  resourceRefId={resourceRefId}
-                  resourcesRefs={resourcesRefs}
-                />
-              )
+                return (
+                  <RefChild
+                    deniedRefIds={deniedRefIds} density='inline'
+                    failedRefs={failedRefs}
+                    label={t('app.widgets.noun.cell')}
+                    resourceRefId={resourceRefId}
+                    resourcesRefs={resourcesRefs}
+                  />
+                )
 
-            case 'jsonSchemaType':
-              if (!type) {
-                console.error('Table rendering error: jsonSchemaType cell missing type')
-                return <span>{EMPTY_CELL}</span>
-              }
+              case 'jsonSchemaType':
+                if (!type) {
+                  console.error('Table rendering error: jsonSchemaType cell missing type')
+                  return <span>{EMPTY_CELL}</span>
+                }
 
-              switch (type) {
-                case 'string': {
+                switch (type) {
+                  case 'string': {
                   // Optional time form (utils/dateFormat): the RESTAction sends the ISO time, the cell writes it
                   // as an age, an ago, a moment or a day in the viewer's zone, full date on hover and focus. The
                   // raw value stays in the data (and sorts as a date); only the rendering changes. A cell's
                   // explicit `tooltip` stays its only tooltip (withCellTooltip), so it gets the words alone.
-                  const textStyle = { color: resolveTextColor(cellColor ?? color) }
-                  const timeForm = timeFormOf(format)
-                  // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content: one
-                  // unwrapped sentence (a proposal's evidence, a controller's next step) made the table several
-                  // times its container's width, and the sentence that mattered was the one cut. A truncating
-                  // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
-                  let main: ReactNode
-                  if (!stringValue) {
-                    main = <span style={textStyle}>{EMPTY_CELL}</span>
-                  } else if (timeForm && !explicitTooltip(cell)) {
-                    main = <TimeText form={timeForm} style={textStyle} value={stringValue} />
-                  } else {
-                    const text = timeForm ? formatTime(stringValue, timeForm) : stringValue
-                    main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{text}</span>
-                  }
-                  if (!secondaryText) { return main }
-                  // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
-                  // and its namespace). Both ellipsize in a truncating table; the chip keeps its own full text on hover
-                  // unless the cell has a tooltip of its own.
-                  if (secondaryVariant === 'chip') {
+                    const textStyle = { color: resolveTextColor(cellColor ?? color) }
+                    const timeForm = timeFormOf(format)
+                    // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content: one
+                    // unwrapped sentence (a proposal's evidence, a controller's next step) made the table several
+                    // times its container's width, and the sentence that mattered was the one cut. A truncating
+                    // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
+                    let main: ReactNode
+                    if (!stringValue) {
+                      main = <span style={textStyle}>{EMPTY_CELL}</span>
+                    } else if (timeForm && !explicitTooltip(cell)) {
+                      main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
+                    } else {
+                      const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
+                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm ? breakable(text) : text}</span>
+                    }
+                    if (!secondaryText) { return main }
+                    // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
+                    // and its namespace). Both ellipsize in a truncating table; the chip keeps its own full text on hover
+                    // unless the cell has a tooltip of its own.
+                    if (secondaryVariant === 'chip') {
+                      return (
+                        <div className={styles.nameChip}>
+                          <span className={styles.chipMain}>{main}</span>
+                          <span className={styles.chip} title={truncating && !explicitTooltip(cell) ? secondaryText : undefined}>{secondaryText}</span>
+                        </div>
+                      )
+                    }
+                    // `secondaryText`: a second line, muted and small, under the value (the trace waterfall's
+                    // service under each span's name). Each line wraps or ellipsizes as the cell's text does; in a
+                    // truncating table rc-table cannot title two lines, so each carries its own full text on hover,
+                    // unless the cell has its own `tooltip`, which stays its only one.
+                    const titled = truncating && !explicitTooltip(cell)
                     return (
-                      <div className={styles.nameChip}>
-                        <span className={styles.chipMain}>{main}</span>
-                        <span className={styles.chip} title={truncating && !explicitTooltip(cell) ? secondaryText : undefined}>{secondaryText}</span>
+                      <div className={styles.twoLines}>
+                        <span className={styles.lineMain} title={titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined}>{main}</span>
+                        <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
                       </div>
                     )
                   }
-                  // `secondaryText`: a second line, muted and small, under the value (the trace waterfall's
-                  // service under each span's name). Each line wraps or ellipsizes as the cell's text does; in a
-                  // truncating table rc-table cannot title two lines, so each carries its own full text on hover,
-                  // unless the cell has its own `tooltip`, which stays its only one.
-                  const titled = truncating && !explicitTooltip(cell)
-                  return (
-                    <div className={styles.twoLines}>
-                      <span className={styles.lineMain} title={titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined}>{main}</span>
-                      <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
-                    </div>
-                  )
+                  case 'number':
+                  case 'integer':
+                    return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
+                  case 'decimal':
+                    return <span style={{ color: resolveTextColor(color) }}>{decimalValue ? decimalText(numberFormat, decimalValue, locale) : EMPTY_CELL}</span>
+                  case 'boolean':
+                    return <span style={{ color: resolveTextColor(color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
+                  case 'array':
+                    return <span style={{ color: resolveTextColor(color) }}>{arrayValue ? arrayValue.join(', ') : EMPTY_CELL}</span>
+                  case 'null':
+                    return <span>{EMPTY_CELL}</span>
+                  default:
+                    console.error('Table rendering error: unknown jsonSchemaType')
+                    return <span>{EMPTY_CELL}</span>
                 }
-                case 'number':
-                case 'integer':
-                  return <span style={{ color: resolveTextColor(color) }}>{numberValue === undefined ? EMPTY_CELL : groupedIf(numberFormat, numberValue, locale)}</span>
-                case 'decimal':
-                  return <span style={{ color: resolveTextColor(color) }}>{decimalValue || EMPTY_CELL}</span>
-                case 'boolean':
-                  return <span style={{ color: resolveTextColor(color) }}>{booleanValue !== undefined ? String(booleanValue) : EMPTY_CELL}</span>
-                case 'array':
-                  return <span style={{ color: resolveTextColor(color) }}>{arrayValue ? arrayValue.join(', ') : EMPTY_CELL}</span>
-                case 'null':
-                  return <span>{EMPTY_CELL}</span>
-                default:
-                  console.error('Table rendering error: unknown jsonSchemaType')
-                  return <span>{EMPTY_CELL}</span>
-              }
 
-            default:
-              console.error('Table rendering error: unknown kind')
-              return <span>{EMPTY_CELL}</span>
-          }
-        }),
-        // The ruler, or the title (columnHeader).
-        title: columnHeader({ rulerEnd, rulerStart, title }, truncating),
-        width: resized ? resizedWidth(index) : widths[index] ?? width,
-      })), ...actionsColumn]}
+              default:
+                console.error('Table rendering error: unknown kind')
+                return <span>{EMPTY_CELL}</span>
+            }
+          })),
+          // The ruler, or the title (columnHeader); muted when the column is `dimEmpty` and holds nothing in any row; with `timeZoneToggle`, the switch of the column's zone is the header cell's.
+          title: dimEmpty && columnHasNoValues(dataTable ?? [], valueKey)
+            ? dimmedHeader(columnHeader({ rulerEnd, rulerStart, title }, truncating))
+            : columnHeader({ rulerEnd, rulerStart, title }, truncating),
+          // A `sizeToContent` column's measured width is the column's own, also where the layout sizes no column of its kind (the
+          // layout only returns a width for a tag or a numeric column, and leaves any other fixed one to the column's `width`).
+          width: resized ? resizedWidth(index) : widths[index] ?? (sized && contentWidths[valueKey] !== undefined ? Math.max(contentWidths[valueKey], minWidth ?? 0) : width),
+        }
+      }), ...actionsColumn, ...exportColumn]}
       components={TABLE_COMPONENTS}
       dataSource={dataTable}
       key={uid}
@@ -682,7 +765,8 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
       // without one the table says "No rows". Its `emptyTextKey` is resolved to text before this renders.
       // `hideWhenEmpty` (which List has) is deliberately NOT added here.
       locale={{ emptyText: <WidgetEmpty description={emptyText || t('app.widgets.table.no-rows')} /> }}
-      onRow={rowNavigateTo || rowSelectedKey
+      onChange={hasServerSort ? onSortChange : undefined}
+      onRow={rowNavigateTo || rowSelectedKey || rowClickActionId
         ? (row) => {
           // A SELECTED row (`rowSelectedKey`): its cell at that key reads "true". Drawn in the selected background and
           // announced: aria-selected is not allowed on role=button, which a row that navigates is, so that row says
@@ -690,8 +774,12 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           const selected = Boolean(rowSelectedKey) && row.find((cell) => cell.valueKey === rowSelectedKey)?.stringValue === 'true'
           const path = rowNavigateTo ? buildRowPath(row) : undefined
           const mark = selected ? { className: styles.selectedRow } : {}
-          if (!path) { return selected ? { ...mark, 'aria-selected': true } : {} }
-          const go = () => navigateOrExternal(navigate, path)
+          // `rowClickActionId`: the row fires that action with its values (a drawer, a modal) instead of going to
+          // `rowNavigateTo`. It only exists where the action dispatcher is mounted (a Table with such an id).
+          const go = rowClickActionId && fireRowAction
+            ? () => { void fireRowAction(rowClickActionId, tableRowValues(row)) }
+            : path && (() => navigateOrExternal(navigate, path))
+          if (!go) { return selected ? { ...mark, 'aria-selected': true } : {} }
           // a11y: a clickable row must be keyboard-operable — focusable (tabIndex),
           // announced as an actionable control (role=button), and activated by Enter/Space
           // (matching native button semantics). Previously mouse-click only.
@@ -730,29 +818,21 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     />
   )
 
-  // The control is rendered ONLY when there is something to export and a URL to export from, and
-  // the wrapper only when the control is. An existing table with no exportable column keeps the
-  // DOM it has always had: no element, no extra div, nothing to re-lay-out.
-  //
-  // `exportable: false` switches the control off for a table that shows personal data: no button,
-  // no menu, no wrapper (this control is the only way into an export). Absent or true keeps the
-  // behaviour above.
-  if (exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null) {
-    return table
-  }
+  const body = table
 
-  return (
-    <div className={styles.withExport}>
-      <div className={styles.exportBar}>
-        <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
-      </div>
-      {table}
-    </div>
-  )
+  // Only a table with a server-sorted column carries the status line: every other table renders the tree it always has.
+  return hasServerSort
+    ? (
+      <>
+        {body}
+        <span aria-live='polite' className={styles.srOnly} role='status'>{sortAnnouncement}</span>
+      </>
+    )
+    : body
 }
 
 /**
- * A Table with `rowActions` needs the action dispatcher (useHandleAction: the query client, the app
+ * A Table with `rowActions` or a `rowClickActionId` needs the action dispatcher (useHandleAction: the query client, the app
  * context, the router's routes). Only such a Table mounts it, so one without `rowActions` renders
  * exactly the tree it always has and needs nothing it did not need before.
  */
@@ -765,7 +845,7 @@ const TableWithRowActions = (props: WidgetProps<TableWidgetData>) => {
 }
 
 const Table = (props: WidgetProps<TableWidgetData>) => (
-  props.widgetData.rowActions?.length ? <TableWithRowActions {...props} /> : <TableView {...props} />
+  props.widgetData.rowActions?.length || props.widgetData.rowClickActionId ? <TableWithRowActions {...props} /> : <TableView {...props} />
 )
 
 export default Table

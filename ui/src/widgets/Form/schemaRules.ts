@@ -17,7 +17,7 @@ export const fieldLabel = (key: string, node: JSONSchema4): string =>
  */
 export const requiredMessageFor = (key: string, node: JSONSchema4): string => {
   const custom: unknown = node[REQUIRED_MESSAGE_KEY]
-  return typeof custom === 'string' && custom ? custom : `${fieldLabel(key, node)} is required`
+  return typeof custom === 'string' && custom ? custom : t('app.widgets.form.required', { label: fieldLabel(key, node) })
 }
 
 const isEmpty = (value: unknown): boolean =>
@@ -107,7 +107,7 @@ export const itemCountRules = (label: string, node: JSONSchema4): ListRule[] => 
     rules.push({
       validator: (_rule, value: unknown) => (!Array.isArray(value) || value.length === 0 || value.length >= min
         ? Promise.resolve()
-        : Promise.reject(new Error(`${label} needs at least ${min} ${min === 1 ? 'entry' : 'entries'}`))),
+        : Promise.reject(new Error(t('app.widgets.form.rule.items-min', { label, min })))),
     })
   }
   if (typeof node.maxItems === 'number') {
@@ -115,7 +115,7 @@ export const itemCountRules = (label: string, node: JSONSchema4): ListRule[] => 
     rules.push({
       validator: (_rule, value: unknown) => (!Array.isArray(value) || value.length <= max
         ? Promise.resolve()
-        : Promise.reject(new Error(`${label} allows at most ${max} ${max === 1 ? 'entry' : 'entries'}`))),
+        : Promise.reject(new Error(t('app.widgets.form.rule.items-max', { label, max })))),
     })
   }
   return rules
@@ -157,11 +157,11 @@ export const scalarChecks = (label: string, node: JSONSchema4): ScalarCheck[] =>
     }
     if (typeof node.minLength === 'number') {
       const min = node.minLength
-      out.push(ok(`${label} must be at least ${min} characters`, (value) => typeof value !== 'string' || value.length >= min))
+      out.push(ok(t('app.widgets.form.rule.min-length', { label, min }), (value) => typeof value !== 'string' || value.length >= min))
     }
     if (typeof node.maxLength === 'number') {
       const max = node.maxLength
-      out.push(ok(`${label} must be at most ${max} characters`, (value) => typeof value !== 'string' || value.length <= max))
+      out.push(ok(t('app.widgets.form.rule.max-length', { label, max }), (value) => typeof value !== 'string' || value.length <= max))
     }
   }
 
@@ -169,16 +169,16 @@ export const scalarChecks = (label: string, node: JSONSchema4): ScalarCheck[] =>
     const { exclusiveMax, exclusiveMin, max, min } = numberBounds(node)
     if (typeof min === 'number') {
       out.push(exclusiveMin
-        ? ok(`${label} must be greater than ${min}`, (value) => typeof value !== 'number' || value > min)
-        : ok(`${label} must be at least ${min}`, (value) => typeof value !== 'number' || value >= min))
+        ? ok(t('app.widgets.form.rule.greater-than', { label, min }), (value) => typeof value !== 'number' || value > min)
+        : ok(t('app.widgets.form.rule.at-least', { label, min }), (value) => typeof value !== 'number' || value >= min))
     }
     if (typeof max === 'number') {
       out.push(exclusiveMax
-        ? ok(`${label} must be less than ${max}`, (value) => typeof value !== 'number' || value < max)
-        : ok(`${label} must be at most ${max}`, (value) => typeof value !== 'number' || value <= max))
+        ? ok(t('app.widgets.form.rule.less-than', { label, max }), (value) => typeof value !== 'number' || value < max)
+        : ok(t('app.widgets.form.rule.at-most', { label, max }), (value) => typeof value !== 'number' || value <= max))
     }
     if (node.type === 'integer') {
-      out.push(ok(`${label} must be a whole number`, (value) => typeof value !== 'number' || Number.isInteger(value)))
+      out.push(ok(t('app.widgets.form.rule.whole', { label }), (value) => typeof value !== 'number' || Number.isInteger(value)))
     }
   }
   return out

@@ -16,6 +16,41 @@ export interface Collapse {
      */
     widgetData: {
       /**
+       * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
+       */
+      publicSource?: {
+        /**
+         * an absolute path of this origin, e.g. `/request-access/api/v1/config`
+         */
+        path: string
+        /**
+         * numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.
+         */
+        fill?: {
+          /**
+           * dot-path inside widgetData to write, e.g. `submitCooldown.seconds`
+           */
+          forPath: string
+          /**
+           * the field of the source's JSON (a dotted path) whose number goes there
+           */
+          source: string
+        }[]
+      }
+      /**
+       * show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.
+       */
+      visibleWhenSource?: {
+        /**
+         * the field of the source's JSON, as a dotted path
+         */
+        field: string
+        /**
+         * the value the field must equal, exactly (`true`, `24`, `"enabled"`)
+         */
+        equals: boolean | number | string
+      }
+      /**
        * the resource plurals this container may hold as children. Typed loosely on purpose — the per-widget enums drifted and enforced nothing; containment is checked by the chart lint (design rule X5) against the real widget registry.
        */
       allowedResources?: string[]
@@ -163,13 +198,29 @@ export interface Collapse {
          */
         cardCtaKey?: string
         /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the card's call-to-action cue (`cardCta`), so a cue that differs per row reads in the viewer's language. Where the item's field is a non-empty string the card shows that message, filled from `cardCtaParamsField`; the `cardCta` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the cue is `cardCta` (or the message `cardCtaKey` names), as before.
+         */
+        cardCtaKeyField?: string
+        /**
+         * optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        cardCtaParamsField?: string
+        /**
+         * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
+         */
+        subSecondaryPlacement?: 'left' | 'right'
+        /**
+         * when true, a default row with no actions keeps the width its action slot takes on the row with the widest set of actions in the list (measured from the labels the list draws, so it follows the viewer's language), so the right-hand text of every row ends at the same x. Unset or false, a row with no actions uses the full width, as before.
+         */
+        reserveActionSlot?: boolean
+        /**
          * {dot.path} to an icon name, or a literal name, shown at the row leading edge.
          */
         icon?: string
         /**
-         * leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo)
+         * leading-indicator style: avatar (solid disc + glyph, default), tile (soft-tint rounded square + glyph), dot (small status dot + halo), inline (the glyph alone, no tile or disc, in the row's color and on the height of the primary text's first line: a check or a cross before a sentence)
          */
-        iconVariant?: 'avatar' | 'tile' | 'dot'
+        iconVariant?: 'avatar' | 'tile' | 'dot' | 'inline'
         /**
          * row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: connector + status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item's active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name "Remove filter: <primaryText>", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows)
          */
@@ -178,6 +229,104 @@ export interface Collapse {
          * render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text
          */
         secondaryTextAsTag?: boolean
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's main label (`primaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        primaryTextKeyField?: string
+        /**
+         * optional, with `primaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        primaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's value shown opposite it (`secondaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `secondaryTextParamsField`; the `secondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        secondaryTextKeyField?: string
+        /**
+         * optional, with `secondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        secondaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's line beneath the label (`subPrimaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `subPrimaryTextParamsField`; the `subPrimaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        subPrimaryTextKeyField?: string
+        /**
+         * optional, with `subPrimaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        subPrimaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's line beneath the value (`subSecondaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `subSecondaryTextParamsField`; the `subSecondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        subSecondaryTextKeyField?: string
+        /**
+         * optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        subSecondaryTextParamsField?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's card body line (`description`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `descriptionParamsField`; the `description` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
+         */
+        descriptionKeyField?: string
+        /**
+         * optional, with `descriptionKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        descriptionParamsField?: string
+        /**
+         * a second pill beside `secondaryText` when that is a tag (a search hit's state beside its type), and on a card beside its state and kind tags. Drawn only when `text` resolves non-empty, so a row with no state shows one pill, exactly as without it.
+         */
+        extraTag?: {
+          /**
+           * {dot.path} template for the pill's words, resolved against the item (data, shown as delivered).
+           */
+          text?: string
+          /**
+           * optional: the name of a field of each item that holds a catalog message KEY for the pill's words, so words the data builds read in the viewer's language. Where the item's field is a non-empty string the pill shows that message, filled from `textParamsField`; `text` is shown where the catalog has no entry for the key, and where the item has no key. Unset, the pill is `text`, as before.
+           */
+          textKeyField?: string
+          /**
+           * optional, with `textKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          textParamsField?: string
+          /**
+           * the pill's colour, resolved per item like the row's own `color`.
+           */
+          color?: {
+            /**
+             * {dot.path} to the value the colour is chosen from.
+             */
+            value?: string
+            /**
+             * Maps a resolved value to a colour token, for example `Ready` to green.
+             */
+            map?: {
+              [k: string]: string
+            }
+            /**
+             * Colour used when the resolved value is absent from the map.
+             */
+            default?: string
+          }
+        }
+        /**
+         * the words of a link at the row's right-hand end that goes to a place of its own, apart from the whole-row `navigateTo` ("Open in Marketplace →", a prerequisite's blueprint). `{dot.path}` placeholders resolve against the item. Drawn only when `linkText` and `linkTo` both resolve non-empty.
+         */
+        linkText?: string
+        /**
+         * the values for the placeholders of the message `linkTextKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `linkTextKey`; if the message needs a value that is not here, `linkText` is shown.
+         */
+        linkTextParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `linkText`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `linkText` is shown, so keep writing it.
+         */
+        linkTextKey?: string
+        /**
+         * {dot.path} template for where `linkText` goes: an in-app route (starts with a single `/`) opens through the router, an http(s) URL opens in a new tab with `noopener noreferrer`. Any other value (`javascript:`, `data:`, `//host`) is not a link: the words are drawn as plain text.
+         */
+        linkTo?: string
+        /**
+         * named after antd Typography's `strong`: false draws a default row's primary text at regular weight, for a row that is a sentence (a check or a cross before it) and not a title; unset keeps it bold. A card, chip, tree or statistic row keeps its own type.
+         */
+        primaryTextStrong?: boolean
         /**
          * render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
          */
@@ -225,6 +374,14 @@ export interface Collapse {
            * {dot.path} tooltip text shown on hover (e.g. {readyReason})
            */
           tooltip?: string
+          /**
+           * optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.
+           */
+          tooltipKeyField?: string
+          /**
+           * optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          tooltipParamsField?: string
         }
         /**
          * per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item
@@ -325,6 +482,40 @@ export interface Collapse {
            * optional: the valueKey of a field of the row's data that decides, row by row, whether this action is shown. The action is drawn on a row whose field at this key is the string "true"; on every other row it is absent (not disabled): a field that is missing or holds any other value (a boolean included) hides it, so a RESTAction that forgets the cell never offers an action it did not mean to. A row with no visible action has an empty action slot (no kebab, no buttons). The field needs no slot in the template. Unset, the action is shown on every row, exactly as without it.
            */
           visibleWhenKey?: string
+          /**
+           * optional: the key of a field of the row that decides, row by row, whether this action is drawn disabled: on a row where that field is the string "true" the control stays visible but cannot be used, and shows `disabledReason` (on hover and focus for buttons, under the label in the menu). Any other value, or a missing field, leaves it enabled, and the server still decides. Build the field from an access review so a person who may not act sees why. Unset, the action is never disabled.
+           */
+          disabledWhenKey?: string
+          /**
+           * why the action is disabled on a row where `disabledWhenKey` is "true", one plain sentence ("You need edit access to scale this"). Read as the control's description. Without it the control is disabled with no reason, so always set it.
+           */
+          disabledReason?: string
+          /**
+           * the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+           */
+          disabledReasonKey?: string
+          /**
+           * the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.
+           */
+          disabledReasonParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * optional: the name of a field of the row that holds a catalog message KEY for that row's reason (e.g. `notReadyReasonKey`), so each row says its own why in the viewer's language. On a row where the field is a non-empty string the action is drawn disabled and shows that message, filled with the values of `disabledReasonParamsField`, in place of `disabledReason`; `disabledReason` is still the text shown where the catalog has no entry for the key. An empty or missing field leaves the action enabled (or disabled by `disabledWhenKey`, with `disabledReason`). Unset, every row uses `disabledReason`.
+           */
+          disabledReasonKeyField?: string
+          /**
+           * optional, with `disabledReasonKeyField`: the name of a field of the row holding the ICU values of that message, as an object or as the JSON text of one (a Table cell's `stringValue`), e.g. `{"crd": "redis"}`. Unset, the message is filled with no values.
+           */
+          disabledReasonParamsField?: string
+          /**
+           * optional: draw this action as a visible text link beside the row's kebab instead of inside it, so the one verb people come to the row for ("Manage access") is one click away and the rest stay in the menu. Read only in the default `menu` display (the `buttons` display already shows every verb); when every action of the row is inline the kebab is not drawn. A disabled inline action shows its `disabledReason` like a button does. Unset, the action is a menu item, as before.
+           */
+          inline?: boolean
+          /**
+           * optional: `agentiko` draws this action as the entry point to the Agentiko agent, exactly as the Agentiko Button widget does: the gradient fill and mark (outlined with `type: default`); with the agent not licensed, outlined with a lock and a reason a keyboard reaches, still live (its action opens the rail on the licence panel); with the agent unreachable, disabled with that reason. Point `actionId` at a navigate action whose path is the `?ask=` prompt. In the kebab the item keeps the mark or the lock beside its label and its reason under it. Unset, an ordinary action.
+           */
+          intent?: 'agentiko'
         }[]
         /**
          * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons.
@@ -383,7 +574,36 @@ export interface Collapse {
           /**
            * the identifier of the k8s custom resource that should be represented
            */
-          resourceRefId: string
+          resourceRefId?: string
+          /**
+           * builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions.
+           */
+          target?: {
+            /**
+             * the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used.
+             */
+            verb?: 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+            /**
+             * the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)
+             */
+            apiVersion: string
+            /**
+             * the object's plural resource name, e.g. `${resource}`
+             */
+            resource: string
+            /**
+             * the object's name, e.g. `${name}`
+             */
+            name: string
+            /**
+             * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
+             */
+            namespace?: string
+            /**
+             * optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.
+             */
+            subresource?: string
+          }
           /**
            * whether user confirmation is required before triggering the action
            */
@@ -540,6 +760,33 @@ export interface Collapse {
            */
           errorMessageKey?: string
           /**
+           * what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.
+           */
+          errorMessageCases?: {
+            /**
+             * the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.
+             */
+            status?: string
+            /**
+             * a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+             */
+            when?: string
+            /**
+             * the i18n message key of the sentence to show, as `<area>.<widget>.<field>`.
+             */
+            key: string
+            /**
+             * the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+             */
+            params?: {
+              [k: string]: number | string
+            }
+            /**
+             * the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`.
+             */
+            fallback?: string
+          }[]
+          /**
            * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
            */
           fanOutPath?: string
@@ -551,6 +798,10 @@ export interface Collapse {
              * the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base
              */
             resourceRefId: string
+            /**
+             * name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops
+             */
+            fanOutPath?: string
             /**
              * static payload sent with this op's request
              */
@@ -566,7 +817,7 @@ export interface Collapse {
                */
               name: string
               /**
-               * value to use for overriding the field
+               * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.
                */
               value: string
             }[]
@@ -585,6 +836,24 @@ export interface Collapse {
            * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
            */
           successMessageKey?: string
+          /**
+           * makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.
+           */
+          verify?: string
+          /**
+           * what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression.
+           */
+          verifyFailedMessage?: string
+          /**
+           * the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it.
+           */
+          verifyFailedMessageKey?: string
+          /**
+           * the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown.
+           */
+          verifyFailedMessageParams?: {
+            [k: string]: number | string
+          }
           /**
            * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
            */
@@ -685,7 +954,7 @@ export interface Collapse {
              */
             name: string
             /**
-             * value to use for overriding the field
+             * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.
              */
             value: string
           }[]
@@ -697,6 +966,37 @@ export interface Collapse {
              * Show the in-flight indicator. Set false to run the action without one.
              */
             display: boolean
+          }
+        }[]
+        /**
+         * copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.
+         */
+        copy?: {
+          /**
+           * unique identifier for the action
+           */
+          id: string
+          /**
+           * type of copy action
+           */
+          type: 'copy'
+          /**
+           * the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text.
+           */
+          text: string
+          /**
+           * what the toast says once the text is copied. Unset: "Copied to the clipboard."
+           */
+          successMessage?: string
+          /**
+           * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+           */
+          successMessageKey?: string
+          /**
+           * the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.
+           */
+          successMessageParams?: {
+            [k: string]: number | string
           }
         }[]
         /**
@@ -720,6 +1020,10 @@ export interface Collapse {
            * the identifier of the route to navigate to
            */
           path?: string
+          /**
+           * the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set.
+           */
+          pathValueKey?: string
           /**
            * the identifier of the k8s custom resource that should be represented
            */

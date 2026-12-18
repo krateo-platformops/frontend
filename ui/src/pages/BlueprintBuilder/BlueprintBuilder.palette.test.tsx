@@ -2,7 +2,7 @@
 /**
  * Screen 4 — the palette: three classes, discovered from the cluster AS THE PERSON, each failure a
  * sentence. The RESTAction and the CRDs are answered by URL (routeFetch); the status is the
- * blueprint-palette filter's output over the krateo-057 dump, sliced to four groups.
+ * blueprint-palette filter's output over the the demo cluster dump, sliced to four groups.
  */
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -51,7 +51,7 @@ const open = async (status: unknown = PALETTE_STATUS, chart = 'orders') => {
 }
 
 describe('BlueprintBuilder — the palette (screen 4)', () => {
-  it('1. the native section: the nine, in the mockup\'s order, each named with its readiness', async () => {
+  it('1. the native section: the nine, in the mockup’s order, each named with its readiness', async () => {
     await open()
     expect(within(section('Kubernetes native')).getByText('9')).toBeTruthy()
     expect(rowNames('Kubernetes native')).toEqual([
@@ -82,7 +82,7 @@ describe('BlueprintBuilder — the palette (screen 4)', () => {
     expect(opened.slice(1).map((button) => button.getAttribute('title'))).toEqual(['git.krateo.io', 'github.krateo.io'])
     expect(within(section('Custom resources')).getByText('github-provider-kog · 58')).toBeTruthy()
     expect(within(section('Custom resources')).getByText('git-provider-crd · 2')).toBeTruthy()
-    expect(within(section('Custom resources')).getByText('1 cluster-scoped kind is not listed: a composition\'s resources live in its own namespace.')).toBeTruthy()
+    expect(within(section('Custom resources')).getByText('1 cluster-scoped kind is not listed: a composition’s resources live in its own namespace.')).toBeTruthy()
   })
 
   it('3. the Repository row says its version and the readiness field its CRD declares', async () => {
@@ -170,7 +170,7 @@ describe('BlueprintBuilder — the palette (screen 4)', () => {
     await waitFor(() => expect(section('Custom resources').getAttribute('aria-busy')).toBeNull())
   })
 
-  it('11. the request: /call for the RESTAction in the frontend namespace, with the person\'s own bearer', async () => {
+  it('11. the request: /call for the RESTAction in the frontend namespace, with the person’s own bearer', async () => {
     const fetched = await open()
     const [url, init] = fetched.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('http://snowplow/call?resource=restactions&apiVersion=templates.krateo.io%2Fv1&name=blueprint-palette&namespace=krateo-system')

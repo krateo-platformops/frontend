@@ -18,15 +18,15 @@ import { RequiredIfUsedTag } from './OptionalFold'
 import { buildOutline, requiredFields, sectionFieldCounts } from './outlineModel'
 import { SchemaFields, useSchemaRoot } from './SchemaFields'
 import { SchemaRootContext } from './schemaRoot'
-import { formSections, GENERAL_SECTION, hasConditionalRequired, LOCATION_SECTION, locationKeys } from './sections'
+import { formSections, GENERAL_SECTION, hasConditionalRequired, LOCATION_SECTION, locationKeys, locationText } from './sections'
 import { changedSettings } from './settingsSummary'
 import { useHiddenKeys } from './useHiddenKeys'
 import { getDefaultsFromSchema } from './utils'
 import { hiddenPaths } from './visibleWhen'
 
 /** The section card a heading sits in: its description, if the schema gives the group one. */
-const sectionDescription = (id: string, properties: Record<string, JSONSchema4>): string | undefined => {
-  if (id === LOCATION_SECTION) { return t('app.widgets.form.location-hint') }
+const sectionDescription = (id: string, properties: Record<string, JSONSchema4>, located: readonly string[]): string | undefined => {
+  if (id === LOCATION_SECTION) { return locationText(located).hint }
   const description = id === GENERAL_SECTION ? undefined : properties[id]?.description
   return typeof description === 'string' && description.trim() ? description : undefined
 }
@@ -167,7 +167,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
   const sectionFields = (id: string): React.ReactNode => {
     if (id === LOCATION_SECTION) { return <SchemaFields hide={[...hide, ...others(located)]} noFold schema={schema} /> }
     if (id === GENERAL_SECTION) { return <SchemaFields hide={[...hide, ...groupKeys, ...located]} schema={schema} /> }
-    return <SchemaFields group={rootRequired.includes(id) ? undefined : [id]} hide={hide} namePath={[id]} schema={properties[id]} />
+    return <SchemaFields group={rootRequired.includes(id) ? undefined : [id]} hide={hide} namePath={[id]} schema={properties[id]} sectionBody />
   }
 
   // "Show keys" sits top right of the form's header; a Form with no header slot keeps it above the frame.
@@ -186,7 +186,7 @@ export const SchemaForm = ({ hide = [], schema }: { schema: JSONSchema4; hide?: 
               : <FormOutline current={current} onSelect={goTo} outline={outline} />}
             <div className={styles.secBody}>
               {sections.map((section) => {
-                const description = sectionDescription(section.id, properties)
+                const description = sectionDescription(section.id, properties, located)
                 return (
                   <section
                     className={failing.has(section.id) ? `${styles.secCard} ${styles.secCardErring}` : styles.secCard}

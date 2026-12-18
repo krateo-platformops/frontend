@@ -1,11 +1,25 @@
 import { Form as AntdForm } from 'antd'
 import type { FormInstance } from 'antd'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
-import { isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
+import { confirmationFor, isTypedConfirmation, type TypedConfirmation, typedBlocked } from './typedConfirmation'
+
+interface SubmitGate {
+  blockedByTyping: boolean
+  /** the typed confirmation that applies now (its `when` holds), if any */
+  confirmation: TypedConfirmation | undefined
+  /** the gate for "Review →" on a reviewBeforeSubmit form: `submitBlocked` without `submitDisabled` */
+  reviewBlocked: boolean
+  setTyped: (text: string) => void
+  submitBlocked: boolean
+  submitDanger: boolean
+  typed: string
+}
 
 interface Gate {
   effectiveInitialValues: Record<string, unknown>
+  /** `buttonConfig.primary.danger`: the submit is destructive whatever else is set */
+  primaryDanger?: boolean | undefined
   submitDisabledByData: boolean | undefined
   submitDisabledWhenPristine: boolean | undefined
   typedConfirmation: TypedConfirmation | undefined
@@ -21,7 +35,7 @@ interface Gate {
  * "some field has a DEFINED value that differs from its initial": an absent/undefined value is
  * treated as unchanged (still pristine), which keeps the button disabled until a real change.
  *
- * `typedConfirmation` keeps it disabled until what is typed in its own input (`typed`, state held
+ * `typedConfirmation` (while its `when` holds, and not while `submitDisabledByData` blocks the submit) keeps it disabled until what is typed in its own input (`typed`, state held
  * here, never a form value) is exactly the text, and makes the button danger-styled
  * (`submitDanger`). `blockedByTyping` lets the submit handler refuse too, so Enter in a field
  * cannot get past the disabled button.
@@ -29,7 +43,7 @@ interface Gate {
  * `reviewBlocked` is the gate for "Review →" on a reviewBeforeSubmit form: the same, minus
  * `submitDisabled`, which only blocks the button that writes (the Review's).
  */
-export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): { blockedByTyping: boolean; reviewBlocked: boolean; setTyped: (text: string) => void; submitBlocked: boolean; submitDanger: boolean; typed: string } => {
+export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, primaryDanger, submitDisabledByData, submitDisabledWhenPristine, typedConfirmation }: Gate): SubmitGate => {
   const [typed, setTyped] = useState('')
   const watchedValues = AntdForm.useWatch([], form) as Record<string, unknown> | undefined
   const submitPristine = useMemo<boolean>(() => {
@@ -40,10 +54,28 @@ export const useSubmitGate = (form: FormInstance, { effectiveInitialValues, subm
     })
     return !dirty
   }, [submitDisabledWhenPristine, watchedValues, effectiveInitialValues])
-  const blockedByTyping = typedBlocked(typedConfirmation, typed)
+  // A confirmation with a `when` asks only while the field it names holds the value it names.
+  const applicable = confirmationFor(typedConfirmation, watchedValues)
+  const blockedByTyping = typedBlocked(applicable, typed)
+  // While the data blocks the submit nothing the person types can unblock it, so the confirmation is not asked
+  // (the button keeps its danger look); when the submit is allowed again it is asked afresh, with nothing typed.
+  // `submitDisabledWhenPristine` is different: editing unblocks it, so the confirmation stays.
+  const blockedByData = submitDisabledByData === true
+  const confirmation = blockedByData ? undefined : applicable
+  useEffect(() => {
+    if (blockedByData) { setTyped('') }
+  }, [blockedByData])
   // With reviewBeforeSubmit the edit step's primary only opens the Review, which writes nothing:
   // `submitDisabled` from the data blocks the Review's own button, not the way to it, so the person
-  // can still check what they entered (reviewBlocked). Pristine and typing gates block both.
-  const reviewBlocked = submitPristine || blockedByTyping
-  return { blockedByTyping, reviewBlocked, setTyped, submitBlocked: reviewBlocked || submitDisabledByData === true, submitDanger: isTypedConfirmation(typedConfirmation), typed }
+  // can still check what they entered. Pristine and the confirmation being asked block both.
+  const reviewBlocked = submitPristine || typedBlocked(confirmation, typed)
+  return {
+    blockedByTyping,
+    confirmation,
+    reviewBlocked,
+    setTyped,
+    submitBlocked: submitPristine || blockedByData || blockedByTyping,
+    submitDanger: primaryDanger === true || isTypedConfirmation(applicable),
+    typed,
+  }
 }

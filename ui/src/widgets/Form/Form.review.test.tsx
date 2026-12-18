@@ -264,6 +264,20 @@ describe('while it is sent', () => {
   })
 })
 
+describe('the Review step: buttonConfig.primary.danger', () => {
+  it('draws the primary of the Review as an antd danger button', async () => {
+    open({ buttonConfig: { primary: { danger: true, label: 'Delete' } } })
+    await toReview()
+    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('ant-btn-dangerous')
+  })
+
+  it('CONTROL: without it the primary of the Review is not danger', async () => {
+    open({ buttonConfig: { primary: { label: 'Delete' } } })
+    await toReview()
+    expect(screen.getByRole('button', { name: 'Delete' }).className).not.toContain('ant-btn-dangerous')
+  })
+})
+
 describe('the summary header and the switch', () => {
   it('says how many values you set, defaults kept and fields left unset: the numbers the action bar counts', async () => {
     const { container } = open()

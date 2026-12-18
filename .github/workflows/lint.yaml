@@ -13,6 +13,13 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request cancels the checks still running or queued for its older commit, and ONLY those: the group is
+# per workflow and per PR number. Every other event (the merge queue, main, a tag, a schedule, a manual run) gets a group of its
+# own, keyed by the run, so it never shares one with a PR and is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -27,6 +34,16 @@ jobs:
       - name: Every uses is pinned to a commit SHA
         run: python3 scripts/lint-pinned-uses.py
 
+  # No image is pulled from Docker Hub (2026-12-16: shared runners got 429 "too many failed login attempts"
+  # and the merge queue failed on a green PR). Docker Hub images come through mirror.gcr.io, digest-pinned;
+  # kind-action names its node image. scripts/lint-image-refs.py runs its own control first.
+  image-refs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5 @ 2026-11-23
+      - name: No image comes from Docker Hub; mirrored ones are digest-pinned
+        run: python3 -I scripts/lint-image-refs.py
+
   # No tracked file carries a person's name (public repository). Compared by sha256 of each token, so the
   # lint holds no name; its test builds the tokens at runtime and proves the lint sees them.
   no-personal-names:
@@ -37,6 +54,10 @@ jobs:
         run: python3 -I scripts/test_no_personal_names.py
       - name: No personal names in tracked files
         run: python3 -I scripts/lint-no-personal-names.py
+      - name: The cluster-name lint sees what it guards against
+        run: python3 -I scripts/test_no_cluster_name.py
+      - name: No tracked file names the old demo cluster
+        run: python3 -I scripts/lint-no-cluster-name.py
 
   # Every workflow that runs in the merge queue and has two or more jobs ends in `<name>-result`, a job that
   # needs all the others: those result jobs are the queue's required checks. A job added without its line in
@@ -111,6 +132,7 @@ jobs:
     if: always()
     needs:
       - pinned-uses
+      - image-refs
       - result-jobs
       - no-personal-names
       - lint

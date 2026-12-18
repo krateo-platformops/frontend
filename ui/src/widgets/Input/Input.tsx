@@ -1,11 +1,12 @@
 import { Form, Input as AntdInput } from 'antd'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import type { WidgetProps } from '../../types/Widget'
 import { useRegisterSecretField } from '../Form/secretFieldsRegistry'
 
 import type { Input as WidgetType } from './Input.type'
+import { GeneratingPassword, PasswordConfirmationItem, usePasswordConfirmation } from './passwordFields'
 
 export type InputWidgetData = WidgetType['spec']['widgetData']
 
@@ -19,8 +20,79 @@ export type InputWidgetData = WidgetType['spec']['widgetData']
  *    allowClear ✕ or deleting the text) removes the param. The `key` ties the uncontrolled
  *    box to the committed value so deep links / back-forward reflect in the field.
  */
+/** How long typing must pause before `commitWhileTyping` commits what is in the box. */
+export const LIVE_COMMIT_PAUSE_MS = 300
+
+/**
+ * The search box of `commitWhileTyping`: what is typed is committed to the URL once the person pauses
+ * (not on every key), at once on Enter or the search button, and at once when the box is emptied. The
+ * box keeps its own text, so a commit that changes the URL does not remount it and take its focus; it
+ * follows the URL only when the URL changed from outside (Back, a link), never to its own commit.
+ */
+const LiveSearchBox = ({ allowClear, commit, committed, disabled, maxLength, placeholder, size }: {
+  allowClear?: boolean | undefined
+  /** `replace`: the commit rewrites the history entry instead of adding one per pause */
+  commit: (next: string, replace: boolean) => void
+  committed: string
+  disabled?: boolean | undefined
+  maxLength?: number | undefined
+  placeholder?: string | undefined
+  size?: 'large' | 'middle' | 'small' | undefined
+}) => {
+  const [text, setText] = useState(committed)
+  const last = useRef(committed.trim())
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const stop = () => {
+    if (timer.current) {
+      clearTimeout(timer.current)
+      timer.current = undefined
+    }
+  }
+
+  // The URL moved on its own: show it.
+  useEffect(() => {
+    if (committed.trim() !== last.current) {
+      stop()
+      last.current = committed.trim()
+      setText(committed)
+    }
+  }, [committed])
+  useEffect(() => stop, [])
+
+  const send = (next: string, replace: boolean) => {
+    stop()
+    const trimmed = next.trim()
+    if (trimmed === last.current) { return }
+    last.current = trimmed
+    commit(trimmed, replace)
+  }
+
+  return (
+    <AntdInput.Search
+      allowClear={allowClear}
+      disabled={disabled}
+      maxLength={maxLength}
+      onChange={(event) => {
+        const next = event.target.value
+        setText(next)
+        stop()
+        if (next) {
+          timer.current = setTimeout(() => { send(next, true) }, LIVE_COMMIT_PAUSE_MS)
+        } else {
+          send('', false)
+        }
+      }}
+      onSearch={(next) => { send(next, false) }}
+      placeholder={placeholder}
+      size={size}
+      style={{ maxWidth: 380 }}
+      value={text}
+    />
+  )
+}
+
 const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
-  const { allowClear, defaultValue, disabled, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
+  const { allowClear, commitWhileTyping, confirm, defaultValue, disabled, generate, label, maxLength, name, placeholder, queryParam, required, size, type } = widgetData
   const [searchParams, setSearchParams] = useSearchParams()
   // A password field is a SECRET of the enclosing composable Form: registered so the Form keeps it
   // out of drafts, the review, /jq and the audit (see Form/secretFieldsRegistry.ts), and never
@@ -34,9 +106,15 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
     }
   }, [form, isSecret, name])
 
+  // `generate` and `confirm` belong to a password: the confirmation is what the person typed a second
+  // time, kept here and never a value of the Form (so it is not submitted, drafted or reviewed).
+  const offersGenerate = isSecret && generate === true
+  const asksConfirm = isSecret && confirm === true
+  const { confirmValue, mismatch, rule: confirmRule, setConfirmValue } = usePasswordConfirmation(name, asksConfirm)
+
   if (queryParam) {
     const committed = searchParams.get(queryParam) ?? ''
-    const commit = (next: string) => {
+    const commit = (next: string, replace = false) => {
       setSearchParams((prev) => {
         const params = new URLSearchParams(prev)
         const trimmed = next.trim()
@@ -46,7 +124,11 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
           params.delete(queryParam)
         }
         return params
-      }, { replace: false })
+      }, { replace })
+    }
+
+    if (commitWhileTyping) {
+      return <LiveSearchBox allowClear={allowClear} commit={commit} committed={committed} disabled={disabled} key={uid} maxLength={maxLength} placeholder={placeholder} size={size} />
     }
 
     return (
@@ -59,7 +141,7 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
         // Clearing (✕ or deleting all text) resets the filter immediately; typing does NOT
         // refetch — only submit (Enter / the search button → onSearch) commits a query.
         onChange={(event) => { if (!event.target.value) { commit('') } }}
-        onSearch={commit}
+        onSearch={(next) => { commit(next) }}
         placeholder={placeholder}
         size={size}
         // A query-bound search box is a list FILTER, not a form field — cap its width so it
@@ -71,14 +153,13 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
     )
   }
 
-  return (
-    <Form.Item
-      initialValue={isSecret ? undefined : defaultValue}
-      key={uid}
-      label={label}
-      name={name}
-      rules={required ? [{ message: `${label ?? name} is required`, required: true }] : undefined}
-    >
+  const rules = [
+    ...(required ? [{ message: `${label ?? name} is required`, required: true }] : []),
+    ...(confirmRule ? [confirmRule] : []),
+  ]
+  const control = offersGenerate
+    ? <GeneratingPassword disabled={disabled} onGenerate={setConfirmValue} placeholder={placeholder} size={size} />
+    : (
       <AntdInput
         allowClear={allowClear}
         autoComplete={isSecret ? 'new-password' : undefined}
@@ -88,7 +169,25 @@ const Input = ({ uid, widgetData }: WidgetProps<InputWidgetData>) => {
         size={size}
         type={type}
       />
-    </Form.Item>
+    )
+
+  return (
+    <>
+      <Form.Item
+        initialValue={isSecret ? undefined : defaultValue}
+        key={uid}
+        label={label}
+        name={name}
+        rules={rules.length ? rules : undefined}
+      >
+        {control}
+      </Form.Item>
+      {asksConfirm
+        ? (
+          <PasswordConfirmationItem disabled={disabled} mismatch={mismatch} onChange={setConfirmValue} size={size} value={confirmValue} />
+        )
+        : null}
+    </>
   )
 }
 

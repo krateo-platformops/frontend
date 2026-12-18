@@ -86,7 +86,7 @@ ingress:
 # is a visible dead-portal window, which is the same failure the probe tolerances below are
 # written to avoid. Requests move it to Burstable and give it a share worth scheduling.
 #
-# Sized from what it actually uses, not from a guess: the live pod on krateo-057 reads 1m CPU and
+# Sized from what it actually uses, not from a guess: the live pod on the demo cluster reads 1m CPU and
 # 7Mi across repeated samples (it serves the built assets and nothing else). The CPU request
 # matches the platform controllers' 50m convention; the memory request is an order of magnitude
 # above the measurement and the limit another two, so the ceiling cannot bite a healthy pod.
@@ -205,6 +205,12 @@ config:
   #   says nothing about credit. A failed read keeps what the rail knew.
   #   NO schema default (scripts/gen-config-schema.py NO_DEFAULT), like USER_LOCALE.
   TENANT_CREDIT: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=tenant-trial&namespace=krateo-system
+  # The locked Agentiko rail's "Activate licence" gate: the portal's agentiko-licence-access RESTAction, read through snowplow
+  #   /call as the person when the locked rail opens. Its `.status` is {allowed, evaluated}: the person's own
+  #   SelfSubjectAccessReview for patching the frontend config ConfigMap that carries AGENTIKO_AVAILABLE. The button is hidden
+  #   only on a definite no (evaluated and not allowed); an unset key, a failed read or a review that could not be made shows
+  #   it, so a working action is never hidden by a failed check. NO schema default (scripts/gen-config-schema.py NO_DEFAULT).
+  LICENCE_ACCESS: /call?resource=restactions&apiVersion=templates.krateo.io/v1&name=agentiko-licence-access&namespace=krateo-system
   # The platform's gated actions: the writes that need a stronger sign-in than the session has. The installer renders
   #   them as ConfigMap krateo-system/krateo-gated-actions, key actions.json (a list of {capability, acr, match, label}).
   #   The portal reads it through snowplow /call AS THE PERSON, and before sending a write that matches an entry asks
@@ -412,8 +418,8 @@ config:
 # highlight over 120 characters, and a requestAccountUrl that is neither an absolute https URL nor
 # a same-origin path starting with '/'.
 # login:
-#   installationName: krateo-057          # "to Krateo PlatformOps · krateo-057"
-#   requestAccountUrl: /public/request-access # shows "Request an account", linked here
+#   installationName: demo-platform          # "to Krateo PlatformOps · demo-platform"
+#   requestAccountUrl: /public/request-access # shows "Request access", linked here
 #   logoUrl: https://example.com/logo.svg # a light mark; unset: the bundled Krateo logo
 #   logoAlt: Example Corp
 #   headline: Ship platform resources without the YAML toil.

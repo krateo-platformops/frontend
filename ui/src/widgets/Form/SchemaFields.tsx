@@ -1,5 +1,5 @@
-import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
-import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Space, Switch } from 'antd'
+import { PlusOutlined } from '@ant-design/icons'
+import { Form as AntdForm, AutoComplete, Button, Collapse, Input, InputNumber, Select, Switch } from 'antd'
 import type { FormItemProps } from 'antd'
 import type { FormListProps } from 'antd/es/form'
 import type { DefaultOptionType } from 'antd/es/select'
@@ -18,15 +18,16 @@ import { useAdvancedPanels } from './failedFields'
 import { helpAndCheck } from './fieldCheck'
 import type { ListRows } from './fieldConfig'
 import { collectDependencies, type FieldPath, nodeAt } from './fieldDependencies'
-import { inputOf } from './fieldInputs'
+import { inputOf, passwordInputOfNode } from './fieldInputs'
 import { CHECK_KEY, HELP_KEY, LIST_ROWS_KEY, ROW_TITLE_KEY, TEXTAREA_KEY, VISIBLE_WHEN_KEY } from './fieldKeys'
-import { layoutRows } from './fieldLayout'
+import { isShortField, layoutRows } from './fieldLayout'
 import { closedOptionRule, getFieldOptionsSpec, type OptionRegistry } from './fieldOptions'
 import { fieldHeader, type FieldPresentation, FieldPresentationContext, type Marks, OptionalFeedbackItem, useMarks } from './fieldPresentation'
 import styles from './Form.module.css'
 import { FramedContext } from './frameContexts'
 import { FreeObjectListInput } from './FreeObjectListInput'
 import { JsonValueInput } from './JsonValueInput'
+import { labelledOptionsOf } from './labelledOptions'
 import { MapRowsInput } from './MapRowsInput'
 import { type GridColumn, ObjectGrid } from './ObjectGrid'
 import { ObjectListRow } from './ObjectListRow'
@@ -38,40 +39,14 @@ import { revealNote } from './revealNote'
 import { isDefaultAt } from './reviewModel'
 import { type SchemaRoot, SchemaRootContext } from './schemaRoot'
 import { fieldLabel, FORMAT_TRIGGERS, hasFormatChecks, hasValue, itemCountRules, requiredInGroup, requiredMessageFor, rulesFor } from './schemaRules'
+import { SecretListInput } from './SecretListInput'
+import { SecretPasswordItem } from './SecretPasswordItem'
 import { hasConditionalRequired, isGroup } from './sections'
 import { FormRefsContext } from './useFieldOptions'
 import { useHiddenKeys } from './useHiddenKeys'
 import type { SuggestionGroup } from './utils'
 import { getDefaultsFromSchema, getOptionsFromEnum, getSuggestionGroups, suggestionSearchText } from './utils'
 import { yamlRule } from './YamlValueInput'
-
-/**
- * Editor for a list of SECRET strings (`items: { format: password }`): one masked input per entry
- * — where a plain string list is a tags Select that would show every value as a chip.
- */
-const SecretListInput = ({ onChange, value }: { onChange?: (next: string[] | undefined) => void; value?: unknown }): React.ReactNode => {
-  useTranslation()
-  const entries = Array.isArray(value) ? value.map((entry) => (typeof entry === 'string' ? entry : '')) : []
-  const commit = (next: string[]) => { onChange?.(next.length ? next : undefined) }
-  return (
-    <>
-      {entries.map((entry, index) => (
-        <Space align='baseline' className={styles.mapRow} key={index}>
-          <Input.Password
-            aria-label={t('app.widgets.form.entry', { index: index + 1 })}
-            autoComplete='new-password'
-            onChange={(event) => { commit(entries.map((each, i) => (i === index ? event.target.value : each))) }}
-            value={entry}
-          />
-          <MinusCircleOutlined aria-label={t('app.widgets.form.remove-entry', { index: index + 1 })} onClick={() => { commit(entries.filter((_, i) => i !== index)) }} />
-        </Space>
-      ))}
-      <Button block icon={<PlusOutlined />} onClick={() => { onChange?.([...entries, '']) }} type='dashed'>
-        {t('app.widgets.form.add-entry')}
-      </Button>
-    </>
-  )
-}
 
 /**
  * Turns normalised suggestion groups into antd options.
@@ -183,8 +158,10 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   const segments = options.framed ? segmentsOf(node) : undefined
   if (segments) { return <SegmentedInput allowClear={options.allowClear} choices={segments} label={labelOfPath(fieldPath, node)} /> }
 
-  // Options that each say what they mean are cards, in the frame: the consequence is read before the choice.
-  const cards = options.framed ? cardsOf(node) : undefined
+  // Options that each say what they mean are cards, framed or not: every option carrying its own description is the author's
+  // explicit signal, and what a choice means does not depend on how many sections the form has (segments, which any short
+  // enum would trigger, stay in the frame).
+  const cards = cardsOf(node)
   if (cards) { return <RadioCardsInput allowClear={options.allowClear} label={labelOfPath(fieldPath, node)} options={cards} /> }
 
   // Labelled `oneOf` options (they win over a plain `enum`) and `textareas` — opt-in presentations.
@@ -213,7 +190,7 @@ const controlFor = (node: JSONSchema4, fieldPath: FieldPath = [], options: Contr
   // e.g. the W3-1 fleet-rollout target-clusters field); checked before the free-text
   // `tags` fallback, which is for open string arrays only.
   if (node.type === 'array' && !Array.isArray(node.items) && Array.isArray(node.items?.enum)) {
-    return <Select allowClear mode='multiple' optionFilterProp='label' options={getOptionsFromEnum(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
+    return <Select allowClear mode='multiple' optionFilterProp='label' options={labelledOptionsOf(node.items)?.map(({ label, value }) => ({ label, value })) ?? getOptionsFromEnum(node.items.enum)} placeholder={t('app.widgets.options.select')} style={{ width: '100%' }} />
   }
   // Plain strings or numbers: chips, each checked against the item schema (ChipListInput.tsx).
   if (usesChips(node)) {
@@ -322,6 +299,11 @@ export const listRowsOf = (node: JSONSchema4): ListRows => (node[LIST_ROWS_KEY] 
 /** A list of objects with at most this many fields is a grid. */
 const GRID_MAX_COLUMNS = 4
 
+/** A field that is one line wide: a plain string, number or boolean with no rule, help, live check or catalogue of its own. */
+const isPlainScalar = (child: JSONSchema4): boolean => ['string', 'number', 'integer', 'boolean'].includes(String(child.type))
+  && !child[VISIBLE_WHEN_KEY] && !child[TEXTAREA_KEY] && !child[HELP_KEY] && !child[CHECK_KEY]
+  && !getCheckboxSpec(child) && !getFieldOptionsSpec(child)
+
 /**
  * The columns of a list of objects drawn as a grid, or undefined when it keeps its cards: more than
  * four fields; a field that is not a plain scalar, or that needs a row of its own (a text area, a
@@ -335,10 +317,7 @@ export const gridColumnsOf = (node: JSONSchema4): GridColumn[] | undefined => {
   const item = node.items as JSONSchema4
   const required = new Set(Array.isArray(item.required) ? item.required : [])
   const entries = Object.entries(item.properties ?? {}).filter(([key]) => !hiddenFields.includes(key))
-  const plain = (child: JSONSchema4): boolean => ['string', 'number', 'integer', 'boolean'].includes(String(child.type))
-    && !child[VISIBLE_WHEN_KEY] && !child[TEXTAREA_KEY] && !child[HELP_KEY] && !child[CHECK_KEY]
-    && !getCheckboxSpec(child) && !getFieldOptionsSpec(child)
-  if (entries.length === 0 || entries.length > GRID_MAX_COLUMNS || !entries.every(([, child]) => plain(child))) { return undefined }
+  if (entries.length === 0 || entries.length > GRID_MAX_COLUMNS || !entries.every(([, child]) => isPlainScalar(child))) { return undefined }
   return entries.map(([key, child]) => ({ key, label: fieldLabel(key, child), required: required.has(key) }))
 }
 
@@ -436,6 +415,9 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
   const max = typeof node.maxItems === 'number' ? node.maxItems : Infinity
   const min = typeof node.minItems === 'number' ? node.minItems : 0
   const { fixedRows, hiddenFields = [], reorderable } = listRowsOf(node)
+  // Rows that are fixed and show ONE plain field (a switch) have nothing to fold: the field sits in the row's header.
+  const shown = Object.entries(itemSchema.properties ?? {}).filter(([key]) => !hiddenFields.includes(key))
+  const flat = !!fixedRows && shown.length === 1 && isPlainScalar(shown[0][1])
 
   return (
     <AntdForm.List
@@ -446,7 +428,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
         // A list whose order is the person's to set starts with every row open, so what is being
         // ordered is in view; the rest start folded from COLLAPSE_FROM_ROWS rows on.
         if (mountedKeys.current === null) {
-          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS && !reorderable ? fields.map((field) => field.key) : [])
+          mountedKeys.current = new Set(fields.length >= COLLAPSE_FROM_ROWS && !reorderable && !flat ? fields.map((field) => field.key) : [])
         }
         const mounted = mountedKeys.current
         return (
@@ -454,6 +436,7 @@ const ObjectList = ({ fieldKey, group, isRequired, listPath, name, node }: {
             {fields.map((field) => (
               <ObjectListRow
                 fixed={fixedRows}
+                flat={flat}
                 index={field.name}
                 key={field.key}
                 label={label}
@@ -498,6 +481,8 @@ interface SchemaFieldsProps {
   namePath?: Array<string | number>
   /** pair short sibling fields on a row (fieldLayout.ts); a list row does not */
   pair?: boolean
+  /** these fields are a whole section card: a card holding one group and nothing else draws the card's heading, not a second one for the group */
+  sectionBody?: boolean
   /**
    * the ABSOLUTE path of the object these fields live in. It differs from `namePath` only inside a
    * list row, whose names antd resolves relative to the list; a field's `dependsOn` and watches
@@ -615,6 +600,9 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
   if (why) { item.extra = <p className={styles.revealedWhy}>{why}</p> }
   // `fieldHelp` under the input, and `fieldChecks` as it is typed: both opt-in (fieldCheck.tsx).
   const checked = helpAndCheck(item, node, path.join('.'), scope)
+  // A password given `generate` and/or `confirm`: a Generate button and a second field (SecretPasswordItem.tsx).
+  const password = isSecretSchemaNode(node) ? passwordInputOfNode(node) : {}
+  if (password.confirm || password.generate) { return <SecretPasswordItem {...password} isRequired={isRequired} item={item} key={path.join('.')} path={path} /> }
   if (checked) { return checked }
   // Feedback came with being required because, when it was added, only required fields had
   // rules. `hasFeedback: rules` gives it to an optional field with a rule of its own (a pattern,
@@ -652,7 +640,7 @@ function renderEntry(key: string, node: JSONSchema4, hide: string[], namePath: A
 export const useSchemaRoot = (schema: JSONSchema4): SchemaRoot =>
   useMemo(() => ({ cyclic: collectDependencies(schema).cyclic, schema, yamlProblems: new Map() }), [schema])
 
-const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath }: SchemaFieldsProps): React.ReactNode => {
+const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true, schema, scopePath, sectionBody }: SchemaFieldsProps): React.ReactNode => {
   useTranslation()
   const { options: registry } = useContext(FormRefsContext)
   const presentation = useContext(FieldPresentationContext)
@@ -668,6 +656,19 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   // A field a `displayingDependencies` entry hides is not rendered, so it is not validated, submitted or
   // counted under "Advanced" (see visibleWhen.ts).
   const visible = Object.entries(schema.properties).filter(([key]) => !hide.includes(key) && !hiddenNow.includes(key))
+  const [only] = visible
+  if (sectionBody && framed && only && visible.length === 1 && isGroup(only[1])) {
+    const [key, node] = only
+    const own = [...scope, key]
+    const description = typeof node.description === 'string' ? node.description : ''
+    return (
+      <>
+        {description ? <p className={styles.subDesc}>{description}</p> : null}
+        {/* eslint-disable-next-line @typescript-eslint/no-use-before-define */}
+        <SchemaFields group={required.has(key) ? group : own} hide={hide} namePath={[...namePath, key]} schema={node} scopePath={own} />
+      </>
+    )
+  }
   const requiredEntries = visible.filter(([key]) => required.has(key))
   const optionalEntries = visible.filter(([key]) => !required.has(key))
 
@@ -679,9 +680,10 @@ const SchemaFieldsBody = ({ group, hide = [], namePath = [], noFold, pair = true
   const rows = (list: ReadonlyArray<[string, JSONSchema4]>, away?: ReadonlySet<string>) => layoutRows(list, pair).map((row) => {
     const shown = away ? row.filter(([key]) => !away.has(key)) : row
     const place = (each: [string, JSONSchema4]) => (away ? <div hidden={away.has(each[0])} key={each[0]}>{entry(each)}</div> : entry(each))
-    return row.length === 1
-      ? place(row[0])
-      : <div className={styles.pairRow} hidden={!!away && shown.length === 0} key={row.map(([key]) => key).join('|')} style={{ '--row-cols': Math.max(shown.length, 1) } as React.CSSProperties}>{row.map(place)}</div>
+    // A short field left alone on its row keeps the width it has beside a partner when the card is wide
+    // (.aloneRow), where a field of that size across the whole card is hard to read; a long one fills it.
+    if (row.length === 1) { return framed && pair && !away && isShortField(row[0][0], row[0][1]) ? <div className={styles.aloneRow} key={row[0][0]}>{place(row[0])}</div> : place(row[0]) }
+    return <div className={styles.pairRow} hidden={!!away && shown.length === 0} key={row.map(([key]) => key).join('|')} style={{ '--row-cols': Math.max(shown.length, 1) } as React.CSSProperties}>{row.map(place)}</div>
   })
 
   // Under `requiredMark: optional` each optional field says so where it stands, in schema order:

@@ -68,62 +68,38 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
+            "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
       <section aria-label="Add" class="_pane_61220e _palettePane_61220e">
         <div class="_paneHead_61220e">
@@ -297,10 +273,6 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                     "Configuration ref"
                                   <span aria-hidden="true" class="_secCount_745dfe">
                                     "1"
-                                <div class="_secFoot_745dfe" data-outline-progress="true">
-                                  "0 of 2 required filled"
-                                  <div aria-hidden="true" class="_secBar_745dfe">
-                                    <i style="width: 0%;">
                               <div class="_secPhone_745dfe">
                                 <div class="ant-select ant-select-outlined _secPhoneSelect_745dfe css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow ant-select-disabled">
                                   <div class="ant-select-content ant-select-content-has-value" title="Name and location">
@@ -372,48 +344,50 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                             <div class="ant-form-item-control-input-content">
                                               <div class="_chips_745dfe">
                                                 <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-borderless _chipInput_745dfe css-var-id1 ant-input-css-var" disabled="" id="id16" placeholder="Type a value, Enter to add" type="text" value="">
-                                    <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                      <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                        <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <label class="ant-form-item-no-colon" for="id17">
-                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
-                                              <span class="_fieldName_745dfe">
-                                                "Status"
-                                        <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <div class="ant-form-item-control-input">
-                                            <div class="ant-form-item-control-input-content">
-                                              <div class="_segmented_745dfe">
-                                                <div aria-label="Status" aria-orientation="horizontal" class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-12q6fii css-var-id1" id="id17" role="radiogroup">
-                                                  <div class="ant-segmented-group">
-                                                    <label class="ant-segmented-item ant-segmented-item-disabled">
-                                                      <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
-                                                      <div class="ant-segmented-item-label" title="available">
-                                                        "available"
-                                                    <label class="ant-segmented-item ant-segmented-item-disabled">
-                                                      <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
-                                                      <div class="ant-segmented-item-label" title="pending">
-                                                        "pending"
-                                                    <label class="ant-segmented-item ant-segmented-item-disabled">
-                                                      <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
-                                                      <div class="ant-segmented-item-label" title="sold">
-                                                        "sold"
+                                    <div class="_aloneRow_745dfe">
+                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <label class="ant-form-item-no-colon" for="id17">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
+                                                <span class="_fieldName_745dfe">
+                                                  "Status"
+                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <div class="ant-form-item-control-input">
+                                              <div class="ant-form-item-control-input-content">
+                                                <div class="_segmented_745dfe">
+                                                  <div aria-label="Status" aria-orientation="horizontal" class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-12q6fii css-var-id1" id="id17" role="radiogroup">
+                                                    <div class="ant-segmented-group">
+                                                      <label class="ant-segmented-item ant-segmented-item-disabled">
+                                                        <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
+                                                        <div class="ant-segmented-item-label" title="available">
+                                                          "available"
+                                                      <label class="ant-segmented-item ant-segmented-item-disabled">
+                                                        <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
+                                                        <div class="ant-segmented-item-label" title="pending">
+                                                          "pending"
+                                                      <label class="ant-segmented-item ant-segmented-item-disabled">
+                                                        <input class="ant-segmented-item-input" disabled="" name="test-id" type="radio">
+                                                        <div class="ant-segmented-item-label" title="sold">
+                                                          "sold"
                                 <section class="_secCard_745dfe" data-form-section="configurationRef">
                                   <header class="_secHead_745dfe">
                                     <div class="_secTitleRow_745dfe">
                                       <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
                                         "Configuration ref"
                                   <div class="_secFields_745dfe">
-                                    <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                      <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                        <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <label class="ant-form-item-no-colon" for="id18">
-                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
-                                              <span class="_fieldName_745dfe">
-                                                "Name"
-                                        <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <div class="ant-form-item-control-input">
-                                            <div class="ant-form-item-control-input-content">
-                                              <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id18" placeholder="Optional" type="text" value="">
+                                    <div class="_aloneRow_745dfe">
+                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <label class="ant-form-item-no-colon" for="id18">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
+                                                <span class="_fieldName_745dfe">
+                                                  "Name"
+                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <div class="ant-form-item-control-input">
+                                              <div class="ant-form-item-control-input-content">
+                                                <input class="ant-input ant-input-disabled css-dev-only-do-not-override-12q6fii ant-input-outlined css-var-id1 ant-input-css-var" disabled="" id="id18" placeholder="Optional" type="text" value="">
                         <section data-testid="agentiko-form-preview">
                           <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
                             "Store — create form"
@@ -440,10 +414,6 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                     "General"
                                   <span aria-hidden="true" class="_secCount_745dfe">
                                     "1"
-                                <div class="_secFoot_745dfe" data-outline-progress="true">
-                                  "0 of 2 required filled"
-                                  <div aria-hidden="true" class="_secBar_745dfe">
-                                    <i style="width: 0%;">
                               <div class="_secPhone_745dfe">
                                 <div class="ant-select ant-select-outlined _secPhoneSelect_745dfe css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow ant-select-disabled">
                                   <div class="ant-select-content ant-select-content-has-value" title="Name and location">
@@ -503,18 +473,19 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                       <h4 class="_secTitle_745dfe" data-form-section-title="true" tabindex="-1">
                                         "General"
                                   <div class="_secFields_745dfe">
-                                    <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
-                                      <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
-                                        <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <label class="ant-form-item-no-colon" for="id19">
-                                            <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
-                                              <span class="_fieldName_745dfe">
-                                                "Quantity"
-                                        <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
-                                          <div class="ant-form-item-control-input">
-                                            <div class="ant-form-item-control-input-content">
-                                              <div class="ant-input-number ant-input-number-mode-input css-var-id1 ant-input-number-css-var css-dev-only-do-not-override-12q6fii ant-input-number-outlined ant-input-number-in-form-item ant-input-number-without-controls ant-input-number-disabled" style="width: 100%;">
-                                                <input autocomplete="off" class="ant-input-number-input" disabled="" id="id19" placeholder="Optional" role="spinbutton" step="1" value="">
+                                    <div class="_aloneRow_745dfe">
+                                      <div class="ant-form-item _field_745dfe css-var-id1 ant-form-css-var css-dev-only-do-not-override-12q6fii ant-form-item-vertical">
+                                        <div class="ant-row ant-form-item-row css-dev-only-do-not-override-12q6fii css-var-id1">
+                                          <div class="ant-col ant-col-24 ant-form-item-label css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <label class="ant-form-item-no-colon" for="id19">
+                                              <span class="_fieldLabel_745dfe _fieldLabelMarked_745dfe">
+                                                <span class="_fieldName_745dfe">
+                                                  "Quantity"
+                                          <div class="ant-col ant-col-24 ant-form-item-control css-dev-only-do-not-override-12q6fii css-var-id1">
+                                            <div class="ant-form-item-control-input">
+                                              <div class="ant-form-item-control-input-content">
+                                                <div class="ant-input-number ant-input-number-mode-input css-var-id1 ant-input-number-css-var css-dev-only-do-not-override-12q6fii ant-input-number-outlined ant-input-number-in-form-item ant-input-number-without-controls ant-input-number-disabled" style="width: 100%;">
+                                                  <input autocomplete="off" class="ant-input-number-input" disabled="" id="id19" placeholder="Optional" role="spinbutton" step="1" value="">
                         <section data-testid="agentiko-form-preview">
                           <h5 class="ant-typography css-dev-only-do-not-override-12q6fii css-var-id1">
                             "PetConfiguration — create form"
@@ -541,10 +512,6 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                                     "General"
                                   <span aria-hidden="true" class="_secCount_745dfe">
                                     "1"
-                                <div class="_secFoot_745dfe" data-outline-progress="true">
-                                  "0 of 2 required filled"
-                                  <div aria-hidden="true" class="_secBar_745dfe">
-                                    <i style="width: 0%;">
                               <div class="_secPhone_745dfe">
                                 <div class="ant-select ant-select-outlined _secPhoneSelect_745dfe css-var-id1 ant-select-css-var css-dev-only-do-not-override-12q6fii ant-select-single ant-select-show-arrow ant-select-disabled">
                                   <div class="ant-select-content ant-select-content-has-value" title="Name and location">
@@ -870,7 +837,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
                   <span class="_mono_61220e">
                     "id"
                   <span class="_reason_49498e">
-                    "the get path's {orderId} stands for it"
+                    "the get path’s {orderId} stands for it"
               <label class="ant-checkbox-wrapper css-var-id1 ant-checkbox-css-var css-dev-only-do-not-override-12q6fii">
                 <span class="ant-checkbox ant-wave-target css-dev-only-do-not-override-12q6fii">
                   <input class="ant-checkbox-input" type="checkbox">
@@ -1015,7 +982,7 @@ exports[`T9 — Preview renders the controller through controller-render-draft >
             <span class="_eyebrow_61220e">
               "Configuration fields"
             <p class="_fieldText_61220e">
-              "No header or query parameter on this Kind's verbs."
+              "No header or query parameter on this Kind’s verbs."
           <div class="_section_61220e">
             <span class="_eyebrow_61220e">
               "Advanced"
@@ -1117,62 +1084,38 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
+            "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
       <section aria-label="Add" class="_pane_61220e _palettePane_61220e">
         <div class="_paneHead_61220e">
@@ -1536,7 +1479,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "id"
                   <span class="_reason_49498e">
-                    "the get path's {petId} stands for it"
+                    "the get path’s {petId} stands for it"
               <label class="ant-checkbox-wrapper css-var-id1 ant-checkbox-css-var css-dev-only-do-not-override-12q6fii">
                 <span class="ant-checkbox ant-wave-target css-dev-only-do-not-override-12q6fii">
                   <input class="ant-checkbox-input" type="checkbox">
@@ -1704,7 +1647,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "api_key (header)"
                   <span class="_reason_49498e">
-                    "read from the Configuration for delete, not from each Pet — the document's apiKey"
+                    "read from the Configuration for delete, not from each Pet — the document’s apiKey"
           <div class="_section_61220e">
             <span class="_eyebrow_61220e">
               "Advanced"
@@ -1768,62 +1711,38 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
+            "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_empty_2dde71">
       <div class="css-dev-only-do-not-override-12q6fii css-var-id1 ant-empty ant-empty-normal">
         <div class="ant-empty-image">
@@ -1917,62 +1836,38 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
+            "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
       <section aria-label="Add" class="_pane_61220e _palettePane_61220e">
         <div class="_paneHead_61220e">
@@ -2334,7 +2229,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "id"
                   <span class="_reason_49498e">
-                    "the get path's {petId} stands for it"
+                    "the get path’s {petId} stands for it"
               <label class="ant-checkbox-wrapper css-var-id1 ant-checkbox-css-var css-dev-only-do-not-override-12q6fii">
                 <span class="ant-checkbox ant-wave-target css-dev-only-do-not-override-12q6fii">
                   <input class="ant-checkbox-input" type="checkbox">
@@ -2494,7 +2389,7 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                   <span class="_mono_61220e">
                     "api_key (header)"
                   <span class="_reason_49498e">
-                    "read from the Configuration for delete, not from each Pet — the document's apiKey"
+                    "read from the Configuration for delete, not from each Pet — the document’s apiKey"
           <div class="_section_61220e">
             <span class="_eyebrow_61220e">
               "Advanced"
@@ -2596,62 +2491,38 @@ exports[`petstore, authored in the UI with no rail > start → place pet and sto
                 <span>
                   "Hide guide"
         <div class="ant-card-body">
-          <div class="ant-steps ant-steps-horizontal ant-steps-title-horizontal ant-steps-filled _steps_39bb4a css-dev-only-do-not-override-12q6fii css-var-id1" style="--ant-cmp-steps-items-offset: 0;">
-            <div class="ant-steps-item ant-steps-item-process ant-steps-item-custom ant-steps-item-active">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 1"
-                        <span>
-                          "Point at an OpenAPI document"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Give the document by URL or upload it. The builder lists the operations it describes."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 2"
-                        <span>
-                          "Map operations to kinds"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 3"
-                        <span>
-                          "Identity and credentials"
-                    <div class="ant-steps-item-rail ant-steps-item-rail-wait">
-                  <div class="ant-steps-item-content">
-                    "Say which field identifies a resource, and how the controller authenticates to the API it calls."
-            <div class="ant-steps-item ant-steps-item-wait ant-steps-item-custom">
-              <div class="ant-steps-item-wrapper">
-                <div class="ant-steps-item-icon ant-wave-target">
-                <div class="ant-steps-item-section">
-                  <div class="ant-steps-item-header">
-                    <div class="ant-steps-item-title">
-                      <span class="_titleStack_39bb4a">
-                        <span class="_eyebrow_39bb4a">
-                          "Step 4"
-                        <span>
-                          "Preview and publish"
-                  <div class="ant-steps-item-content">
-                    "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div>
+            <ol aria-label="Steps" class="_bars_39bb4a _down_39bb4a">
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 1"
+                <span class="_barTitle_39bb4a">
+                  "Point at an OpenAPI document"
+                <span class="_barDescription_39bb4a">
+                  "Give the document by URL or upload it. The builder lists the operations it describes."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 2"
+                <span class="_barTitle_39bb4a">
+                  "Map operations to kinds"
+                <span class="_barDescription_39bb4a">
+                  "For each Kubernetes kind, choose the operations that create, get, update, delete and list it."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 3"
+                <span class="_barTitle_39bb4a">
+                  "Identity and credentials"
+                <span class="_barDescription_39bb4a">
+                  "Say which field identifies a resource, and how the controller authenticates to the API it calls."
+              <li class="_bar_39bb4a _bar-wait_39bb4a" data-status="wait">
+                <span class="_barEyebrow_39bb4a">
+                  "Step 4"
+                <span class="_barTitle_39bb4a">
+                  "Preview and publish"
+                <span class="_barDescription_39bb4a">
+                  "Generate the RestDefinitions, check them, and publish the chart as a change request. Once merged, register and install it from the Controller Builder's page."
+          <div class="ant-typography ant-typography-secondary _rule_05590d css-dev-only-do-not-override-12q6fii css-var-id1" data-testid="builder-guide-rule">
+            "One draft at a time: a thread holds a single draft, whichever builder it is in. To start a different kind of draft, publish or discard the one you have first."
     <div class="_body_61220e">
       <section aria-label="Add" class="_pane_61220e _palettePane_61220e">
         <div class="_paneHead_61220e">

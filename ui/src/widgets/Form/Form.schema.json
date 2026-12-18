@@ -19,6 +19,65 @@
           "description": "the data that will be passed to the widget on the frontend",
           "type": "object",
           "properties": {
+            "publicSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ],
+              "description": "a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "an absolute path of this origin, e.g. `/request-access/api/v1/config`"
+                },
+                "fill": {
+                  "type": "array",
+                  "description": "numbers from the source written into this widget's own data, like `widgetDataTemplate` but with the value from the source: each entry sets `forPath` (a dotted path into widgetData, e.g. `submitCooldown.seconds`) to the source's number at `source`. When the source failed, lacks the field or it is not a number, `forPath` is left unset, so the feature it feeds (a client-side cooldown) stays off.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "forPath",
+                      "source"
+                    ],
+                    "properties": {
+                      "forPath": {
+                        "type": "string",
+                        "description": "dot-path inside widgetData to write, e.g. `submitCooldown.seconds`"
+                      },
+                      "source": {
+                        "type": "string",
+                        "description": "the field of the source's JSON (a dotted path) whose number goes there"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "visibleWhenSource": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "equals",
+                "field"
+              ],
+              "description": "show this widget only while a field of its `publicSource` equals a value, for an opt-in feature (the page hides its Resend form while `resendEnabled` is not true). While the source is loading, failed, or lacks the field, the widget is hidden. Without a `publicSource` it is always hidden.",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "the field of the source's JSON, as a dotted path"
+                },
+                "equals": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "string"
+                  ],
+                  "description": "the value the field must equal, exactly (`true`, `24`, `\"enabled\"`)"
+                }
+              }
+            },
             "actions": {
               "description": "the actions of the widget",
               "type": "object",
@@ -37,6 +96,49 @@
                       "resourceRefId": {
                         "type": "string",
                         "description": "the identifier of the k8s custom resource that should be represented"
+                      },
+                      "target": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "apiVersion",
+                          "resource",
+                          "name"
+                        ],
+                        "description": "builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions.",
+                        "properties": {
+                          "verb": {
+                            "type": "string",
+                            "enum": [
+                              "POST",
+                              "PUT",
+                              "PATCH",
+                              "DELETE"
+                            ],
+                            "description": "the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used."
+                          },
+                          "apiVersion": {
+                            "type": "string",
+                            "description": "the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)"
+                          },
+                          "resource": {
+                            "type": "string",
+                            "description": "the object's plural resource name, e.g. `${resource}`"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "the object's name, e.g. `${name}`"
+                          },
+                          "namespace": {
+                            "type": "string",
+                            "description": "the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object."
+                          },
+                          "subresource": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                            "description": "optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did."
+                          }
+                        }
                       },
                       "requireConfirmation": {
                         "type": "boolean",
@@ -268,6 +370,45 @@
                         "type": "string",
                         "description": "the i18n message key for `errorMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `errorMessage` is shown, so keep writing it."
                       },
+                      "errorMessageCases": {
+                        "type": "array",
+                        "description": "what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`\"409\"`) or a class of them (`\"4xx\"`, `\"5xx\"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "key"
+                          ],
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "description": "the HTTP status this case answers: `\"409\"`, or a class: `\"4xx\"`, `\"5xx\"`. Omit it to match any status."
+                            },
+                            "when": {
+                              "type": "string",
+                              "description": "a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone."
+                            },
+                            "key": {
+                              "type": "string",
+                              "description": "the i18n message key of the sentence to show, as `<area>.<widget>.<field>`."
+                            },
+                            "params": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": [
+                                  "integer",
+                                  "string"
+                                ]
+                              },
+                              "description": "the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives."
+                            },
+                            "fallback": {
+                              "type": "string",
+                              "description": "the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`."
+                            }
+                          }
+                        }
+                      },
                       "fanOutPath": {
                         "type": "string",
                         "description": "name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action"
@@ -285,6 +426,10 @@
                             "resourceRefId": {
                               "type": "string",
                               "description": "the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base"
+                            },
+                            "fanOutPath": {
+                              "type": "string",
+                              "description": "name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops"
                             },
                             "payload": {
                               "type": "object",
@@ -308,7 +453,7 @@
                                   },
                                   "value": {
                                     "type": "string",
-                                    "description": "value to use for overriding the field"
+                                    "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
                                   }
                                 }
                               }
@@ -334,6 +479,29 @@
                       "successMessageKey": {
                         "type": "string",
                         "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+                      },
+                      "verify": {
+                        "type": "string",
+                        "description": "makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text \"true\" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`."
+                      },
+                      "verifyFailedMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression."
+                      },
+                      "verifyFailedMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it."
+                      },
+                      "verifyFailedMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown."
                       },
                       "confirmAgentOnly": {
                         "type": "boolean",
@@ -478,7 +646,7 @@
                             },
                             "value": {
                               "type": "string",
-                              "description": "value to use for overriding the field"
+                              "description": "value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form."
                             }
                           }
                         }
@@ -501,8 +669,56 @@
                     "required": [
                       "headers",
                       "id",
+                      "type"
+                    ]
+                  }
+                },
+                "copy": {
+                  "type": "array",
+                  "description": "copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "unique identifier for the action"
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "copy"
+                        ],
+                        "description": "type of copy action"
+                      },
+                      "text": {
+                        "type": "string",
+                        "description": "the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text."
+                      },
+                      "successMessage": {
+                        "x-krateo-translatable": true,
+                        "type": "string",
+                        "description": "what the toast says once the text is copied. Unset: \"Copied to the clipboard.\""
+                      },
+                      "successMessageKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it."
+                      },
+                      "successMessageParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `successMessageKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown."
+                      }
+                    },
+                    "required": [
+                      "id",
                       "type",
-                      "resourceRefId"
+                      "text"
                     ]
                   }
                 },
@@ -534,6 +750,10 @@
                       "path": {
                         "description": "the identifier of the route to navigate to",
                         "type": "string"
+                      },
+                      "pathValueKey": {
+                        "type": "string",
+                        "description": "the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set."
                       },
                       "resourceRefId": {
                         "type": "string",
@@ -794,6 +1014,13 @@
               "type": "object",
               "description": "custom labels and icons for form buttons",
               "properties": {
+                "extraRefIds": {
+                  "type": "array",
+                  "description": "resourceRefIds of widgets (e.g. Buttons) drawn in the action bar, left of the secondary and primary buttons, in this order. Each one is a nested widget with its own actions, permissions and loading state: the form does not submit for it, and it does not read or pass the form's values (a page that needs the form's state uses extras and routes). Each id is resolved through the form's own `resourcesRefs`; an id that names no ref, or a ref the caller is not allowed to read, is left out, and the bar is then as it would be without it. Use it for a further action beside Submit, such as a read that checks the state again",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "primary": {
                   "type": "object",
                   "description": "primary button configuration",
@@ -820,6 +1047,10 @@
                     "icon": {
                       "type": "string",
                       "description": "icon name for primary button"
+                    },
+                    "danger": {
+                      "type": "boolean",
+                      "description": "when true, the primary (submit) button is drawn as antd's danger button: for a form whose submit is destructive (Reject, Delete). It marks the button only: it asks nothing and blocks nothing (a typed confirmation, `typedConfirmation`, is the way to ask). Absent or false: the button is drawn as before, danger-styled only by `typedConfirmation`"
                     },
                     "block": {
                       "type": "boolean",
@@ -867,6 +1098,14 @@
                     "navigateTo": {
                       "type": "string",
                       "description": "when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form"
+                    },
+                    "navigateBack": {
+                      "type": "boolean",
+                      "description": "when true, the secondary button is a Cancel that goes back one step in the app's own history, to where the person started (a dashboard, an alert, a blueprint page, the page whose header opened a picker). With no step back inside the app (a deep link from an email or another site, a direct page load) it goes to `navigateTo` instead; with neither it resets the form as it does without this. Opening or closing a drawer or dialog is not a history step."
+                    },
+                    "closesDialog": {
+                      "type": "boolean",
+                      "description": "when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual."
                     },
                     "hidden": {
                       "type": "boolean",
@@ -1432,17 +1671,17 @@
                                 "additionalProperties": false,
                                 "required": [
                                   "kind",
-                                  "label",
-                                  "href"
+                                  "label"
                                 ],
                                 "properties": {
                                   "kind": {
                                     "type": "string",
                                     "enum": [
                                       "button",
-                                      "link"
+                                      "link",
+                                      "reopen"
                                     ],
-                                    "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                    "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                                   },
                                   "label": {
                                     "x-krateo-translatable": true,
@@ -1486,6 +1725,23 @@
                                   "textKey": {
                                     "type": "string",
                                     "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                                  }
+                                }
+                              }
+                            },
+                            "items": {
+                              "type": "array",
+                              "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "resourceRefId"
+                                ],
+                                "properties": {
+                                  "resourceRefId": {
+                                    "type": "string",
+                                    "description": "the id of the `resourcesRefs` entry for the widget to draw"
                                   }
                                 }
                               }
@@ -1653,17 +1909,17 @@
                               "additionalProperties": false,
                               "required": [
                                 "kind",
-                                "label",
-                                "href"
+                                "label"
                               ],
                               "properties": {
                                 "kind": {
                                   "type": "string",
                                   "enum": [
                                     "button",
-                                    "link"
+                                    "link",
+                                    "reopen"
                                   ],
-                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                                 },
                                 "label": {
                                   "x-krateo-translatable": true,
@@ -1707,6 +1963,23 @@
                                 "textKey": {
                                   "type": "string",
                                   "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                                }
+                              }
+                            }
+                          },
+                          "items": {
+                            "type": "array",
+                            "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "resourceRefId"
+                              ],
+                              "properties": {
+                                "resourceRefId": {
+                                  "type": "string",
+                                  "description": "the id of the `resourcesRefs` entry for the widget to draw"
                                 }
                               }
                             }
@@ -1758,7 +2031,7 @@
             },
             "fieldInputs": {
               "type": "array",
-              "description": "a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of \"Select…\"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean, a number or a secret field is ignored",
+              "description": "a field's input: its placeholder, its HTML input type, its autocomplete token, and whether the browser spell-checks and capitalises it. `placeholder` applies to a text Input, a TextArea and a Select (in place of \"Select…\"); `type` to a text Input; `autoComplete`, `spellCheck` and `autoCapitalize` to a text Input and a TextArea. An entry naming a group, a list, a boolean or a number is ignored, and so is a secret field's, except for `generate` and `confirm`, which apply to a secret field only",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
@@ -1844,6 +2117,14 @@
                     "type": "string",
                     "description": "the i18n message key for `placeholder`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `placeholder` is shown, so keep writing it."
                   },
+                  "generate": {
+                    "type": "boolean",
+                    "description": "for a password field (a secret: `format: password` or `writeOnly`) only: a Generate button beside the field fills it with a random 20-character password (no characters that are easily misread) from the browser's crypto source and shows it, so it can be read out before it is hidden again. The password stays a secret of the form. Ignored for any other field"
+                  },
+                  "confirm": {
+                    "type": "boolean",
+                    "description": "for a password field (a secret: `format: password` or `writeOnly`) only: a second field, \"Confirm password\", under the first. The two must match before the form submits; what is typed in the second is never a value of the form, so it is not submitted, saved in a draft or shown in the review. A generated password fills both. Ignored for any other field"
+                  },
                   "spellCheck": {
                     "type": "boolean",
                     "description": "the input's `spellcheck` attribute. `false` for a username, a code or a name the browser would mark as misspelt"
@@ -1882,6 +2163,25 @@
                   }
                 }
               }
+            },
+            "footerNotice": {
+              "x-krateo-translatable": true,
+              "type": "string",
+              "description": "a line of secondary text under the action bar, outside the pinned strip: what the buttons will do or what happens after (e.g. \"We never share your email.\"). Plain text. Absent: nothing under the buttons"
+            },
+            "footerNoticeKey": {
+              "type": "string",
+              "description": "the i18n message key for `footerNotice`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footerNotice` is shown, so keep writing it."
+            },
+            "footerNoticeParams": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "integer",
+                  "string"
+                ]
+              },
+              "description": "the values for the placeholders of the message `footerNoticeKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `footerNoticeKey`; if the message needs a value that is not here, `footerNotice` is shown."
             },
             "hasFeedback": {
               "description": "which fields of a schema form show antd's validation feedback icons. Absent: required fields. `rules`: every field with a validation rule, required or optional (an optional field shows the success icon only once it holds a value). `none`: no field, a `fieldChecks` field included",
@@ -1964,6 +2264,78 @@
                     "description": "paragraphs under the title, in order",
                     "items": {
                       "type": "string"
+                    }
+                  },
+                  "paragraphs": {
+                    "type": "array",
+                    "description": "paragraphs under the title, after `description`'s, each translatable (`description` is a list of plain strings, which cannot carry a catalog key): use this where the notice is shown in more than one language",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "text"
+                      ],
+                      "properties": {
+                        "text": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "the paragraph"
+                        },
+                        "textKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                        },
+                        "textParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
+                        }
+                      }
+                    }
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "a command or snippet the notice asks the person to run, shown verbatim in a monospace block with a Copy button, under the paragraphs. Never translated: it is what is typed"
+                  },
+                  "checklist": {
+                    "type": "array",
+                    "description": "steps the notice lists, in order, each marked done or still to do (the mark is also said to a screen reader), under the paragraphs",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "text"
+                      ],
+                      "properties": {
+                        "text": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "the step"
+                        },
+                        "textKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                        },
+                        "textParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `textKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `textKey`; if the message needs a value that is not here, `text` is shown."
+                        },
+                        "done": {
+                          "type": "boolean",
+                          "description": "the step is done (a check mark); absent or false, it is still to do (an empty circle)"
+                        }
+                      }
                     }
                   },
                   "details": {
@@ -2052,6 +2424,117 @@
                 }
               }
             },
+            "preview": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "a sentence under the fields that restates what the person is building, re-said as they type: an ICU message (select and plural included) whose arguments are the form's own field names. A nested field `spec.threshold` is the argument `spec_threshold`; only text, numbers and booleans are said. A text that is a duration (`5m`, `1h30m`, `2d`) also gives `<field>_duration`, the same in words in the viewer's language (\"5 minutes\", \"5 minuti\"). A value not yet filled reads as \"…\", never \"undefined\". It is plain text: markup in the message gives no sentence and markup in a value is shown as typed. Absent: no sentence.",
+              "properties": {
+                "sentence": {
+                  "type": "string",
+                  "description": "the message, in English: the sentence shown when the catalog has no entry for `catalogKey`, and the only one when there is no `catalogKey`. ICU, e.g. `Fires when {service} has more than {threshold, plural, one {# error} other {# errors}}`"
+                },
+                "catalogKey": {
+                  "type": "string",
+                  "description": "the i18n message key holding the same ICU message in every language, as `<area>.<widget>.<field>`. The viewer's language is used, else English, else `sentence`. The Form fills it with its values as they change, so it takes no `*Params`"
+                },
+                "whenComplete": {
+                  "type": "boolean",
+                  "description": "keep the sentence away until every field it uses has a value, instead of showing it with \"…\" in place of each empty one. Absent or false: the sentence shows from the start, with \"…\" for what is not typed yet"
+                }
+              }
+            },
+            "optionLabels": {
+              "type": "array",
+              "description": "the words a closed choice shows for its values, while what is posted stays the raw value: a string field whose schema has an `enum` (and no `oneOf` of its own) shows each value's label in the viewer's language. A value with no entry shows itself; an entry for a value the `enum` does not list is ignored; an entry naming another kind of field is skipped. The field may also be an array whose `items` carry the `enum` (a multi-select): the items are labelled the same way. Typically for a value the portal injects (a target named `hub` that reads \"This platform (hub)\")",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "options"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "the dotted path of the field"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "the value, exactly as the `enum` lists it"
+                        },
+                        "label": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "what the person reads for that value"
+                        },
+                        "labelKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                        },
+                        "labelParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
+                        },
+                        "description": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "what choosing it means, under the label where the control has room for it (radio cards)"
+                        },
+                        "descriptionKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `description`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `description` is shown, so keep writing it."
+                        },
+                        "descriptionParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `descriptionKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `descriptionKey`; if the message needs a value that is not here, `description` is shown."
+                        },
+                        "warning": {
+                          "x-krateo-translatable": true,
+                          "type": "string",
+                          "description": "what choosing it puts at risk, in the warning colour: on its card where the choice is radio cards, under the field while it is the chosen option in a Select"
+                        },
+                        "warningKey": {
+                          "type": "string",
+                          "description": "the i18n message key for `warning`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `warning` is shown, so keep writing it."
+                        },
+                        "warningParams": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "integer",
+                              "string"
+                            ]
+                          },
+                          "description": "the values for the placeholders of the message `warningKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `warningKey`; if the message needs a value that is not here, `warning` is shown."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "propertiesToHide": {
               "description": "top-level schema property names to omit from the schema-driven form",
               "type": "array",
@@ -2121,8 +2604,24 @@
               "additionalProperties": false
             },
             "submitDisabled": {
-              "description": "when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. Templatable through widgetDataTemplate. With reviewBeforeSubmit it disables the Review's own send button, not the edit step's Review button, so what was entered can still be reviewed. Absent or false: the button behaves as before.",
+              "description": "when true, the primary (submit) button is disabled. The fields, Cancel and the other buttons keep their own state (`disabled` disables the fields only). Use it with `notice`/`notices` when the form must say why it cannot be submitted, e.g. the caller may create the object in no namespace. While it is true a `typedConfirmation` is not asked (nothing typed could unblock the button); it is asked again, with nothing typed, as soon as the submit is allowed. (`submitDisabledWhenPristine` is different: editing unblocks it, so the confirmation stays.) Templatable through widgetDataTemplate. With reviewBeforeSubmit it disables the Review's own send button, not the edit step's Review button, so what was entered can still be reviewed. Absent or false: the button behaves as before.",
               "type": "boolean"
+            },
+            "unsavedChangesBar": {
+              "description": "when true, the form's action bar is a bar that appears, pinned to the bottom of the window, once a value differs from what the form opened with: it says how many values changed and which, with Discard (puts every value back) and Save (the primary button, labelled by buttonConfig.primary.label; buttonConfig.secondary.label labels Discard). With no change it is not shown. Not used inside a drawer, whose footer already counts changes. Absent or false: the action bar behaves as before.",
+              "type": "boolean"
+            },
+            "submitCooldown": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "after a submit the server accepts, the primary button stays disabled for `seconds`, and the action bar says how long is left (\"You can send again in 28 seconds.\"). A refusal with status 429 and a Retry-After header starts the same wait for the seconds it asks, whatever `seconds` says. Client-side only: reloading the page ends it. `seconds` is a number a CR can fill through widgetDataTemplate, so it can come from data (an intake's resend interval). Absent: no cooldown.",
+              "properties": {
+                "seconds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "how long the button rests after an accepted submit, in seconds. Absent: only a server-asked wait (429 with Retry-After) rests it"
+                }
+              }
             },
             "submitDisabledWhenPristine": {
               "description": "when true, the primary (submit) button stays disabled until at least one field differs from its initial value (initialValues overlaid on schema defaults). Use for update forms where submitting an unchanged value is a no-op — e.g. a version picker pre-set to the currently-installed version.",
@@ -2130,7 +2629,7 @@
             },
             "typedConfirmation": {
               "type": "object",
-              "description": "a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. \"Type the cluster name to confirm\"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. Absent: the button behaves as before.",
+              "description": "a typed confirmation for a destructive submit. The form draws its own text input above the action bar, labelled `prompt` (e.g. \"Type the cluster name to confirm\"), says exactly what to type, and keeps the primary button (danger-styled) disabled until the input holds exactly `text` (compared as typed: case and spaces count). While the typed text is the start of `text` it says how many characters are left. What is typed is never a form value: it is not submitted, saved in a draft or shown in the review, and it is cleared after a submit. Use `text` through widgetDataTemplate to name the object being removed. While `submitDisabled` is true the input is not drawn (the button stays disabled and danger-styled); it is drawn again, empty, once the submit is allowed. Absent: the button behaves as before.",
               "additionalProperties": false,
               "required": ["prompt", "text"],
               "properties": {
@@ -2158,6 +2657,25 @@
                   "type": "string",
                   "minLength": 1,
                   "description": "exactly what must be typed, e.g. the name of the cluster being retired"
+                },
+                "when": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "field",
+                    "equals"
+                  ],
+                  "description": "makes the confirmation ask only for some choices: it applies while the form's `field` holds `equals` (compared as text), e.g. only when the Group chosen is Administrator. While it does not apply the primary button is not danger-styled, no text is asked and nothing blocks the submit. Absent: it always applies",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "description": "the name of the form field to read"
+                    },
+                    "equals": {
+                      "type": "string",
+                      "description": "the value of that field for which the confirmation applies"
+                    }
+                  }
                 }
               }
             },
@@ -2267,17 +2785,17 @@
                             "additionalProperties": false,
                             "required": [
                               "kind",
-                              "label",
-                              "href"
+                              "label"
                             ],
                             "properties": {
                               "kind": {
                                 "type": "string",
                                 "enum": [
                                   "button",
-                                  "link"
+                                  "link",
+                                  "reopen"
                                 ],
-                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                               },
                               "label": {
                                 "x-krateo-translatable": true,
@@ -2321,6 +2839,23 @@
                               "textKey": {
                                 "type": "string",
                                 "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                              }
+                            }
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "resourceRefId"
+                            ],
+                            "properties": {
+                              "resourceRefId": {
+                                "type": "string",
+                                "description": "the id of the `resourcesRefs` entry for the widget to draw"
                               }
                             }
                           }
@@ -2438,17 +2973,17 @@
                               "additionalProperties": false,
                               "required": [
                                 "kind",
-                                "label",
-                                "href"
+                                "label"
                               ],
                               "properties": {
                                 "kind": {
                                   "type": "string",
                                   "enum": [
                                     "button",
-                                    "link"
+                                    "link",
+                                    "reopen"
                                   ],
-                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                  "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                                 },
                                 "label": {
                                   "x-krateo-translatable": true,
@@ -2492,6 +3027,23 @@
                                 "textKey": {
                                   "type": "string",
                                   "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                                }
+                              }
+                            }
+                          },
+                          "items": {
+                            "type": "array",
+                            "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "resourceRefId"
+                              ],
+                              "properties": {
+                                "resourceRefId": {
+                                  "type": "string",
+                                  "description": "the id of the `resourcesRefs` entry for the widget to draw"
                                 }
                               }
                             }
@@ -2707,17 +3259,17 @@
                             "additionalProperties": false,
                             "required": [
                               "kind",
-                              "label",
-                              "href"
+                              "label"
                             ],
                             "properties": {
                               "kind": {
                                 "type": "string",
                                 "enum": [
                                   "button",
-                                  "link"
+                                  "link",
+                                  "reopen"
                                 ],
-                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`"
+                                "description": "`button`: an antd primary Button; `link`: a plain link, after `text`; `reopen`: a button that brings the form back with the values the person entered kept (e.g. \"Use a different email\"), taking no `href`"
                               },
                               "label": {
                                 "x-krateo-translatable": true,
@@ -2761,6 +3313,23 @@
                               "textKey": {
                                 "type": "string",
                                 "description": "the i18n message key for `text`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `text` is shown, so keep writing it."
+                              }
+                            }
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "description": "widgets drawn INSIDE this Result, under its text and above its actions, by `resourceRefId` among the Form's `resourcesRefs` (the way a Card's `items` name its children): a follow-up that belongs to this outcome and no other, e.g. a \"get a new link\" form inside an expired-link Result. Which Result shows is already decided by the response (or the check, or the missing extras) that carries it, so the children appear only with it. A child that is a Form posts its own submit. A reference no `resourcesRefs` entry resolves is shown as a missing part, as in every container; one the caller may not read draws nothing. Absent: the Result is what it always was",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "resourceRefId"
+                            ],
+                            "properties": {
+                              "resourceRefId": {
+                                "type": "string",
+                                "description": "the id of the `resourcesRefs` entry for the widget to draw"
                               }
                             }
                           }

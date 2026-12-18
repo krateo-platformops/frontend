@@ -54,8 +54,13 @@ const renderLogin = async () => {
   return view
 }
 
+/** Said under the form, whichever branding is set: no self-service reset exists, so it says who can help. */
+const FORGOT_PASSWORD = 'Forgotten your password? Ask your platform administrator.'
+
 /** The page's own paragraphs, in order — the heading's line, the pitch, the request-access line. */
-const paragraphs = (container: HTMLElement) => [...container.querySelectorAll('main p')].map((paragraph) => paragraph.textContent)
+const paragraphs = (container: HTMLElement) => [...container.querySelectorAll('main p')]
+  .map((paragraph) => paragraph.textContent)
+  .filter((text) => text !== FORGOT_PASSWORD)
 
 beforeAll(() => {
   // antd's responsive observer (Form's grid) needs matchMedia; jsdom has none.
@@ -79,6 +84,13 @@ afterEach(() => {
 })
 
 describe('the sign-in card by default', () => {
+  it('says who to ask about a forgotten password, and draws no reset link', async () => {
+    const { container } = await renderLogin()
+
+    expect(screen.getByText(FORGOT_PASSWORD)).toBeTruthy()
+    expect(container.querySelector('a[href*="reset"]')).toBeNull()
+  })
+
   it('has a heading and the product line, and no marketing copy at all', async () => {
     const { container } = await renderLogin()
 
@@ -90,10 +102,10 @@ describe('the sign-in card by default', () => {
   })
 
   it('names the installation when login.installationName is set', async () => {
-    branding.login = { installationName: 'krateo-057' }
+    branding.login = { installationName: 'demo-platform' }
     const { container } = await renderLogin()
 
-    expect(paragraphs(container)).toEqual(['to Krateo PlatformOps · krateo-057'])
+    expect(paragraphs(container)).toEqual(['to Krateo PlatformOps · demo-platform'])
   })
 
   it('shows marketing copy only when an install sets it, as one paragraph', async () => {
@@ -103,11 +115,11 @@ describe('the sign-in card by default', () => {
     expect(paragraphs(container)).toEqual(['to Krateo PlatformOps', 'Acme platform. Ask the platform team. Fast · Safe'])
   })
 
-  it('offers "Request an account" only when login.requestAccountUrl is set', async () => {
+  it('offers "Request access" only when login.requestAccountUrl is set', async () => {
     branding.login = { requestAccountUrl: 'https://example.com/access' }
     await renderLogin()
 
-    expect(screen.getByRole('link', { name: 'Request an account' }).getAttribute('href')).toBe('https://example.com/access')
+    expect(screen.getByRole('link', { name: 'Request access' }).getAttribute('href')).toBe('https://example.com/access')
   })
 })
 
@@ -133,9 +145,9 @@ describe('a refused password', () => {
     signIn('not-it')
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe('Wrong username or password.Check both and try again. InvalidCredentials')
-    // authn's cause, as its own small element.
-    expect(alert.querySelector('code')?.textContent).toBe('InvalidCredentials')
+    expect(alert.textContent).toBe('Wrong username or password.Check both and try again.')
+    // authn's cause is not shown: it is its vocabulary, not the person's.
+    expect(alert.querySelector('code')).toBeNull()
     // Above the button, inside the form that was submitted.
     const button = screen.getByRole('button', { name: 'Sign in' })
     expect(alert.closest('form')).toBe(button.closest('form'))

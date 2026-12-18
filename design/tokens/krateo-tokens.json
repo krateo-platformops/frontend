@@ -52,7 +52,7 @@
           "controlHeight": 32
         },
         "Descriptions": {
-          "colonMarginLeft": 2,
+          "colonMarginLeft": 0,
           "colonMarginRight": 4,
           "itemPaddingBottom": 8,
           "itemPaddingEnd": 8,
@@ -219,6 +219,8 @@
         "colorTextTertiary": "#8C86A0",
         "colorWarning": "#FFAA00",
         "controlHeight": 32,
+        "controlItemBgActive": "rgba(158, 0, 255, 0.18)",
+        "controlItemBgActiveHover": "#3A3148",
         "fontFamily": "Inter, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", system-ui, sans-serif",
         "geekblue": "#2FBFE6",
         "motionDurationMid": "0.24s",
@@ -274,7 +276,7 @@
           "controlHeight": 32
         },
         "Descriptions": {
-          "colonMarginLeft": 2,
+          "colonMarginLeft": 0,
           "colonMarginRight": 4,
           "itemPaddingBottom": 8,
           "itemPaddingEnd": 8,
@@ -432,6 +434,8 @@
         "colorPrimary": "#9E00FF",
         "colorPrimaryHover": "#8700DB",
         "colorSuccess": "#00744E",
+        "colorSuccessBg": "#E3FBF2",
+        "colorSuccessBorder": "#7DEBC2",
         "colorTextBase": "#141414",
         "colorTextDescription": "#5E5873",
         "colorTextPlaceholder": "#6A6480",
@@ -443,6 +447,8 @@
         "colorWarningBorder": "#FFD87F",
         "colorWhite": "#FFFFFF",
         "controlHeight": 32,
+        "controlItemBgActive": "#F4EEFF",
+        "controlItemBgActiveHover": "#EAE6F5",
         "fontFamily": "Inter, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", system-ui, sans-serif",
         "motionDurationMid": "0.24s",
         "motionDurationSlow": "0.4s"
@@ -480,6 +486,7 @@
     "panelbg": "#FFFFFF",
     "primary": "#9E00FF",
     "red": "#B92F2F",
+    "rowselected": "#EAE6F5",
     "slate": "#5F7285",
     "success": "#00744E",
     "successSoft": "#E3FBF2",
@@ -520,6 +527,7 @@
     "panelbg": "#120E1A",
     "primary": "#C27AFF",
     "red": "#FF7A7A",
+    "rowselected": "#3A3148",
     "slate": "#8496AD",
     "success": "#00D690",
     "successSoft": "#003323",

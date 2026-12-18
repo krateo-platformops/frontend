@@ -21,48 +21,34 @@ import { describe, expect, it } from 'vitest'
 
 const css = (): string => readFileSync(new URL('./Card.module.css', import.meta.url), 'utf-8')
 
-/** The `.hasExtraAction` block, which is the only place the action is positioned. */
-const extraRules = (): string => {
+/** The `.ant-card-extra` rule of the header (the only one that is not nested in a media query). */
+const extraRule = (): string => {
   const source = css()
-  const start = source.indexOf('&.hasExtraAction')
-  expect(start, 'the .hasExtraAction rules are gone — re-point this tripwire').toBeGreaterThan(-1)
-  return source.slice(start, source.indexOf('&.clickable'))
+  const start = source.indexOf('.panel :global(.ant-card-extra) {')
+  expect(start, 'the .ant-card-extra rule is gone — re-point this tripwire').toBeGreaterThan(-1)
+  return source.slice(start, source.indexOf('}', start))
 }
 
-describe('the card header action', () => {
-  it('makes the HEAD its containing block, not the panel', () => {
-    // Without this, `top: 0; bottom: 0` stretches the action across head + body and centres it in
-    // the middle of the card — which is inside the content for any card with more than a line or
-    // two to say.
-    expect(extraRules()).toMatch(/\.ant-card-head\)\s*\{[^}]*position:\s*relative/s)
+describe('the card header extra', () => {
+  it('stays in the head\'s flow: nothing is pinned out of it, so it cannot print over the title or the body', () => {
+    // Pinned against the head it once centred the button on the title line but printed over the title in a narrow card
+    // ("ZENDESK REQUESTS FOR THIS INCIDENT" cut behind "Raise a Zendesk request") and, pinned against the panel, over the body.
+    expect(css()).not.toMatch(/hasExtraAction/)
+    expect(extraRule()).not.toMatch(/position:\s*absolute/)
   })
 
-  it('still stretches and centres the action within that block', () => {
-    // The centring itself was never the bug — only what it centred against. Keeping it means the
-    // alert-detail card still reads as intended, aligned with its title rather than its body.
-    const rules = extraRules()
-    const extra = rules.slice(rules.indexOf('.ant-card-extra'))
-    // The head's CONTENT box (its own padding, Card.module.css `.header`): `top: 0; bottom: 0` centred the
-    // action on the padding box, a few px off the title's line.
-    for (const declaration of ['position: absolute', 'top: var(--spacing-md)', 'bottom: var(--spacing-xs)', 'align-items: center']) {
-      expect(extra, declaration).toContain(declaration)
+  it('puts a text and a button on one centred line, a gap apart, wrapping only when the card cannot hold both', () => {
+    const rule = extraRule()
+    for (const declaration of ['display: flex', 'align-items: center', 'flex-wrap: wrap', 'gap:']) {
+      expect(rule, declaration).toContain(declaration)
     }
   })
+})
 
-  it('pins the action only above the phone breakpoint; a phone stacks it under the title', () => {
-    // Pinned (out of the head's flow) it printed over the title at 390px: "ZENDESK REQUESTS FOR THIS
-    // INCIDENT" cut to "ZENDESK REQUESTS" behind "Raise a Zendesk request".
+describe('a header whose title and extra do not both fit', () => {
+  it('wraps the extra under the title, and the title takes the width its text needs (no flex-basis 0)', () => {
     const source = css()
-    expect(source, 'the pinned rules must sit inside a wide-screen query').toMatch(/@media \(width > 575px\)\s*\{\s*&\.hasExtraAction/)
-    const phone = source.slice(source.indexOf('@media (width <= 575px)'))
-    expect(phone, 'the phone wrap must reach a card whose extra is a widget').toMatch(/\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
-    expect(phone, 'the title keeps its own row, not shrunk beside the action').toMatch(/\.panel\.hasExtraAction :global\(\.ant-card-head-title\)\s*\{[^}]*flex-basis:\s*100%/s)
-  })
-
-  it('does not reintroduce panel-height centring', () => {
-    // `.panel` is position:relative for its own reasons (the floated icon), so an absolutely
-    // positioned extra silently re-anchors to it the moment the head stops being positioned.
-    // That is the exact regression, and it is a one-line deletion away.
-    expect(css()).toMatch(/&\.hasExtraAction\s*:global\(\.ant-card-head\)/)
+    expect(source).toMatch(/\n\.panel :global\(\.ant-card-head-title\)\s*\{[^}]*flex:\s*0 1 auto/s)
+    expect(source).toMatch(/\n\.panel :global\(\.ant-card-head-wrapper\)\s*\{[^}]*flex-wrap:\s*wrap/s)
   })
 })

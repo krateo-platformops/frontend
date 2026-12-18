@@ -13,7 +13,36 @@ export interface WidgetActions {
     /**
      * the identifier of the k8s custom resource that should be represented
      */
-    resourceRefId: string
+    resourceRefId?: string
+    /**
+     * builds the object this action writes to from the row it was fired on, so ONE row action serves a list of mixed kinds (Pause on every row of the Compositions list). Each value is text with `${field}` placeholders of the row (a Table or Listy row action; the fields are the row's own values). Without a `resourceRefId` the target is the whole destination: give it a `verb` and the action's own `payload` (no ref is declared, so there is nothing for snowplow to filter on a placeholder). With one, the ref's verb and payload are used and only its path is replaced by the target. A row on which any placeholder has no plain value gets NO action (it is not drawn), and if one is fired anyway nothing is sent and the person is told: a write never goes to a half-built target. Confirmations (including typeToConfirm), `disabledWhenKey` and `disabledReason` work unchanged, and the write is made with the caller's own permissions.
+     */
+    target?: {
+      /**
+       * the write's verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref's verb is used.
+       */
+      verb?: 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+      /**
+       * the object's apiVersion, e.g. `${apiVersion}` (`group/version`, or `v1` for the core group)
+       */
+      apiVersion: string
+      /**
+       * the object's plural resource name, e.g. `${resource}`
+       */
+      resource: string
+      /**
+       * the object's name, e.g. `${name}`
+       */
+      name: string
+      /**
+       * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
+       */
+      namespace?: string
+      /**
+       * optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.
+       */
+      subresource?: string
+    }
     /**
      * whether user confirmation is required before triggering the action
      */
@@ -170,6 +199,33 @@ export interface WidgetActions {
      */
     errorMessageKey?: string
     /**
+     * what a refused write says, chosen when the refusal arrives rather than written beforehand: the first case that matches the response wins, and its `key` names the catalog message the toast shows in the viewer's language, with `params` as its arguments. A case with `status` matches that HTTP status (`"409"`) or a class of them (`"4xx"`, `"5xx"`); with `when`, a `${...}` jq expression over the refusal (`.response`, with the submitted values as `.json`), it matches when the expression is true; with both, both must hold; with neither it matches every refusal (put it last). A param value that starts with `${` is a jq expression over the refusal (`.response`, `.json`), so a message can name what the server named. When no case matches, or the matching key has no catalog entry and no `fallback`, the action's `errorMessage` (or the standard sentence) is shown, as before. Omit it for no change.
+     */
+    errorMessageCases?: {
+      /**
+       * the HTTP status this case answers: `"409"`, or a class: `"4xx"`, `"5xx"`. Omit it to match any status.
+       */
+      status?: string
+      /**
+       * a `${...}` jq expression over the refusal (`.response.reason`, `.response.details.causes[0].field`; the submitted values are `.json`); the case matches when it yields true. Omit it to match on status alone.
+       */
+      when?: string
+      /**
+       * the i18n message key of the sentence to show, as `<area>.<widget>.<field>`.
+       */
+      key: string
+      /**
+       * the values for the placeholders of the message `key` names. A string that starts with `${` is a jq expression over the refusal (`.response`, `.json`), resolved when the refusal arrives.
+       */
+      params?: {
+        [k: string]: number | string
+      }
+      /**
+       * the sentence shown when the catalog has no entry for `key` (or lacks a value for a placeholder); keep writing it, as for any `*Key`.
+       */
+      fallback?: string
+    }[]
+    /**
      * name of an ARRAY field in the submitted values: the action fans out into ONE ordered write per element (for each write, that field is replaced by the single element before payload/payloadToOverride interpolation). The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics); onEventNavigateTo is not supported on a fan-out action
      */
     fanOutPath?: string
@@ -181,6 +237,10 @@ export interface WidgetActions {
        * the identifier of the resource ref this op targets: its verb (must be mutating), path and payload base
        */
       resourceRefId: string
+      /**
+       * name of an ARRAY field in the submitted values: this op expands into ONE write per element, in the array's order (for each write that field is replaced by the single element before payload/payloadToOverride interpolation), e.g. one DELETE per access grant beside the DELETE of the user. An array with nothing in it adds no write. Absent: the op is one write. Not the action's own top-level fanOutPath, which stays exclusive with ops
+       */
+      fanOutPath?: string
       /**
        * static payload sent with this op's request
        */
@@ -196,7 +256,7 @@ export interface WidgetActions {
          */
         name: string
         /**
-         * value to use for overriding the field
+         * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.
          */
         value: string
       }[]
@@ -215,6 +275,24 @@ export interface WidgetActions {
      * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
      */
     successMessageKey?: string
+    /**
+     * makes the action check that a write really took effect, for a server that answers 2xx while silently ignoring part of the request (a CRD that prunes a field it does not know, say). A `${…}` jq expression evaluated after a 2xx over the same input as `successMessage`: the object the server answered is `.response`, the request body is `.json`. The check passes only when the result is exactly `true`; `false`, any other value, or an expression that fails to evaluate is a failed check. Write a comparison (`==`, `!=`, `and`, `//`), never an expression that returns text: the answer is read as JSON, so the text "true" would also read as true. Wanting a field set: `${ .response.spec.disabled == true }`; wanting it false or removed: `${ (.response.spec.disabled // false) != true }`. When the check fails the person gets a WARNING with `verifyFailedMessage` instead of the success toast, and nothing that follows only a success (navigating away, closing the form) happens; the page is refreshed as after any write. Applies to a single write: it is refused with `ops`, `fanOutPath` or `onEventNavigateTo`.
+     */
+    verify?: string
+    /**
+     * what the warning says when `verify` fails. Unset: a generic text saying the write was accepted but the change did not take effect. Like `successMessage` it may be a `${…}` jq expression.
+     */
+    verifyFailedMessage?: string
+    /**
+     * the i18n message key for `verifyFailedMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `verifyFailedMessage` is shown, so keep writing it.
+     */
+    verifyFailedMessageKey?: string
+    /**
+     * the values for the placeholders of the message `verifyFailedMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `verifyFailedMessageKey`; if the message needs a value that is not here, `verifyFailedMessage` is shown.
+     */
+    verifyFailedMessageParams?: {
+      [k: string]: number | string
+    }
     /**
      * for a write to the person's OWN preferences (their saved layout, say): a click the person makes writes at once, with no write confirmation, because they just chose it on the page. The same action pressed on their behalf by an agent (Agentiko) keeps the standard write confirmation, with the words of `confirmation`. The write is audited either way, and carries no confirmation id when nobody confirmed it. Leave it unset for anything that is not the person's own setting.
      */
@@ -315,7 +393,7 @@ export interface WidgetActions {
        */
       name: string
       /**
-       * value to use for overriding the field
+       * value to use for overriding the field. A `${…}` is a jq expression over the submitted values. Text with `{now}` in it is written when the action is fired, not when the page was built, with `{now}` replaced by that moment (an ISO 8601 UTC timestamp, `2026-12-14T21:30:05.123Z`): a second click sends a new one. It needs no form.
        */
       value: string
     }[]
@@ -327,6 +405,37 @@ export interface WidgetActions {
        * Show the in-flight indicator. Set false to run the action without one.
        */
       display: boolean
+    }
+  }[]
+  /**
+   * copy-to-clipboard actions: copy a value the page holds, with a toast that says so. Fire one from a Button (`clickActionId`) or a Table or Listy row action (`rowActions[].actionId`); nothing is sent to the server.
+   */
+  copy?: {
+    /**
+     * unique identifier for the action
+     */
+    id: string
+    /**
+     * type of copy action
+     */
+    type: 'copy'
+    /**
+     * the exact text to put on the clipboard (a manifest, a command, a URL, an id). Fill it from data like any widgetData field (widgetDataTemplate, forPath: actions.copy[0].text). On a row action it may carry `${field}` placeholders, filled from the row the action was fired on; a placeholder with no plain value (missing, or a list) copies nothing and says so, never a half-filled text.
+     */
+    text: string
+    /**
+     * what the toast says once the text is copied. Unset: "Copied to the clipboard."
+     */
+    successMessage?: string
+    /**
+     * the i18n message key for `successMessage`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `successMessage` is shown, so keep writing it.
+     */
+    successMessageKey?: string
+    /**
+     * the values for the placeholders of the message `successMessageKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `successMessageKey`; if the message needs a value that is not here, `successMessage` is shown.
+     */
+    successMessageParams?: {
+      [k: string]: number | string
     }
   }[]
   /**
@@ -350,6 +459,10 @@ export interface WidgetActions {
      * the identifier of the route to navigate to
      */
     path?: string
+    /**
+     * the key of a field of the row this action is fired from whose WHOLE value is the destination: an external URL (a change request, a ticket) or a route the server built. Used in place of `path`, so a `${field}` placeholder is not read as an expression. Only an http(s) URL (opened in a new tab with `noopener noreferrer`) or an in-app route (starts with a single `/`) is followed; any other value (`javascript:`, `data:`, `//host`), an empty one, or an action fired from no row is refused with one sentence and goes nowhere. Wins over `path` when both are set.
+     */
+    pathValueKey?: string
     /**
      * the identifier of the k8s custom resource that should be represented
      */

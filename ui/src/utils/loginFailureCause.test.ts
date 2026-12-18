@@ -146,6 +146,17 @@ describe('loginFailureCauseOf', () => {
     expect(loginFailureCauseOf(403, body('GroupNotAllowed'), 'password').action).toBe('request-access')
   })
 
+  it('UserDisabled says the account is switched off and offers no retry, on both flows', () => {
+    for (const flow of ['password', 'redirect'] as const) {
+      const cause = loginFailureCauseOf(403, body('UserDisabled'), flow)
+      expect(cause.action).toBe('escalate')
+      expect(cause.reason).toBe('UserDisabled')
+      expect(cause.text).toMatch(/account is disabled/i)
+      expect(cause.text).toMatch(/administrator/i)
+      expect(cause.text).not.toMatch(/check them|credentials were not accepted|retry shortly/i)
+    }
+  })
+
   // authn's NAME GUARD (0.41.0, 0.42.0): "Refusals every login shares", all "Tell an administrator".
 
   /*

@@ -172,7 +172,7 @@ describe('a placement regenerates the graph block and names its objects', () => 
 describe('the empty-image placeholder', () => {
   it('a placed Deployment starts with an empty image, and the lint names it by file and line until it is set', () => {
     // A gated workload is never rendered by Preview (lookup is nil there), so without this rule the
-    // placeholder previews, publishes, installs clean and is refused only once a gate opens (057).
+    // placeholder previews, publishes, installs clean and is refused only once a gate opens (the demo cluster).
     const started = startChart({ description: '', name: 'orders', version: '0.1.0' })
     if (!started.ok) { throw new Error('fixture refused') }
     const plan = planPlace(started.files, { apiVersion: 'apps/v1', cls: 'native', kind: 'Deployment', plural: 'deployments' }, null)

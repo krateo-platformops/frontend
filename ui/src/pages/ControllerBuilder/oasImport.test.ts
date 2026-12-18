@@ -1,6 +1,6 @@
 /**
  * oasImport — the real Swagger Petstore v3 spec (petstore3.swagger.io/api/v3/openapi.json, fetched
- * 2026-09-30) and two github-provider-kog specs as krateo-057 holds them in their ConfigMaps.
+ * 2026-09-30) and two github-provider-kog specs as the demo cluster holds them in their ConfigMaps.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -44,7 +44,7 @@ describe('parseOas', () => {
     })
   })
 
-  it('reads the github-provider-kog Label YAML as krateo-057 holds it', () => {
+  it('reads the github-provider-kog Label YAML as the demo cluster holds it', () => {
     const label = only(LABEL)
     expect(label.format).toBe('yaml')
     expect(label.summary).toEqual({

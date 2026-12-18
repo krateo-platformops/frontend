@@ -3,7 +3,7 @@
  * kogRestDefVerbs: the CRD enums, the keys each object level names, the spec.oasPath /
  * jq-ref URI parser, and the field-level error helpers (enums, strings, integer lists, jq
  * programs, {name, value} lists). Mirrors the live `restdefinitions.ogen.krateo.io` CRD
- * dumped from krateo-057 — oasgen-provider 0.23.0 first, brought up to 0.25 (installed
+ * dumped from the demo cluster — oasgen-provider 0.23.0 first, brought up to 0.25 (installed
  * v0-25-1, read 2026-10-01): findby `itemsPath`, a verb's own `oasPath`, pagination
  * `pageNumber`, and continuationToken.response.tokenIn `header|body`. The contract is spelled
  * out in kogMapping.ts's header. Pure: no React, no network.

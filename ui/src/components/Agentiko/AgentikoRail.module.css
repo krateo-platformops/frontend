@@ -237,6 +237,7 @@
   letter-spacing: 0.06em;
   padding: var(--spacing-xxs) var(--spacing-xsm);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .apLiveDot {
@@ -264,17 +265,13 @@
    accessible name, and the pill's title says it on hover.
 
    The widths are the header's content box: the rail minus its 1 px border and the header's 24 px
-   of padding. Measured with the title, the pill and all five 26 px controls (history, new thread,
-   speak-back, full width, collapse) and their 8 px gaps, the header needs 371 px while a turn
-   streams and 338 px at rest. Each threshold leaves about 10 px for font differences:
-     - streaming: the word goes below 380 px, a rail narrower than 405 px. At the default 384 px
-       rail the row did not fit, and the five controls were squeezed to 23.8 px;
-     - live: the word goes below 348 px, a rail narrower than 373 px. The default 384 px rail
-       keeps it.
-   Without the speak-back control (no speech synthesis in the browser) the row needs 34 px less,
-   and the word goes a little before it has to. visual/agentikoRailHeader.spec.ts measures both
-   sides. */
-@container agentiko-head (width < 380px) {
+   of padding. With the title, the pill, all five 26 px controls (history, new thread, speak-back,
+   full width, collapse), their 8 px gaps and the two dividers between the control groups, the header
+   needs about 405 px for a word like "streaming" or "offline", and more for a longer one in another
+   language. The pill only appears for an exception (streaming, offline, out of credit), so below 440 px
+   (a rail narrower than 465 px, the default 384 px one included) it keeps its dot and gives up its word.
+   visual/agentikoRailHeader.spec.ts measures both sides. */
+@container agentiko-head (width < 440px) {
   .apLive:not(.idle) .apLiveWord {
     border: 0;
     clip-path: inset(50%);
@@ -288,7 +285,7 @@
   }
 }
 
-@container agentiko-head (width < 348px) {
+@container agentiko-head (width < 440px) {
   .apLive.idle .apLiveWord {
     border: 0;
     clip-path: inset(50%);
@@ -542,6 +539,12 @@
 .apCtx b {
   color: var(--cyan-color);
   font-weight: 500;
+}
+
+.apCtxText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .apCtxIcon {
@@ -1387,4 +1390,191 @@
   margin-top: var(--spacing-xxs);
   place-items: center;
   width: 16px;
+}
+
+/* The status panel while the agent cannot be used (AgentikoStatusPanel): amber for "not answering", red for
+   "refused for your user", quiet for "still connecting". */
+.apStatusHost {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.apStatus {
+  --status-color: var(--warning-color);
+
+  background: var(--panelbg-color);
+  border: 1px solid var(--krateo-color-border-default, var(--border-color));
+  border-left: 3px solid var(--status-color);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--krateo-text-label-sm);
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) var(--spacing-md) 0;
+  padding: var(--spacing-md);
+}
+
+.apStatus:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+.apStatusRed {
+  --status-color: var(--red-color);
+}
+
+.apStatusQuiet {
+  --status-color: var(--cyan-color);
+}
+
+.apStatusTitle {
+  font-size: var(--krateo-text-body-sm);
+}
+
+.apStatusBody,
+.apStatusMeta {
+  margin: 0;
+}
+
+.apStatusMeta {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+}
+
+.apStatusActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.apStatusBtn {
+  background: transparent;
+  border: 1px solid var(--krateo-color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-color);
+  cursor: pointer;
+  font: inherit;
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.apStatusBtn:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+.apStatusBtn:disabled {
+  cursor: progress;
+}
+
+.apStatusBtn:hover:not(:disabled) {
+  background: var(--krateo-color-background-hover);
+}
+
+.apStatusFree {
+  border-top: 1px solid var(--krateo-color-border-default, var(--border-color));
+  font-size: var(--krateo-text-caption);
+  margin: 0;
+  padding-top: var(--spacing-sm);
+}
+
+.apStatusBack {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin: var(--spacing-sm) var(--spacing-md) 0;
+}
+
+/* "Why?" under a composer that is off: jumps to the status panel. */
+.apNoteLink {
+  background: none;
+  border: 0;
+  color: var(--krateo-color-text-link, var(--cyan-color));
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--krateo-text-label-xs);
+  margin-top: var(--spacing-xs);
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.apNoteLink:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+/* "Ask your administrator" beside "Activate licence", and the note it opens (AgentikoLockedRail). */
+.apLockedAsk {
+  background: transparent;
+  border: 1px solid var(--krateo-color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-color);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  height: 34px;
+  padding: 0 var(--spacing-md);
+}
+
+.apLockedAsk:hover {
+  background: var(--krateo-color-background-hover);
+}
+
+.apLockedAsk:focus-visible {
+  outline: 2px solid var(--krateo-color-border-focus);
+  outline-offset: 2px;
+}
+
+.apLockedAskCard {
+  background: var(--panelbg-color);
+  border: 1px solid var(--krateo-color-border-default, var(--border-color));
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  max-width: 34ch;
+  padding: var(--spacing-md);
+  text-align: left;
+}
+
+.apLockedAskHead {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  text-transform: uppercase;
+}
+
+.apLockedAskText {
+  margin: 0;
+}
+
+/* A thin rule between the header's control groups. */
+.apDivider {
+  align-self: center;
+  background: var(--border-color);
+  flex: none;
+  height: 16px;
+  width: 1px;
+}
+
+/* The one-line send hint above the note. */
+.apHint {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-xs);
+  margin-top: var(--spacing-xs);
+}
+
+/* Why the starter prompts are off, under them. */
+.apStartersOff {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin: var(--spacing-sm) 0 0;
+}
+
+/* While the agent cannot be used the composer is off and its reason is the placeholder, so it is one line: a tall
+   empty box repeating the title took the room the status panel's buttons need. The auto-grow sets an inline height, hence !important. */
+.apInputOff .apTextarea {
+  height: 1.5em !important;
+  max-height: 1.5em;
 }

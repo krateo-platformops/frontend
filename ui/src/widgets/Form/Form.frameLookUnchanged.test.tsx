@@ -60,9 +60,12 @@ describe('the schema form\'s own look, as today', () => {
     expect(ruleOf('.field')).toMatch(/padding-left:\s*var\(--spacing-smd\);/)
   })
 
-  it('the action bar is the sticky bezel with a top hairline', () => {
+  it('the action bar is the sticky bezel, with a top hairline while it floats', () => {
     const extra = css.match(/\.form\s*\{[\s\S]*?\.extra\s*\{([^{}]*)\}/)?.[1] ?? ''
     expect(extra).toMatch(/position:\s*sticky;/)
-    expect(extra).toMatch(/border-top:\s*1px solid var\(--border-color\);/)
+    // The hairline and the shadow are drawn while the bar floats over scrolled content (useBarSticks.ts).
+    const floating = css.match(/\.extraSticks\s*\{([^{}]*)\}/)?.[1] ?? ''
+    expect(floating).toMatch(/border-top:\s*1px solid var\(--border-color\);/)
+    expect(floating).toMatch(/box-shadow:/)
   })
 })
