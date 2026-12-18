@@ -130,7 +130,7 @@ describe('finalize runs the claim check on what the turn actually did', () => {
     expect(harness.record).not.toHaveBeenCalled()
   })
 
-  it('krateo-057: a REFUSED controllerMapVerb described as done is flagged, naming the refusal', async () => {
+  it('the demo cluster: a REFUSED controllerMapVerb described as done is flagged, naming the refusal', async () => {
     const reason = 'GET /pets/{petId} is not an operation of the document.'
     harness.apply.mockResolvedValue(restoreChip({ label: `controllerMapVerb — this portal did not run it (${reason})`, readOnly: true, refused: true, verb: 'controllerMapVerb' }))
     const text = 'Mapped the get verb for kind Pet to GET /pets/{petId}.'

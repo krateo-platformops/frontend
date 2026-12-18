@@ -78,7 +78,7 @@ describe('extractCrdSpecFields', () => {
     expect(extractCrdSpecFields(crd, 'v9')?.kind).toBe('RepoContent')
   })
 
-  it('falls back to a SERVED version before an unserved storage one — 38 of 46 composition CRDs on 057 store `vacuum`', () => {
+  it('falls back to a SERVED version before an unserved storage one — 38 of 46 composition CRDs on the demo cluster store `vacuum`', () => {
     const version = (name: string, served: boolean, storage: boolean, field: string) =>
       ({ name, schema: { openAPIV3Schema: { properties: { spec: { properties: { [field]: { type: 'string' } }, type: 'object' } } } }, served, storage })
     const composition = { spec: { names: { kind: 'BuilderPublish' }, versions: [version('vacuum', false, true, 'stale'), version('v1-8-40', true, false, 'live')] } }

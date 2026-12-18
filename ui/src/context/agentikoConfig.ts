@@ -7,7 +7,7 @@
  *   1. the frontend reads `AGENTIKO_<KEY>` first and falls back to `AUTOPILOT_<KEY>` (this file), and
  *      the chart accepts and emits both;
  *   2. the installer switches its values to the `AGENTIKO_` names;
- *   3. once every cluster (057, demo, alpitour) runs past step 2, the fallback goes: delete the
+ *   3. once every cluster (the demo cluster, demo, alpitour) runs past step 2, the fallback goes: delete the
  *      `AUTOPILOT_` read below and `AutopilotApiConfig` in ConfigContext.tsx.
  *
  * PRECEDENCE: the `AGENTIKO_` value wins whenever it is PRESENT, meaning anything but `undefined` or

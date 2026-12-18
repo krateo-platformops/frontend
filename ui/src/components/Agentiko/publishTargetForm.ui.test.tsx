@@ -91,7 +91,7 @@ describe('the publish-destination gate stacks above the preview drawer', () => {
   it('does NOT tell the user to go create the repository by hand', async () => {
     // This copy used to read "The repository below must already exist ... it does not create the
     // repository", which is false: builder-publish renders a github Repository with
-    // `repository.create: true` / `autoInit: true` and creates it. Verified on krateo-057 — a publish
+    // `repository.create: true` / `autoInit: true` and creates it. Verified on the demo cluster — a publish
     // to krateo-blueprints/demo-destination rendered `publish-team-health-repo` with auto_init true.
     // It also contradicted the compose-page form's own field help one panel away ("Created
     // automatically if it does not exist yet"), so a user got opposite instructions for one action.

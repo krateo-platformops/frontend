@@ -423,3 +423,20 @@
 {"literal": "'Couldn’t load target namespace options: the list answered 503. You can type one instead.'", "reason": "The option load failure text now reads 'Couldn’t load the choices for {field}', as approved for the catalog key app.widgets.options.load-failed; only the words around the field changed."}
 {"literal": "'Couldn’t load region options: the list answered 500'", "reason": "The option load failure text now reads 'Couldn’t load the choices for {field}', as approved for the catalog key app.widgets.options.load-failed; only the words around the field changed."}
 {"literal": "`${key}: en ${JSON.stringify(comparable(enCatalog[key]))} vs it ${JSON.stringify(comparable(italian[key]))}`", "reason": "the failure message prints the Italian structure after an argument named <name>_it is read as <name>, so it now comes from comparableIt, not comparable; it is a diagnostic string, not an expectation"}
+# The old demo cluster's name left test titles and two test values (neutral wording); these literals named it.
+{"literal": "'Repository on krateo-057: its scalar status fields, in schema order, and it declares conditions'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'a draft composed by hand names no thread, though the rail has one open (E2E on krateo-057)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'a long wait reads as an age in words, not \"7 d 23 h\" (krateo-057’s incident 8 days in Verifying)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'calls the session store at the path 057\\'s config derives'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'falls back to a SERVED version before an unserved storage one — 38 of 46 composition CRDs on 057 store `vacuum`'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'gke-krateo-057-default-pool-de5a016d-kdcn'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'krateo-057'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'krateo-057: a REFUSED controllerMapVerb described as done is flagged, naming the refusal'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'reads the github-provider-kog Label YAML as krateo-057 holds it'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'says a web page came back instead of data, with the status, when 057\\'s answer arrives'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'spec.allowedResources on a Flex (krateo-057, 2026-10-02) is refused'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'spec.allowedResources on a Flex is refused — the field no widget accepts (krateo-057, 2026-10-02)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'the 057 reply and chip: flagged, and the notice names the refusal'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'the shipped CRD admits null, or snowplow refuses the whole header (057, portal 1.8.154: 80 walk failures a day)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'to Krateo PlatformOps · krateo-057'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'validateRestDefinitionDraft — up to oasgen 0.25 (the live CRD on krateo-057, v0-25-1)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}

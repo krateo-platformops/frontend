@@ -72,7 +72,7 @@ const fieldType = (def: Record<string, unknown>): string => {
 /**
  * The version of a fetched CRD to read a schema at: the one named `version`; else the one both
  * served and stored; else the first served; else the first. SERVED before stored: 38 of 46 composition
- * CRDs on krateo-057 store a version they no longer serve (`vacuum`), whose schema describes an
+ * CRDs on the demo cluster store a version they no longer serve (`vacuum`), whose schema describes an
  * object nobody can create. Null when the CRD lists no versions.
  */
 export const pickCrdVersion = (crd: unknown, version?: string): Record<string, unknown> | null => {

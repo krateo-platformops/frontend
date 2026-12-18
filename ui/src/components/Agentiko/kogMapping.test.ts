@@ -437,7 +437,7 @@ describe('restDefImmutabilityWarnings — the CEL-immutable fields, surfaced BEF
   })
 })
 
-describe('validateRestDefinitionDraft — up to oasgen 0.25 (the live CRD on krateo-057, v0-25-1)', () => {
+describe('validateRestDefinitionDraft — up to oasgen 0.25 (the live CRD on the demo cluster, v0-25-1)', () => {
   const withVerb = (index: number, patch: Record<string, unknown>): Record<string, unknown> => withDraft((draft) => {
     Object.assign(draft.spec.resource.verbsDescription[index], patch)
   })

@@ -1,7 +1,7 @@
 /**
  * THE CLAIM CHECK — a reply that says it DID something the turn did not do is flagged.
  *
- * Observed on krateo-057 (frontend 1.6.81): a Portal Builder rehearsal ended with Agentiko replying
+ * Observed on the demo cluster (frontend 1.6.81): a Portal Builder rehearsal ended with Agentiko replying
  * "I have authored and previewed the pod-sizing-23 page in the live sandbox drawer". No previewPage
  * action reached the frontend — no chip, the builder stayed on "No draft open", nothing was created
  * on the cluster. The person was told something happened that did not.
@@ -27,7 +27,7 @@
  * arrived at all (`missing`), or every one that arrived was refused, failed, declined by the person or
  * dropped by the one-action cap. The model's text is never touched; the rail adds a line under it.
  *
- * A REFUSAL DESCRIBED AS A SUCCESS is the same bug with the evidence in hand. Observed on krateo-057
+ * A REFUSAL DESCRIBED AS A SUCCESS is the same bug with the evidence in hand. Observed on the demo cluster
  * (frontend 1.6.89): the chip "controllerMapVerb — this portal did not run it (GET /pets/{petId} is
  * not an operation of the document.)" under the prose "Mapped the get verb for kind Pet to GET
  * /pets/{petId}." The host knows which verbs it refused (`chip.refused`, frontend#440), so the notice
@@ -192,7 +192,7 @@ export const CLAIM_RULES: readonly ClaimRule[] = [
     verbs: ['applyResourceSet', 'patchField', 'runAction', 'publishPage', 'publishBlueprint', 'publishRestDef'],
   },
   {
-    // A controller draft edit. Observed on krateo-057 (frontend 1.6.89): "Mapped the get verb for kind
+    // A controller draft edit. Observed on the demo cluster (frontend 1.6.89): "Mapped the get verb for kind
     // Pet to GET /pets/{petId}." beside the chip refusing exactly that mapping. The sentence-initial
     // participle with no "I" is how the reply reported its edits, so it is a claim form here.
     attemptedOnly: true,

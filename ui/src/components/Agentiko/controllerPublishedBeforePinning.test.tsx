@@ -2,7 +2,7 @@
 /**
  * Review of #434 (frontend#405 round 2) — a controller PUBLISHED BEFORE the served version was pinned.
  *
- * The fixture is the live record draft-controller-admin-petstore on krateo-057: published, its lock
+ * The fixture is the live record draft-controller-admin-petstore on the demo cluster: published, its lock
  * names the Pet RestDefinition's fields but no served version, its document says info.version 1.0.27,
  * and the CRD oasgen generated serves v1-0-27. What these pin:
  *   1. it is NOT pinned to v1alpha1 on Resume — its lock is completed from the held document (1.0.27),

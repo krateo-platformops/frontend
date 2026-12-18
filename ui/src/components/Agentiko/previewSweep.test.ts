@@ -2,7 +2,7 @@
 /**
  * frontend#496: the author's next visit to a builder removes the previews they abandoned. Every rule
  * that KEEPS something has a case here, because a wrong delete costs someone their page. The objects
- * are shaped as krateo-057's two leftovers were (a root, nested containers, a data source).
+ * are shaped as the demo cluster's two leftovers were (a root, nested containers, a data source).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

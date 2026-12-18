@@ -596,13 +596,13 @@ export class RefreshManager {
    * Open the stream, preferring the POST body and falling back to `GET ?sub=`.
    *
    * WHY THE BODY. `GET /refreshes?sub=` carries the whole subscription base64'd in the query
-   * string, so the URL grows ~361 B per widget. Measured on 057: a 50-widget composition page
+   * string, so the URL grows ~361 B per widget. Measured on the demo cluster: a 50-widget composition page
    * produced an 18,098-character URL and the INGRESS answered 431 before snowplow saw it — 0
    * stream chunks, 6 immediate closes — while a 17-widget page on the same build returned 200
    * and held the stream open. A body has no length limit of that kind and needs no base64, so
    * the 1.33x encoding inflation goes too (50 coords: 8,401 B of JSON against 11,204 B of base64).
    *
-   * WHERE THE CLIFF ACTUALLY IS — measured on 057, 2026-10-10, and superseding the "~22 widgets"
+   * WHERE THE CLIFF ACTUALLY IS — measured on the demo cluster, 2026-10-10, and superseding the "~22 widgets"
    * first written here. It is NOT a request-line limit: it is a ~16 KiB budget for the WHOLE
    * HTTP/2 header block, so the query string shares its allowance with every other header. Bare
    * client: through at 16,133 chars, refused at 16,134. Adding 1,627 bytes of headers moved the

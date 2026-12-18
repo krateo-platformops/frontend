@@ -1,6 +1,6 @@
 /**
  * The template a placement writes — one golden per class, the two forEach shapes, and the header.
- * The spec fields are the LIVE CRD's (sliced from krateo-057), read at the version the pick names.
+ * The spec fields are the LIVE CRD's (sliced from the demo cluster), read at the version the pick names.
  */
 import { load } from 'js-yaml'
 import { describe, expect, it } from 'vitest'

@@ -258,7 +258,7 @@ describe('write-ahead and lifecycle', () => {
     expect(calls.map((call) => bodyOf(call)?.threadId)).toEqual(['thread-a', 'thread-a'])
   })
 
-  it('a draft composed by hand names no thread, though the rail has one open (E2E on krateo-057)', async () => {
+  it('a draft composed by hand names no thread, though the rail has one open (E2E on the demo cluster)', async () => {
     const { autosave, calls, store } = setup()
     autosave.setThreadId('thread-open-in-the-rail')
     store.set(chart(), 'blueprint')

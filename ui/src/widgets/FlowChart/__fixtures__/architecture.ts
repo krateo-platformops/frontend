@@ -1,7 +1,7 @@
 /**
  * FlowChart `architecture` data as the portal resolves it: the S11 `composition-architecture`
  * RESTAction's output for a live composition, mapped by the FlowChart widget's `widgetDataTemplate`.
- * Copied from the spec's resolved cases (built from krateo-057 objects), not written by hand, so the
+ * Copied from the spec's resolved cases (built from the demo cluster objects), not written by hand, so the
  * tests draw what the page will be handed.
  *
  *   - V1B: publish-pod-sizing-v1b on 2026-09-24, in S2 `seeding`: the Repository is done, the Repo

@@ -2,7 +2,7 @@
 /**
  * Screen 4 — the palette: three classes, discovered from the cluster AS THE PERSON, each failure a
  * sentence. The RESTAction and the CRDs are answered by URL (routeFetch); the status is the
- * blueprint-palette filter's output over the krateo-057 dump, sliced to four groups.
+ * blueprint-palette filter's output over the the demo cluster dump, sliced to four groups.
  */
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
