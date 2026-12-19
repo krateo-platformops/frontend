@@ -241,6 +241,25 @@ export interface Listy {
          */
         secondaryTextAsTag?: boolean
         /**
+         * the colour of `secondaryText` when it is a tag (a search hit's type pill), chosen like `color` from the item. Absent: the pill takes the row's `color`, as it always did. Set it to keep the pill neutral while the dot and a state pill carry the colour.
+         */
+        secondaryTextColor?: {
+          /**
+           * {dot.path} to the value the colour is chosen from.
+           */
+          value?: string
+          /**
+           * Maps a resolved value to a colour token, for example `Ready` to green.
+           */
+          map?: {
+            [k: string]: string
+          }
+          /**
+           * Colour used when the resolved value is absent from the map.
+           */
+          default?: string
+        }
+        /**
          * optional: the name of a field of each item that holds a catalog message KEY for the row's main label (`primaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
          */
         primaryTextKeyField?: string
