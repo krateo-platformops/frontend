@@ -26,3 +26,17 @@ spec:
     type: circle
     status: success
     strokeColor: green
+---
+# Segments — a line in parts with a legend
+# Target: a line made of states, each its own colour, with a left-aligned legend under it.
+# Expected behavior: a bar 86% green and 14% orange; under it "6 Ready" and "1 Converging", each after a dot of its colour.
+kind: Progress
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-progress-segments
+  namespace: krateo-system
+spec:
+  widgetData:
+    segments:
+      - { percent: 85.7, color: green, label: "6 Ready" }
+      - { percent: 14.3, color: orange, label: "1 Converging" }
