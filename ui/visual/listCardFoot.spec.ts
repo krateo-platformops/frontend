@@ -63,3 +63,14 @@ test('rowActionsDisplay: menu draws one kebab at the end of the footer, in place
   expect(box!.x + box!.width, 'inside the card, at its end').toBeLessThanOrEqual(card!.x + card!.width)
   expect(box!.x, 'at its end').toBeGreaterThan(card!.x + card!.width / 2)
 })
+
+test('rowActionsDisplay: menu under an installed/update line: the kebab stays inside the card, at the footer\'s end', async ({ page }) => {
+  const root = page.getByTestId('installed-menu')
+  await expect(root).toContainText('Installed here')
+  const foot = root.locator('[class*="_cardFoot_"]')
+  await expect(foot.locator('button')).toHaveCount(1)
+  const [card, box] = [await root.locator('.ant-card').boundingBox(), await foot.getByRole('button').boundingBox()]
+  expect(box!.x + box!.width, 'inside the card').toBeLessThanOrEqual(card!.x + card!.width)
+  expect(box!.x, 'at its end').toBeGreaterThan(card!.x + card!.width / 2)
+  await expect(root).toHaveScreenshot('ListCardFoot-installed-menu.png')
+})
