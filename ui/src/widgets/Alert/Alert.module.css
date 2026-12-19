@@ -153,3 +153,14 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* `actionsPlacement` below (or auto in a container under 480px, Alert.tsx): the buttons leave the title row for a row of their own
+   under the text, at its start, wrapping if they are many. */
+.actionsBelow :global(.ant-alert-actions) {
+  flex: 1 0 100%;
+  margin-inline-start: 0;
+}
+
+.actionsBelow .actions {
+  justify-content: flex-start;
+}

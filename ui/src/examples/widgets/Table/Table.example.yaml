@@ -792,3 +792,61 @@ spec:
       - - { kind: jsonSchemaType, type: string, valueKey: setting, stringValue: image, secondaryText: changed, secondaryVariant: tag, secondaryColor: orange }
         - { kind: tag, valueKey: check, stringValue: Failed, color: red, secondaryText: "{moment:2026-12-14T03:10:00Z}", secondaryVariant: inline }
         - { kind: jsonSchemaType, type: string, valueKey: note, stringValue: pinned by tag }
+---
+# Table with plain status words
+# Target: a status drawn as coloured text, not a Tag — the cell's `color` names the theme's status ink.
+# Expected behavior: "Ready" in the success ink, "Degraded" in the warning ink, "Failed" in the error ink, "Unknown" in gray.
+kind: Table
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-table-status-words
+  namespace: krateo-system
+spec:
+  widgetData:
+    allowedResources: []
+    columns:
+      - valueKey: name
+        title: Name
+      - valueKey: status
+        title: Status
+    dataSource:
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "storefront"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Ready"
+          color: success
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "checkout"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Degraded"
+          color: warning
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "billing"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Failed"
+          color: error
+      -
+        - valueKey: name
+          kind: jsonSchemaType
+          type: string
+          stringValue: "search"
+        - valueKey: status
+          kind: jsonSchemaType
+          type: string
+          stringValue: "Unknown"
+          color: gray
