@@ -282,9 +282,9 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
   // authenticates with the session's bearer), so a transport that is not `live` — a public page's —
   // never arms one, and never records the headers that would.
   //
-  // A widget reading with extras in the body does not arm either: the refresh coordinates are built
-  // from the request URL's query, which then does not carry the extras the read was made with.
-  const refreshEnabled = isWidgetLiveRefreshEnabled(config) && transport.live && !extrasInBody
+  // A widget reading with extras in the body arms too: the coordinates take the extras from the body
+  // (recordRefreshHeaders), flagged body-only so they never reach a URL (the GET ?sub= fallback).
+  const refreshEnabled = isWidgetLiveRefreshEnabled(config) && transport.live
   const widgetId = JSON.stringify(widgetQueryKey(widgetEndpoint, extrasParam))
 
   /* TO DEBUG BEFORE SNOWPLOW RETURNS THESE IN THE widgetEndpoint */
@@ -357,7 +357,7 @@ export const useWidgetQuery = (widgetEndpoint: string, options: UseWidgetQueryOp
       baseUrl: config!.api.SNOWPLOW_API_BASE_URL,
       childExtrasParam: buildExtrasParam(widgetSearchParams, routeParams, displayName, username, injectIdentity, scopeExtras, childFragment),
       extrasInBody: childExtrasInBody,
-      liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live && !childExtrasInBody,
+      liveRefresh: isWidgetLiveRefreshEnabled(config) && transport.live,
       search: widgetSearchParams,
       transport,
     })
