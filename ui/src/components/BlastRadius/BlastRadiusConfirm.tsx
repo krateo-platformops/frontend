@@ -57,11 +57,14 @@ const DiffView = ({ diff }: { diff: BlastRadiusDiff }) => {
   if (diff.kind === 'delete') {
     return <DiffBlock label={t('app.common.blast-radius.diff.will-delete')} tone='before' value={diff.before} />
   }
-  // update: show both sides when a current object is known, else just the change body.
+  // update: the current object when one is known, then what the object will be (`after`: a PUT's body, or a merge patch applied to it) or, for
+  // a PATCH body that has nothing to be applied to, the change that will be sent. A patch body is never labelled as the object afterwards.
   return (
     <div className={styles.diffPair}>
       {diff.before !== undefined && <DiffBlock label={t('app.common.blast-radius.diff.current')} tone='before' value={diff.before} />}
-      <DiffBlock label={t('app.common.blast-radius.diff.after')} tone='after' value={diff.after} />
+      {diff.change === undefined
+        ? <DiffBlock label={t('app.common.blast-radius.diff.after')} tone='after' value={diff.after} />
+        : <DiffBlock label={t('app.common.blast-radius.diff.change')} tone='after' value={diff.change} />}
     </div>
   )
 }

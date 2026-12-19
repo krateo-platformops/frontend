@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { buildBlastRadius, buildBlastRadiusSet, isMutatingVerb, parseTargetFromPath, type WriteOp } from './buildBlastRadius'
+import { buildBlastRadius, buildBlastRadiusSet, isMergePatchHeaders, isMutatingVerb, parseTargetFromPath, type WriteOp } from './buildBlastRadius'
 
 describe('parseTargetFromPath', () => {
   it('parses a namespaced named-object path (named group)', () => {
@@ -119,20 +119,76 @@ describe('buildBlastRadius', () => {
     })
   })
 
-  it('PATCH → update diff carrying both before (current) and after (merge body)', () => {
+  it('PATCH (merge patch) with a current object → before, and after = the patch applied to it (RFC 7386)', () => {
     const before = { metadata: { name: 'c1', namespace: 'ns' }, spec: { paused: false } }
     const payload = { spec: { paused: true } }
     const radius = buildBlastRadius({
       before,
+      mergePatch: true,
       path: '/apis/core.krateo.io/v1/namespaces/ns/compositions/c1',
       payload,
       verb: 'PATCH',
     })
-    expect(radius.diff).toEqual({ after: payload, before, kind: 'update' })
+    expect(radius.diff).toEqual({ after: { metadata: { name: 'c1', namespace: 'ns' }, spec: { paused: true } }, before, kind: 'update' })
     expect(radius.verb).toBe('PATCH')
     expect(radius.count).toBe(1)
     expect(radius.name).toBe('c1')
     expect(radius.namespace).toBe('ns')
+  })
+
+  describe('a PATCH body is a change, not the object afterwards', () => {
+    const path = '/apis/identity.krateo.io/v1alpha1/namespaces/ns/grants/g1'
+    const patch = { status: { phase: 'Approved' } }
+
+    it('no current object: the body is `change`, and there is NO `after`', () => {
+      const radius = buildBlastRadius({ mergePatch: true, path, payload: patch, verb: 'PATCH' })
+      expect(radius.diff).toEqual({ change: patch, kind: 'update' })
+      expect(radius.diff.after).toBeUndefined()
+    })
+
+    it('no current object and no merge-patch header: the same', () => {
+      expect(buildBlastRadius({ path, payload: patch, verb: 'PATCH' }).diff).toEqual({ change: patch, kind: 'update' })
+    })
+
+    it('a current object but not a merge patch: before and the change, no computed after', () => {
+      const before = { status: { phase: 'Pending' } }
+      expect(buildBlastRadius({ before, path, payload: patch, verb: 'PATCH' }).diff).toEqual({ before, change: patch, kind: 'update' })
+    })
+
+    it('merge patch: a nested object merges, a key set to null is deleted, a list or scalar replaces', () => {
+      const before = { metadata: { labels: { a: '1', b: '2' }, name: 'g1' }, spec: { items: [1, 2, 3], keep: true, scalar: 'x' }, status: { phase: 'Pending', reason: 'waiting' } }
+      const payload = { metadata: { labels: { b: null, c: '3' } }, spec: { items: [9], scalar: { now: 'object' } }, status: { reason: null } }
+      const { diff } = buildBlastRadius({ before, mergePatch: true, path, payload, verb: 'PATCH' })
+      expect(diff.after).toEqual({ metadata: { labels: { a: '1', c: '3' }, name: 'g1' }, spec: { items: [9], keep: true, scalar: { now: 'object' } }, status: { phase: 'Pending' } })
+      expect(diff.before).toEqual(before)
+      expect(before.metadata.labels.b).toBe('2')
+    })
+
+    it('merge patch: a body that is not an object replaces the document', () => {
+      expect(buildBlastRadius({ before: { a: 1 }, mergePatch: true, path, payload: 'x', verb: 'PATCH' }).diff.after).toBe('x')
+    })
+
+    it('both sides pass through the secret masking: a Secret\'s data is masked in before, in after and in the change', () => {
+      const secretPath = '/api/v1/namespaces/ns/secrets/s1'
+      const before = { data: { token: 'old-token' }, kind: 'Secret' }
+      const payload = { data: { token: 'new-token' } }
+      const withBefore = buildBlastRadius({ before, mergePatch: true, path: secretPath, payload, verb: 'PATCH' })
+      expect(JSON.stringify(withBefore.diff)).not.toContain('old-token')
+      expect(JSON.stringify(withBefore.diff)).not.toContain('new-token')
+      expect(JSON.stringify(buildBlastRadius({ path: secretPath, payload, verb: 'PATCH' }).diff)).not.toContain('new-token')
+    })
+
+    it('a value from a secret form field (maskTargets) is masked in the merged result too', () => {
+      const { diff } = buildBlastRadius({ before: { spec: { password: 'old', user: 'u' } }, maskTargets: ['spec.password'], mergePatch: true, path, payload: { spec: { password: 'hunter2' } }, verb: 'PATCH' })
+      expect(JSON.stringify(diff)).not.toContain('hunter2')
+    })
+
+    it('PUT is unchanged: the body is the whole object, `after`, with or without a current object', () => {
+      const body = { spec: { replicas: 3 } }
+      expect(buildBlastRadius({ path, payload: body, verb: 'PUT' }).diff).toEqual({ after: body, kind: 'update' })
+      const before = { spec: { replicas: 1 } }
+      expect(buildBlastRadius({ before, mergePatch: true, path, payload: body, verb: 'PUT' }).diff).toEqual({ after: body, before, kind: 'update' })
+    })
   })
 
   it('PUT → update diff (same update kind as PATCH)', () => {
@@ -309,5 +365,23 @@ describe('the confirm never shows a secret in clear', () => {
     ])
     expect(JSON.stringify(set)).not.toContain('hunter2')
     expect(JSON.stringify(set)).not.toContain('1234')
+  })
+})
+
+describe('isMergePatchHeaders — the same rule the write itself follows (writeContentType.contentTypeOf)', () => {
+  it('no declared Content-Type: a PATCH is sent as a merge patch', () => {
+    expect(isMergePatchHeaders(undefined)).toBe(true)
+    expect(isMergePatchHeaders([])).toBe(true)
+    expect(isMergePatchHeaders(['X-Trace: 1'])).toBe(true)
+  })
+
+  it('a declared merge-patch Content-Type, in any case, is one', () => {
+    expect(isMergePatchHeaders(['content-type: application/merge-patch+json'])).toBe(true)
+    expect(isMergePatchHeaders(['Content-Type: Application/Merge-Patch+JSON; charset=utf-8'])).toBe(true)
+  })
+
+  it('a declared JSON patch or strategic-merge patch is not', () => {
+    expect(isMergePatchHeaders(['Content-Type: application/json-patch+json'])).toBe(false)
+    expect(isMergePatchHeaders(['Content-Type: application/strategic-merge-patch+json'])).toBe(false)
   })
 })

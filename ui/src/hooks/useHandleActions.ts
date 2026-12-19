@@ -3,7 +3,7 @@ import useApp from 'antd/es/app/useApp'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { buildBlastRadius, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
+import { buildBlastRadius, isMergePatchHeaders, isMutatingVerb } from '../components/BlastRadius/buildBlastRadius'
 import { useConfigContext } from '../context/ConfigContext'
 import { useRoutesContext } from '../context/RoutesContext'
 import { t } from '../i18n'
@@ -285,7 +285,7 @@ const runRest = async (
   const gate = isMutatingVerb(verb) ? await decideStepUp(ctx, verb, updatedUrl, runtime) : undefined
   let radius: BlastRadius | undefined
   if (isMutatingVerb(verb)) {
-    radius = buildBlastRadius({ maskTargets: secretTargets, path: writeTarget(resourceRef.path), payload, verb })
+    radius = buildBlastRadius({ maskTargets: secretTargets, mergePatch: isMergePatchHeaders(headers), path: writeTarget(resourceRef.path), payload, verb })
     if (!personalChoice && !(await confirmWrite(ctx, radius, action, runtime, gate))) {
       ctx.setLoading(false)
 
