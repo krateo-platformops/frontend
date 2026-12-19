@@ -942,6 +942,14 @@
   white-space: pre;
 }
 
+/* `trailingText`: the end text and the trailing note on one line, the note after the text. */
+.endLine {
+  align-items: baseline;
+  display: inline-flex;
+  gap: var(--spacing-sm);
+  justify-content: flex-end;
+}
+
 /* `trailingText`: a short mono note at the row's end (a version), the width of its text. */
 .trailing {
   font-family: var(--font-mono);

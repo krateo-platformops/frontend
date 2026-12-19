@@ -91,8 +91,8 @@ describe('trailingText', () => {
 
   it('a slot of its own beside the namespace, after it, only where it resolves', () => {
     const [first, second] = rowsOf(draw({ trailingText: '{version}' }))
-    const extra = first.querySelector('[class*="extra"]')!
-    expect([...extra.children].map((child) => child.textContent)).toEqual(['platform', '1.3.0'])
+    const line = first.querySelector('[class*="endLine"]')!
+    expect([...line.children].map((child) => child.textContent)).toEqual(['platform', '1.3.0'])
     expect(second.querySelector('[class*="trailing"]')).toBeNull()
   })
 })

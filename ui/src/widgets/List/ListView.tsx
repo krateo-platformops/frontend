@@ -612,8 +612,13 @@ export const ListView = ({
               (row.secondaryText || endSubSecondary || row.trailingText || row.extraTag || row.link)
                 ? (
                   <div className={styles.extra}>
-                    {endSubSecondary && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
-                    {row.trailingText && <Typography.Text className={styles.trailing} type='secondary'>{row.trailingText}</Typography.Text>}
+                    {(endSubSecondary || row.trailingText) && (
+                      // The end text and the trailing note share one line (a namespace, then its version).
+                      <span className={styles.endLine}>
+                        {endSubSecondary && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
+                        {row.trailingText && <Typography.Text className={styles.trailing} type='secondary'>{row.trailingText}</Typography.Text>}
+                      </span>
+                    )}
                     {(row.secondaryText || row.extraTag) && (
                       // Two pills sit side by side; one keeps the node it always had.
                       row.extraTag
