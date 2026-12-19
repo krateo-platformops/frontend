@@ -440,3 +440,4 @@
 {"literal": "'the shipped CRD admits null, or snowplow refuses the whole header (057, portal 1.8.154: 80 walk failures a day)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
 {"literal": "'to Krateo PlatformOps · krateo-057'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
 {"literal": "'validateRestDefinitionDraft — up to oasgen 0.25 (the live CRD on krateo-057, v0-25-1)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
+{"literal": "'keeps rows and details under the line, in the description slot'", "reason": "the behaviour changed on purpose: rows, a fold and details now sit in the title slot so the alert stays compact (antd draws its tall alert when the description slot is used); the new test asserts that"}
