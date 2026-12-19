@@ -153,3 +153,43 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* `actionsPlacement` below (or auto in a container under 480px, Alert.tsx): the buttons leave the title row for a row of their own
+   under the text, starting at the text's left edge (under the title and description, not under the icon), wrapping if they are many.
+   A grid of icon | text | close, the buttons in the text's column on the second row. */
+.actionsBelow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.actionsBelow :global(.ant-alert-icon) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.actionsBelow :global(.ant-alert-content) {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.actionsBelow :global(.ant-alert-section) {
+  grid-column: 2;
+}
+
+.actionsBelow :global(.ant-alert-actions) {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  margin-inline-start: 0;
+  margin-top: var(--spacing-xsm);
+}
+
+.actionsBelow :global(.ant-alert-close-icon) {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.actionsBelow .actions {
+  justify-content: flex-start;
+}

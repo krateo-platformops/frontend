@@ -227,6 +227,15 @@
                     "type": "string",
                     "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
                   },
+                  "placement": {
+                    "type": "string",
+                    "enum": [
+                      "title",
+                      "belowTitle",
+                      "belowSubtitle"
+                    ],
+                    "description": "where THIS pill is drawn: title (on the title line, beside the title), belowTitle (on a line of its own under the title) or belowSubtitle (on a row under the subtitle). Omitted, the header's `tagsPlacement` decides (title, or belowSubtitle for `below`). Pills with the same place share one row, in order."
+                  },
                   "color": {
                     "type": "string",
                     "description": "a palette colour NAME (resolved through the shared palette, never an antd preset or a hex)",

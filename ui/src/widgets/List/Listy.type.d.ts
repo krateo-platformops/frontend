@@ -278,13 +278,27 @@ export interface Listy {
            */
           token: string
           /**
-           * the link's text: a literal or `{dot.path}` template resolved against the item
+           * the link's text: a literal or `{dot.path}` template resolved against the item. To translate it, name a catalog message in `labelKey` (with `labelParams` for its placeholders): the viewer's text replaces the label, and the message is a fixed sentence, not a template
            */
           label: string
           /**
-           * the link's destination: a `{dot.path}` template resolved against the item
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
            */
-          href: string
+          labelKey?: string
+          /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the link's destination: a `{dot.path}` template resolved against the item. Give `href` or `actionId`
+           */
+          href?: string
+          /**
+           * instead of going somewhere, run one of this widget's `actions` (the id of an entry of its action map, the same ones `rowActions` name) with the item as payload: the caption word is a button drawn as a link, and a click on it does not reach the tile. An action the widget does not define, or whose resource the caller may not use, draws the words as plain text (an undefined id is reported once in the console). When both `actionId` and `href` are given, the action runs. Give `href` or `actionId`
+           */
+          actionId?: string
         }[]
         /**
          * statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile's border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight

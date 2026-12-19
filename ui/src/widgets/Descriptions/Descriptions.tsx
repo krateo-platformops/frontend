@@ -1,5 +1,5 @@
 import { Descriptions as AntdDescriptions, Flex, Tag, Typography } from 'antd'
-import type { ReactNode, CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
@@ -53,8 +53,34 @@ const contentOf = ({ foldAfter, format, href, lines, note, tagColor, tags, value
 const valueClass = ({ valueStyle }: Pick<Shown, 'valueStyle'>): string =>
   (valueStyle === 'text' ? `${styles.fieldValue} ${styles.fieldValueText}` : styles.fieldValue)
 
-/** The least width of the widget for `labelLayout: inline`; narrower, the label stays above its value. */
-const INLINE_MIN_WIDTH = 420
+/** `labelLayout: inline`: the label column never takes more than this share of the container (the CSS caps it the same, `fit-content(40%)`). */
+const INLINE_LABEL_SHARE = 0.4
+
+/** `labelLayout: inline`: the least width the value beside the labels must keep. */
+const INLINE_MIN_VALUE_WIDTH = 160
+
+/** `labelLayout: inline`: the gap between the label column and the value (`--spacing-md`). */
+const INLINE_GAP = 16
+
+/**
+ * Whether labels beside their values fit a container: the label column (the widest label's natural width, capped at 40% of
+ * the container) plus the gap plus a value at least 160px wide. A label width of 0 is "not measured yet": it counts as no label.
+ */
+export const inlineFits = (containerWidth: number, labelWidth: number): boolean => {
+  const column = Math.min(labelWidth, containerWidth * INLINE_LABEL_SHARE)
+  return column + INLINE_GAP + INLINE_MIN_VALUE_WIDTH <= containerWidth
+}
+
+/** The widest label's natural text width, whatever the layout it sits in (a Range measures the text, not the box). 0 where there is no Range layout (jsdom). */
+const widestLabel = (root: HTMLElement): number => {
+  let widest = 0
+  root.querySelectorAll('[class*="fieldLabel"]').forEach((label) => {
+    const range = document.createRange()
+    range.selectNodeContents(label)
+    widest = Math.max(widest, Math.ceil(range.getBoundingClientRect?.().width ?? 0))
+  })
+  return widest
+}
 
 /** The least width a column needs to hold a label beside its value without breaking words. */
 const MIN_COLUMN_WIDTH = 240
@@ -71,7 +97,18 @@ export const columnsFor = (column: number | undefined, width: number): number | 
 
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
   const { bordered, column, items = [], labelColumn, labelLayout, size, title, variant } = widgetData
-  const { ref: measured, width } = useMeasuredWidth<HTMLDivElement>()
+  const { ref: measure, width } = useMeasuredWidth<HTMLDivElement>()
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const measured = useCallback((node: HTMLDivElement | null) => {
+    rootRef.current = node
+    measure(node)
+  }, [measure])
+  const [labelWidth, setLabelWidth] = useState(0)
+  const inlineLabels = variant === 'form' && labelLayout === 'inline'
+  useLayoutEffect(() => {
+    if (!inlineLabels || !rootRef.current) { return }
+    setLabelWidth(widestLabel(rootRef.current))
+  }, [inlineLabels, items, width])
 
   // `variant: form` — render a read-only mirror of the create Form's property layout: each item is
   // a connector-rail field (bold label above a mono value), grouped into SECTIONS by `item.section`
@@ -98,7 +135,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
     const columns = columnsFor(column, width) ?? 1
     const grid = columns > 1
     // `labelLayout: inline`: label and value on one row, labels in one aligned column (one column of fields, a container wide enough).
-    const inline = labelLayout === 'inline' && !grid && width >= INLINE_MIN_WIDTH
+    const inline = labelLayout === 'inline' && !grid && width > 0 && inlineFits(width, labelWidth)
 
     return (
       <div className={styles.formView} key={uid} ref={measured}>

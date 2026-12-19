@@ -162,7 +162,7 @@ export interface Table {
          */
         kind: 'jsonSchemaType' | 'icon' | 'widget' | 'tag' | 'bar' | 'conditions' | 'span' | 'meter'
         /**
-         * per-cell color — a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex, which is one value in both modes. On a jsonSchemaType cell it overrides the column color, and a value that is not a palette name is applied as CSS as written. Lets each row carry its own color (e.g. status).
+         * per-cell color — a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex, which is one value in both modes. On a jsonSchemaType cell it overrides the column color, and a value that is not a palette name is applied as CSS as written. Lets each row carry its own color (e.g. status). On a jsonSchemaType string cell it colours the value as plain text, not a Tag: `success`, `warning` and `error` are the status inks of the theme (a green Ready, a red Failed), `gray` the neutral one; the colour follows the text whether it is literal, keyed (`stringValueKey`) or a time token.
          */
         color?: string
         /**

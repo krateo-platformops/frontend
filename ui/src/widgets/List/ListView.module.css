@@ -935,6 +935,21 @@
   z-index: 1;
 }
 
+/* A caption word that runs an action (`subPrimaryTextLinks[].actionId`): a button drawn as the caption's link. */
+.statCaption .actionWord {
+  background: none;
+  border: 0;
+  color: var(--ant-color-link);
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  white-space: normal;
+}
+
+.statCaption .actionWord:hover {
+  text-decoration: underline;
+}
+
 /* `subPrimaryPlacement: inline`: the joined part reads after the title's dot in the muted ink and at the weight of body text, not of the title. */
 .joiner {
   color: var(--ant-color-text-description);
