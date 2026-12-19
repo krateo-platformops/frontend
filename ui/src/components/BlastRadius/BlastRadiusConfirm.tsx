@@ -44,7 +44,8 @@ const YamlBlock = ({ value }: { value: unknown }) => <SharedYamlBlock className=
 const DiffBlock = ({ label, tone, value }: { label: string; tone: 'before' | 'after'; value: unknown }) => (
   <div className={styles.diffSide}>
     <div className={tone === 'before' ? styles.diffLabelBefore : styles.diffLabelAfter}>{label}</div>
-    <YamlBlock value={value} />
+    {/* Flush with its label: the op list's YamlBlock is indented under its op row, and a diff side has no row to sit under. */}
+    <SharedYamlBlock className={styles.diffYaml} value={value} />
   </div>
 )
 
