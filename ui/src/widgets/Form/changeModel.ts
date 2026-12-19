@@ -4,9 +4,10 @@ import { isEqual } from 'lodash'
 import { maskSecretPaths, type SecretPath, secretFieldPaths } from '../../utils/secretFields'
 
 import type { FieldPath } from './fieldDependencies'
+import type { FieldLabelRegistry } from './fieldLabels'
+import { labelForPath } from './fieldLabels'
 import type { OptionRegistry } from './fieldOptions'
 import { isRecord, labelled, pruneEmpty, text } from './reviewModel'
-import { fieldLabel } from './schemaRules'
 import { hiddenPaths } from './visibleWhen'
 
 /**
@@ -42,6 +43,7 @@ export interface ChangeModel {
 }
 
 export interface ChangeInput {
+  fieldLabels?: FieldLabelRegistry | undefined
   hide?: readonly string[] | undefined
   initial: Record<string, unknown>
   optionLabels?: OptionRegistry | undefined
@@ -60,7 +62,7 @@ const keysOf = (node: JSONSchema4 | undefined, before: unknown, after: unknown):
   return [...declared, ...[...present].filter((key) => !declared.includes(key))]
 }
 
-export const buildChanges = ({ hide = [], initial, optionLabels, schema, secretPaths = [], values }: ChangeInput): ChangeModel => {
+export const buildChanges = ({ fieldLabels, hide = [], initial, optionLabels, schema, secretPaths = [], values }: ChangeInput): ChangeModel => {
   const secrets = [...secretFieldPaths(schema), ...secretPaths]
   const prune = (tree: Record<string, unknown>): Record<string, unknown> => {
     const { __owner, ...rest } = maskSecretPaths(tree, secrets)
@@ -83,7 +85,7 @@ export const buildChanges = ({ hide = [], initial, optionLabels, schema, secretP
       const at = [...path, key]
       if ((!path.length && hide.includes(key)) || hiddenAt.has(at.join('.'))) { continue }
       const child = node?.properties?.[key]
-      const label = child ? fieldLabel(key, child) : key
+      const label = labelForPath(at, key, child, fieldLabels)
       const old = isRecord(was) ? was[key] : undefined
       const next = isRecord(now) ? now[key] : undefined
       const listOfRecords = [old, next].some((each) => Array.isArray(each) && each.some(isRecord))
