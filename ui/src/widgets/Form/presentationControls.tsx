@@ -22,6 +22,12 @@ export const selectPlaceholderFor = (node: JSONSchema4): string => inputOf(node)
 /** A text field's Input, with its `fieldInputs` placeholder, type and autocomplete when the CR gives them. */
 export const textInputFor = (node: JSONSchema4): React.ReactNode => <Input {...textInputProps(node)} />
 
+/** An option of a Select in the list: its name, and under it why it cannot be chosen when it is disabled with a reason. */
+const reasonOption: SelectProps['optionRender'] = (option) => {
+  const { reason } = option.data as LabelledOption
+  return reason ? <span className={styles.optionChoice}>{option.label}<span className={styles.optionReason}>{reason}</span></span> : option.label
+}
+
 /**
  * A labelled Select whose options can carry a `warning` (`optionLabels`): the warning of the chosen option
  * is said under the field, in the warning colour, as a radio card says it on its card. The Form.Item hands
@@ -54,7 +60,9 @@ export const presentationControlFor = (node: JSONSchema4): React.ReactNode => {
   const labelled = labelledOptionsOf(node)
   if (labelled) {
     const Control = labelled.some((option) => option.warning) ? WarningSelect : Select
-    return <Control allowClear optionFilterProp='label' options={labelled} placeholder={selectPlaceholderFor(node)} showSearch style={{ width: '100%' }} />
+    // An option that cannot be chosen says why, under its name in the list (`disabledReason`).
+    const reasons = labelled.some((option) => option.disabled && option.reason) ? { optionRender: reasonOption } : {}
+    return <Control allowClear optionFilterProp='label' options={labelled} placeholder={selectPlaceholderFor(node)} showSearch style={{ width: '100%' }} {...reasons} />
   }
   const textarea = textareaOf(node)
   if (textarea) {

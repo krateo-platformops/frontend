@@ -1689,6 +1689,24 @@ export interface Form {
             [k: string]: number | string
           }
           /**
+           * true lists the option but makes it impossible to choose (a plan the person's quota does not allow): its radio card or its row in the Select's list is greyed and cannot be picked or typed into. Say why with `disabledReason`. Absent or false: the option can be chosen. A value already in the field stays until changed
+           */
+          disabled?: boolean
+          /**
+           * with `disabled`: why the option cannot be chosen, written under its name on its card or in the Select's list ("Needs the premium tier"), so a greyed option is never left unexplained
+           */
+          disabledReason?: string
+          /**
+           * the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+           */
+          disabledReasonKey?: string
+          /**
+           * the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.
+           */
+          disabledReasonParams?: {
+            [k: string]: number | string
+          }
+          /**
            * what choosing it puts at risk, in the warning colour: on its card where the choice is radio cards, under the field while it is the chosen option in a Select
            */
           warning?: string
