@@ -187,6 +187,19 @@ export interface Listy {
          */
         description?: string
         /**
+         * card rowVariant: a line above the card's footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 · update 1.4.0". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal's, in the viewer's language.
+         */
+        cardInstalled?: {
+          /**
+           * {dot.path} to the installed version (e.g. `{installedVersion}`). Empty: nothing is drawn
+           */
+          version: string
+          /**
+           * {dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half
+           */
+          latest?: string
+        }
+        /**
          * card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
          */
         cardCta?: string

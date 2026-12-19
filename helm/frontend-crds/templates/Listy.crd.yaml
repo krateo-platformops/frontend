@@ -845,6 +845,18 @@ spec:
                         cardCtaParamsField:
                           description: 'optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
+                        cardInstalled:
+                          description: 'card rowVariant: a line above the card''s footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 · update 1.4.0". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal''s, in the viewer''s language.'
+                          properties:
+                            latest:
+                              description: '{dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half'
+                              type: string
+                            version:
+                              description: '{dot.path} to the installed version (e.g. `{installedVersion}`). Empty: nothing is drawn'
+                              type: string
+                          required:
+                            - version
+                          type: object
                         color:
                           description: Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author.
                           properties:

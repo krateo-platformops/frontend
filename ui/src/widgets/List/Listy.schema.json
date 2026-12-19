@@ -252,6 +252,24 @@
                   "type": "string",
                   "description": "longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` (\"52 minutes ago\"), `{age:…}` (\"52 minutes\"), `{moment:…}` (\"4 Nov, 11:10\") or `{date:…}` (\"4 Nov\"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. \"Opened {ago:{openedAt}} \u00b7 {ordinal} from this alert\"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written."
                 },
+                "cardInstalled": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "version"
+                  ],
+                  "description": "card rowVariant: a line above the card's footer that says which version is installed and, when another is on offer, which: \"Installed here 1.3.0 \u00b7 update 1.4.0\". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal's, in the viewer's language.",
+                  "properties": {
+                    "version": {
+                      "type": "string",
+                      "description": "{dot.path} to the installed version (e.g. `{installedVersion}`). Empty: nothing is drawn"
+                    },
+                    "latest": {
+                      "type": "string",
+                      "description": "{dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half"
+                    }
+                  }
+                },
                 "cardCta": {
                   "x-krateo-translatable": true,
                   "type": "string",

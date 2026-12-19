@@ -172,6 +172,12 @@ export interface ItemTemplate {
    */
   formats?: Partial<Record<RowSlot, 'text' | 'age' | 'ago' | 'moment' | 'date' | 'datetime' | 'relative'>>
   /**
+   * `card` rowVariant: a line above the footer saying which version is installed and, when another is on offer, which ("Installed here
+   * 1.3.0 · update 1.4.0"). `version` and `latest` are `{path}` templates over the item. Drawn only when `version` resolves non-empty;
+   * the update half only when `latest` resolves non-empty and differs from it. The words come from the catalog, in the viewer's language.
+   */
+  cardInstalled?: { version: string; latest?: string }
+  /**
    * A second pill beside `secondaryText` when that is a tag (a search hit's state beside its type): `text` is a
    * `{path}` template and `color` resolves per item like the row's own. It is drawn only when `text` resolves
    * non-empty, so a row with no state shows one pill, as before.
@@ -267,6 +273,8 @@ export interface ResolvedRow {
   secondaryText: string
   subPrimaryText: string
   subSecondaryText: string
+  /** The resolved `cardInstalled`: absent when the template names none or its version resolves empty. */
+  cardInstalled?: { version: string; latest: string }
   /** The resolved `trailingText`: empty when the template names none or it resolves empty. */
   trailingText: string
   description: string
@@ -443,6 +451,13 @@ const resolveCaptionLinks = (template: ItemTemplate, item: unknown): ResolvedRow
   return links
 }
 
+const resolveInstalled = (template: ItemTemplate, item: unknown): ResolvedRow['cardInstalled'] => {
+  const version = interpolate(template.cardInstalled?.version, item).trim()
+  if (!version) { return undefined }
+  const latest = interpolate(template.cardInstalled?.latest, item).trim()
+  return { latest: latest === version ? '' : latest, version }
+}
+
 export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow => ({
   bar: template.bar
     ? {
@@ -454,6 +469,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
     }
     : undefined,
   cardCta: keyedFields(template.cardCtaKeyField, template.cardCtaParamsField, item, interpolate(template.cardCta, item)) ?? interpolate(template.cardCta, item),
+  cardInstalled: resolveInstalled(template, item),
   color: resolveColor(template.color, item),
   description: keyedText(template, 'description', item, interpolate(template.description, item)) ?? interpolate(template.description, item),
   extraTag: resolveExtraTag(template, item),

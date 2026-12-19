@@ -948,3 +948,11 @@
   font-size: var(--krateo-text-label-sm);
   white-space: nowrap;
 }
+
+/* `cardInstalled`: the installed version, and the one on offer, on a line above the card's footer. */
+.cardInstalled {
+  color: var(--gray-color);
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  margin-top: var(--spacing-xs);
+}

@@ -523,6 +523,11 @@ export const ListView = ({
                 </div>
                 {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
                 {row.description ? <div className={styles.cardDesc}>{withTimeTokens(row.description)}</div> : null}
+                {row.cardInstalled && (
+                  <div className={styles.cardInstalled}>
+                    {[t('app.widgets.list.installed-here', { version: row.cardInstalled.version }), row.cardInstalled.latest ? t('app.widgets.list.update-available', { version: row.cardInstalled.latest }) : ''].filter(Boolean).join(' · ')}
+                  </div>
+                )}
                 {(cardActions.length > 0 || provider || ctaCue || cardKebab) && (
                   <div className={styles.cardFoot}>
                     {/* Footer-left: provider/ns. Right group: the "Configure →" cue + any action buttons
