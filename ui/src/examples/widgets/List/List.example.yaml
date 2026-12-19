@@ -130,3 +130,33 @@ spec:
       - { label: "Kind: Alert", removable: true, href: "/reviews?repo=org/x" }
       - { label: "Repo: org/x", removable: true, href: "/reviews?kind=Alert" }
       - { label: "Clear all", href: "/reviews" }
+---
+# Stats strip, quiet look — `tileTitleVariant`, `tileDividers`, `tileSize`, `subPrimaryTextLinks`
+# Target: a strip that sits in a Card: borderless tiles with a thin vertical rule between them, each title a
+# small uppercase mono label, the number smaller (compact), and a part of the caption a link.
+# Expected behavior: "from alerts" has "alerts" as a link to /alerts; clicking it does not open the tile's own page.
+kind: Listy
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-list-statistic-quiet
+  namespace: krateo-system
+spec:
+  widgetData:
+    itemTemplate:
+      rowVariant: statistic
+      tileVariant: borderless
+      tileTitleVariant: eyebrow
+      tileDividers: true
+      tileSize: compact
+      primaryText: "{title}"
+      secondaryText: "{value}"
+      subPrimaryText: "from {alerts}"
+      subPrimaryTextLinks:
+        - token: alerts
+          label: "{alertCount} alerts"
+          href: "{alertsHref}"
+      navigateTo: "{href}"
+    dataSource:
+      - { title: Open incidents, value: 47, alertCount: 9, alertsHref: "/alerts", href: "/incidents?status=Open" }
+      - { title: Opened this week, value: 12, alertCount: 4, alertsHref: "/alerts?range=7d", href: "/incidents?range=7d" }
+      - { title: Analyzing, value: 0, alertCount: 0, alertsHref: "/alerts" }

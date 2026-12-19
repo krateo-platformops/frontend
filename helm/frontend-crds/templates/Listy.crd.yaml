@@ -1143,6 +1143,25 @@ spec:
                         subPrimaryTextKeyField:
                           description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the label (`subPrimaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `subPrimaryTextParamsField`; the `subPrimaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
                           type: string
+                        subPrimaryTextLinks:
+                          description: 'statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry''s `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it'
+                          items:
+                            properties:
+                              href:
+                                description: 'the link''s destination: a `{dot.path}` template resolved against the item'
+                                type: string
+                              label:
+                                description: 'the link''s text: a literal or `{dot.path}` template resolved against the item'
+                                type: string
+                              token:
+                                description: the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
+                                type: string
+                            required:
+                              - href
+                              - label
+                              - token
+                            type: object
+                          type: array
                         subPrimaryTextMono:
                           description: render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
                           type: boolean
@@ -1163,6 +1182,21 @@ spec:
                           type: string
                         subSecondaryTextParamsField:
                           description: 'optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                          type: string
+                        tileDividers:
+                          description: 'statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant: borderless`. Unset or false: none'
+                          type: boolean
+                        tileSize:
+                          description: 'statistic rowVariant: compact draws a smaller number and tighter padding than default, for a strip that is a side note of a page and not its lead'
+                          enum:
+                            - default
+                            - compact
+                          type: string
+                        tileTitleVariant:
+                          description: 'statistic rowVariant: how the tile''s title is drawn. default is the body-size bold title; eyebrow is a small uppercase mono label above the number'
+                          enum:
+                            - default
+                            - eyebrow
                           type: string
                         tileVariant:
                           description: 'statistic rowVariant: the tile''s antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card'

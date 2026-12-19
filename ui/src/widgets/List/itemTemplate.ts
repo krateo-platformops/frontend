@@ -134,6 +134,17 @@ export interface ItemTemplate {
   iconVariant?: 'avatar' | 'tile' | 'dot' | 'inline'
   /** statistic rowVariant: the tile's antd Card `variant` (default outlined). */
   tileVariant?: 'outlined' | 'borderless'
+  /** statistic rowVariant: `eyebrow` draws the title as a small uppercase mono label (default: the body-size bold title). */
+  tileTitleVariant?: 'default' | 'eyebrow'
+  /** statistic rowVariant: `true` draws a thin vertical divider between neighbouring tiles. */
+  tileDividers?: boolean
+  /** statistic rowVariant: `compact` draws a smaller number and tighter padding. */
+  tileSize?: 'default' | 'compact'
+  /**
+   * statistic rowVariant: links inside the caption (`subPrimaryText`). `token` is written in the caption as `{token}`;
+   * `label` and `href` are `{path}` templates resolved against the item. An entry whose label or href resolves empty draws nothing.
+   */
+  subPrimaryTextLinks?: { token: string; label: string; href: string }[]
   /**
    * statistic rowVariant: `{path}` to a boolean the RESTAction computes. `true` draws the border in the
    * tile's `color`; anything else is the neutral border. The tile never decides from its own value, so
@@ -264,6 +275,8 @@ export interface ResolvedRow {
    * their hover and focus (components/TimeText). A slot whose value is not a time is not here.
    */
   times: Partial<Record<RowSlot, { form: TimeForm; value: string }>>
+  /** The caption's links by placeholder name, those whose words and destination both resolved. */
+  subPrimaryLinks: Record<string, { text: string; to: string }>
 }
 
 export const resolvePath = (item: unknown, path: string): unknown =>
@@ -289,9 +302,10 @@ const stringifyValue = (value: unknown): string => {
  * (components/TimeText/withTimeTokens): `Opened {ago:{openedAt}}` resolves to `Opened {ago:2026-11-25T14:08:00Z}`,
  * which ListView writes as "Opened 52 minutes ago", in the viewer's zone, the full date on hover.
  */
-export const interpolate = (template: string | undefined, item: unknown): string => {
+export const interpolate = (template: string | undefined, item: unknown, keep?: ReadonlySet<string>): string => {
   if (!template) { return '' }
-  return template.replace(/\{([^{}]+)\}/g, (_match, expression: string) => {
+  return template.replace(/\{([^{}]+)\}/g, (match, expression: string) => {
+    if (keep?.has(expression)) { return match }
     for (const path of expression.split('|')) {
       const value = resolvePath(item, path.trim())
       if (value !== undefined && value !== null && value !== '') {
@@ -370,7 +384,9 @@ const keyedText = (template: ItemTemplate, slot: RowSlot | 'description', item: 
   keyedFields(template[`${slot}KeyField`], template[`${slot}ParamsField`], item, literal)
 
 const resolveSlotValue = (template: ItemTemplate, slot: RowSlot, item: unknown): { text: string; time?: { form: TimeForm; value: string } } => {
-  const value = interpolate(template[slot], item)
+  // The caption's link placeholders stay in its text, for the tile to put the links there.
+  const keep = slot === 'subPrimaryText' && template.subPrimaryTextLinks?.length ? new Set(template.subPrimaryTextLinks.map((link) => link.token)) : undefined
+  const value = interpolate(template[slot], item, keep)
   const keyed = keyedText(template, slot, item, value)
   if (keyed !== undefined) { return { text: keyed } }
   const form = timeFormOf(template.formats?.[slot])
@@ -402,6 +418,16 @@ const resolveLink = (template: ItemTemplate, item: unknown): ResolvedRow['link']
   return text && to ? { text, to } : undefined
 }
 
+const resolveCaptionLinks = (template: ItemTemplate, item: unknown): ResolvedRow['subPrimaryLinks'] => {
+  const links: ResolvedRow['subPrimaryLinks'] = {}
+  template.subPrimaryTextLinks?.forEach((link) => {
+    const text = interpolate(link.label, item)
+    const to = interpolate(link.href, item).trim()
+    if (text && to) { links[link.token] = { text, to } }
+  })
+  return links
+}
+
 export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow => ({
   bar: template.bar
     ? {
@@ -425,6 +451,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   secondaryText: resolveSlot(template, 'secondaryText', item),
   secondaryTextColor: template.secondaryTextColor ? resolveColor(template.secondaryTextColor, item) : undefined,
   status: template.status ? resolveStatus(template.status, item) : undefined,
+  subPrimaryLinks: resolveCaptionLinks(template, item),
   subPrimaryText: resolveSlot(template, 'subPrimaryText', item),
   subSecondaryText: resolveSlot(template, 'subSecondaryText', item),
   times: resolveTimes(template, item),

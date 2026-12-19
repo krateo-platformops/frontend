@@ -229,6 +229,35 @@ export interface Listy {
          */
         tileVariant?: 'outlined' | 'borderless'
         /**
+         * statistic rowVariant: how the tile's title is drawn. default is the body-size bold title; eyebrow is a small uppercase mono label above the number
+         */
+        tileTitleVariant?: 'default' | 'eyebrow'
+        /**
+         * statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant: borderless`. Unset or false: none
+         */
+        tileDividers?: boolean
+        /**
+         * statistic rowVariant: compact draws a smaller number and tighter padding than default, for a strip that is a side note of a page and not its lead
+         */
+        tileSize?: 'default' | 'compact'
+        /**
+         * statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry's `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it
+         */
+        subPrimaryTextLinks?: {
+          /**
+           * the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
+           */
+          token: string
+          /**
+           * the link's text: a literal or `{dot.path}` template resolved against the item
+           */
+          label: string
+          /**
+           * the link's destination: a `{dot.path}` template resolved against the item
+           */
+          href: string
+        }[]
+        /**
          * statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile's border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight
          */
         highlight?: string

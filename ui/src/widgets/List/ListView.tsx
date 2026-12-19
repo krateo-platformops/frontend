@@ -19,6 +19,7 @@ import type { ResourcesRefs, Widget, WidgetActions } from '../../types/Widget'
 import { isExternalUrl, navigateOrExternal } from '../../utils/navigation'
 import { pagerRange } from '../../utils/pagerRange'
 
+import CaptionLinks from './CaptionLinks'
 import { cardActionButtons } from './CardActionButtons'
 import fitGrid from './fitGrid'
 import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
@@ -26,6 +27,7 @@ import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
 import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
+import { statCardClass, statItemClass, statValueStyle } from './statTileClasses'
 
 /**
  * What a plain bar list's grid guarantees, mirrored from ListView.module.css `.barGrid`
@@ -474,12 +476,7 @@ export const ListView = ({
           // A value that resolves empty is data-missing, not zero: a muted em-dash, as the
           // Statistic widget draws it, never a blank a reader takes for a real 0.
           const missing = row.secondaryText === ''
-          let valueStyle: CSSProperties | undefined
-          if (missing) {
-            valueStyle = { opacity: 0.45 }
-          } else if (accentCode) {
-            valueStyle = { color: accentCode }
-          }
+          const valueStyle = statValueStyle(missing, accentCode)
           // The icon is the title's, in the tile's own colour: decoration beside a word that says the same.
           const title = row.icon
             ? <span className={styles.statTitle}><FontAwesomeIcon aria-hidden icon={row.icon as IconProp} style={accentCode ? { color: accentCode } : undefined} />{linked(row.navigateTo, row.primaryText)}</span>
@@ -487,9 +484,9 @@ export const ListView = ({
           const borderless = itemTemplate.tileVariant === 'borderless'
           const framed = !borderless && resolveHighlight(itemTemplate, item)
           return (
-            <AntdList.Item className={styles.statItem} key={`${rowKey}-${index}`}>
+            <AntdList.Item className={statItemClass(itemTemplate)} key={`${rowKey}-${index}`}>
               <Card
-                className={`${styles.statCard} ${navigates ? styles.clickable : ''}`}
+                className={statCardClass(itemTemplate, navigates)}
                 hoverable={navigates}
                 size='small'
                 style={framed ? { borderColor: `color-mix(in srgb, ${accentCode ?? 'var(--text-color)'} 45%, var(--border-color))` } : undefined}
@@ -502,7 +499,7 @@ export const ListView = ({
                   value={missing ? '—' : row.secondaryText}
                   {...(row.times.secondaryText ? { formatter: () => slotNode(row, 'secondaryText') } : {})}
                 />
-                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'>{slotNode(row, 'subPrimaryText')}</Typography.Text>}
+                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
               </Card>
             </AntdList.Item>
           )
