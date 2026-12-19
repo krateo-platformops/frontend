@@ -114,3 +114,24 @@ describe('column sortable', () => {
     expect(sorters(renderTable(data(string, { sortable: true })).container)).toBe(2)
   })
 })
+
+describe('time tokens in the value of a cell', () => {
+  const KEYED = 'No · maintenance: nightly-scale-down, suppressed until {moment:2026-12-19T04:00:00Z}'
+
+  it.each([[true], [false]])('a string cell writes the token as a time (wrap %s)', (wrap) => {
+    const { container } = renderTable(data({ kind: 'jsonSchemaType', stringValue: KEYED, type: 'string' }, { wrap }))
+    const text = container.querySelector('tr.ant-table-row td')?.textContent ?? ''
+    expect(text).not.toContain('{moment')
+    expect(text).toMatch(/suppressed until \d{1,2} Dec,? \d{2}:\d{2}/)
+    expect(container.querySelector('tr.ant-table-row td time')).not.toBeNull()
+  })
+
+  it('a tag cell does too', () => {
+    const { container } = renderTable(data({ color: 'green', kind: 'tag', stringValue: 'until {moment:2026-12-19T04:00:00Z}' }))
+    expect(container.querySelector('.ant-tag')?.textContent).not.toContain('{moment')
+  })
+
+  it('text with no token is the string it was', () => {
+    expect(renderTable(data({ kind: 'jsonSchemaType', stringValue: 'plain {x}', type: 'string' })).container.querySelector('tr.ant-table-row td')?.textContent).toBe('plain {x}')
+  })
+})

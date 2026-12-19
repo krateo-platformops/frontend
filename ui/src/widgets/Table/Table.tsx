@@ -11,6 +11,7 @@ import RefChild, { refChildState } from '../../components/RefChild'
 import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { targetFields } from '../../hooks/rowTarget'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -20,6 +21,7 @@ import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 import { formatTime, timeFormOf } from '../../utils/dateFormat'
 import { navigateOrExternal } from '../../utils/navigation'
+import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
 
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
@@ -569,7 +571,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
               // truncating table. Without one the cell is the bare tag, exactly as before.
               {
-                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
+                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue && timeTokensAsText(stringValue)}>{withTimeTokens(stringValue) ?? EMPTY_CELL}</Tag>
                 if (!secondaryText) { return tag }
                 return withSecondary({ chipTitle: false, lineTitle: !explicitTooltip(cell), main: tag, secondaryColor, secondaryText, secondaryVariant, sentence: wrapsAsSentence(secondaryText) })
               }
@@ -693,7 +695,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                       main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
                     } else {
                       const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
-                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm ? breakable(text) : text}</span>
+                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm && !hasTimeTokens(text) ? breakable(text) : withTimeTokens(text)}</span>
                     }
                     if (!secondaryText) { return main }
                     // The second text, where the cell has one (`secondaryVariant`: line, chip, tag, inline; tableSecondary). Each part
