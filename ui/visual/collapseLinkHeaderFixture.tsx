@@ -1,4 +1,4 @@
-import Collapse, { type CollapseWidgetData } from '../src/widgets/Collapse/Collapse'
+import Collapse from '../src/widgets/Collapse/Collapse'
 
 import type { Fixtures } from './harness'
 
