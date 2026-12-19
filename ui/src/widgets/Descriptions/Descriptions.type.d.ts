@@ -69,9 +69,7 @@ export interface Descriptions {
       /**
        * the label/value pairs to display
        */
-      items: ({
-        [k: string]: unknown
-      } & {
+      items: {
         /**
          * with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold.
          */
@@ -205,7 +203,7 @@ export interface Descriptions {
         valueParams?: {
           [k: string]: number | string
         }
-      })[]
+      }[]
       /**
        * the size of the description list
        */
