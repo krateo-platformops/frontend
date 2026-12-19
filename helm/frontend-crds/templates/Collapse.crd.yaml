@@ -822,6 +822,12 @@ spec:
                           description: Number of columns at the extra-extra-large breakpoint. Mirrors antd List `grid.xxl`.
                           type: integer
                       type: object
+                    headerVariant:
+                      description: 'how a panel''s header is drawn. default is antd''s own header. link draws it as a text link: the title in the link colour, with no fill and no frame, the caret right after the title (not at the far end of the header), turning as the panel opens. The `extra` text and widget stay at the end of the header. For a panel that reads as a disclosure ("Show details"), not a section.'
+                      enum:
+                        - default
+                        - link
+                      type: string
                     itemTemplate:
                       description: 'serializable substitute for antd renderItem: maps a data element''s fields to row slots ({dot.path}; {a|b} first-non-empty)'
                       properties:

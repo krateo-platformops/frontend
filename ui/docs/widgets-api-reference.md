@@ -722,6 +722,7 @@ Collapse renders a list of collapsible panels, following the Ant Design Collapse
 | items[].footerKey | no | the i18n message key for `footer`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `footer` is shown, so keep writing it. | string |
 | items[].footerNavigateTo | no | in-app route the footer opens (e.g. the table view filtered to this group); when set the footer renders as a link. | string |
 | defaultActiveKey | no | antd Collapse `defaultActiveKey`: the keys of the panels open on first render. Absent, every panel with a `status` starts open and the rest start folded (exception groups open, settled ones folded). | array |
+| headerVariant | no | how a panel's header is drawn. default is antd's own header. link draws it as a text link: the title in the link colour, with no fill and no frame, the caret right after the title (not at the far end of the header), turning as the panel opens. The `extra` text and widget stay at the end of the header. For a panel that reads as a disclosure ("Show details"), not a section. | `default` \| `link` |
 | accordion | no | antd Collapse `accordion`: at most one panel open at a time. | boolean |
 | bordered | no | antd Collapse `bordered`. | boolean |
 | ghost | no | antd Collapse `ghost`: borderless, transparent panels. | boolean |

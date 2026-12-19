@@ -144,6 +144,10 @@ export interface Collapse {
        */
       defaultActiveKey?: string[]
       /**
+       * how a panel's header is drawn. default is antd's own header. link draws it as a text link: the title in the link colour, with no fill and no frame, the caret right after the title (not at the far end of the header), turning as the panel opens. The `extra` text and widget stay at the end of the header. For a panel that reads as a disclosure ("Show details"), not a section.
+       */
+      headerVariant?: 'default' | 'link'
+      /**
        * antd Collapse `accordion`: at most one panel open at a time.
        */
       accordion?: boolean

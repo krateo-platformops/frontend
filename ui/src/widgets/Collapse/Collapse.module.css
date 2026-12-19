@@ -47,3 +47,27 @@
 .extraWidget {
   display: inline-flex;
 }
+
+/* `headerVariant: link`: the header as a text link. The title takes the link colour and only the room its text needs, so the caret
+   (antd's `end` placement) stands right after it; the `extras` keep the end of the header (their own auto margin). No fill, no frame
+   (ghost), and the content sits flush under the title. */
+.linkHeader :global(.ant-collapse-header) {
+  color: var(--ant-color-link);
+  padding-inline: 0;
+}
+
+.linkHeader :global(.ant-collapse-header):hover {
+  color: var(--ant-color-link-hover);
+}
+
+.linkHeader :global(.ant-collapse-title) {
+  flex: none;
+}
+
+.linkHeader :global(.ant-collapse-title .ant-tag) {
+  color: inherit;
+}
+
+.linkHeader :global(.ant-collapse-body) {
+  padding-inline: 0;
+}
