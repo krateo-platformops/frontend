@@ -12,6 +12,9 @@ import { expect, test, type Page } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await page.goto('/visual/index.html?fixture=list-card-foot&mode=light')
   await page.getByTestId('wide').locator('.ant-card').waitFor()
+  // The measurements are of settled boxes: wait for the web fonts, as the other layout specs do, so a late font swap cannot move a box mid-test.
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => document.fonts.ready)
 })
 
 const geometry = (page: Page, testId: string) => page.getByTestId(testId).evaluate((root) => {
