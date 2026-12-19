@@ -415,3 +415,24 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
+
+/* `secondaryVariant: inline`: the value, a dot, the second text, on one line ("OK · 14 Dec, 04:30"). It wraps below the value only
+   when the cell is too narrow for both, and ellipsizes in a truncating table. */
+.inlineSecondary {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-xs);
+  min-width: 0;
+}
+
+.inlineDot {
+  color: var(--gray-color);
+}
+
+.inlineText {
+  color: var(--gray-color);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
