@@ -124,6 +124,10 @@ export interface PageHeader {
         href: string
       }[]
       /**
+       * where `tags` are drawn. title (default): on the title line, beside the title. below: on a row of their own under the subtitle (under the title when there is none), left-aligned with the text. `note` stays on the title line.
+       */
+      tagsPlacement?: 'title' | 'below'
+      /**
        * status pills on the title line, vertically centred with it
        */
       tags?: {

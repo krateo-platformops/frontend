@@ -2449,6 +2449,7 @@ name of the k8s Custom Resource
 | subtitleLinks[].labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | subtitleLinks[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
 | subtitleLinks[].href | yes | where the link goes: a path of this portal (`/compositions?namespace=acme`) opens in the same tab through the router; anything else opens in a new tab. | string |
+| tagsPlacement | no | where `tags` are drawn. title (default): on the title line, beside the title. below: on a row of their own under the subtitle (under the title when there is none), left-aligned with the text. `note` stays on the title line. | `title` \| `below` |
 | tags | no | status pills on the title line, vertically centred with it | array |
 | tags[].label | yes | the pill text. Required: a colour with no label carries meaning by colour alone, which a screen reader and a colourblind reader both miss | string |
 | tags[].labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |

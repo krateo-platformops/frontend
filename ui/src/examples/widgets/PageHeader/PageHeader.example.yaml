@@ -1,0 +1,16 @@
+# Status pills below the subtitle — `tagsPlacement: below`
+# Target: a page header whose status pills sit on a row of their own under the subtitle, not beside the title.
+# Expected behavior: "Role" as the title, its subtitle under it, then "Ready" and "Updating" on the next row.
+kind: PageHeader
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-page-header-tags-below
+  namespace: krateo-system
+spec:
+  widgetData:
+    title: Role
+    subtitle: "Composition · acme · created 3 weeks ago"
+    tagsPlacement: below
+    tags:
+      - { label: Ready, color: green }
+      - { label: Updating, color: orange }
