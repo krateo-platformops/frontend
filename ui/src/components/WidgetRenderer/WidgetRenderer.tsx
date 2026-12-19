@@ -178,8 +178,11 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   // `{count:…}` and an entry's `showFrom` / `showUntil` are decided from the page's clock, here, AFTER the
   // fetch and on the data: the cache keeps the widget as the server wrote it, so a result that was cached
   // an hour ago is right now. Written again at the instant one changes (hooks/useTimeSwitches); the same
-  // widget object comes back when it has none. It runs BEFORE the keys resolve, so a `{count:today:…}` handed to a
-  // message as a param reaches it as the number it counts (a `plural` reads that; as text it printed "NaN").
+  // widget object comes back when it has none. It is written TWICE, around the keys: BEFORE they resolve, so a
+  // `{count:today:…}` handed to a message as a param reaches it as the number it counts (a `plural` reads that; as
+  // text it printed "NaN"), and AFTER, because a catalog message may itself carry a switch (`{until:{end}|…}`, with
+  // the instant as its param) and that text only exists once the key has resolved: left to the first pass alone it
+  // was drawn as written, braces and all. The second pass finds nothing in a widget whose messages carry none.
   const sourcedWidget = useMemo(
     () => {
       if (!widget) { return widget }
@@ -191,7 +194,7 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
   )
   const dataToTime = sourcedWidget && typeof sourcedWidget.status === 'object' && sourcedWidget.status !== null ? sourcedWidget.status.widgetData : undefined
   const dataInTime = useTimeSwitches(dataToTime)
-  const resolvedInTime = useMemo(
+  const keyedWidget = useMemo(
     () => {
       if (!sourcedWidget) { return sourcedWidget }
       const timed = dataInTime === dataToTime || typeof sourcedWidget.status !== 'object'
@@ -202,6 +205,14 @@ const WidgetRenderer = ({ failureNotice: declaredNotice, invisible = false, onLo
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sourcedWidget, dataInTime, dataToTime, widgetEndpoint, locale],
+  )
+  const keyedData = keyedWidget && typeof keyedWidget.status === 'object' && keyedWidget.status !== null ? keyedWidget.status.widgetData : undefined
+  const keyedDataInTime = useTimeSwitches(keyedData)
+  const resolvedInTime = useMemo(
+    () => (!keyedWidget || keyedDataInTime === keyedData || typeof keyedWidget.status !== 'object'
+      ? keyedWidget
+      : { ...keyedWidget, status: { ...keyedWidget.status, widgetData: keyedDataInTime } }),
+    [keyedWidget, keyedDataInTime, keyedData],
   )
   // FailedPart's Try again: re-read this widget, whose status listed the failed child.
   const retryParent = useCallback(() => { void refetch() }, [refetch])
