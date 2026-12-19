@@ -2962,6 +2962,7 @@
   "app.compositions.detail.state-seeding": "Popolamento del repository",
   "app.compositions.detail.state-committing": "Commit in corso",
   "app.compositions.detail.state-change-request-open": "Richiesta di modifica aperta",
+  "app.compositions.detail.raise-ticket": "Apri un ticket",
   "app.compositions.edit.save": "Salva le modifiche",
   "app.compositions.edit.saved": "Composition aggiornata",
   "app.compositions.empty.create": "Crea composition",
