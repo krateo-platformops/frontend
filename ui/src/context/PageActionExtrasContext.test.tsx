@@ -7,6 +7,7 @@ import {
   extraText,
   MAX_KEYS,
   MAX_VALUE_LENGTH,
+  RESERVED_KEYS,
   PageActionExtrasProvider,
   PageActionExtrasReset,
   usePageActionExtras,
@@ -37,6 +38,11 @@ describe('what an action may hand the page: bounded text', () => {
     expect(withExtras(held, { k0: 'changed' }).k0).toBe('changed')
     expect(Object.keys(withExtras(held, { extra: 'refused' }))).toHaveLength(MAX_KEYS)
     expect(withExtras(EMPTY_ACTION_EXTRAS, { 'a b': '1', 'a/b': '2', good: '3' })).toEqual({ good: '3' })
+  })
+
+  it('the names snowplow reserves are never held: a read carrying one would be refused whole', () => {
+    expect(RESERVED_KEYS).toEqual(['slice', 'error'])
+    expect(withExtras(EMPTY_ACTION_EXTRAS, { error: 'x', good: '1', slice: 'y' })).toEqual({ good: '1' })
   })
 
   it('setting what is already held, and clearing what is not, is the same object (no render, no refetch)', () => {

@@ -22,6 +22,9 @@ export const EMPTY_ACTION_EXTRAS: ActionExtras = Object.freeze({})
 export const MAX_VALUE_LENGTH = 512
 export const MAX_KEYS = 16
 
+/** Names snowplow reserves (a RESTAction's `slice`, and the default `errorKey`): a read carrying one is refused with a 400, so none is ever held. */
+export const RESERVED_KEYS: readonly string[] = ['slice', 'error']
+
 /** A key a page may carry: plain identifier characters, nothing a URL or jq would interpret. */
 const KEY_SHAPE = /^[A-Za-z0-9_.-]{1,64}$/
 
@@ -36,7 +39,7 @@ export const extraText = (value: unknown): string | undefined => {
 export const withExtras = (previous: ActionExtras, values: Readonly<Record<string, unknown>>): ActionExtras => {
   const next: Record<string, string> = { ...previous }
   for (const [key, value] of Object.entries(values)) {
-    const text = KEY_SHAPE.test(key) ? extraText(value) : undefined
+    const text = KEY_SHAPE.test(key) && !RESERVED_KEYS.includes(key) ? extraText(value) : undefined
     if (text === undefined) { continue }
     if (!(key in next) && Object.keys(next).length >= MAX_KEYS) { continue }
     next[key] = text

@@ -366,7 +366,7 @@ spec:
 ---
 # A check before Save: "Test fetch" is a secondary action that runs the probe with the values typed, and hands its answer to the
 # page's other widgets as extras (`onSuccessSetExtras` / `onErrorSetExtras`). A result panel and Save's `submitDisabled` read them
-# (`.extras.probeOk`, `.extras.probeMessage`) in their `widgetDataTemplate`; `clearExtrasOnEdit` drops them when the address is edited,
+# (`.probeOk`, `.probeMessage`, at the top level of their template data; a key their own data has wins, so the names are prefixed) in their `widgetDataTemplate`; `clearExtrasOnEdit` drops them when the address is edited,
 # so a passing test never outlives what it tested. The extras live in page memory only, never in a URL.
 # Expected behavior: the form shows "Test fetch" beside Save; pressing it sends the form's values to the probe and leaves the form open.
 kind: Form

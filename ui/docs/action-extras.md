@@ -18,9 +18,18 @@ The jq input is the one `successMessage` and `verify` read: `.response` is what 
 
 ## Reading them
 
-A widget on the page reads the extras as `.extras.<key>` in its `widgetDataTemplate`, like any other extra, and setting one reloads
-every widget on the page. So the panel is an Alert (or Descriptions) whose `title`, `description` and `type` come from `.extras.probeOk`
-and `.extras.probeMessage`, and Save is `submitDisabled: ${ .extras.probeOk != "true" }`. See `example-form-probe-then-save`.
+A widget on the page reads them by their key, at the top level of its template data: `${ .probeOk }` in its `widgetDataTemplate`
+(and in `resourcesRefsTemplate`). Setting one reloads every widget on the page. So the panel is an Alert (or Descriptions) whose
+`title`, `description` and `type` come from `.probeOk` and `.probeMessage`, and Save is `submitDisabled: ${ .probeOk != "true" }`.
+See `example-form-probe-then-save`. An extra is always text: a passing probe sets `"true"`, not `true`.
+
+## Choosing the keys
+
+snowplow merges extras into the template data without overwriting: **a key the widget's own data already has (its `apiRef` result) wins
+over an extra of the same name**, so the widget would read the data, not the probe. And snowplow **refuses** a read whose extras name a key
+a RESTAction writes itself, with a 400 that fails the whole read: the stage names, every stage's `errorKey`, `error` (the default
+`errorKey`) and `slice`. The schema refuses `slice` and `error` (and more than 16 keys); the names of the page's own stages cannot be
+known to it. Give the keys a distinctive prefix (`probeOk`, `probeMessage`) and none of this applies.
 
 ## Rules
 
