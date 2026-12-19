@@ -155,6 +155,12 @@ export interface ItemTemplate {
   /** `textKeyField` / `textParamsField`: the item's catalog key for the pill's words, and its ICU values (as for the row's text slots); `text` is the fallback. */
   extraTag?: { text?: string; textKeyField?: string; textParamsField?: string; color?: ColorSpec }
   /**
+   * The colour of `secondaryText` when it is a tag (a search hit's type pill), apart from the row's own `color`, which is the dot's.
+   * Absent: the pill takes the row's colour, as it always did. Set it to a literal or a map to keep a pill neutral while the dot and
+   * the state carry the colour.
+   */
+  secondaryTextColor?: ColorSpec
+  /**
    * A link at the row's right-hand end that goes somewhere of its own, apart from the whole-row `navigateTo`
    * ("Open in Marketplace →", a prerequisite's blueprint). `linkText` is the words (`{path}` placeholders
    * resolve against the item), `linkTo` the destination (`{path}` template: an in-app route, or an http(s)
@@ -241,6 +247,8 @@ export interface ResolvedRow {
   cardCta: string
   icon: string
   color: string
+  /** The secondary pill's own colour; absent when the template sets no `secondaryTextColor` (the pill then takes `color`). */
+  secondaryTextColor?: string
   /** Resolved navigation target (empty string when the row is not clickable). */
   navigateTo: string
   /** Resolved second pill (absent when the template has no `extraTag` or its text resolves empty). */
@@ -415,6 +423,7 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   navigateTo: interpolate(template.navigateTo, item),
   primaryText: resolveSlot(template, 'primaryText', item),
   secondaryText: resolveSlot(template, 'secondaryText', item),
+  secondaryTextColor: template.secondaryTextColor ? resolveColor(template.secondaryTextColor, item) : undefined,
   status: template.status ? resolveStatus(template.status, item) : undefined,
   subPrimaryText: resolveSlot(template, 'subPrimaryText', item),
   subSecondaryText: resolveSlot(template, 'subSecondaryText', item),
