@@ -293,9 +293,13 @@ export interface Collapse {
             [k: string]: number | string
           }
           /**
-           * the link's destination: a `{dot.path}` template resolved against the item
+           * the link's destination: a `{dot.path}` template resolved against the item. Give `href` or `actionId`
            */
-          href: string
+          href?: string
+          /**
+           * instead of going somewhere, run one of this widget's `actions` (the id of an entry of its action map, the same ones `rowActions` name) with the item as payload: the caption word is a button drawn as a link, and a click on it does not reach the tile. An action the widget does not define, or whose resource the caller may not use, draws the words as plain text (an undefined id is reported once in the console). When both `actionId` and `href` are given, the action runs. Give `href` or `actionId`
+           */
+          actionId?: string
         }[]
         /**
          * statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile's border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight

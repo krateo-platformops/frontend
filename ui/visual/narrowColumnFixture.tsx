@@ -1,5 +1,6 @@
 import Alert from '../src/widgets/Alert/Alert'
 import Descriptions, { type DescriptionsWidgetData } from '../src/widgets/Descriptions/Descriptions'
+import { ListView } from '../src/widgets/List/ListView'
 import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
@@ -39,6 +40,25 @@ const status = (stringValue: string, color: string) => ({ color, kind: 'jsonSche
 const name = (stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, type: 'string', valueKey: 'name' })
 
 export const fixtures: Fixtures = {
+  'caption-action-link': () => (
+    <>
+      <div data-testid='tile' style={{ width: 320 }}>
+        <ListView
+          actions={{ navigate: [{ id: 'preview-update', path: '/impact', type: 'navigate' }] } as never}
+          itemTemplate={{
+            navigateTo: '/blueprints',
+            primaryText: '{title}',
+            rowVariant: 'statistic',
+            secondaryText: '{value}',
+            subPrimaryText: 'update available · {impact}',
+            subPrimaryTextLinks: [{ actionId: 'preview-update', label: 'See what changes', token: 'impact' }],
+          }}
+          items={[{ title: 'Versions', value: 3 }]}
+          rowKey='caption'
+        />
+      </div>
+    </>
+  ),
   'narrow-alert-actions': (params) => column(Number(params.get('width') ?? 376), alertOf((params.get('placement') ?? undefined) as 'below' | 'end' | undefined)),
   'narrow-descriptions-inline': (params) => column(Number(params.get('width') ?? 376), listOf({})),
   'page-header-tag-placement': () => (

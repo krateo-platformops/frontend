@@ -156,8 +156,9 @@ export interface ItemTemplate {
   /**
    * statistic rowVariant: links inside the caption (`subPrimaryText`). `token` is written in the caption as `{token}`;
    * `label` and `href` are `{path}` templates resolved against the item. An entry whose label or href resolves empty draws nothing.
+   * With `actionId` (an id in the Listy's `actions`) the word runs that action with the item as payload instead of navigating.
    */
-  subPrimaryTextLinks?: { token: string; label: string; href: string }[]
+  subPrimaryTextLinks?: { token: string; label: string; href?: string; actionId?: string }[]
   /**
    * statistic rowVariant: `{path}` to a boolean the RESTAction computes. `true` draws the border in the
    * tile's `color`; anything else is the neutral border. The tile never decides from its own value, so
@@ -299,7 +300,7 @@ export interface ResolvedRow {
    */
   times: Partial<Record<RowSlot, { form: TimeForm; value: string }>>
   /** The caption's links by placeholder name, those whose words and destination both resolved. */
-  subPrimaryLinks: Record<string, { text: string; to: string }>
+  subPrimaryLinks: Record<string, { actionId?: string; text: string; to?: string }>
 }
 
 export const resolvePath = (item: unknown, path: string): unknown =>
@@ -445,7 +446,12 @@ const resolveCaptionLinks = (template: ItemTemplate, item: unknown): ResolvedRow
   const links: ResolvedRow['subPrimaryLinks'] = {}
   template.subPrimaryTextLinks?.forEach((link) => {
     const text = interpolate(link.label, item)
-    const to = interpolate(link.href, item).trim()
+    // An action wins over an address: the word runs the action.
+    if (link.actionId) {
+      if (text) { links[link.token] = { actionId: link.actionId, text } }
+      return
+    }
+    const to = interpolate(link.href ?? '', item).trim()
     if (text && to) { links[link.token] = { text, to } }
   })
   return links

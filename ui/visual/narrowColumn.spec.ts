@@ -30,8 +30,8 @@ for (const mode of modes) {
     const description = await box(page, '.ant-alert-description')
     const button = await box(page, '.ant-alert button')
     expect(button.y).toBeGreaterThanOrEqual(description.y + description.height - 1)
-    const alert = await box(page, '.ant-alert')
-    expect(button.x - alert.x).toBeLessThan(40)
+    // Left-aligned with the text column (under the title and description), not under the icon.
+    expect(Math.abs(button.x - description.x)).toBeLessThan(2)
     // The description keeps a readable measure: several words a line, not one.
     expect(description.width).toBeGreaterThan(200)
     await expect(page.getByTestId('column')).toHaveScreenshot(`narrow-alert-actions-376-${mode}.png`)
@@ -89,5 +89,20 @@ for (const mode of modes) {
     expect(blueprint).toBeGreaterThan(subtitle + 10)
     expect(Math.abs(certified - blueprint)).toBeLessThan(4)
     await expect(page.getByTestId('header')).toHaveScreenshot(`page-header-tag-placement-${mode}.png`)
+  })
+
+  test(`Listy caption word that runs an action: drawn as the caption's link · ${mode}`, async ({ page }) => {
+    await page.goto(`/visual/index.html?fixture=caption-action-link&mode=${mode}`)
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(300)
+    const word = page.getByRole('button', { name: 'See what changes' })
+    const caption = (await page.locator('[class*="statCaption"]').boundingBox())!
+    const box = (await word.boundingBox())!
+    // On the caption's own line, in the link colour (not the muted caption ink).
+    expect(box.y).toBeGreaterThanOrEqual(caption.y - 2)
+    expect(box.y + box.height).toBeLessThanOrEqual(caption.y + caption.height + 2)
+    const [wordColour, captionColour] = await Promise.all([word.evaluate((el) => getComputedStyle(el).color), page.locator('[class*="statCaption"]').evaluate((el) => getComputedStyle(el).color)])
+    expect(wordColour).not.toBe(captionColour)
+    await expect(page.getByTestId('tile')).toHaveScreenshot(`caption-action-link-${mode}.png`)
   })
 }
