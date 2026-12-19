@@ -1045,6 +1045,7 @@ Descriptions displays multiple read-only label/value pairs in a definition list 
 | visibleWhenSource.field | yes | the field of the source's JSON, as a dotted path | string |
 | visibleWhenSource.equals | yes | the value the field must equal, exactly (`true`, `24`, `"enabled"`) | boolean | integer | string |
 | bordered | no | whether to render cell borders (antd Descriptions `bordered`) | boolean |
+| labelColumn | no | true draws the labels as a column of their own and the values as another, every label starting at the same place and every value starting beside the widest label (antd Descriptions' own cell layout, `bordered`, without its frame): a two-column label/value list. Unset or false: each label sits directly before its own value, as it always did. With `column` above 1 the label/value pairs repeat across the row, each pair in its own two columns. Ignored with `variant: form` (which stacks the label over the value) and when `bordered` is set (the frame already aligns them). | boolean |
 | column | no | the most label/value pairs per row (antd Descriptions `column`). The widget uses fewer when its own container is narrow (a phone, a card, a drawer), down to one, so a value is never squeezed into a column of a few letters; in a wide container it has exactly `column`. With `variant: form`, one column keeps the connector rail; two or more make each section a grid of fields, label above value, without the rail. | integer |
 | items | yes | the label/value pairs to display | array |
 | items[].foldAfter | no | with `lines`: how many lines show before the rest folds behind a text link, "and N more", that opens them in place and then reads "Show fewer". Absent: every line shows. A list of exactly this many lines does not fold. | integer |
@@ -1053,6 +1054,8 @@ Descriptions displays multiple read-only label/value pairs in a definition list 
 | items[].label | yes | the label of the item | string |
 | items[].labelParams | no | the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown. | object |
 | items[].labelKey | no | the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it. | string |
+| items[].tags | no | the value as tags, one antd Tag per string, in the order given, wrapping onto more lines where the cell is narrow (a list of names, labels or capabilities). Replaces `value` when present, and is shown before `lines`. Each is plain text, data and not translated: never HTML or markdown. | array |
+| items[].tagColor | no | with `tags`: the colour of every tag, a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode. Absent: the tags are neutral. | string |
 | items[].lines | no | the value as a list of lines, one list item each, in the order given. Replaces `value` when present. Each line is plain text: never HTML or markdown, and `{...}` is shown as written. | array |
 | items[].lines[].text | yes | the line | string |
 | items[].lines[].note | no | secondary text under this line | string |

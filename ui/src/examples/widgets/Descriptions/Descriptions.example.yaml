@@ -19,3 +19,24 @@ spec:
         value: "Ready"
       - label: "Created"
         value: "2026-06-18T10:00:00Z"
+---
+# Aligned labels and tag values — `labelColumn`, an item's `tags`
+# Target: a label/value list whose labels line up as one column and whose values start beside the widest label, with a value that
+# is a list of names drawn as tags.
+# Expected behavior: "Name", "Namespace" and "Roles" in a column, their values in another, no frame; "Roles" shows two tags.
+kind: Descriptions
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-descriptions-label-column
+  namespace: krateo-system
+spec:
+  widgetData:
+    labelColumn: true
+    items:
+      - label: "Name"
+        value: "storefront"
+      - label: "Namespace"
+        value: "shop"
+      - label: "Roles"
+        tags: ["admin", "viewer"]
+        tagColor: green

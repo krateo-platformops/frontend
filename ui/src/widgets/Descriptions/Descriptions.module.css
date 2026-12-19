@@ -108,3 +108,25 @@
   display: inline-block;
   margin-block: var(--spacing-xs);
 }
+
+/* `labelColumn`: antd's own bordered cell layout (a label cell and a value cell per pair, so the labels line up as one column) with
+   its frame taken away: no outer border, no rules between rows or cells, no label fill. */
+.labelColumn :global(.ant-descriptions-bordered .ant-descriptions-view) {
+  border: 0;
+}
+
+.labelColumn :global(.ant-descriptions-bordered .ant-descriptions-row) {
+  border: 0;
+}
+
+.labelColumn :global(.ant-descriptions-bordered .ant-descriptions-item-label),
+.labelColumn :global(.ant-descriptions-bordered .ant-descriptions-item-content) {
+  background: transparent;
+  border: 0;
+  padding-inline: 0 var(--spacing-md);
+}
+
+.labelColumn :global(.ant-descriptions-bordered .ant-descriptions-item-label) {
+  color: var(--gray-color);
+  white-space: nowrap;
+}

@@ -1,10 +1,11 @@
-import { Descriptions as AntdDescriptions, Typography } from 'antd'
+import { Descriptions as AntdDescriptions, Flex, Tag, Typography } from 'antd'
 import type { ReactNode, CSSProperties } from 'react'
 
 import { DataLink } from '../../components/AppLink/AppLink'
 import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
+import { getTagStyle } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
 
 import styles from './Descriptions.module.css'
@@ -30,18 +31,19 @@ const valueOf = ({ format, href, value }: Pick<Item, 'format' | 'href' | 'value'
   return href ? <DataLink href={href}>{text}</DataLink> : text
 }
 
-type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'value' | 'valueStyle'>
+type Shown = Pick<Item, 'foldAfter' | 'format' | 'href' | 'lines' | 'note' | 'tagColor' | 'tags' | 'value' | 'valueStyle'>
 
 /**
  * What an item shows. `lines` replaces `value` when present (a list of lines, folded past `foldAfter`);
  * `note` goes muted under the whole value. An item with neither is exactly what it was: `valueOf`.
  */
-const contentOf = ({ foldAfter, format, href, lines, note, value }: Shown) => {
-  if (!lines && !note) { return valueOf({ format, href, value }) }
+const contentOf = ({ foldAfter, format, href, lines, note, tagColor, tags, value }: Shown) => {
+  if (!lines && !note && !tags) { return valueOf({ format, href, value }) }
   // One block: antd lays a cell's children out in a row, and a list, its toggle and a note stack.
   return (
     <div className={styles.content}>
-      {lines ? <LinesValue foldAfter={foldAfter} lines={lines} /> : valueOf({ format, href, value })}
+      {tags ? <Flex gap='small' wrap>{tags.map((tag, index) => <Tag key={index} style={tagColor ? getTagStyle(tagColor) : undefined}>{tag}</Tag>)}</Flex> : null}
+      {lines ? <LinesValue foldAfter={foldAfter} lines={lines} /> : (!tags && valueOf({ format, href, value }))}
       {note ? <Typography.Text className={styles.itemNote} type='secondary'>{note}</Typography.Text> : null}
     </div>
   )
@@ -65,7 +67,7 @@ export const columnsFor = (column: number | undefined, width: number): number | 
 }
 
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
-  const { bordered, column, items = [], size, title, variant } = widgetData
+  const { bordered, column, items = [], labelColumn, size, title, variant } = widgetData
   const { ref: measured, width } = useMeasuredWidth<HTMLDivElement>()
 
   // `variant: form` — render a read-only mirror of the create Form's property layout: each item is
@@ -81,7 +83,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
         groups[section] = []
         order.push(section)
       }
-      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, value: item.value, valueStyle: item.valueStyle })
+      groups[section].push({ foldAfter: item.foldAfter, format: item.format, href: item.href, label: item.label, lines: item.lines, note: item.note, tagColor: item.tagColor, tags: item.tags, value: item.value, valueStyle: item.valueStyle })
     })
     // The ungrouped top section ('') always leads (mirrors the Form's "Top-level values" first),
     // then the named sections in first-seen order.
@@ -108,7 +110,7 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
                 {property.lines
                   // A list is block content: a <div>, since a <ul> is not valid inside a <span>.
                   ? <div className={valueClass(property)}>{contentOf(property)}</div>
-                  : <span className={valueClass(property)}>{property.value ? contentOf(property) : '—'}</span>}
+                  : <span className={valueClass(property)}>{property.value || property.tags ? contentOf(property) : '—'}</span>}
               </div>
             ))}
           </section>
@@ -118,12 +120,12 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
   }
 
   return (
-    <div ref={measured}>
+    <div className={labelColumn && !bordered ? styles.labelColumn : undefined} ref={measured}>
       <AntdDescriptions
-        bordered={bordered}
+        bordered={bordered || labelColumn}
         column={columnsFor(column, width)}
-        items={items.map(({ foldAfter, format, href, label, lines, note, span, value }, index) => ({
-          children: contentOf({ foldAfter, format, href, lines, note, value }),
+        items={items.map(({ foldAfter, format, href, label, lines, note, span, tagColor, tags, value }, index) => ({
+          children: contentOf({ foldAfter, format, href, lines, note, tagColor, tags, value }),
           key: String(index),
           label,
           span,
