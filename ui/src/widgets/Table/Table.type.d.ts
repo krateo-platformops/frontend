@@ -101,6 +101,10 @@ export interface Table {
          */
         sortKey?: string
         /**
+         * optional: `false` takes this column out of sorting: its header has no sort control and a click on it sorts nothing, over the rows on the page or on the server (with `sortKey`, `sortable: false` wins). Unset or `true`: the column sorts as it always has, over the rows on the page (or on the server with `sortKey`). For a column whose rows have no order worth reading (a free-text note, a row of actions).
+         */
+        sortable?: boolean
+        /**
          * key used to extract the value from row data
          */
         valueKey: string
@@ -188,7 +192,7 @@ export interface Table {
           [k: string]: number | string
         }
         /**
-         * optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
+         * optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). A time in it is a token the browser writes in the viewer's time zone, the full date on hover: `{moment:<ISO>}` ("4 Nov, 11:10"), `{ago:<ISO>}`, `{age:<ISO>}` or `{date:<ISO>}`, around an RFC 3339 time the RESTAction sends. It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
          */
         secondaryText?: string
         /**
@@ -202,9 +206,13 @@ export interface Table {
           [k: string]: number | string
         }
         /**
-         * optional, with `secondaryText` on a `jsonSchemaType` string cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`). It wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         * optional, with `secondaryText`: the colour of that text, a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex. With `secondaryVariant: tag` it is the Tag's colour. Absent: the muted gray, as before. Colour carries no meaning alone: the text says it too ("required" in red).
          */
-        secondaryVariant?: 'line' | 'chip'
+        secondaryColor?: string
+        /**
+         * optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         */
+        secondaryVariant?: 'line' | 'chip' | 'tag' | 'inline'
         /**
          * value if type = number or integer
          */

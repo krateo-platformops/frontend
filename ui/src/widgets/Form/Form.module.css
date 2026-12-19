@@ -2417,3 +2417,27 @@
 .form:has(> .extra) :not(.secCard) > .secFields:has(> :is(.field, .pairRow, .aloneRow):last-child) {
   margin-bottom: calc(-1 * var(--spacing-md));
 }
+
+/* A closed choice's option that cannot be chosen, and why: a muted line under its name, on a radio card and in a Select's list. */
+.choiceCardReason {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  margin-top: var(--spacing-xxs);
+}
+
+.optionChoice {
+  display: flex;
+  flex-direction: column;
+}
+
+.optionReason {
+  color: var(--gray-color);
+  font-size: var(--krateo-text-caption);
+  white-space: normal;
+}
+
+/* A card that cannot be chosen: its name and its meaning step back, its reason (above) stays at full strength. */
+.choiceCard:global(.ant-radio-wrapper-disabled) .choiceCardTitle,
+.choiceCard:global(.ant-radio-wrapper-disabled) .choiceCardText {
+  opacity: 0.55;
+}

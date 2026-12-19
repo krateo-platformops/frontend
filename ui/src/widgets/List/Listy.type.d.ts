@@ -187,6 +187,19 @@ export interface Listy {
          */
         description?: string
         /**
+         * card rowVariant: a line above the card's footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 · update 1.4.0". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal's, in the viewer's language.
+         */
+        cardInstalled?: {
+          /**
+           * {dot.path} to the installed version (e.g. `{installedVersion}`). Empty: nothing is drawn
+           */
+          version: string
+          /**
+           * {dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half
+           */
+          latest?: string
+        }
+        /**
          * card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
          */
         cardCta?: string
@@ -209,6 +222,22 @@ export interface Listy {
          */
         cardCtaParamsField?: string
         /**
+         * where a default row draws `subPrimaryText`: `below` (under the title, in the row's text block; what an unset field draws) or `inline` (on the title's own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.
+         */
+        subPrimaryPlacement?: 'below' | 'inline'
+        /**
+         * {dot.path} to a short note at the row's end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot). Mono, muted, on one line. Drawn only when it resolves non-empty.
+         */
+        trailingText?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's trailing note (`trailingText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `trailingTextParamsField`; the `trailingText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template.
+         */
+        trailingTextKeyField?: string
+        /**
+         * optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        trailingTextParamsField?: string
+        /**
          * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
          */
         subSecondaryPlacement?: 'left' | 'right'
@@ -228,6 +257,35 @@ export interface Listy {
          * statistic rowVariant: the tile's antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card
          */
         tileVariant?: 'outlined' | 'borderless'
+        /**
+         * statistic rowVariant: how the tile's title is drawn. default is the body-size bold title; eyebrow is a small uppercase mono label above the number
+         */
+        tileTitleVariant?: 'default' | 'eyebrow'
+        /**
+         * statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant: borderless`. Unset or false: none
+         */
+        tileDividers?: boolean
+        /**
+         * statistic rowVariant: compact draws a smaller number and tighter padding than default, for a strip that is a side note of a page and not its lead
+         */
+        tileSize?: 'default' | 'compact'
+        /**
+         * statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry's `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it
+         */
+        subPrimaryTextLinks?: {
+          /**
+           * the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
+           */
+          token: string
+          /**
+           * the link's text: a literal or `{dot.path}` template resolved against the item
+           */
+          label: string
+          /**
+           * the link's destination: a `{dot.path}` template resolved against the item
+           */
+          href: string
+        }[]
         /**
          * statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile's border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight
          */

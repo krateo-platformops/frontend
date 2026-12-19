@@ -11,6 +11,7 @@ import RefChild, { refChildState } from '../../components/RefChild'
 import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { targetFields } from '../../hooks/rowTarget'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -20,6 +21,7 @@ import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 import { formatTime, timeFormOf } from '../../utils/dateFormat'
 import { navigateOrExternal } from '../../utils/navigation'
+import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
 
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
@@ -35,6 +37,7 @@ import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
+import { withSecondary } from './tableSecondary'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
 import { breakable } from './tableWrapBreaks'
@@ -461,7 +464,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, timeZoneToggle, title, valueKey, width, wrap }, index) => {
+      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, sortable, timeZoneToggle, title, valueKey, width, wrap }, index) => {
         // `wrap`: the cells run onto more lines instead of an ellipsis; not in a virtual table, whose rows are one line high.
         const wraps = Boolean(wrap) && !virtual
         const sized = Boolean(sizeToContent) && width === undefined && !wrap
@@ -478,7 +481,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         // A column with a `sortKey` sorts on the SERVER instead: `sorter: true` makes antd draw the control and
         // report the click, and the rows stay in the order the data source sent. In a table that has any such
         // column every sortable column is controlled (`sortOrder`), because antd ignores the others otherwise.
-          ...(rulerStart === undefined && rulerEnd === undefined
+          ...(rulerStart === undefined && rulerEnd === undefined && sortable !== false
             ? {
               ...(sortKey ? { sorter: true } : getColumnSortProps(dataTable, valueKey)),
               ...(hasServerSort ? { sortOrder: sortOrderOf({ sortKey, valueKey }, serverSort, pageSort) } : {}),
@@ -548,7 +551,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               return <span>{EMPTY_CELL}</span>
             }
 
-            const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
+            const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryColor, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
 
             // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
             // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
@@ -568,14 +571,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
               // truncating table. Without one the cell is the bare tag, exactly as before.
               {
-                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
+                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue && timeTokensAsText(stringValue)}>{withTimeTokens(stringValue) ?? EMPTY_CELL}</Tag>
                 if (!secondaryText) { return tag }
-                return (
-                  <div className={styles.twoLines}>
-                    <span className={styles.lineMain}>{tag}</span>
-                    <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
-                  </div>
-                )
+                return withSecondary({ chipTitle: false, lineTitle: !explicitTooltip(cell), main: tag, secondaryColor, secondaryText, secondaryVariant, sentence: wrapsAsSentence(secondaryText) })
               }
 
               case 'bar': {
@@ -697,31 +695,23 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                       main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
                     } else {
                       const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
-                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm ? breakable(text) : text}</span>
+                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm && !hasTimeTokens(text) ? breakable(text) : withTimeTokens(text)}</span>
                     }
                     if (!secondaryText) { return main }
-                    // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
-                    // and its namespace). Both ellipsize in a truncating table; the chip keeps its own full text on hover
-                    // unless the cell has a tooltip of its own.
-                    if (secondaryVariant === 'chip') {
-                      return (
-                        <div className={styles.nameChip}>
-                          <span className={styles.chipMain}>{main}</span>
-                          <span className={styles.chip} title={truncating && !explicitTooltip(cell) ? secondaryText : undefined}>{secondaryText}</span>
-                        </div>
-                      )
-                    }
-                    // `secondaryText`: a second line, muted and small, under the value (the trace waterfall's
-                    // service under each span's name). Each line wraps or ellipsizes as the cell's text does; in a
-                    // truncating table rc-table cannot title two lines, so each carries its own full text on hover,
-                    // unless the cell has its own `tooltip`, which stays its only one.
+                    // The second text, where the cell has one (`secondaryVariant`: line, chip, tag, inline; tableSecondary). Each part
+                    // wraps or ellipsizes as the cell's text does; in a truncating table rc-table cannot title two lines, so
+                    // each carries its own full text on hover, unless the cell has its own `tooltip`, which stays its only one.
                     const titled = truncating && !explicitTooltip(cell)
-                    return (
-                      <div className={styles.twoLines}>
-                        <span className={styles.lineMain} title={titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined}>{main}</span>
-                        <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
-                      </div>
-                    )
+                    return withSecondary({
+                      chipTitle: titled,
+                      lineTitle: !explicitTooltip(cell),
+                      main,
+                      mainTitle: titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined,
+                      secondaryColor,
+                      secondaryText,
+                      secondaryVariant,
+                      sentence: wrapsAsSentence(secondaryText),
+                    })
                   }
                   case 'number':
                   case 'integer':

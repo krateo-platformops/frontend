@@ -62,7 +62,8 @@ const subtitleWithLinks = (text: string, links: readonly SubtitleLink[] | undefi
  */
 const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWidgetData>) => {
   useTranslation()
-  const { counter, counterLabel, items, note, progress, subtitle, subtitleLinks, tags, title } = widgetData
+  const { counter, counterLabel, items, note, progress, subtitle, subtitleLinks, tags, tagsPlacement, title } = widgetData
+  const tagsBelow = tagsPlacement === 'below'
 
   /*
    * No composed-children pill. Until 2026-12 this header added "resources <worst child>" beside the
@@ -95,6 +96,13 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
     return <WidgetRenderer key={`${uid}-action-${index}`} widgetEndpoint={endpoint} />
   }).filter(Boolean)
 
+  // The SAME component the Tag widget draws, not a second pill that happens to agree. Colour resolves through the shared
+  // palette, never an antd preset, and the leading status dot comes with it: a header pill and the pill in the table under it
+  // must be the same object, or the difference shows up as a 6px circle nobody can explain.
+  const pills = (tags ?? []).map((tag, index) => (
+    <StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={tag.label} stateLabel={literalOf(tag, 'label')} />
+  ))
+
   return (
     <div className={styles.header} key={uid}>
       {/* P26: two columns. The text block (title line, subtitle under it) on the left; the actions on
@@ -118,13 +126,7 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
               )}
             </Typography.Title>
 
-            {(tags ?? []).map((tag, index) => (
-            // The SAME component the Tag widget draws, not a second pill that happens to agree.
-            // Colour resolves through the shared palette, never an antd preset, and the leading
-            // status dot comes with it — a header pill and the pill in the table under it must be
-            // the same object, or the difference shows up as a 6px circle nobody can explain.
-              <StatusPill color={tag.color} key={`${uid}-tag-${index}`} label={tag.label} stateLabel={literalOf(tag, 'label')} />
-            ))}
+            {!tagsBelow && pills}
 
             {note?.text && (
             // Quiet by design: the pills stay true and keep their colour; this only says they are
@@ -136,6 +138,8 @@ const PageHeader = ({ resourcesRefs, uid, widgetData }: WidgetProps<PageHeaderWi
           </Flex>
           {progress && <HeaderProgress progress={progress} />}
           {resolvedSubtitle && <Typography.Paragraph className={styles.subtitle}>{subtitleWithLinks(resolvedSubtitle, subtitleLinks)}</Typography.Paragraph>}
+          {/* `tagsPlacement: below`: the pills on a row of their own under the text, where they are read after it. */}
+          {tagsBelow && pills.length > 0 && <Flex align='center' className={styles.tagsBelow} gap='small' wrap>{pills}</Flex>}
         </div>
 
         {actions.length > 0 && (

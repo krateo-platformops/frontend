@@ -259,11 +259,11 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
     const field = at(typeof entry.name === 'string' ? entry.name.replace(/\.items$/, '') : entry.name)
     const node = field?.type === 'array' && field.items && !Array.isArray(field.items) ? field.items : field
     if (node?.type !== 'string' || Array.isArray(node.oneOf) || !Array.isArray(node.enum) || !node.enum.every((value) => typeof value === 'string')) { continue }
-    const labels = new Map(entries(entry.options).flatMap((option) => (text(option.value) && text(option.label) ? [[text(option.value)!, { description: text(option.description), label: text(option.label)!, warning: text(option.warning) }] as const] : [])))
+    const labels = new Map(entries(entry.options).flatMap((option) => (text(option.value) && text(option.label) ? [[text(option.value)!, { description: text(option.description), disabled: option.disabled === true, disabledReason: text(option.disabledReason), label: text(option.label)!, warning: text(option.warning) }] as const] : [])))
     if (labels.size === 0) { continue }
     node.oneOf = (node.enum).map((value) => {
       const named = labels.get(value)
-      return { const: value, title: named?.label ?? value, ...(named?.description ? { description: named.description } : {}), ...(named?.warning ? { warning: named.warning } : {}) }
+      return { const: value, title: named?.label ?? value, ...(named?.description ? { description: named.description } : {}), ...(named?.warning ? { warning: named.warning } : {}), ...(named?.disabled ? { disabled: true, ...(named.disabledReason ? { disabledReason: named.disabledReason } : {}) } : {}) }
     })
   }
 

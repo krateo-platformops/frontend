@@ -339,3 +339,27 @@ spec:
           result: { status: success, title: "You're on the list" }
       otherwise:
         alert: { type: error, title: "We couldn't add you", description: Try again later. }
+---
+# A closed choice with an option that cannot be chosen — `optionLabels[].options[].disabled` + `disabledReason`
+# Target: a plan choice whose last option is listed but unavailable, and says why on its own line.
+# Expected behavior: "Scale" is greyed in the list and cannot be picked; "Needs the premium tier" is written under its name.
+kind: Form
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-form-disabled-option
+  namespace: krateo-system
+spec:
+  widgetData:
+    title: Pick a plan
+    optionLabels:
+      - name: plan
+        options:
+          - { value: free, label: Free }
+          - { value: team, label: Team }
+          - { value: scale, label: Scale, disabled: true, disabledReason: Needs the premium tier }
+    stringSchema: '{"type":"object","required":["plan"],"properties":{"plan":{"type":"string","title":"Plan","enum":["free","team","scale"]}}}'
+    submitPost:
+      path: /intake/api/v1/plans
+      responses:
+        - when: { status: [201] }
+          result: { status: success, title: Plan chosen }

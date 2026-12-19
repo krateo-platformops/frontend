@@ -210,3 +210,59 @@ describe('Listy rowVariant: statistic, the title', () => {
     expect(rule).toMatch(/font-weight:\s*var\(--font-weight-bold\);/)
   })
 })
+
+describe('Listy rowVariant: statistic, tile look and caption links', () => {
+  afterEach(() => {
+    cleanup()
+    navigate.mockReset()
+  })
+  const items = [{ alertsHref: '/alerts', label: 'Open', value: 3 }]
+  const base: ItemTemplate = { primaryText: '{label}', rowVariant: 'statistic', secondaryText: '{value}', subPrimaryText: 'from {alerts} today' }
+
+  it('tileTitleVariant eyebrow, tileSize compact and tileDividers put their classes on the strip, and unset puts none', () => {
+    renderStrip({ ...base, tileDividers: true, tileSize: 'compact', tileTitleVariant: 'eyebrow' }, items)
+    expect(tile('Open').classList.contains(styles.statEyebrow)).toBe(true)
+    expect(tile('Open').classList.contains(styles.statCompact)).toBe(true)
+    expect(tile('Open').closest('.ant-list-item')?.classList.contains(styles.statDivided)).toBe(true)
+    cleanup()
+    renderStrip(base, items)
+    expect(tile('Open').classList.contains(styles.statEyebrow)).toBe(false)
+    expect(tile('Open').classList.contains(styles.statCompact)).toBe(false)
+    expect(tile('Open').closest('.ant-list-item')?.classList.contains(styles.statDivided)).toBe(false)
+  })
+
+  it('the eyebrow is uppercase mono, the divider a vertical rule between tiles (stylesheet)', () => {
+    const sheet = readFileSync(join(__dirname, 'ListView.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const eyebrow = sheet.match(/\.statEyebrow :global\(\.ant-statistic \.ant-statistic-title\)\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(eyebrow).toMatch(/text-transform:\s*uppercase;/)
+    expect(eyebrow).toMatch(/font-family:\s*var\(--font-mono\);/)
+    expect(sheet).toMatch(/\.statList \.statDivided \+ \.statDivided\s*\{[^}]*border-inline-start:/s)
+  })
+
+  it('a caption token becomes a link, the text around it stays, and the tile\'s navigateTo is unchanged', () => {
+    renderStrip({ ...base, navigateTo: '/tile', subPrimaryTextLinks: [{ href: '{alertsHref}', label: 'alerts', token: 'alerts' }] }, items)
+    const link = screen.getByRole('link', { name: 'alerts' })
+    expect(link.getAttribute('href')).toBe('/alerts')
+    expect(link.closest('.ant-typography')?.textContent).toBe('from alerts today')
+    link.click()
+    expect(navigate).toHaveBeenCalledWith('/alerts')
+    expect(navigate).not.toHaveBeenCalledWith('/tile')
+    expect(screen.getByRole('link', { name: 'Open' })).toBeTruthy()
+  })
+
+  it('a link whose destination resolves empty is dropped, and a javascript: destination is text, not a link', () => {
+    renderStrip({ ...base, subPrimaryTextLinks: [{ href: '{missing}', label: 'alerts', token: 'alerts' }] }, items)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('from today')).toBeTruthy()
+    cleanup()
+    // eslint-disable-next-line no-script-url -- the case is a script destination, which must not become a link
+    renderStrip({ ...base, subPrimaryTextLinks: [{ href: 'javascript:alert(1)', label: 'alerts', token: 'alerts' }] }, items)
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('alerts')).toBeTruthy()
+  })
+
+  it('without subPrimaryTextLinks a {token} that is no field is dropped as it always was', () => {
+    renderStrip(base, items)
+    expect(screen.getByText('from today')).toBeTruthy()
+  })
+})

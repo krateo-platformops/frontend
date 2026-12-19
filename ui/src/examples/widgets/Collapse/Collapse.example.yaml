@@ -113,3 +113,23 @@ metadata:
 spec:
   widgetData:
     text: "The audit trail of the last 7 days."
+---
+# A link-styled header — `headerVariant: link`
+# Target: a panel that reads as a disclosure: the title in the link colour, the caret right after it, no frame.
+# Expected behavior: "Show details" as a text link with a caret after it; opening it shows the rows.
+kind: Collapse
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-collapse-link-header
+  namespace: krateo-system
+spec:
+  widgetData:
+    headerVariant: link
+    itemTemplate:
+      primaryText: "{name}"
+    items:
+      - key: details
+        label: Show details
+        dataSource:
+          - { name: storefront }
+          - { name: checkout }

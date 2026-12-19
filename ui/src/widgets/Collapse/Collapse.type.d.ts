@@ -144,6 +144,10 @@ export interface Collapse {
        */
       defaultActiveKey?: string[]
       /**
+       * how a panel's header is drawn. default is antd's own header. link draws it as a text link: the title in the link colour, with no fill and no frame, the caret right after the title (not at the far end of the header), turning as the panel opens. The `extra` text and widget stay at the end of the header. For a panel that reads as a disclosure ("Show details"), not a section.
+       */
+      headerVariant?: 'default' | 'link'
+      /**
        * antd Collapse `accordion`: at most one panel open at a time.
        */
       accordion?: boolean
@@ -164,25 +168,38 @@ export interface Collapse {
        */
       itemTemplate?: {
         /**
-         * {dot.path} to the row's main label.
+         * {dot.path} to the row's main label. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a chip and a statistic tile's title always are).
          */
         primaryText?: string
         /**
-         * {dot.path} to the value shown opposite the primary text.
+         * {dot.path} to the value shown opposite the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (a statistic tile's value always is: give it `formats`).
          */
         secondaryText?: string
         /**
-         * {dot.path} to the line beneath the primary text.
+         * {dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill).
          */
         subPrimaryText?: string
         /**
-         * {dot.path} to the line beneath the secondary text.
+         * {dot.path} to the line beneath the secondary text. A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.
          */
         subSecondaryText?: string
         /**
-         * longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description)
+         * longer body line (2-line clamp); only rendered by the card rowVariant (e.g. a catalog tile description). A time in it is a token the browser writes, in the viewer's time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written.
          */
         description?: string
+        /**
+         * card rowVariant: a line above the card's footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 · update 1.4.0". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal's, in the viewer's language.
+         */
+        cardInstalled?: {
+          /**
+           * {dot.path} to the installed version (e.g. `{installedVersion}`). Empty: nothing is drawn
+           */
+          version: string
+          /**
+           * {dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half
+           */
+          latest?: string
+        }
         /**
          * card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
          */
@@ -206,6 +223,22 @@ export interface Collapse {
          */
         cardCtaParamsField?: string
         /**
+         * where a default row draws `subPrimaryText`: `below` (under the title, in the row's text block; what an unset field draws) or `inline` (on the title's own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.
+         */
+        subPrimaryPlacement?: 'below' | 'inline'
+        /**
+         * {dot.path} to a short note at the row's end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot). Mono, muted, on one line. Drawn only when it resolves non-empty.
+         */
+        trailingText?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's trailing note (`trailingText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `trailingTextParamsField`; the `trailingText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template.
+         */
+        trailingTextKeyField?: string
+        /**
+         * optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        trailingTextParamsField?: string
+        /**
          * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
          */
         subSecondaryPlacement?: 'left' | 'right'
@@ -222,13 +255,69 @@ export interface Collapse {
          */
         iconVariant?: 'avatar' | 'tile' | 'dot' | 'inline'
         /**
-         * row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: connector + status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item's active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name "Remove filter: <primaryText>", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows)
+         * statistic rowVariant: the tile's antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card
+         */
+        tileVariant?: 'outlined' | 'borderless'
+        /**
+         * statistic rowVariant: how the tile's title is drawn. default is the body-size bold title; eyebrow is a small uppercase mono label above the number
+         */
+        tileTitleVariant?: 'default' | 'eyebrow'
+        /**
+         * statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant: borderless`. Unset or false: none
+         */
+        tileDividers?: boolean
+        /**
+         * statistic rowVariant: compact draws a smaller number and tighter padding than default, for a strip that is a side note of a page and not its lead
+         */
+        tileSize?: 'default' | 'compact'
+        /**
+         * statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry's `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it
+         */
+        subPrimaryTextLinks?: {
+          /**
+           * the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
+           */
+          token: string
+          /**
+           * the link's text: a literal or `{dot.path}` template resolved against the item
+           */
+          label: string
+          /**
+           * the link's destination: a `{dot.path}` template resolved against the item
+           */
+          href: string
+        }[]
+        /**
+         * statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile's border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight
+         */
+        highlight?: string
+        /**
+         * row layout: default (antd List.Item.Meta — avatar + stacked title/description) | tree (tight single-line mono Relations row: status dot + primaryText + muted inline subPrimaryText + right-aligned colored secondaryText) | card (full antd Card tile — icon-tile + name + version badge (subPrimaryText) + category tag (secondaryText) + description + a footer of rowActions as visible buttons — the Marketplace catalog grid) | chip (compact navigable filter pill — primaryText label + optional count, solid/amber when the item's active flag is set — the data-driven Marketplace facet chips; a chip whose data element carries `removable: true` is an applied filter: a trailing remove mark, the accessible name "Remove filter: <primaryText>", and its navigateTo is the URL without that value) | statistic (one tile of a stats strip: an antd Card holding an antd Statistic, primaryText the title, secondaryText the value, subPrimaryText a secondary caption; `color` tints the value and frame ONLY when it resolves, so the healthy majority stays neutral; without `grid` the tiles fill the row and reflow as it narrows)
          */
         rowVariant?: 'default' | 'tree' | 'card' | 'chip' | 'statistic'
         /**
          * render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text
          */
         secondaryTextAsTag?: boolean
+        /**
+         * the colour of `secondaryText` when it is a tag (a search hit's type pill), chosen like `color` from the item. Absent: the pill takes the row's `color`, as it always did. Set it to keep the pill neutral while the dot and a state pill carry the colour.
+         */
+        secondaryTextColor?: {
+          /**
+           * {dot.path} to the value the colour is chosen from.
+           */
+          value?: string
+          /**
+           * Maps a resolved value to a colour token, for example `Ready` to green.
+           */
+          map?: {
+            [k: string]: string
+          }
+          /**
+           * Colour used when the resolved value is absent from the map.
+           */
+          default?: string
+        }
         /**
          * optional: the name of a field of each item that holds a catalog message KEY for the row's main label (`primaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
          */
@@ -332,6 +421,14 @@ export interface Collapse {
          */
         subPrimaryTextMono?: boolean
         /**
+         * which text slots `highlightTerm` marks. Absent: `primaryText` only, so a type pill or a status word in another slot is not marked.
+         */
+        highlightSlots?: ('primaryText' | 'secondaryText' | 'subPrimaryText' | 'subSecondaryText')[]
+        /**
+         * a term to emphasise in the row's text: each case-insensitive occurrence in the slots `highlightSlots` names (`primaryText` when absent) is drawn marked (a tint behind it, a weight heavier). A `{path}` template resolved against the item like the slots, so it can name a field the data source copied from the page's URL extras (`{q}`), or a literal. Text stays text: the term is compared as plain text (no pattern, no markup), so characters like `.*` or `<` match only themselves, and nothing from the data is read as HTML. A slot holding a time token is not marked.
+         */
+        highlightTerm?: string
+        /**
          * one line each for primaryText and subPrimaryText in the default row, the full text in a tooltip (antd Typography ellipsis)
          */
         ellipsis?: boolean
@@ -339,6 +436,10 @@ export interface Collapse {
          * per-item navigation target ({dot.path} template, e.g. {link}); when it resolves non-empty the row becomes clickable and navigates there (SPA route)
          */
         navigateTo?: string
+        /**
+         * Deprecated, not read since 1.8.182: it fed the page header's worst-child pill, which is gone. Kept so charts that still set it validate
+         */
+        health?: string
         /**
          * Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author.
          */
@@ -415,6 +516,14 @@ export interface Collapse {
            */
           label?: string
           /**
+           * optional: the name of a field of each item that holds a catalog message KEY for the bar's label, so a count the data builds ("5 · 3 need attention") reads in the viewer's language. Where the item's field is a non-empty string the bar shows that message, filled from `labelParamsField`; `label` is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the label is its template, as before.
+           */
+          labelKeyField?: string
+          /**
+           * optional, with `labelKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          labelParamsField?: string
+          /**
            * {dot.path} tooltip text shown when the bar's label is hovered or focused (e.g. {rail.reason}). Resolving to empty leaves the label without a tooltip.
            */
           tooltip?: string
@@ -453,7 +562,7 @@ export interface Collapse {
            */
           actionId: string
           /**
-           * menu item label
+           * menu item label. On a card row (rowVariant: card) it may carry {path} placeholders resolved against the row's data like the itemTemplate's own slots (e.g. '{actionLabel}'), so rows can name different verbs; a card action whose label resolves empty is not rendered on that row. A label without placeholders is shown as written, and so is every label outside the card rowVariant.
            */
           label: string
           /**
@@ -467,7 +576,7 @@ export interface Collapse {
            */
           labelKey?: string
           /**
-           * optional Font Awesome icon name for the menu item
+           * optional Font Awesome icon name for the menu item; on a card row, {path} placeholders resolve against the row's data like the label's
            */
           icon?: string
           /**
@@ -518,7 +627,7 @@ export interface Collapse {
           intent?: 'agentiko'
         }[]
         /**
-         * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant always renders buttons.
+         * how the default rowVariant presents rowActions: menu (a kebab (⋯) at the row's end, default) | buttons (antd Buttons at the row's end, in declared order: the first primary, the rest default, a danger entry as danger). The whole-row click (navigateTo) is unchanged either way. The card rowVariant renders buttons, unless a chart writes menu: then the card draws the kebab (the same items, visibility and disabled reasons) at the end of its footer, after the cue.
          */
         rowActionsDisplay?: 'menu' | 'buttons'
       }

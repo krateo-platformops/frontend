@@ -342,6 +342,12 @@ spec:
                           - label
                         type: object
                       type: array
+                    tagsPlacement:
+                      description: 'where `tags` are drawn. title (default): on the title line, beside the title. below: on a row of their own under the subtitle (under the title when there is none), left-aligned with the text. `note` stays on the title line.'
+                      enum:
+                        - title
+                        - below
+                      type: string
                     title:
                       description: the page title (H1). The one required field — a page header without a title is not a page header
                       type: string
