@@ -17,7 +17,7 @@ const draw = (uid: string, extra: Record<string, unknown>) => (
 export const descriptionsLabelColumn = () => (
   <>
     {draw('aligned', { labelColumn: true })}
-    {draw('plain', { items: items.map(({ label, tags }) => ({ label, value: tags ? tags.join(', ') : 'x' })) })}
+    {draw('plain', { column: 1, items: items.map(({ label, tags }) => ({ label, value: tags ? tags.join(', ') : 'x' })) })}
   </>
 )
 

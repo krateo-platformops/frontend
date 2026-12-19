@@ -110,20 +110,22 @@
 }
 
 /* `labelColumn`: antd's own bordered cell layout (a label cell and a value cell per pair, so the labels line up as one column) with
-   its frame taken away: no outer border, no rules between rows or cells, no label fill. */
+   its frame taken away: no outer border, no rules between rows or cells, no label fill. antd writes those with a long selector chain
+   (`.ant-descriptions.ant-descriptions-bordered > .ant-descriptions-view .ant-descriptions-row > .ant-descriptions-item-label`, one
+   more class per size), so these rules are `!important` rather than a copy of that chain. */
 .labelColumn :global(.ant-descriptions-bordered .ant-descriptions-view) {
-  border: 0;
+  border: 0 !important;
 }
 
 .labelColumn :global(.ant-descriptions-bordered .ant-descriptions-row) {
-  border: 0;
+  border: 0 !important;
 }
 
 .labelColumn :global(.ant-descriptions-bordered .ant-descriptions-item-label),
 .labelColumn :global(.ant-descriptions-bordered .ant-descriptions-item-content) {
-  background: transparent;
-  border: 0;
-  padding-inline: 0 var(--spacing-md);
+  background: transparent !important;
+  border: 0 !important;
+  padding-inline: 0 var(--spacing-md) !important;
 }
 
 .labelColumn :global(.ant-descriptions-bordered .ant-descriptions-item-label) {

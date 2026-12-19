@@ -32,6 +32,7 @@ metadata:
 spec:
   widgetData:
     labelColumn: true
+    column: 1
     items:
       - label: "Name"
         value: "storefront"

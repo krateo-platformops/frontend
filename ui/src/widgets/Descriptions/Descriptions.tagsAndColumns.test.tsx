@@ -73,7 +73,7 @@ describe('Descriptions labelColumn', () => {
 
   it('the stylesheet removes the frame and the label fill', () => {
     const sheet = readFileSync(join(__dirname, 'Descriptions.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(sheet).toMatch(/\.labelColumn :global\(\.ant-descriptions-bordered \.ant-descriptions-view\)\s*\{[^}]*border:\s*0;/)
-    expect(sheet).toMatch(/\.ant-descriptions-item-label\)[^{]*\{[^}]*background:\s*transparent;/)
+    expect(sheet).toMatch(/\.labelColumn :global\(\.ant-descriptions-bordered \.ant-descriptions-view\)\s*\{[^}]*border:\s*0 !important;/)
+    expect(sheet).toMatch(/\.ant-descriptions-item-label\)[^{]*\{[^}]*background:\s*transparent !important;/)
   })
 })
