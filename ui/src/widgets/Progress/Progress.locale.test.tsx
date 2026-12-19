@@ -14,7 +14,7 @@ afterEach(async () => {
 })
 
 const readout = (widgetData: Partial<ProgressWidgetData>) =>
-  render(<Progress resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], ...widgetData } as ProgressWidgetData} />).container.querySelector('.ant-progress-indicator')?.textContent
+  render(<Progress resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], ...widgetData }} />).container.querySelector('.ant-progress-indicator')?.textContent
 
 describe('Progress readout in the page language', () => {
   it.each([['en', '99.5%'], ['it', '99,5%']] as const)('%s: 99.5 reads %s', async (locale, text) => {
@@ -38,7 +38,7 @@ describe('Progress readout in the page language', () => {
   })
 
   it('a finished bar keeps antd\'s check, and a failed one its cross, with no text', () => {
-    const icon = (widgetData: Partial<ProgressWidgetData>) => render(<Progress resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], ...widgetData } as ProgressWidgetData} />).container
+    const icon = (widgetData: Partial<ProgressWidgetData>) => render(<Progress resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], ...widgetData }} />).container
     expect(icon({ percent: 100, type: 'circle' }).querySelector('.ant-progress-indicator')?.textContent).toBe('')
     expect(icon({ percent: 100, type: 'circle' }).querySelector('.anticon-check')).not.toBeNull()
     expect(icon({ percent: 40, status: 'exception' }).querySelector('[class*="anticon-close"]')).not.toBeNull()

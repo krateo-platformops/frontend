@@ -18,7 +18,7 @@ const segments: NonNullable<ProgressWidgetData['segments']> = [
   { color: 'orange', label: '1 Converging', percent: 14.3 },
 ]
 const draw = (widgetData: Partial<ProgressWidgetData>) => render(
-  <Progress resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], ...widgetData } as ProgressWidgetData} />,
+  <Progress resourcesRefs={{ items: [] }} uid='p' widgetData={{ allowedResources: [], ...widgetData }} />,
 ).container
 const probe = (color: string) => {
   const el = document.createElement('span')

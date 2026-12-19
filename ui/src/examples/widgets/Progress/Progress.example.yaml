@@ -37,8 +37,6 @@ metadata:
   namespace: krateo-system
 spec:
   widgetData:
-    # `percent` is required by the CRD today, but with `segments` it draws nothing (the segments' own percents are drawn).
-    percent: 100
     segments:
       - { percent: 85.7, color: green, label: "6 Ready" }
       - { percent: 14.3, color: orange, label: "1 Converging" }

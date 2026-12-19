@@ -15,6 +15,8 @@ export interface Progress {
      * The properties Progress renders. Where Progress wraps an antd component these are antd's own prop names, so antd's documentation for that component describes them.
      */
     widgetData: {
+      [k: string]: unknown
+    } & {
       /**
        * a small same-origin JSON this widget reads in the browser, with no credential, whose fields feed the widget's text and visibility: `GET <path>` anonymously, only on a path under the installation's public allowlist (config `PUBLIC_POST_PATHS`, the same one the public forms post to). Its fields are used in two ways: a `*Params` value written `{source:<field>}` (a dotted path into the JSON; `{source:<field>|hours}`, `|minutes` or `|days` divides a number of seconds and rounds) is filled from it, and `visibleWhenSource` decides whether the widget shows at all. A number a widget needs from it is written by `fill` (below). If the read fails (404, network, not JSON, a path off the allowlist) every field is absent: a text whose params name an absent field is not shown, never guessed, and a `visibleWhenSource` widget is hidden. Omit it for a widget that reads nothing.
        */
@@ -51,9 +53,9 @@ export interface Progress {
         equals: boolean | number | string
       }
       /**
-       * the completion percentage (0-100)
+       * the completion percentage (0-100). Give `percent` or `segments`; with `segments` it is ignored.
        */
-      percent: number
+      percent?: number
       /**
        * the visual type of the progress indicator
        */
@@ -99,7 +101,7 @@ export interface Progress {
        */
       steps?: number
       /**
-       * a line drawn in parts, each its own colour, for a whole made of states ("6 Ready · 1 Converging"): the bar is one track and each segment fills `percent` of it, in order, in its `color`, with a legend under the bar, left-aligned, one entry per segment (a dot in the segment's colour and its `label`, which is the words, so colour is never the only signal). The segments' percents add up to at most 100; a sum above 100 is cut at the end of the track. Overrides `percent`, `type`, `steps` and `status`, which then draw nothing; `label` and `description` still show.
+       * a line drawn in parts, each its own colour, for a whole made of states ("6 Ready · 1 Converging"): the bar is one track and each segment fills `percent` of it, in order, in its `color`, with a legend under the bar, left-aligned, one entry per segment (a dot in the segment's colour and its `label`, which is the words, so colour is never the only signal). The segments' percents add up to at most 100; a sum above 100 is cut at the end of the track. Give `percent` or `segments` (one of the two is required); with both, `segments` wins and `percent`, `type`, `steps` and `status` draw nothing; `label` and `description` still show.
        */
       segments?: {
         /**
