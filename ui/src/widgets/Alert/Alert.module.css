@@ -133,9 +133,18 @@
 .compactTitle {
   align-items: center;
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
   font-weight: 600;
   gap: var(--spacing-xsm);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What sits under the line (rows, a fold, details): in the body's weight, a step under the row. */
+.compactBelow {
+  font-weight: 400;
+  margin-top: var(--spacing-xsm);
 }
 
 .compactDescription {
