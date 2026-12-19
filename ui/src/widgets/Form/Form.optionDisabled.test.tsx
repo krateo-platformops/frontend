@@ -3,6 +3,9 @@
  * `optionLabels` `disabled` / `disabledReason`: an option that is listed but cannot be chosen, and says why: greyed on its radio card
  * and in a Select's list, the reason under its name. Without them every option can be chosen, as before.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { JSONSchema4 } from 'json-schema'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -126,5 +129,10 @@ describe('RadioCardsInput: a disabled option', () => {
   it('without disabled, no radio is disabled and no reason is written', () => {
     const { container } = render(<RadioCardsInput label='Plan' options={[{ description: 'a', label: 'A', value: 'a' }, { description: 'b', label: 'B', value: 'b' }]} />)
     expect([...container.querySelectorAll<HTMLInputElement>('input[type=radio]')].some((radio) => radio.disabled)).toBe(false)
+  })
+
+  it('the stylesheet steps its name and meaning back, and not its reason', () => {
+    const sheet = readFileSync(join(__dirname, 'Form.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(sheet).toMatch(/\.choiceCard:global\(\.ant-radio-wrapper-disabled\) \.choiceCardTitle,\s*\.choiceCard:global\(\.ant-radio-wrapper-disabled\) \.choiceCardText\s*\{[^}]*opacity:\s*0\.55;/)
   })
 })

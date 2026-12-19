@@ -2435,3 +2435,9 @@
   font-size: var(--krateo-text-caption);
   white-space: normal;
 }
+
+/* A card that cannot be chosen: its name and its meaning step back, its reason (above) stays at full strength. */
+.choiceCard:global(.ant-radio-wrapper-disabled) .choiceCardTitle,
+.choiceCard:global(.ant-radio-wrapper-disabled) .choiceCardText {
+  opacity: 0.55;
+}
