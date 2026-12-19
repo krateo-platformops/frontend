@@ -23,6 +23,8 @@ interface FormExtraProps {
   /** the primary button is danger-styled: the form's submit is destructive (`typedConfirmation`) */
   danger?: boolean | undefined
   disabled?: boolean | undefined
+  /** the buttons of `secondaryActions`: each runs an action with the form's current values; drawn left of the Reset/Cancel button */
+  secondaryActions?: React.ReactNode
   /** the endpoints of `buttonConfig.extraRefIds` that can be drawn, in order: nested widgets left of the secondary button */
   extraEndpoints?: string[]
   form?: string | undefined
@@ -58,7 +60,7 @@ export const extraEndpointsOf = (ids: string[] | undefined, resourcesRefs: Resou
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, secondaryActions, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
@@ -126,7 +128,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
   )
 
   if (primaryConfig?.block) {
-    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondary}{primary}</div>
+    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondaryActions}{secondary}{primary}</div>
   }
   return (
     <div className={styles.actionRow}>
@@ -136,6 +138,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       </div>
       <Space>
         {extras}
+        {secondaryActions}
         {secondary}
         {primary}
       </Space>

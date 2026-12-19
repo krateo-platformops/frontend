@@ -363,3 +363,61 @@ spec:
       responses:
         - when: { status: [201] }
           result: { status: success, title: Plan chosen }
+---
+# A check before Save: "Test fetch" is a secondary action that runs the probe with the values typed, and hands its answer to the
+# page's other widgets as extras (`onSuccessSetExtras` / `onErrorSetExtras`). A result panel and Save's `submitDisabled` read them
+# (`.probeOk`, `.probeMessage`, at the top level of their template data; a key their own data has wins, so the names are prefixed) in their `widgetDataTemplate`; `clearExtrasOnEdit` drops them when the address is edited,
+# so a passing test never outlives what it tested. The extras live in page memory only, never in a URL.
+# Expected behavior: the form shows "Test fetch" beside Save; pressing it sends the form's values to the probe and leaves the form open.
+kind: Form
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-form-probe-then-save
+  namespace: krateo-system
+spec:
+  widgetData:
+    submitActionId: save-registry
+    secondaryActions:
+      - actionId: test-fetch
+        label: Test fetch
+    clearExtrasOnEdit: [probeOk, probeMessage]
+    actions:
+      rest:
+        - id: test-fetch
+          type: rest
+          resourceRefId: probe-registry
+          headers:
+            - "Content-Type: application/json"
+          onSuccessSetExtras:
+            probeOk: '${ .response.ok }'
+            probeMessage: '${ .response.message }'
+          onErrorSetExtras:
+            probeOk: 'false'
+            probeMessage: '${ .response.message }'
+        - id: save-registry
+          type: rest
+          resourceRefId: save-registry
+          headers:
+            - "Content-Type: application/json"
+    schema:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, title: Registry URL }
+    buttonConfig:
+      primary:
+        label: Save registry
+  resourcesRefs:
+    items:
+      - id: probe-registry
+        apiVersion: templates.krateo.io/v1alpha1
+        name: probe-registry
+        namespace: krateo-system
+        resource: restactions
+        verb: POST
+      - id: save-registry
+        apiVersion: templates.krateo.io/v1alpha1
+        name: save-registry
+        namespace: krateo-system
+        resource: restactions
+        verb: POST

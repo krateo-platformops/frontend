@@ -16,6 +16,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import type { Widget } from '../types/Widget'
 
+import { PageActionExtrasProvider } from './PageActionExtrasContext'
 import { PageDefaultsProvider } from './PageDefaultsContext'
 import { type CapturedFragment, clearFragment, EMPTY_FRAGMENT_EXTRAS, fragmentKeysOf, parseFragment } from './pageFragment'
 import { scopeIgnoredOf, usePageScopeReporter } from './PageScopeContext'
@@ -86,5 +87,5 @@ export const PageRootProvider = ({ children, endpoint, onFailed }: {
 
   const value = useMemo<PageRoot>(() => ({ endpoint, failed, fragment, resolved }), [endpoint, failed, fragment, resolved])
   // One registry of default extras per page root (PageDefaultsContext): a page's Select cannot leak into another's.
-  return <PageRootContext.Provider value={value}><PageDefaultsProvider>{children}</PageDefaultsProvider></PageRootContext.Provider>
+  return <PageRootContext.Provider value={value}><PageDefaultsProvider><PageActionExtrasProvider>{children}</PageActionExtrasProvider></PageDefaultsProvider></PageRootContext.Provider>
 }
