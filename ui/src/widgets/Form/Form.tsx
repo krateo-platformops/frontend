@@ -61,6 +61,7 @@ import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
 import { useFormLeaveGuard } from './useFormLeaveGuard'
 import { useRefusal } from './useRefusal'
+import { useFieldLabelRegistry } from './useRegisterFieldLabel'
 import { useReportFormPhases } from './useReportFormPhases'
 import { CooldownStatus, useSubmitCooldown } from './useSubmitCooldown'
 import { useSubmitFailure } from './useSubmitFailure'
@@ -228,7 +229,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // The RESTActions a field's `resourceRefId` can name (see useFieldOptions.ts), and
   // what those fields showed — the labels the Review prints, the closed lists values must be in.
   const [optionRegistry] = useState(createOptionRegistry)
-  const formRefs = useMemo(() => ({ deniedRefIds, options: optionRegistry, resourcesRefs }), [deniedRefIds, optionRegistry, resourcesRefs])
+  const { fieldLabels, fieldLabelsVersion } = useFieldLabelRegistry()
+  const formRefs = useMemo(() => ({ deniedRefIds, fieldLabels, options: optionRegistry, resourcesRefs }), [deniedRefIds, fieldLabels, optionRegistry, resourcesRefs])
 
   // A field whose options depend on another (`dependencies`) is cleared when the
   // PERSON changes that other field — its value was picked from options the new one no longer
@@ -350,9 +352,9 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     () => storeValues && convertDayjsToISOString(withHiddenFields(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema)),
     [storeValues, form, jsonSchema],
   )
-  const drawerEdit = useDrawerEdit({ hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
+  const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
-  const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
+  const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -464,8 +466,10 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const reviewAction = reviewValues ? resolveSubmitAction(reviewValues) : undefined
   const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))?.verb)
   const review = useMemo(
-    () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
-    [reviewValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
+    () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), fieldLabels, hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
+    // fieldLabelsVersion: the registry is mutable; the counter says a label arrived (useFieldLabelRegistry)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reviewValues, fieldLabels, fieldLabelsVersion, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
   )
   // A save the cluster refused with field causes while the Review was showing: the errors are on the
   // form's fields (and its outline and action bar), so the person is taken back to them.
@@ -681,12 +685,14 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
               </FormRefsContext.Provider>
             )
             : (
-              <SecretFieldsContext.Provider value={secretRegistry}>
-                {items?.map(({ resourceRefId }, index) => {
-                  const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-                  return endpoint ? <WidgetRenderer key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
-                })}
-              </SecretFieldsContext.Provider>
+              <FormRefsContext.Provider value={formRefs}>
+                <SecretFieldsContext.Provider value={secretRegistry}>
+                  {items?.map(({ resourceRefId }, index) => {
+                    const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
+                    return endpoint ? <WidgetRenderer key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
+                  })}
+                </SecretFieldsContext.Provider>
+              </FormRefsContext.Provider>
             )}
         </AntdForm>
       </div>

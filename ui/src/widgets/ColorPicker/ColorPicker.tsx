@@ -1,6 +1,7 @@
 import { ColorPicker as AntdColorPicker, Form } from 'antd'
 
 import type { WidgetProps } from '../../types/Widget'
+import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import type { ColorPicker as WidgetType } from './ColorPicker.type'
 
@@ -43,6 +44,7 @@ const ColorControl = ({ allowClear, disabled, onChange, placeholder, showText, s
  */
 const ColorPicker = ({ uid, widgetData }: WidgetProps<ColorPickerWidgetData>) => {
   const { allowClear, defaultValue, disabled, label, name, placeholder, required, showText, size } = widgetData
+  useRegisterFieldLabel(widgetData.name, widgetData.label)
 
   return (
     <Form.Item
