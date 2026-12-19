@@ -7,9 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import { highlightText } from '../../components/HighlightedText'
 import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
-import TimeText from '../../components/TimeText'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -22,11 +20,12 @@ import { pagerRange } from '../../utils/pagerRange'
 import CaptionLinks from './CaptionLinks'
 import { cardActionButtons } from './CardActionButtons'
 import fitGrid from './fitGrid'
-import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow, type RowSlot } from './itemTemplate'
+import { resolveAccent, resolveHighlight, resolveRow, type ItemTemplate, type ResolvedRow } from './itemTemplate'
 import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
 import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
+import { clipped, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
 import { statCardClass, statItemClass, statValueStyle } from './statTileClasses'
 
 /**
@@ -125,53 +124,6 @@ interface ListViewProps {
 }
 
 /**
- * A text slot's text: its time tokens written as times (components/TimeText/withTimeTokens) or, when it has none and the
- * template names a `highlightTerm`, each occurrence of the term marked (components/HighlightedText). A text holding a time
- * token is not marked: the token is rewritten, so the term would be matched against the markup's source, not what is read.
- */
-/** The term to mark in a slot: the row's, in the slots `highlightSlots` names. */
-const termFor = (row: ResolvedRow, slot: RowSlot): string | undefined => (row.highlightSlots.includes(slot) ? row.highlightTerm : undefined)
-
-const textNode = (text: string, term: string | undefined): ReactNode => {
-  const node = withTimeTokens(text)
-  return term && typeof node === 'string' ? highlightText(node, term) : node
-}
-
-/**
- * `itemTemplate.ellipsis`: a row's text on one line, the whole of it in a tooltip (P19). A list of
- * incidents titled by their root cause, or of events titled by their message, was a column of
- * 200-character sentences; one line each keeps the list scannable and loses nothing.
- */
-const oneLine = (text: string | undefined, ellipsis: boolean | undefined, type?: 'secondary', term?: string) => {
-  if (!text) { return undefined }
-  const node = textNode(text, term)
-  if (!ellipsis) { return node }
-  return <Typography.Text className={styles.oneLine} ellipsis={{ tooltip: node }} type={type}>{node}</Typography.Text>
-}
-
-/**
- * A slot's text, with the full date on hover and focus when the template wrote it in a time form
- * (`formats`, utils/dateFormat), or where it holds a time token in a sentence (`Opened {ago:{openedAt}}`,
- * components/TimeText/withTimeTokens). Text without one is its text, as before.
- */
-const slotNode = (row: ResolvedRow, slot: RowSlot): ReactNode => {
-  const time = row.times[slot]
-  return time ? <TimeText form={time.form} value={time.value}>{row[slot]}</TimeText> : textNode(row[slot], termFor(row, slot))
-}
-
-/** `oneLine` for a slot: a time is short and carries its own tooltip, so it is never ellipsized. */
-const slotLine = (row: ResolvedRow, slot: RowSlot, ellipsis: boolean | undefined, type?: 'secondary') => (
-  row.times[slot] ? slotNode(row, slot) : oneLine(row[slot], ellipsis, type, termFor(row, slot))
-)
-
-/** The line under a row's title: `subPrimaryText`, as a reference pill when the template says so. */
-const subPrimaryNode = (row: ResolvedRow, template: ItemTemplate) => (
-  row.subPrimaryText && template.subPrimaryTextMono
-    ? <span className={styles.refPill}>{row.subPrimaryText}</span>
-    : slotLine(row, 'subPrimaryText', template.ellipsis, 'secondary')
-)
-
-/**
  * `bar.tooltip`: a default row's bar label with the reason behind it (a reconciliation-rail row's
  * "No signal" names why it has none). The same `{path}` shape as the card variant's
  * `status.tooltip`, on the default row's own label.
@@ -209,16 +161,6 @@ const BarLabelTooltip = ({ color, label, title }: { color: string; label: string
       </span>
     </Tooltip>
   )
-}
-
-/**
- * A slot's text in a tag, a badge or a bar label, on one line, the whole of it in the element's title
- * (P19, as Table's tag cells do): a value longer than its box ends in an ellipsis, it is not cut at the
- * edge or hidden behind a scroll. A time carries its own tooltip, so it takes no title.
- */
-const clipped = (row: ResolvedRow, slot: RowSlot) => {
-  const node = slotNode(row, slot)
-  return node ? <span className={styles.clipped} title={row.times[slot] ? undefined : row[slot]}>{node}</span> : node
 }
 
 /**

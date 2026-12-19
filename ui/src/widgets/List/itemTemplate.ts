@@ -117,6 +117,19 @@ export interface ItemTemplate {
   /** `cardCta` from the item's own catalog key: the field holding the key, and the field holding its ICU values (as for the row's text slots). `cardCta` is the fallback. */
   cardCtaKeyField?: string
   cardCtaParamsField?: string
+  /**
+   * `inline`: a default row draws `subPrimaryText` on the title's own line after a middle dot ("Name · Met"), not on the line under it.
+   * Unset or `below`: under the title, as it always was.
+   */
+  subPrimaryPlacement?: 'below' | 'inline'
+  /**
+   * A separate slot at the row's end, after `subSecondaryText` (a version beside the namespace): a `{path}` template. Its own catalog
+   * words, as the row's text slots have: `trailingTextKeyField` names the item's field holding the key, `trailingTextParamsField`
+   * the one holding its ICU values; `trailingText` is the fallback text.
+   */
+  trailingText?: string
+  trailingTextKeyField?: string
+  trailingTextParamsField?: string
   /** Where a default row draws `subSecondaryText`: `right` (the end of the row; unset is the same) or `left` (under `subPrimaryText`). */
   subSecondaryPlacement?: 'left' | 'right'
   /** `true`: a default row with no actions keeps the width of the widest action set in the list. Unset: it does not. */
@@ -254,6 +267,8 @@ export interface ResolvedRow {
   secondaryText: string
   subPrimaryText: string
   subSecondaryText: string
+  /** The resolved `trailingText`: empty when the template names none or it resolves empty. */
+  trailingText: string
   description: string
   cardCta: string
   icon: string
@@ -455,4 +470,5 @@ export const resolveRow = (template: ItemTemplate, item: unknown): ResolvedRow =
   subPrimaryText: resolveSlot(template, 'subPrimaryText', item),
   subSecondaryText: resolveSlot(template, 'subSecondaryText', item),
   times: resolveTimes(template, item),
+  trailingText: keyedFields(template.trailingTextKeyField, template.trailingTextParamsField, item, interpolate(template.trailingText, item)) ?? interpolate(template.trailingText, item),
 })
