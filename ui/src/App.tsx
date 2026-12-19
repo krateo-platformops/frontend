@@ -12,6 +12,7 @@ import { createBrowserRouter } from 'react-router'
 // The DOM build of the provider hands the router React's `flushSync`, which the landing redirect uses (components/Shell/NavRoutesPrefetch).
 import { RouterProvider } from 'react-router/dom'
 
+import './theme/fonts'
 import '../index.css'
 import './widgets/load'
 
