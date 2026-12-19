@@ -566,7 +566,7 @@ export const ListView = ({
                     {(row.secondaryText || row.subPrimaryText || row.extraTag) && (
                       <div className={styles.cardMeta}>
                         {row.secondaryText && (
-                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
+                          <Tag className={`${styles.tag} ${styles.cardCatTag}`} style={getTagStyle(row.secondaryTextColor ?? row.color)}>{clipped(row, 'secondaryText')}</Tag>
                         )}
                         {row.subPrimaryText && <span className={styles.verBadge}>{clipped(row, 'subPrimaryText')}</span>}
                         {row.extraTag && (
@@ -606,7 +606,7 @@ export const ListView = ({
         const endSubSecondary = itemTemplate.subSecondaryPlacement === 'left' ? '' : row.subSecondaryText
         let secondaryNode: ReactNode = null
         if (row.secondaryText && itemTemplate.secondaryTextAsTag) {
-          secondaryNode = <Tag className={styles.tag} style={getTagStyle(row.color)}>{clipped(row, 'secondaryText')}</Tag>
+          secondaryNode = <Tag className={styles.tag} style={getTagStyle(row.secondaryTextColor ?? row.color)}>{clipped(row, 'secondaryText')}</Tag>
         } else if (row.secondaryText) {
           secondaryNode = <span className={styles.stateText} style={{ color: colorCode }}>{slotNode(row, 'secondaryText')}</span>
         }

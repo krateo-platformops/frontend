@@ -117,27 +117,32 @@ interface CompactArgs {
  * its dot clipped away: after the title the description is introduced by a dot, and under it it is not.
  */
 const compactAlert = ({ action, description, details, detailsItems, hasRows, rest, rows, rowsFold, rowsMonospace, tag, uid, widgetData }: CompactArgs) => {
-  const title = (
-    <span className={styles.compactClip}>
-      <span className={styles.compactRow}>
-        <span className={styles.compactTitle}>
-          {withTimeTokens(rest.title)}
-          {tag && <Tag className={styles.tag} style={getTagStyle(paintedType(widgetData))}>{tag}</Tag>}
-        </span>
-        {description && <span className={styles.compactDescription}>{description}</span>}
-      </span>
-    </span>
-  )
   const below = hasRows || details || detailsItems?.length
     ? (
-      <>
+      <div className={styles.compactBelow}>
         {hasRows && <Rows fold={rowsFold} mono={rowsMonospace} rows={rows ?? []} />}
         {details && <Details text={details} />}
         {detailsItems?.length ? <DetailsList items={detailsItems} label={widgetData.detailsLabel} /> : null}
-      </>
+      </div>
     )
     : undefined
-  return <AntdAlert key={uid} {...rest} action={action} className={action ? `${styles.compact} ${styles.withActions}` : styles.compact} description={below} title={title} />
+  // ONE slot: with a description antd draws its tall alert (a larger icon, more padding), so what sits under the line (rows,
+  // a fold, details) goes inside the title slot, under the row, and the box stays the compact one.
+  const title = (
+    <>
+      <span className={styles.compactClip}>
+        <span className={styles.compactRow}>
+          <span className={styles.compactTitle}>
+            {withTimeTokens(rest.title)}
+            {tag && <Tag className={styles.tag} style={getTagStyle(paintedType(widgetData))}>{tag}</Tag>}
+          </span>
+          {description && <span className={styles.compactDescription}>{description}</span>}
+        </span>
+      </span>
+      {below}
+    </>
+  )
+  return <AntdAlert key={uid} {...rest} action={action} className={action ? `${styles.compact} ${styles.withActions}` : styles.compact} title={title} />
 }
 
 const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>) => {
