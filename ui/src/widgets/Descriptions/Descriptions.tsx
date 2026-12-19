@@ -53,6 +53,9 @@ const contentOf = ({ foldAfter, format, href, lines, note, tagColor, tags, value
 const valueClass = ({ valueStyle }: Pick<Shown, 'valueStyle'>): string =>
   (valueStyle === 'text' ? `${styles.fieldValue} ${styles.fieldValueText}` : styles.fieldValue)
 
+/** The least width of the widget for `labelLayout: inline`; narrower, the label stays above its value. */
+const INLINE_MIN_WIDTH = 420
+
 /** The least width a column needs to hold a label beside its value without breaking words. */
 const MIN_COLUMN_WIDTH = 240
 
@@ -67,7 +70,7 @@ export const columnsFor = (column: number | undefined, width: number): number | 
 }
 
 const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) => {
-  const { bordered, column, items = [], labelColumn, size, title, variant } = widgetData
+  const { bordered, column, items = [], labelColumn, labelLayout, size, title, variant } = widgetData
   const { ref: measured, width } = useMeasuredWidth<HTMLDivElement>()
 
   // `variant: form` — render a read-only mirror of the create Form's property layout: each item is
@@ -94,12 +97,14 @@ const Descriptions = ({ uid, widgetData }: WidgetProps<DescriptionsWidgetData>) 
     // fields one under another, and means nothing between neighbours.
     const columns = columnsFor(column, width) ?? 1
     const grid = columns > 1
+    // `labelLayout: inline`: label and value on one row, labels in one aligned column (one column of fields, a container wide enough).
+    const inline = labelLayout === 'inline' && !grid && width >= INLINE_MIN_WIDTH
 
     return (
       <div className={styles.formView} key={uid} ref={measured}>
         {ordered.map((section) => (
           <section
-            className={grid ? `${styles.section} ${styles.sectionGrid}` : styles.section}
+            className={[styles.section, grid ? styles.sectionGrid : '', inline ? styles.sectionInline : ''].filter(Boolean).join(' ')}
             key={section || '__top'}
             style={grid ? { '--description-columns': columns } as CSSProperties : undefined}
           >

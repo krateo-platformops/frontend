@@ -41,3 +41,23 @@ spec:
       - label: "Roles"
         tags: ["admin", "viewer"]
         tagColor: green
+---
+# The form variant with the label beside its value — `variant: form`, `labelLayout: inline`
+# Target: a detail list in the form look whose labels are one aligned column and whose values are the next, quiet.
+# Expected behavior: "Name", "Namespace" in a muted column, their values beside them, one row each, no rail.
+kind: Descriptions
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-descriptions-form-inline
+  namespace: krateo-system
+spec:
+  widgetData:
+    variant: form
+    labelLayout: inline
+    items:
+      - label: "Name"
+        value: "storefront"
+      - label: "Namespace"
+        value: "shop"
+      - label: "Roles"
+        tags: ["admin", "viewer"]

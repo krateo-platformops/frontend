@@ -133,3 +133,27 @@
   white-space: nowrap;
   width: 1%;
 }
+
+/* `labelLayout: inline` (variant form): each section is a two-track grid, labels in the first (as wide as the widest), values in the
+   second; a field steps aside (display: contents) so its label and value are the tracks' cells, and the connector rail goes, as it does
+   side by side. The label is quiet: the muted ink at body weight. */
+.sectionInline {
+  align-items: baseline;
+  column-gap: var(--spacing-md);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.sectionInline > .sectionTitle {
+  grid-column: 1 / -1;
+}
+
+.sectionInline > .field {
+  border-left: 0;
+  display: contents;
+}
+
+.sectionInline .fieldLabel {
+  color: var(--gray-color);
+  font-weight: var(--font-weight-regular, 400);
+}

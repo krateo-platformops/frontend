@@ -55,6 +55,10 @@ export interface Descriptions {
        */
       bordered?: boolean
       /**
+       * `variant: form` only: where a field's label sits. above (default): over its value, on the connector rail. inline: on the value's own row, the labels one aligned column (as wide as the widest) and the values the next, quiet (muted label at body weight, no rail, no shaded cell). Used with one column (`column` 1 or absent); with more, or in a container narrower than about 420px, the label stays above.
+       */
+      labelLayout?: 'above' | 'inline'
+      /**
        * true draws the labels as a column of their own and the values as another, every label starting at the same place and every value starting beside the widest label (antd Descriptions' own cell layout, `bordered`, without its frame): a two-column label/value list. Unset or false: each label sits directly before its own value, as it always did. With `column` above 1 the label/value pairs repeat across the row, each pair in its own two columns. Ignored with `variant: form` (which stacks the label over the value) and when `bordered` is set (the frame already aligns them).
        */
       labelColumn?: boolean
