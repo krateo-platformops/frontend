@@ -13,7 +13,7 @@ import type { ProgressWidgetData } from './Progress'
 
 afterEach(cleanup)
 
-const segments = [
+const segments: NonNullable<ProgressWidgetData['segments']> = [
   { color: 'green', label: '6 Ready', percent: 85.7 },
   { color: 'orange', label: '1 Converging', percent: 14.3 },
 ]
@@ -40,7 +40,7 @@ describe('Progress segments', () => {
   })
 
   it('a total above 100 is cut at the end of the track', () => {
-    const parts = [...draw({ segments: [{ color: 'green', label: 'a', percent: 70 }, { color: 'red', label: 'b', percent: 70 }] }).querySelectorAll<HTMLElement>('[class*="segment"]:not([class*="segments"])')]
+    const parts = [...draw({ segments: [{ color: 'green' as const, label: 'a', percent: 70 }, { color: 'red' as const, label: 'b', percent: 70 }] }).querySelectorAll<HTMLElement>('[class*="segment"]:not([class*="segments"])')]
     expect(parts.map((part) => part.style.width)).toEqual(['70%', '30%'])
   })
 
