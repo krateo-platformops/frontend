@@ -358,3 +358,8 @@ spec:
           - { value: team, label: Team }
           - { value: scale, label: Scale, disabled: true, disabledReason: Needs the premium tier }
     stringSchema: '{"type":"object","required":["plan"],"properties":{"plan":{"type":"string","title":"Plan","enum":["free","team","scale"]}}}'
+    submitPost:
+      path: /intake/api/v1/plans
+      responses:
+        - when: { status: [201] }
+          result: { status: success, title: Plan chosen }

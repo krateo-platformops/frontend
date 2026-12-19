@@ -131,4 +131,5 @@
 .labelColumn :global(.ant-descriptions-bordered .ant-descriptions-item-label) {
   color: var(--gray-color);
   white-space: nowrap;
+  width: 1%;
 }

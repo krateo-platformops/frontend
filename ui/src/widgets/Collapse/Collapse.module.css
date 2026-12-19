@@ -49,19 +49,30 @@
 }
 
 /* `headerVariant: link`: the header as a text link. The title takes the link colour and only the room its text needs, so the caret
-   (antd's `end` placement) stands right after it; the `extras` keep the end of the header (their own auto margin). No fill, no frame
-   (ghost), and the content sits flush under the title. */
-.linkHeader :global(.ant-collapse-header) {
+   (antd's `end` placement, here put straight after the title and before the `extra`) stands right after it; the `extras` keep the end of
+   the header (their own auto margin). No fill, no frame (ghost), and the content sits flush under the title. antd writes the header's
+   colour, the title's `flex: auto` and the icon's order with a chain of four or five classes, so each rule here repeats the chain to
+   outrank it instead of using `!important`. */
+.linkHeader:global(.ant-collapse) > :global(.ant-collapse-item) > :global(.ant-collapse-header) {
   color: var(--ant-color-link);
   padding-inline: 0;
 }
 
-.linkHeader :global(.ant-collapse-header):hover {
+.linkHeader:global(.ant-collapse) > :global(.ant-collapse-item) > :global(.ant-collapse-header):hover {
   color: var(--ant-color-link-hover);
 }
 
-.linkHeader :global(.ant-collapse-title) {
+.linkHeader:global(.ant-collapse) > :global(.ant-collapse-item) > :global(.ant-collapse-header) > :global(.ant-collapse-title) {
   flex: none;
+}
+
+.linkHeader:global(.ant-collapse.ant-collapse-icon-placement-end) > :global(.ant-collapse-item) > :global(.ant-collapse-header) :global(.ant-collapse-expand-icon) {
+  margin-inline-start: var(--spacing-xs);
+}
+
+.linkHeader:global(.ant-collapse) > :global(.ant-collapse-item) > :global(.ant-collapse-header) > :global(.ant-collapse-extra) {
+  margin-inline-start: auto;
+  order: 2;
 }
 
 .linkHeader :global(.ant-collapse-title .ant-tag) {

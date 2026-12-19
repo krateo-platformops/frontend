@@ -19,7 +19,7 @@ const cards = [
 ]
 const draw = (uid: string, plan: object, optionLabels: object[]) => (
   <div style={{ marginBottom: 24 }}>
-    <Form resourcesRefs={{ items: [] }} uid={uid} widgetData={{ optionLabels: [{ name: 'plan', options: optionLabels }], stringSchema: schema(plan) } as unknown as FormWidgetData} />
+    <Form resourcesRefs={{ items: [] }} uid={uid} widgetData={{ optionLabels: [{ name: 'plan', options: optionLabels }], stringSchema: schema(plan), submitPost: { path: '/intake/api/v1/plans', responses: [{ result: { status: 'success', title: 'Plan chosen' }, when: { status: [201] } }] } } as unknown as FormWidgetData} />
   </div>
 )
 
