@@ -403,8 +403,23 @@
                         "description": "the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead"
                       },
                       "label": {
+                        "x-krateo-translatable": true,
                         "type": "string",
-                        "description": "the link's text: a literal or `{dot.path}` template resolved against the item"
+                        "description": "the link's text: a literal or `{dot.path}` template resolved against the item. To translate it, name a catalog message in `labelKey` (with `labelParams` for its placeholders): the viewer's text replaces the label, and the message is a fixed sentence, not a template"
+                      },
+                      "labelKey": {
+                        "type": "string",
+                        "description": "the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it."
+                      },
+                      "labelParams": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "description": "the values for the placeholders of the message `labelKey` names, e.g. `{\"count\": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown."
                       },
                       "href": {
                         "type": "string",

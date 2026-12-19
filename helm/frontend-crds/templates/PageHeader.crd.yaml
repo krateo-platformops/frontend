@@ -338,6 +338,13 @@ spec:
                               x-kubernetes-int-or-string: true
                             description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
                             type: object
+                          placement:
+                            description: 'where THIS pill is drawn: title (on the title line, beside the title), belowTitle (on a line of its own under the title) or belowSubtitle (on a row under the subtitle). Omitted, the header''s `tagsPlacement` decides (title, or belowSubtitle for `below`). Pills with the same place share one row, in order.'
+                            enum:
+                              - title
+                              - belowTitle
+                              - belowSubtitle
+                            type: string
                         required:
                           - label
                         type: object

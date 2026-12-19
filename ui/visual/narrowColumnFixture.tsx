@@ -1,5 +1,6 @@
 import Alert from '../src/widgets/Alert/Alert'
 import Descriptions, { type DescriptionsWidgetData } from '../src/widgets/Descriptions/Descriptions'
+import PageHeader from '../src/widgets/PageHeader/PageHeader'
 import Table, { type TableWidgetData } from '../src/widgets/Table/Table'
 
 import { buttonRef, type Fixtures } from './harness'
@@ -40,6 +41,25 @@ const name = (stringValue: string) => ({ kind: 'jsonSchemaType', stringValue, ty
 export const fixtures: Fixtures = {
   'narrow-alert-actions': (params) => column(Number(params.get('width') ?? 376), alertOf((params.get('placement') ?? undefined) as 'below' | 'end' | undefined)),
   'narrow-descriptions-inline': (params) => column(Number(params.get('width') ?? 376), listOf({})),
+  'page-header-tag-placement': () => (
+    <div data-testid='header' style={{ width: 760 }}>
+      <PageHeader
+        resourcesRefs={{ items: [] }}
+        uid='header'
+        widget={{} as never}
+        widgetData={{
+          allowedResources: [],
+          subtitle: 'Composition · acme · created 3 weeks ago',
+          tags: [
+            { color: 'green', label: 'Ready', placement: 'belowTitle' },
+            { color: 'blue', label: 'Blueprint 1.3.2', placement: 'belowSubtitle' },
+            { color: 'gray', label: 'Certified', placement: 'belowSubtitle' },
+          ],
+          title: 'storefront',
+        } as never}
+      />
+    </div>
+  ),
   'table-status-words': () => (
     <Table
       resourcesRefs={{ items: [] }}

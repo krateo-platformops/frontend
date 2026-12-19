@@ -73,4 +73,21 @@ for (const mode of modes) {
     expect(new Set(colours).size).toBe(4)
     await expect(page.locator('.ant-table-wrapper').first()).toHaveScreenshot(`table-status-words-${mode}.png`)
   })
+
+  test(`PageHeader tag placement: the state pill under the title, the badges under the subtitle · ${mode}`, async ({ page }) => {
+    await page.goto(`/visual/index.html?fixture=page-header-tag-placement&mode=${mode}`)
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(300)
+    const top = async (text: string) => (await page.getByText(text, { exact: true }).first().boundingBox())!.y
+    const title = await top('storefront')
+    const ready = await top('Ready')
+    const subtitle = await top('Composition · acme · created 3 weeks ago')
+    const blueprint = await top('Blueprint 1.3.2')
+    const certified = await top('Certified')
+    expect(ready).toBeGreaterThan(title + 10)
+    expect(subtitle).toBeGreaterThan(ready + 10)
+    expect(blueprint).toBeGreaterThan(subtitle + 10)
+    expect(Math.abs(certified - blueprint)).toBeLessThan(4)
+    await expect(page.getByTestId('header')).toHaveScreenshot(`page-header-tag-placement-${mode}.png`)
+  })
 }

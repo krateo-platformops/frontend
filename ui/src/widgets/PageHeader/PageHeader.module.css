@@ -134,3 +134,8 @@
 .tagsBelow {
   margin-block-start: var(--spacing-xs);
 }
+
+/* A tag with `placement: belowTitle`: its own line under the title; the text block's gap supplies the space. */
+.tagsBelowTitle {
+  min-width: 0;
+}
