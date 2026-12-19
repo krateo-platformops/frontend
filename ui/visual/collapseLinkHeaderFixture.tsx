@@ -14,7 +14,7 @@ const draw = (uid: string, extra: Record<string, unknown>) => (
         itemTemplate: { primaryText: '{name}' },
         items: [{ count: 2, dataSource: [{ name: 'storefront' }, { name: 'checkout' }], key: 'details', label: 'Show details' }],
         ...extra,
-      } as unknown as CollapseWidgetData}
+      }}
     />
   </div>
 )
