@@ -3221,6 +3221,7 @@
   "app.compositions.values.type-list-required": "elenco di {type}, obbligatorio",
   "app.compositions.values.type-required": "{type}, obbligatorio",
   "app.compositions.values.column-changed": "Modificato",
+  "app.compositions.values.required": "obbligatorio",
   "app.compositions.view.aria": "Vista delle composition",
   "app.compositions.view.full-list": "Elenco completo",
   "app.compositions.view.summary": "Riepilogo",

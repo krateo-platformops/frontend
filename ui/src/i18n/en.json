@@ -3221,6 +3221,7 @@
   "app.compositions.values.type-list-required": "list of {type}, required",
   "app.compositions.values.type-required": "{type}, required",
   "app.compositions.values.column-changed": "Changed",
+  "app.compositions.values.required": "required",
   "app.compositions.view.aria": "Compositions view",
   "app.compositions.view.full-list": "Full list",
   "app.compositions.view.summary": "Summary",
