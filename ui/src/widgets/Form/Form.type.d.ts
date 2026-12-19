@@ -386,6 +386,18 @@ export interface Form {
            */
           onSuccessNavigateTo?: string
           /**
+           * extras the page's other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page's memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.extras.<key>` in its `widgetDataTemplate`; setting one reloads every widget on the page. Leaving the page clears them all, and a Form's `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`)
+           */
+          onSuccessSetExtras?: {
+            [k: string]: string
+          }
+          /**
+           * the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing
+           */
+          onErrorSetExtras?: {
+            [k: string]: string
+          }
+          /**
            * conditional navigation triggered by a specific event
            */
           onEventNavigateTo?: {
@@ -1750,6 +1762,37 @@ export interface Form {
        * the id of the action to be called when the form is submitted. A Form submits EITHER through `actions` + `submitActionId` OR through `submitPost`; with neither or both it renders an error
        */
       submitActionId?: string
+      /**
+       * further action buttons drawn in the action bar beside the primary button, each running one of `actions` with the form's CURRENT values (the same values and the same validation as the submit: a button whose form is invalid shows the errors and sends nothing). The form stays open and keeps its values; the action's `onSuccessSetExtras` / `onErrorSetExtras` hand the answer to other widgets on the page. Use it for a check that must see what was typed, such as "Test connection" before Save. While one runs, the form's buttons are loading. An `actionId` that names no action is left out
+       */
+      secondaryActions?: {
+        /**
+         * the id of the action (in `actions`) this button runs
+         */
+        actionId: string
+        /**
+         * the button's text
+         */
+        label?: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * icon name for the button
+         */
+        icon?: string
+      }[]
+      /**
+       * page extras (set by an action's `onSuccessSetExtras` / `onErrorSetExtras`) to clear as soon as any value of this form changes, so an answer about what was typed does not outlive it: a passed "Test connection" stops enabling Save once the address is edited. Cleared keys read as absent in the other widgets' next read
+       */
+      clearExtrasOnEdit?: string[]
       /**
        * optional field-conditional submit routing: when present, the submit action is chosen at submit time from the value of the named field. Routes one form to different create targets (e.g. a 'target cluster' select where 'local' posts the blueprint instance and a remote spoke posts a RemoteInstall). Falls back to `default` (or `submitActionId`) when the field value has no mapping.
        */

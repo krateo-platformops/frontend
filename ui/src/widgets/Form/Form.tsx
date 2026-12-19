@@ -45,9 +45,11 @@ import { RefusalAlert } from './RefusalAlert'
 import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { ReviewStep } from './ReviewStep'
+import { reviewSubjectOf } from './reviewSubject'
 import { ReviewSummary } from './ReviewSummary'
 import { SchemaForm } from './SchemaForm'
 import { revealFailedField } from './scrollFailedField'
+import { secondaryActionButtons, useClearExtrasOnEdit } from './SecondaryActions'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
 import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
@@ -117,7 +119,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   const barSticks = useBarSticks()
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
@@ -238,8 +240,11 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // only: initial values, a refetch, a resumed draft and an Agentiko draft set fields
   // programmatically and keep every value they set, dependent ones included.
   const dependencies = useMemo(() => collectDependencies(jsonSchema).dependencies, [jsonSchema])
+  const clearOnEdit = useClearExtrasOnEdit(clearExtrasOnEdit)
   const onValuesChange = (changed: unknown) => {
     refused.edited(changed)
+    // An answer about what was typed does not outlive it (`clearExtrasOnEdit`).
+    clearOnEdit()
     if (!dependencies.length) { return }
     for (const path of dependentsToClear(dependencies, changed, (at) => form.getFieldValue(at) as unknown)) {
       form.setFieldValue(path, undefined)
@@ -481,12 +486,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // "Review · <blueprint or kind>": the schema's own title (a blueprint's), else the kind the action writes.
   const reviewRef = resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))
   const payloadKind = (reviewRef?.payload as { kind?: unknown } | undefined)?.kind
-  let reviewSubject: string | undefined
-  if (typeof jsonSchema?.title === 'string' && jsonSchema.title.trim()) {
-    reviewSubject = jsonSchema.title
-  } else if (typeof payloadKind === 'string' && payloadKind.trim()) {
-    reviewSubject = payloadKind
-  }
+  const reviewSubject = reviewSubjectOf(jsonSchema?.title, payloadKind)
 
   if (!jsonSchema?.properties && !items?.length) {
     // A schema with no fields that SAYS why is content, not a broken widget (fieldlessSchemaMessage).
@@ -577,6 +577,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
   )
 
+  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget })
+
   // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
   const extraEndpoints = extraEndpointsOf(buttonConfig?.extraRefIds, resourcesRefs, deniedRefIds)
 
@@ -590,6 +592,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       form={formId}
       loading={isActionLoading || posting}
       onDraft={drafts.save}
+      secondaryActions={secondaryButtons}
       submitDisabled={submitBlocked}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
     />
