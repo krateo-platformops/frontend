@@ -441,7 +441,7 @@ export const ListView = ({
                   value={missing ? '—' : row.secondaryText}
                   {...(row.times.secondaryText ? { formatter: () => slotNode(row, 'secondaryText') } : {})}
                 />
-                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
+                {row.subPrimaryText && <Typography.Text className={styles.statCaption} type='secondary'><CaptionLinks actions={actions} deniedRefIds={deniedRefIds} fire={(actionId) => { void fireRowAction(actionId, item) }} go={go} plain={slotNode(row, 'subPrimaryText')} row={row} template={itemTemplate} textNode={(text) => textNode(text, termFor(row, 'subPrimaryText'))} /></Typography.Text>}
               </Card>
             </AntdList.Item>
           )

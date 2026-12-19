@@ -47,4 +47,29 @@ describe('PageHeader tagsPlacement', () => {
   it('below with no tags draws no empty row', () => {
     expect(draw({ tags: [], tagsPlacement: 'below' }).querySelector(`.${styles.tagsBelow}`)).toBeNull()
   })
+
+  it('a tag\'s own placement: the state pill under the title, the badges under the subtitle', () => {
+    const container = draw({
+      tags: [
+        { color: 'green', label: 'Ready', placement: 'belowTitle' },
+        { color: 'blue', label: 'v1.3.2', placement: 'belowSubtitle' },
+        { color: 'gray', label: 'Certified', placement: 'belowSubtitle' },
+      ],
+    })
+    expect(container.querySelector(`.${styles.titleLine}`)?.textContent).not.toMatch(/Ready|v1\.3\.2|Certified/)
+    const underTitle = container.querySelector(`.${styles.tagsBelowTitle}`) as Element
+    const underSubtitle = container.querySelector(`.${styles.tagsBelow}`) as Element
+    expect(underTitle.textContent).toBe('Ready')
+    expect(underSubtitle.textContent).toContain('v1.3.2')
+    expect(underSubtitle.textContent).toContain('Certified')
+    const subtitle = container.querySelector(`.${styles.subtitle}`) as Node
+    expect(subtitle.compareDocumentPosition(underTitle) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    expect(subtitle.compareDocumentPosition(underSubtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('a tag with no placement follows tagsPlacement, tag by tag', () => {
+    const container = draw({ tags: [{ color: 'green', label: 'Ready', placement: 'title' }, { color: 'gray', label: 'Certified' }], tagsPlacement: 'below' })
+    expect(container.querySelector(`.${styles.titleLine}`)?.textContent).toContain('Ready')
+    expect(container.querySelector(`.${styles.tagsBelow}`)?.textContent).toBe('Certified')
+  })
 })

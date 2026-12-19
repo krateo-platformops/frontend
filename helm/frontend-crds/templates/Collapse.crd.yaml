@@ -1207,18 +1207,33 @@ spec:
                         subPrimaryTextLinks:
                           description: 'statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry''s `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it'
                           items:
+                            anyOf:
+                              - required:
+                                  - href
+                              - required:
+                                  - actionId
                             properties:
+                              actionId:
+                                description: 'instead of going somewhere, run one of this widget''s `actions` (the id of an entry of its action map, the same ones `rowActions` name) with the item as payload: the caption word is a button drawn as a link, and a click on it does not reach the tile. An action the widget does not define, or whose resource the caller may not use, draws the words as plain text (an undefined id is reported once in the console). When both `actionId` and `href` are given, the action runs. Give `href` or `actionId`'
+                                type: string
                               href:
-                                description: 'the link''s destination: a `{dot.path}` template resolved against the item'
+                                description: 'the link''s destination: a `{dot.path}` template resolved against the item. Give `href` or `actionId`'
                                 type: string
                               label:
-                                description: 'the link''s text: a literal or `{dot.path}` template resolved against the item'
+                                description: 'the link''s text: a literal or `{dot.path}` template resolved against the item. To translate it, name a catalog message in `labelKey` (with `labelParams` for its placeholders): the viewer''s text replaces the label, and the message is a fixed sentence, not a template'
                                 type: string
+                              labelKey:
+                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                type: string
+                              labelParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                type: object
                               token:
                                 description: the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
                                 type: string
                             required:
-                              - href
                               - label
                               - token
                             type: object

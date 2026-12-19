@@ -146,6 +146,10 @@ export interface PageHeader {
          */
         labelKey?: string
         /**
+         * where THIS pill is drawn: title (on the title line, beside the title), belowTitle (on a line of its own under the title) or belowSubtitle (on a row under the subtitle). Omitted, the header's `tagsPlacement` decides (title, or belowSubtitle for `below`). Pills with the same place share one row, in order.
+         */
+        placement?: 'title' | 'belowTitle' | 'belowSubtitle'
+        /**
          * a palette colour NAME (resolved through the shared palette, never an antd preset or a hex)
          */
         color?:

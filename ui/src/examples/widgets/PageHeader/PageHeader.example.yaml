@@ -16,3 +16,22 @@ spec:
       - { label: Updating, color: orange }
   resourcesRefs:
     items: []
+---
+# One pill under the title, the badges under the subtitle — `placement` on each tag
+# Target: the state pill on a line of its own under the title, the badges on a row under the subtitle.
+# Expected behavior: "Role", then "Ready" alone, then the subtitle, then "Blueprint 1.3.2" and "Certified" on one row.
+kind: PageHeader
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-page-header-tag-placement
+  namespace: krateo-system
+spec:
+  widgetData:
+    title: Role
+    subtitle: "Composition · acme · created 3 weeks ago"
+    tags:
+      - { label: Ready, color: green, placement: belowTitle }
+      - { label: "Blueprint 1.3.2", color: blue, placement: belowSubtitle }
+      - { label: Certified, color: gray, placement: belowSubtitle }
+  resourcesRefs:
+    items: []
