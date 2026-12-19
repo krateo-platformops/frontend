@@ -49,7 +49,7 @@
 }
 
 /* `headerVariant: link`: the header as a text link. The title takes the link colour and only the room its text needs, so the caret
-   (antd's `end` placement, here put straight after the title and before the `extra`) stands right after it; the `extras` keep the end of
+   (antd's `end` placement, here put straight after the title, whose own `margin-inline-end: auto` is taken off, and before the `extra`) stands right after it; the `extras` keep the end of
    the header (their own auto margin). No fill, no frame (ghost), and the content sits flush under the title. antd writes the header's
    colour, the title's `flex: auto` and the icon's order with a chain of four or five classes, so each rule here repeats the chain to
    outrank it instead of using `!important`. */
@@ -64,6 +64,7 @@
 
 .linkHeader:global(.ant-collapse) > :global(.ant-collapse-item) > :global(.ant-collapse-header) > :global(.ant-collapse-title) {
   flex: none;
+  margin-inline-end: 0;
 }
 
 .linkHeader:global(.ant-collapse.ant-collapse-icon-placement-end) > :global(.ant-collapse-item) > :global(.ant-collapse-header) :global(.ant-collapse-expand-icon) {

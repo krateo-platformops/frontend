@@ -73,6 +73,6 @@ describe('Collapse headerVariant', () => {
   it('the stylesheet makes the title a link colour and takes only the room its text needs', () => {
     const sheet = readFileSync(join(__dirname, 'Collapse.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     expect(sheet).toMatch(/\.linkHeader:global\(\.ant-collapse\) > :global\(\.ant-collapse-item\) > :global\(\.ant-collapse-header\)\s*\{[^}]*color:\s*var\(--ant-color-link\);/)
-    expect(sheet).toMatch(/> :global\(\.ant-collapse-title\)\s*\{[^}]*flex:\s*none;/)
+    expect(sheet).toMatch(/> :global\(\.ant-collapse-title\)\s*\{[^}]*flex:\s*none;[^}]*margin-inline-end:\s*0;/)
   })
 })
