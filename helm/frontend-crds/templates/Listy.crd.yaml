@@ -1137,6 +1137,12 @@ spec:
                               description: 'optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                               type: string
                           type: object
+                        subPrimaryPlacement:
+                          description: 'where a default row draws `subPrimaryText`: `below` (under the title, in the row''s text block; what an unset field draws) or `inline` (on the title''s own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.'
+                          enum:
+                            - below
+                            - inline
+                          type: string
                         subPrimaryText:
                           description: '{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill).'
                           type: string
@@ -1203,6 +1209,15 @@ spec:
                           enum:
                             - outlined
                             - borderless
+                          type: string
+                        trailingText:
+                          description: '{dot.path} to a short note at the row''s end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot). Mono, muted, on one line. Drawn only when it resolves non-empty.'
+                          type: string
+                        trailingTextKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s trailing note (`trailingText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `trailingTextParamsField`; the `trailingText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template.'
+                          type: string
+                        trailingTextParamsField:
+                          description: 'optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
                       type: object
                     loading:

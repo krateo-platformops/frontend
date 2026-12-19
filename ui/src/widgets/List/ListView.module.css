@@ -934,3 +934,17 @@
   position: relative;
   z-index: 1;
 }
+
+/* `subPrimaryPlacement: inline`: the joined part reads after the title's dot in the muted ink and at the weight of body text, not of the title. */
+.joiner {
+  color: var(--ant-color-text-description);
+  font-weight: normal;
+  white-space: pre;
+}
+
+/* `trailingText`: a short mono note at the row's end (a version), the width of its text. */
+.trailing {
+  font-family: var(--font-mono);
+  font-size: var(--krateo-text-label-sm);
+  white-space: nowrap;
+}

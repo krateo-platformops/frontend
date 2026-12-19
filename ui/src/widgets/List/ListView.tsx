@@ -25,7 +25,7 @@ import styles from './ListView.module.css'
 import { ReservedActionSlot, widestActionSet } from './reservedActionSlot'
 import { RowMeta } from './RowMeta'
 import RowSideLink from './RowSideLink'
-import { clipped, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
+import { clipped, joinedTitle, slotLine, slotNode, subPrimaryNode, termFor, textNode } from './rowSlots'
 import { statCardClass, statItemClass, statValueStyle } from './statTileClasses'
 
 /**
@@ -541,6 +541,9 @@ export const ListView = ({
 
         const rowActions = visibleRowActions(itemTemplate.rowActions ?? [], (key) => rowField(item, key), actions)
         // `subSecondaryPlacement: left` draws the line under `subPrimaryText`; unset or `right`, at the end of the row.
+        // `subPrimaryPlacement: inline` puts `subPrimaryText` on the title's line ("Name · Met").
+        const inlineSub = itemTemplate.subPrimaryPlacement === 'inline' && row.subPrimaryText !== ''
+        const below = inlineSub ? undefined : subPrimaryNode(row, itemTemplate)
         const leftSubSecondary = itemTemplate.subSecondaryPlacement === 'left' && row.subSecondaryText
         const endSubSecondary = itemTemplate.subSecondaryPlacement === 'left' ? '' : row.subSecondaryText
         let secondaryNode: ReactNode = null
@@ -601,10 +604,11 @@ export const ListView = ({
             actions={rowActionControl ?? reservedSlot ? [rowActionControl ?? reservedSlot] : undefined}
             className={[navigates ? styles.clickable : '', rowButtons || (reservedSlot && itemTemplate.rowActionsDisplay === 'buttons') ? styles.actionsLast : '', row.bar ? styles.barRow : styles.wrapRow].filter(Boolean).join(' ') || undefined}
             extra={
-              (row.secondaryText || endSubSecondary || row.extraTag || row.link)
+              (row.secondaryText || endSubSecondary || row.trailingText || row.extraTag || row.link)
                 ? (
                   <div className={styles.extra}>
                     {endSubSecondary && <Typography.Text type='secondary'>{slotNode(row, 'subSecondaryText')}</Typography.Text>}
+                    {row.trailingText && <Typography.Text className={styles.trailing} type='secondary'>{row.trailingText}</Typography.Text>}
                     {(row.secondaryText || row.extraTag) && (
                       // Two pills sit side by side; one keeps the node it always had.
                       row.extraTag
@@ -630,10 +634,10 @@ export const ListView = ({
               <RowMeta
                 avatar={avatar}
                 description={leftSubSecondary
-                  ? <>{subPrimaryNode(row, itemTemplate)}<div>{slotLine(row, 'subSecondaryText', itemTemplate.ellipsis, 'secondary')}</div></>
-                  : subPrimaryNode(row, itemTemplate)}
+                  ? <>{below}<div>{slotLine(row, 'subSecondaryText', itemTemplate.ellipsis, 'secondary')}</div></>
+                  : below}
                 regular={itemTemplate.primaryTextStrong === false}
-                title={linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis))}
+                title={joinedTitle(linked(row.navigateTo, slotLine(row, 'primaryText', itemTemplate.ellipsis)), inlineSub ? subPrimaryNode(row, itemTemplate) : undefined)}
               />
             )}
             {barEl}

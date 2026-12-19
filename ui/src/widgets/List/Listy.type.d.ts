@@ -209,6 +209,22 @@ export interface Listy {
          */
         cardCtaParamsField?: string
         /**
+         * where a default row draws `subPrimaryText`: `below` (under the title, in the row's text block; what an unset field draws) or `inline` (on the title's own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.
+         */
+        subPrimaryPlacement?: 'below' | 'inline'
+        /**
+         * {dot.path} to a short note at the row's end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot). Mono, muted, on one line. Drawn only when it resolves non-empty.
+         */
+        trailingText?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's trailing note (`trailingText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `trailingTextParamsField`; the `trailingText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template.
+         */
+        trailingTextKeyField?: string
+        /**
+         * optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        trailingTextParamsField?: string
+        /**
          * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
          */
         subSecondaryPlacement?: 'left' | 'right'

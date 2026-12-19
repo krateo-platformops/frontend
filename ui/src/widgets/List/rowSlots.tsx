@@ -64,3 +64,9 @@ export const clipped = (row: ResolvedRow, slot: RowSlot) => {
   const node = slotNode(row, slot)
   return node ? <span className={styles.clipped} title={row.times[slot] ? undefined : row[slot]}>{node}</span> : node
 }
+
+/**
+ * A row's title with its joined part (`subPrimaryPlacement: inline`): the two on one line, after a middle dot. With no joined part
+ * the title is the title, exactly as it was.
+ */
+export const joinedTitle = (title: ReactNode, joined: ReactNode): ReactNode => (joined ? <>{title}<span className={styles.joiner}> · {joined}</span></> : title)

@@ -160,3 +160,24 @@ spec:
       - { title: Open incidents, value: 47, alertCount: 9, alertsHref: "/alerts", href: "/incidents?status=Open" }
       - { title: Opened this week, value: 12, alertCount: 4, alertsHref: "/alerts?range=7d", href: "/incidents?range=7d" }
       - { title: Analyzing, value: 0, alertCount: 0, alertsHref: "/alerts" }
+---
+# Joined parts and a trailing note — `subPrimaryPlacement: inline`, `trailingText`
+# Target: a default row whose title and its status word are two catalog messages read on ONE line ("Name · Met"),
+# and a namespace and a version at the row's end, each in a slot of its own.
+# Expected behavior: "Cluster · Met" as the title, "platform" then "1.3.0" at the end of the row.
+kind: Listy
+apiVersion: widgets.templates.krateo.io/v1beta1
+metadata:
+  name: example-list-joined-row
+  namespace: krateo-system
+spec:
+  widgetData:
+    itemTemplate:
+      primaryText: "{name}"
+      subPrimaryText: "{state}"
+      subPrimaryPlacement: inline
+      subSecondaryText: "{namespace}"
+      trailingText: "{version}"
+    dataSource:
+      - { name: Cluster, state: Met, namespace: platform, version: "1.3.0" }
+      - { name: Gateway, state: Pending, namespace: edge, version: "2.0.1" }
