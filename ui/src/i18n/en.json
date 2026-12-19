@@ -2751,6 +2751,7 @@
   "app.common.blast-radius.count.files": "{count, plural, one {# file} other {# files}}",
   "app.common.blast-radius.details": "Technical details",
   "app.common.blast-radius.diff.after": "After",
+  "app.common.blast-radius.diff.change": "Change to send",
   "app.common.blast-radius.diff.current": "Current",
   "app.common.blast-radius.diff.will-create": "Will create",
   "app.common.blast-radius.diff.will-delete": "Will delete",

@@ -441,3 +441,4 @@
 {"literal": "'to Krateo PlatformOps · krateo-057'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
 {"literal": "'validateRestDefinitionDraft — up to oasgen 0.25 (the live CRD on krateo-057, v0-25-1)'", "reason": "the test no longer names the old demo cluster (neutral wording, same expectation)"}
 {"literal": "'keeps rows and details under the line, in the description slot'", "reason": "the behaviour changed on purpose: rows, a fold and details now sit in the title slot so the alert stays compact (antd draws its tall alert when the description slot is used); the new test asserts that"}
+{"literal": "'PATCH → update diff carrying both before (current) and after (merge body)'", "reason": "the behaviour changed on purpose: a PATCH body is no longer shown as the object afterwards; with a current object a merge patch is applied to it, which the renamed test asserts"}
