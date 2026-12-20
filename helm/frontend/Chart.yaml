@@ -14,6 +14,15 @@ annotations:
   # (empty) the language switcher reads at sign-in (config USER_LOCALE); the shell's first paint waits for
   # that read, so the installer must not pin this frontend ahead of the portal that serves it.
   krateo.io/requires-portal: ">= 1.8.250"
+  # The browser's krateo.page.ready span (otel/pageReady.ts) reaches the collector only through snowplow's RUM
+  # ingest, which forwards it from 1.12.95 (snowplow #1834); an older snowplow drops every one of them, so the
+  # page-speed objective would read no in-app navigation at all.
+  krateo.io/requires-snowplow: ">= 1.12.95"
+  krateo.io/requires-snowplow-reason: "1.12.95: snowplow's RUM ingest forwards the browser's krateo.page.ready span (snowplow #1834); an older snowplow drops it, so the page-speed objective reads no in-app navigation"
+  # The node agent's span-metrics connector turns that span into the page-speed figures, with
+  # krateo.navigation.type and krateo.page.incomplete as dimensions, from 0.1.53 (observability #353).
+  krateo.io/requires-otel-collector-daemonset: ">= 0.1.53"
+  krateo.io/requires-otel-collector-daemonset-reason: "0.1.53: the node agent's span-metrics connector turns the krateo.page.ready span into the page-speed figures by navigation type and incomplete flag (observability #353)"
 
 # A chart can be either an 'application' or a 'library' chart.
 #
