@@ -4,13 +4,13 @@
  * processor. Only react-query is stubbed, narrowly: the widget reads in flight and the widget reads on screen are what the
  * test controls, as `spanHooks.test.tsx` does for the other two hooks.
  */
-import { SpanStatusCode, trace } from '@opentelemetry/api'
-import { WebTracerProvider, type ReadableSpan, type SpanProcessor } from '@opentelemetry/sdk-trace-web'
+import { context, SpanStatusCode, trace } from '@opentelemetry/api'
+import { StackContextManager, WebTracerProvider, type ReadableSpan, type SpanProcessor } from '@opentelemetry/sdk-trace-web'
 import { ATTR_HTTP_REQUEST_METHOD, ATTR_HTTP_RESPONSE_STATUS_CODE, ATTR_HTTP_ROUTE } from '@opentelemetry/semantic-conventions'
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PAGE_READY_CAP_MS } from './pageReady'
+import { PAGE_READY_CAP_MS, startPageReady } from './pageReady'
 import {
   ATTR_ABANDONED,
   ATTR_NAVIGATION_TYPE,
@@ -67,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   trace.disable()
+  context.disable()
 })
 
 describe('krateo.page.ready', () => {
@@ -94,6 +95,19 @@ describe('krateo.page.ready', () => {
     expect(span.attributes[ATTR_ABANDONED]).toBeUndefined()
     // from navigation start: the span's start is the document's time origin, not this test's "now".
     expect(span.startTime[0] * 1000 + span.startTime[1] / 1e6).toBeCloseTo(performance.timeOrigin, -1)
+  })
+
+  it('is a ROOT span, its own trace, even when another span is active where it starts', () => {
+    context.setGlobalContextManager(new StackContextManager().enable())
+    const parent = trace.getTracer('test').startSpan('some.active.span')
+    context.with(trace.setSpan(context.active(), parent), () => {
+      startPageReady({ navigation: 'in-app', route: ROUTE, startedAt: Date.now() }).abandoned({ errored: 0, widgets: 0 })
+    })
+    parent.end()
+    const [span] = ready()
+    expect(span).toBeDefined()
+    expect(span.spanContext().traceId).not.toBe(parent.spanContext().traceId)
+    expect((span as ReadableSpan & { parentSpanContext?: unknown }).parentSpanContext).toBeUndefined()
   })
 
   it('an in-app navigation: typed in-app, dated from the route change, one span per navigation', async () => {

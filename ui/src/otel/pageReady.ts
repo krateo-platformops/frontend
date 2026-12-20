@@ -73,8 +73,11 @@ const countsAttributes = ({ errored, widgets }: WidgetCounts) => {
  * for a hard load, now for an in-app one. The caller ends it exactly once; later ends are ignored (first end wins).
  */
 export const startPageReady = ({ navigation, route, startedAt }: { navigation: NavigationType; route: string; startedAt: number }): PageReadySpan => {
+  // A ROOT span, its own trace, on a hard load and an in-app navigation alike: never the child of whatever span happens
+  // to be active when the route resolves (snowplow's RUM ingest drops a child whose parent is not on its allowlist).
   const span = trace.getTracer('krateo-frontend').startSpan(SPAN_NAMES.pageReady, {
     attributes: { [ATTR_HTTP_ROUTE]: route, [ATTR_NAVIGATION_TYPE]: navigation },
+    root: true,
     startTime: startedAt,
   })
   let ended = false
