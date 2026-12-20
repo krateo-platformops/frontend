@@ -95,6 +95,11 @@ jobs:
       - name: Translatable fields have their key siblings
         run: npx tsx scripts/sync-translation-keys.ts --check
 
+      # Collapse carries its own copy of the Listy itemTemplate schema, so a Listy inside a Collapse panel
+      # admits the same row fields. Hand-kept, it drifted by 15 keys; it is now generated from Listy's.
+      - name: Collapse's Listy item template in step with Listy's
+        run: npx tsx scripts/sync-collapse-item-template.ts --check
+
       - name: Widget types in step with the schemas
         run: npx tsx scripts/generate-types.ts --check
 

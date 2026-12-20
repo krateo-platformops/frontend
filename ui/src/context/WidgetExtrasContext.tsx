@@ -21,6 +21,7 @@
  */
 import { createContext, type ReactNode, useContext } from 'react'
 
+import { PageActionExtrasReset } from './PageActionExtrasContext'
 import { PageDefaultsReset } from './PageDefaultsContext'
 
 export const NO_SCOPE_EXTRAS: Readonly<Record<string, unknown>> = Object.freeze({})
@@ -29,7 +30,9 @@ const WidgetExtrasContext = createContext<Readonly<Record<string, unknown>>>(NO_
 
 export const WidgetExtrasProvider = ({ children, extras }: { children: ReactNode; extras: Readonly<Record<string, unknown>> | undefined }) => (
   <PageDefaultsReset>
-    <WidgetExtrasContext.Provider value={extras ?? NO_SCOPE_EXTRAS}>{children}</WidgetExtrasContext.Provider>
+    <PageActionExtrasReset>
+      <WidgetExtrasContext.Provider value={extras ?? NO_SCOPE_EXTRAS}>{children}</WidgetExtrasContext.Provider>
+    </PageActionExtrasReset>
   </PageDefaultsReset>
 )
 

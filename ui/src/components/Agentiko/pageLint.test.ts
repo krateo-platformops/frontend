@@ -132,7 +132,7 @@ describe('lintPageDrafts', () => {
     ])
   })
 
-  it('spec.allowedResources on a Flex is refused — the field no widget accepts (krateo-057, 2026-10-02)', async () => {
+  it('spec.allowedResources on a Flex is refused — the field no widget accepts (the demo cluster, 2026-10-02)', async () => {
     const root = flexRoot()
     const spec = root.spec as Record<string, unknown>
     const draft = { ...root, spec: { ...spec, allowedResources: ['paragraphs'] } }

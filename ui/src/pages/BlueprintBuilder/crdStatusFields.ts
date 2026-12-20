@@ -4,7 +4,7 @@
  * NOTHING IS GUESSED. The readiness picker lists exactly the scalar fields the CRD's schema types
  * under `status` (to depth three, as `.status.a.b`), and the Ready condition only when the schema
  * declares `status.conditions` (S4 decision D3). A CRD with no status schema — 48 of the 123
- * placeable kinds on krateo-057 — lists nothing, and the picker says so.
+ * placeable kinds on the demo cluster — lists nothing, and the picker says so.
  *
  * ONLY WHAT THE GRAMMAR TAKES (readyWhen.ts): a key that is not a Go and jq identifier cannot be a
  * segment of `.status.a.b`, so it is left out rather than offered and then refused.

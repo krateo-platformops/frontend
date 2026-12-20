@@ -78,7 +78,7 @@ export const prefetchPage = (queryClient: QueryClient, endpoint: string, context
       childExtrasParam: context.childExtrasParam(childFragment),
       extrasInBody: childExtrasInBody,
       isWanted: context.isWanted,
-      liveRefresh: context.liveRefresh && !childExtrasInBody,
+      liveRefresh: context.liveRefresh,
       search: context.search,
       transport: context.transport,
     })

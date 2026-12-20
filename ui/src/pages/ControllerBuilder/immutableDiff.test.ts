@@ -1,5 +1,5 @@
 /**
- * immutableFieldDiff — against the live github-provider-kog-label RestDefinition (krateo-057).
+ * immutableFieldDiff — against the live github-provider-kog-label RestDefinition (the demo cluster).
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

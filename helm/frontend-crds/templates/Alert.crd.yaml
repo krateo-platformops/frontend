@@ -149,11 +149,21 @@ spec:
                           - resourceRefId
                         type: object
                       type: array
+                    actionsPlacement:
+                      description: 'with `actions`: where the buttons sit. auto (default): at the alert''s end beside the text, and on a row of their own under the text, left-aligned and wrapping, when the alert''s own container is narrower than about 480px (a side column, a drawer), where beside the text they left the description a word per line. end: always at the end. below: always under the text.'
+                      enum:
+                        - auto
+                        - end
+                        - below
+                      type: string
                     banner:
                       description: render as a full-width banner
                       type: boolean
                     closable:
                       description: whether the alert can be dismissed
+                      type: boolean
+                    compact:
+                      description: 'a denser alert: tighter padding and a smaller icon, with the description on the title''s line, after a dot, when it fits, and under the title when it does not. Unset, the alert is drawn as ever.'
                       type: boolean
                     description:
                       description: 'the alert detail text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:2026-11-04T10:10:27Z}` ("3 weeks ago"), `{age:…}` ("3 weeks"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"). Never a time formatted in jq: it is in UTC, and an age is frozen in snowplow''s cache.'

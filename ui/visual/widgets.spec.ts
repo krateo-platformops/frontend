@@ -31,6 +31,7 @@ const CASES: Record<string, number[]> = {
   InputNumber: [0],
   List: [0],
   Markdown: [5],
+  PageHeader: [0],
   Paragraph: [3, 6],
   Progress: [0, 1],
   QRCode: [0],

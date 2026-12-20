@@ -104,6 +104,10 @@ export interface Alert {
        */
       closable?: boolean
       /**
+       * a denser alert: tighter padding and a smaller icon, with the description on the title's line, after a dot, when it fits, and under the title when it does not. Unset, the alert is drawn as ever.
+       */
+      compact?: boolean
+      /**
        * a short reason drawn beside the title as a tag in the alert's own type colour, for example `CrashLoopBackOff`. Omit it for no tag.
        */
       tag?: string
@@ -140,6 +144,10 @@ export interface Alert {
          */
         resourceRefId: string
       }[]
+      /**
+       * with `actions`: where the buttons sit. auto (default): at the alert's end beside the text, and on a row of their own under the text, left-aligned and wrapping, when the alert's own container is narrower than about 480px (a side column, a drawer), where beside the text they left the description a word per line. end: always at the end. below: always under the text.
+       */
+      actionsPlacement?: 'auto' | 'end' | 'below'
       /**
        * the text of the button that opens `detailsItems`. Omit it for "Details".
        */

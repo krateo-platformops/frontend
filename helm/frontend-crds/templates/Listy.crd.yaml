@@ -521,6 +521,15 @@ spec:
                                 required:
                                   - display
                                 type: object
+                              onErrorSetExtras:
+                                additionalProperties:
+                                  type: string
+                                description: 'the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` or `fanOutPath`'
+                                maxProperties: 16
+                                type: object
+                                x-kubernetes-validations:
+                                  - message: '`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page'
+                                    rule: '!(''slice'' in self || ''error'' in self)'
                               onEventNavigateTo:
                                 description: conditional navigation triggered by a specific event
                                 properties:
@@ -555,6 +564,15 @@ spec:
                               onSuccessNavigateTo:
                                 description: url to navigate to after successful execution
                                 type: string
+                              onSuccessSetExtras:
+                                additionalProperties:
+                                  type: string
+                                description: 'extras the page''s other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page''s memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets'' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page''s RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form''s `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`'
+                                maxProperties: 16
+                                type: object
+                                x-kubernetes-validations:
+                                  - message: '`slice` and `error` are names snowplow reserves for itself; a key that is one fails every read of the page'
+                                    rule: '!(''slice'' in self || ''error'' in self)'
                               ops:
                                 description: 'ordered list of DISTINCT writes applied as ONE gated set (e.g. one Form submit creating a Role AND its RoleBinding): each op resolves its OWN resourceRefId (verb + path + payload base) and builds its OWN payload/payloadToOverride against the SAME submitted values. The whole set is gated behind ONE aggregated blast-radius confirm and dispatched sequentially with stop-on-first-error and per-item results (W0-4 applySet semantics). Mutually exclusive with fanOutPath; onEventNavigateTo is not supported on a multi-op action. The action''s own top-level payload/payloadToOverride are IGNORED when ops is present and its top-level resourceRefId is ignored for dispatch (it must still name a valid resource ref — point it at the first op''s)'
                                 items:
@@ -638,6 +656,10 @@ spec:
                                     type: string
                                   resource:
                                     description: the object's plural resource name, e.g. `${resource}`
+                                    type: string
+                                  subresource:
+                                    description: 'optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow''s `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.'
+                                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                     type: string
                                   verb:
                                     description: 'the write''s verb when the action names no `resourceRefId`. With a `resourceRefId` it is ignored: the ref''s verb is used.'
@@ -841,6 +863,18 @@ spec:
                         cardCtaParamsField:
                           description: 'optional, with `cardCtaKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
+                        cardInstalled:
+                          description: 'card rowVariant: a line above the card''s footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 · update 1.4.0". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal''s, in the viewer''s language.'
+                          properties:
+                            latest:
+                              description: '{dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half'
+                              type: string
+                            version:
+                              description: '{dot.path} to the installed version (e.g. `{installedVersion}`). Empty: nothing is drawn'
+                              type: string
+                          required:
+                            - version
+                          type: object
                         color:
                           description: Resolves the row's accent colour per item, so colour carries meaning from the data rather than being fixed by the author.
                           properties:
@@ -1093,6 +1127,21 @@ spec:
                         secondaryTextAsTag:
                           description: render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text
                           type: boolean
+                        secondaryTextColor:
+                          description: 'the colour of `secondaryText` when it is a tag (a search hit''s type pill), chosen like `color` from the item. Absent: the pill takes the row''s `color`, as it always did. Set it to keep the pill neutral while the dot and a state pill carry the colour.'
+                          properties:
+                            default:
+                              description: Colour used when the resolved value is absent from the map.
+                              type: string
+                            map:
+                              additionalProperties:
+                                type: string
+                              description: Maps a resolved value to a colour token, for example `Ready` to green.
+                              type: object
+                            value:
+                              description: '{dot.path} to the value the colour is chosen from.'
+                              type: string
+                          type: object
                         secondaryTextKeyField:
                           description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s value shown opposite it (`secondaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `secondaryTextParamsField`; the `secondaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
                           type: string
@@ -1111,13 +1160,59 @@ spec:
                             tooltip:
                               description: '{dot.path} tooltip text shown on hover (e.g. {readyReason})'
                               type: string
+                            tooltipKeyField:
+                              description: 'optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer''s language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.'
+                              type: string
+                            tooltipParamsField:
+                              description: 'optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
+                              type: string
                           type: object
+                        subPrimaryPlacement:
+                          description: 'where a default row draws `subPrimaryText`: `below` (under the title, in the row''s text block; what an unset field draws) or `inline` (on the title''s own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.'
+                          enum:
+                            - below
+                            - inline
+                          type: string
                         subPrimaryText:
                           description: '{dot.path} to the line beneath the primary text. A time in it is a token the browser writes, in the viewer''s time zone with the full date on hover: `{ago:{dot.path}}` ("52 minutes ago"), `{age:…}` ("52 minutes"), `{moment:…}` ("4 Nov, 11:10") or `{date:…}` ("4 Nov"), around a {dot.path} that resolves to an ISO (RFC3339) time, e.g. "Opened {ago:{openedAt}} · {ordinal} from this alert"; a resolved value may also carry the token itself (`{ago:2026-11-04T10:10:27Z}`). Text without a token is shown as written (as is a subPrimaryTextMono pill).'
                           type: string
                         subPrimaryTextKeyField:
                           description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s line beneath the label (`subPrimaryText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `subPrimaryTextParamsField`; the `subPrimaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.'
                           type: string
+                        subPrimaryTextLinks:
+                          description: 'statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry''s `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it'
+                          items:
+                            anyOf:
+                              - required:
+                                  - href
+                              - required:
+                                  - actionId
+                            properties:
+                              actionId:
+                                description: 'instead of going somewhere, run one of this widget''s `actions` (the id of an entry of its action map, the same ones `rowActions` name) with the item as payload: the caption word is a button drawn as a link, and a click on it does not reach the tile. An action the widget does not define, or whose resource the caller may not use, draws the words as plain text (an undefined id is reported once in the console). When both `actionId` and `href` are given, the action runs. Give `href` or `actionId`'
+                                type: string
+                              href:
+                                description: 'the link''s destination: a `{dot.path}` template resolved against the item. Give `href` or `actionId`'
+                                type: string
+                              label:
+                                description: 'the link''s text: a literal or `{dot.path}` template resolved against the item. To translate it, name a catalog message in `labelKey` (with `labelParams` for its placeholders): the viewer''s text replaces the label, and the message is a fixed sentence, not a template'
+                                type: string
+                              labelKey:
+                                description: the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+                                type: string
+                              labelParams:
+                                additionalProperties:
+                                  x-kubernetes-int-or-string: true
+                                description: 'the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.'
+                                type: object
+                              token:
+                                description: the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
+                                type: string
+                            required:
+                              - label
+                              - token
+                            type: object
+                          type: array
                         subPrimaryTextMono:
                           description: render subPrimaryText as a small mono bordered pill (e.g. an event involvedObject Kind/name ref) instead of plain sub-text
                           type: boolean
@@ -1139,11 +1234,35 @@ spec:
                         subSecondaryTextParamsField:
                           description: 'optional, with `subSecondaryTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
+                        tileDividers:
+                          description: 'statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant: borderless`. Unset or false: none'
+                          type: boolean
+                        tileSize:
+                          description: 'statistic rowVariant: compact draws a smaller number and tighter padding than default, for a strip that is a side note of a page and not its lead'
+                          enum:
+                            - default
+                            - compact
+                          type: string
+                        tileTitleVariant:
+                          description: 'statistic rowVariant: how the tile''s title is drawn. default is the body-size bold title; eyebrow is a small uppercase mono label above the number'
+                          enum:
+                            - default
+                            - eyebrow
+                          type: string
                         tileVariant:
                           description: 'statistic rowVariant: the tile''s antd Card `variant`. outlined (default) frames each tile; borderless draws none, for a strip that already sits in a Card'
                           enum:
                             - outlined
                             - borderless
+                          type: string
+                        trailingText:
+                          description: '{dot.path} to a short note at the row''s end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot). Mono, muted, on one line. Drawn only when it resolves non-empty.'
+                          type: string
+                        trailingTextKeyField:
+                          description: 'optional: the name of a field of each item that holds a catalog message KEY for the row''s trailing note (`trailingText`), so words the data builds read in the viewer''s language. Where the item''s field is a non-empty string the row shows that message, filled from `trailingTextParamsField`; the `trailingText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template.'
+                          type: string
+                        trailingTextParamsField:
+                          description: 'optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.'
                           type: string
                       type: object
                     loading:

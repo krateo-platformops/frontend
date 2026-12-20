@@ -117,7 +117,7 @@
 /* Narrow and non-greedy: it is a source of things, not a place to work. */
 
 /*
- * THE PALETTE SCROLLS ITSELF. Measured on krateo-057 it was 16,793px tall — 300 items, 5 containers
+ * THE PALETTE SCROLLS ITSELF. Measured on the demo cluster it was 16,793px tall — 300 items, 5 containers
  * and 295 widgets the cluster already carries — beside a 120px canvas. Three consequences followed
  * from that one number, and none of them was a styling complaint:
  *

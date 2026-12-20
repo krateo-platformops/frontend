@@ -1,6 +1,6 @@
 /**
  * operationMapping — the inference over the real petstore spec, and over two github-provider-kog
- * specs whose live RestDefinitions on krateo-057 are the answer key.
+ * specs whose live RestDefinitions on the demo cluster are the answer key.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -148,7 +148,7 @@ describe('inferOperationMapping — github-provider-kog (the live RestDefinition
     expect(mapping.conflicts).toEqual([])
     expect(mapping.unmapped).toEqual([])
     expect(englishOf(mapping.identifierCandidates[0])).toEqual({ field: 'name', reason: 'the get path addresses it as {name}' })
-    // github-provider-kog-label on krateo-057: additionalStatusFields [id, node_id, url, default].
+    // github-provider-kog-label on the demo cluster: additionalStatusFields [id, node_id, url, default].
     expect(fields(mapping.statusFieldCandidates)).toEqual(['id', 'node_id', 'url', 'default'])
     expect(mapping.fieldMappingSuggestions).toEqual([])
   })

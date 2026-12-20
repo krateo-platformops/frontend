@@ -47,7 +47,7 @@ describe('builder', () => {
 })
 
 describe('builder-lint (the portal\'s own page lint)', () => {
-  it('spec.allowedResources on a Flex (krateo-057, 2026-10-02) is refused', async () => {
+  it('spec.allowedResources on a Flex (the demo cluster, 2026-10-02) is refused', async () => {
     const draft = mutate((docs) => { objAt(byKind(docs, 'Flex'), 'spec').allowedResources = ['piecharts'] })
     failsAt(await run(draft), 'builder-lint', /widgets\[0\] \(Flex\/page-pod-sizing\): \/spec must NOT have additional properties/)
   })

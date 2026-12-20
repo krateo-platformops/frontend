@@ -184,7 +184,7 @@ The authoritative per-action property tables are generated from the schemas:
 
   The query-string form spends the same budget as every other request header, and snowplow
   sits behind an edge proxy that caps the whole HTTP/2 header block at ~16 KiB. Measured on
-  057 (2026-10-10, by the snowplow session): a bare client gets through at 16,133 characters
+  the demo cluster (2026-10-10, by the snowplow session): a bare client gets through at 16,133 characters
   and is refused at 16,134; adding 1,627 bytes of headers moved the cliff by exactly 1,627.
 
   **What shares that budget is the Bearer token, not a cookie.** `document.cookie` is empty on

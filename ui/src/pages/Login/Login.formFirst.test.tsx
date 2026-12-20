@@ -102,10 +102,10 @@ describe('the sign-in card by default', () => {
   })
 
   it('names the installation when login.installationName is set', async () => {
-    branding.login = { installationName: 'krateo-057' }
+    branding.login = { installationName: 'demo-platform' }
     const { container } = await renderLogin()
 
-    expect(paragraphs(container)).toEqual(['to Krateo PlatformOps · krateo-057'])
+    expect(paragraphs(container)).toEqual(['to Krateo PlatformOps · demo-platform'])
   })
 
   it('shows marketing copy only when an install sets it, as one paragraph', async () => {

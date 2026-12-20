@@ -571,7 +571,7 @@ const widgetFetchExportOf = (span: ReadableSpan): ReadableSpan | null => {
  * size cap and a per-user rate limit, so an unexportable span still costs budget a real one needs.
  *
  * MATCHED ON A PREFIX, NOT AN ORIGIN. An origin check is right only where snowplow has an origin
- * of its own. On a same-origin install — 057 serves portal, snowplow and authn all from
+ * of its own. On a same-origin install — demo-cluster serves portal, snowplow and authn all from
  * `portal.krateo.dev` — "same origin as snowplow" is also true of authn calls and of the SPA's own
  * `/config/config.json`, so an origin check would rename and export those as widget fetches. The
  * prefix `https://portal.krateo.dev/content` is what identifies a snowplow call. It is the same

@@ -180,7 +180,7 @@ describe('a renamed fetch span is exported only for requests UNDER the snowplow 
   })
 
   it('DROPS same-origin calls that are not snowplow — the bug an origin check had', () => {
-    // 057 serves portal, snowplow AND authn from one origin, so an origin check exported authn
+    // demo-cluster serves portal, snowplow AND authn from one origin, so an origin check exported authn
     // calls and the SPA's own config fetch as widget fetches. A prefix is what identifies snowplow.
     const { inner, processor } = harness()
     for (const url of [

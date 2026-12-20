@@ -30,6 +30,7 @@ import { getResourceRef } from '../utils/utils'
 import { reopenableOf } from './actionStepUp'
 import { writeTargetName } from './callPath'
 import { runRestSet, type WriteOp } from './runRestSet'
+import { addressNow, stillAt } from './successRedirect'
 import type { ActionContext, ActionRuntime } from './useHandleActions'
 import { buildPayloadDetailed, interpolateRedirectUrl, updateNameNamespace } from './useHandleActions'
 
@@ -39,6 +40,8 @@ export const runRestOps = async (
   ctx: ActionContext
 ): Promise<void> => {
   const { fanOutPath, onEventNavigateTo, onSuccessNavigateTo, ops = [] } = action
+  // Where the person is when the write starts: the success redirect is skipped if they have moved on by then (successRedirect.ts).
+  const startedAt = addressNow()
   const { customPayload } = runtime
   // Only when the form has secret fields: their values, scrubbed from each op's outcome message.
   const secrets = runtime.secretPaths?.length ? secretValuesOf(customPayload, runtime.secretPaths) : undefined
@@ -130,6 +133,6 @@ export const runRestOps = async (
   ctx.closeDrawer()
   if (onSuccessNavigateTo) {
     const target = interpolateRedirectUrl(omitSecretPaths(customPayload ?? {}, runtime.secretPaths ?? []), onSuccessNavigateTo) ?? onSuccessNavigateTo
-    void ctx.navigate(target)
+    if (stillAt(startedAt)) { void ctx.navigate(target) }
   }
 }

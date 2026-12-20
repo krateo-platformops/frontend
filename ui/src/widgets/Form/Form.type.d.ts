@@ -90,6 +90,10 @@ export interface Form {
              * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
              */
             namespace?: string
+            /**
+             * optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.
+             */
+            subresource?: string
           }
           /**
            * whether user confirmation is required before triggering the action
@@ -381,6 +385,18 @@ export interface Form {
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
+          /**
+           * extras the page's other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page's memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page's RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form's `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`
+           */
+          onSuccessSetExtras?: {
+            [k: string]: string
+          }
+          /**
+           * the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` or `fanOutPath`
+           */
+          onErrorSetExtras?: {
+            [k: string]: string
+          }
           /**
            * conditional navigation triggered by a specific event
            */
@@ -750,6 +766,10 @@ export interface Form {
            * when set, the secondary button is a Cancel that navigates to this route (SPA) instead of resetting the form
            */
           navigateTo?: string
+          /**
+           * when true, the secondary button is a Cancel that goes back one step in the app's own history, to where the person started (a dashboard, an alert, a blueprint page, the page whose header opened a picker). With no step back inside the app (a deep link from an email or another site, a direct page load) it goes to `navigateTo` instead; with neither it resets the form as it does without this. Opening or closing a drawer or dialog is not a history step.
+           */
+          navigateBack?: boolean
           /**
            * when true and the form is shown in a dialog (a Modal opened by an openModal action), the secondary button is a Cancel that closes that dialog instead of resetting the form; with no `label` it reads Cancel. Ignored outside a dialog, where the button resets as usual.
            */
@@ -1681,6 +1701,24 @@ export interface Form {
             [k: string]: number | string
           }
           /**
+           * true lists the option but makes it impossible to choose (a plan the person's quota does not allow): its radio card or its row in the Select's list is greyed and cannot be picked or typed into. Say why with `disabledReason`. Absent or false: the option can be chosen. A value already in the field stays until changed
+           */
+          disabled?: boolean
+          /**
+           * with `disabled`: why the option cannot be chosen, written under its name on its card or in the Select's list ("Needs the premium tier"), so a greyed option is never left unexplained
+           */
+          disabledReason?: string
+          /**
+           * the i18n message key for `disabledReason`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `disabledReason` is shown, so keep writing it.
+           */
+          disabledReasonKey?: string
+          /**
+           * the values for the placeholders of the message `disabledReasonKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `disabledReasonKey`; if the message needs a value that is not here, `disabledReason` is shown.
+           */
+          disabledReasonParams?: {
+            [k: string]: number | string
+          }
+          /**
            * what choosing it puts at risk, in the warning colour: on its card where the choice is radio cards, under the field while it is the chosen option in a Select
            */
           warning?: string
@@ -1724,6 +1762,37 @@ export interface Form {
        * the id of the action to be called when the form is submitted. A Form submits EITHER through `actions` + `submitActionId` OR through `submitPost`; with neither or both it renders an error
        */
       submitActionId?: string
+      /**
+       * further action buttons drawn in the action bar beside the primary button, each running one of `actions` with the form's CURRENT values (the same values and the same validation as the submit: a button whose form is invalid shows the errors and sends nothing). The form stays open and keeps its values; the action's `onSuccessSetExtras` / `onErrorSetExtras` hand the answer to other widgets on the page. Use it for a check that must see what was typed, such as "Test connection" before Save. While one runs, the form's buttons are loading. An `actionId` that names no action is left out
+       */
+      secondaryActions?: {
+        /**
+         * the id of the action (in `actions`) this button runs
+         */
+        actionId: string
+        /**
+         * the button's text
+         */
+        label?: string
+        /**
+         * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+         */
+        labelParams?: {
+          [k: string]: number | string
+        }
+        /**
+         * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+         */
+        labelKey?: string
+        /**
+         * icon name for the button
+         */
+        icon?: string
+      }[]
+      /**
+       * page extras (set by an action's `onSuccessSetExtras` / `onErrorSetExtras`) to clear as soon as any value of this form changes, so an answer about what was typed does not outlive it: a passed "Test connection" stops enabling Save once the address is edited. Cleared keys read as absent in the other widgets' next read
+       */
+      clearExtrasOnEdit?: string[]
       /**
        * optional field-conditional submit routing: when present, the submit action is chosen at submit time from the value of the named field. Routes one form to different create targets (e.g. a 'target cluster' select where 'local' posts the blueprint instance and a remote spoke posts a RemoteInstall). Falls back to `default` (or `submitActionId`) when the field value has no mapping.
        */

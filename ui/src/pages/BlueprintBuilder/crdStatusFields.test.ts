@@ -12,7 +12,7 @@ const schema = (status: Record<string, unknown> | null) => ({
 })
 
 describe('extractCrdStatusFields', () => {
-  it('Repository on krateo-057: its scalar status fields, in schema order, and it declares conditions', () => {
+  it('Repository on the demo cluster: its scalar status fields, in schema order, and it declares conditions', () => {
     expect(extractCrdStatusFields(CRDS['repositories.github.krateo.io'], 'v2022-11-28')).toEqual({
       conditions: true,
       fields: ['.status.clone_url', '.status.default_branch', '.status.full_name', '.status.html_url', '.status.id', '.status.name', '.status.node_id', '.status.ssh_url'],
@@ -38,7 +38,7 @@ describe('extractCrdStatusFields', () => {
     ] } }
     expect(extractCrdStatusFields(crd)).toEqual({ conditions: true, fields: ['.status.digest'] })
     expect(extractCrdStatusFields(crd, 'v1-8-40')).toEqual({ conditions: true, fields: ['.status.digest'] })
-    // A composition CRD as 057 serves it: `vacuum` stored, never served.
+    // A composition CRD as demo-cluster serves it: `vacuum` stored, never served.
     expect(extractCrdStatusFields(CRDS['builderpublishes.composition.krateo.io'])?.fields).toContain('.status.helmChartVersion')
   })
 

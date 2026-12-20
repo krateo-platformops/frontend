@@ -15,7 +15,7 @@ package main
 // the one with objects stored against it, and a tightening relative to it is the one that breaks a
 // write. Latest-published can be ahead of every cluster. This is the same choice
 // lint-pinned-crds.py makes for the same reason, and that script exists because CI once validated
-// widgets against latest while krateo-057 ran an older pin — green on a chart the live apiserver
+// widgets against latest while the demo cluster ran an older pin — green on a chart the live apiserver
 // would refuse.
 //
 // Overrides, matching lint-pinned-crds.py's names so there is one convention:
@@ -215,7 +215,7 @@ func TestNoWidgetCRDBecameStricter(t *testing.T) {
 //
 // NOT installer's `main`, which this first read, and that was wrong in a way this gate cannot detect
 // by itself. A merged pin describes no cluster: on 2026-11-05 main said frontend-crd 1.8.22 and
-// portal 1.8.91, the released chart said 1.8.21 and 1.8.88, and krateo-057 served the released
+// portal 1.8.91, the released chart said 1.8.21 and 1.8.88, and the demo cluster served the released
 // ones. Reading main moved the baseline forward on a merge, so #612's `required: [id]` on 44 CRDs
 // had stopped being a finding before any cluster had received it. The baseline must advance on
 // release, never on merge: ahead of deployment is the direction that hides a tightening.

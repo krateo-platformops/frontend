@@ -398,6 +398,12 @@
   line-height: 1;
 }
 
+/* The pinned cell that holds the export control alone: the column before it keeps no separator against it, so a table that fits reads
+   as it did when the control sat at the end of the last column. */
+:global(.ant-table-thead) > tr > th:has(+ .exportCell)::before {
+  display: none;
+}
+
 /* A column that sizes itself to its content (`sizeToContent`): its cells and its header stay on one line, so the width measured
    from them is what they need. */
 .sizedCell {
@@ -408,4 +414,25 @@
 .wrapCell {
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+/* `secondaryVariant: inline`: the value, a dot, the second text, on one line ("OK · 14 Dec, 04:30"). It wraps below the value only
+   when the cell is too narrow for both, and ellipsizes in a truncating table. */
+.inlineSecondary {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-xs);
+  min-width: 0;
+}
+
+.inlineDot {
+  color: var(--gray-color);
+}
+
+.inlineText {
+  color: var(--gray-color);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

@@ -187,6 +187,19 @@ export interface Listy {
          */
         description?: string
         /**
+         * card rowVariant: a line above the card's footer that says which version is installed and, when another is on offer, which: "Installed here 1.3.0 · update 1.4.0". Both are `{dot.path}` templates over the item, so a card gets it from the data it already has. Drawn only when `version` resolves non-empty; the update half only when `latest` resolves non-empty and differs from `version`. The words are the portal's, in the viewer's language.
+         */
+        cardInstalled?: {
+          /**
+           * {dot.path} to the installed version (e.g. `{installedVersion}`). Empty: nothing is drawn
+           */
+          version: string
+          /**
+           * {dot.path} to the version on offer (e.g. `{version}`). Empty or the same as `version`: no update half
+           */
+          latest?: string
+        }
+        /**
          * card-footer call-to-action cue (e.g. "Configure") shown footer-left when a card rowVariant is clickable (navigateTo); rendered as mono amber text + a sliding arrow (a navigation hint, not a button)
          */
         cardCta?: string
@@ -209,6 +222,22 @@ export interface Listy {
          */
         cardCtaParamsField?: string
         /**
+         * where a default row draws `subPrimaryText`: `below` (under the title, in the row's text block; what an unset field draws) or `inline` (on the title's own line after a middle dot, muted and at body weight: "Name · Met"). Each part keeps its own catalog words (`primaryTextKeyField`, `subPrimaryTextKeyField`), so the two are translated apart and joined.
+         */
+        subPrimaryPlacement?: 'below' | 'inline'
+        /**
+         * {dot.path} to a short note at the row's end, in a slot of its own after `subSecondaryText` (a version beside the namespace, which share no slot). Mono, muted, on one line. Drawn only when it resolves non-empty.
+         */
+        trailingText?: string
+        /**
+         * optional: the name of a field of each item that holds a catalog message KEY for the row's trailing note (`trailingText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `trailingTextParamsField`; the `trailingText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template.
+         */
+        trailingTextKeyField?: string
+        /**
+         * optional, with `trailingTextKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+         */
+        trailingTextParamsField?: string
+        /**
          * where a default row draws `subSecondaryText`: `right` (the end of the row, with the tag; what an unset field draws) or `left` (under `subPrimaryText`, in the row's text block; the tag, the link and the actions stay at the end).
          */
         subSecondaryPlacement?: 'left' | 'right'
@@ -229,6 +258,49 @@ export interface Listy {
          */
         tileVariant?: 'outlined' | 'borderless'
         /**
+         * statistic rowVariant: how the tile's title is drawn. default is the body-size bold title; eyebrow is a small uppercase mono label above the number
+         */
+        tileTitleVariant?: 'default' | 'eyebrow'
+        /**
+         * statistic rowVariant: true draws a thin vertical divider between neighbouring tiles of a strip, for a strip that sits in a Card with `tileVariant: borderless`. Unset or false: none
+         */
+        tileDividers?: boolean
+        /**
+         * statistic rowVariant: compact draws a smaller number and tighter padding than default, for a strip that is a side note of a page and not its lead
+         */
+        tileSize?: 'default' | 'compact'
+        /**
+         * statistic rowVariant: links drawn inside the caption (`subPrimaryText`), where it names them. Each entry's `token` is a placeholder written in the caption as `{<token>}` (e.g. "from {alerts}"); the tile writes the link there. `label` and `href` are `{dot.path}` templates resolved against the item; an entry draws only when both resolve non-empty, otherwise its placeholder is dropped. An in-app route goes through the router, an http(s) URL opens in a new tab; any other scheme is shown as text. The whole-tile `navigateTo` is unchanged and a click on the link does not reach it
+         */
+        subPrimaryTextLinks?: {
+          /**
+           * the placeholder name used in the caption as `{<token>}`; letters, digits, `-` and `_`. It must not be a field of the item, or the field's value is written there instead
+           */
+          token: string
+          /**
+           * the link's text: a literal or `{dot.path}` template resolved against the item. To translate it, name a catalog message in `labelKey` (with `labelParams` for its placeholders): the viewer's text replaces the label, and the message is a fixed sentence, not a template
+           */
+          label: string
+          /**
+           * the i18n message key for `label`, as `<area>.<widget>.<field>`. When the catalog has an entry for it the page shows that text in the viewer's language; otherwise `label` is shown, so keep writing it.
+           */
+          labelKey?: string
+          /**
+           * the values for the placeholders of the message `labelKey` names, e.g. `{"count": 46}` for `{count, plural, one {# kind} other {# kinds}}`. Read only with `labelKey`; if the message needs a value that is not here, `label` is shown.
+           */
+          labelParams?: {
+            [k: string]: number | string
+          }
+          /**
+           * the link's destination: a `{dot.path}` template resolved against the item. Give `href` or `actionId`
+           */
+          href?: string
+          /**
+           * instead of going somewhere, run one of this widget's `actions` (the id of an entry of its action map, the same ones `rowActions` name) with the item as payload: the caption word is a button drawn as a link, and a click on it does not reach the tile. An action the widget does not define, or whose resource the caller may not use, draws the words as plain text (an undefined id is reported once in the console). When both `actionId` and `href` are given, the action runs. Give `href` or `actionId`
+           */
+          actionId?: string
+        }[]
+        /**
          * statistic rowVariant: {dot.path} to a boolean the RESTAction computes. true draws the tile's border in its `color` (in the text colour when it has none), anything else leaves the neutral border. The tile never reads its own value to decide. Absent: the border follows `color`. A borderless tile has no border to highlight
          */
         highlight?: string
@@ -240,6 +312,25 @@ export interface Listy {
          * render secondaryText as a soft-tint Tag pill (e.g. a category) instead of plain text
          */
         secondaryTextAsTag?: boolean
+        /**
+         * the colour of `secondaryText` when it is a tag (a search hit's type pill), chosen like `color` from the item. Absent: the pill takes the row's `color`, as it always did. Set it to keep the pill neutral while the dot and a state pill carry the colour.
+         */
+        secondaryTextColor?: {
+          /**
+           * {dot.path} to the value the colour is chosen from.
+           */
+          value?: string
+          /**
+           * Maps a resolved value to a colour token, for example `Ready` to green.
+           */
+          map?: {
+            [k: string]: string
+          }
+          /**
+           * Colour used when the resolved value is absent from the map.
+           */
+          default?: string
+        }
         /**
          * optional: the name of a field of each item that holds a catalog message KEY for the row's main label (`primaryText`), so words the data builds read in the viewer's language. Where the item's field is a non-empty string the row shows that message, filled from `primaryTextParamsField`; the `primaryText` template is the text shown where the catalog has no entry for the key, and where the item has no key. Unset, the slot is its template, as before.
          */
@@ -397,6 +488,14 @@ export interface Listy {
            * {dot.path} tooltip text shown on hover (e.g. {readyReason})
            */
           tooltip?: string
+          /**
+           * optional: the name of a field of each item that holds a catalog message KEY for the tooltip, so a tooltip the data builds ("Installed · v2.2") reads in the viewer's language. A non-empty string there makes the tooltip that message, filled from `tooltipParamsField`; `tooltip` is the text shown where the catalog has no entry for the key and where the item has no key.
+           */
+          tooltipKeyField?: string
+          /**
+           * optional, with `tooltipKeyField`: the name of a field of each item holding the ICU values of that message, as an object or as the JSON text of one, e.g. `{"count": 3}`.
+           */
+          tooltipParamsField?: string
         }
         /**
          * per-row horizontal Progress bar (the reconciliation-rail row): an antd Progress line whose percent + stroke colour are resolved per item
@@ -601,6 +700,10 @@ export interface Listy {
              * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
              */
             namespace?: string
+            /**
+             * optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.
+             */
+            subresource?: string
           }
           /**
            * whether user confirmation is required before triggering the action
@@ -892,6 +995,18 @@ export interface Listy {
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
+          /**
+           * extras the page's other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page's memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page's RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form's `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`
+           */
+          onSuccessSetExtras?: {
+            [k: string]: string
+          }
+          /**
+           * the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` or `fanOutPath`
+           */
+          onErrorSetExtras?: {
+            [k: string]: string
+          }
           /**
            * conditional navigation triggered by a specific event
            */

@@ -5,6 +5,7 @@ import { type ReactNode, useId, useState } from 'react'
 import DetailsList from '../../components/DetailsList/DetailsList'
 import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import WidgetRenderer from '../../components/WidgetRenderer'
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
 import { useTranslation } from '../../i18n'
 import { getTagStyle } from '../../theme/palette'
 import type { WidgetProps } from '../../types/Widget'
@@ -96,18 +97,74 @@ const actionsSlot = (actions: AlertWidgetData['actions'], resourcesRefs: WidgetP
   return buttons.length > 0 ? <span className={styles.actions}>{buttons}</span> : undefined
 }
 
-const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>) => {
-  const { actions: actionRefs, description: rawDescription, details, detailsItems, detailsLabel, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
+interface CompactArgs {
+  action: ReactNode
+  description: ReactNode
+  details: AlertWidgetData['details']
+  detailsItems: AlertWidgetData['detailsItems']
+  hasRows: boolean
+  rest: Omit<AlertWidgetData, 'actions' | 'compact' | 'description' | 'details' | 'detailsItems' | 'detailsLabel' | 'rowItems' | 'rows' | 'rowsFold' | 'rowsMonospace' | 'tag'>
+  rows: string[] | undefined
+  rowsFold: AlertWidgetData['rowsFold']
+  rowsMonospace: AlertWidgetData['rowsMonospace']
+  tag: AlertWidgetData['tag']
+  uid: string
+  widgetData: AlertWidgetData
+  withActions: string
+}
+
+/**
+ * The compact alert. The title and the description sit in ONE wrapping row inside the title slot. Each part carries a
+ * leading dot, and the row is shifted left by the dot's width inside a clipping box, so the part that starts a line has
+ * its dot clipped away: after the title the description is introduced by a dot, and under it it is not.
+ */
+const compactAlert = ({ action, description, details, detailsItems, hasRows, rest, rows, rowsFold, rowsMonospace, tag, uid, widgetData, withActions }: CompactArgs) => {
+  const below = hasRows || details || detailsItems?.length
+    ? (
+      <div className={styles.compactBelow}>
+        {hasRows && <Rows fold={rowsFold} mono={rowsMonospace} rows={rows ?? []} />}
+        {details && <Details text={details} />}
+        {detailsItems?.length ? <DetailsList items={detailsItems} label={widgetData.detailsLabel} /> : null}
+      </div>
+    )
+    : undefined
+  // ONE slot: with a description antd draws its tall alert (a larger icon, more padding), so what sits under the line (rows,
+  // a fold, details) goes inside the title slot, under the row, and the box stays the compact one.
+  const title = (
+    <>
+      <span className={styles.compactClip}>
+        <span className={styles.compactRow}>
+          <span className={styles.compactTitle}>
+            {withTimeTokens(rest.title)}
+            {tag && <Tag className={styles.tag} style={getTagStyle(paintedType(widgetData))}>{tag}</Tag>}
+          </span>
+          {description && <span className={styles.compactDescription}>{description}</span>}
+        </span>
+      </span>
+      {below}
+    </>
+  )
+  return <AntdAlert key={uid} {...rest} action={action} className={action ? `${styles.compact} ${withActions}` : styles.compact} title={title} />
+}
+
+const AlertBox = ({ below, resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData> & { below: boolean }) => {
+  const { actions: actionRefs, actionsPlacement: _placement, compact, description: rawDescription, details, detailsItems, detailsLabel, rowItems, rows: plainRows, rowsFold, rowsMonospace, tag, ...rest } = widgetData
   // `rows` and `rowItems` are one list: the keyed lines (already in the viewer's language) follow the plain ones.
   const rows = rowItems?.length ? [...(plainRows ?? []), ...rowItems.map(({ text }) => text)] : plainRows
   const action = actionsSlot(actionRefs, resourcesRefs, uid)
+  const withActions = below ? `${styles.withActions} ${styles.actionsBelow}` : styles.withActions
   const description = withTimeTokens(rawDescription)
   const hasRows = rows !== undefined && rows.length > 0
+
+  // `compact`: the title and the description are ONE line of text in the title slot (so antd draws the small, one-line
+  // alert: tighter padding, smaller icon) and the description follows the title after a dot when it fits, or sits under
+  // it when it does not. What is under the description (rows, details) stays in the description slot.
+  if (compact) { return compactAlert({ action, description, details, detailsItems, hasRows, rest, rows, rowsFold, rowsMonospace, tag, uid, widgetData, withActions }) }
 
   // None of the optional fields set: antd's Alert exactly as before, with nothing wrapped around
   // title or description.
   if (!tag && !details && !hasRows && !detailsItems?.length) {
-    return <AntdAlert key={uid} {...rest} action={action} description={description} title={withTimeTokens(rest.title)} />
+    return <AntdAlert className={action ? withActions : undefined} key={uid} {...rest} action={action} description={description} title={withTimeTokens(rest.title)} />
   }
 
   const title = tag
@@ -131,7 +188,26 @@ const Alert = ({ resourcesRefs, uid, widgetData }: WidgetProps<AlertWidgetData>)
     )
     : description
 
-  return <AntdAlert key={uid} {...rest} action={action} description={body} title={title} />
+  return <AntdAlert className={action ? withActions : undefined} key={uid} {...rest} action={action} description={body} title={title} />
+}
+
+/**
+ * Narrower than this (the alert's own container, not the screen), `actionsPlacement: auto` puts the buttons on their own row under
+ * the text: beside it they left the description a word a line (a 376px column).
+ */
+export const ACTIONS_BELOW_WIDTH = 480
+
+/** Whether the buttons go on their own row: `below` always, `end` never, `auto` (omitted) when the container is narrow. An unmeasured container (0) keeps them at the end. */
+export const actionsBelow = (placement: AlertWidgetData['actionsPlacement'], width: number): boolean =>
+  placement === 'below' || (placement !== 'end' && width > 0 && width < ACTIONS_BELOW_WIDTH)
+
+const Alert = (props: WidgetProps<AlertWidgetData>) => {
+  const { widgetData } = props
+  const { ref, width } = useMeasuredWidth<HTMLDivElement>()
+  const below = actionsBelow(widgetData.actionsPlacement, width)
+  const drawn = <AlertBox {...props} below={below} />
+  // The box is measured only where it has buttons; without them the alert is the markup it always was.
+  return widgetData.actions?.length ? <div ref={ref}>{drawn}</div> : drawn
 }
 
 export default Alert

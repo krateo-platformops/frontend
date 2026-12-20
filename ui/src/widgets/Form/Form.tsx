@@ -45,9 +45,11 @@ import { RefusalAlert } from './RefusalAlert'
 import { ReviewButtons } from './ReviewButtons'
 import { buildReview, reviewTitle, reviewVerbOf } from './reviewModel'
 import { ReviewStep } from './ReviewStep'
+import { reviewSubjectOf } from './reviewSubject'
 import { ReviewSummary } from './ReviewSummary'
 import { SchemaForm } from './SchemaForm'
 import { revealFailedField } from './scrollFailedField'
+import { secondaryActionButtons, useClearExtrasOnEdit } from './SecondaryActions'
 import { SecretFieldsContext, type SecretFieldsRegistry } from './secretFieldsRegistry'
 import { formSections } from './sections'
 import { SubmitFailureAlert } from './SubmitFailureAlert'
@@ -61,6 +63,7 @@ import { FormRefsContext } from './useFieldOptions'
 import { useFormDrafts } from './useFormDrafts'
 import { useFormLeaveGuard } from './useFormLeaveGuard'
 import { useRefusal } from './useRefusal'
+import { useFieldLabelRegistry } from './useRegisterFieldLabel'
 import { useReportFormPhases } from './useReportFormPhases'
 import { CooldownStatus, useSubmitCooldown } from './useSubmitCooldown'
 import { useSubmitFailure } from './useSubmitFailure'
@@ -116,7 +119,7 @@ export { ReviewSummary }
 const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: WidgetProps<FormWidgetData>) => {
   useTranslation()
   const locale = useLocale()
-  const { actions, autocomplete, buttonConfig, checkboxes, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
+  const { actions, autocomplete, buttonConfig, checkboxes, clearExtrasOnEdit, dependencies: optionDependencies, disabled, displayingDependencies, draftActionId, fieldChecks, fieldHelp, fieldInputs, fieldLayout, footerNotice, hasFeedback, initialValues, items, layout, notice, noticeVariant, notices, objectFields, optionLabels, preview, propertiesToHide, requiredMark, reviewBeforeSubmit, schema, secondaryActions, size, stringSchema, submitActionId, submitActionSelector, submitCooldown, submitDisabled: submitDisabledByData, submitDisabledWhenPristine, submitPost, suggestions, textareas, title, typedConfirmation, unsavedChangesBar, validationMessages } = widgetData
   const barSticks = useBarSticks()
   // Prefer `stringSchema` (the schema as a raw JSON STRING) when present: `JSON.parse`
   // preserves the object's key insertion order, so a server that hands us the blueprint's
@@ -228,7 +231,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // The RESTActions a field's `resourceRefId` can name (see useFieldOptions.ts), and
   // what those fields showed — the labels the Review prints, the closed lists values must be in.
   const [optionRegistry] = useState(createOptionRegistry)
-  const formRefs = useMemo(() => ({ deniedRefIds, options: optionRegistry, resourcesRefs }), [deniedRefIds, optionRegistry, resourcesRefs])
+  const { fieldLabels, fieldLabelsVersion } = useFieldLabelRegistry()
+  const formRefs = useMemo(() => ({ deniedRefIds, fieldLabels, options: optionRegistry, resourcesRefs }), [deniedRefIds, fieldLabels, optionRegistry, resourcesRefs])
 
   // A field whose options depend on another (`dependencies`) is cleared when the
   // PERSON changes that other field — its value was picked from options the new one no longer
@@ -236,8 +240,11 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // only: initial values, a refetch, a resumed draft and an Agentiko draft set fields
   // programmatically and keep every value they set, dependent ones included.
   const dependencies = useMemo(() => collectDependencies(jsonSchema).dependencies, [jsonSchema])
+  const clearOnEdit = useClearExtrasOnEdit(clearExtrasOnEdit)
   const onValuesChange = (changed: unknown) => {
     refused.edited(changed)
+    // An answer about what was typed does not outlive it (`clearExtrasOnEdit`).
+    clearOnEdit()
     if (!dependencies.length) { return }
     for (const path of dependentsToClear(dependencies, changed, (at) => form.getFieldValue(at) as unknown)) {
       form.setFieldValue(path, undefined)
@@ -350,9 +357,9 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     () => storeValues && convertDayjsToISOString(withHiddenFields(form.getFieldsValue() as Record<string, unknown>, storeValues, jsonSchema)),
     [storeValues, form, jsonSchema],
   )
-  const drawerEdit = useDrawerEdit({ hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
+  const drawerEdit = useDrawerEdit({ fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, insideDrawer, optionLabels: optionRegistry, reviewValues, reviewing, schema: jsonSchema, secretPaths: widgetSecretPaths, setDrawerData, values: liveValues })
   const { awaitingEvent, liveChanges, reviewChanges, setAwaitingEvent } = drawerEdit
-  const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
+  const barChanges = useUnsavedChanges({ enabled: !!unsavedChangesBar && !insideDrawer, fieldLabels, fieldLabelsVersion, hide: propertiesToHide, initial: effectiveInitialValues, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: liveValues })
 
   /* https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#form */
   const formId = useId()
@@ -464,8 +471,10 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   const reviewAction = reviewValues ? resolveSubmitAction(reviewValues) : undefined
   const reviewVerb = reviewVerbOf(submitPost ? 'POST' : resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))?.verb)
   const review = useMemo(
-    () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
-    [reviewValues, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
+    () => (reviewValues ? buildReview({ agentKeys: agentAuthoredKeys(agentAuthoredRef.current, reviewValues), fieldLabels, hide: propertiesToHide, optionLabels: optionRegistry, schema: jsonSchema, secretPaths: widgetSecretPaths, values: reviewValues }) : null),
+    // fieldLabelsVersion: the registry is mutable; the counter says a label arrived (useFieldLabelRegistry)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reviewValues, fieldLabels, fieldLabelsVersion, propertiesToHide, optionRegistry, jsonSchema, widgetSecretPaths],
   )
   // A save the cluster refused with field causes while the Review was showing: the errors are on the
   // form's fields (and its outline and action bar), so the person is taken back to them.
@@ -477,12 +486,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // "Review · <blueprint or kind>": the schema's own title (a blueprint's), else the kind the action writes.
   const reviewRef = resourcesRefs?.items?.find(({ id }) => id === refIdOf(reviewAction))
   const payloadKind = (reviewRef?.payload as { kind?: unknown } | undefined)?.kind
-  let reviewSubject: string | undefined
-  if (typeof jsonSchema?.title === 'string' && jsonSchema.title.trim()) {
-    reviewSubject = jsonSchema.title
-  } else if (typeof payloadKind === 'string' && payloadKind.trim()) {
-    reviewSubject = payloadKind
-  }
+  const reviewSubject = reviewSubjectOf(jsonSchema?.title, payloadKind)
 
   if (!jsonSchema?.properties && !items?.length) {
     // A schema with no fields that SAYS why is content, not a broken widget (fieldlessSchemaMessage).
@@ -573,6 +577,8 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
     <ReviewButtons busy={busy} buttonConfig={buttonConfig} counts={review} danger={submitDanger} onBack={() => { setReviewValues(null) }} onSubmit={sendReview} primaryLabel={primaryLabel} />
   )
 
+  const secondaryButtons = secondaryActionButtons({ actions: allActions, attention, busy: isActionLoading, declared: secondaryActions, deniedRefIds, disabled: posting || disabled, form, handleAction, jsonSchema, refused, resourcesRefs, secretPaths, setFailedFields, submitFailure, widget })
+
   // `buttonConfig.extraRefIds`: a ref the caller may not read, or that names no ref, is left out, as Card leaves out its slots.
   const extraEndpoints = extraEndpointsOf(buttonConfig?.extraRefIds, resourcesRefs, deniedRefIds)
 
@@ -586,6 +592,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
       form={formId}
       loading={isActionLoading || posting}
       onDraft={drafts.save}
+      secondaryActions={secondaryButtons}
       submitDisabled={submitBlocked}
       submitLabel={reviewBeforeSubmit ? (buttonConfig?.review?.label || t('app.widgets.form.review-button')) : undefined}
     />
@@ -681,12 +688,14 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
               </FormRefsContext.Provider>
             )
             : (
-              <SecretFieldsContext.Provider value={secretRegistry}>
-                {items?.map(({ resourceRefId }, index) => {
-                  const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
-                  return endpoint ? <WidgetRenderer key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
-                })}
-              </SecretFieldsContext.Provider>
+              <FormRefsContext.Provider value={formRefs}>
+                <SecretFieldsContext.Provider value={secretRegistry}>
+                  {items?.map(({ resourceRefId }, index) => {
+                    const endpoint = getEndpointUrl(resourceRefId, resourcesRefs)
+                    return endpoint ? <WidgetRenderer key={`${formId}-${index}`} widgetEndpoint={endpoint} /> : null
+                  })}
+                </SecretFieldsContext.Provider>
+              </FormRefsContext.Provider>
             )}
         </AntdForm>
       </div>

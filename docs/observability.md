@@ -298,7 +298,7 @@ would be dropped — and dropped **invisibly**, since the browser sees a 2xx and
 3. matches on the **`SNOWPLOW_API_BASE_URL` prefix**, not an origin, and at a path boundary.
 
    An origin check is correct only where snowplow has an origin of its own. On a same-origin
-   install — 057 serves portal, snowplow *and* authn from `portal.krateo.dev` — "same origin as
+   install — demo-cluster serves portal, snowplow *and* authn from `portal.krateo.dev` — "same origin as
    snowplow" is also true of authn calls and of the SPA's own `/config/config.json`, so an origin
    check exports those as widget fetches. And the prefix must match at a path boundary: a bare
    `startsWith` on `…/content` also admits `…/contentious/call`.

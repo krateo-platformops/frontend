@@ -11,6 +11,7 @@ import RefChild, { refChildState } from '../../components/RefChild'
 import { RowActionControls, useFireRowAction, visibleRowActions } from '../../components/RowActions'
 import { findAction } from '../../components/RowActions/RowActions'
 import TimeText from '../../components/TimeText'
+import { withTimeTokens } from '../../components/TimeText/withTimeTokens'
 import { WidgetEmpty } from '../../components/WidgetStates'
 import { targetFields } from '../../hooks/rowTarget'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -20,6 +21,7 @@ import { spacing } from '../../theme/tokens'
 import type { WidgetProps } from '../../types/Widget'
 import { formatTime, timeFormOf } from '../../utils/dateFormat'
 import { navigateOrExternal } from '../../utils/navigation'
+import { hasTimeTokens, timeTokensAsText } from '../../utils/timeTokens'
 
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
@@ -29,11 +31,13 @@ import { columnLayout, isSentence, rowActionsColumnWidth } from './tableColumnWi
 import { conditionPills } from './tableConditions'
 import { columnHasNoValues, dimmedHeader, dimmedIfEmpty } from './tableDimEmpty'
 import { buildExportRequest } from './tableExport'
+import { exportColumnOf } from './tableExportColumn'
 import TableExportControl from './TableExportControl'
 import { decimalText, groupedIf } from './tableNumberFormat'
 import { computeTablePagination, shouldVirtualize, VIRTUAL_SCROLL_Y } from './tablePagination'
 import TableResizableHeaderCell, { type ColumnResize } from './TableResizableHeaderCell'
 import { tableRowValues } from './tableRowValues'
+import { withSecondary } from './tableSecondary'
 import { sortOrderOf } from './tableServerSort'
 import { EMPTY_CELL, getColumnSortProps } from './tableSorting'
 import { breakable } from './tableWrapBreaks'
@@ -288,6 +292,19 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // widths and the body each column's minWidth: on /reviews every cell from the second column on
   // started right of its header, 568px against 534px.
   const truncating = Boolean(fitContent) || virtual
+  // The control is rendered ONLY when there is something to export and a URL to export from. An existing table with no
+  // exportable column keeps the DOM it has always had.
+  //
+  // `exportable: false` switches the control off for a table that shows personal data: no button, no menu (this control is the
+  // only way into an export). Absent or true keeps the behaviour above.
+  //
+  // It sits in the header of the row-actions column when there is one, else in a pinned trailing header cell of its own (tableExportColumn), not
+  // on a line above the table (a bar holding only the download icon was a whole empty-looking line) and not at the end of the last data column,
+  // where it scrolled away with that column.
+  const exportControl = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
+    ? null
+    : <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
+
   // `rowActions` (#700) — only when the widget has a way to fire them (the Table wrapper below), so
   // a Table without them lays out, and renders, exactly as it did.
   const actionControls = fireRowAction && rowActions?.length ? rowActions : undefined
@@ -318,8 +335,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   if (actionControls) {
     actionsWidth = actionsDisplay === 'buttons' ? buttonsColumnWidth : rowActionsColumnWidth(actionControls, actionsDisplay, actionTokens)
   }
-  // The actions column counts as a fixed-width column, so the text columns share what is left.
-  const layoutColumns = actionsWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: actionsWidth }] : columns
+  // An export control with no row actions gets a pinned trailing cell of its own (tableExportColumn), as the verbs have; its width is the control plus the padding.
+  const exportOnly = Boolean(exportControl) && !actionControls; const trailingWidth = actionsWidth ?? (exportOnly ? token.controlHeightSM + cellPadding : undefined)
+  const layoutColumns = trailingWidth ? [...columns, { title: '', valueKey: ROW_ACTIONS_KEY, width: trailingWidth }] : columns
   const sizedColumns = layoutColumns.map((column) => (contentWidths[column.valueKey] === undefined ? column : { ...column, width: Math.max(contentWidths[column.valueKey], column.minWidth ?? 0) }))
   const layout = columnLayout(sizedColumns, dataTable ?? [], {
     cellFontSize: token.fontSize,
@@ -357,7 +375,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   const resizable = resizableColumns !== false
   const resized = resizable && columns.some(({ valueKey }) => columnWidths[valueKey] !== undefined)
   const resizedWidth = (index: number): number => columnWidths[columns[index].valueKey] ?? startWidth(index)
-  const resizedScrollX = resized ? columns.reduce((sum, _, index) => sum + resizedWidth(index), actionControls ? actionsWidth ?? 0 : 0) : 0
+  const resizedScrollX = resized ? columns.reduce((sum, _, index) => sum + resizedWidth(index), trailingWidth ?? 0) : 0
 
   const commitColumnWidths = (next: ColumnWidths, persist: boolean) => {
     columnWidthsRef.current = next
@@ -401,19 +419,6 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
   // client pager.
   const paginationProp: TablePaginationConfig | false = computeTablePagination({ crPagination: pagination, rowCount, serverPagination })
 
-  // The control is rendered ONLY when there is something to export and a URL to export from. An existing table with no
-  // exportable column keeps the DOM it has always had.
-  //
-  // `exportable: false` switches the control off for a table that shows personal data: no button, no menu (this control is the
-  // only way into an export). Absent or true keeps the behaviour above.
-  //
-  // It sits in the LAST column's header cell (TableResizableHeaderCell), after the title, and not on a line of its own above the
-  // table: a bar holding only the download icon was a whole empty-looking line over every exportable table. A table with a
-  // `rowActions` column puts it in THAT column's header, above the row controls: one column for actions, header and rows.
-  const exportControl = exportable === false || !exportRequestFor || buildExportRequest(columns, 'csv') === null
-    ? null
-    : <TableExportControl columns={columns} exportRequestFor={exportRequestFor} />
-
   // `rowActions` (#700): List's own controls, in a trailing column, fired with THIS row's values.
   // The controls stop their click and their Enter/Space from reaching the row (RowActionControls),
   // and the row's onKeyDown takes only keys aimed at the row itself, so `rowNavigateTo` keeps
@@ -455,10 +460,11 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
     }]
     : []
 
+  const exportColumn = exportColumnOf(uid, exportControl, exportOnly, truncating || resized ? trailingWidth : undefined)
   const table = (
     <AntdTable
       bordered={bordered}
-      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, timeZoneToggle, title, valueKey, width, wrap }, index) => {
+      columns={[...columns.map(({ color, dimEmpty, fixed, minWidth, numberFormat, rulerEnd, rulerStart, sizeToContent, sortKey, sortable, timeZoneToggle, title, valueKey, width, wrap }, index) => {
         // `wrap`: the cells run onto more lines instead of an ellipsis; not in a virtual table, whose rows are one line high.
         const wraps = Boolean(wrap) && !virtual
         const sized = Boolean(sizeToContent) && width === undefined && !wrap
@@ -475,7 +481,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
         // A column with a `sortKey` sorts on the SERVER instead: `sorter: true` makes antd draw the control and
         // report the click, and the rows stay in the order the data source sent. In a table that has any such
         // column every sortable column is controlled (`sortOrder`), because antd ignores the others otherwise.
-          ...(rulerStart === undefined && rulerEnd === undefined
+          ...(rulerStart === undefined && rulerEnd === undefined && sortable !== false
             ? {
               ...(sortKey ? { sorter: true } : getColumnSortProps(dataTable, valueKey)),
               ...(hasServerSort ? { sortOrder: sortOrderOf({ sortKey, valueKey }, serverSort, pageSort) } : {}),
@@ -530,11 +536,10 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           // The time-zone switch is the header CELL's (TableResizableHeaderCell), not part of the title: antd copies a
           // column's title into its hidden, aria-hidden measuring row, and a button there is a focusable control inside
           // a hidden element (axe aria-hidden-focus).
-          onHeaderCell: resizable || timeZoneToggle || sized || (exportControl && !actionsColumn.length && index === columns.length - 1)
+          onHeaderCell: resizable || timeZoneToggle || sized
             ? () => ({
               ...(sized ? sizedCell : {}),
               ...(resizable ? { resize: columnResize(index) } : {}),
-              ...(exportControl && !actionsColumn.length && index === columns.length - 1 ? { exportControl } : {}),
               ...(timeZoneToggle ? { zone: { onToggle: () => { setUtcColumns(toggled(utcColumns, valueKey)) }, utc: utcColumns.has(valueKey) } } : {}),
             })
             : undefined,
@@ -546,7 +551,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               return <span>{EMPTY_CELL}</span>
             }
 
-            const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
+            const { arrayValue, booleanValue, color: cellColor, decimalValue, format, kind, label, numberValue, offsetPercent, resourceRefId, secondaryColor, secondaryText, secondaryVariant, stringValue, type, widthPercent } = cell
 
             // A sentence wraps inside its cell (TBL-1) in a table that sizes columns to their content; a truncating
             // table keeps its one-line ellipsis. A `secondaryText` line is a sentence on the same terms.
@@ -566,14 +571,9 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
               // same terms as a string cell's: it wraps as a sentence, or ellipsizes with its text on hover in a
               // truncating table. Without one the cell is the bare tag, exactly as before.
               {
-                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue}>{stringValue ?? EMPTY_CELL}</Tag>
+                const tag = <Tag className={styles.tagCell} style={getTagStyle(cellColor ?? color)} title={explicitTooltip(cell) ? undefined : stringValue && timeTokensAsText(stringValue)}>{withTimeTokens(stringValue) ?? EMPTY_CELL}</Tag>
                 if (!secondaryText) { return tag }
-                return (
-                  <div className={styles.twoLines}>
-                    <span className={styles.lineMain}>{tag}</span>
-                    <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
-                  </div>
-                )
+                return withSecondary({ chipTitle: false, lineTitle: !explicitTooltip(cell), main: tag, secondaryColor, secondaryText, secondaryVariant, sentence: wrapsAsSentence(secondaryText) })
               }
 
               case 'bar': {
@@ -695,31 +695,23 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
                       main = <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} style={textStyle} value={stringValue} />
                     } else {
                       const text = timeForm ? formatTime(stringValue, timeForm, utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined) : stringValue
-                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm ? breakable(text) : text}</span>
+                      main = <span className={wrapsAsSentence(text) ? styles.sentence : undefined} style={textStyle}>{wraps && !timeForm && !hasTimeTokens(text) ? breakable(text) : withTimeTokens(text)}</span>
                     }
                     if (!secondaryText) { return main }
-                    // `secondaryVariant: chip`: the second text beside the value, on one line, as a small chip (a tenant
-                    // and its namespace). Both ellipsize in a truncating table; the chip keeps its own full text on hover
-                    // unless the cell has a tooltip of its own.
-                    if (secondaryVariant === 'chip') {
-                      return (
-                        <div className={styles.nameChip}>
-                          <span className={styles.chipMain}>{main}</span>
-                          <span className={styles.chip} title={truncating && !explicitTooltip(cell) ? secondaryText : undefined}>{secondaryText}</span>
-                        </div>
-                      )
-                    }
-                    // `secondaryText`: a second line, muted and small, under the value (the trace waterfall's
-                    // service under each span's name). Each line wraps or ellipsizes as the cell's text does; in a
-                    // truncating table rc-table cannot title two lines, so each carries its own full text on hover,
-                    // unless the cell has its own `tooltip`, which stays its only one.
+                    // The second text, where the cell has one (`secondaryVariant`: line, chip, tag, inline; tableSecondary). Each part
+                    // wraps or ellipsizes as the cell's text does; in a truncating table rc-table cannot title two lines, so
+                    // each carries its own full text on hover, unless the cell has its own `tooltip`, which stays its only one.
                     const titled = truncating && !explicitTooltip(cell)
-                    return (
-                      <div className={styles.twoLines}>
-                        <span className={styles.lineMain} title={titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined}>{main}</span>
-                        <span className={`${styles.lineSecondary}${wrapsAsSentence(secondaryText) ? ` ${styles.sentence}` : ''}`} title={explicitTooltip(cell) ? undefined : secondaryText}>{secondaryText}</span>
-                      </div>
-                    )
+                    return withSecondary({
+                      chipTitle: titled,
+                      lineTitle: !explicitTooltip(cell),
+                      main,
+                      mainTitle: titled && typeof stringValue === 'string' && !timeForm ? stringValue : undefined,
+                      secondaryColor,
+                      secondaryText,
+                      secondaryVariant,
+                      sentence: wrapsAsSentence(secondaryText),
+                    })
                   }
                   case 'number':
                   case 'integer':
@@ -750,7 +742,7 @@ const TableView = ({ deniedRefIds, exportRequestFor, failedRefs, fireRowAction, 
           // layout only returns a width for a tag or a numeric column, and leaves any other fixed one to the column's `width`).
           width: resized ? resizedWidth(index) : widths[index] ?? (sized && contentWidths[valueKey] !== undefined ? Math.max(contentWidths[valueKey], minWidth ?? 0) : width),
         }
-      }), ...actionsColumn]}
+      }), ...actionsColumn, ...exportColumn]}
       components={TABLE_COMPONENTS}
       dataSource={dataTable}
       key={uid}

@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { useRegisterPageDefault } from '../../context/PageDefaultsContext'
 import { t } from '../../i18n'
 import type { WidgetProps } from '../../types/Widget'
+import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import styles from './Select.module.css'
 import type { Select as WidgetType } from './Select.type'
@@ -75,6 +76,7 @@ const renderCountedOption = (option: { data: SelectOption; label?: ReactNode; va
  */
 const Select = ({ uid, widgetData }: WidgetProps<SelectWidgetData>) => {
   const { allowClear, defaultValue, disabled, label, mode, name, options = [], panelFooter, placeholder, prefix, queryParam, required, size, summary } = widgetData
+  useRegisterFieldLabel(widgetData.name, widgetData.label)
   const counted = options?.some(hasCount) ?? false
   const antdOptions = toAntdOptions(options)
   // Only a Select whose options carry counts gets an optionRender; the rest keep antd's own.

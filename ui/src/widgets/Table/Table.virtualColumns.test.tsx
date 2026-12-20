@@ -2,7 +2,7 @@
 /**
  * A VIRTUAL table hands antd ONE set of column widths, and a scroll.x that is their sum.
  *
- * Seen on /reviews (krateo-057, fe 1.8.42, 116 open proposals, 1209px): the body cells did not line
+ * Seen on /reviews (the demo cluster, fe 1.8.42, 116 open proposals, 1209px): the body cells did not line
  * up with their headers. antd draws a virtual table as a fixed-layout header table and a separate
  * virtual list of rows, lined up only by the column widths. Table passed `scroll.x: 'max-content'`
  * (antd reads anything but a number as 1) and squeezed the text columns below their `minWidth` to fit

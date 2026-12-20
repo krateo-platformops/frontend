@@ -85,7 +85,7 @@ const naivePlural = (kind: string) => `${kind.toLowerCase()}s`
  *
  * This used to be `kind.toLowerCase() + 's'`, which is wrong for every kind that does not
  * pluralise by appending s — `Repository` became `repositorys`, so the notification linked to a
- * URL the apiserver has no route for and the page 404'd on an object that exists. On the 057
+ * URL the apiserver has no route for and the page 404'd on an object that exists. On the the demo cluster
  * cluster that guess is wrong for 45 CRD kinds: anything ending in y (Repository → repositories),
  * in s/x/ch/sh (Checkbox → checkboxes, ComputeClass → computeclasses), and every kind whose name
  * is ALREADY plural (AgentgatewayPolicies, ClusterRules), which must not be pluralised again.

@@ -8,7 +8,7 @@
  * to ConfigContext and builderTargets but never regenerated into the schema fails here, next to the
  * code that reads it, rather than as an install whose publishes are never seeded.
  *
- * On krateo-057 the installer overrides none of these but AUTOPILOT_PAGE_BUILDER_REPO, so these
+ * On the demo cluster the installer overrides none of these but AUTOPILOT_PAGE_BUILDER_REPO, so these
  * defaults are what the next frontend pin bump deploys.
  */
 import { readFileSync } from 'node:fs'

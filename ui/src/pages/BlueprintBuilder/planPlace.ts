@@ -57,7 +57,7 @@ const versionOf = (apiVersion: string): string => apiVersion.slice(apiVersion.la
 /**
  * The CRD a pick's spec comes from, and the version to read it at — or null for a native kind,
  * which has no CRD. The version is the pick's own: for a composition, the compdef's served
- * `apiVersion`, never the CRD's storage version (38 of 46 composition CRDs on krateo-057 store a
+ * `apiVersion`, never the CRD's storage version (38 of 46 composition CRDs on the demo cluster store a
  * version they do not serve).
  */
 export const placementCrd = (pick: PalettePick): { name: string; version: string } | null => {

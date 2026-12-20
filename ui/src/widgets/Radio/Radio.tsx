@@ -2,6 +2,7 @@ import { Form, Radio as AntdRadio } from 'antd'
 
 import type { WidgetProps } from '../../types/Widget'
 import { RadioCardsInput } from '../Form/choiceControls'
+import { useRegisterFieldLabel } from '../Form/useRegisterFieldLabel'
 
 import type { Radio as WidgetType } from './Radio.type'
 
@@ -17,6 +18,7 @@ export type RadioWidgetData = WidgetType['spec']['widgetData']
  */
 const Radio = ({ uid, widgetData }: WidgetProps<RadioWidgetData>) => {
   const { buttonStyle, defaultValue, disabled, label, name, optionType, options = [], required, size } = widgetData
+  useRegisterFieldLabel(widgetData.name, widgetData.label)
   const cards = options.some((opt) => opt.description || opt.warning)
 
   return (

@@ -3,7 +3,7 @@
  *
  * A child's /call used to leave only after its parent's answer had been rendered and the child had
  * mounted: 22 ms after the landing's first round and 12-13 ms after each later one on the profiled
- * landing (1.8.69, stubbed snowplow), and ~72 ms a round on 057's heavier pages (snowplow's bench).
+ * landing (1.8.69, stubbed snowplow), and ~72 ms a round on the demo cluster's heavier pages (snowplow's bench).
  * So the moment a widget's answer arrives, this starts the reads of the children it will draw on first
  * render (components/RefChild/renderedChildren.ts), under exactly the key each child's own query uses
  * (hooks/widgetRequest.ts). The child then finds its answer in the cache, or the read in flight, and

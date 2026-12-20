@@ -2,7 +2,7 @@
 /**
  * Headers that read in full, numbers sized to their content, and alignment from the cell kind.
  *
- * Seen on Portal Builder previews (krateo-057, fe 1.6.91): a six-column virtual pods table in the
+ * Seen on Portal Builder previews (the demo cluster, fe 1.6.91): a six-column virtual pods table in the
  * ~557px preview pane ellipsized its headers on one line, so the unit was the part cut ("CPU RE…" for
  * "CPU request (m)"); its three number columns took an equal share with the pod and namespace names,
  * which were cut hard; and one table's number columns came out left-aligned.

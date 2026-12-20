@@ -12,6 +12,7 @@ import { getEndpointUrl } from '../../utils/utils'
 import { closeModal } from '../Modal/Modal'
 import { useModalContext } from '../Modal/ModalContext'
 
+import { cancelDestinationOf } from './cancelNavigation'
 import styles from './Form.module.css'
 import type { Form as WidgetType } from './Form.type'
 
@@ -22,6 +23,8 @@ interface FormExtraProps {
   /** the primary button is danger-styled: the form's submit is destructive (`typedConfirmation`) */
   danger?: boolean | undefined
   disabled?: boolean | undefined
+  /** the buttons of `secondaryActions`: each runs an action with the form's current values; drawn left of the Reset/Cancel button */
+  secondaryActions?: React.ReactNode
   /** the endpoints of `buttonConfig.extraRefIds` that can be drawn, in order: nested widgets left of the secondary button */
   extraEndpoints?: string[]
   form?: string | undefined
@@ -57,23 +60,25 @@ export const extraEndpointsOf = (ids: string[] | undefined, resourcesRefs: Resou
  * `secondary.hidden` drops the Reset/Cancel button, and `primary.block` makes the primary span the
  * bar, any other button stacked above it; `primary.size` is the primary's antd `size`.
  */
-export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
+export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = false, extraEndpoints = [], form, loading, onDraft, secondaryActions, submitDisabled = false, submitLabel }: FormExtraProps): React.ReactNode => {
   const navigate = useNavigate()
   // When `secondary.navigateTo` is set the secondary button is a Cancel that
   // navigates (SPA) instead of resetting the form. It leaves without deleting anything, so it
   // takes the DISMISS role (C26): the neutral default outline, as a Reset is (a Reset clears unsaved
   // input on the spot; it neither leaves nor deletes anything stored).
-  const secondaryNav = buttonConfig?.secondary?.navigateTo
+  const cancelTo = cancelDestinationOf({ navigateBack: buttonConfig?.secondary?.navigateBack, navigateTo: buttonConfig?.secondary?.navigateTo })
   // `secondary.closesDialog`: in a Modal the secondary is a Cancel that closes it (the same dismiss role, and the same Cancel text as the
   // drawer's). Outside a Modal the flag says nothing and the button resets as it does.
   const { insideModal } = useModalContext()
   const closesDialog = Boolean(buttonConfig?.secondary?.closesDialog) && insideModal
-  const dismisses = Boolean(secondaryNav) || closesDialog
+  const dismisses = cancelTo !== null || closesDialog
   let onDismiss: (() => void) | undefined
   if (closesDialog) {
     onDismiss = () => { closeModal() }
-  } else if (secondaryNav) {
-    onDismiss = () => { void navigate(carryScopeParams(secondaryNav)) }
+  } else if (cancelTo?.kind === 'back') {
+    onDismiss = () => { void navigate(-1) }
+  } else if (cancelTo) {
+    onDismiss = () => { void navigate(carryScopeParams(cancelTo.path)) }
   }
   const primaryConfig = buttonConfig?.primary
   // Widgets of their own (a Button with its own action): the form does not submit for them.
@@ -123,7 +128,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
   )
 
   if (primaryConfig?.block) {
-    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondary}{primary}</div>
+    return <div className={styles.actionColumn}>{attention}{draft}{extras}{secondaryActions}{secondary}{primary}</div>
   }
   return (
     <div className={styles.actionRow}>
@@ -133,6 +138,7 @@ export const FormExtra = ({ attention, buttonConfig, danger = false, disabled = 
       </div>
       <Space>
         {extras}
+        {secondaryActions}
         {secondary}
         {primary}
       </Space>

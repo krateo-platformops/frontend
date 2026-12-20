@@ -101,6 +101,10 @@ export interface Table {
          */
         sortKey?: string
         /**
+         * optional: `false` takes this column out of sorting: its header has no sort control and a click on it sorts nothing, over the rows on the page or on the server (with `sortKey`, `sortable: false` wins). Unset or `true`: the column sorts as it always has, over the rows on the page (or on the server with `sortKey`). For a column whose rows have no order worth reading (a free-text note, a row of actions).
+         */
+        sortable?: boolean
+        /**
          * key used to extract the value from row data
          */
         valueKey: string
@@ -158,7 +162,7 @@ export interface Table {
          */
         kind: 'jsonSchemaType' | 'icon' | 'widget' | 'tag' | 'bar' | 'conditions' | 'span' | 'meter'
         /**
-         * per-cell color — a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex, which is one value in both modes. On a jsonSchemaType cell it overrides the column color, and a value that is not a palette name is applied as CSS as written. Lets each row carry its own color (e.g. status).
+         * per-cell color — a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex, which is one value in both modes. On a jsonSchemaType cell it overrides the column color, and a value that is not a palette name is applied as CSS as written. Lets each row carry its own color (e.g. status). On a jsonSchemaType string cell it colours the value as plain text, not a Tag: `success`, `warning` and `error` are the status inks of the theme (a green Ready, a red Failed), `gray` the neutral one; the colour follows the text whether it is literal, keyed (`stringValueKey`) or a time token.
          */
         color?: string
         /**
@@ -188,7 +192,7 @@ export interface Table {
           [k: string]: number | string
         }
         /**
-         * optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
+         * optional: a muted, small second line under the value, on a `jsonSchemaType` string cell or a `tag` cell (e.g. the service under a span's name in a trace waterfall; the reason under a NotReady tag). A time in it is a token the browser writes in the viewer's time zone, the full date on hover: `{moment:<ISO>}` ("4 Nov, 11:10"), `{ago:<ISO>}`, `{age:<ISO>}` or `{date:<ISO>}`, around an RFC 3339 time the RESTAction sends. It wraps, or ellipsizes in a truncating table, as the value does. Omitted or empty, the cell renders exactly as without it.
          */
         secondaryText?: string
         /**
@@ -202,9 +206,13 @@ export interface Table {
           [k: string]: number | string
         }
         /**
-         * optional, with `secondaryText` on a `jsonSchemaType` string cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`). It wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         * optional, with `secondaryText`: the colour of that text, a KRATEO PALETTE name (gray, red, orange, green, blue, primary…), resolved for the light or dark mode; never a hex. With `secondaryVariant: tag` it is the Tag's colour. Absent: the muted gray, as before. Colour carries no meaning alone: the text says it too ("required" in red).
          */
-        secondaryVariant?: 'line' | 'chip'
+        secondaryColor?: string
+        /**
+         * optional, with `secondaryText` on a `jsonSchemaType` string cell or a `tag` cell: `line` (omitted) is the muted second line under the value; `chip` writes the second text beside the value, on the same line, as a small bordered mono chip (a tenant's name with its namespace: `tenant-a`, `tenant-b +2`); `tag` writes it beside the value as a Tag, in the colour `secondaryColor` names (gray when absent), for a mark next to a name ("changed"); `inline` writes it after the value on the same line behind a middle dot, in the muted ink, for a tag and the time of its check ("OK · 14 Dec, 04:30"). The text wraps below the value only when the cell is too narrow for both, and ellipsizes in a truncating table. Omitted, the cell renders exactly as without it.
+         */
+        secondaryVariant?: 'line' | 'chip' | 'tag' | 'inline'
         /**
          * value if type = number or integer
          */
@@ -458,6 +466,10 @@ export interface Table {
              * the object's namespace, e.g. `${namespace}`. Leave it out for a cluster-scoped object.
              */
             namespace?: string
+            /**
+             * optional: a SUBRESOURCE of the object, e.g. `status`, so a write that must go to the subresource (approving or revoking an object by a PATCH on its `status`) reaches it. Passed to snowplow's `/call` as the `subresource` query parameter, which bypasses the cache for it. One path segment: lowercase letters, digits and `-`, starting and ending with a letter or digit (no `/`, `?`, `#` or `%`); anything else makes the target unbuildable and nothing is sent. A step-up policy that gates the write must name it `<resource>/<subresource>` (e.g. `grants/status`); one that names only `<resource>` does not cover it. Unset: no subresource, the write goes to the object as it always did.
+             */
+            subresource?: string
           }
           /**
            * whether user confirmation is required before triggering the action
@@ -749,6 +761,18 @@ export interface Table {
            * url to navigate to after successful execution
            */
           onSuccessNavigateTo?: string
+          /**
+           * extras the page's other widgets read, set from the answer once the write succeeded: key -> a `${…}` jq expression over the same input as `successMessage` (the object the server answered is `.response`, the request body is `.json`), or plain text kept as written. They live in this page's memory only: never in the address bar or the history, never stored, and they ride in the body of the sibling widgets' reads, not their URL. A value that is a string, number or boolean is kept as text; anything else is kept as its JSON text. Each value is cut at 512 characters and at most 16 keys are kept, so put a flag or a short message here and a long result in a stored object the sibling reads. A sibling reads them as `.<key>` in its `widgetDataTemplate` (snowplow merges extras into the top level of the template data, and a key the data already has wins over an extra of the same name, so choose names the page's RESTActions do not use); setting one reloads every widget on the page. `slice` and `error` are refused, and so is any name a RESTAction on the page uses as a stage name or `errorKey` (snowplow answers that read with a 400): give the keys a distinctive prefix, such as `probe` Leaving the page clears them all, and a Form's `clearExtrasOnEdit` clears chosen ones when a value is edited. Nothing is set when the write fails (see `onErrorSetExtras`). Applies to a single write: ignored with `ops` or `fanOutPath`
+           */
+          onSuccessSetExtras?: {
+            [k: string]: string
+          }
+          /**
+           * the same as `onSuccessSetExtras`, for a write the server refused: key -> a `${…}` jq expression over the error body as `.response` (and the request body as `.json`), or plain text. Lets a sibling widget show why a probe failed. A transport failure with no answer sets nothing. Applies to a single write: ignored with `ops` or `fanOutPath`
+           */
+          onErrorSetExtras?: {
+            [k: string]: string
+          }
           /**
            * conditional navigation triggered by a specific event
            */

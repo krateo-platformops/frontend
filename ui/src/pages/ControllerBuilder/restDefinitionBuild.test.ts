@@ -1,6 +1,6 @@
 /**
  * restDefinitionBuild — infer → build → validate, with the live github-provider-kog-label
- * RestDefinition (krateo-057, oasgen-provider 0.23.0) as the answer key.
+ * RestDefinition (the demo cluster, oasgen-provider 0.23.0) as the answer key.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -91,7 +91,7 @@ describe('buildRestDefinition — github-provider-kog Repository', () => {
       verbs: inferredVerbs(repository),
     }, repository.doc)
     expect(result.errors).toEqual([])
-    // krateo-057's github-provider-kog-repository verbsDescription, verbatim.
+    // the demo cluster's github-provider-kog-repository verbsDescription, verbatim.
     expect((result.restDefinition.spec as { resource: { verbsDescription: unknown } }).resource.verbsDescription).toEqual([
       { action: 'create', method: 'POST', path: '/orgs/{org}/repos' },
       { action: 'get', method: 'GET', path: '/repos/{org}/{name}' },
