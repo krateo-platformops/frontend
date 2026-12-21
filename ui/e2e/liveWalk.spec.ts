@@ -85,7 +85,7 @@ const text = (value: string): Answer => ({ body: widget('Paragraph', 'body-two',
 const FAULTS: { broken: Broken; name: string; says: RegExp }[] = [
   { broken: { answers: { 'body-two': { body: { message: 'boom' }, status: 500 } } }, name: 'a part whose read answers 500', says: /^500 from \/sp\/call$/ },
   { broken: { answers: { 'body-two': { body: { message: 'gone' }, status: 404 } } }, name: 'a part that is not there', says: /not found/ },
-  { broken: { answers: { 'body-two': { hold: true } } }, name: 'a page that never finishes', says: /^still loading after/ },
+  { broken: { answers: { 'body-two': { hold: true } } }, name: 'a page that never finishes', says: /^still loading after 8 s, waiting for body-two$/ },
   { broken: { answers: { 'body-two': text('app.alerts.no-such-key') } }, name: 'a message key shown as text', says: /^message key shown as text: app\.alerts\.no-such-key$/ },
   { broken: { answers: { 'body-two': text('Owner: [object Object]') } }, name: 'an object printed as text', says: /^shows "\[object Object\]"$/ },
   { broken: { answers: { 'page-two': { body: widget('Flex', 'page-two', { allowedResources: ['paragraphs'], items: [] }) } } }, name: 'an empty page', says: /^the page is empty$/ },
@@ -121,6 +121,23 @@ for (const { broken, name, says } of FAULTS) {
     expect(findings('/one')).toEqual([])
   })
 }
+
+test('a read left behind by the page before does not keep the next one loading', async ({ context }) => {
+  test.setTimeout(90_000)
+  // The page the walk starts from keeps reading while the next document is on its way: those reads belong to it, and nobody ends them.
+  await context.route('**/one', async (route) => {
+    if (route.request().isNavigationRequest()) {
+      await new Promise((resolve) => { setTimeout(resolve, 1500) })
+    }
+    await route.fallback()
+  })
+  const { report } = await walk(context, { answers: { 'left-behind': { hold: true } },
+    script: () => {
+      if (window.location.pathname !== '/') { return }
+      setInterval(() => { void fetch('/sp/call?name=left-behind').catch(() => undefined) }, 200)
+    } })
+  expect(report.results.flatMap(({ findings }) => findings)).toEqual([])
+})
 
 test('a write the portal attempts is refused before it leaves, and named', async ({ context }) => {
   const { refused } = await walk(context, { script: () => {

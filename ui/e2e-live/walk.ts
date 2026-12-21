@@ -124,6 +124,11 @@ const trackReads = (page: Page) => {
       page.off('requestfinished', end)
       page.off('requestfailed', end)
     },
+    /** What is still being read, by the object it names. */
+    waitingFor: () => [...new Set([...open].map((request) => {
+      const { pathname, searchParams } = new URL(request.url())
+      return searchParams.get('name') ?? pathname
+    }))],
   }
 }
 
@@ -160,6 +165,8 @@ const inspect = async (page: Page, path: string, viewport: Viewport, settleTimeo
   const onResponse = (response: { status: () => number; url: () => string }) => {
     if (response.status() === 401 || response.status() >= 500) { findings.push(`${response.status()} from ${new URL(response.url()).pathname}`) }
   }
+  // Leave the page before first: a read it still has open is dropped with it and may never be reported as ended, so it must not be counted here.
+  await page.goto('about:blank')
   const reads = trackReads(page)
   page.on('pageerror', onPageError)
   page.on('response', onResponse)
@@ -167,7 +174,10 @@ const inspect = async (page: Page, path: string, viewport: Viewport, settleTimeo
     await page.setViewportSize({ height: viewport.height, width: viewport.width })
     await page.goto(path, { waitUntil: 'domcontentloaded' })
     const outcome = await settle(page, reads, settleTimeout)
-    if (outcome === 'loading') { findings.push(`still loading after ${settleTimeout / 1000} s`) }
+    if (outcome === 'loading') {
+      const waiting = reads.waitingFor()
+      findings.push(`still loading after ${settleTimeout / 1000} s${waiting.length > 0 ? `, waiting for ${waiting.join(', ')}` : ''}`)
+    }
     if (outcome === 'empty') { findings.push('the page is empty') }
 
     const landed = new URL(page.url()).pathname
