@@ -4743,6 +4743,8 @@
   "app.observability.slo-maintenance.excluded": "Maintenance excluded: {minutes} min in this window",
   "app.observability.slo-maintenance.not-applied": "{minutes} min of maintenance not yet applied to the 30-day figure",
   "app.observability.slo-maintenance.burn": "Maintenance excluded from the budget burn: {minutes} min in its window",
+  "app.observability.slo-maintenance.no-calls-range": "No {unit, select, calls {calls} other {interactions}} outside maintenance in this window.",
+  "app.observability.slo-maintenance.no-calls-30d": "No {unit, select, calls {calls} other {interactions}} outside maintenance in the last 30 days.",
   "app.page.bind.columns": "Columns",
   "app.page.bind.columns-help": "Column heading to what it reads, as JSON. A field path like .metadata.name, or an expression — [.spec.containers[].name] | join(\", \"). If it does not resolve, the preview shows what the server said.",
   "app.page.bind.columns-invalid": "columns is not valid JSON",
