@@ -24,7 +24,7 @@ import { DrawerFooter } from './DrawerFooter'
 import { EditRequestContext, type EditRequest } from './editRequest'
 import { FailedFieldsContext, FieldErrorsContext } from './failedFields'
 import { FieldCheckContext } from './fieldCheck'
-import { applyFieldConfig } from './fieldConfig'
+import { applyFieldConfig, hasFillTextarea } from './fieldConfig'
 import { collectDependencies, dependentsToClear, type FieldPath } from './fieldDependencies'
 import { anyInputType } from './fieldInputs'
 import { createOptionRegistry } from './fieldOptions'
@@ -612,7 +612,7 @@ const Form = ({ deniedRefIds, failedRefs, resourcesRefs, widget, widgetData }: W
   // `preview`: the sentence the form's values say as they are typed (previewSentence.ts).
   const previewText = preview && !reviewing ? previewSentence({ catalogKey: preview.catalogKey, locale, sentence: preview.sentence, values: liveValues, whenComplete: preview.whenComplete }) : undefined
 
-  const formClass = [styles.form, inBrandFrame && styles.signInForm, layout === 'inline' && styles.formInline, framed && !inBrandFrame && styles.formFramed].filter(Boolean).join(' ')
+  const formClass = [styles.form, inBrandFrame && styles.signInForm, layout === 'inline' && styles.formInline, framed && !inBrandFrame && styles.formFramed, insideDrawer && hasFillTextarea(jsonSchema) && styles.formFills].filter(Boolean).join(' ')
 
   let footer: React.ReactNode = null
   if (shouldRenderButtonsInsideForm) {

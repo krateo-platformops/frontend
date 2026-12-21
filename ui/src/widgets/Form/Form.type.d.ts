@@ -2459,6 +2459,10 @@ export interface Form {
          * the TextArea's height in rows; 3 when absent
          */
         rows?: number
+        /**
+         * when true, the TextArea grows to take the height left in the form's container (a drawer's body), never shorter than `rows`; the form's other fields keep their size. Outside a container with a bounded height it is drawn `rows` high
+         */
+        fill?: boolean
       }[]
       /**
        * a heading above the form's fields. It goes with the form when a `submitPost` or `fieldChecks` result replaces it, so a page's heading can live in the Form

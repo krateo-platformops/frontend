@@ -2441,3 +2441,36 @@
 .choiceCard:global(.ant-radio-wrapper-disabled) .choiceCardText {
   opacity: 0.55;
 }
+
+/* A TextArea with `textareas[].fill`, in a form in a drawer (`.formFills`, set by Form.tsx only there): it takes the
+   height left in the drawer's body. Outside a drawer none of this applies, and the TextArea is `rows` high.
+   The chain from the form to the TextArea is a column of flex items that grow (the form's content area, the antd form, the
+   item and the parts antd wraps a control in); the form's other fields are not touched and keep their size.
+   No `min-height: 0` anywhere on the chain: the TextArea's own minimum is its `rows` (below), so on a short screen
+   the content overflows the form and the drawer's body scrolls, instead of the TextArea being squeezed. */
+.formFills > :has(> :global(.ant-form)),
+.formFills > :has(> :global(.ant-form)) > :global(.ant-form),
+.formFills .fillField,
+.formFills .fillField :global(.ant-form-item-row),
+.formFills .fillField :global(.ant-form-item-control),
+.formFills .fillField :global(.ant-form-item-control-input),
+.formFills .fillField :global(.ant-form-item-control-input-content) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+/* The label row keeps its own height; only the control grows. */
+.formFills .fillField :global(.ant-form-item-label) {
+  flex: 0 0 auto;
+}
+
+/* Grows with the item; `rows` lines is the least it gets (a TextArea is a scroll container, so its automatic
+   minimum would be 0). `content-box` makes that minimum the lines alone: antd adds its padding and border. A
+   drag handle would fight the layout, so the size is the drawer's: no resize. */
+.formFills .fillTextarea {
+  box-sizing: content-box;
+  flex: 1 1 auto;
+  min-height: calc(var(--fill-rows) * 1lh);
+  resize: none;
+}

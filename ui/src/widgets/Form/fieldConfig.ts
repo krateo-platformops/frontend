@@ -38,6 +38,7 @@ import { CHECK_KEY, CHECKBOX_KEY, HELP_KEY, INPUT_KEY, INTERNAL_KEYS, LAYOUT_KEY
  *   - { name: target, options: [{ value: hub, label: This platform (hub) }] }
  * textareas:               # a string drawn as a multi-line TextArea
  *   - { name: description, rows: 4 }
+ *   - { name: body, rows: 6, fill: true }   # in a drawer: takes the height left, never under 6 rows
  * validationMessages:      # the message a required field shows when left empty
  *   - { name: email, requiredMessage: Enter your email address. }
  * ```
@@ -162,6 +163,15 @@ const conditionOf = (schema: JSONSchema4, entry: Raw): Raw | undefined => {
  * `schema` with the `widgetData` field configuration written on the nodes it names. The input is
  * not changed.
  */
+/** Whether some field of the schema (at any depth) is a TextArea that `fill`s the height it is given. */
+export const hasFillTextarea = (node: JSONSchema4 | undefined): boolean => {
+  if (!node || typeof node !== 'object') { return false }
+  const textarea: unknown = node[TEXTAREA_KEY]
+  if (textarea && typeof textarea === 'object' && (textarea as { fill?: unknown }).fill === true) { return true }
+  const children = [...Object.values(node.properties ?? {}), ...(node.items && !Array.isArray(node.items) ? [node.items] : [])]
+  return children.some(hasFillTextarea)
+}
+
 export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): JSONSchema4 | undefined => {
   if (!schema) { return schema }
   const root = cleanCopy(schema) as JSONSchema4
@@ -271,7 +281,7 @@ export const applyFieldConfig = (schema: JSONSchema4 | undefined, config: Raw): 
   for (const entry of entries(config.textareas)) {
     const node = at(entry.name)
     if (node?.type !== 'string' || Array.isArray(node.enum) || Array.isArray(node.oneOf)) { continue }
-    node[TEXTAREA_KEY] = typeof entry.rows === 'number' ? { rows: entry.rows } : {}
+    node[TEXTAREA_KEY] = { ...(typeof entry.rows === 'number' ? { rows: entry.rows } : {}), ...(entry.fill === true ? { fill: true } : {}) }
   }
 
   // A field's input: a string-valued leaf that is not a secret takes its placeholder, type and typing
