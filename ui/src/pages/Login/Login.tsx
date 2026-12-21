@@ -17,6 +17,7 @@ import {
   strategiesFailureOf,
 } from '../../utils/loginFailureCause'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 
 import AuthMethods from './AuthMethods'
@@ -110,6 +111,7 @@ const Login = () => {
     data: methods,
     error: isMethodsError,
     isLoading: isMethodLoading,
+    refetch: refetchMethods,
   } = useQuery({
     // Shared with Auth.tsx under the same key — see utils/strategies.ts.
     queryFn: () => fetchStrategies(authUrl),
@@ -123,18 +125,27 @@ const Login = () => {
     reset: resetLogin,
   } = useMutation({
     mutationFn: async (credentials: { username: string; password: string; url: string; method: AuthModeType }) => {
-      const response = await fetch(credentials.url, {
-        headers: {
-          Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
-        },
-        method: 'GET',
+      /*
+       * Limited, and NEVER retried here: an aborted call may have reached authn. Without an answer in time
+       * it fails as the no-answer case below, and the person chooses whether to sign in again. The body is
+       * read inside the limit, since an answer that stalls mid-body is no answer.
+       */
+      const { body: answer, ok, status } = await withLimit(async (signal) => {
+        const response = await fetch(credentials.url, {
+          headers: {
+            Authorization: `Basic ${btoa(`${credentials.username}:${credentials.password}`)}`,
+          },
+          method: 'GET',
+          signal,
+        })
+        const text: unknown = await response.json().catch(() => null)
+        return { body: text, ok: response.ok, status: response.status }
       })
 
-      if (response.ok) {
-        const data: unknown = await response.json()
-        // Not a session: throwing makes it the no-answer case, as a body that is not JSON already is.
-        if (!isLoginResponse(data)) { throw new Error('sign-in answered 2xx without an access token') }
-        localStorage.setItem('K_user', JSON.stringify(data))
+      if (ok) {
+        // Not a session (or not JSON, read above as null): throwing makes it the no-answer case.
+        if (!isLoginResponse(answer)) { throw new Error('sign-in answered 2xx without an access token') }
+        localStorage.setItem('K_user', JSON.stringify(answer))
         rememberIdpLogout(undefined)
         // Resume the pre-expiry route when the session-resume flow supplied ?next=; home otherwise.
         void navigate(nextPath)
@@ -149,8 +160,7 @@ const Login = () => {
         // The body is read defensively because a proxy between us and authn may answer with
         // something that is not a Kubernetes Status at all; the classifier takes `unknown` and
         // never throws, so a failed parse still produces the right advice from the status code.
-        const body: unknown = await response.json().catch(() => null)
-        const cause = loginFailureCauseOf(response.status, body, 'password')
+        const cause = loginFailureCauseOf(status, answer, 'password')
         /*
          * Shown inline, above the button of the form that was submitted. It used to be a toast: away
          * from the fields it was about, and gone after a few seconds. authn's reason goes with it,
@@ -162,6 +172,9 @@ const Login = () => {
       }
     },
   })
+
+  // Waiting on authn for the sign-in methods or for the credential call: after a few seconds the page says so.
+  const slow = useSlowAnswer(isMethodLoading || isLoginLoading)
 
   /*
    * `method` is the /strategies entry whose form was submitted. AuthMethods renders one form per
@@ -223,11 +236,12 @@ const Login = () => {
            * action the callback page offers for an attempt that did not finish. This page used to
            * replace the form with the <Result> and leave a reload as the only way back. The link
            * keeps the URL (with its ?next=) and clears the failed attempt, which brings back an
-           * empty form. A /strategies failure has no form to go back to, so it gets no link.
+           * empty form. A /strategies failure offers the same link, which reads the methods again.
            */
-          extra={pageFailure === LOGIN_NO_ANSWER
-            ? <StartSignInAgain onClick={resetLogin} to={{ pathname: location.pathname, search: location.search }} />
-            : undefined}
+          extra={<StartSignInAgain
+            onClick={pageFailure === LOGIN_NO_ANSWER ? resetLogin : () => { void refetchMethods() }}
+            to={{ pathname: location.pathname, search: location.search }}
+          />}
           status={pageFailure.action === 'escalate' ? 'error' : 'warning'}
           subTitle={pageFailure.text}
           title={LOGIN_FAILURE_TITLE[pageFailure.action]}
@@ -255,7 +269,7 @@ const Login = () => {
         />
       )
     }
-  }, [isMethodLoading, pageFailure, location.pathname, location.search, resetLogin, methods, alert, isLoginLoading, onFormSubmit, t])
+  }, [isMethodLoading, pageFailure, location.pathname, location.search, resetLogin, refetchMethods, methods, alert, isLoginLoading, onFormSubmit, t])
 
   /*
    * One card, form first (2026-11 redesign). The brand gradient is a 64px band at the top of the
@@ -273,6 +287,8 @@ const Login = () => {
           <InstallationLine installationName={installationName} />
           {pitch && <p className={styles.pitch}>{pitch}</p>}
           {content}
+          {/* Still waiting on authn: said once the wait is long enough to notice, and the wait goes on. */}
+          {slow && <p className={styles.waiting} role='status'>{t('app.auth.login.slow')}</p>}
           {/* No self-service reset exists, so none is drawn: the line says who can help. Only where a password is typed. */}
           {methods?.some(({ kind }) => kind === 'basic' || kind === 'ldap') && !pageFailure && (
             <p className={styles.requestAccount}>{t('app.auth.login.forgot-password')}</p>

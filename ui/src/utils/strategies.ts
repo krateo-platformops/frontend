@@ -22,6 +22,8 @@
  */
 import type { AuthModeType } from '../pages/Login/Login.types'
 
+import { withLimit } from './signInLimit'
+
 /** Why `/strategies` could not be read. Only these three are distinguishable from the browser. */
 export type StrategiesFailure =
   | { kind: 'unreachable' }
@@ -39,16 +41,19 @@ export class StrategiesError extends Error {
 }
 
 export const fetchStrategies = async (url: string): Promise<AuthModeType[]> => {
-  let response: Response
+  let body: unknown
   try {
-    response = await fetch(url)
-  } catch {
-    throw new StrategiesError({ kind: 'unreachable' })
+    body = await withLimit(async (signal) => {
+      const response = await fetch(url, { signal })
+      if (!response.ok) {
+        throw new StrategiesError({ kind: 'status', status: response.status })
+      }
+      return response.json().catch(() => null) as Promise<unknown>
+    })
+  } catch (error) {
+    // No answer within the limit reads as an unreachable service, like a refused connection.
+    throw error instanceof StrategiesError ? error : new StrategiesError({ kind: 'unreachable' })
   }
-  if (!response.ok) {
-    throw new StrategiesError({ kind: 'status', status: response.status })
-  }
-  const body: unknown = await response.json().catch(() => null)
   if (!Array.isArray(body)) {
     throw new StrategiesError({ kind: 'unusable' })
   }

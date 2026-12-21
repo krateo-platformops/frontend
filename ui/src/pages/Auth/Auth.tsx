@@ -26,6 +26,7 @@ import {
 } from '../../utils/loginFailureCause'
 import { signOut } from '../../utils/logout'
 import { resolveNextPath, SESSION_RESUME_NEXT_KEY } from '../../utils/nextPath'
+import { useSlowAnswer } from '../../utils/signInLimit'
 import { fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
 import type { AuthModeType, AuthRequestType, AuthResponseType } from '../Login/Login.types'
 import { takeSocialLoginState, takeSocialLoginVerifier } from '../Login/SocialLogin/SocialLogin'
@@ -328,6 +329,9 @@ const SocialAuthCallback = () => {
     }
   }, [catchError, code, hasCode, methods, isSocialAuthError, isMethodsError, isMethodSuccess, navigate, socialsAuthentication, state, kind])
 
+  // The callback waits on /strategies and on authn's exchange: after a few seconds it says so, and goes on waiting.
+  const slow = useSlowAnswer(!showError)
+
   return (
     showError
       ? (
@@ -359,6 +363,7 @@ const SocialAuthCallback = () => {
         >
           <Spin indicator={<FontAwesomeIcon icon={['fas', 'spinner'] as IconProp} spin />} size='large' />
           <Typography.Text>{t('app.auth.callback.in-progress')}</Typography.Text>
+          {slow && <Typography.Text role='status' type='secondary'>{t('app.auth.login.slow')}</Typography.Text>}
         </Space>
       )
   )
