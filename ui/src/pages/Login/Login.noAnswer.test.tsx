@@ -73,6 +73,32 @@ describe('Login: the strategies read gets no answer', () => {
     expect(screen.getByRole('link', { name: 'Start the sign-in again' })).toBeTruthy()
   })
 
+  it('the link tries again: the placeholder comes back, then the notice, and a late answer draws the form', async () => {
+    let answer: (response: Response) => void = () => undefined
+    const fetchMock = vi.fn((_input: RequestInfo | URL) => (fetchMock.mock.calls.length === 1
+      ? never()
+      : new Promise<Response>((resolve) => { answer = resolve })))
+    vi.stubGlobal('fetch', fetchMock)
+    renderLogin()
+    await advance(SIGN_IN_LIMIT_MS)
+    expect(document.querySelector('.ant-result')).not.toBeNull()
+    expect(document.querySelector('.ant-skeleton')).toBeNull()
+
+    act(() => { screen.getByRole('link', { name: 'Start the sign-in again' }).click() })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(document.querySelector('.ant-result')).toBeNull()
+    expect(document.querySelector('.ant-skeleton')).not.toBeNull()
+    expect(screen.queryByText(SLOW)).toBeNull()
+
+    await advance(SIGN_IN_SLOW_MS)
+    expect(screen.getByText(SLOW)).toBeTruthy()
+
+    answer(new Response(JSON.stringify(BASIC)))
+    await advance(0)
+    expect(await screen.findByLabelText('Username')).toBeTruthy()
+    expect(screen.queryByText(SLOW)).toBeNull()
+  })
+
   it('a late answer still draws the form, and the notice goes', async () => {
     let answer: (response: Response) => void = () => undefined
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {

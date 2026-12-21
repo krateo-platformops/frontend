@@ -63,3 +63,26 @@ test('a credential sign-in that never ends says it is still waiting, then fails'
   await expect(page.getByRole('link', { name: 'Start the sign-in again' })).toBeVisible()
   await shot(page, 'credentials-failed')
 })
+
+test('a callback whose code exchange never ends says it is still waiting, then offers to start again from the login page', async ({ page }) => {
+  await page.clock.install()
+  await mock(page, 'basic')
+  await page.route('**/authn/strategies', (route) => route.fulfill({
+    body: JSON.stringify([{ extensions: { authCodeURL: 'https://idp.test/authorize', redirectURL: 'http://localhost:4174/auth' }, kind: 'oidc', name: 'github', path: '/oidc/github' }]),
+    contentType: 'application/json',
+  }))
+  await page.route('**/authn/oidc/github**', () => undefined)
+  await page.addInitScript(() => { window.localStorage.setItem('KrateoSL', 'the-state') })
+  await page.goto('/auth?code=the-code&state=the-state&kind=oidc')
+  await expect(page.getByText('Authentication in progress...')).toBeVisible()
+  await page.clock.runFor(5500)
+  await expect(page.getByText('The sign-in service isn’t answering yet. Still waiting…')).toBeVisible()
+  await shot(page, 'callback-waiting')
+
+  await page.clock.runFor(30000)
+  await expect(page.getByText(/did not answer just now/)).toBeVisible()
+  await expect(page.getByText(/isn’t answering yet/)).toHaveCount(0)
+  await shot(page, 'callback-failed')
+  await page.getByRole('link', { name: 'Start the sign-in again' }).click()
+  await expect(page).toHaveURL(/\/login/)
+})
