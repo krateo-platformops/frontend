@@ -31,7 +31,7 @@ const renderAt = (path: string, routes: AppRoute[], landing?: string) => {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route element={<ForbiddenPage />} path='/audit' />
+        <Route element={<ForbiddenPage />} path={path} />
         <Route element={<Where />} path='*' />
       </Routes>
     </MemoryRouter>,
