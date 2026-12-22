@@ -14,6 +14,7 @@ import { join } from 'node:path'
 
 import { render, screen } from '@testing-library/react'
 import { Component, lazy, type ReactNode, Suspense } from 'react'
+import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
 
 import { lazyWidget } from './lazyWidget'
@@ -88,6 +89,56 @@ describe('lazyWidget', () => {
     render(<Boundary><Lazy /></Boundary>)
     await visibleAfter('failed')
     expect(caught).toBe(boom)
+  })
+})
+
+describe('lazyWidget races and failures', () => {
+  it('a module that arrives between the first render and its effect is drawn, not left behind a skeleton', async () => {
+    const Lazy = lazyWidget(loadReady(0))
+    Lazy.preload()
+    // Outside act(), React runs the passive effect from the scheduler, a macrotask after the commit: the module's microtask lands first.
+    // (Inside act the effect is flushed synchronously and this moment cannot happen.)
+    const flags = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    const before = flags.IS_REACT_ACT_ENVIRONMENT
+    flags.IS_REACT_ACT_ENVIRONMENT = false
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    try {
+      root.render(<Lazy />)
+      expect(await visibleAfter('ready', 300)).toBeLessThan(300)
+    } finally {
+      root.unmount()
+      flags.IS_REACT_ACT_ENVIRONMENT = before
+    }
+  })
+
+  it('a failed PRELOAD is not kept: the first mount tries again and draws', async () => {
+    let calls = 0
+    const Lazy = lazyWidget(() => {
+      calls += 1
+      return calls === 1 ? Promise.reject(new TypeError('Failed to fetch dynamically imported module: u')) : loadReady(0)()
+    })
+    Lazy.preload()
+    await delay(10)
+    render(<Lazy />)
+    expect(await visibleAfter('ready', 300)).toBeLessThan(300)
+    expect(calls).toBe(2)
+  })
+
+  it('a failed load that a mount asked for is kept and thrown to the boundary', async () => {
+    let calls = 0
+    const Lazy = lazyWidget<object>(() => {
+      calls += 1
+      return Promise.reject(new TypeError('Failed to fetch dynamically imported module: u'))
+    })
+    class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+      state = { failed: false }
+      static getDerivedStateFromError() { return { failed: true } }
+      render() { return this.state.failed ? <div>failed</div> : this.props.children }
+    }
+    render(<Boundary><Lazy /></Boundary>)
+    expect(await visibleAfter('failed', 300)).toBeLessThan(300)
+    expect(calls).toBe(1)
   })
 })
 

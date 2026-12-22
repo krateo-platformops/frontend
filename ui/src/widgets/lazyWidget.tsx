@@ -25,19 +25,32 @@ export const lazyWidget = <P extends object>(load: () => Promise<{ default: Comp
   let loaded: ComponentType<P> | undefined
   let failure: { error: unknown } | undefined
   let pending: Promise<void> | undefined
-  const start = (): Promise<void> => {
+  // `fromPreload`: nobody was looking at this widget yet, so a failure is not kept (a short network failure must not break a chart
+  // that was only being fetched ahead): the first mount tries once more, and only THAT failure goes to the error boundary.
+  const start = (fromPreload: boolean): Promise<void> => {
     pending ??= load().then(
       (module) => { loaded = module.default },
-      (error: unknown) => { failure = { error } },
+      (error: unknown) => {
+        if (fromPreload) {
+          pending = undefined
+        } else {
+          failure = { error }
+        }
+      },
     )
     return pending
   }
   const Lazy = (props: P) => {
     const [, update] = useReducer((count: number) => count + 1, 0)
     useEffect(() => {
-      if (loaded || failure) { return undefined }
+      // The module may have arrived (or failed) between this render and this effect, which is likelier the earlier it is fetched:
+      // draw again at once, or the skeleton would stay for good.
+      if (loaded || failure) {
+        update()
+        return undefined
+      }
       let mounted = true
-      void start().then(() => {
+      void start(false).then(() => {
         if (mounted) { update() }
       })
       return () => { mounted = false }
@@ -49,5 +62,5 @@ export const lazyWidget = <P extends object>(load: () => Promise<{ default: Comp
     }
     return <WidgetLoading />
   }
-  return Object.assign(Lazy, { preload: () => { void start() } })
+  return Object.assign(Lazy, { preload: () => { void start(true) } })
 }
