@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import TimeText from '../../components/TimeText'
+import { timeFormOf } from '../../utils/dateFormat'
 import styles from './Table.module.css'
 import type { Table as WidgetType } from './Table.type'
 import { cellHasNoValue } from './tableDimEmpty'
@@ -25,19 +27,26 @@ const textOf = (value: unknown): string => (Array.isArray(value) ? value.join(',
 export const stackedParts = (
   stacked: Column[],
   render: (value: unknown, row: Row) => ReactNode,
+  utcColumns: ReadonlySet<string> = new Set(),
 ): ((value: unknown, row: Row) => ReactNode) => {
   if (stacked.length === 0) { return render }
   return (value, row) => {
     const parts = stacked.flatMap(({ title, valueKey }) => {
       const cell = row.find((candidate) => candidate.valueKey === valueKey)
-      return !cell || cellHasNoValue(cell) ? [] : [{ text: textOf(cellValue(cell)), title, valueKey }]
+      if (!cell || cellHasNoValue(cell)) { return [] }
+      // A time column writes its time the way its own cell does (age, ago, moment, date: in the viewer's zone), never the ISO value as it is stored.
+      const timeForm = typeof cell.stringValue === 'string' ? timeFormOf(cell.format) : undefined
+      const body = timeForm && cell.stringValue
+        ? <TimeText form={timeForm} options={utcColumns.has(valueKey) ? { timeZone: 'UTC' } : undefined} value={cell.stringValue} />
+        : textOf(cellValue(cell))
+      return [{ body, title, valueKey }]
     })
     if (parts.length === 0) { return render(value, row) }
     return (
       <div className={styles.stackedCell}>
         {render(value, row)}
-        {parts.map(({ text, title, valueKey }) => (
-          <span className={styles.stackedPart} key={valueKey}>{title}: {text}</span>
+        {parts.map(({ body, title, valueKey }) => (
+          <span className={styles.stackedPart} key={valueKey}>{title}: {body}</span>
         ))}
       </div>
     )

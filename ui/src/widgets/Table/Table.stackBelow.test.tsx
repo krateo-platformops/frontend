@@ -81,4 +81,29 @@ describe('Table stackBelow', () => {
     const { container } = renderTable(0)
     expect(headers(container)).toEqual(['Change', 'What', 'Approved 1.0.0', 'New 1.1.0'])
   })
+
+  it('a time column writes its time the way its own cell does, stacked or not (never the ISO value)', () => {
+    const iso = '2026-12-22T08:00:00Z'
+    const timed = [[{ kind: 'tag', stringValue: 'Changed', valueKey: 'change' }, text('what', 'Memory'), { format: 'date', kind: 'jsonSchemaType', stringValue: iso, type: 'string', valueKey: 'at' }]]
+    const timedColumns = [{ title: 'Change', valueKey: 'change' }, { title: 'What', valueKey: 'what' }, { stackBelow: 520, title: 'Approved', valueKey: 'at' }]
+    const draw = (width: number) => {
+      containerWidth = width
+      return render(
+        <MemoryRouter>
+          <App>
+            <Table resourcesRefs={{ items: [] }} uid='stack-time' widgetData={{ allowedResources: [], columns: timedColumns, dataSource: timed, fitContent: true } as unknown as TableWidgetData} />
+          </App>
+        </MemoryRouter>,
+      )
+    }
+    const wide = draw(900)
+    const written = wide.container.querySelectorAll('tbody tr.ant-table-row td')[2].textContent ?? ''
+    cleanup()
+    expect(written).not.toBe('')
+    expect(written).not.toContain(iso)
+    const narrow = draw(358)
+    const line = narrow.container.querySelector('[class*="stackedPart"]')?.textContent ?? ''
+    expect(line).toBe(`Approved: ${written}`)
+    expect(line).not.toContain('T08:00:00Z')
+  })
 })
