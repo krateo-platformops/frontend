@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { alternatingNames, CHANGES_TO_STOP, firstReport, markPersonAction, noteCommit, observeReadKey, resetReadKeyGuard, REST_AFTER_QUIET_COMMITS, retryReadKey, RETURNS_TO_STOP } from './readKeyGuard'
