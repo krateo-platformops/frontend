@@ -22,6 +22,7 @@ import { clearSignedInNote } from '../../utils/signedInNote'
 import { clearSignedOut } from '../../utils/signedOutMark'
 import { useSlowAnswer, withLimit } from '../../utils/signInLimit'
 import { credentialLoginUrlOf, fetchStrategies, strategiesFailureFrom } from '../../utils/strategies'
+import { strategyLabel } from '../../utils/strategyLabel'
 
 import AuthMethods from './AuthMethods'
 import styles from './Login.module.css'
@@ -192,7 +193,15 @@ const Login = () => {
          * starts from "it didn't work". A refused password gets the retype copy and an emptied,
          * focused password field; every other cause keeps its classified copy.
          */
-        showAlert(credentials.method, cause, cause.action === 'retype')
+        /*
+         * A sign-in method that cannot confirm a second factor (authn#255) names the providers that can, from /strategies: the
+         * people who read it are the ones who typed a password here, and the buttons for those providers are on this same page.
+         */
+        const offered = (methods ?? []).filter((el) => el.extensions?.secondFactorAuthCodeURL).map((el) => strategyLabel(el.graphics))
+        const shown = cause.action === 'method-not-allowed' && offered.length > 0
+          ? { ...cause, text: t('app.auth.method-not-allowed.with', { names: offered.join(` ${t('app.auth.method-not-allowed.or')} `) }) }
+          : cause
+        showAlert(credentials.method, shown, cause.action === 'retype')
       }
     },
   })

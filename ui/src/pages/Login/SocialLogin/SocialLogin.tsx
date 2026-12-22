@@ -26,6 +26,13 @@ export const SOCIAL_LOGIN_STATE_KEY = 'KrateoSL'
 export const SOCIAL_LOGIN_AUTO_KEY = 'KrateoSLAuto'
 
 /**
+ * The mark of a sign-in that is the SECOND ROUND of one that needs a second factor (authn#255). Like the automatic mark it holds the
+ * new state, so it is bound to that one sign-in, and it is spent with it by takeSocialLoginAttempt. The return of a second round that is
+ * refused again for a second factor is not "one more step" a second time: it is the message that says what to wait for.
+ */
+export const SOCIAL_LOGIN_SECOND_ROUND_KEY = 'KrateoSL2'
+
+/**
  * Where the PKCE `code_verifier` is kept between the redirect and the callback.
  *
  * It lives beside the state on purpose: the two have identical lifetimes, identical
@@ -237,12 +244,14 @@ export const takeSocialLoginVerifier = (): string | null => {
  * mark counts only when it names the very state that was recorded: a mark left behind by an older attempt
  * names another state, or none, and is not this one's.
  */
-export const takeSocialLoginAttempt = (): { automatic: boolean; state: string | null } => {
+export const takeSocialLoginAttempt = (): { automatic: boolean; secondRound: boolean; state: string | null } => {
   const state = localStorage.getItem(SOCIAL_LOGIN_STATE_KEY)
   const mark = localStorage.getItem(SOCIAL_LOGIN_AUTO_KEY)
+  const second = localStorage.getItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_STATE_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_AUTO_KEY)
-  return { automatic: state !== null && mark === state, state }
+  localStorage.removeItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)
+  return { automatic: state !== null && mark === state, secondRound: state !== null && second === state, state }
 }
 
 /** The recorded state, left where it is: to tell whether a return matches before anything is spent. */
@@ -278,6 +287,8 @@ export interface SocialSignInStart {
   automatic?: boolean
   authnBase: string
   kind: string
+  /** True for the second round of a sign-in that asked for a second factor: its address is `extensions.secondFactorAuthCodeURL`. */
+  secondRound?: boolean
 }
 
 /**
@@ -291,7 +302,7 @@ export interface SocialSignInStart {
  * A start by the person's own press clears the "signed out" mark; an automatic one does not, and records
  * the new state in the automatic mark, which is how its return is told from an ordinary one.
  */
-export const startSocialSignIn = async ({ address, authnBase, automatic = false, kind }: SocialSignInStart): Promise<boolean> => {
+export const startSocialSignIn = async ({ address, authnBase, automatic = false, kind, secondRound = false }: SocialSignInStart): Promise<boolean> => {
   /*
    * Drop any verifier from an earlier attempt BEFORE deciding, so the one thing that cannot
    * happen is a verifier outliving the flow it belongs to. Without this, an abandoned OIDC
@@ -300,6 +311,7 @@ export const startSocialSignIn = async ({ address, authnBase, automatic = false,
    */
   localStorage.removeItem(SOCIAL_LOGIN_VERIFIER_KEY)
   localStorage.removeItem(SOCIAL_LOGIN_AUTO_KEY)
+  localStorage.removeItem(SOCIAL_LOGIN_SECOND_ROUND_KEY)
 
   let codeChallenge: string | null = null
   let verifier: string | null = null
@@ -317,6 +329,7 @@ export const startSocialSignIn = async ({ address, authnBase, automatic = false,
   // send our own state and always record it, which is what makes the check in Auth.tsx able to key off having sent one.
   const state = newSocialLoginState()
   localStorage.setItem(SOCIAL_LOGIN_STATE_KEY, state)
+  if (secondRound) { localStorage.setItem(SOCIAL_LOGIN_SECOND_ROUND_KEY, state) }
   if (automatic) {
     localStorage.setItem(SOCIAL_LOGIN_AUTO_KEY, state)
   } else {

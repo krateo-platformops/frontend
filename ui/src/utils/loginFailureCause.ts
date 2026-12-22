@@ -71,7 +71,7 @@ export type LoginFlow = 'password' | 'redirect'
  * authn's own guidance for it is "Ask for access". Folding it into `escalate` told that person the
  * platform could not check their credentials and to retry shortly — wrong on both counts.
  */
-export type LoginFailureAction = 'escalate' | 'policy-refused' | 'request-access' | 'restart' | 'retype'
+export type LoginFailureAction = 'escalate' | 'method-not-allowed' | 'policy-refused' | 'request-access' | 'restart' | 'retype' | 'second-factor'
 
 /**
  * The heading for each action, shared by the callback page's <Result> and both pages'
@@ -88,10 +88,12 @@ export type LoginFailureAction = 'escalate' | 'policy-refused' | 'request-access
 export const LOGIN_FAILURE_TITLE: Record<LoginFailureAction, string> = {
   // Getters, so the text is read when it is shown, in the locale then in force, not once at import.
   get escalate() { return t('app.auth.login-failure.title.escalate') },
+  get 'method-not-allowed'() { return t('app.auth.method-not-allowed.title') },
   get 'policy-refused'() { return t('app.auth.login-failure.title.policy-refused') },
   get 'request-access'() { return t('app.auth.login-failure.title.request-access') },
   get restart() { return t('app.auth.login-failure.title.restart') },
   get retype() { return t('app.auth.login-failure.title.retype') },
+  get 'second-factor'() { return t('app.auth.second-factor.title') },
 }
 
 export interface LoginFailureCause {
@@ -505,6 +507,18 @@ export const loginFailureCauseOf = (
 ): LoginFailureCause => {
   const reason = causeOf(body)
 
+  /*
+   * authn#255, a second factor at sign-in. Both are 403, and both are checked BEFORE the status fall-through, which on the
+   * password form reads a 403 as "retype". Neither says anything about the account: SecondFactorRequired is one more step, and
+   * SignInMethodNotAllowed is the way this person signed in, which cannot prove a factor. The page names the way forward (the
+   * strategy with `extensions.secondFactorAuthCodeURL`); nothing here, or there, suggests an account is locked.
+   */
+  if (status === 403 && reason === 'SecondFactorRequired') {
+    return { action: 'second-factor', reason, text: t('app.auth.second-factor.text') }
+  }
+  if (status === 403 && reason === 'SignInMethodNotAllowed') {
+    return { action: 'method-not-allowed', reason, text: t('app.auth.method-not-allowed.none') }
+  }
   // Before the status fall-through: on the password form a 403 reads as "retype".
   if (status === 403 && reason === 'CredentialRefused') {
     const code = policyCodeOf(body)
