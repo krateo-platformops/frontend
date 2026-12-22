@@ -97,7 +97,9 @@ ctype() {
   got=$(curl -s --max-time 30 -o /dev/null -D - "$BASE$path" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print $2}')
   if [[ $got =~ $want ]]; then echo "[PASS] $path content-type -> $got"; else echo "[FAIL] $path content-type -> '${got:-none}', want $want"; bad=$((bad + 1)); fi
 }
-ctype /assets/index-abc.js '^(text|application)/javascript'; ctype /assets/w.mjs '^(text|application)/javascript'; ctype /assets/a.css '^text/css'
+ctype /assets/index-abc.js '^(text|application)/javascript'; ctype /assets/a.css '^text/css'
+# A module script (.mjs, not in nginx's own list) gets the very type .js gets.
+js=$(curl -s --max-time 30 -o /dev/null -w '%{content_type}' "$BASE/assets/index-abc.js"); ctype /assets/w.mjs "^${js%%;*}"
 ctype /config/config.json '^application/json'; ctype / '^text/html'; ctype /login '^text/html'
 for p in /assets/f.woff2 /assets/i.svg /assets/p.png /assets/m.wasm /favicon.ico; do ctype "$p" '^[a-z]+/[a-z0-9.+-]+'; done
 # The origins that may frame the portal: listed in FRONTEND_FRAME_ANCESTORS, checked at start.
