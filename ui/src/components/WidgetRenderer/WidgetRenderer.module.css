@@ -45,3 +45,13 @@
 .freshnessOverlay > * {
   pointer-events: auto;
 }
+
+/* The read-loop guard's line under a stopped widget: one muted line, with the way out beside it. */
+.loopStopped {
+  align-items: center;
+  color: var(--gray-color);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--krateo-text-label-sm);
+  gap: var(--spacing-xs);
+}
