@@ -101,6 +101,14 @@ describe('the Italian catalog', () => {
     expect(Object.entries(italian).filter(([, value]) => bare.test(value)).map(([key]) => key)).toEqual([])
   })
 
+  it('writes "è" before a state: no "l’eliminazione e disattivata"', () => {
+    // "e" alone is the conjunction, but between a singular noun and one of these words it can only be the verb.
+    const bare = /(?:zione|sione|mento|nome|tipo|gruppo|utente|account|blueprint|cluster|Secret|quello|questo) e (?:stat[oa]|gi[aà]|disattivat[oa]|disabilitat[oa]|disponibile|installat[oa]|protett[oa]|obbligatori[oa]|scadut[oa]|in uso)\b/u
+    expect(bare.test('quindi l’eliminazione e disattivata')).toBe(true)
+    expect(bare.test('quindi l’eliminazione è disattivata')).toBe(false)
+    expect(Object.entries(italian).filter(([, value]) => bare.test(value)).map(([key]) => key)).toEqual([])
+  })
+
   describe('partial: a key it lacks falls back to English', () => {
     const missing = Object.keys(enCatalog).find((key) => !(key in italian))
 
