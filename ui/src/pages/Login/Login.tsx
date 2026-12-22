@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { BrandBand, brandOf, brandTitleClass, InstallationLine } from '../../components/BrandFrame'
 import { useConfigContext } from '../../context/ConfigContext'
 import { useTranslation } from '../../i18n'
+import { publicTargetOf, readPublicServing, type PublicServing } from '../../public/publicServing'
 import { rememberIdpLogout } from '../../utils/idpLogout'
 import type { LoginFailureCause } from '../../utils/loginFailureCause'
 import {
@@ -104,6 +105,24 @@ const Login = () => {
   const { installationName, logoAlt, logoSrc } = brandOf(branding)
   const pitch = pitchOf(branding)
   const requestAccountUrl = branding?.requestAccountUrl
+  // A link to one of THIS portal's public pages is shown only if the installation serves them: asked the way a
+  // public page asks (an anonymous read of its root), without the form waiting for the answer. Only a clear
+  // "not enabled" hides it; no answer keeps it. Any other address is shown as configured and never requested.
+  const publicTarget = useMemo(() => publicTargetOf(requestAccountUrl, window.location.origin), [requestAccountUrl])
+  const [publicServing, setPublicServing] = useState<PublicServing | 'pending'>('pending')
+  // The two values it asks with, not the config object: a new object with the same content is no reason to ask again.
+  // Read only for a link to a public page: a config without these sections still gets its login page.
+  const snowplowUrl = publicTarget ? config?.api.SNOWPLOW_API_BASE_URL : undefined
+  const publicNamespace = publicTarget ? config?.params.PUBLIC_NAMESPACE : undefined
+  useEffect(() => {
+    if (!publicTarget || snowplowUrl === undefined) { return undefined }
+    const controller = new AbortController()
+    void readPublicServing(snowplowUrl, publicNamespace, publicTarget, controller.signal).then((answer) => {
+      if (!controller.signal.aborted) { setPublicServing(answer) }
+    })
+    return () => { controller.abort() }
+  }, [publicTarget, snowplowUrl, publicNamespace])
+  const requestAccountShown = !publicTarget || (publicServing !== 'pending' && publicServing !== 'off')
 
   const authUrl = `${config!.api.AUTHN_API_BASE_URL}/strategies`
 
@@ -294,8 +313,12 @@ const Login = () => {
             <p className={styles.requestAccount}>{t('app.auth.login.forgot-password')}</p>
           )}
           {requestAccountUrl && (
-            <p className={styles.requestAccount}>
-              {tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })}
+            // While the answer is awaited (and when it says "not enabled") the line is there, empty, so the page does
+            // not move when the link appears.
+            <p className={publicTarget ? `${styles.requestAccount} ${styles.requestAccountReserved}` : styles.requestAccount}>
+              {requestAccountShown
+                ? tRich('app.auth.login.need-access', { link: <a href={requestAccountUrl}>{t('app.auth.login.request-account')}</a> })
+                : null}
             </p>
           )}
         </div>
