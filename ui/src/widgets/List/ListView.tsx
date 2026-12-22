@@ -165,6 +165,43 @@ const BarLabelTooltip = ({ color, label, title }: { color: string; label: string
 }
 
 /**
+ * A card's status glyph. With a reason (`status.tooltip`) it is a focusable image named by that reason: the reason opens on keyboard
+ * focus (focus-visible only, as the bar label does, so a click does not leave it open) and Escape closes it where focus stays
+ * (WCAG 2.1.1, 1.4.13). Without one it is plain decoration and not a tab stop.
+ */
+const StatusGlyph = ({ color, icon, reason }: { color: string; icon: IconProp; reason?: string }) => {
+  const [byFocus, setByFocus] = useState(false)
+  const [byHover, setByHover] = useState(false)
+  const open = (byFocus || byHover) && Boolean(reason)
+  const glyph = <FontAwesomeIcon icon={icon} />
+  if (!reason) { return <span className={styles.cardStatus} style={{ color }}>{glyph}</span> }
+  return (
+    <Tooltip onOpenChange={setByHover} open={open} title={reason}>
+      {/* C8 exception: not a control. A focusable glyph whose only key is Escape, to close the reason it discloses. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+      <span
+        aria-label={reason}
+        className={styles.cardStatus}
+        onBlur={() => { setByFocus(false) }}
+        onFocus={(event) => { setByFocus(event.currentTarget.matches(':focus-visible')) }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && open) {
+            event.stopPropagation()
+            setByFocus(false)
+            setByHover(false)
+          }
+        }}
+        role='img'
+        style={{ color }}
+        tabIndex={0}
+      >
+        {glyph}
+      </span>
+    </Tooltip>
+  )
+}
+
+/**
  * Domain-agnostic list presentation mirroring the antd `List` API. Each element
  * is rendered as a child widget (when `renderChild` returns a node for it) or as
  * an `List.Item.Meta` row via `itemTemplate`. Shared by the `List` widget and
@@ -520,19 +557,7 @@ export const ListView = ({
                   </div>
                   {/* At-a-glance status glyph (top-right) — e.g. the blueprint's CompositionDefinition Ready condition. */}
                   {row.status?.icon && (
-                    <Tooltip title={row.status.tooltip || undefined}>
-                      {/* A glyph that says its reason only in a tooltip is reachable by keyboard: it takes focus (focus-visible opens the
-                          tooltip through antd) and is named by that reason, as the bar label is. */}
-                      <span
-                        aria-label={row.status.tooltip || undefined}
-                        className={styles.cardStatus}
-                        role={row.status.tooltip ? 'img' : undefined}
-                        style={{ color: getColorCode(row.status.color) }}
-                        tabIndex={row.status.tooltip ? 0 : undefined}
-                      >
-                        <FontAwesomeIcon icon={row.status.icon as IconProp} />
-                      </span>
-                    </Tooltip>
+                    <StatusGlyph color={getColorCode(row.status.color)} icon={row.status.icon as IconProp} reason={row.status.tooltip} />
                   )}
                 </div>
                 {/* No description, no band; a row's cards stay equal by the grid's stretching, the footer at the bottom. */}
