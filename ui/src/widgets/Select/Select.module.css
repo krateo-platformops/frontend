@@ -292,6 +292,8 @@
 }
 
 /* A picked row the search hides: still in the list, so the closed control keeps naming it. */
-.hiddenOption {
+.hiddenOption,
+.checkPopup :global(.ant-select-item).hiddenOption {
+  /* antd sets the row's display with a selector of its own: the second form is the one that wins over it */
   display: none;
 }
